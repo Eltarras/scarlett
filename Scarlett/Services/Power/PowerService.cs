@@ -117,6 +117,17 @@ namespace Scarlett.Services.Power
             SettingsStore.Save();
         }
 
+        /// <summary>The watts last chosen in Manual for this profile (0 if never).</summary>
+        public static int LastManual(Game? g, PowerSource s) =>
+            SettingsStore.Data.LastManualWatts.TryGetValue(ManualKey(g, s), out var w) ? w : 0;
+
+        public static void RememberManual(Game? g, PowerSource s, int watts)
+        {
+            if (watts <= 0 || LastManual(g, s) == watts) return;
+            SettingsStore.Data.LastManualWatts[ManualKey(g, s)] = watts;
+            SettingsStore.Save();
+        }
+
         /// <summary>"Armoury Crate", "Silent · 13 W", "21 W"… (in Armoury Crate mode: just the mode name).</summary>
         public static string Describe(int watts)
         {

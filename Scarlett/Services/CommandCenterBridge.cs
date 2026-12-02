@@ -116,11 +116,13 @@ namespace Scarlett.Services
                     if ((string?)c["scope"] == "game" && PowerService.ForegroundGame is Game g)
                     {
                         if (manual is bool m1) PowerService.SetManual(g, src, m1 && w > 0);
+                        if (manual == true) PowerService.RememberManual(g, src, w);
                         PowerService.SetGameWatts(g, src, w);
                     }
                     else
                     {
                         if (manual is bool m2) PowerService.SetManual(null, src, m2 && w > 0);
+                        if (manual == true) PowerService.RememberManual(null, src, w);
                         PowerService.SetDefaultWatts(src, w);
                     }
                     break;
@@ -265,6 +267,11 @@ namespace Scarlett.Services
                     {
                         ["default"] = new JsonObject { ["battery"] = PowerService.IsManual(null, PowerSource.Battery), ["plugged"] = PowerService.IsManual(null, PowerSource.Plugged) },
                         ["game"] = game == null ? null : new JsonObject { ["battery"] = PowerService.IsManual(game, PowerSource.Battery), ["plugged"] = PowerService.IsManual(game, PowerSource.Plugged) },
+                    };
+                    watts["lastManual"] = new JsonObject
+                    {
+                        ["default"] = new JsonObject { ["battery"] = PowerService.LastManual(null, PowerSource.Battery), ["plugged"] = PowerService.LastManual(null, PowerSource.Plugged) },
+                        ["game"] = game == null ? null : new JsonObject { ["battery"] = PowerService.LastManual(game, PowerSource.Battery), ["plugged"] = PowerService.LastManual(game, PowerSource.Plugged) },
                     };
 
                     var m = Metrics.Latest();

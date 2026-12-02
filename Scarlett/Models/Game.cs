@@ -126,6 +126,8 @@ namespace Scarlett.Models
         public List<string> NoSuspend { get; set; } = new();
         /// <summary>Profiles set to Manual mode ("default|battery", "&lt;game key&gt;|plugged"…), so 13 W manual stays Manual.</summary>
         public List<string> ManualPower { get; set; } = new();
+        /// <summary>The last Manual watts per profile (same keys as ManualPower): choosing Manual again goes back to it.</summary>
+        public Dictionary<string, int> LastManualWatts { get; set; } = new();
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
         public string HomeQuickResume { get; set; } = "strip";
         /// <summary>Record the last seconds of play so Quick Resume cards can show a short clip.</summary>

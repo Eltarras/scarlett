@@ -178,6 +178,14 @@ namespace ScarlettWidget
             return man?.Obj(scope)?.Bool(EditSource(s)) == true;
         }
 
+        /// <summary>The last Manual watts of the profile being edited (0 if never set), remembered by Scarlett.</summary>
+        private int LastManual(JsonObject s)
+        {
+            if (Pending("lastManual") is int p) return p;
+            string scope = HasGame(s) && ProfileOn(s) ? "game" : "default";
+            return s?.Obj("watts")?.Obj("lastManual")?.Obj(scope)?.Int(EditSource(s)) ?? 0;
+        }
+
         private string EditMode(JsonObject s)
         {
             int w = EditWatts(s);
@@ -201,6 +209,7 @@ namespace ScarlettWidget
         {
             Hold("watts", watts);
             Hold("manual", manual);
+            if (manual && watts > 0) Hold("lastManual", watts);
             string scope = HasGame(_state) && ProfileOn(_state) ? "game" : "default";
             Bridge.Send(Bridge.Cmd("watts").With("scope", scope).With("src", EditSource(_state)).With("w", watts).With("manual", manual));
             Apply(_state);
@@ -220,9 +229,10 @@ namespace ScarlettWidget
         {
             if (id == "manual")
             {
-                // Manual keeps the current watts (or starts at 15 W) and stays Manual whatever the value.
-                int cur = EditWatts(_state);
-                SetWatts(cur > 0 ? cur : 15, true);
+                // Manual goes back to the last Manual watts of this profile (the game's, or your defaults),
+                // else keeps the current watts (or 15 W). It stays Manual whatever the value.
+                int last = LastManual(_state), cur = EditWatts(_state);
+                SetWatts(last > 0 ? last : cur > 0 ? cur : 15, true);
             }
             else SetWatts(Modes.First(m => m.Id == id).Watts, false);
         }
@@ -454,13 +464,16 @@ namespace ScarlettWidget
 
             panel.Children.Add(Ladder(out var setIndex));
 
-            // Manual: power limit, one watt at a time
+            // Power limit, one watt at a time. Always shown: it follows the mode's watts, and changing it switches to Manual.
             var manual = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = TileBack };
             foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(44) })
                 manual.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
             manual.Children.Add(new TextBlock { Text = "Power limit", FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-            var minus = SmallButton("−", () => SetWatts(Math.Max(MinWatts, EditWatts(_state) - 1), true));
-            var plus = SmallButton("+", () => SetWatts(Math.Min(MaxWatts, EditWatts(_state) + 1), true));
+            int From() { int w = EditWatts(_state); return w > 0 ? w : 15; } // from Windows mode, start at 15 W
+            var minus = SmallButton("−", () => SetWatts(Math.Max(MinWatts, From() - 1), true));
+            var plus = SmallButton("+", () => SetWatts(Math.Min(MaxWatts, From() + 1), true));
+            AutomationProperties.SetName(minus, "Power limit down");
+            AutomationProperties.SetName(plus, "Power limit up");
             var bar = Bar(out var setBar);
             var value = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(minus, 1); Grid.SetColumn(bar, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(value, 4);
@@ -474,9 +487,8 @@ namespace ScarlettWidget
                 modeName.Text = Modes.First(x => x.Id == mode).Label;
                 modeWatts.Text = w > 0 ? w + " W" : "Windows decides";
                 setIndex(Array.IndexOf(QuickModes, mode));
-                manual.Visibility = mode == "manual" ? Visibility.Visible : Visibility.Collapsed;
-                value.Text = w + " W";
-                setBar((w - MinWatts) / (double)(MaxWatts - MinWatts));
+                value.Text = w > 0 ? w + " W" : "Auto";
+                setBar(w > 0 ? (w - MinWatts) / (double)(MaxWatts - MinWatts) : 0);
             });
             return card;
         }
