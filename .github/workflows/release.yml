@@ -1,4 +1,5 @@
 # Builds, signs and publishes a release when a v* tag is pushed (or when run by hand for an existing tag).
+# Without the signing secrets it skips, and releases are published locally with scripts/package.ps1.
 #
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   SIGNING_PFX_BASE64    the CN=ScarlettDev code-signing certificate, exported as .pfx and base64-encoded
@@ -28,16 +29,25 @@ jobs:
     runs-on: windows-2022
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      HAS_SIGNING: ${{ secrets.SIGNING_PFX_BASE64 != '' }}
     steps:
+      # Without the certificate, releases are built and published locally with scripts/package.ps1.
+      - name: Skip when the signing certificate isn't set up
+        if: env.HAS_SIGNING != 'true'
+        run: echo "::notice::No SIGNING_PFX_BASE64 secret, so nothing to build here. Publish this release with scripts/package.ps1."
+
       - uses: actions/checkout@v4
+        if: env.HAS_SIGNING == 'true'
         with:
           ref: ${{ env.TAG }}
 
       - uses: actions/setup-dotnet@v4
+        if: env.HAS_SIGNING == 'true'
         with:
           dotnet-version: 9.0.x
 
       - name: Check the tag matches the manifests
+        if: env.HAS_SIGNING == 'true'
         shell: pwsh
         run: |
           [xml]$m = Get-Content Scarlett\Package.appxmanifest
@@ -49,12 +59,12 @@ jobs:
           "VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Import the signing certificate
+        if: env.HAS_SIGNING == 'true'
         shell: pwsh
         env:
           PFX: ${{ secrets.SIGNING_PFX_BASE64 }}
           PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
         run: |
-          if (-not $env:PFX) { throw 'Add the SIGNING_PFX_BASE64 and SIGNING_PFX_PASSWORD secrets (see the top of this workflow).' }
           $path = Join-Path $env:RUNNER_TEMP 'signing.pfx'
           [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX))
           try {
@@ -65,10 +75,12 @@ jobs:
           } finally { Remove-Item $path -Force }
 
       - name: Build the installer
+        if: env.HAS_SIGNING == 'true'
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -Platform x64
 
       - name: Release notes from CHANGELOG.md
+        if: env.HAS_SIGNING == 'true'
         shell: pwsh
         run: |
           $lines = Get-Content CHANGELOG.md
@@ -80,6 +92,7 @@ jobs:
           ($notes -join "`n").Trim() | Set-Content release-notes.md -Encoding utf8
 
       - name: Publish the release
+        if: env.HAS_SIGNING == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
