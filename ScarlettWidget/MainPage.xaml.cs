@@ -52,7 +52,6 @@ namespace ScarlettWidget
         private static readonly SolidColorBrush ActionBack = Rgba(0x1F, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush ChipBack = Rgba(0x14, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush Track = Rgba(0x2E, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush StopOff = Rgba(0xFF, 0x3A, 0x3F, 0x3C);
         private static readonly SolidColorBrush Cover = Rgba(0xFF, 0x2A, 0x2E, 0x2C);
         private static readonly SolidColorBrush Surface = Rgba(0xFF, 0x14, 0x17, 0x16);
         private static readonly SolidColorBrush White = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
@@ -462,23 +461,47 @@ namespace ScarlettWidget
             var modeWatts = new TextBlock { FontSize = 15, Foreground = Muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 4) };
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { modeName, modeWatts } });
 
-            panel.Children.Add(Ladder(out var setIndex));
+            // A button per mode; the one in use is white.
+            var modes = new Grid { ColumnSpacing = 6 };
+            var modeButtons = new List<(string Id, Button B, TextBlock Name, TextBlock Watts)>();
+            for (int k = 0; k < QuickModes.Length; k++)
+            {
+                var m = Modes.First(x => x.Id == QuickModes[k]);
+                modes.ColumnDefinitions.Add(new ColumnDefinition());
+                var n = new TextBlock { Text = m.Label, FontSize = 12.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                var wt = new TextBlock { Text = m.Watts > 0 ? m.Watts + " W" : "Custom", FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center };
+                var b = Ring(new Button
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
+                    Height = 50, Padding = new Thickness(4, 0, 4, 0), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0),
+                    Content = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { n, wt } },
+                });
+                AutomationProperties.SetName(b, m.Label);
+                string id = m.Id;
+                b.Click += (o, e) => SetMode(id);
+                Grid.SetColumn(b, k);
+                modes.Children.Add(b);
+                modeButtons.Add((id, b, n, wt));
+            }
+            panel.Children.Add(modes);
 
-            // Power limit, one watt at a time. Always shown: it follows the mode's watts, and changing it switches to Manual.
-            var manual = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = TileBack };
-            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(44) })
-                manual.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            manual.Children.Add(new TextBlock { Text = "Power limit", FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            // The power limit: LT · − · bar · + · RT · watts. LT / RT step the mode; − / + change it by 1 W and
+            // switch to Manual. It always shows the watts of the mode in use.
+            var slider = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = TileBack };
+            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, new GridLength(44) })
+                slider.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
             int From() { int w = EditWatts(_state); return w > 0 ? w : 15; } // from Windows mode, start at 15 W
+            var lt = Glyph("LT");
             var minus = SmallButton("−", () => SetWatts(Math.Max(MinWatts, From() - 1), true));
+            var bar = Bar(out var setBar);
             var plus = SmallButton("+", () => SetWatts(Math.Min(MaxWatts, From() + 1), true));
+            var rt = Glyph("RT");
             AutomationProperties.SetName(minus, "Power limit down");
             AutomationProperties.SetName(plus, "Power limit up");
-            var bar = Bar(out var setBar);
             var value = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(minus, 1); Grid.SetColumn(bar, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(value, 4);
-            manual.Children.Add(minus); manual.Children.Add(bar); manual.Children.Add(plus); manual.Children.Add(value);
-            panel.Children.Add(manual);
+            var parts = new FrameworkElement[] { lt, minus, bar, plus, rt, value };
+            for (int k = 0; k < parts.Length; k++) { Grid.SetColumn(parts[k], k); slider.Children.Add(parts[k]); }
+            panel.Children.Add(slider);
 
             _updaters.Add(st =>
             {
@@ -486,103 +509,17 @@ namespace ScarlettWidget
                 string mode = EditMode(st);
                 modeName.Text = Modes.First(x => x.Id == mode).Label;
                 modeWatts.Text = w > 0 ? w + " W" : "Windows decides";
-                setIndex(Array.IndexOf(QuickModes, mode));
+                foreach (var mb in modeButtons)
+                {
+                    bool on = mb.Id == mode;
+                    mb.B.Background = on ? White : ChipBack;
+                    mb.Name.Foreground = on ? Ink : Text;
+                    mb.Watts.Foreground = on ? Surface : Caption;
+                }
                 value.Text = w > 0 ? w + " W" : "Auto";
                 setBar(w > 0 ? (w - MinWatts) / (double)(MaxWatts - MinWatts) : 0);
             });
             return card;
-        }
-
-        /// <summary>
-        /// LB · a track with a stop per quick mode · RB, and the mode names under the stops (each one pickable with A).
-        /// Stops sit at the centres of four equal columns so they line up with their names.
-        /// </summary>
-        private FrameworkElement Ladder(out Action<int> setIndex)
-        {
-            var g = new Grid { ColumnSpacing = 12, RowSpacing = 2 };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
-            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var lb = Glyph("LT");
-            var rb = Glyph("RT");
-            Grid.SetColumn(rb, 2);
-            g.Children.Add(lb);
-            g.Children.Add(rb);
-
-            var track = new Grid();
-            var line = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Track, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            track.Children.Add(line);
-            track.Children.Add(fill);
-            var dots = new List<Border>();
-            for (int i = 0; i < QuickModes.Length; i++)
-            {
-                var d = new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-                dots.Add(d);
-                track.Children.Add(d);
-            }
-            Grid.SetColumn(track, 1);
-            g.Children.Add(track);
-
-            var names = new Grid();
-            var labels = new List<(TextBlock Name, TextBlock Watts)>();
-            for (int i = 0; i < QuickModes.Length; i++)
-            {
-                var m = Modes.First(x => x.Id == QuickModes[i]);
-                names.ColumnDefinitions.Add(new ColumnDefinition());
-                var n = new TextBlock { Text = m.Label, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center };
-                var w = new TextBlock { Text = m.Watts > 0 ? m.Watts + " W" : "Custom", FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center };
-                var b = Ring(new Button
-                {
-                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
-                    Padding = new Thickness(0, 4, 0, 5), Margin = new Thickness(2, 0, 2, 0), CornerRadius = new CornerRadius(8), Background = Clear, BorderThickness = new Thickness(0),
-                    Content = new StackPanel { Spacing = 1, Children = { n, w } },
-                });
-                string id = m.Id;
-                b.Click += (o, e) => SetMode(id);
-                Grid.SetColumn(b, i);
-                names.Children.Add(b);
-                labels.Add((n, w));
-            }
-            Grid.SetColumn(names, 1);
-            Grid.SetRow(names, 1);
-            g.Children.Add(names);
-
-            int sel = -1;
-            void Layout()
-            {
-                double step = track.ActualWidth / QuickModes.Length, x0 = step / 2;
-                if (step <= 0) return;
-                line.Margin = fill.Margin = new Thickness(x0, 0, 0, 0);
-                line.Width = step * (QuickModes.Length - 1);
-                fill.Width = sel > 0 ? step * sel : 0;
-                for (int i = 0; i < dots.Count; i++)
-                {
-                    double size = i == sel ? 20 : 12;
-                    var d = dots[i];
-                    d.Width = d.Height = size;
-                    d.CornerRadius = new CornerRadius(size / 2);
-                    d.Background = sel >= 0 && i <= sel ? White : StopOff;
-                    d.Margin = new Thickness(x0 + step * i - size / 2, 0, 0, 0);
-                }
-            }
-            track.SizeChanged += (o, e) => Layout();
-            setIndex = i =>
-            {
-                sel = i;
-                for (int k = 0; k < labels.Count; k++)
-                {
-                    bool on = k == i;
-                    labels[k].Name.Foreground = on ? White : Muted;
-                    labels[k].Name.FontWeight = on ? FontWeights.Bold : FontWeights.Medium;
-                    labels[k].Watts.Foreground = on ? Soft : Caption;
-                }
-                Layout();
-            };
-            return g;
         }
 
         // ── Quick settings ──────────────────────────────────────────────
