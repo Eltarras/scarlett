@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Scarlett.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:Scarlett.Pages"
+    Title="Scarlett">
+
+    <Grid Background="#1A1B1E" RequestedTheme="Dark">
+        <pages:ShellPage x:Name="ShellPageControl" Visibility="Collapsed"/>
+        <pages:SetupPage x:Name="SetupPageControl" Visibility="Collapsed"/>
+    </Grid>
+</Window>

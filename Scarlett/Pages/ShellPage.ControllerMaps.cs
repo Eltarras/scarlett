@@ -1,0 +1,386 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Scarlett.Controls;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Services.Library;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Scarlett.Pages
+{
+    public sealed partial class ShellPage
+    {
+        /// <summary>The map being edited: null = the default map, otherwise a game's own map.</summary>
+        private Game? _mapGame;
+        /// <summary>Which controller the preview draws; null = follow what's connected.</summary>
+        private ControllerMapPreview.Device? _mapDevice;
+
+        private ControllerMapPreview.Device MapDevice => _mapDevice ?? ControllerMapPreview.Detect();
+
+        /// <summary>Rows of Settings › Controller: the controller drawn, the map being edited, then every button.</summary>
+        private IReadOnlyList<PadRow> ControllerSettingsRows()
+        {
+            var rows = new List<PadRow>
+            {
+                new()
+                {
+                    Label = "Controller", Glyph = "",
+                    Detail = "The controller shown here. It follows what's connected: the Ally, or a controller you pair or plug in. Maps apply to whichever one you play with.",
+                    Value = () => ControllerMapPreview.DeviceName(MapDevice) + (_mapDevice == null ? "" : " (manual)"),
+                    Adjust = _ => _mapDevice = _mapDevice switch
+                    {
+                        null => ControllerMapPreview.Detect() == ControllerMapPreview.Device.Ally ? ControllerMapPreview.Device.Pad : ControllerMapPreview.Device.Ally,
+                        _ => null,
+                    },
+                },
+                new()
+                {
+                    Label = "Editing", Glyph = "", OpensPage = true,
+                    Detail = "The default map applies to every game. A game's own map only changes the buttons you set; the rest follow the default.",
+                    Value = () => MapTitle(_mapGame),
+                    Invoke = OpenMapChooser,
+                },
+            };
+            rows.AddRange(ControllerButtonRows());
+            rows.Add(PadRow.Section("Reset"));
+            rows.Add(new PadRow
+            {
+                Label = "Clear this map", Glyph = "",
+                Detail = "Removes every key and button change in the map being edited. A game's map goes back to following the default; the back buttons keep their setting in the default map.",
+                Value = () => $"{CurrentMap()?.Count ?? 0} set",
+                Invoke = () => Confirm(PanelSide.Full, $"Clear {MapTitle(_mapGame)}?", "Clear", () =>
+                {
+                    var data = SettingsStore.Data;
+                    if (_mapGame != null) { data.GameControllerMaps.Remove(_mapGame.Key); data.GamePadRemaps.Remove(_mapGame.Key); }
+                    else
+                    {
+                        data.DefaultControllerMap.Clear();
+                        foreach (var id in data.DefaultPadRemap.Keys.Where(k => !AllyController.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
+                    }
+                    SettingsStore.Save();
+                    ActiveSettings?.Refresh();
+                }),
+            });
+            return rows;
+        }
+
+        private IEnumerable<PadRow> ControllerButtonRows()
+        {
+            foreach (var group in GameControllerMapping.Buttons.GroupBy(binding => ButtonGroup(binding.Id)))
+            {
+                yield return PadRow.Section(group.Key);
+                foreach (var binding in group)
+                {
+                    var id = binding.Id;
+                    yield return new PadRow
+                    {
+                        Label = ButtonName(id),
+                        PreviewDetail = AllyController.IsBackButton(id)
+                            ? "On the back of the grip. It can send any controller button or a keyboard key."
+                            : "Press A to change what it sends: another controller button and / or a keyboard key.",
+                        Value = () => Summary(id),
+                        Preview = () => MapPreview(id, Binding(id).Key),
+                        Invoke = () => OpenButtonPage(id),
+                    };
+                }
+            }
+        }
+
+        private FrameworkElement MapPreview(GamepadInputId id, int? key)
+        {
+            var mapped = GameControllerMapping.Buttons.Select(b => b.Id)
+                .Where(b => (Binding(b).Key is int vk && vk != 0) || PadOutput(b) != Self(b)).ToHashSet();
+            var parts = new List<string>();
+            var output = PadOutput(id);
+            if (output != Self(id)) parts.Add(output == GamepadInputId.Nothing ? "Nothing" : OutputName(output));
+            if (key is int k && k != 0) parts.Add(KeyName(k));
+            return ControllerMapPreview.Create(MapDevice, id, ButtonName(id), parts.Count > 0 ? string.Join(" + ", parts) : null, mapped);
+        }
+
+        /// <summary>"B", "B + F", "F", "—"… for a button in the map being edited.</summary>
+        private string Summary(GamepadInputId id)
+        {
+            var parts = new List<string>();
+            var output = PadOutput(id);
+            bool back = AllyController.IsBackButton(id);
+            if (output != Self(id) || back) parts.Add(output == GamepadInputId.Nothing ? (back ? "" : "Nothing") : OutputName(output));
+            var (key, inherited) = Binding(id);
+            if (key is int vk && vk != 0) parts.Add(KeyName(vk));
+            parts.RemoveAll(string.IsNullOrEmpty);
+            if (parts.Count == 0) return "—";
+            bool fromDefault = _mapGame != null && inherited && !OwnPad(id).HasValue;
+            return string.Join(" + ", parts) + (fromDefault ? "  ·  default" : "");
+        }
+
+        private void OpenButtonPage(GamepadInputId id)
+        {
+            string name = ButtonName(id);
+            bool isGame = _mapGame != null, back = AllyController.IsBackButton(id), remappable = AllyController.Remappable.Contains(id);
+            var panel = NewMappingPage(name);
+            var rows = new List<PadRow>
+            {
+                PadRow.Section(isGame ? $"In {_mapGame!.Name}" : "In every game"),
+                new()
+                {
+                    Label = "Controller button", OpensPage = remappable, Enabled = remappable,
+                    Detail = remappable
+                        ? back ? "What the game sees when you press it." : "Send another controller button instead, or nothing."
+                        : "The triggers can't be changed on the Ally's controller. A keyboard key still works.",
+                    Value = () => PadOutput(id) == GamepadInputId.Nothing ? "Nothing" : PadOutput(id) == Self(id) ? OutputName(id) + " (itself)" : OutputName(PadOutput(id)),
+                    Preview = () => MapPreview(id, Binding(id).Key),
+                    Invoke = () => OpenOutputPicker(id),
+                },
+                new()
+                {
+                    Label = "Keyboard key", OpensPage = true,
+                    Detail = back && PadOutput(id) == GamepadInputId.Nothing
+                        ? "The controller types this key itself."
+                        : "Typed while the button is held. It follows the controller button: if that's also another button's, both type it.",
+                    Value = () => Binding(id).Key is int vk && vk != 0 ? KeyName(vk) : "None",
+                    Preview = () => MapPreview(id, Binding(id).Key),
+                    Invoke = () => OpenKeyPicker(id),
+                },
+            };
+            if (isGame)
+                rows.Add(new PadRow
+                {
+                    Label = "Use the default map for this button", Glyph = "\uE777",
+                    Detail = "Removes this game's own setting for the button.",
+                    Invoke = () =>
+                    {
+                        SavePad(id, null);
+                        Save(id, null);
+                        panel.List.RefreshValues();
+                    },
+                });
+            panel.List.SetRows(rows, 1);
+            PushMappingPage(panel, name, back ? "A back button: any controller button or a keyboard key." : "What this button sends in games.");
+        }
+
+        private void OpenOutputPicker(GamepadInputId id)
+        {
+            bool isGame = _mapGame != null, back = AllyController.IsBackButton(id);
+            var panel = NewMappingPage($"{ButtonName(id)} sends");
+            var current = PadOutput(id);
+            var rows = new List<PadRow> { PadRow.Section("Controller button") };
+            if (isGame) rows.Add(Choice($"Use default ({OutputName(GameControllerMapping.OutputOf(null, id))})", null));
+            if (!back) rows.Add(Choice(OutputName(id) + " (itself)", id));
+            rows.Add(Choice(back ? "Nothing (or just a keyboard key)" : "Nothing", GamepadInputId.Nothing));
+            rows.Add(PadRow.Section("Another button"));
+            foreach (var o in AllyController.Outputs.Where(o => back || o != id)) rows.Add(Choice(OutputName(o), o));
+            panel.List.SetRows(rows, Math.Max(0, rows.FindIndex(r => r.Glyph == "\uE73E")));
+            PushMappingPage(panel, $"{ButtonName(id)} sends", "The game sees this button instead.");
+
+            PadRow Choice(string label, GamepadInputId? value) => new()
+            {
+                Label = label,
+                Glyph = (value == null ? !OwnPad(id).HasValue && isGame : OwnPad(id) is { } own ? own == value : !isGame && value == current) ? "\uE73E" : null,
+                Preview = () => MapPreview(id, Binding(id).Key),
+                Invoke = () =>
+                {
+                    SavePad(id, value);
+                    panel.Back?.Invoke();
+                },
+            };
+        }
+
+        private GamepadInputId Self(GamepadInputId id) => AllyController.IsBackButton(id) ? GamepadInputId.Nothing : id;
+
+        /// <summary>The controller output in the map being edited (a game's map falls back to the default).</summary>
+        private GamepadInputId PadOutput(GamepadInputId id) => GameControllerMapping.OutputOf(_mapGame, id);
+
+        /// <summary>The map being edited's own controller output for a button, if it sets one.</summary>
+        private GamepadInputId? OwnPad(GamepadInputId id)
+        {
+            var settings = SettingsStore.Data;
+            var map = _mapGame == null ? settings.DefaultPadRemap
+                : settings.GamePadRemaps.TryGetValue(_mapGame.Key, out var m) ? m : null;
+            return map != null && map.TryGetValue(id, out var o) ? o : null;
+        }
+
+        /// <summary>value: an output; null = remove (follow the default, or the button itself in the default map).</summary>
+        private void SavePad(GamepadInputId id, GamepadInputId? value)
+        {
+            var settings = SettingsStore.Data;
+            Dictionary<GamepadInputId, GamepadInputId> map;
+            if (_mapGame == null) map = settings.DefaultPadRemap;
+            else if (!settings.GamePadRemaps.TryGetValue(_mapGame.Key, out map!))
+                settings.GamePadRemaps[_mapGame.Key] = map = new Dictionary<GamepadInputId, GamepadInputId>();
+            if (value is { } v && !(_mapGame == null && v == Self(id))) map[id] = v;
+            else map.Remove(id);
+            if (_mapGame != null && map.Count == 0) settings.GamePadRemaps.Remove(_mapGame.Key);
+            SettingsStore.Save();
+        }
+
+        private static string OutputName(GamepadInputId id) => id switch
+        {
+            GamepadInputId.Nothing => "Nothing",
+            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => id.ToString(),
+            _ => GameControllerMapping.Buttons.First(b => b.Id == id).Label,
+        };
+
+        /// <summary>In the in-game menu: the button list for a game (or the default map) on its own page.</summary>
+        private void OpenControllerMap(Game? game)
+        {
+            _mapGame = game;
+            string title = MapTitle(game);
+            var panel = NewMappingPage(title);
+            panel.List.SetRows(ControllerButtonRows().ToList(), 1);
+            if (_menuOpen)
+            {
+                var preview = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+                panel.SetListPreview(preview);
+                void UpdatePreview() => preview.Content = panel.List.Current?.Preview?.Invoke();
+                panel.List.Updated += UpdatePreview;
+                UpdatePreview();
+            }
+            PushMappingPage(panel, title, "Keyboard keys sent alongside controller buttons.");
+        }
+
+        private void OpenMapChooser()
+        {
+            var settings = SettingsStore.Data;
+            var panel = NewMappingPage("Choose a map");
+            var rows = new List<PadRow>
+            {
+                PadRow.Section("All games"),
+                MapRow(null),
+                PadRow.Section("Games with their own map"),
+            };
+            var games = LibraryService.Games.Where(game => !game.IsApp)
+                .OrderBy(game => game.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var custom = games.Where(game => settings.GameControllerMaps.ContainsKey(game.Key) || settings.GamePadRemaps.ContainsKey(game.Key)).ToList();
+            if (custom.Count == 0) rows.Add(new PadRow { Label = "None yet", Enabled = false });
+            rows.AddRange(custom.Select(MapRow));
+            rows.Add(PadRow.Section("Make a map for a game"));
+            rows.AddRange(games.Except(custom).Select(MapRow));
+            int focus = Math.Max(0, rows.FindIndex(row => row.Glyph == ""));
+            panel.List.SetRows(rows, focus);
+            PushMappingPage(panel, "Choose a map", "Pick the default map or a game.");
+
+            PadRow MapRow(Game? game) => new()
+            {
+                Label = game?.Name ?? "Default map",
+                PreviewDetail = game == null ? "Used by every game without its own map." : game.SourceLabel,
+                Glyph = game?.Key == _mapGame?.Key ? "" : null,
+                Value = () => game == null ? $"{settings.DefaultControllerMap.Count} set"
+                    : MapTitle(game).Contains("changed") ? MapTitle(game).Split("·").Last().Trim() : "",
+                Invoke = () =>
+                {
+                    _mapGame = game;
+                    panel.Back?.Invoke();
+                },
+            };
+        }
+
+        private void OpenKeyPicker(GamepadInputId id)
+        {
+            bool isGame = _mapGame != null;
+            string name = ButtonName(id);
+            var panel = NewMappingPage($"{name} sends");
+            var picker = new KeyPicker(() => Binding(id).Key is int vk && vk != 0 ? vk : null)
+            {
+                Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top,
+            };
+            panel.SetBody(picker);
+            panel.Preview = () => MapPreview(id, Binding(id).Key);
+            panel.SettingsHints = isGame
+                ? new[] { ("✥", "Move"), ("A", "Pick"), ("X", "Unmapped"), ("Y", "Use default"), ("LT / RT", "More keys"), ("B", "Back") }
+                : new[] { ("✥", "Move"), ("A", "Pick"), ("X", "Clear"), ("LT / RT", "More keys"), ("B", "Back") };
+            panel.SetHints(panel.SettingsHints);
+
+            void Done(int? key)
+            {
+                Save(id, key);
+                picker.Refresh();
+                panel.Back?.Invoke();
+            }
+            picker.Picked += vk => Done(vk);
+            picker.Moved += () => panel.List.RefreshValues();
+            panel.ExtraInput = button => button switch
+            {
+                PadButton.X => Run(() => Done(isGame ? 0 : null)),
+                PadButton.Y when isGame => Run(() => Done(null)),
+                PadButton.B => false,
+                _ => picker.Handle(button),
+            };
+            PushMappingPage(panel, $"{name} sends",
+                isGame ? $"Only for {_mapGame!.Name}. Y goes back to the default map's key." : "For every game without its own map.");
+
+            static bool Run(Action action) { action(); return true; }
+        }
+
+        // ------------------------------------------------------------------ map data
+
+        private Dictionary<GamepadInputId, int>? CurrentMap()
+        {
+            var settings = SettingsStore.Data;
+            if (_mapGame == null) return settings.DefaultControllerMap;
+            return settings.GameControllerMaps.TryGetValue(_mapGame.Key, out var map) ? map : null;
+        }
+
+        /// <summary>The key a button sends in the map being edited; inherited = it comes from the default map.</summary>
+        private (int? Key, bool Inherited) Binding(GamepadInputId id)
+        {
+            var settings = SettingsStore.Data;
+            if (_mapGame != null && settings.GameControllerMaps.TryGetValue(_mapGame.Key, out var own) && own.TryGetValue(id, out var key))
+                return (key, false);
+            bool has = settings.DefaultControllerMap.TryGetValue(id, out var fallback);
+            return (has ? fallback : null, _mapGame != null && has);
+        }
+
+        /// <summary>key: a virtual-key code; 0 = unmapped for this game; null = remove (follow the default).</summary>
+        private void Save(GamepadInputId id, int? key)
+        {
+            var settings = SettingsStore.Data;
+            var map = settings.DefaultControllerMap;
+            if (_mapGame != null && !settings.GameControllerMaps.TryGetValue(_mapGame.Key, out map!))
+                settings.GameControllerMaps[_mapGame.Key] = map = new Dictionary<GamepadInputId, int>();
+            if (key is int value && (value != 0 || _mapGame != null)) map[id] = value;
+            else map.Remove(id);
+            if (_mapGame != null && map.Count == 0) settings.GameControllerMaps.Remove(_mapGame.Key);
+            SettingsStore.Save();
+        }
+
+        private string MapTitle(Game? game)
+        {
+            if (game == null) return "Default map";
+            int n = (SettingsStore.Data.GameControllerMaps.TryGetValue(game.Key, out var map) ? map.Count : 0)
+                + (SettingsStore.Data.GamePadRemaps.TryGetValue(game.Key, out var pads) ? pads.Count : 0);
+            return n > 0 ? $"{game.Name}  ·  {n} changed" : game.Name;
+        }
+
+        private static string ButtonName(GamepadInputId id) => id switch
+        {
+            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => $"{id} button",
+            _ => GameControllerMapping.Buttons.First(b => b.Id == id).Label,
+        };
+
+        private static string ButtonGroup(GamepadInputId id) => id switch
+        {
+            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => "Face buttons",
+            GamepadInputId.LB or GamepadInputId.RB or GamepadInputId.LT or GamepadInputId.RT => "Bumpers and triggers",
+            GamepadInputId.LS or GamepadInputId.RS => "Stick clicks",
+            GamepadInputId.BackLeft or GamepadInputId.BackRight => "Back buttons",
+            _ => "D-pad",
+        };
+
+        private static string KeyName(int vk) =>
+            KeyPicker.NameOf(vk) ?? $"Key 0x{vk:X2}";
+
+        private static PadPanel NewMappingPage(string title)
+        {
+            var panel = new PadPanel(PanelSide.Full, "Controller", title, settingsRows: true);
+            panel.List.ItemHeight = 42;
+            return panel;
+        }
+
+        private void PushMappingPage(PadPanel panel, string title, string detail)
+        {
+            if (_menuOpen) Push(panel, GameMenuOverlay);
+            else PushSettingsPage(panel, title, detail);
+        }
+    }
+}

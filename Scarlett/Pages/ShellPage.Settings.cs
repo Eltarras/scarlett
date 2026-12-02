@@ -1,0 +1,206 @@
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Scarlett.Controls;
+using Scarlett.Services;
+using Scarlett.Services.Downloads;
+using Scarlett.Services.Library;
+using Scarlett.Services.Power;
+using System;
+using System.Diagnostics;
+
+namespace Scarlett.Pages
+{
+    public sealed partial class ShellPage
+    {
+        private SettingsView? ActiveSettings => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
+
+        private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false)
+        {
+            if (ActiveSettings is { } settings)
+            {
+                panel.Back = () =>
+                {
+                    if (ActiveSettings != settings || settings.ActivePage != panel) return;
+                    settings.Back();
+                    Focus(FocusState.Programmatic);
+                };
+                settings.Push(panel, name, detail, wide);
+            }
+            else Push(panel);
+        }
+
+        private async void OpenSettings()
+        {
+            if (ActiveSettings != null) return;
+            var d = SettingsStore.Data;
+            void Save() { SettingsStore.Save(); ApplySettings(); }
+            string OnOff(bool value) => value ? "On" : "Off";
+            PadRow SourceToggle(string name) => new()
+            {
+                Label = name,
+                Glyph = "\uE8F1",
+                Value = () => OnOff(!d.DisabledSources.Contains(name)),
+                Detail = $"Include games from {name} in your library.",
+                Adjust = dir =>
+                {
+                    if (!d.DisabledSources.Remove(name)) d.DisabledSources.Add(name);
+                    Save();
+                    _ = LibraryService.ForceRefreshAsync();
+                },
+            };
+
+            var categories = new SettingsView.Category[]
+            {
+                new("Home", "\uE80F", new PadRow[]
+                {
+                    PadRow.Section("Quick Resume"),
+                    new() { Label = "Layout", Glyph = "\uE768",
+                        PreviewDetail = "Strip places suspended games above Jump back in. Row puts them at the start of the shelf. Panel puts them beside the game art.",
+                        Value = () => d.HomeQuickResume switch { "row" => "Row", "dock" => "Panel", _ => "Strip" },
+                        Preview = () => SettingsView.QuickResumePreview(d.HomeQuickResume),
+                        Adjust = dir =>
+                        {
+                            var order = new[] { "strip", "row", "dock" };
+                            int i = Math.Max(0, Array.IndexOf(order, d.HomeQuickResume));
+                            d.HomeQuickResume = order[(i + (dir < 0 ? order.Length - 1 : 1)) % order.Length];
+                            Save(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi(); Rebuild();
+                        } },
+                    new() { Label = "Background", Glyph = "\uEB9F",
+                        Detail = "Show a blurred snapshot from the moment you suspended a game, or use its artwork.",
+                        Value = () => d.QuickResumeFrameHero ? "Frozen frame" : "Game art",
+                        Adjust = _ => { d.QuickResumeFrameHero = !d.QuickResumeFrameHero; Save(); _heroKey = null; UpdateHero(); } },
+                    new() { Label = "Gameplay clips", Glyph = "\uE714",
+                        Detail = "A suspended game's card plays 3 seconds of where you left it: on Home, in the in-game menu, or both. Off stops the background recording (it costs a little CPU and battery while you play).",
+                        Value = () => d.QuickResumeClipsWhere switch { "home" => "Home only", "menu" => "In-game menu only", "off" => "Off", _ => "Home and menu" },
+                        Adjust = dir =>
+                        {
+                            var order = new[] { "both", "home", "menu", "off" };
+                            int i = Math.Max(0, Array.IndexOf(order, d.QuickResumeClipsWhere));
+                            d.QuickResumeClipsWhere = order[(i + (dir < 0 ? order.Length - 1 : 1)) % order.Length];
+                            Save(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi();
+                        } },
+                    new() { Label = "Clip starts", Glyph = "\uE916",
+                        Detail = "How long before you left the game the clip ends. Further back skips the moment you paused.",
+                        Value = () => d.ClipsRecord ? $"{d.QuickResumeClipOffset} s before" : "—",
+                        Adjust = dir =>
+                        {
+                            var order = new[] { 0, 5, 10, 15, 20, 30 };
+                            int i = Math.Max(0, Array.IndexOf(order, d.QuickResumeClipOffset));
+                            d.QuickResumeClipOffset = order[Math.Clamp(i + dir, 0, order.Length - 1)];
+                            Save();
+                        } },
+                    PadRow.Section("Jump back in"),
+                    new() { Label = "Games shown", Glyph = "\uE80F", Detail = "Choose how many recent games appear on the Home shelf.",
+                        Value = () => d.RecentCount.ToString(),
+                        Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); Save(); Rebuild(); } },
+                    new() { Label = "Clock", Glyph = "\uE823", Detail = "Choose the time format in the launcher header.",
+                        Value = () => d.Clock24h ? "24-hour" : "12-hour",
+                        Adjust = _ => { d.Clock24h = !d.Clock24h; Save(); } },
+                }),
+                new("Performance", "\uE945", new PadRow[]
+                {
+                    new() { Label = "Performance control", Glyph = "\uE945",
+                        Detail = "Armoury Crate uses its own performance modes. Scarlett lets you set custom watts per game and turns off Armoury Crate's power control.",
+                        Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
+                        Invoke = TogglePowerControl,
+                        Adjust = _ => TogglePowerControl() },
+                }),
+                new("In game", "\uE7FC", new PadRow[]
+                {
+                    new() { Label = "In-game menu", Glyph = "\uE7FC",
+                        Detail = "The Command Center button opens Scarlett's full-screen menu while a game is running. Outside a game it opens the Game Bar widget.",
+                        Value = () => OnOff(d.InGameMenu), Adjust = _ => { d.InGameMenu = !d.InGameMenu; Save(); } },
+                    new() { Label = "Pause when the menu opens", Glyph = "\uE769",
+                        Detail = "Hold the current game frame while the menu is open. Games that cannot be frozen use Esc to pause.",
+                        Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
+                }),
+                new("Library", "\uE8F1", new PadRow[]
+                {
+                    PadRow.Section("Sources"),
+                    SourceToggle("Steam"), SourceToggle("Xbox"), SourceToggle("Epic"), SourceToggle("GOG"),
+                    PadRow.Section("Manage library"),
+                    new() { Label = "Add a game…", Glyph = "\uE710", OpensPage = true,
+                        Detail = "Choose an installed program or browse for a game executable.", Invoke = () => OpenAddPicker(false) },
+                    new() { Label = "Add an app…", Glyph = "\uE710", OpensPage = true,
+                        Detail = "Choose an installed program or browse for an app executable.", Invoke = () => OpenAddPicker(true) },
+                    new() { Label = "Refresh library now", Glyph = "\uE72C", Detail = "Scan your sources for changes.",
+                        Invoke = () => { _ = LibraryService.ForceRefreshAsync(); ShowToast("Refreshing library…"); } },
+                    PadRow.Section("Artwork"),
+                    new() { Label = "Re-download all artwork", Glyph = "\uE91B", OpensPage = true,
+                        Detail = "Clear cached covers, banners and logos, then download them again.",
+                        Invoke = () => Confirm(PanelSide.Full, "Delete all cached artwork and download it again?", "Re-download", () => { ArtworkService.ClearAll(); _heroKey = null; _heroPath = null; Rebuild(); ShowToast("Downloading artwork…"); }) },
+                    PadRow.Section("Store"),
+                    new() { Label = "Refresh store lists", Glyph = "\uE72C", Detail = "Reload the Store and Game Pass listings.",
+                        Invoke = () => { _gpLoaded = false; _storeLoaded = false; if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) EnsureStoreLoaded(true); ShowToast("Store lists will refresh"); } },
+                    new() { Label = "Epic install folder", Glyph = "\uE8B7", Detail = Legendary.InstallBase },
+                }),
+                new("Accounts", "\uE77B", new PadRow[]
+                {
+                    new() { Label = "Epic Games account", Glyph = "\uE77B", OpensPage = true,
+                        Detail = "Sign in to download and launch Epic games through Scarlett.",
+                        Value = () => _epicSignedIn ? "Signed in" : "Not signed in", Invoke = () => OpenEpicSignIn(null) },
+                    new() { Label = "Steam account", Glyph = "\uE77B", OpensPage = true,
+                        Detail = "Link your Steam profile to Scarlett for public friends and activity. Steam still handles game installs and launches.",
+                        Value = () => d.LinkedSteamId == null ? "Not linked" : "Linked", Invoke = OpenSteamSignIn },
+                    new() { Label = "Open Xbox app", Glyph = "\uE77B",
+                        Detail = "Manage your Xbox sign-in in the Xbox app. This build of Scarlett has no direct Xbox account link.",
+                        Invoke = OpenXboxApp },
+                    PadRow.Section("API keys"),
+                    new() { Label = "SteamGridDB API key", Glyph = "\uE8D7", OpensPage = true,
+                        Detail = "Fetch covers, banners and logos for games from any store.",
+                        Value = () => KeyState(d.SteamGridDbApiKey),
+                        Invoke = () => EditText("SteamGridDB API key", "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Save(); ArtworkService.ClearMisses(); Rebuild(); }) },
+                    new() { Label = "IsThereAnyDeal API key", Glyph = "\uE8D7", OpensPage = true,
+                        Detail = "Look up Epic and GOG prices in your currency.",
+                        Value = () => KeyState(d.IsThereAnyDealKey),
+                        Invoke = () => EditText("IsThereAnyDeal API key", "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Save(); }) },
+                }),
+                new("Controller", "\uE7FC", ControllerSettingsRows()),
+                new("System", "\uE713", new PadRow[]
+                {
+                    new() { Label = "Navigation sounds", Glyph = "\uE767", Detail = "Play sounds as you move through menus and select items.",
+                        Value = () => OnOff(d.Sounds), Adjust = _ => { d.Sounds = !d.Sounds; Save(); } },
+                    new() { Label = "Start in Xbox mode at sign-in", Glyph = "\uE7FC", Detail = "Windows full screen experience setting.",
+                        Value = () => OnOff(StartupToXboxMode), Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
+                    new() { Label = "Scarlett is the home app", Glyph = "\uE80F", Detail = "Shows whether Windows uses Scarlett as its Xbox mode home app.",
+                        Value = () => XboxMode.IsScarlettHomeApp ? "Yes" : "No" },
+                    new() { Label = "Switch to desktop mode", Glyph = "\uE7F4", OpensPage = true, Detail = "Leave Xbox mode and close Scarlett.",
+                        Invoke = () => Confirm(PanelSide.Full, "Switch to desktop mode?", "Switch to desktop", () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
+                }),
+                new("About", "\uE946", new PadRow[]
+                {
+                    new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
+                    new() { Label = "License", Glyph = "\uE8A1", Value = () => "MIT", Detail = "Free and open source. Third-party components keep their own licenses." },
+                    new() { Label = "Thanks to OmniConsole", Glyph = "\uE734", Detail = "Scarlett started as a fork of OmniConsole by 8bit2qubit, and uses their Xbox Full Screen Experience Tool." },
+                    new() { Label = "Open log folder", Glyph = "\uE838", Detail = "Open the launcher's local diagnostic files in Explorer.",
+                        Invoke = () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path}\"") { UseShellExecute = true }) },
+                }),
+            };
+
+            var panel = new PadPanel(PanelSide.Full, "", "Settings")
+            {
+                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
+                Padding = new Thickness(30, 24, 30, 20),
+            };
+            var settings = new SettingsView(panel, categories);
+            panel.SetBody(settings);
+            panel.ExtraInput = settings.Handle;
+            Push(panel);
+            Focus(FocusState.Programmatic);
+
+            try
+            {
+                _epicSignedIn = await Legendary.IsSignedInAsync();
+                if (ActiveSettings == settings) settings.Refresh();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Settings] Epic status check failed: {ex.Message}"); }
+        }
+
+        private async void OpenXboxApp()
+        {
+            if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("xbox://")))
+                ShowToast("Install the Xbox app to sign in.");
+        }
+    }
+}

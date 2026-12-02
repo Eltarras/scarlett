@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Windows.Storage;
+using Scarlett.Models;
+
+namespace Scarlett.Services.Downloads
+{
+    /// <summary>
+    /// Wrapper around Legendary (github.com/legendary-gl/legendary, GPL-3.0), an open-source Epic Games client.
+    /// Scarlett installs and runs a verified release separately from the official Epic launcher.
+    /// </summary>
+    public static class Legendary
+    {
+        private const string Version = "0.21.1";
+        public const string LoginUrl = "https://legendary.gl/epiclogin";
+        private static bool IsArm => RuntimeInformation.OSArchitecture == Architecture.Arm64;
+
+        private static readonly string ToolsDir = Path.Combine(ApplicationData.Current.LocalFolder.Path, "tools");
+        public static string Exe => Path.Combine(ToolsDir, $"legendary-{Version}.exe");
+        public static bool IsInstalled => File.Exists(Exe) || File.Exists(Path.Combine(ToolsDir, "legendary.exe"));
+        private static readonly SemaphoreSlim DownloadLock = new(1, 1);
+
+        public static string InstallBase => SettingsStore.Clean(SettingsStore.Data.EpicInstallPath) ?? @"C:\Games\Epic";
+
+        public static async Task EnsureInstalledAsync()
+        {
+            if (File.Exists(Exe)) return;
+            await DownloadLock.WaitAsync();
+            try
+            {
+                if (File.Exists(Exe)) return;
+                Directory.CreateDirectory(ToolsDir);
+                DebugLogger.Log("[Legendary] downloading legendary.exe");
+                using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0");
+                var arch = IsArm ? "arm64" : "x64";
+                var bytes = await http.GetByteArrayAsync(
+                    $"https://github.com/legendary-gl/legendary/releases/download/{Version}/legendary_windows_{arch}.exe");
+                var expected = IsArm
+                    ? "5ca178d75713cb92ee24daa5df1905c75f05b8b403383669ca7aa32a5809fba3"
+                    : "6be77857dc0a6dd33ea7442ce8b5291944ec6da53757f81ca95b57ce794baf5b";
+                if (!Convert.ToHexString(SHA256.HashData(bytes)).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("The Legendary download could not be verified.");
+                await File.WriteAllBytesAsync(Exe + ".tmp", bytes);
+                File.Move(Exe + ".tmp", Exe, overwrite: true);
+            }
+            finally { DownloadLock.Release(); }
+        }
+
+        /// <summary>Run legendary with arguments; returns (exit code, stdout+stderr).</summary>
+        public static async Task<(int Code, string Output)> RunAsync(string args, CancellationToken ct = default, Action<string>? onLine = null)
+        {
+            await EnsureInstalledAsync();
+            var psi = new ProcessStartInfo(Exe, args)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+            };
+            psi.Environment["PYTHONIOENCODING"] = "utf-8";
+            using var p = new Process { StartInfo = psi };
+            var stdout = new StringBuilder();
+            var stderr = new StringBuilder();
+            void Line(StringBuilder output, string? l)
+            {
+                if (l == null) return;
+                output.AppendLine(l);
+                onLine?.Invoke(l);
+            }
+            p.OutputDataReceived += (_, e) => Line(stdout, e.Data);
+            p.ErrorDataReceived += (_, e) => Line(stderr, e.Data);
+            p.Start();
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
+            using (ct.Register(() => { try { p.Kill(entireProcessTree: true); } catch { } }))
+                await p.WaitForExitAsync();
+            ct.ThrowIfCancellationRequested();
+            return (p.ExitCode, p.ExitCode == 0 ? stdout.ToString() : stderr.ToString());
+        }
+
+        /// <summary>True when signed in to Epic.</summary>
+        public static async Task<bool> IsSignedInAsync()
+        {
+            if (!IsInstalled) return false;
+            var (code, output) = await RunAsync("status --json");
+            if (code != 0) return false;
+            try
+            {
+                using var doc = JsonDocument.Parse(output);
+                var account = doc.RootElement.GetProperty("account").GetString();
+                return !string.IsNullOrEmpty(account) && !account.Contains("not logged in", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Try reusing the Epic Games Launcher's sign-in; returns true on success.</summary>
+        public static async Task<bool> TryImportLauncherLoginAsync()
+        {
+            var (code, _) = await RunAsync("-y auth --import");
+            DebugLogger.Log($"[Legendary] auth --import exit {code}");
+            return code == 0 && await IsSignedInAsync();
+        }
+
+        public static async Task<bool> SignInWithCodeAsync(string authorizationCode)
+        {
+            if (!Regex.IsMatch(authorizationCode, @"\A[A-Za-z0-9_-]{16,512}\z")) return false;
+            var (code, _) = await RunAsync($"auth --code {authorizationCode}");
+            DebugLogger.Log($"[Legendary] auth --code exit {code}");
+            return code == 0 && await IsSignedInAsync();
+        }
+
+        private static readonly Regex ProgressLine = new(@"Progress:\s*([\d.]+)%", RegexOptions.Compiled);
+        private static readonly Regex DownloadedLine = new(@"Downloaded:\s*([\d.]+)\s*(\w+)", RegexOptions.Compiled);
+        private static readonly Regex SpeedLine = new(@"\+ Download\s*-\s*([\d.]+)\s*(\w+)/s", RegexOptions.Compiled);
+        private static readonly Regex SizeLine = new(@"Download size:\s*([\d.]+)\s*(\w+)", RegexOptions.Compiled);
+
+        /// <summary>Install (or resume installing) a game, reporting progress.</summary>
+        public static async Task InstallAsync(string appName, DownloadJob job, Action report, CancellationToken ct)
+        {
+            Directory.CreateDirectory(InstallBase);
+            var (code, output) = await RunAsync($"-y install {appName} --base-path \"{InstallBase}\" --skip-sdl", ct, line =>
+            {
+                Match m;
+                if ((m = ProgressLine.Match(line)).Success)
+                {
+                    job.Progress = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) / 100;
+                    job.State = DownloadState.Downloading;
+                    if (job.BytesTotal > 0) job.BytesDone = (long)(job.Progress * job.BytesTotal);
+                    report();
+                }
+                else if ((m = SpeedLine.Match(line)).Success)
+                    job.BytesPerSecond = ToBytes(m.Groups[1].Value, m.Groups[2].Value);
+                else if ((m = SizeLine.Match(line)).Success)
+                    job.BytesTotal = (long)ToBytes(m.Groups[1].Value, m.Groups[2].Value);
+                else if (line.Contains("Finished download", StringComparison.OrdinalIgnoreCase) || line.Contains("Running", StringComparison.Ordinal) && line.Contains("prerequisite"))
+                {
+                    job.State = DownloadState.Installing;
+                    report();
+                }
+            });
+            if (code != 0)
+            {
+                var last = output.Trim().Split('\n')[^1].Trim();
+                throw new InvalidOperationException(string.IsNullOrEmpty(last) ? $"Legendary exited with {code}" : last);
+            }
+            job.State = DownloadState.Installing;
+            report();
+        }
+
+        private static double ToBytes(string value, string unit)
+        {
+            double v = double.Parse(value, CultureInfo.InvariantCulture);
+            return unit.ToUpperInvariant() switch
+            {
+                "KIB" or "KB" => v * 1024,
+                "MIB" or "MB" => v * 1024 * 1024,
+                "GIB" or "GB" => v * 1024 * 1024 * 1024,
+                _ => v,
+            };
+        }
+
+        /// <summary>Owned Epic games (more accurate than the launcher's cache) when signed in.</summary>
+        public static async Task<List<(string AppName, string Title)>> OwnedAsync()
+        {
+            var list = new List<(string, string)>();
+            var (code, output) = await RunAsync("list-games --json");
+            if (code != 0) throw new InvalidOperationException("Epic library could not be loaded.");
+            using var doc = JsonDocument.Parse(output);
+            foreach (var g in doc.RootElement.EnumerateArray())
+                if (g.GetProperty("app_name").GetString() is { Length: > 0 } appName &&
+                    g.GetProperty("app_title").GetString() is { Length: > 0 } title)
+                    list.Add((appName, title));
+            return list;
+        }
+
+        public static List<Game> InstalledGames()
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var config = Environment.GetEnvironmentVariable("LEGENDARY_CONFIG_PATH")
+                ?? Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") ?? Path.Combine(home, ".config"), "legendary");
+            var file = Path.Combine(config, "installed.json");
+            var games = new List<Game>();
+            if (!File.Exists(file) || !IsInstalled) return games;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                foreach (var entry in doc.RootElement.EnumerateObject())
+                {
+                    var item = entry.Value;
+                    if (item.TryGetProperty("is_dlc", out var dlc) && dlc.ValueKind == JsonValueKind.True) continue;
+                    if (!item.TryGetProperty("install_path", out var path) || path.GetString() is not { Length: > 0 } folder ||
+                        !Directory.Exists(folder) || !item.TryGetProperty("title", out var title) ||
+                        title.GetString() is not { Length: > 0 } name) continue;
+                    games.Add(new Game
+                    {
+                        Key = "epic:" + entry.Name,
+                        Source = GameSource.Epic,
+                        SourceId = entry.Name,
+                        Name = name,
+                        InstallDir = folder,
+                        LaunchKind = LaunchKind.Exe,
+                        LaunchTarget = Exe,
+                        Added = new DateTimeOffset(Directory.GetCreationTimeUtc(folder)).ToUnixTimeSeconds(),
+                    });
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Legendary] installed games scan failed: {ex.GetType().Name}"); }
+            return games;
+        }
+    }
+
+    /// <summary>Epic games installed through Legendary.</summary>
+    internal sealed class EpicInstaller : IInstaller
+    {
+        public bool CanPause => true;
+        private CancellationTokenSource? _run;
+        private volatile bool _paused;
+
+        public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
+        {
+            job.State = DownloadState.Starting;
+            job.Message = "Preparing the Epic downloader…";
+            report();
+            await Legendary.EnsureInstalledAsync();
+            if (!await Legendary.IsSignedInAsync() && !await Legendary.TryImportLauncherLoginAsync())
+                throw new InvalidOperationException("Sign in to Epic Games in Scarlett Settings first");
+
+            while (true)
+            {
+                _run = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                try
+                {
+                    await Legendary.InstallAsync(job.Item.Id, job, report, _run.Token);
+                    return;
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    // Paused: legendary resumes where it left off when started again.
+                    while (_paused) await Task.Delay(500, ct);
+                }
+            }
+        }
+
+        public void Pause(DownloadJob job) { _paused = true; _run?.Cancel(); }
+        public void Resume(DownloadJob job) => _paused = false; // the RunAsync loop restarts legendary
+        public void Cancel(DownloadJob job) => _run?.Cancel();
+    }
+}

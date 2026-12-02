@@ -1,0 +1,260 @@
+using Scarlett.Models;
+using Scarlett.Services.Downloads;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Windows.Storage;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>
+    /// Games you can get but haven't installed: the PC Game Pass catalog, and games you own on
+    /// Steam/Epic. Installing hands off to the store's own app. Results are cached for 12 hours.
+    /// </summary>
+    public static class StoreCatalog
+    {
+        private const string PcGamePassList = "fdd9e2a7-0fee-49f6-ad69-4354098401ff"; // "All PC Games"
+        private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(12);
+        private static readonly string CacheDir = Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "catalog");
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
+
+        static StoreCatalog()
+        {
+            Directory.CreateDirectory(CacheDir);
+            Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0");
+        }
+
+        private static string Market => UnifiedStore.Country;
+        private static string Language => CultureInfo.CurrentUICulture.Name.ToLowerInvariant() is { Length: > 0 } l ? l : "en-us";
+
+        // ── Game Pass ───────────────────────────────────────────────────
+
+        public static Task<List<StoreItem>> GamePassAsync(bool force = false) => Cached("gamepass2", force, async () =>
+            (await ProductsAsync(await ListAsync(PcGamePassList))).OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList());
+
+        /// <summary>Microsoft's curated PC Game Pass lists (ids verified against the PC catalog).</summary>
+        public static readonly (string Title, string Id)[] GamePassLists =
+        {
+            ("Most popular", "a884932a-f02b-40c8-a903-a008c23b1df1"),
+            ("Recently added", "163cdff5-442e-4957-97f5-1050a3546511"),
+            ("Leaving soon", "cc7fc951-d00f-410e-9e02-5e4628e04163"),
+            ("Coming soon", "4165f752-d702-49c8-886b-fb57936f6bae"),
+        };
+
+        /// <summary>Product ids in each curated list (cached with the catalog).</summary>
+        public static async Task<Dictionary<string, List<string>>> GamePassListIdsAsync(bool force = false)
+        {
+            var result = new Dictionary<string, List<string>>();
+            foreach (var (title, id) in GamePassLists)
+            {
+                var items = await Cached("gp_" + id[..8], force, async () =>
+                    (await ListAsync(id)).Select(x => new StoreItem { Id = x, Source = GameSource.Xbox }).ToList());
+                result[title] = items.Select(i => i.Id).ToList();
+            }
+            return result;
+        }
+
+        /// <summary>Full details for games that aren't in the catalog yet (e.g. coming soon).</summary>
+        public static Task<List<StoreItem>> GamePassExtrasAsync(IEnumerable<string> ids, bool force = false) =>
+            Cached("gp_extras", force, () => ProductsAsync(ids.ToList()));
+
+        private static async Task<List<string>> ListAsync(string listId)
+        {
+            var ids = new List<string>();
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync(
+                $"https://catalog.gamepass.com/sigls/v2?id={listId}&language={Language}&market={Market}"));
+            foreach (var e in doc.RootElement.EnumerateArray())
+                if (e.TryGetProperty("id", out var id)) ids.Add(id.GetString()!);
+            return ids;
+        }
+
+        private static async Task<List<StoreItem>> ProductsAsync(List<string> ids)
+        {
+            var items = new List<StoreItem>();
+            foreach (var batch in ids.Chunk(20))
+            {
+                var url = $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={string.Join(',', batch)}&market={Market}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1";
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+                foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
+                {
+                    var id = p.GetProperty("ProductId").GetString()!;
+                    var lp = p.GetProperty("LocalizedProperties")[0];
+                    string? Img(string purpose)
+                    {
+                        foreach (var i in lp.GetProperty("Images").EnumerateArray())
+                            if (i.GetProperty("ImagePurpose").GetString() == purpose)
+                                return "https:" + i.GetProperty("Uri").GetString();
+                        return null;
+                    }
+                    var cats = new List<string>();
+                    if (p.TryGetProperty("Properties", out var props))
+                    {
+                        if (props.TryGetProperty("Categories", out var cs) && cs.ValueKind == JsonValueKind.Array)
+                            foreach (var c in cs.EnumerateArray()) if (c.GetString() is string cat && cat.Length > 0) cats.Add(cat);
+                        if (cats.Count == 0 && props.TryGetProperty("Category", out var one) && one.GetString() is string single && single.Length > 0)
+                            cats.Add(single);
+                    }
+                    items.Add(new StoreItem
+                    {
+                        Id = id,
+                        Title = Clean(lp.GetProperty("ProductTitle").GetString() ?? id),
+                        Source = GameSource.Xbox,
+                        CoverUrl = (Img("Poster") ?? Img("BoxArt")) is string c2 ? c2 + "?w=300" : null,
+                        HeroUrl = (Img("SuperHeroArt") ?? Img("TitledHeroArt")) is string h ? h + "?w=1920" : null,
+                        WideUrl = (Img("TitledHeroArt") ?? Img("SuperHeroArt") ?? Img("BoxArt")) is string w ? w + "?w=640" : null,
+                        Description = lp.TryGetProperty("ShortDescription", out var sd) && sd.GetString() is { Length: > 0 } sdt ? sdt
+                                    : lp.TryGetProperty("ProductDescription", out var pd) ? pd.GetString() : null,
+                        InstallUri = "msxbox://game/?productId=" + id,
+                        Categories = cats,
+                    });
+                }
+            }
+            return items;
+        }
+
+        // ── Steam (owned) ───────────────────────────────────────────────
+
+        public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-local", force, async () =>
+        {
+            var steam = GameSources.SteamPath();
+            if (steam == null) return new List<StoreItem>();
+            var owned = new Dictionary<string, string>(); // appid → name
+
+            var cache = Path.Combine(steam, "appcache", "librarycache");
+            if (Directory.Exists(cache))
+                foreach (var dir in Directory.EnumerateDirectories(cache))
+                {
+                    var id = Path.GetFileName(dir);
+                    if (id.All(char.IsDigit)) owned[id] = "";
+                }
+            foreach (var game in LibraryService.Games.Where(game => game.Source == GameSource.Steam))
+                owned[game.SourceId] = game.Name;
+            await FillSteamNamesAsync(owned);
+
+            return owned.Where(kv => kv.Value.Length > 0)
+                .Select(kv => new StoreItem
+                {
+                    Id = kv.Key,
+                    Title = Clean(kv.Value),
+                    Source = GameSource.Steam,
+                    CoverUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_600x900.jpg",
+                    HeroUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{kv.Key}/library_hero.jpg",
+                    InstallUri = "steam://install/" + kv.Key,
+                })
+                .OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+        });
+
+        private static async Task FillSteamNamesAsync(Dictionary<string, string> owned)
+        {
+            var sgdbKey = ArtworkService.ApiKey;
+            if (sgdbKey == null) return;
+            using var gate = new SemaphoreSlim(4);
+            var tasks = owned.Where(pair => pair.Value.Length == 0).Select(pair => pair.Key).ToList().Select(async id =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, "https://www.steamgriddb.com/api/v2/games/steam/" + id);
+                    req.Headers.Authorization = new("Bearer", sgdbKey);
+                    using var res = await Http.SendAsync(req);
+                    if (!res.IsSuccessStatusCode) return;
+                    using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                    if (doc.RootElement.TryGetProperty("data", out var d) && d.TryGetProperty("name", out var n))
+                        lock (owned) owned[id] = n.GetString() ?? "";
+                }
+                catch { }
+                finally { gate.Release(); }
+            });
+            await Task.WhenAll(tasks);
+        }
+
+        // ── Epic (owned) ────────────────────────────────────────────────
+
+        public static Task<List<StoreItem>> EpicOwnedAsync(bool force = false) => Cached("epic-library", force, async () =>
+        {
+            if (await Legendary.IsSignedInAsync())
+                return (await Legendary.OwnedAsync()).Select(game => new StoreItem
+                {
+                    Id = game.AppName,
+                    Title = Clean(game.Title),
+                    Source = GameSource.Epic,
+                }).OrderBy(game => game.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+            var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "Epic", "EpicGamesLauncher", "Data", "Catalog", "catcache.bin");
+            var items = new List<StoreItem>();
+            if (!File.Exists(file)) return items;
+
+            var json = Encoding.UTF8.GetString(Convert.FromBase64String(File.ReadAllText(file).Trim()));
+            using var doc = JsonDocument.Parse(json);
+            foreach (var e in doc.RootElement.EnumerateArray())
+            {
+                if (e.TryGetProperty("mainGameItem", out var main) && main.ValueKind == JsonValueKind.Object) continue; // DLC
+                var cats = e.TryGetProperty("categories", out var c)
+                    ? c.EnumerateArray().Select(x => x.TryGetProperty("path", out var p) ? p.GetString() : null).ToList()
+                    : new List<string?>();
+                if (!cats.Contains("games") || cats.Contains("addons")) continue;
+                if (!e.TryGetProperty("releaseInfo", out var ri) || ri.GetArrayLength() == 0) continue;
+                var appName = ri[0].TryGetProperty("appId", out var a) ? a.GetString() : null;
+                if (string.IsNullOrEmpty(appName)) continue;
+
+                string? Img(string type)
+                {
+                    if (!e.TryGetProperty("keyImages", out var imgs)) return null;
+                    foreach (var i in imgs.EnumerateArray())
+                        if (i.GetProperty("type").GetString() == type) return i.GetProperty("url").GetString();
+                    return null;
+                }
+                var ns = e.GetProperty("namespace").GetString();
+                var id = e.GetProperty("id").GetString();
+                items.Add(new StoreItem
+                {
+                    Id = appName,
+                    Title = Clean(e.GetProperty("title").GetString() ?? appName),
+                    Source = GameSource.Epic,
+                    CoverUrl = Img("DieselGameBoxTall") is string tall ? tall + "?w=300" : null,
+                    HeroUrl = Img("DieselGameBox"),
+                    InstallUri = $"com.epicgames.launcher://apps/{ns}%3A{id}%3A{appName}?action=install",
+                });
+            }
+            return items.GroupBy(i => i.Id).Select(g => g.First())
+                .OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+        });
+
+        // ── helpers ─────────────────────────────────────────────────────
+
+        private static async Task<List<StoreItem>> Cached(string name, bool force, Func<Task<List<StoreItem>>> fetch)
+        {
+            var file = Path.Combine(CacheDir, name + ".json");
+            if (!force && File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < CacheTtl)
+            {
+                try { return JsonSerializer.Deserialize(await File.ReadAllTextAsync(file), ScarlettJsonContext.Default.ListStoreItem) ?? new(); }
+                catch { }
+            }
+            try
+            {
+                var items = await Task.Run(fetch);
+                await File.WriteAllTextAsync(file, JsonSerializer.Serialize(items, ScarlettJsonContext.Default.ListStoreItem));
+                DebugLogger.Log($"[Store] {name}: {items.Count} items");
+                return items;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Store] {name} failed: {ex.Message}");
+                if (File.Exists(file))
+                    try { return JsonSerializer.Deserialize(await File.ReadAllTextAsync(file), ScarlettJsonContext.Default.ListStoreItem) ?? new(); } catch { }
+                return new List<StoreItem>();
+            }
+        }
+
+        private static string Clean(string s) => Regex.Replace(s.Replace("®", "").Replace("™", ""), @"\s{2,}", " ").Trim();
+    }
+}

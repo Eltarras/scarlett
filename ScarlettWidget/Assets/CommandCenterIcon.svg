@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+  <!-- Command Center glyph: white line icon in the style of Game Bar's own widget icons (Fluent, 1.5px strokes, round caps). -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.07 17.5 A8 8 0 1 1 18.93 17.5"/>
+    <path d="M12 13.5 L15.75 9.75"/>
+  </g>
+  <circle cx="12" cy="13.5" r="1.6" fill="#FFFFFF"/>
+</svg>

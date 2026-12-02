@@ -1,0 +1,394 @@
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+using System.Threading;
+
+namespace Scarlett.Services
+{
+    /// <summary>
+    /// The performance overlay: a click-through, always-on-top layered window drawn over games.
+    /// Styles: minimal, row, compact, full (set from the Command Center widget). Hidden while Scarlett itself is in front.
+    /// Runs on its own thread with a Win32 message loop; redraws once a second.
+    /// </summary>
+    public static class OverlayService
+    {
+        private static Thread? _thread;
+        private static IntPtr _hwnd;
+        private static WndProc? _proc; // kept alive for the window class
+        private static bool _shown;
+
+        private const int WM_TIMER = 0x0113, WM_APP_REDRAW = 0x8001;
+
+        public static void Start()
+        {
+            if (_thread != null) return;
+            if (!SettingsStore.Data.OverlayFpsAdded)
+            {
+                if (!SettingsStore.Data.OverlayItems.Contains("fps")) SettingsStore.Data.OverlayItems.Insert(0, "fps");
+                SettingsStore.Data.OverlayFpsAdded = true;
+                SettingsStore.Save();
+            }
+            _thread = new Thread(Run) { IsBackground = true, Name = "Scarlett overlay" };
+            _thread.SetApartmentState(ApartmentState.STA);
+            _thread.Start();
+        }
+
+        /// <summary>Settings changed: redraw now instead of on the next tick.</summary>
+        public static void Changed()
+        {
+            if (_hwnd != IntPtr.Zero) PostMessage(_hwnd, WM_APP_REDRAW, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        private static void Run()
+        {
+            try
+            {
+                _proc = (h, msg, w, l) =>
+                {
+                    if (msg == WM_TIMER || msg == WM_APP_REDRAW) { Tick(); return IntPtr.Zero; }
+                    if (msg == 0x0219 /*WM_DEVICECHANGE*/ && w == (IntPtr)0x0007 /*DBT_DEVNODES_CHANGED*/) { QuickResume.OnDevicesChanged(); return (IntPtr)1; }
+                    if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ && l != IntPtr.Zero)
+                    {
+                        var setting = Marshal.PtrToStructure<POWERBROADCAST_SETTING>(l);
+                        if (setting.PowerSetting == ConsoleDisplayState && setting.Data != 2 /*dimmed*/)
+                        {
+                            DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}");
+                            QuickResume.OnDisplay(setting.Data == 1);
+                        }
+                        return (IntPtr)1;
+                    }
+                    return DefWindowProc(h, msg, w, l);
+                };
+                var wc = new WNDCLASSEX
+                {
+                    cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(),
+                    lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_proc),
+                    hInstance = GetModuleHandle(null),
+                    lpszClassName = "ScarlettOverlay",
+                };
+                RegisterClassEx(ref wc);
+                const uint WS_POPUP = 0x80000000;
+                const uint EX = 0x00080000 /*LAYERED*/ | 0x00000020 /*TRANSPARENT*/ | 0x00000008 /*TOPMOST*/ | 0x00000080 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/;
+                _hwnd = CreateWindowEx(EX, "ScarlettOverlay", "Scarlett overlay", WS_POPUP, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
+                if (_hwnd == IntPtr.Zero) { DebugLogger.Log("[Overlay] window creation failed: " + Marshal.GetLastWin32Error()); return; }
+                SetTimer(_hwnd, (IntPtr)1, 1000, IntPtr.Zero);
+                var guid = ConsoleDisplayState;
+                RegisterPowerSettingNotification(_hwnd, ref guid, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
+                DebugLogger.Log("[Overlay] ready");
+                while (GetMessage(out var m, IntPtr.Zero, 0, 0) > 0)
+                {
+                    TranslateMessage(ref m);
+                    DispatchMessage(ref m);
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[Overlay] stopped: " + ex.Message);
+            }
+        }
+
+        private static void Tick()
+        {
+            try
+            {
+                var d = SettingsStore.Data;
+                bool on = d.OverlayStyle is "minimal" or "row" or "compact" or "full";
+                FpsService.Ensure(on && (d.OverlayStyle != "row" && d.OverlayStyle != "compact" || d.OverlayItems.Contains("fps")));
+                bool want = on && !ScarlettInFront();
+                if (!want)
+                {
+                    if (_shown) { ShowWindow(_hwnd, 0 /*SW_HIDE*/); _shown = false; }
+                    return;
+                }
+                var m = CommandCenterBridge.Metrics.Latest();
+                using var bmp = Render(d, m);
+                Present(bmp, d.OverlayPos);
+                if (!_shown) { ShowWindow(_hwnd, 4 /*SW_SHOWNOACTIVATE*/); _shown = true; }
+                // Games can be topmost too; stay above them.
+                SetWindowPos(_hwnd, new IntPtr(-1) /*HWND_TOPMOST*/, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /*NOSIZE|NOMOVE|NOACTIVATE*/);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[Overlay] draw failed: " + ex.Message);
+            }
+        }
+
+        private static bool ScarlettInFront()
+        {
+            var fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero) return false;
+            GetWindowThreadProcessId(fg, out uint pid);
+            return pid == (uint)Environment.ProcessId;
+        }
+
+        // ── Content ─────────────────────────────────────────────────────
+
+        private static readonly Color Green = Color.FromArgb(0x84, 0xE0, 0x8C), Blue = Color.FromArgb(0x60, 0xA5, 0xFA), Pink = Color.FromArgb(0xF4, 0x72, 0xB6),
+            Yellow = Color.FromArgb(0xFA, 0xCC, 0x15), Orange = Color.FromArgb(0xFB, 0x92, 0x3C), Purple = Color.FromArgb(0xC0, 0x84, 0xFC), Slate = Color.FromArgb(0x94, 0xA3, 0xB8),
+            Dim = Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF);
+
+        private static string? Num(JsonObject m, string key, string format, string unit) =>
+            m[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d.ToString(format) + unit : null;
+
+        private static string Battery(JsonObject m)
+        {
+            if (m["bat"] is not JsonValue b || !b.TryGetValue<int>(out var bat)) return "—";
+            if (m["charging"] is JsonValue c && c.TryGetValue<bool>(out var ch) && ch) return bat + "% ⚡";
+            if (m["leftMin"] is JsonValue l && l.TryGetValue<int>(out var left)) return $"{bat}% {left / 60}h{left % 60:00}";
+            return bat + "%";
+        }
+
+        /// <summary>(label, value, colour) for the row / compact styles, in the order the user picked.</summary>
+        private static List<(string L, string V, Color C)> Items(ScarlettSettingsData d, JsonObject m)
+        {
+            bool temps = d.OverlayItems.Contains("temp");
+            string Load(string load, string temp) =>
+                (Num(m, load, "0", "%") ?? "—") + (temps && Num(m, temp, "0", "°") is string t ? " " + t : "");
+            var list = new List<(string, string, Color)>();
+            foreach (var id in d.OverlayItems)
+            {
+                switch (id)
+                {
+                    case "fps": list.Add(("FPS", FpsService.Current() is { } f ? f.Fps.ToString() : "—", Green)); break;
+                    case "cpu": list.Add(("CPU", Load("cpu", "cpuT"), Blue)); break;
+                    case "gpu": list.Add(("GPU", Load("gpu", "gpuT"), Pink)); break;
+                    case "apu": list.Add(("APU", Num(m, "apu", "0.0", " W") ?? "—", Yellow)); break;
+                    case "draw": list.Add(("TOTAL", Num(m, "draw", "0.0", " W") ?? "—", Orange)); break;
+                    case "ram": list.Add(("RAM", Num(m, "ram", "0.0", " GB") ?? "—", Purple)); break;
+                    case "bat": list.Add(("BAT", Battery(m), Green)); break;
+                    case "fan": list.Add(("FAN", Num(m, "fan", "0", "") ?? "—", Slate)); break;
+                }
+            }
+            return list;
+        }
+
+        private static Bitmap Render(ScarlettSettingsData d, JsonObject m)
+        {
+            float scale = GetDpiForSystem() / 96f * (d.OverlaySize == "S" ? 0.85f : d.OverlaySize == "L" ? 1.25f : 1f);
+            using var label = new Font("Segoe UI", 9.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var value = new Font("Segoe UI Semibold", 12.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var big = new Font("Segoe UI", 26f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var probe = new Bitmap(1, 1);
+            using var pg = Graphics.FromImage(probe);
+            SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
+
+            float pad = 8 * scale, gap = 14 * scale, row = 18 * scale;
+            var draws = new List<Action<Graphics>>();
+            float w, h;
+
+            switch (d.OverlayStyle)
+            {
+                case "minimal":
+                {
+                    if (FpsService.Current() is { } fr)
+                    {
+                        string n = fr.Fps.ToString();
+                        var ns = Measure(n, value); var us = Measure(" FPS", label);
+                        w = pad * 2 + ns.Width + us.Width; h = pad * 2 + ns.Height;
+                        draws.Add(g => { Text(g, n, value, Green, pad, pad); Text(g, " FPS", label, Dim, pad + ns.Width, pad + 3.5f * scale); });
+                        break;
+                    }
+                    // No frame rate (nothing presenting, or the counter isn't set up): show power, APU / total.
+                    string apu = Num(m, "apu", "0.0", "") ?? "—", total = Num(m, "draw", "0.0", " W") ?? "—";
+                    var a = Measure(apu, value); var t = Measure(" / " + total, value);
+                    w = pad * 2 + a.Width + t.Width; h = pad * 2 + a.Height;
+                    draws.Add(g => { Text(g, apu, value, Yellow, pad, pad); Text(g, " / " + total, value, Color.White, pad + a.Width, pad); });
+                    break;
+                }
+                case "row":
+                {
+                    var items = Items(d, m);
+                    float x = pad;
+                    var layout = new List<(string L, string V, Color C, float X, float LW)>();
+                    foreach (var (l, v, c) in items)
+                    {
+                        float lw = Measure(l, label).Width + 5 * scale;
+                        layout.Add((l, v, c, x, lw));
+                        x += lw + Measure(v, value).Width + gap;
+                    }
+                    w = Math.Max(x - gap + pad, 40 * scale); h = pad * 2 + row;
+                    draws.Add(g =>
+                    {
+                        foreach (var it in layout)
+                        {
+                            Text(g, it.L, label, it.C, it.X, pad + 3.5f * scale);
+                            Text(g, it.V, value, Color.White, it.X + it.LW, pad);
+                        }
+                    });
+                    break;
+                }
+                case "compact":
+                {
+                    var items = Items(d, m);
+                    float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
+                    float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
+                    w = Math.Max(pad * 2 + lw + vw, 40 * scale); h = pad * 2 + Math.Max(1, items.Count) * row;
+                    draws.Add(g =>
+                    {
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            Text(g, items[i].L, label, items[i].C, pad, pad + i * row + 3.5f * scale);
+                            float vx = pad + lw + vw - Measure(items[i].V, value).Width;
+                            Text(g, items[i].V, value, Color.White, vx, pad + i * row);
+                        }
+                    });
+                    break;
+                }
+                default: // full
+                {
+                    var fps = FpsService.Current();
+                    string apu = fps is { } fv ? fv.Fps.ToString() : Num(m, "apu", "0.0", "") ?? "—";
+                    string unit = fps is { } fu ? "FPS   1% low " + fu.Low + " · " + fu.FrameMs.ToString("0.0") + " ms" : "W  APU";
+                    var groups = new List<(string T, Color C, List<(string K, string V)> Rows)>
+                    {
+                        ("CPU", Blue, new() { ("Load", Num(m, "cpu", "0", "%") ?? "—"), ("Temp", Num(m, "cpuT", "0", " °C") ?? "—") }),
+                        ("GPU", Pink, new() { ("Load", Num(m, "gpu", "0", "%") ?? "—"), ("Temp", Num(m, "gpuT", "0", " °C") ?? "—") }),
+                        ("POWER", Yellow, new() { ("APU", Num(m, "apu", "0.0", " W") ?? "—"), ("Total draw", Num(m, "draw", "0.0", " W") ?? "—"), ("Battery", Battery(m)) }),
+                        ("SYSTEM", Purple, new() { ("RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), ("Fan", Num(m, "fan", "0", " RPM") ?? "—") }),
+                    };
+                    w = 220 * scale;
+                    var bigSize = Measure(apu, big);
+                    float y0 = pad + bigSize.Height + 6 * scale;
+                    h = y0 + groups.Sum(gr => row * (gr.Rows.Count + 1) + 4 * scale) + pad;
+                    draws.Add(g =>
+                    {
+                        Text(g, apu, big, fps != null ? Green : Yellow, pad, pad);
+                        Text(g, unit, label, Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
+                        float y = y0;
+                        foreach (var gr in groups)
+                        {
+                            Text(g, gr.T, label, gr.C, pad, y + 3 * scale);
+                            y += row;
+                            foreach (var (k, v) in gr.Rows)
+                            {
+                                Text(g, k, value, Dim, pad, y);
+                                Text(g, v, value, Color.White, w - pad - Measure(v, value).Width, y);
+                                y += row;
+                            }
+                            y += 4 * scale;
+                        }
+                    });
+                    break;
+                }
+            }
+
+            var bmp = new Bitmap((int)Math.Ceiling(w), (int)Math.Ceiling(h), System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using var gfx = Graphics.FromImage(bmp);
+            gfx.SmoothingMode = SmoothingMode.AntiAlias;
+            gfx.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (var bg = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
+            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), 8 * scale))
+                gfx.FillPath(bg, path);
+            foreach (var dr in draws) dr(gfx);
+            return bmp;
+        }
+
+        private static void Text(Graphics g, string s, Font f, Color c, float x, float y)
+        {
+            using var b = new SolidBrush(c);
+            g.DrawString(s, f, b, x, y, StringFormat.GenericTypographic);
+        }
+
+        private static GraphicsPath Rounded(RectangleF r, float radius)
+        {
+            var p = new GraphicsPath();
+            float d = radius * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        // ── Put the bitmap on screen ────────────────────────────────────
+
+        private static void Present(Bitmap bmp, string pos)
+        {
+            var work = new RECT();
+            SystemParametersInfo(0x0030 /*SPI_GETWORKAREA*/, 0, ref work, 0);
+            int margin = (int)(12 * GetDpiForSystem() / 96f);
+            int x = pos switch
+            {
+                "top-left" or "bottom-left" => work.Left + margin,
+                "top" => work.Left + (work.Right - work.Left - bmp.Width) / 2,
+                _ => work.Right - bmp.Width - margin,
+            };
+            int y = pos.StartsWith("bottom") ? work.Bottom - bmp.Height - margin : work.Top + margin;
+
+            IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);
+            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp);
+            try
+            {
+                var size = new SIZE { cx = bmp.Width, cy = bmp.Height };
+                var src = new POINT();
+                var dst = new POINT { x = x, y = y };
+                var blend = new BLENDFUNCTION { BlendOp = 0, SourceConstantAlpha = 255, AlphaFormat = 1 /*AC_SRC_ALPHA*/ };
+                UpdateLayeredWindow(_hwnd, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2 /*ULW_ALPHA*/);
+            }
+            finally
+            {
+                SelectObject(mem, old);
+                DeleteObject(hbmp);
+                DeleteDC(mem);
+                ReleaseDC(IntPtr.Zero, screen);
+            }
+        }
+
+        // ── Win32 ───────────────────────────────────────────────────────
+
+        private delegate IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        private static readonly Guid ConsoleDisplayState = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
+        [StructLayout(LayoutKind.Sequential)] private struct POWERBROADCAST_SETTING { public Guid PowerSetting; public uint DataLength; public uint Data; }
+        [DllImport("user32.dll")] private static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid setting, uint flags);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WNDCLASSEX
+        {
+            public uint cbSize, style;
+            public IntPtr lpfnWndProc;
+            public int cbClsExtra, cbWndExtra;
+            public IntPtr hInstance, hIcon, hCursor, hbrBackground;
+            public string? lpszMenuName, lpszClassName;
+            public IntPtr hIconSm;
+        }
+
+        [StructLayout(LayoutKind.Sequential)] private struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public POINT pt; }
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int x, y; }
+        [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int cx, cy; }
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] private struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ushort RegisterClassEx(ref WNDCLASSEX wc);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr CreateWindowEx(uint ex, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
+        [DllImport("user32.dll")] private static extern IntPtr DefWindowProc(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] private static extern int GetMessage(out MSG m, IntPtr h, uint min, uint max);
+        [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG m);
+        [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG m);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] private static extern IntPtr SetTimer(IntPtr h, IntPtr id, uint ms, IntPtr proc);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
+        [DllImport("user32.dll")] private static extern bool SystemParametersInfo(uint action, uint param, ref RECT r, uint ini);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        [DllImport("user32.dll")]
+        private static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref POINT pos, ref SIZE size, IntPtr src, ref POINT srcPos, int key, ref BLENDFUNCTION blend, int flags);
+        [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+        [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
+    }
+}

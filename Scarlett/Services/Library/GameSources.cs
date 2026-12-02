@@ -1,0 +1,292 @@
+using Microsoft.Win32;
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>Reads each store's own install records. Every scanner is best effort: a failure skips that store.</summary>
+    internal static partial class GameSources
+    {
+        public static List<Game> ScanAll()
+        {
+            var all = new List<Game>();
+            foreach (var (name, scan) in new (string, Func<IEnumerable<Game>>)[]
+                     { ("Steam", ScanSteam), ("Xbox", ScanXbox), ("Epic", ScanEpic), ("GOG", ScanGog) })
+            {
+                if (SettingsStore.Data.DisabledSources.Contains(name)) continue;
+                try
+                {
+                    var found = scan().ToList();
+                    DebugLogger.Log($"[Library] {name}: {found.Count} games");
+                    all.AddRange(found);
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Library] {name} scan failed: {ex.Message}");
+                }
+            }
+            return all;
+        }
+
+        // ── Steam ───────────────────────────────────────────────────────────
+
+        public static string? SteamPath()
+        {
+            var p = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("SteamPath") as string;
+            if (string.IsNullOrEmpty(p)) return null;
+            p = p.Replace('/', '\\');
+            return Directory.Exists(p) ? p : null;
+        }
+
+        /// <summary>Every "steamapps" folder across all Steam library drives.</summary>
+        public static List<string> SteamAppsFolders()
+        {
+            var result = new List<string>();
+            var steam = SteamPath();
+            if (steam == null) return result;
+            result.Add(Path.Combine(steam, "steamapps"));
+            var vdfPath = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
+            if (File.Exists(vdfPath))
+            {
+                var root = VdfNode.Parse(File.ReadAllText(vdfPath)).Child("libraryfolders");
+                foreach (var lib in root?.Children.Values ?? Enumerable.Empty<VdfNode>())
+                {
+                    var path = lib.Get("path");
+                    if (string.IsNullOrEmpty(path)) continue;
+                    var apps = Path.Combine(path.Replace("\\\\", "\\"), "steamapps");
+                    if (Directory.Exists(apps) && !result.Contains(apps, StringComparer.OrdinalIgnoreCase))
+                        result.Add(apps);
+                }
+            }
+            return result;
+        }
+
+        // Tools and runtimes that Steam installs alongside games.
+        private static readonly HashSet<string> SteamToolIds = new()
+        {
+            "228980", "1070560", "1391110", "1628350", "1493710", "2180100", "961940", "1826330", "250820", "1887720", "2805730", "3658110",
+        };
+
+        private static IEnumerable<Game> ScanSteam()
+        {
+            var steam = SteamPath();
+            if (steam == null) yield break;
+            var cache = Path.Combine(steam, "appcache", "librarycache");
+
+            foreach (var appsDir in SteamAppsFolders())
+            {
+                foreach (var acf in Directory.EnumerateFiles(appsDir, "appmanifest_*.acf"))
+                {
+                    VdfNode? st;
+                    try { st = VdfNode.Parse(File.ReadAllText(acf)).Child("AppState"); }
+                    catch { continue; }
+                    if (st == null) continue;
+
+                    var id = st.Get("appid");
+                    var name = st.Get("name");
+                    if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(name)) continue;
+                    if (SteamToolIds.Contains(id) || name.StartsWith("Proton", StringComparison.OrdinalIgnoreCase)
+                        || name.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase)
+                        || name.Contains("Redistributable", StringComparison.OrdinalIgnoreCase)) continue;
+                    // StateFlags bit 4 = fully installed
+                    if (!int.TryParse(st.Get("StateFlags"), out var flags) || (flags & 4) == 0) continue;
+
+                    var installDir = Path.Combine(appsDir, "common", st.Get("installdir") ?? "");
+                    long.TryParse(st.Get("LastPlayed"), out var lastPlayed);
+                    var artDir = Path.Combine(cache, id);
+
+                    yield return new Game
+                    {
+                        Key = "steam:" + id,
+                        Source = GameSource.Steam,
+                        SourceId = id,
+                        Name = Clean(name),
+                        InstallDir = installDir,
+                        LaunchKind = LaunchKind.Uri,
+                        LaunchTarget = "steam://rungameid/" + id,
+                        LastPlayed = lastPlayed,
+                        Added = Directory.Exists(installDir) ? ToUnix(Directory.GetCreationTimeUtc(installDir)) : 0,
+                        LocalCover = FindFile(artDir, "library_600x900.jpg", "library_capsule.jpg"),
+                        LocalLandscape = FindFile(artDir, "header.jpg", "library_header.jpg"),
+                        LocalHero = FindFile(artDir, "library_hero.jpg"),
+                        LocalLogo = FindFile(artDir, "logo.png"),
+                    };
+                }
+            }
+        }
+
+        /// <summary>Steam stores art either directly in the app folder or in hashed subfolders.</summary>
+        private static string? FindFile(string dir, params string[] names)
+        {
+            if (!Directory.Exists(dir)) return null;
+            foreach (var n in names)
+            {
+                var direct = Path.Combine(dir, n);
+                if (File.Exists(direct)) return direct;
+                var nested = Directory.EnumerateFiles(dir, n, SearchOption.AllDirectories).FirstOrDefault();
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
+        // ── Xbox / Microsoft Store (GDK games) ─────────────────────────────
+
+        [GeneratedRegex(@"\bDLC\d*\b|Game Stub|Launch Tracker", RegexOptions.IgnoreCase)]
+        private static partial Regex XboxAddOnPattern();
+
+        private static IEnumerable<Game> ScanXbox()
+        {
+            var pm = new Windows.Management.Deployment.PackageManager();
+            foreach (var pkg in pm.FindPackagesForUser(string.Empty))
+            {
+                string? path;
+                try
+                {
+                    if (pkg.IsFramework || pkg.IsResourcePackage) continue;
+                    path = pkg.InstalledPath;
+                }
+                catch { continue; }
+                var cfgPath = path == null ? null : Path.Combine(path, "MicrosoftGame.config");
+                if (cfgPath == null || !File.Exists(cfgPath)) continue;
+
+                Game? game = null;
+                try
+                {
+                    var visuals = XDocument.Load(cfgPath).Root?.Element("ShellVisuals");
+                    var name = Clean(visuals?.Attribute("DefaultDisplayName")?.Value ?? pkg.DisplayName);
+                    if (XboxAddOnPattern().IsMatch(name) || XboxAddOnPattern().IsMatch(pkg.Id.Name)) continue;
+
+                    var entry = pkg.GetAppListEntries().FirstOrDefault();
+                    if (entry == null) continue;
+
+                    string? Asset(string attr)
+                    {
+                        var rel = visuals?.Attribute(attr)?.Value;
+                        if (string.IsNullOrEmpty(rel)) return null;
+                        var full = Path.Combine(path!, rel);
+                        return File.Exists(full) ? full : null;
+                    }
+
+                    game = new Game
+                    {
+                        Key = "xbox:" + pkg.Id.FamilyName,
+                        Source = GameSource.Xbox,
+                        SourceId = pkg.Id.FamilyName,
+                        Name = name,
+                        InstallDir = path,
+                        LaunchKind = LaunchKind.Aumid,
+                        LaunchTarget = entry.AppUserModelId,
+                        StoreId = XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value,
+                        Added = ToUnix(pkg.InstalledDate.UtcDateTime),
+                        LocalHero = Asset("SplashScreenImage"),
+                        LocalLandscape = Asset("SplashScreenImage"),
+                    };
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Library] Xbox package {pkg.Id.Name} skipped: {ex.Message}");
+                }
+                if (game != null) yield return game;
+            }
+        }
+
+        // ── Epic Games ──────────────────────────────────────────────────────
+
+        public static string EpicManifestDir => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "Epic", "EpicGamesLauncher", "Data", "Manifests");
+
+        private static IEnumerable<Game> ScanEpic()
+        {
+            var legendary = Scarlett.Services.Downloads.Legendary.InstalledGames()
+                .ToDictionary(game => game.SourceId, StringComparer.OrdinalIgnoreCase);
+            var manifests = Directory.Exists(EpicManifestDir) ? Directory.EnumerateFiles(EpicManifestDir, "*.item") : Array.Empty<string>();
+            foreach (var file in manifests)
+            {
+                Game? game = null;
+                try
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                    var r = doc.RootElement;
+                    string S(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                    bool B(string p) => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.True;
+
+                    if (B("bIsIncompleteInstall")) continue;
+                    var appName = S("AppName");
+                    var main = S("MainGameAppName");
+                    if (!string.IsNullOrEmpty(main) && !main.Equals(appName, StringComparison.OrdinalIgnoreCase)) continue; // DLC
+                    var isGame = r.TryGetProperty("AppCategories", out var cats) && cats.ValueKind == JsonValueKind.Array
+                                 && cats.EnumerateArray().Any(c => c.GetString() == "games");
+                    if (!isGame) continue;
+
+                    var install = S("InstallLocation");
+                    game = new Game
+                    {
+                        Key = "epic:" + appName,
+                        Source = GameSource.Epic,
+                        SourceId = appName,
+                        Name = Clean(S("DisplayName")),
+                        InstallDir = install,
+                        LaunchKind = LaunchKind.Uri,
+                        LaunchTarget = $"com.epicgames.launcher://apps/{S("CatalogNamespace")}%3A{S("CatalogItemId")}%3A{appName}?action=launch&silent=true",
+                        Added = Directory.Exists(install) ? ToUnix(Directory.GetCreationTimeUtc(install)) : 0,
+                    };
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Library] Epic manifest {Path.GetFileName(file)} skipped: {ex.Message}");
+                }
+                if (game != null)
+                {
+                    legendary.Remove(game.SourceId);
+                    yield return game;
+                }
+            }
+            foreach (var game in legendary.Values) yield return game;
+        }
+
+        // ── GOG ─────────────────────────────────────────────────────────────
+
+        private static IEnumerable<Game> ScanGog()
+        {
+            using var games = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games");
+            if (games == null) yield break;
+            foreach (var id in games.GetSubKeyNames())
+            {
+                using var k = games.OpenSubKey(id);
+                if (k == null) continue;
+                var exe = k.GetValue("exe") as string ?? k.GetValue("launchCommand") as string;
+                var name = k.GetValue("gameName") as string;
+                if (string.IsNullOrEmpty(exe) || string.IsNullOrEmpty(name) || !File.Exists(exe)) continue;
+                var path = k.GetValue("path") as string;
+                yield return new Game
+                {
+                    Key = "gog:" + id,
+                    Source = GameSource.Gog,
+                    SourceId = id,
+                    Name = Clean(name),
+                    InstallDir = path,
+                    LaunchKind = LaunchKind.Exe,
+                    LaunchTarget = exe,
+                    LaunchArgs = k.GetValue("launchParam") as string,
+                    WorkingDir = k.GetValue("workingDir") as string ?? path,
+                    Added = path != null && Directory.Exists(path) ? ToUnix(Directory.GetCreationTimeUtc(path)) : 0,
+                };
+            }
+        }
+
+        // ── helpers ─────────────────────────────────────────────────────────
+
+        private static string Clean(string name) =>
+            name.Replace("®", "").Replace("™", "").Replace("  ", " ").Trim();
+
+        public static long ToUnix(DateTime utc) =>
+            utc.Year < 1980 ? 0 : new DateTimeOffset(utc, TimeSpan.Zero).ToUnixTimeSeconds();
+    }
+}

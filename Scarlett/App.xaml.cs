@@ -1,0 +1,163 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Scarlett.Services;
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+
+namespace Scarlett
+{
+    public partial class App : Application
+    {
+        private static MainWindow? _window;
+        private static DispatcherQueue? _ui;
+        private readonly bool _openedFromLink;
+
+        /// <param name="openedFromLink">Opened through a scarlett:// link: show Scarlett where it is instead of switching to Xbox mode.</param>
+        public App(bool openedFromLink = false)
+        {
+            _openedFromLink = openedFromLink;
+            InitializeComponent();
+
+            // Log crashes, and keep running when the error is recoverable.
+            UnhandledException += (_, e) => { DebugLogger.Log($"[CRASH] {e.Exception}"); e.Handled = true; };
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => DebugLogger.Log($"[CRASH/domain] {e.ExceptionObject}");
+            TaskScheduler.UnobservedTaskException += (_, e) => { DebugLogger.Log($"[CRASH/task] {e.Exception}"); e.SetObserved(); };
+        }
+
+        /// <summary>The launcher window's handle (for keeping it on top while a game starts).</summary>
+        public static IntPtr MainHwnd { get; set; }
+
+        /// <summary>Tab to open at startup (from Game Bar's Home / Library buttons).</summary>
+        public static string? StartTab { get; set; }
+
+        /// <summary>Set while the game loading screen is up: taking the foreground must not drop always-on-top.</summary>
+        public static bool KeepOnTop { get; set; }
+
+        protected override async void OnLaunched(LaunchActivatedEventArgs args)
+        {
+            XboxMode.Watch();
+            bool inXboxMode = XboxMode.IsOn;
+            DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");
+
+            // Started from the desktop: Scarlett lives in Xbox mode, so switch to it and let Windows relaunch us there.
+            if (!inXboxMode && !_openedFromLink && !DevLoopSkipsXboxMode())
+            {
+                var problem = XboxMode.Problem();
+                if (problem != XboxModeProblem.None)
+                {
+                    CreateWindow().ShowSetup(problem);
+                    return;
+                }
+
+                await XboxMode.MakeSureGameBarIsRunningAsync();
+                XboxMode.CloseFocusStealers();
+                XboxMode.Enter(); // blocks until the user answers Windows' prompt; either way this instance is done
+                ExitApp();
+                return;
+            }
+
+            var window = CreateWindow();
+            window.ShowShell();
+            if (_openedFromLink) TakeForeground(window);
+        }
+
+        private static MainWindow CreateWindow()
+        {
+            ElementSoundPlayer.State = SettingsStore.Data.Sounds ? ElementSoundPlayerState.On : ElementSoundPlayerState.Off;
+            _window = new MainWindow();
+            _ui = _window.DispatcherQueue;
+            _window.Activate();
+            return _window;
+        }
+
+        /// <summary>
+        /// scripts/ally.sh writes LocalState\dev-skip-fse just before a test launch so the app opens on the
+        /// desktop instead of asking to enter Xbox mode. The flag is single-use and expires after a minute.
+        /// </summary>
+        private static bool DevLoopSkipsXboxMode()
+        {
+            try
+            {
+                var flag = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-skip-fse");
+                if (!File.Exists(flag)) return false;
+                bool recent = DateTime.UtcNow - File.GetLastWriteTimeUtc(flag) < TimeSpan.FromMinutes(1);
+                File.Delete(flag);
+                return recent;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>A scarlett:// link while running: show the launcher and come to the front.</summary>
+        public static void ShowFromLink() => OnUi(w => { w.ShowShell(); TakeForeground(w); });
+
+        /// <summary>Game Bar Home / Library (or Windows relaunching the home app) while running: show that tab.</summary>
+        public static void ShowTabFromRedirect(string tab)
+        {
+            DebugLogger.Log($"[App] show tab {tab}");
+            OnUi(w => { w.Reactivate(tab); TakeForeground(w); });
+        }
+
+        public static void ForceForeground()
+        {
+            if (_window != null) TakeForeground(_window);
+        }
+
+        public static void ExitApp()
+        {
+            DebugLogger.Log("[App] exit");
+            try { _window?.ShutDown(); } catch { }
+            XboxMode.StopWatching();
+            Environment.Exit(0);
+        }
+
+        private static void OnUi(Action<MainWindow> action) =>
+            _ui?.TryEnqueue(() => { if (_window != null) action(_window); });
+
+        // ── Taking the foreground ─────────────────────────────────────────────
+        // Windows only lets the process that received the last input take the foreground. Sending a
+        // harmless Alt tap first satisfies that rule; if it still fails, briefly raising the window to the
+        // topmost band puts it above everything else.
+
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+
+        private static readonly IntPtr Topmost = new(-1), NotTopmost = new(-2);
+        private const uint NoSize = 0x1, NoMove = 0x2, NoActivate = 0x10, Show = 0x40;
+        private const byte VkAlt = 0x12;
+        private const uint KeyUp = 0x2;
+
+        private static void TakeForeground(Window window)
+        {
+            try
+            {
+                IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+                if (hwnd == IntPtr.Zero) return;
+
+                if (!IsWindowVisible(hwnd)) ShowWindow(hwnd, 5 /* SW_SHOW */);
+                if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+
+                keybd_event(VkAlt, 0, 0, UIntPtr.Zero);
+                keybd_event(VkAlt, 0, KeyUp, UIntPtr.Zero);
+                if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return;
+
+                SetWindowPos(hwnd, Topmost, 0, 0, 0, 0, NoMove | NoSize | Show);
+                if (!KeepOnTop) SetWindowPos(hwnd, NotTopmost, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+                DebugLogger.Log($"[App] foreground after fallback: {GetForegroundWindow() == hwnd}");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[App] taking the foreground failed: {ex.Message}");
+            }
+        }
+    }
+}

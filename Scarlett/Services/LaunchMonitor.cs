@@ -1,0 +1,428 @@
+using Microsoft.Win32;
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace Scarlett.Services
+{
+    /// <summary>A button in a relayed dialog.</summary>
+    public sealed record PromptButton(string Label, IntPtr Hwnd);
+
+    /// <summary>
+    /// A window from a launcher or the game that wants the player's attention while the game starts.
+    /// Native Windows dialogs can be relayed (text + buttons read and clicked for the player); anything else
+    /// (custom launcher UIs) has to be shown on top of the loading screen.
+    /// </summary>
+    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons)
+    {
+        public bool Native => Buttons.Count > 0;
+    }
+
+    /// <summary>What a launching game is doing right now.</summary>
+    public sealed record LaunchStage(string Text, double Progress, IntPtr GameWindow, LaunchPrompt? Prompt);
+
+    /// <summary>
+    /// Watches a game start: store clients, intermediate launchers (e.g. Epic → Rockstar → GTA V), anti-cheat,
+    /// the game process and finally the game's own window. Also spots dialogs that need the player.
+    /// </summary>
+    public sealed class LaunchMonitor
+    {
+        private static readonly (string Process, string Name)[] AntiCheats =
+        {
+            ("BEService", "BattlEye"), ("BEService_x64", "BattlEye"), ("EasyAntiCheat", "Easy Anti-Cheat"),
+            ("EasyAntiCheat_EOS", "Easy Anti-Cheat"), ("EACLauncher", "Easy Anti-Cheat"), ("start_protected_game", "Easy Anti-Cheat"),
+            ("EAAntiCheat.GameServiceLauncher", "EA anti-cheat"), ("vgc", "Vanguard"), ("Randgrid", "anti-cheat"),
+        };
+
+        /// <summary>
+        /// Launchers and launcher helpers. Their windows never count as "the game is ready", and their
+        /// dialogs are relayed to the player. Match is by process name, optionally with a path fragment.
+        /// </summary>
+        private static readonly (string Process, string? PathHint, string Name)[] Launchers =
+        {
+            ("steam", null, "Steam"), ("steamwebhelper", null, "Steam"),
+            ("EpicGamesLauncher", null, "Epic Games"), ("EpicWebHelper", null, "Epic Games"), ("legendary", null, "Epic Games"),
+            ("Launcher", "Rockstar Games", "Rockstar Games Launcher"), ("LauncherPatcher", "Rockstar Games", "Rockstar Games Launcher"),
+            ("RockstarService", null, "Rockstar Games Launcher"), ("SocialClubHelper", null, "Rockstar Games Launcher"),
+            ("PlayGTAV", null, "GTA V launcher"), ("PlayGTAIV", null, "GTA IV launcher"), ("PlayRDR2", null, "Red Dead Redemption 2 launcher"),
+            ("EADesktop", null, "EA app"), ("EABackgroundService", null, "EA app"), ("Link2EA", null, "EA app"),
+            ("upc", null, "Ubisoft Connect"), ("UbisoftConnect", null, "Ubisoft Connect"), ("UplayWebCore", null, "Ubisoft Connect"),
+            ("Battle.net", null, "Battle.net"), ("GalaxyClient", null, "GOG Galaxy"),
+            ("XboxPcApp", null, "Xbox app"), ("GameLaunchHelper", null, "Xbox"),
+            ("GamingServicesUI", null, "Xbox"),
+        };
+
+        /// <summary>Always-running helpers: never shown as a launcher stage.</summary>
+        private static readonly HashSet<string> BackgroundHelpers = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "EABackgroundService", "RockstarService", "SocialClubHelper", "EpicWebHelper", "steamwebhelper",
+            "UplayWebCore", "EpicOnlineServicesUserHelper", "GameLaunchHelper", "GamingServicesUI",
+        };
+
+        /// <summary>Programs in a game's folder that are not the game (anti-cheat bootstrappers, crash handlers, splash launchers).</summary>
+        private static readonly string[] NotTheGame =
+        {
+            "start_protected_game", "EasyAntiCheat", "EACLauncher", "BEService", "UnityCrashHandler", "CrashReport", "CrashHandler",
+            "Launcher", "Bootstrap", "Prerequisite", "Redist", "vcredist", "dxsetup", "UE4PrereqSetup", "PlayGTA", "PlayRDR",
+        };
+
+        private readonly Game _game;
+        private readonly string? _dir;
+        private readonly HashSet<uint> _baseline = new();   // launcher processes already running before the launch
+        private readonly DateTime _started = DateTime.UtcNow;
+        private DateTime? _windowSeenAt;
+        private IntPtr _startingWindow;
+        private readonly Dictionary<IntPtr, DateTime> _seenWindows = new();
+        private string _lastLauncher = "";
+
+        public LaunchMonitor(Game game)
+        {
+            _game = game;
+            var dir = game.InstallDir ?? (game.LaunchKind == LaunchKind.Exe ? Path.GetDirectoryName(game.LaunchTarget) : null);
+            _dir = string.IsNullOrEmpty(dir) || dir.TrimEnd('\\').Length <= 3 ? null : dir.TrimEnd('\\') + "\\";
+            foreach (var p in Snapshot()) if (p.Launcher != null) _baseline.Add(p.Pid);
+        }
+
+        public TimeSpan Elapsed => DateTime.UtcNow - _started;
+
+        public LaunchStage Poll()
+        {
+            var all = Snapshot();
+            var gamePids = all.Where(p => p.IsGame && p.Launcher == null && !NotTheGame.Any(n => p.Name.Contains(n, StringComparison.OrdinalIgnoreCase)))
+                              .Select(p => p.Pid).ToHashSet();
+            var launcherPids = all.Where(p => p.Launcher != null).ToDictionary(p => p.Pid, p => p.Launcher!);
+            // Launchers started by this launch (not ones that were already running), minus background helpers.
+            var running = all.Where(p => p.Launcher != null && !_baseline.Contains(p.Pid) && !BackgroundHelpers.Contains(p.Name))
+                             .Select(p => p.Launcher!).Distinct().ToList();
+
+            var (gameWindow, prompt) = ScanWindows(gamePids, launcherPids);
+            if (gameWindow != IntPtr.Zero)
+            {
+                // Wait a beat once the window shows so we don't reveal a half-drawn splash.
+                if (_startingWindow != gameWindow)
+                {
+                    _startingWindow = gameWindow;
+                    _windowSeenAt = null;
+                }
+                _windowSeenAt ??= DateTime.UtcNow;
+                if (DateTime.UtcNow - _windowSeenAt > TimeSpan.FromMilliseconds(700))
+                    return new LaunchStage("Ready", 1, gameWindow, null);
+                OtherWindows = OtherWindows.Append(gameWindow).ToArray();
+                return new LaunchStage($"Starting {_game.Name}…", 0.94, IntPtr.Zero, prompt);
+            }
+            _windowSeenAt = null;
+
+            var ac = AntiCheats.FirstOrDefault(a => Process.GetProcessesByName(a.Process).Length > 0);
+            if (gamePids.Count > 0 && ac.Name != null) return new LaunchStage($"Starting {ac.Name}…", 0.65, IntPtr.Zero, prompt);
+            if (gamePids.Count > 0) return new LaunchStage($"Loading {_game.Name}…", 0.8, IntPtr.Zero, prompt);
+
+            // An intermediate launcher (not the store client we started from) means we're one hop further.
+            var storeClient = _game.Source switch { GameSource.Steam => "Steam", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG Galaxy", GameSource.Xbox => "Xbox", _ => "" };
+            var hop = running.FirstOrDefault(n => n != storeClient && n != "Steam" && n != "Epic Games" && n != "Xbox");
+            if (hop != null)
+            {
+                _lastLauncher = hop;
+                return new LaunchStage($"Waiting for {hop}…", 0.5, IntPtr.Zero, prompt);
+            }
+
+            switch (_game.Source)
+            {
+                case GameSource.Steam:
+                    if (Process.GetProcessesByName("steam").Length == 0) return new LaunchStage("Starting Steam…", 0.12, IntPtr.Zero, prompt);
+                    if (SteamRunningAppId() != _game.SourceId) return new LaunchStage("Steam is getting the game ready…", 0.3, IntPtr.Zero, prompt);
+                    if (ac.Name != null) return new LaunchStage($"Starting {ac.Name}…", 0.5, IntPtr.Zero, prompt);
+                    return new LaunchStage("Starting the game…", 0.45, IntPtr.Zero, prompt);
+                case GameSource.Epic:
+                    if (Process.GetProcessesByName("legendary").Length > 0) return new LaunchStage("Signing in to Epic Games…", 0.3, IntPtr.Zero, prompt);
+                    if (Process.GetProcessesByName("EpicGamesLauncher").Length > 0) return new LaunchStage("Epic Games is getting the game ready…", 0.35, IntPtr.Zero, prompt);
+                    return new LaunchStage("Starting the game…", 0.4, IntPtr.Zero, prompt);
+                case GameSource.Xbox:
+                    return new LaunchStage("Starting the game…", 0.35, IntPtr.Zero, prompt);
+                default:
+                    return new LaunchStage(_lastLauncher.Length > 0 ? $"Waiting for {_lastLauncher}…" : "Starting…", 0.3, IntPtr.Zero, prompt);
+            }
+        }
+
+        /// <summary>True while any of the game's own processes is running.</summary>
+        public bool GameRunning() => Snapshot().Any(p => p.IsGame && p.Launcher == null);
+
+        private static string? SteamRunningAppId() =>
+            Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("RunningAppID") is int id && id != 0 ? id.ToString() : null;
+
+        // ── Processes ───────────────────────────────────────────────────
+
+        private sealed record Proc(uint Pid, string Name, string? Path, bool IsGame, string? Launcher);
+
+        private List<Proc> Snapshot()
+        {
+            var result = new List<Proc>();
+            foreach (var p in Process.GetProcesses())
+            {
+                uint pid = (uint)p.Id;
+                string name = p.ProcessName;
+                p.Dispose();
+                if (pid <= 4 || pid == Environment.ProcessId) continue;
+                var (path, family) = Describe(pid);
+                bool isGame = (_dir != null && path != null && path.StartsWith(_dir, StringComparison.OrdinalIgnoreCase))
+                              || (_game.Source == GameSource.Xbox && family != null && family.Equals(_game.SourceId, StringComparison.OrdinalIgnoreCase));
+                string? launcher = null;
+                foreach (var l in Launchers)
+                    if (name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
+                        && (l.PathHint == null || (path?.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase) ?? false)))
+                    { launcher = l.Name; break; }
+                if (isGame || launcher != null) result.Add(new Proc(pid, name, path, isGame, launcher));
+            }
+            return result;
+        }
+
+        // ── Windows: the game's window, and prompts that need the player ─
+
+        private (IntPtr Game, LaunchPrompt? Prompt) ScanWindows(HashSet<uint> gamePids, Dictionary<uint, string> launcherPids)
+        {
+            int screenW = GetSystemMetrics(0), screenH = GetSystemMetrics(1);
+            IntPtr game = IntPtr.Zero;
+            LaunchPrompt? prompt = null;
+            var now = DateTime.UtcNow;
+            var visible = new HashSet<IntPtr>();
+            var others = new List<IntPtr>();
+
+            EnumWindows((hwnd, _) =>
+            {
+                if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                bool fromGame = gamePids.Contains(pid);
+                bool fromLauncher = launcherPids.TryGetValue(pid, out var launcherName);
+                if (!fromGame && !fromLauncher && _game.Source != GameSource.Xbox) return true;
+                if (!GetWindowRect(hwnd, out var r)) return true;
+                int w = r.Right - r.Left, h = r.Bottom - r.Top;
+                if (w < 120 || h < 60) return true; // tray helpers, tooltips
+                var className = ClassName(hwnd);
+                if (className.Equals("GAMINGSERVICESUI_HOSTING_WINDOW_CLASS", StringComparison.OrdinalIgnoreCase))
+                {
+                    others.Add(hwnd);
+                    return true;
+                }
+                if (!fromGame && !fromLauncher) return true;
+                visible.Add(hwnd);
+                if (!_seenWindows.ContainsKey(hwnd)) _seenWindows[hwnd] = now;
+
+                // A standard Windows dialog (message box) from the game or a launcher: relay it.
+                if (className == "#32770")
+                {
+                    var (text, buttons) = ReadDialog(hwnd);
+                    if (buttons.Count > 0)
+                    {
+                        prompt ??= new LaunchPrompt(hwnd, fromLauncher ? launcherName! : _gameName(), WindowText(hwnd), text, buttons);
+                        others.Add(hwnd);
+                        return true;
+                    }
+                }
+
+                bool owned = GetWindow(hwnd, 4 /* GW_OWNER */) != IntPtr.Zero;
+                bool large = w >= screenW * 0.7 && h >= screenH * 0.7;
+                bool settledWindowed = w >= 960 && h >= 540 && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(8);
+                if (fromGame && !owned && (large || settledWindowed))
+                {
+                    if (game == IntPtr.Zero || large) game = hwnd;
+                    return true;
+                }
+
+                others.Add(hwnd); // kept behind the loading screen
+
+                // A custom launcher window that has stayed up a while may want the player (sign-in,
+                // "play offline?", updates). It can't be read; the loading screen offers to show it (Y).
+                if (fromLauncher && prompt == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(15) && !IsCloakedOrTransparent(hwnd))
+                    prompt = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
+                return true;
+            }, IntPtr.Zero);
+            OtherWindows = others;
+
+            foreach (var gone in _seenWindows.Keys.Where(k => !visible.Contains(k)).ToList()) _seenWindows.Remove(gone);
+            return (game, prompt);
+        }
+
+        private string _gameName() => _game.Name;
+
+        /// <summary>Launcher / splash windows seen in the last poll (everything that isn't the game's own window).</summary>
+        public IReadOnlyList<IntPtr> OtherWindows { get; private set; } = Array.Empty<IntPtr>();
+
+        /// <summary>Keep detected launchers below the loading surface without changing focus.</summary>
+        public static void PushBehind(IEnumerable<IntPtr> windows)
+        {
+            foreach (var window in windows)
+                if (IsWindow(window) && (GetWindowLong(window, -20 /* GWL_EXSTYLE */) & 0x8 /* WS_EX_TOPMOST */) != 0)
+                    SetWindowPos(window, HWND_NOTOPMOST, 0, 0, 0, 0, NoSizeMoveActivate);
+        }
+
+        private static readonly HashSet<string> SystemSurfaces = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "explorer", "GameBar", "GameBarFTServer", "TextInputHost", "ShellExperienceHost",
+            "StartMenuExperienceHost", "SearchHost", "dwm", "ShellHost", "XboxGameBarWidgets", "LockApp",
+        };
+
+        /// <summary>Raise the loading surface only if another app covers its centre. Never activate it.</summary>
+        public static void KeepLoadingAboveCover(IntPtr loadingWindow)
+        {
+            if (!GetWindowRect(loadingWindow, out var bounds)) return;
+            var hit = WindowFromPoint(new POINT { X = (bounds.Left + bounds.Right) / 2, Y = (bounds.Top + bounds.Bottom) / 2 });
+            var covering = GetAncestor(hit, 2 /* GA_ROOT */);
+            if (covering == IntPtr.Zero || covering == loadingWindow) return;
+            GetWindowThreadProcessId(covering, out uint pid);
+            if (pid == 0 || pid == Environment.ProcessId) return;
+            try
+            {
+                using var owner = Process.GetProcessById((int)pid);
+                if (!SystemSurfaces.Contains(owner.ProcessName)) SetTopmost(loadingWindow, true);
+            }
+            catch (ArgumentException) { } // the splash window already closed
+        }
+
+        /// <summary>Text (static labels) and push buttons of a classic dialog.</summary>
+        private static (string Text, List<PromptButton> Buttons) ReadDialog(IntPtr dialog)
+        {
+            var text = new StringBuilder();
+            var buttons = new List<PromptButton>();
+            EnumChildWindows(dialog, (child, _) =>
+            {
+                if (!IsWindowVisible(child)) return true;
+                var cls = ClassName(child);
+                var label = WindowText(child).Replace("&", "").Trim();
+                if (label.Length == 0) return true;
+                if (cls == "Button")
+                {
+                    int style = GetWindowLong(child, -16 /* GWL_STYLE */) & 0x0F;
+                    // BS_PUSHBUTTON (0) / BS_DEFPUSHBUTTON (1) only: skip check boxes, radio buttons, group boxes.
+                    if ((style == 0 || style == 1) && IsWindowEnabled(child)) buttons.Add(new PromptButton(label, child));
+                }
+                else if (cls == "Static" || cls == "RichEdit20W" || cls == "Edit")
+                {
+                    if (text.Length > 0) text.Append('\n');
+                    text.Append(label);
+                }
+                return true;
+            }, IntPtr.Zero);
+            return (text.ToString(), buttons);
+        }
+
+        /// <summary>Press a relayed dialog button for the player.</summary>
+        public static void Click(PromptButton button) => PostMessage(button.Hwnd, 0x00F5 /* BM_CLICK */, IntPtr.Zero, IntPtr.Zero);
+
+        public static bool IsAlive(IntPtr hwnd) => IsWindow(hwnd) && IsWindowVisible(hwnd);
+
+        public static bool IsCloaked(IntPtr hwnd) =>
+            DwmGetWindowAttribute(hwnd, 14 /* DWMWA_CLOAKED */, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
+
+        private static bool IsCloakedOrTransparent(IntPtr hwnd)
+        {
+            if (IsCloaked(hwnd)) return true;
+            int ex = GetWindowLong(hwnd, -20 /* GWL_EXSTYLE */);
+            return (ex & 0x00000020 /* WS_EX_TRANSPARENT */) != 0 || (ex & 0x08000000 /* WS_EX_NOACTIVATE */) != 0;
+        }
+
+        private static string ClassName(IntPtr hwnd)
+        {
+            var sb = new StringBuilder(256);
+            GetClassName(hwnd, sb, sb.Capacity);
+            return sb.ToString();
+        }
+
+        private static string WindowText(IntPtr hwnd)
+        {
+            int len = GetWindowTextLength(hwnd);
+            if (len <= 0) return "";
+            var sb = new StringBuilder(len + 1);
+            GetWindowText(hwnd, sb, sb.Capacity);
+            return sb.ToString();
+        }
+
+        private static (string? Path, string? Family) Describe(uint pid)
+        {
+            var h = OpenProcess(0x1000, false, pid);
+            if (h == IntPtr.Zero) return (null, null);
+            try
+            {
+                string? path = null, family = null;
+                var sb = new StringBuilder(1024);
+                int len = sb.Capacity;
+                if (QueryFullProcessImageName(h, 0, sb, ref len)) path = sb.ToString();
+                uint flen = 256;
+                var fsb = new StringBuilder((int)flen);
+                if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
+                return (path, family);
+            }
+            finally { CloseHandle(h); }
+        }
+
+        // ── Window ordering helpers for the launch screen ───────────────
+
+        private static readonly IntPtr HWND_TOPMOST = new(-1), HWND_NOTOPMOST = new(-2);
+        private const uint NoSizeMoveActivate = 0x0001 | 0x0002 | 0x0010;
+
+        /// <summary>Keep Scarlett above everything (store clients, launchers) while the game loads.</summary>
+        public static void SetTopmost(IntPtr hwnd, bool topmost) =>
+            SetWindowPos(hwnd, topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, NoSizeMoveActivate);
+
+        /// <summary>Put a launcher's window above the (topmost) loading screen so the player can answer it.</summary>
+        public static void Surface(IntPtr hwnd)
+        {
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, 0x0001 | 0x0002);
+            ShowWindow(hwnd, 9 /* SW_RESTORE */);
+            SetForegroundWindow(hwnd);
+        }
+
+        /// <summary>Undo <see cref="Surface"/> (if the window is still around).</summary>
+        public static void Unsurface(IntPtr hwnd)
+        {
+            if (IsWindow(hwnd)) SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, NoSizeMoveActivate);
+        }
+
+        public static IntPtr Foreground => GetForegroundWindow();
+
+        /// <summary>Keep ordinary startup windows from claiming focus while the loader is active.</summary>
+        public static void LockForeground(bool locked) => LockSetForegroundWindow(locked ? 1u : 2u);
+
+        public static void BringToFront(IntPtr hwnd)
+        {
+            if (GetForegroundWindow() == hwnd) return;
+            if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+            else if (!IsWindowVisible(hwnd)) ShowWindow(hwnd, 4 /* SW_SHOWNOACTIVATE */);
+            SetForegroundWindow(hwnd);
+        }
+
+        private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc cb, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT r);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+        [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT point);
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern bool LockSetForegroundWindow(uint code);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+        [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr hwnd);
+        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
+        [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetPackageFamilyName(IntPtr h, ref uint len, StringBuilder name);
+    }
+}

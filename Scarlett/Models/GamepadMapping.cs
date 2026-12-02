@@ -1,0 +1,17 @@
+namespace Scarlett.Models
+{
+    /// <summary>A controller button Scarlett can bind (the Ally's back buttons included; Nothing = no controller output).</summary>
+    public enum GamepadInputId
+    {
+        A, B, X, Y,
+        LB, RB,
+        LT, RT,
+        LS, RS,
+        DPadUp, DPadDown, DPadLeft, DPadRight,
+        LStick, RStick,
+        /// <summary>The Ally's back buttons (the controller chip calls them M2 / M1).</summary>
+        BackLeft, BackRight,
+        /// <summary>As a controller output: the button sends nothing.</summary>
+        Nothing
+    }
+}

@@ -1,0 +1,117 @@
+name: "🐛 Bug Report"
+description: Report a reproducible bug in Scarlett.
+title: "[Bug]: "
+assignees: []
+body:
+  - type: checkboxes
+    id: required-checks
+    attributes:
+      label: "⚠️ Before you start"
+      description: "Please check all boxes."
+      options:
+        - label: >-
+            I have read the **README**, including the **Requirements** and **Install** sections.
+          required: true
+        - label: >-
+            I have searched the **existing issues** and this bug is not already reported.
+          required: true
+        - label: >-
+            This is a **reproducible bug**, not a feature request.
+          required: true
+        - label: >-
+            I understand Scarlett is a **hobby project** maintained by one developer in their free time.
+          required: true
+  - type: markdown
+    attributes:
+      value: "### 📋 Your setup"
+  - type: dropdown
+    id: device
+    attributes:
+      label: "1. Device"
+      options:
+        - ROG Xbox Ally X
+        - ROG Xbox Ally
+        - Other handheld
+        - Desktop or laptop
+    validations:
+      required: true
+  - type: input
+    id: device-other
+    attributes:
+      label: "Device model (if Other)"
+      placeholder: "e.g., Lenovo Legion Go S"
+  - type: input
+    id: os-build
+    attributes:
+      label: "2. Windows build"
+      description: "Start → Settings → System → About"
+      placeholder: "e.g., 26200.7019"
+    validations:
+      required: true
+  - type: input
+    id: scarlett-version
+    attributes:
+      label: "3. Scarlett version"
+      description: "Scarlett → Settings → About"
+      placeholder: "e.g., 0.1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: power-control
+    attributes:
+      label: "4. Who controls performance?"
+      description: "Scarlett → Settings → Performance"
+      options:
+        - Armoury Crate
+        - Scarlett (custom watts)
+        - Not sure
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "### 📝 The bug"
+  - type: textarea
+    id: description
+    attributes:
+      label: "5. What happened?"
+      description: "Screenshots or a short clip help a lot."
+      placeholder: "Type here..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "6. Steps to reproduce"
+      placeholder: |
+        1. Open Scarlett from Xbox mode.
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "7. What did you expect to happen?"
+      placeholder: "Type here..."
+    validations:
+      required: true
+  - type: textarea
+    id: default-shell
+    attributes:
+      label: "8. Does it also happen with the default Xbox app as home?"
+      description: >-
+        Open **Settings → Gaming → Xbox mode**, set **Choose home app** back to the Xbox app, and try again.
+        If the problem still happens, it is likely Xbox mode or Windows rather than Scarlett.
+      placeholder: "Still happens / no longer happens / not tested"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: "9. Log"
+      description: >-
+        In Scarlett, open **Settings → About → Open log folder**, then open **Local\Scarlett\LaunchTrace.log**.
+        Reproduce the bug first, then paste the last part of the log here or attach the file.
+      render: text
+    validations:
+      required: true

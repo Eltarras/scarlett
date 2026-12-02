@@ -1,0 +1,478 @@
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>One way to get a game: a store, its price there, and how to buy or install it.</summary>
+    public sealed class StoreOffer
+    {
+        public GameSource Source { get; init; }
+        public decimal? Price { get; set; }            // in your currency; null = unknown
+        public string? PriceText { get; set; }
+        public string? RegularText { get; set; }       // before discount
+        public string? CheckoutUri { get; set; }
+        public StoreItem? Item { get; set; }           // for installing (owned / Game Pass)
+        public bool GamePass { get; set; }
+    }
+
+    /// <summary>A game in the unified store: listed once, with offers from every store that sells it.</summary>
+    public sealed class StoreGame
+    {
+        public required string Key { get; init; }
+        public required string Title { get; set; }
+        public string? SteamAppId { get; set; }
+        public string? WideUrl { get; set; }
+        public string? HeroUrl { get; set; }
+        public string? CoverUrl { get; set; }
+        public string? Description { get; set; }
+        public List<StoreOffer> Offers { get; } = new();
+        public List<string> Screenshots { get; } = new();
+        public List<(string Name, string Thumb, string Url)> Videos { get; } = new();
+        public bool Enriched { get; set; }
+        public bool IsHardware { get; set; }
+
+        public StoreOffer? Cheapest => Offers.Where(o => o.Price != null).OrderBy(o => o.Price).FirstOrDefault()
+                                       ?? Offers.FirstOrDefault(o => o.GamePass) ?? Offers.FirstOrDefault();
+
+        public StoreOffer Offer(GameSource s)
+        {
+            var o = Offers.FirstOrDefault(x => x.Source == s);
+            if (o == null) Offers.Add(o = new StoreOffer { Source = s });
+            return o;
+        }
+    }
+
+    /// <summary>
+    /// The unified store: shelves built from Steam's featured lists, cross-store deals, Epic's free games and
+    /// Game Pass; each game appears once. Opening a game gathers every store's offer (Steam and Xbox prices in
+    /// your currency; Epic/GOG via IsThereAnyDeal when a key is set, otherwise just listed).
+    /// </summary>
+    public static class UnifiedStore
+    {
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+        private static readonly SemaphoreSlim Gate = new(2, 2);
+        // Price services rate-limit (HTTP 429). When one does, leave it alone for a while instead of hammering it.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> BlockedUntil = new();
+        private static readonly SemaphoreSlim CheapSharkGate = new(1, 1);
+
+        private static bool Blocked(string host) => BlockedUntil.TryGetValue(host, out var until) && DateTime.UtcNow < until;
+
+        /// <summary>GET with rate-limit handling: on 429 the host is skipped for 10 minutes.</summary>
+        private static async Task<string?> GetAsync(string url)
+        {
+            var host = new Uri(url).Host;
+            if (Blocked(host)) return null;
+            using var res = await Http.GetAsync(url);
+            if ((int)res.StatusCode == 429)
+            {
+                BlockedUntil[host] = DateTime.UtcNow.AddMinutes(10);
+                DebugLogger.Log($"[Store] {host} is rate-limiting; pausing requests to it for 10 minutes");
+                return null;
+            }
+            res.EnsureSuccessStatusCode();
+            return await res.Content.ReadAsStringAsync();
+        }
+        private static readonly Regex Hardware = new(@"^(Steam (Deck|Machine|Frame|Controller|Link)|Valve Index)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        static UnifiedStore() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0 (personal handheld game launcher)");
+
+        /// <summary>Your store region from Windows' home location (e.g. "NL"), not the display language.</summary>
+        public static string Country
+        {
+            get
+            {
+                try { var r = Windows.System.UserProfile.GlobalizationPreferences.HomeGeographicRegion; if (r.Length == 2) return r; }
+                catch { }
+                return RegionInfo.CurrentRegion.TwoLetterISORegionName;
+            }
+        }
+
+        private static string Lang => "en-" + Country;
+
+        public static string Key(string title) => new string(WebUtility.HtmlDecode(title).ToLowerInvariant()
+            .Replace("™", "").Replace("®", "").Where(char.IsLetterOrDigit).ToArray());
+
+        // ── Shelves ─────────────────────────────────────────────────────
+
+        public static async Task<List<(string Title, List<StoreGame> Games)>> ShelvesAsync(IEnumerable<StoreItem> gamePass)
+        {
+            var seen = new HashSet<string>();
+            var shelves = new List<(string, List<StoreGame>)>();
+            void Add(string title, IEnumerable<StoreGame> games)
+            {
+                var list = games.Where(g => !g.IsHardware && seen.Add(g.Key)).ToList();
+                if (list.Count > 0) shelves.Add((title, list));
+            }
+
+            var steam = Task.Run(SteamFeaturedAsync);
+            var deals = Task.Run(DealsAsync);
+            var epic = Task.Run(EpicFreeAsync);
+            var featured = await Safe(steam, new Dictionary<string, List<StoreGame>>());
+            if (featured.TryGetValue("top_sellers", out var top)) Add("Top sellers", top);
+            Add("Deals", await Safe(deals, new List<StoreGame>()));
+            Add("Free games", await Safe(epic, new List<StoreGame>()));
+            if (featured.TryGetValue("specials", out var specials)) Add("On sale", specials);
+            Add("Included with Game Pass", gamePass.Take(40).Select(FromGamePass));
+            if (featured.TryGetValue("new_releases", out var fresh)) Add("New releases", fresh);
+            return shelves;
+        }
+
+        private static async Task<T> Safe<T>(Task<T> task, T fallback)
+        {
+            try { return await task; }
+            catch (Exception ex) { DebugLogger.Log($"[Store] shelf failed: {ex.Message}"); return fallback; }
+        }
+
+        private static StoreGame FromSteam(string appId, string name, decimal? price, string? priceText, string? regular)
+        {
+            var g = new StoreGame
+            {
+                Key = Key(name), Title = name, SteamAppId = appId, IsHardware = Hardware.IsMatch(name),
+                WideUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/header.jpg",
+                HeroUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/library_hero.jpg",
+                CoverUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/library_600x900.jpg",
+            };
+            var o = g.Offer(GameSource.Steam);
+            o.Price = price; o.PriceText = priceText; o.RegularText = regular;
+            o.CheckoutUri = "steam://store/" + appId;
+            o.Item = new StoreItem { Id = appId, Title = name, Source = GameSource.Steam, CoverUrl = g.CoverUrl, HeroUrl = g.HeroUrl, WideUrl = g.WideUrl, InstallUri = "steam://install/" + appId };
+            return g;
+        }
+
+        private static StoreGame FromGamePass(StoreItem i)
+        {
+            var g = new StoreGame { Key = Key(i.Title), Title = i.Title, WideUrl = i.HeroUrl ?? i.CoverUrl, HeroUrl = i.HeroUrl, CoverUrl = i.CoverUrl };
+            var o = g.Offer(GameSource.Xbox);
+            o.GamePass = true; o.PriceText = "Game Pass"; o.Item = i;
+            o.CheckoutUri = "ms-windows-store://pdp/?productid=" + i.Id;
+            return g;
+        }
+
+        private static async Task<Dictionary<string, List<StoreGame>>> SteamFeaturedAsync()
+        {
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l=english"));
+            var result = new Dictionary<string, List<StoreGame>>();
+            foreach (var key in new[] { "top_sellers", "specials", "new_releases" })
+            {
+                if (!doc.RootElement.TryGetProperty(key, out var cat) || !cat.TryGetProperty("items", out var items)) continue;
+                var list = new List<StoreGame>();
+                foreach (var i in items.EnumerateArray())
+                {
+                    if (i.TryGetProperty("type", out var t) && t.GetInt32() != 0) continue;
+                    var id = i.GetProperty("id").GetInt32().ToString();
+                    var name = i.GetProperty("name").GetString() ?? id;
+                    var currency = i.TryGetProperty("currency", out var c) ? c.GetString() ?? "EUR" : "EUR";
+                    int final = i.TryGetProperty("final_price", out var fp) ? fp.GetInt32() : 0;
+                    int orig = i.TryGetProperty("original_price", out var op) && op.ValueKind == JsonValueKind.Number ? op.GetInt32() : final;
+                    list.Add(FromSteam(id, name, final / 100m, Money(final, currency), orig > final ? Money(orig, currency) : null));
+                }
+                result[key] = list;
+            }
+            return result;
+        }
+
+        /// <summary>Cross-store deals from CheapShark (Steam / GOG / Epic). Used for discovery; prices are re-read locally on open.</summary>
+        private static async Task<List<StoreGame>> DealsAsync()
+        {
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync("https://www.cheapshark.com/api/1.0/deals?storeID=1,7,25&onSale=1&sortBy=Deal%20Rating&pageSize=30&AAA=1"));
+            var list = new List<StoreGame>();
+            foreach (var d in doc.RootElement.EnumerateArray())
+            {
+                var title = d.GetProperty("title").GetString() ?? "";
+                var steamId = d.TryGetProperty("steamAppID", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+                var g = steamId != null
+                    ? FromSteam(steamId, title, null, null, null)
+                    : new StoreGame { Key = Key(title), Title = title, WideUrl = d.GetProperty("thumb").GetString() };
+                list.Add(g);
+            }
+            return list;
+        }
+
+        private static async Task<List<StoreGame>> EpicFreeAsync()
+        {
+            var list = new List<StoreGame>();
+            foreach (var shelf in await StoreBrowse.EpicAsync())
+                foreach (var i in shelf.Items)
+                {
+                    var g = new StoreGame { Key = Key(i.Title), Title = i.Title, WideUrl = i.WideUrl, HeroUrl = i.HeroUrl, CoverUrl = i.CoverUrl, Description = i.Description };
+                    var o = g.Offer(GameSource.Epic);
+                    o.Price = i.Price == "Free now" ? 0 : null;
+                    o.PriceText = i.Price;
+                    o.RegularText = i.OriginalPrice;
+                    o.CheckoutUri = i.CheckoutUri;
+                    list.Add(g);
+                }
+            return list;
+        }
+
+        // ── Search ──────────────────────────────────────────────────────
+
+        public static async Task<List<StoreGame>> SearchAsync(string query)
+        {
+            var steam = Task.Run(() => StoreBrowse.SteamSearchAsync(query));
+            var xbox = Task.Run(() => StoreBrowse.XboxSearchAsync(query));
+            var epic = EpicStoreSearchAsync(query);
+            var map = new Dictionary<string, StoreGame>();
+            foreach (var i in await Safe(steam, new List<StoreItem>()))
+            {
+                var g = FromSteam(i.Id, i.Title, ParsePrice(i.Price), i.Price, i.OriginalPrice);
+                if (!g.IsHardware) map.TryAdd(g.Key, g);
+            }
+            foreach (var i in await Safe(xbox, new List<StoreItem>()))
+            {
+                var key = XboxTitleKey(i.Title);
+                if (!map.TryGetValue(key, out var g))
+                    map[key] = g = new StoreGame { Key = key, Title = i.Title, WideUrl = i.WideUrl, HeroUrl = i.HeroUrl, CoverUrl = i.CoverUrl, Description = i.Description };
+                ApplyXbox(g, i);
+            }
+            foreach (var item in await Safe(epic, new List<StoreGame>()))
+            {
+                if (!map.TryGetValue(item.Key, out var game)) map[item.Key] = item;
+                else
+                {
+                    game.Offers.Add(item.Offers[0]);
+                    game.WideUrl ??= item.WideUrl;
+                }
+            }
+            return map.Values.ToList();
+        }
+
+        private static string XboxTitleKey(string title) =>
+            Key(Regex.Replace(title, @"\s+Standard Edition\s*$", "", RegexOptions.IgnoreCase));
+
+        private static async Task<List<StoreGame>> EpicStoreSearchAsync(string query)
+        {
+            string? json;
+            await CheapSharkGate.WaitAsync();
+            try
+            {
+                json = await GetAsync($"https://www.cheapshark.com/api/1.0/deals?storeID=25&pageSize=24&title={Uri.EscapeDataString(query)}");
+                await Task.Delay(350);
+            }
+            finally { CheapSharkGate.Release(); }
+            var games = new Dictionary<string, StoreGame>();
+            if (json == null) return new();
+            using var doc = JsonDocument.Parse(json);
+            foreach (var row in doc.RootElement.EnumerateArray())
+            {
+                string title = row.GetProperty("title").GetString() ?? "";
+                string key = Key(title);
+                if (key.Length == 0 || games.ContainsKey(key)) continue;
+                var game = new StoreGame { Key = key, Title = title, WideUrl = row.GetProperty("thumb").GetString() };
+                var offer = game.Offer(GameSource.Epic);
+                offer.PriceText = UsdPrice(row.GetProperty("salePrice").GetString());
+                offer.RegularText = UsdPrice(row.GetProperty("normalPrice").GetString());
+                offer.CheckoutUri = "https://www.cheapshark.com/redirect?dealID=" + row.GetProperty("dealID").GetString();
+                games.Add(key, game);
+            }
+            return games.Values.ToList();
+        }
+
+        private static string? UsdPrice(string? text) =>
+            decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
+                ? "US$" + amount.ToString("0.00", CultureInfo.InvariantCulture) : null;
+
+        private static void ApplyXbox(StoreGame g, StoreItem i)
+        {
+            var o = g.Offer(GameSource.Xbox);
+            if (o.Item != null && o.Item.Id != i.Id) return;
+            o.Item ??= i;
+            o.CheckoutUri = "ms-windows-store://pdp/?productid=" + i.Id;
+            o.GamePass |= i.IncludedWithGamePass;
+            if (i.Price != null)
+            {
+                o.Price = i.PriceAmount ?? ParsePrice(i.Price);
+                o.PriceText = i.Price;
+                o.RegularText = i.OriginalPrice;
+            }
+            g.Description ??= i.Description;
+            g.HeroUrl ??= i.HeroUrl;
+        }
+
+        // ── Details: every store's offer, description, media ────────────
+
+        public static async Task EnrichAsync(StoreGame g)
+        {
+            if (g.Enriched) return;
+            await Gate.WaitAsync();
+            try
+            {
+                var tasks = new List<Task>
+                {
+                    Try(() => SteamDetailsAsync(g)),
+                    Try(() => XboxOfferAsync(g)),
+                    Try(() => OtherStoresAsync(g)),
+                };
+                await Task.WhenAll(tasks);
+                g.Enriched = !BlockedUntil.Values.Any(u => DateTime.UtcNow < u);
+            }
+            finally { Gate.Release(); }
+        }
+
+        private static async Task Try(Func<Task> f)
+        {
+            try { await f(); } catch (Exception ex) { DebugLogger.Log($"[Store] details failed: {ex.Message}"); }
+        }
+
+        private static async Task SteamDetailsAsync(StoreGame g)
+        {
+            if (g.SteamAppId == null) return;
+            var json = await GetAsync($"https://store.steampowered.com/api/appdetails?appids={g.SteamAppId}&cc={Country}&l=english");
+            if (json == null) return;
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement.GetProperty(g.SteamAppId);
+            if (!root.GetProperty("success").GetBoolean()) return;
+            var d = root.GetProperty("data");
+            if (d.TryGetProperty("type", out var type) && type.GetString() is "hardware" or "music" or "video") g.IsHardware = true;
+            var about = d.TryGetProperty("about_the_game", out var a) ? a.GetString() : null;
+            g.Description = HtmlToText(about) ?? g.Description ?? (d.TryGetProperty("short_description", out var sd) ? sd.GetString() : null);
+            var o = g.Offer(GameSource.Steam);
+            if (d.TryGetProperty("is_free", out var free) && free.GetBoolean()) { o.Price = 0; o.PriceText = "Free"; }
+            else if (d.TryGetProperty("price_overview", out var po))
+            {
+                o.Price = po.GetProperty("final").GetInt32() / 100m;
+                o.PriceText = po.GetProperty("final_formatted").GetString();
+                var init = po.TryGetProperty("initial_formatted", out var i) ? i.GetString() : null;
+                o.RegularText = string.IsNullOrEmpty(init) ? null : init;
+            }
+            if (d.TryGetProperty("screenshots", out var shots))
+                foreach (var sh in shots.EnumerateArray()) g.Screenshots.Add(sh.GetProperty("path_full").GetString()!);
+            if (d.TryGetProperty("movies", out var movies))
+                foreach (var m in movies.EnumerateArray())
+                {
+                    string? url = null;
+                    foreach (var k in new[] { "hls_h264", "dash_h264" })
+                        if (m.TryGetProperty(k, out var u) && u.GetString() is { Length: > 0 } s) { url = s; break; }
+                    if (url == null && m.TryGetProperty("mp4", out var mp4) && mp4.TryGetProperty("max", out var max)) url = max.GetString();
+                    if (url != null) g.Videos.Add((m.GetProperty("name").GetString() ?? "Trailer", m.GetProperty("thumbnail").GetString() ?? "", url));
+                }
+        }
+
+        private static async Task XboxOfferAsync(StoreGame g)
+        {
+            if (g.Offers.Any(o => o.Source == GameSource.Xbox && o.Item != null && o.Price != null)) return;
+            var results = await StoreBrowse.XboxSearchAsync(g.Title);
+            var itemId = g.Offers.FirstOrDefault(o => o.Source == GameSource.Xbox)?.Item?.Id;
+            var match = results.FirstOrDefault(r => r.Id == itemId)
+                ?? results.FirstOrDefault(r => XboxTitleKey(r.Title) == XboxTitleKey(g.Title));
+            if (match != null) ApplyXbox(g, match);
+        }
+
+        /// <summary>Epic and GOG: which stores sell it (CheapShark), and local prices when an IsThereAnyDeal key is set.</summary>
+        private static async Task OtherStoresAsync(StoreGame g)
+        {
+            var url = g.SteamAppId != null
+                ? $"https://www.cheapshark.com/api/1.0/games?steamAppID={g.SteamAppId}"
+                : $"https://www.cheapshark.com/api/1.0/games?title={Uri.EscapeDataString(g.Title)}&limit=5";
+            string? gameId = null;
+            string? listJson, detailJson = null;
+            await CheapSharkGate.WaitAsync();
+            try
+            {
+                listJson = await GetAsync(url);
+                await Task.Delay(350); // CheapShark asks clients to go easy
+            }
+            finally { CheapSharkGate.Release(); }
+            if (listJson == null) { await IsThereAnyDealAsync(g); return; }
+            using (var doc = JsonDocument.Parse(listJson))
+                foreach (var r in doc.RootElement.EnumerateArray())
+                    if (g.SteamAppId != null || Key(r.GetProperty("external").GetString() ?? "") == g.Key)
+                    {
+                        gameId = r.GetProperty("gameID").GetString();
+                        if (g.SteamAppId == null && r.TryGetProperty("steamAppID", out var sid) && sid.ValueKind == JsonValueKind.String) g.SteamAppId = sid.GetString();
+                        break;
+                    }
+            if (gameId == null) { await IsThereAnyDealAsync(g); return; }
+            await CheapSharkGate.WaitAsync();
+            try
+            {
+                detailJson = await GetAsync($"https://www.cheapshark.com/api/1.0/games?id={gameId}");
+                await Task.Delay(350);
+            }
+            finally { CheapSharkGate.Release(); }
+            if (detailJson == null) { await IsThereAnyDealAsync(g); return; }
+            using var details = JsonDocument.Parse(detailJson);
+            foreach (var deal in details.RootElement.GetProperty("deals").EnumerateArray())
+            {
+                var store = deal.GetProperty("storeID").GetString() switch { "25" => GameSource.Epic, "7" => GameSource.Gog, _ => (GameSource?)null };
+                if (store == null) continue;
+                var o = g.Offer(store.Value);
+                o.CheckoutUri ??= "https://www.cheapshark.com/redirect?dealID=" + deal.GetProperty("dealID").GetString();
+                o.PriceText ??= UsdPrice(deal.GetProperty("price").GetString());
+                o.RegularText ??= UsdPrice(deal.GetProperty("retailPrice").GetString());
+            }
+            await IsThereAnyDealAsync(g);
+        }
+
+        /// <summary>Local-currency prices for every store via IsThereAnyDeal (needs a free API key in Settings).</summary>
+        private static async Task IsThereAnyDealAsync(StoreGame g)
+        {
+            var key = SettingsStore.Clean(SettingsStore.Data.IsThereAnyDealKey);
+            if (key == null) return;
+            string? id = null;
+            using (var look = JsonDocument.Parse(await Http.GetStringAsync(
+                       g.SteamAppId != null ? $"https://api.isthereanydeal.com/games/lookup/v1?key={key}&appid={g.SteamAppId}"
+                                            : $"https://api.isthereanydeal.com/games/lookup/v1?key={key}&title={Uri.EscapeDataString(g.Title)}")))
+                if (look.RootElement.TryGetProperty("found", out var f) && f.GetBoolean()) id = look.RootElement.GetProperty("game").GetProperty("id").GetString();
+            if (id == null) return;
+            var body = new StringContent($"[\"{id}\"]", System.Text.Encoding.UTF8, "application/json");
+            // shops: 61 Steam, 16 Epic, 35 GOG, 48 Microsoft Store
+            using var res = await Http.PostAsync($"https://api.isthereanydeal.com/games/prices/v3?key={key}&country={Country}&shops=61,16,35,48", body);
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+            foreach (var game in doc.RootElement.EnumerateArray())
+                foreach (var deal in game.GetProperty("deals").EnumerateArray())
+                {
+                    var shop = deal.GetProperty("shop").GetProperty("id").GetInt32();
+                    var store = shop switch { 61 => GameSource.Steam, 16 => GameSource.Epic, 35 => GameSource.Gog, 48 => GameSource.Xbox, _ => (GameSource?)null };
+                    if (store == null) continue;
+                    var o = g.Offer(store.Value);
+                    if (o.Price != null && store is GameSource.Steam or GameSource.Xbox) continue; // keep the store's own price
+                    var price = deal.GetProperty("price");
+                    o.Price = price.GetProperty("amount").GetDecimal();
+                    o.PriceText = Money((int)Math.Round(o.Price.Value * 100), price.GetProperty("currency").GetString() ?? "EUR");
+                    var regular = deal.GetProperty("regular").GetProperty("amount").GetDecimal();
+                    if (regular > o.Price) o.RegularText = Money((int)Math.Round(regular * 100), price.GetProperty("currency").GetString() ?? "EUR");
+                    o.CheckoutUri ??= deal.GetProperty("url").GetString();
+                }
+        }
+
+        // ── helpers ─────────────────────────────────────────────────────
+
+        public static decimal? ParsePrice(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (text.Contains("Free", StringComparison.OrdinalIgnoreCase)) return 0;
+            var digits = Regex.Match(text, @"\d+([.,]\d{1,2})?").Value.Replace(',', '.');
+            return decimal.TryParse(digits, NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
+        }
+
+        private static string Money(int cents, string currency)
+        {
+            if (cents == 0) return "Free";
+            var culture = CultureInfo.GetCultures(CultureTypes.SpecificCultures)
+                .FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency && c.Name.EndsWith(Country, StringComparison.OrdinalIgnoreCase); } catch { return false; } })
+                ?? CultureInfo.GetCultures(CultureTypes.SpecificCultures).FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency; } catch { return false; } });
+            return (cents / 100m).ToString("C", culture ?? CultureInfo.CurrentCulture);
+        }
+
+        private static string? HtmlToText(string? html)
+        {
+            if (string.IsNullOrWhiteSpace(html)) return null;
+            var text = Regex.Replace(html, @"<(br|/p|/h\d|/li)\s*/?>", "\n", RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, @"<li[^>]*>", "• ", RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, "<[^>]+>", "");
+            text = WebUtility.HtmlDecode(text);
+            text = Regex.Replace(text, @"\n{3,}", "\n\n").Trim();
+            return text.Length == 0 ? null : text;
+        }
+    }
+}

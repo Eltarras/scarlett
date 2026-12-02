@@ -1,0 +1,78 @@
+using Microsoft.UI;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.System;
+using Windows.UI.ViewManagement;
+
+namespace Scarlett.Controls
+{
+    public sealed class CatalogSearchBar : UserControl
+    {
+        private readonly TextBox _box = new()
+        {
+            FontSize = 16,
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = new SolidColorBrush(Colors.Transparent),
+            BorderThickness = new Thickness(0),
+        };
+        private readonly Border _frame = new()
+        {
+            Height = 44,
+            CornerRadius = new CornerRadius(22),
+            BorderThickness = new Thickness(2),
+            Background = new SolidColorBrush(ColorHelper.FromArgb(31, 255, 255, 255)),
+        };
+
+        public string Placeholder { get => _box.PlaceholderText; set { _box.PlaceholderText = value; AutomationProperties.SetName(_box, value); } }
+        public string Query => _box.Text.Trim();
+        public bool IsEditing => _box.FocusState != FocusState.Unfocused;
+        public event System.Action? QueryChanged;
+        public event System.Action<bool>? ExitRequested;
+
+        public CatalogSearchBar()
+        {
+            var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(14, 0, 6, 0) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(new FontIcon { Glyph = "\uE721", FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
+            Grid.SetColumn(_box, 1);
+            row.Children.Add(_box);
+            var hint = PadPanel.Glyph("↑");
+            Grid.SetColumn(hint, 2);
+            row.Children.Add(hint);
+            _frame.Child = row;
+            Content = _frame;
+            _box.GotFocus += (_, _) => Highlight(true);
+            _box.LostFocus += (_, _) => Highlight(false);
+            _box.TextChanged += (_, _) => QueryChanged?.Invoke();
+            _box.KeyDown += OnKeyDown;
+        }
+
+        public void Begin()
+        {
+            _box.Focus(FocusState.Keyboard);
+            _box.SelectAll();
+            try { InputPane.GetForCurrentView().TryShow(); } catch { }
+        }
+
+        public void Clear() => _box.Text = "";
+
+        public static void HideKeyboard()
+        {
+            try { InputPane.GetForCurrentView().TryHide(); } catch { }
+        }
+
+        private void Highlight(bool focused) => _frame.BorderBrush = new SolidColorBrush(focused ? Colors.White : Colors.Transparent);
+
+        private void OnKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key is not (VirtualKey.Up or VirtualKey.Down or VirtualKey.Enter or VirtualKey.Escape)) return;
+            e.Handled = true;
+            ExitRequested?.Invoke(e.Key == VirtualKey.Up);
+        }
+    }
+}

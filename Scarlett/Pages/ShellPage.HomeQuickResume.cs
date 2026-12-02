@@ -1,0 +1,460 @@
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Scarlett.Controls;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Services.Library;
+using Scarlett.Services.Power;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Scarlett.Pages
+{
+    /// <summary>
+    /// Home's Quick Resume strip (design B): small cards above "Jump back in" for the game running in the
+    /// background and the suspended ones. Also the game-state-aware main button: Return to game (running),
+    /// Resume (suspended) or Play (closed).
+    /// </summary>
+    public sealed partial class ShellPage
+    {
+        private enum GameRunState { Closed, Running, Suspended }
+
+        private readonly List<(Game Game, Border Card)> _qrCards = new();
+        // Gameplay clips on Home's cards: the thumbnail shows the clip's first frame, and plays it when highlighted.
+        private readonly Dictionary<Border, (Border Thumb, ImageBrush Brush, ClipSheet Sheet)> _qrClips = new();
+        private SheetPlayer? _qrClipPlayer;
+        private readonly List<GameRunState> _qrStates = new();
+
+        /// <summary>Unselected cards: the game still running gets a green edge, the rest none.</summary>
+        private static Brush RestBorder(GameRunState state) =>
+            state == GameRunState.Running ? new SolidColorBrush(ColorHelper.FromArgb(0x99, 0x84, 0xE0, 0x8C)) : NoRing;
+        private string? _qrMembers;
+        private int _qrIndex;
+        /// <summary>Game that Scarlett paused with Esc before going Home (Return to game presses Esc again).</summary>
+        private string? _pausedKey;
+
+        private static GameRunState RunState(Game g) =>
+            QuickResume.IsSuspended(g.Key) ? GameRunState.Suspended
+            : PowerService.ForegroundGame?.Key == g.Key ? GameRunState.Running
+            : GameRunState.Closed;
+
+        /// <summary>Running game first, then suspended ones (most recent first).</summary>
+        private List<Game> QuickResumeGames()
+        {
+            var list = new List<Game>();
+            if (PowerService.ForegroundGame is Game running && !running.IsApp) list.Add(running);
+            foreach (var s in QuickResume.Games.OrderByDescending(x => x.At))
+                if (LibraryService.Games.FirstOrDefault(x => x.Key == s.Key) is Game g && list.All(x => x.Key != g.Key)) list.Add(g);
+            return list;
+        }
+
+        private bool StripVisible => _qrCards.Count > 0;
+
+        // ── Layout "row": Quick Resume games first in the row ──
+        private bool RowLayout => SettingsStore.Data.HomeQuickResume == "row";
+        private bool DockLayout => SettingsStore.Data.HomeQuickResume == "dock";
+        private const double GroupGap = 44;
+        private int _qrInRow;
+        private StackPanel? _qrLabel;
+        private TextBlock? _jumpLabel;
+
+        private static readonly SolidColorBrush Green = new(ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C));
+
+        /// <summary>State badge on individual Quick Resume covers.</summary>
+        private static Border RunBadge(Game g)
+        {
+            bool running = RunState(g) == GameRunState.Running;
+            return new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8),
+                CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 2, 8, 3),
+                Background = new SolidColorBrush(ColorHelper.FromArgb(0xDF, 0x11, 0x14, 0x12)),
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 5,
+                    Children =
+                    {
+                        new FontIcon
+                        {
+                            Glyph = running ? "\uE768" : "\uE769", FontSize = 10,
+                            Foreground = running ? Green : new SolidColorBrush(Colors.White),
+                            VerticalAlignment = VerticalAlignment.Center,
+                        },
+                        new TextBlock
+                        {
+                            Text = running ? "Running" : "Suspended", FontSize = 11, FontWeight = FontWeights.SemiBold,
+                            Foreground = new SolidColorBrush(Colors.White),
+                        },
+                    },
+                },
+            };
+        }
+
+        /// <summary>"Jump back in" heading: hidden when the strip takes its place or the row layout draws its own.</summary>
+        private void UpdateJumpLabel() =>
+            JumpLabel.Visibility = _qrInRow > 0 || (!DockLayout && !RowLayout && _qrCards.Count > 0) ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>Show the two section headings above the covers in Row layout.</summary>
+        private void UpdateGroupDecor()
+        {
+            bool on = _qrInRow > 0;
+            if (_qrLabel == null)
+            {
+                var heading = new SolidColorBrush(ColorHelper.FromArgb(255, 0xC9, 0xCF, 0xCB));
+                _qrLabel = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 8,
+                    IsHitTestVisible = false,
+                    Children =
+                    {
+                        new Border
+                        {
+                            Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Green,
+                            VerticalAlignment = VerticalAlignment.Center,
+                        },
+                        new TextBlock { Text = "Quick Resume", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading },
+                    },
+                };
+                _jumpLabel = new TextBlock { Text = "Jump back in", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading, IsHitTestVisible = false };
+                RowCanvas.Children.Add(_qrLabel);
+                RowCanvas.Children.Add(_jumpLabel);
+            }
+            var vis = on ? Visibility.Visible : Visibility.Collapsed;
+            _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
+            UpdateJumpLabel();
+            RowHost.Height = on ? 258 : 232;
+        }
+
+        /// <summary>The hero shows the strip card you came from, otherwise the focused "Jump back in" tile.</summary>
+        private bool _heroFromStrip;
+
+        private Game? HeroGame =>
+            _heroFromStrip && _qrIndex < _qrCards.Count ? _qrCards[_qrIndex].Game
+            : _homeIndex < _recent.Count ? _recent[_homeIndex] : null;
+
+        /// <summary>Rebuild the strip and the hero button (game started/closed, suspended/resumed).</summary>
+        private void RefreshQuickResumeUi()
+        {
+            var games = QuickResumeGames();
+            var keys = string.Join("|", games.Select(g => g.Key + ":" + RunState(g)));
+            if (RowLayout)
+            {
+                if (_qrCards.Count > 0 || QrStrip.Visibility == Visibility.Visible) BuildStrip(new List<Game>());
+                if (keys != (string?)QrStrip.Tag) { QrStrip.Tag = keys; _qrMembers = null; Rebuild(); } // badges follow the state
+                UpdatePlayButton();
+                UpdateHeroMeta();
+                return;
+            }
+            if (keys != (string?)QrStrip.Tag)
+            {
+                bool membersChanged = string.Join("|", games.Select(g => g.Key)) != _qrMembers;
+                QrStrip.Tag = keys;
+                _qrMembers = string.Join("|", games.Select(g => g.Key));
+                BuildStrip(games);
+                if (membersChanged) Rebuild(); // games in Quick Resume leave "Jump back in" (and come back)
+            }
+            UpdatePlayButton();
+            UpdateHeroMeta();
+        }
+
+        private void BuildStrip(List<Game> games)
+        {
+            QrStrip.Children.Clear();
+            QrDockList.Children.Clear();
+            _qrCards.Clear();
+            _qrClipPlayer?.Stop();
+            _qrClips.Clear();
+            _qrStates.Clear();
+            bool dock = DockLayout;
+            if (games.Count == 0)
+            {
+                QrStrip.Visibility = Visibility.Collapsed;
+                QrStripRow.Visibility = Visibility.Collapsed;
+                QrDock.Visibility = Visibility.Collapsed;
+                DockScrim.Opacity = 0;
+                UpdateJumpLabel();
+                CompactHero(false);
+                _heroFromStrip = false;
+                if (_zone == Zone.Strip) SetZone(Zone.Content);
+                return;
+            }
+            QrStrip.Visibility = dock ? Visibility.Collapsed : Visibility.Visible;
+            QrStripRow.Visibility = QrStrip.Visibility;
+            QrDock.Visibility = dock ? Visibility.Visible : Visibility.Collapsed;
+            DockScrim.Opacity = dock ? 1 : 0;
+            if (dock) FitDock();
+            CompactHero(!dock); // the panel sits beside the hero, so it doesn't need the room
+            UpdateJumpLabel();
+            var host = dock ? QrDockList : QrStrip;
+            if (dock)
+            {
+                long held = QuickResume.Games.Sum(x => x.CommitBytes);
+                QrDockInfo.Text = games.Count + (games.Count == 1 ? " game" : " games") + (held > 0 ? $" · {held / 1073741824.0:0.0} GB" : "");
+            }
+            foreach (var g in games)
+            {
+                var state = RunState(g);
+                var entry = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key);
+                var thumb = new Border { Width = dock ? 88 : 72, Height = dock ? 50 : 40, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)) };
+                // The clip (first frame, plays when highlighted); without one, the game's art.
+                var sheet = SettingsStore.Data.ClipsOnHome ? ClipSheet.Ready(entry?.Clip) : null;
+                ImageBrush? sheetBrush = null;
+                if (sheet != null) thumb.Background = sheetBrush = sheet.CreateBrush();
+                else if (SettingsStore.Data.ClipsOnHome && entry?.Clip != null)
+                {
+                    _ = ClipSheet.LoadAsync(entry.Clip).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (t.Result != null) { QrStrip.Tag = null; RefreshQuickResumeUi(); } // rebuild with the clip
+                    }), TaskScheduler.Default);
+                }
+                if (sheet == null && ClipSheet.ArtBrush(g.LocalLandscape ?? g.LocalHero, 240) is { } art) thumb.Background = art;
+                else if (sheet == null)
+                {
+                    var tb = thumb;
+                    _ = ArtworkService.GetAsync(g, ArtKind.Landscape).ContinueWith(r => DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (r.Result is string p) try { tb.Background = new ImageBrush { ImageSource = new BitmapImage(new Uri(p)) { DecodePixelWidth = 160 }, Stretch = Stretch.UniformToFill }; } catch { }
+                    }));
+                }
+                string sub = state == GameRunState.Running ? "● Running" : "Suspended " + AgoShort(entry?.At ?? DateTime.Now);
+                var card = new Border
+                {
+                    // Panel cards use the row's look: rounded like its tiles, the same white ring when selected.
+                    CornerRadius = new CornerRadius(13), Padding = dock ? new Thickness(4) : new Thickness(4, 4, 14, 4), BorderThickness = new Thickness(3), BorderBrush = RestBorder(state),
+                    Background = new SolidColorBrush(ColorHelper.FromArgb(dock ? (byte)0x14 : (byte)0x24, 255, 255, 255)),
+                    Child = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal, Spacing = 10,
+                        Children =
+                        {
+                            thumb,
+                            new StackPanel
+                            {
+                                VerticalAlignment = VerticalAlignment.Center, Spacing = 1,
+                                Children =
+                                {
+                                    new TextBlock { Text = g.Name, FontSize = dock ? 14 : 13.5, FontWeight = FontWeights.Bold, MaxWidth = dock ? 170 : 180, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = dock ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap, MaxLines = dock ? 2 : 1 },
+                                    new TextBlock { Text = sub, FontSize = 12, Foreground = new SolidColorBrush(state == GameRunState.Running ? ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C) : ColorHelper.FromArgb(255, 0xC4, 0xCA, 0xC6)) },
+                                },
+                            },
+                        },
+                    },
+                };
+                int index = _qrCards.Count;
+                card.Tapped += (_, _) => { if (_zone == Zone.Strip && _qrIndex == index) StripActivate(); else { _qrIndex = index; SetZone(Zone.Strip, index); } };
+                _qrCards.Add((g, card));
+                if (sheet != null && sheetBrush != null) _qrClips[card] = (thumb, sheetBrush, sheet);
+                _qrStates.Add(state);
+                host.Children.Add(card);
+            }
+            _qrIndex = Math.Clamp(_qrIndex, 0, _qrCards.Count - 1);
+            RefreshStripRing();
+        }
+
+        /// <summary>Make room for the strip: the hero moves up and its logo area gets a little smaller.</summary>
+        private void CompactHero(bool compact)
+        {
+            HeroPanel.Margin = new Thickness(64, compact ? 84 : 124, 0, 0);
+            HeroPanel.Spacing = compact ? 8 : 12;
+            HeroLogoBox.Height = compact ? 92 : 120;
+            HeroLogo.MaxHeight = compact ? 92 : 120;
+            HeroTitle.FontSize = compact ? 40 : 48;
+            HeroTitle.LineHeight = compact ? 44 : 52;
+        }
+
+        /// <summary>
+        /// Coming back to Home with games in Quick Resume: the hero shows the last one (the game still running,
+        /// otherwise the most recently suspended) with Resume / Return to game selected, so A puts you back in.
+        /// </summary>
+        private void FocusLastQuickResume()
+        {
+            if (_tab != Tab.Home || _pageOpen || _menuOpen) return;
+            // Focus starts on the game's card (not the button), so Left / Right browse games right away;
+            // the hero above shows it with Resume, and A resumes.
+            _heroKey = null;
+            if (RowLayout)
+            {
+                if (_qrInRow == 0) return;
+                _homeIndex = 0;
+                SetZone(Zone.Content);
+            }
+            else
+            {
+                if (_qrCards.Count == 0) return;
+                _qrIndex = 0;
+                SetZone(Zone.Strip, 0);
+            }
+        }
+
+        private static string AgoShort(DateTime at)
+        {
+            var t = DateTime.Now - at;
+            return t.TotalMinutes < 1 ? "just now" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} ago" : $"{(int)t.TotalMinutes} min ago";
+        }
+
+        private void RefreshStripRing()
+        {
+            for (int i = 0; i < _qrCards.Count; i++)
+            {
+                bool on = _zone == Zone.Strip && i == _qrIndex;
+                _qrCards[i].Card.BorderBrush = on ? RingBrush : RestBorder(_qrStates[i]);
+                if (on) _qrCards[i].Card.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.5, HorizontalAlignmentRatio = 0.5 });
+            }
+            // The highlighted card plays its clip; the others show their first frame.
+            var focused = _zone == Zone.Strip && _qrIndex < _qrCards.Count ? _qrCards[_qrIndex].Card : null;
+            if (focused != null && _qrClips.TryGetValue(focused, out var c))
+                (_qrClipPlayer ??= new SheetPlayer(DispatcherQueue)).Play(c.Thumb, c.Brush, c.Sheet);
+            else _qrClipPlayer?.Stop();
+        }
+
+        /// <summary>
+        /// The panel must end above the row's big focused tile (it grows up out of the row), so its list gets
+        /// the height that's left and scrolls if there are more games than that.
+        /// </summary>
+        private int _fitTries;
+        private bool _fadeHooked;
+
+        /// <summary>Fade the bottom while more games are below.</summary>
+        private void UpdateDockFade() =>
+            QrDockFade.Visibility = QrDockScroll.ScrollableHeight > 1 && QrDockScroll.VerticalOffset < QrDockScroll.ScrollableHeight - 1 ? Visibility.Visible : Visibility.Collapsed;
+
+        private void FitDock()
+        {
+            try
+            {
+                var rowTop = RowHost.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                double bigTileTop = rowTop + RowHost.Height - RingPad - FocusH - RingPad; // where the ring of a focused tile starts
+                var listTop = QrDockScroll.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                if (rowTop <= 0 || listTop <= 0)
+                {
+                    if (++_fitTries < 20) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FitDock); // not laid out yet
+                    return;
+                }
+                _fitTries = 0;
+                QrDockScroll.MaxHeight = Math.Max(80, bigTileTop - 14 - listTop);
+                if (!_fadeHooked)
+                {
+                    _fadeHooked = true;
+                    QrDockScroll.ViewChanged += (_, _) => UpdateDockFade();
+                    QrDockScroll.SizeChanged += (_, _) => UpdateDockFade();
+                    QrDockList.SizeChanged += (_, _) => UpdateDockFade();
+                }
+                UpdateDockFade();
+            }
+            catch { }
+        }
+
+        private bool StripInput(PadButton b)
+        {
+            if (DockLayout)
+            {
+                switch (b)
+                {
+                    case PadButton.Up when _qrIndex > 0: _qrIndex--; SetZone(Zone.Strip, _qrIndex); break;
+                    case PadButton.Up: SetZone(Zone.Header, HeaderItems().Count - 1); break;
+                    case PadButton.Down when _qrIndex < _qrCards.Count - 1: _qrIndex++; SetZone(Zone.Strip, _qrIndex); break;
+                    case PadButton.Down: SetZone(Zone.Content); break;
+                    case PadButton.Left: SetZone(Zone.Hero, OptionsButton.Visibility == Visibility.Visible ? 1 : 0); break;
+                    case PadButton.B: SetZone(Zone.Content); break;
+                    case PadButton.A: StripActivate(); break;
+                    case PadButton.Y: StripClose(); break;
+                    case PadButton.X: StripForceClose(); break;
+                }
+                return true;
+            }
+            switch (b)
+            {
+                case PadButton.Left when _qrIndex > 0: _qrIndex--; SetZone(Zone.Strip, _qrIndex); break;
+                case PadButton.Right when _qrIndex < _qrCards.Count - 1: _qrIndex++; SetZone(Zone.Strip, _qrIndex); break;
+                case PadButton.Up: SetZone(_homeIndex < _recent.Count ? Zone.Hero : Zone.Header, _homeIndex < _recent.Count ? 0 : HeaderItems().Count - 1); break;
+                case PadButton.Down or PadButton.B: SetZone(Zone.Content); break;
+                case PadButton.A: StripActivate(); break;
+                case PadButton.Y: StripClose(); break;
+                case PadButton.X: StripForceClose(); break;
+            }
+            return true;
+        }
+
+        private void StripActivate()
+        {
+            if (_qrIndex >= _qrCards.Count) return;
+            _ = PlayByStateAsync(_qrCards[_qrIndex].Game);
+        }
+
+        private void StripForceClose() => StripClose();
+
+        /// <summary>Y: close the game right away (running or suspended), after a warning about unsaved progress.</summary>
+        private void StripClose()
+        {
+            if (_qrIndex >= _qrCards.Count) return;
+            CloseGameWithWarning(_qrCards[_qrIndex].Game);
+        }
+
+        /// <summary>Close a running or suspended game right away, after a warning about unsaved progress.</summary>
+        private void CloseGameWithWarning(Game g)
+        {
+            if (RunState(g) == GameRunState.Closed) return;
+            Confirm(PanelSide.Full, $"Close {g.Name}? It closes right away; anything since your last save is lost.", "Close game", () =>
+            {
+                if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry) QuickResume.ForceCloseSuspended(entry);
+                else GameSession.ForceClose(g);
+                ShowToast(g.Name + " closed");
+                _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));
+            });
+        }
+
+        /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
+        private async Task PlayByStateAsync(Game g)
+        {
+            switch (RunState(g))
+            {
+                case GameRunState.Running:
+                    ReturnToRunning(g);
+                    break;
+                case GameRunState.Suspended:
+                    SuspendRunningOtherThan(g);
+                    await ResumeSuspendedAsync(g);
+                    break;
+                default:
+                    OpenLaunch(g);
+                    break;
+            }
+        }
+
+        private void ReturnToRunning(Game g)
+        {
+            var hwnd = GameSession.MainWindow(g);
+            if (hwnd == IntPtr.Zero) { ShowToast("Couldn't find " + g.Name + "'s window"); return; }
+            bool unpause = _pausedKey == g.Key;
+            _pausedKey = null;
+            LaunchMonitor.BringToFront(hwnd);
+            if (unpause)
+                _ = Task.Delay(250).ContinueWith(_ => { if (GameSession.IsForeground(hwnd)) GameSession.TapKey(GameSession.VkEscape); });
+        }
+
+        /// <summary>Starting or resuming another game: suspend the one running in the background first.</summary>
+        private void SuspendRunningOtherThan(Game g)
+        {
+            if (PowerService.ForegroundGame is not Game running || running.Key == g.Key || running.IsApp) return;
+            var error = QuickResume.Suspend(running, paused: _pausedKey == running.Key);
+            if (error != null) DebugLogger.Log($"[QuickResume] couldn't suspend {running.Name} before switching: {error}");
+            else if (_pausedKey == running.Key) _pausedKey = null;
+        }
+
+        /// <summary>The hero's main button follows the focused game's state.</summary>
+        private void UpdatePlayButton()
+        {
+            if (HeroGame is not Game g) return;
+            var state = RunState(g);
+            PlayLabel.Text = state switch { GameRunState.Running => "Return to game", GameRunState.Suspended => "Resume", _ => "Play" };
+            bool green = state == GameRunState.Running;
+            PlayButton.Background = new SolidColorBrush(green ? ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C) : ColorHelper.FromArgb(255, 0xF2, 0xF2, 0xF2));
+        }
+    }
+}

@@ -1,0 +1,114 @@
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Windows.Storage;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>A program you could add: a Start menu shortcut or a packaged (Store) app.</summary>
+    public sealed record InstalledProgram(string Name, LaunchKind Kind, string Target, string Group);
+
+    /// <summary>Games and apps added by hand, plus discovery of installed programs to add from.</summary>
+    public static class ManualLibrary
+    {
+        private static readonly string PathOnDisk = Path.Combine(ApplicationData.Current.LocalFolder.Path, "manual.json");
+        private static List<Game>? _entries;
+
+        public static List<Game> Entries
+        {
+            get
+            {
+                if (_entries != null) return _entries;
+                try
+                {
+                    if (File.Exists(PathOnDisk))
+                        _entries = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ListGame);
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Manual] read failed: {ex.Message}"); }
+                return _entries ??= new List<Game>();
+            }
+        }
+
+        public static Game Add(string name, LaunchKind kind, string target, bool isApp)
+        {
+            var entry = new Game
+            {
+                Key = "manual:" + Guid.NewGuid().ToString("N")[..12],
+                Source = GameSource.Manual,
+                SourceId = target,
+                Name = name,
+                IsApp = isApp,
+                LaunchKind = kind,
+                LaunchTarget = target,
+                WorkingDir = kind == LaunchKind.Exe && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(target) : null,
+                Added = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            };
+            Entries.Add(entry);
+            Save();
+            return entry;
+        }
+
+        public static void Remove(string key)
+        {
+            Entries.RemoveAll(e => e.Key == key);
+            Save();
+        }
+
+        private static void Save()
+        {
+            try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(Entries, ScarlettJsonContext.Default.ListGame)); }
+            catch (Exception ex) { DebugLogger.Log($"[Manual] save failed: {ex.Message}"); }
+        }
+
+        private static readonly string[] Junk = { "uninstall", "readme", "help", "website", "manual", "license", "release notes", "documentation", "support", "on the web", "changelog" };
+
+        /// <summary>Everything in the Start menu plus packaged apps, sorted by name. Slow-ish: call off the UI thread.</summary>
+        public static List<InstalledProgram> FindInstalledPrograms()
+        {
+            var found = new Dictionary<string, InstalledProgram>(StringComparer.OrdinalIgnoreCase);
+            foreach (var root in new[]
+                     {
+                         Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu),
+                         Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+                     })
+            {
+                if (!Directory.Exists(root)) continue;
+                foreach (var lnk in SafeEnumerate(root, "*.lnk").Concat(SafeEnumerate(root, "*.url")))
+                {
+                    var name = Path.GetFileNameWithoutExtension(lnk);
+                    if (Junk.Any(j => name.Contains(j, StringComparison.OrdinalIgnoreCase))) continue;
+                    found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, "Programs"));
+                }
+            }
+            try
+            {
+                var pm = new Windows.Management.Deployment.PackageManager();
+                foreach (var pkg in pm.FindPackagesForUser(string.Empty))
+                {
+                    try
+                    {
+                        if (pkg.IsFramework || pkg.IsResourcePackage || pkg.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.System) continue;
+                        foreach (var entry in pkg.GetAppListEntries())
+                        {
+                            var name = entry.DisplayInfo.DisplayName;
+                            if (string.IsNullOrWhiteSpace(name)) continue;
+                            found.TryAdd(name, new InstalledProgram(name, LaunchKind.Aumid, entry.AppUserModelId, "Store apps"));
+                        }
+                    }
+                    catch { /* some packages can't be inspected */ }
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Manual] package scan failed: {ex.Message}"); }
+            return found.Values.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        private static IEnumerable<string> SafeEnumerate(string root, string pattern)
+        {
+            try { return Directory.EnumerateFiles(root, pattern, new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).ToList(); }
+            catch { return Enumerable.Empty<string>(); }
+        }
+    }
+}

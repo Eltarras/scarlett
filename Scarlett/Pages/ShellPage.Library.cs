@@ -1,0 +1,824 @@
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Scarlett.Controls;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Services.Downloads;
+using Scarlett.Services.Library;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+
+namespace Scarlett.Pages
+{
+    // Library, Game Pass and Store tabs.
+    public sealed partial class ShellPage
+    {
+        private enum SortMode { Recent, Alphabetical }
+
+        private enum RailKind { Installed, AllGames, Apps, Downloads }
+
+        /// <summary>One game in the Library, merged across stores: installed copies plus owned-but-not-installed ones.</summary>
+        public sealed class LibraryEntry
+        {
+            public required string Key;
+            public required string Name;
+            public readonly List<Game> Games = new();
+            public readonly List<StoreItem> Owned = new();
+            public bool Installed => Games.Count > 0;
+            public Game? Primary => Games.OrderByDescending(g => g.LastPlayed).FirstOrDefault();
+            public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
+            public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
+        }
+
+        private List<LibraryEntry> _entries = new();
+        private GameSource? _storeFilter;
+
+        /// <summary>Same game on different stores → same key ("Hades II" vs "HADES II™").</summary>
+        public static string NormKey(string name) =>
+            new string(name.ToLowerInvariant().Replace("™", "").Replace("®", "").Where(char.IsLetterOrDigit).ToArray());
+
+        private void BuildEntries()
+        {
+            var map = new Dictionary<string, LibraryEntry>();
+            LibraryEntry Get(string name)
+            {
+                var key = NormKey(name);
+                if (!map.TryGetValue(key, out var e)) map[key] = e = new LibraryEntry { Key = key, Name = name };
+                return e;
+            }
+            foreach (var g in LibraryService.Games) Get(g.Name).Games.Add(g);
+            foreach (var (source, list) in _owned)
+                foreach (var o in list)
+                {
+                    var e = Get(o.Title);
+                    bool installedHere = e.Games.Any(g => g.Source == source && g.SourceId == o.Id);
+                    if (!installedHere && !e.Owned.Any(x => x.Source == source)) e.Owned.Add(o);
+                }
+            _entries = map.Values.ToList();
+        }
+
+        private LibraryEntry EntryFor(Game g) =>
+            _entries.FirstOrDefault(e => e.Games.Contains(g)) ?? _entries.FirstOrDefault(e => e.Key == NormKey(g.Name))
+            ?? new LibraryEntry { Key = NormKey(g.Name), Name = g.Name, Games = { g } };
+
+        // Small store logos for tile corners (favicons, cached on disk).
+        private static readonly Dictionary<GameSource, string> StoreIconUrls = new()
+        {
+            [GameSource.Steam] = "https://store.steampowered.com/favicon.ico",
+            [GameSource.Xbox] = "https://www.xbox.com/favicon.ico",
+            [GameSource.Epic] = "https://store.epicgames.com/favicon.ico",
+            [GameSource.Gog] = "https://www.gog.com/favicon.ico",
+        };
+
+        private StoreIcon MakeStoreIcon(GameSource source)
+        {
+            var icon = new StoreIcon();
+            if (StoreIconUrls.TryGetValue(source, out var url))
+                _ = ArtworkService.GetUrlAsync(url, $"storeicon_{source}").ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (t.Result != null) icon.Image = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = 32 };
+                }), TaskScheduler.Default);
+            return icon;
+        }
+
+        private static string StoreName(GameSource s) => s switch
+        {
+            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG", _ => "Added by you",
+        };
+
+        /// <summary>A Library rail entry: a games filter (by source), Apps, or Downloads.</summary>
+        private sealed record RailEntry(string Label, RailKind Kind, GameSource? Source)
+        {
+            public bool Apps => Kind == RailKind.Apps;
+        }
+
+        private const double RailRow = 42, RailGap = 6, RailHeader = 34;
+
+        private readonly List<RailEntry> _libRail = new();
+        private int _libRailIndex;
+        private SortMode _sort = SortMode.Recent;
+
+        private static readonly (string Label, GameSource? Source, string StoreUri)[] Stores =
+        {
+            ("Xbox", GameSource.Xbox, "msxbox://"),
+            ("Steam", GameSource.Steam, "steam://open/bigpicture/store"),
+            ("Epic Games", GameSource.Epic, "com.epicgames.launcher://store"),
+        };
+        private int _storeIndex;
+        private bool _gpLoaded, _storeLoaded;
+        private List<StoreItem> _gamePass = new();
+        private readonly Dictionary<GameSource, List<StoreItem>> _owned = new();
+
+        private void InitLibraryAndStores()
+        {
+            LibGrid.Activated += item =>
+            {
+                if (item.Tag is LibraryEntry e) OpenLaunchEntry(e);
+                else if (item.Tag is Game g) OpenLaunch(g);
+                else if (item.Tag is string s && s.StartsWith("add:")) OpenAddPicker(isApp: s == "add:app");
+            };
+            GpShelves.Activated += OnGpActivated;
+            GpSearchResults.Activated += item => { if (item.Tag is StoreItem game) OpenGamePassItem(game); };
+            StoreShelves.Activated += OnShelfActivated;
+            LibrarySearch.QueryChanged += BuildLibrary;
+            GamePassSearch.QueryChanged += () => { if (GamePassSearch.Query.Length == 0) ShowGamePass(); else ShowGamePassResults(); };
+            LibrarySearch.ExitRequested += EndCatalogSearch;
+            GamePassSearch.ExitRequested += EndCatalogSearch;
+            _ = LoadOwnedAsync();
+        }
+
+        // ── Library ─────────────────────────────────────────────────────
+
+        private void BuildLibrary()
+        {
+            try { BuildLibraryCore(); }
+            catch (Exception ex) { DebugLogger.Log($"[CRASH/library] {ex}"); }
+        }
+
+        private void BuildLibraryCore()
+        {
+            BuildEntries();
+            _libRail.Clear();
+            _libRail.Add(new RailEntry("Installed", RailKind.Installed, null));
+            _libRail.Add(new RailEntry("All games", RailKind.AllGames, null));
+            _libRail.Add(new RailEntry("All apps", RailKind.Apps, null));
+            _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
+            _libRailIndex = Math.Min(_libRailIndex, _libRail.Count - 1);
+            var entry = _libRail[_libRailIndex];
+            BuildLibRail();
+
+            bool downloads = entry.Kind == RailKind.Downloads;
+            LibGrid.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
+            DownloadsScroll.Visibility = downloads ? Visibility.Visible : Visibility.Collapsed;
+            SortHint.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
+            LibrarySearch.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
+            UpdateFooter();
+            if (downloads) { BuildDownloads(); return; }
+
+            object? focusTag = LibGrid.Current?.Tag;
+            var items = new List<CoverItem>();
+            _libArt.Clear();
+            void Track(Task t) { if (_libArt.Count < 18) _libArt.Add(t); }
+            int count;
+            string query = LibrarySearch.Query;
+            if (entry.Kind == RailKind.Apps)
+            {
+                var apps = LibraryService.Apps.Where(g => MatchesCatalogSearch(g.Name, query))
+                    .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                foreach (var g in apps)
+                {
+                    var item = new CoverItem { Title = g.Name, Tag = g };
+                    items.Add(item);
+                    Track(LoadArtAsync(g, ArtKind.Cover, 300, src => item.Art = src, fallback: ArtKind.Landscape));
+                }
+                if (query.Length == 0) items.Add(new CoverItem { Title = "Add an app", Icon = "\uE710", Tag = "add:app" });
+                count = apps.Count;
+                LibCountText.Text = count == 1 ? "1 app" : $"{count} apps";
+            }
+            else
+            {
+                IEnumerable<LibraryEntry> list = _entries.Where(e => query.Length > 0
+                    ? MatchesCatalogSearch(e.Name, query) : e.Installed || entry.Kind == RailKind.AllGames);
+                if (_storeFilter is GameSource f) list = list.Where(e => e.Sources.Contains(f));
+                // Installed first; not-installed games sit at the bottom, greyed out.
+                list = _sort == SortMode.Recent
+                    ? list.OrderByDescending(e => e.Installed).ThenByDescending(e => e.LastPlayed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+                    : list.OrderByDescending(e => e.Installed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase);
+                var shown = list.ToList();
+                foreach (var e in shown)
+                {
+                    var item = new CoverItem
+                    {
+                        Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : "Not installed",
+                        StoreIcons = e.Sources.Where(StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
+                    };
+                    items.Add(item);
+                    if (e.Primary is Game g) Track(LoadArtAsync(g, ArtKind.Cover, 300, src => item.Art = src, fallback: ArtKind.Landscape));
+                    else if (e.Owned.FirstOrDefault() is StoreItem o)
+                        Track(ArtworkService.StoreArtAsync(o.CoverUrl, e.Name, ArtKind.Cover, $"store_{o.Source}_{o.Id}_cover").ContinueWith(t => DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default));
+                }
+                if (query.Length == 0 && _storeFilter is (null or GameSource.Manual))
+                    items.Add(new CoverItem { Title = "Add a game", Icon = "\uE710", Tag = "add:game" });
+                count = shown.Count;
+                var filter = _storeFilter is GameSource sf ? StoreName(sf) : "All stores";
+                LibCountText.Text = (count == 1 ? "1 game" : $"{count} games") + "  ·  " + filter;
+            }
+            LibGrid.SetItems(items, query.Length > 0 ? $"No matches for “{query}”" :
+                entry.Kind == RailKind.Apps ? "No apps yet." : "No games here yet.", focusTag);
+            SortText.Text = _sort == SortMode.Recent ? "Recently played" : "A–Z";
+        }
+
+        /// <summary>X in the Library: cycle the store filter (All → Steam → Xbox → Epic → GOG → Added by you).</summary>
+        private void CycleStoreFilter()
+        {
+            var options = new List<GameSource?> { null };
+            foreach (GameSource src in Enum.GetValues<GameSource>())
+                if (_entries.Any(e => e.Sources.Contains(src))) options.Add(src);
+            int i = options.IndexOf(_storeFilter);
+            _storeFilter = options[(i + 1) % options.Count];
+            BuildLibrary();
+            UpdateFooter();
+            UiSound.Play(ElementSoundKind.MoveNext);
+        }
+
+        private void BuildLibRail()
+        {
+            var rows = new List<(string, string?, bool)> { ("Games", null, true) };
+            foreach (var r in _libRail)
+            {
+                if (r.Kind == RailKind.Apps) rows.Add(("Apps", null, true));
+                if (r.Kind == RailKind.Downloads) rows.Add(("Manage", null, true));
+                int count = r.Kind switch
+                {
+                    RailKind.Apps => LibraryService.Apps.Count,
+                    RailKind.Downloads => DownloadManager.Jobs.Count,
+                    RailKind.Installed => _entries.Count(e => e.Installed),
+                    _ => _entries.Count,
+                };
+                rows.Add((r.Label, r.Kind == RailKind.Downloads && count == 0 ? null : count.ToString(), false));
+            }
+            _libRailRows = BuildRail(LibRail, LibRailIndicator, rows, _libRailIndex, i => { _libRailIndex = i; BuildLibrary(); });
+            RefreshFocusVisuals();
+        }
+
+        private bool InDownloads => _tab == Tab.Library && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind == RailKind.Downloads;
+
+        // ── Library → Downloads ─────────────────────────────────────────
+
+        private int _dlRow;   // -1 = "Pause all / Cancel all" bar, 0.. = downloads
+        private int _dlCol;   // 0 = pause/resume, 1 = cancel
+        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border Cancel)> _dlRows = new();
+        private Border? _pauseAll, _cancelAll;
+        private TextBlock? _pauseAllText;
+
+        private void ShowDownloads()
+        {
+            _libRailIndex = _libRail.FindIndex(r => r.Kind == RailKind.Downloads);
+            if (_libRailIndex < 0) { BuildLibrary(); _libRailIndex = _libRail.FindIndex(r => r.Kind == RailKind.Downloads); }
+            ShowTab(Tab.Library);
+            BuildLibrary();
+        }
+
+        private static Border ActionButton(string glyph, string label, out TextBlock text, out FontIcon icon, Action tapped)
+        {
+            icon = new FontIcon { Glyph = glyph, FontSize = 14 };
+            text = new TextBlock { Text = label, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var b = new Border
+            {
+                Height = 40, Padding = new Thickness(14, 0, 16, 0), CornerRadius = new CornerRadius(20),
+                Background = new SolidColorBrush(ColorHelper.FromArgb(0x24, 255, 255, 255)),
+                BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Colors.Transparent),
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { icon, text } },
+            };
+            b.Tapped += (_, e) => { e.Handled = true; tapped(); };
+            return b;
+        }
+
+        /// <summary>"Pause all / Cancel all" on top, the active download as a large card, then the queue.</summary>
+        private void BuildDownloads()
+        {
+            var jobs = DownloadManager.Jobs
+                .OrderBy(j => j.State is DownloadState.Downloading or DownloadState.Installing or DownloadState.Starting ? 0 : 1)
+                .ToList();
+            _dlRow = Math.Clamp(_dlRow, -1, jobs.Count - 1);
+            DownloadsList.Children.Clear();
+            _dlRows.Clear();
+            int active = jobs.Count(j => j.Active);
+            LibCountText.Text = jobs.Count == 0 ? "" : active == 1 ? "1 download" : $"{active} downloads";
+
+            _pauseAll = ActionButton("\uE769", "Pause all", out _pauseAllText, out _, () => { _dlRow = -1; _dlCol = 0; DownloadInput(PadButton.A); });
+            _cancelAll = ActionButton("\uE711", "Cancel all", out _, out _, () => { _dlRow = -1; _dlCol = 1; DownloadInput(PadButton.A); });
+            var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 6), Children = { _pauseAll, _cancelAll } };
+            DownloadsList.Children.Add(bar);
+
+            if (jobs.Count == 0)
+            {
+                bar.Opacity = 0.4;
+                DownloadsList.Children.Add(new TextBlock
+                {
+                    Text = "Nothing downloading. Pick a game in Game Pass or the Store and press A to install it here.",
+                    FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 30, 0, 0),
+                });
+                UpdateDownloadRows();
+                return;
+            }
+
+            for (int i = 0; i < jobs.Count; i++)
+            {
+                var job = jobs[i];
+                bool big = i == 0;
+                if (i == 1) DownloadsList.Children.Add(new TextBlock { Text = "Up next", FontSize = 13, FontWeight = FontWeights.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 12, 0, 0) });
+
+                var art = new Image { Stretch = Stretch.UniformToFill };
+                var artBox = new Grid
+                {
+                    Width = big ? 320 : 128, Height = big ? 180 : 72, CornerRadius = new CornerRadius(8),
+                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)), Children = { art },
+                };
+                var url = job.Item.HeroUrl ?? job.Item.CoverUrl;
+                if (url != null)
+                    _ = ArtworkService.GetUrlAsync(url, $"store_{job.Source}_{job.Item.Id}_{(job.Item.HeroUrl != null ? "hero" : "cover")}")
+                        .ContinueWith(t => DispatcherQueue.TryEnqueue(() => { if (t.Result != null) art.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = big ? 640 : 256 }; }), TaskScheduler.Default);
+
+                var status = new TextBlock { FontSize = big ? 15 : 13, Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis };
+                var progress = new ProgressBar { Height = big ? 6 : 4, Minimum = 0, Maximum = 1, Foreground = new SolidColorBrush(Colors.White), Background = new SolidColorBrush(ColorHelper.FromArgb(0x33, 255, 255, 255)) };
+                var info = new StackPanel { Spacing = big ? 10 : 6, VerticalAlignment = VerticalAlignment.Center };
+                info.Children.Add(new TextBlock { Text = job.Item.Source == GameSource.Xbox ? "Xbox" : job.Item.Source.ToString(), FontSize = 12, Opacity = 0.6 });
+                info.Children.Add(new TextBlock { Text = job.Title, FontSize = big ? 26 : 16, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
+                info.Children.Add(status);
+                info.Children.Add(progress);
+
+                int row = i;
+                var pause = ActionButton("\uE769", "Pause", out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = 0; DownloadInput(PadButton.A); });
+                var cancel = ActionButton("\uE711", "Cancel", out _, out _, () => { _dlRow = row; _dlCol = 1; DownloadInput(PadButton.A); });
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel } };
+
+                var grid = new Grid { ColumnSpacing = 20, Padding = new Thickness(10) };
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.Children.Add(artBox);
+                Grid.SetColumn(info, 1);
+                grid.Children.Add(info);
+                Grid.SetColumn(buttons, 2);
+                grid.Children.Add(buttons);
+
+                var frame = new Border
+                {
+                    Child = grid, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2),
+                    Background = new SolidColorBrush(ColorHelper.FromArgb(big ? (byte)0x1A : (byte)0x0D, 255, 255, 255)),
+                };
+                DownloadsList.Children.Add(frame);
+                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel));
+            }
+            UpdateDownloadRows();
+        }
+
+        /// <summary>Refresh progress, button labels and focus rings in place (called on every download update).</summary>
+        private void UpdateDownloadRows()
+        {
+            bool content = _zone == Zone.Content && InDownloads;
+            bool anyRunning = _dlRows.Any(r => r.Job.State is DownloadState.Downloading or DownloadState.Starting or DownloadState.Queued);
+            if (_pauseAllText != null) _pauseAllText.Text = anyRunning || _dlRows.Count == 0 ? "Pause all" : "Resume all";
+            if (_pauseAll != null) _pauseAll.BorderBrush = content && _dlRow == -1 && _dlCol == 0 ? RingBrush : NoRing;
+            if (_cancelAll != null) _cancelAll.BorderBrush = content && _dlRow == -1 && _dlCol == 1 ? RingBrush : NoRing;
+
+            for (int i = 0; i < _dlRows.Count; i++)
+            {
+                var (job, frame, status, bar, pause, pauseText, pauseIcon, cancel) = _dlRows[i];
+                var text = job.Status;
+                if (job.State == DownloadState.Downloading && job.Remaining is TimeSpan left) text += " · " + DownloadJob.Eta(left);
+                status.Text = text;
+                bar.Value = job.Progress;
+                bar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
+                bar.Opacity = job.State == DownloadState.Queued ? 0.4 : 1;
+
+                bool paused = job.State == DownloadState.Paused, failed = job.State == DownloadState.Failed, queued = !job.Started && job.State == DownloadState.Queued;
+                pauseText.Text = failed ? "Retry" : queued ? "Download now" : paused ? "Resume" : "Pause";
+                pauseIcon.Glyph = failed ? "\uE72C" : queued ? "\uE896" : paused ? "\uE768" : "\uE769";
+                pause.Opacity = job.CanPause || failed || paused || queued ? 1 : 0.35;
+
+                frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(ColorHelper.FromArgb(0x55, 255, 255, 255)) : NoRing;
+                pause.BorderBrush = content && i == _dlRow && _dlCol == 0 ? RingBrush : NoRing;
+                cancel.BorderBrush = content && i == _dlRow && _dlCol == 1 ? RingBrush : NoRing;
+            }
+            if (_dlRow >= 0 && _dlRow < _dlRows.Count)
+                _dlRows[_dlRow].Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.3 });
+        }
+
+        private DownloadJob? FocusedJob => _dlRow >= 0 && _dlRow < _dlRows.Count ? _dlRows[_dlRow].Job : null;
+
+        /// <summary>Returns false when focus should leave the list (left edge / top).</summary>
+        private bool DownloadInput(PadButton b)
+        {
+            var job = FocusedJob;
+            switch (b)
+            {
+                case PadButton.Up when _dlRow > -1: _dlRow--; break;
+                case PadButton.Up: return false;
+                case PadButton.Down when _dlRow < _dlRows.Count - 1: _dlRow++; break;
+                case PadButton.Left when _dlCol > 0: _dlCol--; break;
+                case PadButton.Left: return false;
+                case PadButton.Right when _dlCol < 1: _dlCol++; break;
+                case PadButton.A when _dlRow == -1:
+                    if (_dlCol == 0)
+                    {
+                        bool anyRunning = DownloadManager.Jobs.Any(j => j.State is DownloadState.Downloading or DownloadState.Starting);
+                        foreach (var j in DownloadManager.Jobs.ToList())
+                            if (anyRunning) DownloadManager.Pause(j); else DownloadManager.Resume(j);
+                    }
+                    else if (DownloadManager.Jobs.Any(j => j.Active))
+                        Confirm(PanelSide.Right, "Cancel all downloads?", "Cancel all", () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
+                    return true;
+                case PadButton.A when job != null && _dlCol == 0:
+                    if (!job.Started && job.State == DownloadState.Queued) DownloadManager.StartNow(job);
+                    else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
+                    else if (job.State == DownloadState.Failed) DownloadManager.Retry(job);
+                    else if (job.CanPause) DownloadManager.Pause(job);
+                    else ShowToast("Steam downloads can't be paused from Scarlett yet");
+                    return true;
+                case PadButton.A or PadButton.X when job != null:
+                    if (!job.Active) DownloadManager.Remove(job);
+                    else Confirm(PanelSide.Right, $"Cancel downloading {job.Title}?", "Cancel download", () => DownloadManager.Cancel(job));
+                    return true;
+                case PadButton.Y when job != null && !job.Started: DownloadManager.MoveToFront(job); return true;
+                default: return true;
+            }
+            UiSound.Play(ElementSoundKind.Focus);
+            UpdateDownloadRows();
+            return true;
+        }
+
+        /// <summary>Draws a rail of sections; the indicator glides to the selected (non-header) row. Returns the selectable rows.</summary>
+        private static List<FrameworkElement> BuildRail(StackPanel rail, Border indicator, List<(string Label, string? Count, bool Header)> rows, int selected, Action<int> tapped)
+        {
+            var result = new List<FrameworkElement>();
+            rail.Children.Clear();
+            int entry = -1;
+            double y = 0, selectedY = 0;
+            foreach (var (label, count, header) in rows)
+            {
+                if (header)
+                {
+                    rail.Children.Add(new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeights.SemiBold, Opacity = 0.55, Height = RailHeader, Padding = new Thickness(14, 12, 0, 0) });
+                    y += RailHeader;
+                    continue;
+                }
+                int index = ++entry;
+                if (index == selected) selectedY = y;
+                var row = new Grid
+                {
+                    Height = RailRow,
+                    Margin = new Thickness(0, 0, 0, RailGap),
+                    Padding = new Thickness(14, 0, 14, 0),
+                    Background = new SolidColorBrush(Colors.Transparent),
+                    BorderThickness = new Thickness(2),
+                    BorderBrush = new SolidColorBrush(Colors.Transparent),
+                    CornerRadius = new CornerRadius(8),
+                    Children =
+                    {
+                        new TextBlock { Text = label, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                    }
+                };
+                result.Add(row);
+                if (count != null)
+                    row.Children.Add(new TextBlock { Text = count, FontSize = 15, Opacity = 0.6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+                row.Tapped += (_, _) => tapped(index);
+                rail.Children.Add(row);
+                y += RailRow + RailGap;
+            }
+            indicator.Translation = new Vector3(0, (float)selectedY, 0);
+            return result;
+        }
+
+        private void LibraryInput(PadButton b)
+        {
+            switch (b)
+            {
+                case PadButton.LT: SelectLibRail((_libRailIndex - 1 + _libRail.Count) % _libRail.Count); break;
+                case PadButton.RT: SelectLibRail((_libRailIndex + 1) % _libRail.Count); break;
+                case PadButton.X when !InDownloads && !_libRail[_libRailIndex].Apps: CycleStoreFilter(); break;
+                case PadButton.Y when !InDownloads:
+                    _sort = _sort == SortMode.Recent ? SortMode.Alphabetical : SortMode.Recent;
+                    BuildLibrary();
+                    break;
+                case PadButton.B when !InDownloads && LibrarySearch.Query.Length > 0: LibrarySearch.Clear(); break;
+                case PadButton.B: ShowTab(Tab.Home); break;
+                default:
+                    if (InDownloads) { if (!DownloadInput(b)) LeaveContent(b, hasRail: true); }
+                    else if (!LibGrid.Handle(b))
+                    {
+                        if (b == PadButton.Up) LibrarySearch.Begin();
+                        else LeaveContent(b, hasRail: true);
+                    }
+                    break;
+            }
+        }
+
+        private void SelectLibRail(int index)
+        {
+            _libRailIndex = index;
+            BuildLibrary();
+            UiSound.Play(ElementSoundKind.MoveNext);
+        }
+
+        private void Sort_Tapped(object sender, TappedRoutedEventArgs e) => LibraryInput(PadButton.Y);
+
+        // ── Game Pass: shelves (recommended, curated lists, genres) and the full list ──
+
+        private readonly List<Task> _libArt = new();   // art for the first rows of the Library grid
+
+        /// <summary>Entering the Library: a loading screen until the first rows of art are in (skipped when cached).</summary>
+        private void RevealLibrary() => _ = RevealAsync(LibGrid, LibLoading, Task.WhenAll(_libArt.ToList()));
+
+        private Dictionary<string, List<string>> _gpLists = new();
+        private List<StoreItem> _gpExtras = new();                  // e.g. coming soon (not in the catalog yet)
+        private List<(string Title, List<StoreItem> Items)> _gpShelves = new();
+        private bool _gpReady;
+
+        private async void EnsureGamePassLoaded(bool force = false)
+        {
+            if (_gpLoaded && !force) { if (_tab == Tab.GamePass && _gpReady) _ = RevealAsync(GpShelves, GpLoading, Task.CompletedTask); return; }
+            _gpLoaded = true;
+            _gpReady = false;
+            ShowLoading(GpShelves, GpLoading, "Loading Game Pass…");
+            GpCountText.Text = "";
+            try
+            {
+                _gamePass = await StoreCatalog.GamePassAsync(force);
+                _gpLists = await StoreCatalog.GamePassListIdsAsync(force);
+                var known = _gamePass.Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var missing = _gpLists.Values.SelectMany(v => v).Where(id => !known.Contains(id)).Distinct().ToList();
+                _gpExtras = missing.Count > 0 ? await StoreCatalog.GamePassExtrasAsync(missing, force) : new();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[GamePass] load failed: {ex.Message}"); }
+            _gpReady = true;
+            ShowGamePass();
+            await RevealAsync(GpShelves, GpLoading, Task.Delay(500)); // let the first row of art arrive
+        }
+
+        private HashSet<string> InstalledStoreIds() =>
+            LibraryService.Games.Where(g => g.StoreId != null).Select(g => g.StoreId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        private void ShowGamePass()
+        {
+            if (GamePassSearch.Query.Length > 0) { ShowGamePassResults(); return; }
+            GpSearchResults.Visibility = Visibility.Collapsed;
+            GpShelves.Visibility = Visibility.Visible;
+            var installed = InstalledStoreIds();
+            var byId = _gamePass.Concat(_gpExtras).GroupBy(i => i.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            List<StoreItem> List(string title) => _gpLists.TryGetValue(title, out var ids) ? ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList() : new();
+            var popular = List("Most popular");
+            var popularRank = popular.Select((i, n) => (i.Id, n)).ToDictionary(x => x.Id, x => x.n, StringComparer.OrdinalIgnoreCase);
+            int Rank(StoreItem i) => popularRank.TryGetValue(i.Id, out var r) ? r : 1000;
+
+            var shelves = new List<(string, List<StoreItem>)>();
+            var mine = _gamePass.Where(i => installed.Contains(i.Id)).ToList();
+            if (mine.Count > 0) shelves.Add(("Installed from Game Pass", mine));
+
+            // Recommendations: genres of the games you play (Game Pass ones we know the genre of), most recent first.
+            var genreWeight = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            StoreItem? recentGp = null;
+            foreach (var g in LibraryService.Games.Where(g => !g.IsApp).OrderByDescending(g => g.LastPlayed).Take(15).Select((g, n) => (g, n)))
+            {
+                var match = _gamePass.FirstOrDefault(i => (g.g.StoreId != null && i.Id.Equals(g.g.StoreId, StringComparison.OrdinalIgnoreCase))
+                                                          || UnifiedStore.Key(i.Title) == UnifiedStore.Key(g.g.Name));
+                if (match?.Categories is not { Count: > 0 } cats) continue;
+                recentGp ??= g.g.LastPlayed > 0 ? match : null;
+                foreach (var c in cats) genreWeight[c] = genreWeight.GetValueOrDefault(c) + 1.0 / (1 + g.n * 0.3);
+            }
+            var notMine = _gamePass.Where(i => !installed.Contains(i.Id)).ToList();
+            List<StoreItem> recommended = genreWeight.Count > 0
+                ? notMine.Select(i => (i, score: (i.Categories ?? new()).Sum(c => genreWeight.GetValueOrDefault(c)) + (Rank(i) < 1000 ? 0.5 : 0)))
+                         .Where(x => x.score > 0).OrderByDescending(x => x.score).ThenBy(x => Rank(x.i)).Select(x => x.i).Take(30).ToList()
+                : new();
+            if (recommended.Count < 10) recommended = recommended.Concat(popular.Concat(List("Recently added")).Where(i => !installed.Contains(i.Id))).Distinct().Take(30).ToList();
+            shelves.Add(("Recommended for you", recommended));
+            if (recentGp?.Categories is { Count: > 0 } rc)
+            {
+                var played = LibraryService.Games.OrderByDescending(g => g.LastPlayed).First(g => UnifiedStore.Key(g.Name) == UnifiedStore.Key(recentGp.Title) || g.StoreId == recentGp.Id);
+                var similar = notMine.Where(i => i.Id != recentGp.Id && i.Categories != null && i.Categories.Intersect(rc).Any()).OrderBy(Rank).Take(30).ToList();
+                if (similar.Count >= 4) shelves.Add(($"Because you played {played.Name}", similar));
+            }
+            foreach (var (title, _) in StoreCatalog.GamePassLists)
+                if (List(title) is { Count: > 0 } l) shelves.Add((title, l));
+
+            // Genres, biggest first
+            foreach (var genre in _gamePass.SelectMany(i => (i.Categories ?? new()).Take(1)).GroupBy(c => c, StringComparer.OrdinalIgnoreCase)
+                                           .Where(g => g.Count() >= 6).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(8))
+                shelves.Add((genre, _gamePass.Where(i => i.Categories?.FirstOrDefault()?.Equals(genre, StringComparison.OrdinalIgnoreCase) == true).OrderBy(Rank).ThenBy(i => i.Title).ToList()));
+
+            shelves.Add(("All games", _gamePass));
+            _gpShelves = shelves;
+
+            var view = new List<Shelf>();
+            for (int n = 0; n < shelves.Count; n++)
+            {
+                var (title, items) = shelves[n];
+                var tiles = items.Take(ShelfPreview).ToList();
+                if (items.Count > ShelfPreview) tiles.Add(new StoreItem { Id = $"gpall:{n}", Title = $"View all ({items.Count})" });
+                view.Add(new Shelf(title, tiles));
+            }
+            GpShelves.SetShelves(view, "Couldn't load the Game Pass catalog. Check your connection and press Y to retry.", GpBadge);
+            GpCountText.Text = _gamePass.Count == 0 ? "" : $"{_gamePass.Count} games · {mine.Count} installed";
+        }
+
+        private string? GpBadge(StoreItem s)
+        {
+            if (s.Id.StartsWith("gpall:")) return null;
+            if (DownloadManager.Find(s) is DownloadJob j && j.Active) return j.Badge;
+            if (InstalledStoreIds().Contains(s.Id)) return "Installed";
+            if (_gpLists.TryGetValue("Coming soon", out var soon) && soon.Contains(s.Id)) return "Coming soon";
+            if (_gpLists.TryGetValue("Leaving soon", out var leaving) && leaving.Contains(s.Id)) return "Leaving soon";
+            return null;
+        }
+
+        private void OnGpActivated(StoreItem tile)
+        {
+            if (tile.Id.StartsWith("gpall:"))
+            {
+                var (title, items) = _gpShelves[int.Parse(tile.Id["gpall:".Length..])];
+                OpenGamePassGrid(title, items);
+                return;
+            }
+            OpenGamePassItem(tile);
+        }
+
+        /// <summary>The game page for a Game Pass game (install with Game Pass, or play if installed).</summary>
+        private void OpenGamePassItem(StoreItem s)
+        {
+            var key = UnifiedStore.Key(s.Title);
+            bool inCatalog = _gamePass.Any(i => i.Id == s.Id);
+            if (!_storeGames.TryGetValue(key, out var g))
+            {
+                g = new StoreGame { Key = key, Title = s.Title, CoverUrl = s.CoverUrl, HeroUrl = s.HeroUrl, WideUrl = s.WideUrl, Description = s.Description };
+                _storeGames[key] = g;
+            }
+            if (inCatalog && !g.Offers.Any(o => o.GamePass))
+                g.Offers.Add(new StoreOffer { Source = GameSource.Xbox, GamePass = true, PriceText = "Game Pass", Item = s });
+            g.Description ??= s.Description;
+            OpenStoreProduct(g);
+        }
+
+        /// <summary>A full grid of Game Pass games (a shelf's "View all", or every game).</summary>
+        private void OpenGamePassGrid(string title, List<StoreItem> list)
+        {
+            var grid = new CoverGrid { Height = 520 };
+            grid.SetColumns(6, 150, 232);
+            var items = list.Select(s => StoreCover(s, GpBadge(s) ?? "")).ToList();
+            grid.SetItems(items, "Nothing here.");
+            grid.Activated += item => { if (item.Tag is StoreItem s) { CloseAllPanels(); OpenGamePassItem(s); } };
+            var p = new PadPanel(PanelSide.Full, "Game Pass", $"{title} · {list.Count} games") { Extra = grid };
+            p.List.Visibility = Visibility.Collapsed;
+            p.ExtraInput = b => b != PadButton.B && grid.Handle(b);
+            p.SetHints(("A", "Open"), ("B", "Back"));
+            Push(p);
+        }
+
+        private CoverItem StoreCover(StoreItem s, string badge)
+        {
+            var item = new CoverItem { Title = s.Title, Tag = s, Badge = badge };
+            _ = ArtworkService.StoreArtAsync(s.CoverUrl, s.Title, ArtKind.Cover, $"store_{s.Source}_{s.Id}_cover").ContinueWith(t =>
+                DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default);
+            return item;
+        }
+
+        private void GamePassInput(PadButton b)
+        {
+            bool searching = GamePassSearch.Query.Length > 0;
+            switch (b)
+            {
+                case PadButton.Y: OpenGamePassGrid("All games", _gamePass); break;
+                case PadButton.B when searching: GamePassSearch.Clear(); break;
+                case PadButton.B: ShowTab(Tab.Home); break;
+                default:
+                    if (!(searching ? GpSearchResults.Handle(b) : GpShelves.Handle(b)))
+                    {
+                        if (b == PadButton.Up) GamePassSearch.Begin();
+                        else LeaveContent(b, hasRail: false);
+                    }
+                    break;
+            }
+        }
+
+        private static bool MatchesCatalogSearch(string name, string query) =>
+            name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+
+        private void ShowGamePassResults()
+        {
+            string query = GamePassSearch.Query;
+            var matches = _gamePass.Concat(_gpExtras)
+                .Where(game => MatchesCatalogSearch(game.Title, query))
+                .DistinctBy(game => game.Id, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(game => game.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+            GpShelves.Visibility = Visibility.Collapsed;
+            GpSearchResults.Visibility = Visibility.Visible;
+            GpSearchResults.SetColumns(6, 150, 232);
+            GpSearchResults.SetItems(matches.Select(game => StoreCover(game, GpBadge(game) ?? "")).ToList(),
+                _gpReady ? $"No matches for “{query}”" : "Loading Game Pass…", GpSearchResults.Current?.Tag);
+            GpCountText.Text = matches.Count == 1 ? "1 result" : $"{matches.Count} results";
+            UpdateFooter();
+        }
+
+        private bool CatalogSearchInput(PadButton button)
+        {
+            if (!(_tab == Tab.Library && LibrarySearch.IsEditing || _tab == Tab.GamePass && GamePassSearch.IsEditing)) return false;
+            if (button is PadButton.LB or PadButton.RB) return false;
+            if (button is PadButton.A or PadButton.B or PadButton.Down or PadButton.Up)
+                EndCatalogSearch(button == PadButton.Up);
+            return true;
+        }
+
+        private void EndCatalogSearch(bool goToHeader)
+        {
+            CatalogSearchBar.HideKeyboard();
+            Root.Focus(FocusState.Programmatic);
+            if (goToHeader) SetZone(Zone.Header, HeaderItems().Count - 1);
+            else SetZone(Zone.Content);
+        }
+
+        // ── Loading screens (Library, Game Pass) ────────────────────────
+
+        private void ShowLoading(UIElement content, FrameworkElement overlay, string? text = null)
+        {
+            if (text != null && overlay.FindName(overlay.Name + "Text") is TextBlock t) t.Text = text;
+            content.Opacity = 0;
+            overlay.Opacity = 1;
+        }
+
+        /// <summary>Show the content once <paramref name="ready"/> finishes (at most 2.5 s); no spinner flash if it's quick.</summary>
+        private async Task RevealAsync(UIElement content, FrameworkElement overlay, Task ready)
+        {
+            var done = Task.WhenAny(ready, Task.Delay(2500));
+            if (await Task.WhenAny(done, Task.Delay(120)) != done)
+            {
+                overlay.Opacity = 1;
+                content.Opacity = 0;
+                await done;
+            }
+            overlay.Opacity = 0;
+            content.Opacity = 1;
+        }
+
+        private static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
+            (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
+            (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
+
+        /// <summary>Play it if installed, show its download if one is running, otherwise download it in Scarlett.</summary>
+        private async Task GetStoreItemAsync(StoreItem s)
+        {
+            if (InstalledFor(s) is Game installed) { OpenLaunch(installed); return; }
+            if (DownloadManager.Find(s) is DownloadJob job && job.Active) { OpenOptions(); return; }
+            if (s.Source == GameSource.Epic)
+            {
+                try { _epicSignedIn = await Legendary.IsSignedInAsync(); }
+                catch { _epicSignedIn = false; }
+                if (!_epicSignedIn)
+                {
+                    OpenEpicSignIn(() => StartStoreDownload(s));
+                    return;
+                }
+            }
+            StartStoreDownload(s);
+        }
+
+        private void StartStoreDownload(StoreItem s)
+        {
+            if (DownloadManager.Find(s) is { Active: true }) return;
+            UiSound.Play(ElementSoundKind.Invoke);
+            DownloadManager.Start(s);
+            ShowToast($"Downloading {s.Title}");
+        }
+
+        /// <summary>Keep tile badges, the Downloads section and the header indicator in sync with downloads.</summary>
+        private void OnDownloadsChanged()
+        {
+            GpShelves.UpdateBadges(GpBadge);
+            StoreShelves.UpdateBadges(StoreBadge);
+            if (_product != null) UpdateProductButtons();
+            if (InDownloads)
+            {
+                if (_dlRows.Count == DownloadManager.Jobs.Count && _dlRows.All(r => DownloadManager.Jobs.Contains(r.Job))) UpdateDownloadRows();
+                else BuildLibrary();
+            }
+            else if (_tab == Tab.Library) BuildLibRail();
+
+            var active = DownloadManager.ActiveJobs.ToList();
+            DownloadIndicator.Visibility = active.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (active.Count > 0)
+                DownloadIndicatorText.Text = active.Count == 1 ? active[0].Badge : $"{active.Count} · {active.Average(j => j.Progress):P0}";
+        }
+
+        // ── Store ───────────────────────────────────────────────────────
+        // Shelves per store; A opens a product page. Owned/Game Pass games install in Scarlett;
+        // only "Buy" opens the store, at checkout.
+
+        /// <summary>Owned-but-not-installed games (for Library → All games), loaded in the background at startup.</summary>
+        private async Task LoadOwnedAsync(bool force = false)
+        {
+            await Task.WhenAll(Load(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force)),
+                Load(GameSource.Epic, StoreCatalog.EpicOwnedAsync(force)));
+
+            async Task Load(GameSource source, Task<List<StoreItem>> fetch)
+            {
+                try
+                {
+                    var games = await fetch;
+                    _owned[source] = games;
+                    BuildLibrary();
+                    if (_pageOpen) RefreshGamePage();
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Library] {source} owned games failed: {ex.GetType().Name}"); }
+            }
+        }
+
+    }
+}

@@ -1,0 +1,140 @@
+using Microsoft.UI.Dispatching;
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Windows.Gaming.Input;
+
+namespace Scarlett.Services
+{
+    public enum PadButton { Up, Down, Left, Right, A, B, X, Y, LB, RB, LT, RT, Menu, View }
+
+    /// <summary>
+    /// Polls controllers at ~60 Hz and turns them into button presses, with auto-repeat for
+    /// directions. Fires on the UI thread. The non-activating in-game menu reads XInput
+    /// while the game's process is frozen and its window remains in the foreground.
+    /// </summary>
+    public sealed class ControllerInput : IDisposable
+    {
+        private const double StickThreshold = 0.55;
+        private const double TriggerThreshold = 0.5;
+        private static readonly TimeSpan RepeatDelay = TimeSpan.FromMilliseconds(380);
+        private static readonly TimeSpan RepeatRate = TimeSpan.FromMilliseconds(95);
+
+        private readonly DispatcherQueueTimer _timer;
+        private readonly Dictionary<PadButton, DateTime> _held = new();
+        private readonly HashSet<PadButton> _prev = new();
+        private bool _priming = true;
+        private bool _background;
+
+        public event Action<PadButton>? Pressed;
+
+        public ControllerInput(DispatcherQueue dispatcher)
+        {
+            _timer = dispatcher.CreateTimer();
+            _timer.Interval = TimeSpan.FromMilliseconds(16);
+            _timer.IsRepeating = true;
+            _timer.Tick += (_, _) => Poll();
+        }
+
+        public void Start()
+        {
+            // Ignore whatever is held at the moment we start (e.g. the A that opened this screen).
+            _priming = true;
+            _timer.Start();
+        }
+
+        public void Stop() => _timer.Stop();
+
+        public void Dispose() => _timer.Stop();
+
+        internal void UseBackgroundController(bool enabled)
+        {
+            if (_background == enabled) return;
+            _background = enabled;
+            _priming = true;
+            _held.Clear();
+        }
+
+        private void Poll()
+        {
+            var now = new HashSet<PadButton>();
+            if (_background)
+            {
+                for (uint slot = 0; slot < 4; slot++)
+                {
+                    if (XInputGetState(slot, out var state) != 0) continue;
+                    var b = (GamepadButtons)(((state.Buttons & 0x000F) << 6)
+                        | ((state.Buttons & 0x0030) >> 4) | ((state.Buttons & 0x0300) << 2)
+                        | ((state.Buttons & 0xF000) >> 10));
+                    AddReading(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
+                }
+            }
+            else
+            {
+                foreach (var pad in Gamepad.Gamepads)
+                {
+                    var r = pad.GetCurrentReading();
+                    AddReading(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.LeftTrigger, r.RightTrigger);
+                }
+            }
+
+            void AddReading(GamepadButtons b, double x, double y, double lt, double rt)
+            {
+                if ((b & GamepadButtons.DPadUp) != 0 || y > StickThreshold) now.Add(PadButton.Up);
+                if ((b & GamepadButtons.DPadDown) != 0 || y < -StickThreshold) now.Add(PadButton.Down);
+                if ((b & GamepadButtons.DPadLeft) != 0 || x < -StickThreshold) now.Add(PadButton.Left);
+                if ((b & GamepadButtons.DPadRight) != 0 || x > StickThreshold) now.Add(PadButton.Right);
+                if ((b & GamepadButtons.A) != 0) now.Add(PadButton.A);
+                if ((b & GamepadButtons.B) != 0) now.Add(PadButton.B);
+                if ((b & GamepadButtons.X) != 0) now.Add(PadButton.X);
+                if ((b & GamepadButtons.Y) != 0) now.Add(PadButton.Y);
+                if ((b & GamepadButtons.LeftShoulder) != 0) now.Add(PadButton.LB);
+                if ((b & GamepadButtons.RightShoulder) != 0) now.Add(PadButton.RB);
+                if ((b & GamepadButtons.Menu) != 0) now.Add(PadButton.Menu);
+                if ((b & GamepadButtons.View) != 0) now.Add(PadButton.View);
+                if (lt > TriggerThreshold) now.Add(PadButton.LT);
+                if (rt > TriggerThreshold) now.Add(PadButton.RT);
+            }
+
+            if (_priming)
+            {
+                if (now.Count == 0) _priming = false;
+                _prev.Clear();
+                _prev.UnionWith(now);
+                return;
+            }
+
+            var t = DateTime.UtcNow;
+            foreach (var btn in now)
+            {
+                if (!_prev.Contains(btn))
+                {
+                    _held[btn] = t + RepeatDelay;
+                    Pressed?.Invoke(btn);
+                }
+                else if (IsDirection(btn) && _held.TryGetValue(btn, out var next) && t >= next)
+                {
+                    _held[btn] = t + RepeatRate;
+                    Pressed?.Invoke(btn);
+                }
+            }
+            _prev.Clear();
+            _prev.UnionWith(now);
+        }
+
+        private static bool IsDirection(PadButton b) =>
+            b is PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XInputState
+        {
+            public uint Packet;
+            public ushort Buttons;
+            public byte LeftTrigger, RightTrigger;
+            public short LeftX, LeftY, RightX, RightY;
+        }
+
+        [DllImport("xinput1_4.dll")]
+        private static extern uint XInputGetState(uint index, out XInputState state);
+    }
+}

@@ -1,0 +1,35 @@
+# Build output
+bin/
+obj/
+AppPackages/
+BundleArtifacts/
+Generated Files/
+publish/
+*.appxrecipe
+
+# Packages and signing (never commit certificates or keys)
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.appinstaller
+*.cer
+*.pfx
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+
+# NuGet
+packages/
+project.assets.json
+
+# Local files
+.screens/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini

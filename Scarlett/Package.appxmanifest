@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap4="http://schemas.microsoft.com/appx/manifest/uap/windows10/4"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap4 rescap">
+
+  <Identity Name="Scarlett" Publisher="CN=ScarlettDev" Version="0.1.0.0" />
+
+  <Properties>
+    <DisplayName>Scarlett</DisplayName>
+    <PublisherDisplayName>Scarlett</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.26100.7019" MaxVersionTested="10.0.26100.7019" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.26100.7019" MaxVersionTested="10.0.26100.7019" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="x-generate" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Scarlett"
+        Description="A console-style home screen for Windows handhelds in Xbox mode."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <!-- Offered as a home app under Settings → Gaming → Xbox mode. -->
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="windows.gamingApp" Id="App" PublicFolder="Public"
+            DisplayName="Scarlett" Description="Scarlett home screen for Xbox mode." />
+        </uap3:Extension>
+        <!-- scarlett:// opens Scarlett where it is (no switch to Xbox mode). -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="scarlett" />
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Extensions>
+    <!-- Shared with the Scarlett Command Center widget (same publisher): state and commands. -->
+    <Extension Category="windows.publisherCacheFolders">
+      <PublisherCacheFolders>
+        <Folder Name="ScarlettShared" />
+      </PublisherCacheFolders>
+    </Extension>
+  </Extensions>
+
+  <Capabilities>
+    <!-- Launches games, stores and tools. -->
+    <rescap:Capability Name="runFullTrust" />
+    <!-- Lists installed Xbox / Microsoft Store games. -->
+    <rescap:Capability Name="packageQuery" />
+    <!-- Uninstalls Xbox / Microsoft Store games. -->
+    <rescap:Capability Name="packageManagement" />
+    <!-- Allowed to be the Xbox mode home app. -->
+    <uap4:CustomCapability Name="Microsoft.appCategory.gamingHome_8wekyb3d8bbwe" />
+  </Capabilities>
+</Package>

@@ -1,0 +1,211 @@
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Windows.Storage;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>
+    /// The merged game library. Loads instantly from a cache, then re-scans the stores in the background,
+    /// and re-scans again whenever store install folders change.
+    /// </summary>
+    public static class LibraryService
+    {
+        private static readonly string CachePath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "library.json");
+        private static readonly string PlayedPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "played.json");
+
+        private static List<Game> _games = new();
+        private static Dictionary<string, long> _played = new(); // our own launch times, key → unix seconds
+        private static readonly SemaphoreSlim _scanLock = new(1, 1);
+        private static readonly List<FileSystemWatcher> _watchers = new();
+        private static Timer? _debounce;
+
+        /// <summary>Raised (on a background thread) after the library changes.</summary>
+        public static event Action? Changed;
+
+        /// <summary>Every game: scanned from stores plus ones added by hand.</summary>
+        public static IReadOnlyList<Game> Games => _games.Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).ToList();
+
+        /// <summary>Apps added by hand (Library → Apps).</summary>
+        public static IReadOnlyList<Game> Apps => ManualLibrary.Entries.Where(e => e.IsApp).ToList();
+
+        public static IEnumerable<Game> Recent => Games
+            .OrderByDescending(g => g.LastPlayed)
+            .ThenByDescending(g => g.Added);
+
+        public static Game AddManual(string name, LaunchKind kind, string target, bool isApp)
+        {
+            var g = ManualLibrary.Add(name, kind, target, isApp);
+            Changed?.Invoke();
+            return g;
+        }
+
+        public static void RemoveManual(Game g)
+        {
+            ManualLibrary.Remove(g.Key);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Re-scan and always notify (used after settings change which stores are scanned).</summary>
+        public static async Task ForceRefreshAsync()
+        {
+            await RefreshAsync();
+            Changed?.Invoke();
+        }
+
+        public static void LoadCache()
+        {
+            try
+            {
+                if (File.Exists(PlayedPath))
+                    _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedPath), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
+                if (File.Exists(CachePath))
+                    _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
+                foreach (var m in ManualLibrary.Entries)
+                    if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
+                DebugLogger.Log($"[Library] cache loaded: {_games.Count} games");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] cache load failed: {ex.Message}");
+            }
+        }
+
+        public static async Task RefreshAsync()
+        {
+            if (!await _scanLock.WaitAsync(0)) return; // a scan is already running
+            try
+            {
+                var sw = Stopwatch.StartNew();
+                var scanned = await Task.Run(GameSources.ScanAll);
+                foreach (var g in scanned)
+                    if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
+
+                bool changed = !SameLibrary(_games, scanned);
+                _games = scanned;
+                DebugLogger.Log($"[Library] scan done in {sw.ElapsedMilliseconds} ms: {scanned.Count} games, changed={changed}");
+                if (changed)
+                {
+                    Save();
+                    Changed?.Invoke();
+                }
+                EnsureWatchers();
+            }
+            finally
+            {
+                _scanLock.Release();
+            }
+        }
+
+        public static async Task LaunchAsync(Game game)
+        {
+            QuickResume.MakeRoom(); // keep enough memory free for this game
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            _played[game.Key] = now;
+            game.LastPlayed = now;
+            foreach (var m in ManualLibrary.Entries) if (m.Key == game.Key) m.LastPlayed = now;
+            Save();
+            DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
+
+            if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
+            {
+                // Legendary handles Epic's online sign-in for the game without opening the Epic launcher.
+                _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
+                {
+                    if (t.IsFaulted || t.Result.Code != 0)
+                    {
+                        DebugLogger.Log("[Library] Legendary launch failed");
+                        if (game.LaunchKind == LaunchKind.Uri)
+                            _ = Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                    }
+                });
+                Changed?.Invoke();
+                return;
+            }
+
+            switch (game.LaunchKind)
+            {
+                case LaunchKind.Uri:
+                    await Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                    break;
+                case LaunchKind.Aumid:
+                    Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
+                    break;
+                case LaunchKind.Exe:
+                    Process.Start(new ProcessStartInfo(game.LaunchTarget, game.LaunchArgs ?? "")
+                    {
+                        UseShellExecute = true,
+                        WorkingDirectory = game.WorkingDir ?? Path.GetDirectoryName(game.LaunchTarget) ?? "",
+                    });
+                    break;
+            }
+            Changed?.Invoke();
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                File.WriteAllText(CachePath, JsonSerializer.Serialize(_games, ScarlettJsonContext.Default.ListGame));
+                File.WriteAllText(PlayedPath, JsonSerializer.Serialize(_played, ScarlettJsonContext.Default.DictionaryStringInt64));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] save failed: {ex.Message}");
+            }
+        }
+
+        private static bool SameLibrary(List<Game> a, List<Game> b) =>
+            a.Count == b.Count &&
+            a.Select(g => g.Key + "|" + g.Name + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
+             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
+
+        /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
+        private static void EnsureWatchers()
+        {
+            if (_watchers.Count > 0) return;
+            var targets = new List<(string dir, string filter)>();
+            foreach (var d in GameSources.SteamAppsFolders()) targets.Add((d, "appmanifest_*.acf"));
+            targets.Add((GameSources.EpicManifestDir, "*.item"));
+            foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
+                targets.Add((Path.Combine(drive.RootDirectory.FullName, "XboxGames"), "*"));
+
+            foreach (var (dir, filter) in targets)
+            {
+                if (!Directory.Exists(dir)) continue;
+                try
+                {
+                    var w = new FileSystemWatcher(dir, filter)
+                    {
+                        NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite,
+                        IncludeSubdirectories = false,
+                    };
+                    w.Changed += OnStoreChanged;
+                    w.Created += OnStoreChanged;
+                    w.Deleted += OnStoreChanged;
+                    w.Renamed += OnStoreChanged;
+                    w.EnableRaisingEvents = true;
+                    _watchers.Add(w);
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Library] watch {dir} failed: {ex.Message}");
+                }
+            }
+            DebugLogger.Log($"[Library] watching {_watchers.Count} folders");
+        }
+
+        private static void OnStoreChanged(object sender, FileSystemEventArgs e)
+        {
+            // Installs touch many files; wait for things to settle before re-scanning.
+            _debounce?.Dispose();
+            _debounce = new Timer(_ => _ = RefreshAsync(), null, TimeSpan.FromSeconds(3), Timeout.InfiniteTimeSpan);
+        }
+    }
+}
