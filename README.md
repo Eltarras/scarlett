@@ -52,20 +52,31 @@ Captured on a ROG Xbox Ally X running Scarlett 0.1.2.
   The ROG Xbox Ally and ROG Xbox Ally X ship with this option. See [Microsoft's Xbox mode guide](https://support.microsoft.com/en-us/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience).
   On a PC with standard Xbox mode, you can enable the handheld experience with the
   [Xbox Full Screen Experience Tool](https://github.com/8bit2qubit/XboxFullScreenExperienceTool).
+- **Developer Mode** turned on, for now (see below).
+
+> [!IMPORTANT]
+> **Scarlett currently needs Windows Developer Mode.** To be offered under **Choose home app**, an app needs
+> Microsoft's restricted "gaming home" capability. Outside Developer Mode, Windows only allows that capability with
+> a descriptor signed by Microsoft. Scarlett doesn't have one yet, so without Developer Mode Windows refuses to install it
+> (setup fails at the **Scarlett** step with an "invalid catalog" error). Turn it on in
+> **Settings → System → For developers → Developer Mode** before running setup. Developer Mode also allows other
+> sideloaded and unsigned apps, so turn it on only if you're comfortable with that. This requirement goes away once
+> the descriptor is signed.
 
 Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and
 **ROG Xbox Ally X**. On other compatible Windows devices, Scarlett works as a launcher.
 
 ## Install
 
-1. Download **`ScarlettSetup-<version>-x64.exe`** from the [latest release](https://github.com/Eltarras/scarlett/releases/latest).
-2. Run the installer and choose **Install**. Setup installs Scarlett, the Scarlett Command Center widget
+1. Turn on **Developer Mode** in Windows Settings → **System → For developers** (see [Requirements](#requirements)).
+2. Download **`ScarlettSetup-<version>-x64.exe`** from the [latest release](https://github.com/Eltarras/scarlett/releases/latest).
+3. Run the installer and choose **Install**. Setup installs Scarlett, the Scarlett Command Center widget
    and any missing runtime dependencies. Windows may ask for administrator approval to trust Scarlett's
    package signing certificate. If SmartScreen shows **Windows protected your PC**, choose
    **More info → Run anyway**.
-3. In Windows Settings, go to **Gaming → Xbox mode → Choose home app** and select **Scarlett**.
-4. Open Scarlett to enter Xbox mode. If Xbox mode needs configuring, Scarlett shows what to fix.
-5. To keep the widget handy, open Game Bar and pin **Scarlett Command Center** from the widget menu.
+4. In Windows Settings, go to **Gaming → Xbox mode → Choose home app** and select **Scarlett**.
+5. Open Scarlett to enter Xbox mode. If Xbox mode needs configuring, Scarlett shows what to fix.
+6. To keep the widget handy, open Game Bar and pin **Scarlett Command Center** from the widget menu.
 
 On first launch, setup walks through device selection, power control, Quick Resume, the Home theme and
 layout, optional pages, artwork and account sign-in. Then a short guided tour shows you around the launcher (hold B to skip it). Installed games appear automatically. Linking Steam adds public profile activity, signing in
@@ -115,6 +126,8 @@ For remote development, configure an SSH host named `ally` or set `ALLY_HOST`. R
 
 ## Troubleshooting
 
+- If setup fails at the **Scarlett** step with "invalid catalog" or `0x80073CF6`, turn on Developer Mode
+  (see [Requirements](#requirements)) and run setup again.
 - For logs, go to **Settings → About → Open log folder** in Scarlett, then open
   `Local\Scarlett\LaunchTrace.log`. The previous log is `LaunchTrace.old.log`.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
