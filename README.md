@@ -45,8 +45,6 @@ Captured on a ROG Xbox Ally X running the Scarlett 0.1.2 development build.
 
 ![Scarlett Library showing game covers, library sections, search and sorting](docs/screenshots/library.png)
 
-![First-run device control in Scarlett with a preview of the in-game menu](docs/screenshots/device-control.png)
-
 ## Requirements
 
 - **Windows 11** build 26100.7019 or later, with an Xbox-compatible controller or built-in controls.
