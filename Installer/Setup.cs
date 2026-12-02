@@ -35,9 +35,11 @@ namespace ScarlettSetup
     public sealed class Setup
     {
         public const string FamilyName = "Scarlett_yzt3y8c8yzts0";
-        public const int MinimumBuild = 26100;
+        /// <summary>Scarlett's package needs Windows 11 24H2 build 26100.7019 (its manifest MinVersion) or any later build.</summary>
+        public const int MinimumBuild = 26100, MinimumUpdate = 7019;
         private const int HandheldDeviceForm = 46;
-        internal const string TrustCertificateArgument = "--trust-certificate";
+        /// <summary>Starts setup's admin helper: trusts the certificate and/or holds Developer Mode on (see <see cref="RunElevatedHelper"/>).</summary>
+        internal const string ElevatedArgument = "--elevated";
 
         public static readonly string LogPath = Path.Combine(Path.GetTempPath(), "ScarlettSetup.log");
 
@@ -55,6 +57,9 @@ namespace ScarlettSetup
 
         public bool WasUpdate { get; private set; }
 
+        /// <summary>Developer Mode as it was before setup started (setup only turns it on for the Scarlett step).</summary>
+        private readonly bool DeveloperModeWasOn = DeveloperModeOn;
+
         private string _work;
 
         // ── Checks shown before installing ──────────────────────────────────────
@@ -67,6 +72,22 @@ namespace ScarlettSetup
                     return int.TryParse(key?.GetValue("CurrentBuildNumber") as string, out int b) ? b : Environment.OSVersion.Version.Build;
             }
         }
+
+        /// <summary>The update number after the build (26100.<b>7019</b>).</summary>
+        public static int WindowsUpdate
+        {
+            get
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                    return key?.GetValue("UBR") is int ubr ? ubr : 0;
+            }
+        }
+
+        /// <summary>
+        /// True when Windows can install Scarlett's package. The build alone isn't enough: 24H2 is build 26100 from its
+        /// first release, but Windows refuses the package until update 7019, at the Scarlett step of the install.
+        /// </summary>
+        public static bool WindowsSupported => WindowsBuild > MinimumBuild || (WindowsBuild == MinimumBuild && WindowsUpdate >= MinimumUpdate);
 
         public static string WindowsVersionText
         {
@@ -115,10 +136,14 @@ namespace ScarlettSetup
                 await Task.Run(() =>
                 {
                     Unpack();
-                    TrustCertificate();
-                    InstallFrameworks();
-                    WasUpdate = InstalledVersion("Scarlett") != null;
-                    InstallPackage(App, "Scarlett_*.msix");
+                    // One Windows approval covers both admin jobs: trusting the certificate, and Developer Mode while
+                    // Scarlett itself installs (released again right after that step, or if setup stops).
+                    using (StartElevatedHelper())
+                    {
+                        InstallFrameworks();
+                        WasUpdate = InstalledVersion("Scarlett") != null;
+                        InstallPackage(App, "Scarlett_*.msix");
+                    }
                     InstallPackage(Widget, "ScarlettWidget_*.msix");
                     Progress = 1;
                     Changed?.Invoke();
@@ -141,37 +166,161 @@ namespace ScarlettSetup
             Log("unpacked to " + _work);
         }
 
-        private void TrustCertificate()
+        // ── Developer Mode ──────────────────────────────────────────────────────
+        //
+        // Scarlett declares Microsoft's gamingHome custom capability (that's what lists it under Xbox mode → Choose home
+        // app). Its descriptor (CustomCapability.SCCD) isn't signed by Microsoft, and Windows only accepts an unsigned one
+        // while Developer Mode is on; without it, installing Scarlett fails with "invalid catalog" (0x80073CF6). Windows
+        // checks it only when the package is installed: Scarlett stays a home app after Developer Mode is turned off
+        // again. So setup turns it on just for the Scarlett step and puts it back right after (as AnyFSE does).
+
+        private const string DeveloperModeKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock";
+        private const string DeveloperModeValue = "AllowDevelopmentWithoutDevLicense";
+
+        public static bool DeveloperModeOn
         {
-            using (var cert = ReadEmbeddedCertificate())
+            get
             {
-                if (IsCertificateTrusted(cert))
+                using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var key = hklm.OpenSubKey(DeveloperModeKey))
+                    return key?.GetValue(DeveloperModeValue) is int on && on == 1;
+            }
+        }
+
+        /// <summary>Sets the value (admin only); null removes it, as on a PC where Developer Mode was never touched.</summary>
+        private static void SetDeveloperMode(int? value)
+        {
+            using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var key = hklm.CreateSubKey(DeveloperModeKey, true))
+            {
+                if (value is int v) key.SetValue(DeveloperModeValue, v, RegistryValueKind.DWord);
+                else key.DeleteValue(DeveloperModeValue, false);
+            }
+        }
+
+        // ── Admin helper ────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Starts the admin helper when anything needs admin rights, behind one Windows approval. Returns null when nothing
+        /// does. Disposing it lets the helper put Developer Mode back and waits for that.
+        /// </summary>
+        private IDisposable StartElevatedHelper()
+        {
+            bool needCertificate, needDeveloperMode = !DeveloperModeOn;
+            using (var cert = ReadEmbeddedCertificate()) needCertificate = !IsCertificateTrusted(cert);
+            if (!needCertificate && !needDeveloperMode)
+            {
+                Finish(Certificate, "Already trusted");
+                return null;
+            }
+
+            Begin(Certificate, "Waiting for Windows approval…");
+            string id = Guid.NewGuid().ToString("N");
+            var ready = new EventWaitHandle(false, EventResetMode.ManualReset, @"Local\ScarlettSetup.Ready." + id);
+            var done = new EventWaitHandle(false, EventResetMode.ManualReset, @"Local\ScarlettSetup.Done." + id);
+            Process helper;
+            try
+            {
+                helper = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,
+                    $"{ElevatedArgument} {id} {Process.GetCurrentProcess().Id} {(needCertificate ? 1 : 0)} {(needDeveloperMode ? 1 : 0)}")
                 {
-                    Finish(Certificate, "Already trusted");
-                    return;
+                    UseShellExecute = true,
+                    Verb = "runas",
+                });
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                ready.Dispose(); done.Dispose();
+                throw new SetupException("Windows approval was cancelled. Setup needs it to trust Scarlett’s signing certificate"
+                    + (needDeveloperMode ? " and to turn on Developer Mode while Scarlett installs." : "."));
+            }
+
+            var session = new HelperSession(helper, ready, done);
+            try
+            {
+                while (!ready.WaitOne(200))
+                    if (helper == null || helper.HasExited) break;
+                if (needCertificate)
+                    using (var cert = ReadEmbeddedCertificate())
+                        if (!IsCertificateTrusted(cert)) throw new SetupException("Windows couldn’t trust Scarlett’s signing certificate.");
+                if (needDeveloperMode && !DeveloperModeOn)
+                    throw new SetupException("Setup couldn’t turn on Developer Mode, which Windows needs while Scarlett installs. "
+                        + "Turn it on in Settings › System › For developers, run setup again, and turn it off afterwards if you like.");
+                Finish(Certificate, needCertificate ? "Done" : "Already trusted");
+                return session;
+            }
+            catch
+            {
+                session.Dispose();
+                throw;
+            }
+        }
+
+        private sealed class HelperSession : IDisposable
+        {
+            private readonly Process _helper;
+            private readonly EventWaitHandle _ready, _done;
+            public HelperSession(Process helper, EventWaitHandle ready, EventWaitHandle done) { _helper = helper; _ready = ready; _done = done; }
+
+            public void Dispose()
+            {
+                _done.Set();
+                try { _helper?.WaitForExit(30000); } catch { }
+                _helper?.Dispose();
+                _ready.Dispose();
+                _done.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// The admin helper (setup started again with admin rights). Arguments: id, setup's process id, trust the
+        /// certificate (1/0), hold Developer Mode on (1/0). It holds Developer Mode on until setup signals it's done,
+        /// closes, or 30 minutes pass, then puts back exactly what was there before.
+        /// </summary>
+        internal static int RunElevatedHelper(string[] args)
+        {
+            string id = args[1];
+            int parentId = int.Parse(args[2]);
+            bool trust = args[3] == "1", developerMode = args[4] == "1";
+            bool changedDeveloperMode = false;
+            int? previous = null;
+            try
+            {
+                if (trust) InstallEmbeddedCertificate();
+                if (developerMode)
+                {
+                    using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                    using (var key = hklm.OpenSubKey(DeveloperModeKey))
+                        previous = key?.GetValue(DeveloperModeValue) as int?;
+                    SetDeveloperMode(1);
+                    changedDeveloperMode = true;
+                    Log($"Developer Mode on while Scarlett installs (was {(previous?.ToString() ?? "not set")})");
                 }
 
-                Begin(Certificate, "Waiting for Windows approval…");
-                try
+                using (var ready = EventWaitHandle.OpenExisting(@"Local\ScarlettSetup.Ready." + id))
+                using (var done = EventWaitHandle.OpenExisting(@"Local\ScarlettSetup.Done." + id))
                 {
-                    using (var helper = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, TrustCertificateArgument)
-                    {
-                        UseShellExecute = true,
-                        Verb = "runas",
-                    }))
-                    {
-                        helper?.WaitForExit();
-                    }
+                    ready.Set();
+                    Process parent = null;
+                    try { parent = Process.GetProcessById(parentId); } catch { }
+                    var started = Stopwatch.StartNew();
+                    while (!done.WaitOne(500))
+                        if (parent == null || parent.HasExited || started.Elapsed > TimeSpan.FromMinutes(30)) break;
                 }
-                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Log("Admin helper failed: " + ex);
+                return 1;
+            }
+            finally
+            {
+                if (changedDeveloperMode)
                 {
-                    throw new SetupException("Windows approval was cancelled. Try again to trust Scarlett’s signing certificate.");
+                    try { SetDeveloperMode(previous); Log($"Developer Mode put back ({(previous?.ToString() ?? "not set")})"); }
+                    catch (Exception ex) { Log("Couldn't put Developer Mode back: " + ex); }
                 }
-
-                if (!IsCertificateTrusted(cert))
-                    throw new SetupException("Windows couldn’t trust Scarlett’s signing certificate.");
-
-                Finish(Certificate, "Done");
             }
         }
 
@@ -246,12 +395,14 @@ namespace ScarlettSetup
             if (before != null && IsDeveloperBuild(id.Name))
                 throw new SetupException($"A developer build of {step.Title} is installed. Remove it first (Settings › Apps), then run setup again.");
 
-            Begin(step, before == null ? "Installing…" : "Updating…", 0.1);
+            Begin(step, (before == null ? "Installing" : "Updating") + (step == App && !DeveloperModeWasOn ? " (Developer Mode on for a moment)…" : "…"), 0.1);
             string result = AddPackage(file, forceShutdown: true);
             if (result != null)
             {
                 if (result.Contains("0x80073D06"))
                     throw new SetupException($"A newer version of {step.Title} ({before}) is already installed.", result);
+                if (result.Contains("0x80073CFD"))
+                    throw new SetupException($"{step.Title} needs a newer version of Windows ({MinimumBuild}.{MinimumUpdate} or later; this PC has {WindowsVersionText}). Install the latest updates in Settings › Windows Update, then run setup again.", result);
                 throw new SetupException($"Couldn’t install {step.Title}.", result);
             }
             Finish(step, before == null ? "Installed" : before == id.Version ? "Reinstalled" : $"Updated from {before.ToString(3)}");

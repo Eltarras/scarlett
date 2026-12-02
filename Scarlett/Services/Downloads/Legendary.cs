@@ -219,12 +219,14 @@ namespace Scarlett.Services.Downloads
             return list;
         }
 
+        /// <summary>Legendary's settings folder (installed.json, user.json).</summary>
+        public static string ConfigDir => Environment.GetEnvironmentVariable("LEGENDARY_CONFIG_PATH")
+            ?? Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME")
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config"), "legendary");
+
         public static List<Game> InstalledGames()
         {
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var config = Environment.GetEnvironmentVariable("LEGENDARY_CONFIG_PATH")
-                ?? Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") ?? Path.Combine(home, ".config"), "legendary");
-            var file = Path.Combine(config, "installed.json");
+            var file = Path.Combine(ConfigDir, "installed.json");
             var games = new List<Game>();
             if (!File.Exists(file) || !IsInstalled) return games;
             try

@@ -21,7 +21,7 @@ namespace Scarlett.Pages
     /// <summary>First-run choices. The manually selected profile never overrides physical hardware detection.</summary>
     public sealed partial class OnboardingPage : UserControl
     {
-        private enum Step { Device, DeviceControl, QuickResume, Home, Theme, Pages, SteamGridDb, Accounts }
+        private enum Step { Device, DeviceControl, QuickResume, Home, Theme, Pages, Updates, SteamGridDb, Accounts }
         private static readonly Uri SteamGridDbPreferences = new("https://www.steamgriddb.com/profile/preferences/api");
         private static readonly SolidColorBrush Muted = Paint(0xFF, 0xC0, 0xC9, 0xC3);
         private static readonly SolidColorBrush White = Paint(0xFF, 0xF5, 0xF7, 0xF5);
@@ -39,8 +39,10 @@ namespace Scarlett.Pages
         private bool _autoSuspend;
         private bool _showGamePass;
         private bool _showStore;
+        private bool _showFriends;
         private string _homeLayout = "row";
-        private string _homeTheme = "wide";
+        private string _homeTheme = "square";
+        private string _updates = "notify"; // "auto", "notify" or "off"
         private bool _busy;
         private string? _error;
         private Control? _initialFocus;
@@ -72,12 +74,14 @@ namespace Scarlett.Pages
             _devicePicker = _detected == null || _device != _detected;
             _autoSuspend = settings.AutoSuspendOnSwitch;
             _homeLayout = settings.HomeQuickResume is "strip" or "dock" ? settings.HomeQuickResume : "row";
-            _homeTheme = settings.HomeTileStyle == "square" ? "square" : "wide";
+            _homeTheme = settings.HomeTileStyle == "wide" ? "wide" : "square";
+            _updates = settings.AutoUpdate ? "auto" : settings.UpdateNotify ? "notify" : "off";
             _showGamePass = !settings.HideGamePass;
             _showStore = !settings.HideStore;
+            _showFriends = !settings.HideFriends;
             _steps = PowerService.Supported
-                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.SteamGridDb, Step.Accounts }
-                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.SteamGridDb, Step.Accounts };
+                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts }
+                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts };
             _stage = 0;
             _accountPage = AccountPage.List;
             DevicePhotos.Prefetch(_detected?.Ally?.BoardPrefix); // every view of this device, for Controller settings later
@@ -123,6 +127,7 @@ namespace Scarlett.Pages
                 Step.Home => RenderHome(),
                 Step.Theme => RenderTheme(),
                 Step.Pages => RenderPages(),
+                Step.Updates => RenderUpdates(),
                 Step.SteamGridDb => RenderSteamGridDb(),
                 _ => RenderAccounts(),
             };
@@ -257,6 +262,27 @@ namespace Scarlett.Pages
             return page;
         }
 
+        private UIElement RenderUpdates()
+        {
+            var page = Heading("How should Scarlett update?",
+                "New versions bring fixes and features. You can change this later in Settings → Updates.");
+            var choices = new StackPanel { Spacing = 10, Margin = new Thickness(0, 8, 0, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
+            foreach (var (id, title, description) in new[]
+            {
+                ("auto", "Install updates automatically", "Scarlett updates itself when you're on Home and no game is running. Windows may ask you to approve it."),
+                ("notify", "Tell me when there's an update", "You get a message and a dot on the Settings icon, then install it from Settings → Updates."),
+                ("off", "Don't tell me", "No messages and no automatic installs. You can still check for updates in Settings → Updates."),
+            })
+            {
+                var choice = Choice(title, description, _updates == id, () => { _updates = id; Next(); });
+                choices.Children.Add(choice);
+                if (_updates == id) _initialFocus = choice;
+            }
+            page.Children.Add(choices);
+            Hint.Text = "A  Confirm   ·   B  Back";
+            return page;
+        }
+
         private UIElement RenderHome()
         {
             var page = Heading("Where should Quick Resume go?", "Move between the options to preview where your suspended games appear on Home.");
@@ -279,7 +305,7 @@ namespace Scarlett.Pages
                 previewed = index;
                 for (int i = 0; i < _layoutChoices.Count; i++)
                     _layoutChoices[i].Button.BorderBrush = i == index ? White : Outline;
-                preview.Content = ShellPreview.Home(layout, gamePass: _showGamePass, store: _showStore, square: _homeTheme == "square");
+                preview.Content = ShellPreview.Home(layout, gamePass: _showGamePass, store: _showStore, friends: _showFriends, square: _homeTheme == "square");
             }
 
             foreach (var layout in layouts)
@@ -308,8 +334,8 @@ namespace Scarlett.Pages
             var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
             var themes = new[]
             {
-                (Id: "wide", Title: "Wide", Description: "Every game in its wide art; the selected one grows"),
                 (Id: "square", Title: "Square", Description: "Square tiles; the selected one opens into its wide art"),
+                (Id: "wide", Title: "Wide", Description: "Every game in its wide art; the selected one grows"),
             };
             int previewed = -1;
             void ShowPreview(string theme, int index)
@@ -319,7 +345,7 @@ namespace Scarlett.Pages
                 previewed = index;
                 for (int i = 0; i < _layoutChoices.Count; i++)
                     _layoutChoices[i].Button.BorderBrush = i == index ? White : Outline;
-                preview.Content = ShellPreview.Home(_homeLayout, gamePass: _showGamePass, store: _showStore, square: theme == "square");
+                preview.Content = ShellPreview.Home(_homeLayout, gamePass: _showGamePass, store: _showStore, friends: _showFriends, square: theme == "square");
             }
             foreach (var theme in themes)
             {
@@ -335,7 +361,7 @@ namespace Scarlett.Pages
                 _layoutChoices.Add((button, Browse));
                 page.Children.Add(button);
             }
-            int start = _homeTheme == "square" ? 1 : 0;
+            int start = _homeTheme == "wide" ? 1 : 0;
             _initialFocus = _layoutChoices[start].Button;
             _layoutChoices[start].ShowPreview();
             Hint.Text = "A  Confirm   ·   B  Back";
@@ -346,7 +372,7 @@ namespace Scarlett.Pages
         {
             var page = Heading("Choose which pages appear", "Turn optional pages on or off. Use LB and RB to move between the pages you keep.");
             var tabs = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-            void RefreshTabs() => tabs.Content = ShellPreview.Navigation(_showGamePass, _showStore);
+            void RefreshTabs() => tabs.Content = ShellPreview.Navigation(_showGamePass, _showStore, _showFriends);
             RefreshTabs();
 
             var rows = new StackPanel { Spacing = 7 };
@@ -355,6 +381,8 @@ namespace Scarlett.Pages
             rows.Children.Add(DetailRow("Game Pass", "Browse and install Game Pass games", "\uE7FC", gamePass));
             rows.Children.Add(DetailRow("Store", "Browse deals and new releases", "\uE719",
                 Switch("Store", _showStore, value => { _showStore = value; RefreshTabs(); })));
+            rows.Children.Add(DetailRow("Friends", "See what your Steam, Epic and Xbox friends are playing", "\uE716",
+                Switch("Friends", _showFriends, value => { _showFriends = value; RefreshTabs(); })));
             _initialFocus = gamePass;
 
             var preview = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
@@ -475,6 +503,9 @@ namespace Scarlett.Pages
             settings.HomeTileStyle = _homeTheme;
             settings.HideGamePass = !_showGamePass;
             settings.HideStore = !_showStore;
+            settings.HideFriends = !_showFriends;
+            settings.AutoUpdate = _updates == "auto";
+            settings.UpdateNotify = _updates != "off";
             settings.OnboardingCompleted = true;
             SettingsStore.Save();
             DebugLogger.Log($"[Onboarding] completed for {_device.Id}");

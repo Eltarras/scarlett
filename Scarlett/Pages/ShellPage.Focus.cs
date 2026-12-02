@@ -59,6 +59,7 @@ namespace Scarlett.Pages
             GpShelves.SetRingVisible(content);
             GpSearchResults.SetRingVisible(content);
             StoreShelves.SetRingVisible(content);
+            RefreshFriendsFocus();
             if (InDownloads) UpdateDownloadRows();
         }
 

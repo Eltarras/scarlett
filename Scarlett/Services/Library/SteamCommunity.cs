@@ -11,11 +11,57 @@ namespace Scarlett.Services.Library
 {
     internal static class SteamCommunity
     {
-        internal sealed record Friend(string Id, string Name, string Status, string? Game);
+        internal sealed record Friend(string Id, string Name, string Status, string? Game, string? Avatar = null)
+        {
+            public bool Online => Status != "Offline";
+        }
 
-        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+        // Holds the steamcommunity.com sign-in from Scarlett's Steam link, when there is one (see UseSession).
+        private static readonly CookieContainer Cookies = new();
+        private static readonly HttpClient Http = new(new HttpClientHandler { CookieContainer = Cookies, UseCookies = true }) { Timeout = TimeSpan.FromSeconds(15) };
+        private static readonly Regex RecentGame = new(@"class=""recent_game"".*?class=""game_info_details"">\s*(?<details>.*?)</div>.*?class=""game_name""\s*>\s*<a[^>]*>(?<name>[^<]+)</a>", RegexOptions.Compiled | RegexOptions.Singleline);
+        private static readonly Regex LastPlayed = new(@"last played on (?<date>[^<\r\n]+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        /// <summary>True once a signed-in steamcommunity.com session is in use.</summary>
+        public static bool HasSession { get; private set; }
+
+        /// <summary>Uses Steam's sign-in cookies, so friends' pages show what they show you as a friend.</summary>
+        public static void UseSession(IEnumerable<Cookie> cookies)
+        {
+            foreach (var cookie in cookies)
+                try { Cookies.Add(cookie); } catch (CookieException) { }
+            Cookies.Add(new Cookie("Steam_Language", "english", "/", "steamcommunity.com"));
+            HasSession = Cookies.GetCookies(new Uri("https://steamcommunity.com/")).Any(c => c.Name == "steamLoginSecure");
+        }
+
+        /// <summary>
+        /// The game a friend played most recently, from their profile. Steam shows this to friends by default, so it
+        /// needs a signed-in session; without one, or when the friend hides it, the result is null.
+        /// </summary>
+        public static async Task<(string Game, DateTimeOffset? When)?> RecentGameAsync(string friendId)
+        {
+            var html = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{friendId}/?l=english");
+            var match = RecentGame.Match(html);
+            if (!match.Success) return null;
+            string game = WebUtility.HtmlDecode(match.Groups["name"].Value).Trim();
+            DateTimeOffset? when = null;
+            var details = match.Groups["details"].Value;
+            if (details.Contains("Currently In-Game", StringComparison.OrdinalIgnoreCase)) when = DateTimeOffset.UtcNow;
+            else if (LastPlayed.Match(details) is { Success: true } lp)
+            {
+                var text = WebUtility.HtmlDecode(lp.Groups["date"].Value).Trim().TrimEnd('.');
+                var formats = new[] { "d MMM", "d MMM, yyyy", "d MMM yyyy", "MMM d", "MMM d, yyyy" };
+                if (DateTime.TryParseExact(text, formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AllowWhiteSpaces, out var date))
+                {
+                    if (date > DateTime.Now.AddDays(1)) date = date.AddYears(-1); // "30 Dec" seen in January
+                    when = new DateTimeOffset(date.Date.AddHours(12));
+                }
+            }
+            return (game, when);
+        }
         private static readonly Regex Cards = new(@"class=""selectable friend_block_v2 persona (?<status>[^""]*)""[^>]*\bdata-steamid=""(?<id>\d{17})""[^>]*>", RegexOptions.Compiled);
         private static readonly Regex Name = new(@"class=""friend_block_content""\s*>(?<text>[^<]+)", RegexOptions.Compiled);
+        private static readonly Regex Avatar = new(@"class=""player_avatar[^""]*""\s*>\s*<img src=""(?<text>https://[^""]+)""", RegexOptions.Compiled);
         private static readonly Regex Game = new(@"class=""friend_game_link""\s*>(?<text>[^<]+)", RegexOptions.Compiled);
 
         public static string? LocalUserId()
@@ -56,7 +102,9 @@ namespace Scarlett.Services.Library
                     "offline" => "Offline",
                     _ => "Status unavailable",
                 };
-                friends.Add(new Friend(card.Groups["id"].Value, name, status, game));
+                // The page links the 64 px picture; Steam serves the same image at 184 px as _full.
+                string? avatar = Text(Avatar, details)?.Replace("_medium.jpg", "_full.jpg", StringComparison.Ordinal);
+                friends.Add(new Friend(card.Groups["id"].Value, name, status, game, avatar));
             }
             return friends;
         }

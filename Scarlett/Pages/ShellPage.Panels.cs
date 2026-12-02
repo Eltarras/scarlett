@@ -367,7 +367,6 @@ namespace Scarlett.Pages
             var panel = new PadPanel(PanelSide.Left, ClockString(), status, 380);
             panel.List.SetRows(new[]
             {
-                new PadRow { Label = "Friends", Glyph = "\uE716", Invoke = OpenFriends },
                 PadRow.Section("Power"),
                 new PadRow { Label = "Sleep", Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
                 new PadRow { Label = "Restart", Glyph = "", Invoke = () => Confirm(PanelSide.Left, "Restart the device?", "Restart", PowerActions.Restart) },

@@ -57,7 +57,18 @@ namespace Scarlett.Models
     [JsonSerializable(typeof(List<StoreItem>))]
     [JsonSerializable(typeof(Dictionary<string, string>))]
     [JsonSerializable(typeof(string))]
+    [JsonSerializable(typeof(List<FriendPlay>))]
     internal partial class ScarlettJsonContext : JsonSerializerContext { }
+
+    /// <summary>A game Scarlett saw a friend playing, kept for "Recently played by friends".</summary>
+    public sealed class FriendPlay
+    {
+        public string Friend { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string? Avatar { get; set; }
+        public string Game { get; set; } = "";
+        public long At { get; set; }
+    }
 
     public sealed class ScarlettSettingsData
     {
@@ -67,6 +78,7 @@ namespace Scarlett.Models
         public bool AutoSuspendOnSwitch { get; set; } = true;
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
+        public bool HideFriends { get; set; }
         /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
         [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
         public string? LinkedSteamId { get; set; }
@@ -85,6 +97,12 @@ namespace Scarlett.Models
         [JsonPropertyName("IsThereAnyDealKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LegacyIsThereAnyDealKey { get; set; }
         public bool Clock24h { get; set; }
+        /// <summary>Name shown at the top of Home. Null = the Windows account name.</summary>
+        public string? ProfileName { get; set; }
+        /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
+        public bool UpdateNotify { get; set; } = true;
+        /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
+        public bool AutoUpdate { get; set; }
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;
         public List<string> DisabledSources { get; set; } = new();
@@ -137,7 +155,7 @@ namespace Scarlett.Models
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
         public string HomeQuickResume { get; set; } = "row";
         /// <summary>Home row tiles: "wide" (16:9 art at every size) or "square" (square art that turns into the wide art as a tile grows).</summary>
-        public string HomeTileStyle { get; set; } = "wide";
+        public string HomeTileStyle { get; set; } = "square";
         /// <summary>Record the last seconds of play so Quick Resume cards can show a short clip.</summary>
         public bool QuickResumeClips { get; set; } = true;
         /// <summary>Where clips play: both / home / menu / off (off also stops recording).</summary>

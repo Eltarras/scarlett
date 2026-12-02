@@ -11,21 +11,12 @@ namespace ScarlettSetup
             DispatcherUnhandledException += OnCrash;
             base.OnStartup(e);
 
-            var mode = e.Args.Length == 1 ? e.Args[0] : null;
-            if (mode == Setup.TrustCertificateArgument)
+            if (e.Args.Length == 5 && e.Args[0] == Setup.ElevatedArgument)
             {
-                try
-                {
-                    Setup.InstallEmbeddedCertificate();
-                    Shutdown(0);
-                }
-                catch (Exception ex)
-                {
-                    Setup.Log("Certificate import failed: " + ex);
-                    Shutdown(1);
-                }
+                Shutdown(Setup.RunElevatedHelper(e.Args));
                 return;
             }
+            var mode = e.Args.Length == 1 ? e.Args[0] : null;
 
             MainWindow = new MainWindow(mode == "--update");
             MainWindow.Show();

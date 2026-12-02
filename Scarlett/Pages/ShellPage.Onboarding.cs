@@ -96,7 +96,7 @@ namespace Scarlett.Pages
             _tourMoves = 0;
             var stop = CurrentTourStop;
             bool hasGame = HeroGame != null;
-            bool moreTabs = IsTabVisible(Tab.GamePass) || IsTabVisible(Tab.Store);
+            bool moreTabs = IsTabVisible(Tab.GamePass) || IsTabVisible(Tab.Store) || IsTabVisible(Tab.Friends);
 
             (string title, string body, (string Glyph, string Text)[] prompt) = stop switch
             {

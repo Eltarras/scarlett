@@ -561,9 +561,6 @@ namespace Scarlett.Pages
             int Rank(StoreItem i) => popularRank.TryGetValue(i.Id, out var r) ? r : 1000;
 
             var shelves = new List<(string, List<StoreItem>)>();
-            var mine = _gamePass.Where(i => installed.Contains(i.Id)).ToList();
-            if (mine.Count > 0) shelves.Add(("Installed from Game Pass", mine));
-
             // Recommendations: genres of the games you play (Game Pass ones we know the genre of), most recent first.
             var genreWeight = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             StoreItem? recentGp = null;
@@ -608,7 +605,7 @@ namespace Scarlett.Pages
                 view.Add(new Shelf(title, tiles));
             }
             GpShelves.SetShelves(view, "Couldn't load the Game Pass catalog. Check your connection and press Y to retry.", GpBadge);
-            GpCountText.Text = _gamePass.Count == 0 ? "" : $"{_gamePass.Count} games · {mine.Count} installed";
+            GpCountText.Text = _gamePass.Count == 0 ? "" : $"{_gamePass.Count} games";
         }
 
         private string? GpBadge(StoreItem s)

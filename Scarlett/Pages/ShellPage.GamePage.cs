@@ -79,7 +79,7 @@ namespace Scarlett.Pages
             GpArt.Source = null;
             GpDesc.Text = _product?.Description ?? "Loading details…";
             GpDescScroll.ChangeView(null, 0, null, true);
-            GpBackText.Text = _tab switch { Tab.Home => "Home", Tab.GamePass => "Game Pass", Tab.Store => "Store", _ => "Library" };
+            GpBackText.Text = _tab switch { Tab.Home => "Home", Tab.GamePass => "Game Pass", Tab.Store => "Store", Tab.Friends => "Friends", _ => "Library" };
             GpActions.Visibility = Visibility.Visible;
             GpDetails.Visibility = Visibility.Visible;
             GpLaunch.Visibility = Visibility.Collapsed;

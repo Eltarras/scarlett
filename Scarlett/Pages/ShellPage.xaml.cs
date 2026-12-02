@@ -29,8 +29,8 @@ namespace Scarlett.Pages
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
-        private enum Tab { Home, Library, GamePass, Store }
-        private static readonly string[] TabNames = { "Home", "Library", "Game Pass", "Store" };
+        private enum Tab { Home, Library, GamePass, Store, Friends }
+        private static readonly string[] TabNames = { "Home", "Library", "Game Pass", "Store", "Friends" };
 
         // Home row geometry (effective pixels) and animation speeds (exponential ease-out, per second)
         // Home row tiles keep the art's 16:9 shape: the selected one just grows (a square tile cropped wide art badly).
@@ -75,7 +75,7 @@ namespace Scarlett.Pages
             InitializeComponent();
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
-            _views = new FrameworkElement[] { HomeView, LibraryView, GamePassView, StoreView };
+            _views = new FrameworkElement[] { HomeView, LibraryView, GamePassView, StoreView, FriendsView };
 
             var fade = TimeSpan.FromMilliseconds(260);
             for (int i = 1; i < _views.Length; i++)
@@ -106,9 +106,12 @@ namespace Scarlett.Pages
             }
             ApplyVisibleTabs();
 
-            var user = Environment.UserName;
-            UserText.Text = user;
-            AvatarText.Text = user.Length > 0 ? user[..1].ToUpperInvariant() : "?";
+            ApplyProfileName();
+            // Look for new versions while Scarlett stays open (GitHub is asked at most every 6 hours).
+            _updateTimer = DispatcherQueue.CreateTimer();
+            _updateTimer.Interval = TimeSpan.FromHours(1);
+            _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
+            _updateTimer.Start();
 
             _clock.Tick += (_, _) => UpdateStatus();
             KeyDown += OnKeyDown;
@@ -164,18 +167,49 @@ namespace Scarlett.Pages
             _ = CheckArmouryCrateAsync();
         }
 
-        private bool _updateAnnounced;
+        private Version? _updateAnnounced;
         private bool _updating;
+        private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _updateTimer;
 
-        /// <summary>Mention a new release once per session (the check itself runs at most every 6 hours).</summary>
+        /// <summary>The name at the top of Home: your own (Settings → Accounts) or the Windows account name.</summary>
+        private void ApplyProfileName()
+        {
+            var user = SettingsStore.Data.ProfileName ?? Environment.UserName;
+            UserText.Text = user;
+            AvatarText.Text = user.Length > 0 ? user[..1].ToUpperInvariant() : "?";
+        }
+
+        /// <summary>The dot on Settings while a new version is out (unless update messages are off).</summary>
+        private void UpdateUpdateDot() =>
+            UpdateDot.Visibility = SettingsStore.Data.UpdateNotify && UpdateCheck.Status == UpdateCheck.State.Available ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>
+        /// Checks for a new version (GitHub is asked at most every 6 hours). Automatic updates install it when it's a
+        /// good moment; otherwise each new version is mentioned once, and the dot on Settings stays until it's installed.
+        /// </summary>
         private async Task AnnounceUpdateAsync()
         {
-            if (await UpdateCheck.CheckAsync() != UpdateCheck.State.Available
-                || _updateAnnounced || _updating || UpdateCheck.AvailableRelease is not { } release) return;
-            _updateAnnounced = true;
+            var state = await UpdateCheck.CheckAsync();
+            UpdateUpdateDot();
             ActiveSettings?.Refresh();
-            ShowToast($"Scarlett {release.Version} is available · Settings → About", ms: 6000);
+            if (state != UpdateCheck.State.Available || _updating || UpdateCheck.AvailableRelease is not { } release) return;
+            if (SettingsStore.Data.AutoUpdate && GoodMomentToUpdate())
+            {
+                DebugLogger.Log($"[Update] installing {release.Version} automatically");
+                ShowToast($"Updating Scarlett to {release.Version}…", spinner: true, ms: 8000);
+                InstallUpdate(release);
+                return;
+            }
+            if (!SettingsStore.Data.UpdateNotify || _updateAnnounced == release.Version) return;
+            _updateAnnounced = release.Version;
+            ShowToast(SettingsStore.Data.AutoUpdate
+                ? $"Scarlett {release.Version} is available · it installs next time you're on Home with no game running"
+                : $"Scarlett {release.Version} is available · Settings → Updates", ms: 6000);
         }
+
+        /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
+        private bool GoodMomentToUpdate() =>
+            Visibility == Visibility.Visible && _tab == Tab.Home && _panels.Count == 0 && PowerService.ForegroundGame == null;
 
         private async void CheckForUpdate()
         {
@@ -263,6 +297,7 @@ namespace Scarlett.Pages
                 case Tab.Library: LibraryInput(b); break;
                 case Tab.GamePass: GamePassInput(b); break;
                 case Tab.Store: StoreInput(b); break;
+                case Tab.Friends: FriendsInput(b); break;
             }
         }
 
@@ -307,6 +342,7 @@ namespace Scarlett.Pages
         {
             Tab.GamePass => !SettingsStore.Data.HideGamePass,
             Tab.Store => !SettingsStore.Data.HideStore,
+            Tab.Friends => !SettingsStore.Data.HideFriends,
             _ => true,
         };
 
@@ -362,6 +398,7 @@ namespace Scarlett.Pages
             if (tab == Tab.Library) RevealLibrary();
             if (tab == Tab.GamePass) EnsureGamePassLoaded();
             if (tab == Tab.Store) EnsureStoreLoaded();
+            if (tab == Tab.Friends) ShowFriendsPage();
             ShowWelcomeTourIfNeeded();
             Kick();
         }
@@ -396,6 +433,7 @@ namespace Scarlett.Pages
                 case Tab.GamePass: hints.Add(("A", "Play / Install")); hints.Add(("↑", "Search from top row"));
                     hints.Add(("B", GamePassSearch.Query.Length > 0 ? "Clear search" : "Home")); break;
                 case Tab.Store: hints.Add(("A", "Open")); hints.Add(("Y", "Search")); hints.Add(("B", "Home")); break;
+                case Tab.Friends: AddFriendsHints(hints); break;
             }
             hints.Add(("≡", "Options"));
             hints.Add(("⧉", "System"));
@@ -621,7 +659,7 @@ namespace Scarlett.Pages
                 text += "  ·  Power: " + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
             }
             var activity = FriendActivity(g.Name);
-            HeroFriendActivity.Text = activity == null ? "" : activity + " on Steam";
+            HeroFriendActivity.Text = activity ?? "";
             HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
             HeroMeta.Text = text;
         }

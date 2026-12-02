@@ -22,7 +22,7 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush Green = Color(255, 132, 224, 140);
         private static readonly SolidColorBrush Ink = Color(255, 12, 27, 15);
 
-        internal static Viewbox Home(string layout, bool gamePass = true, bool store = true, bool square = false)
+        internal static Viewbox Home(string layout, bool gamePass = true, bool store = true, bool square = false, bool friends = true)
         {
             var frame = Frame();
             var content = new Grid { Padding = new Thickness(18, 12, 18, 14), RowSpacing = 6 };
@@ -30,7 +30,7 @@ namespace Scarlett.Controls
             content.RowDefinitions.Add(new RowDefinition());
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            content.Children.Add(HomeTabs(gamePass, store));
+            content.Children.Add(HomeTabs(gamePass, store, friends));
 
             var spotlight = new Grid { VerticalAlignment = VerticalAlignment.Center };
             var hero = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Left };
@@ -137,15 +137,15 @@ namespace Scarlett.Controls
             return Preview(row, suspended ? "Game row with a suspended game at the front" : "Game row with recent games");
         }
 
-        internal static FrameworkElement Navigation(bool gamePass, bool store)
+        internal static FrameworkElement Navigation(bool gamePass, bool store, bool friends = true)
         {
             var preview = new Border
             {
                 Background = Surface, BorderBrush = Stroke, BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 10),
-                Child = new Viewbox { Child = HomeTabs(gamePass, store), StretchDirection = StretchDirection.DownOnly },
+                Child = new Viewbox { Child = HomeTabs(gamePass, store, friends), StretchDirection = StretchDirection.DownOnly },
             };
-            AutomationProperties.SetName(preview, string.Join(", ", VisibleTabs(gamePass, store)));
+            AutomationProperties.SetName(preview, string.Join(", ", VisibleTabs(gamePass, store, friends)));
             return preview;
         }
 
@@ -178,15 +178,16 @@ namespace Scarlett.Controls
             return Preview(root, "Community artwork preview with a portrait cover, a wide banner and title lettering");
         }
 
-        private static IEnumerable<string> VisibleTabs(bool gamePass, bool store)
+        private static IEnumerable<string> VisibleTabs(bool gamePass, bool store, bool friends)
         {
             yield return "Home";
             yield return "Library";
             if (gamePass) yield return "Game Pass";
             if (store) yield return "Store";
+            if (friends) yield return "Friends";
         }
 
-        private static StackPanel HomeTabs(bool gamePass, bool store) => TabBar(VisibleTabs(gamePass, store));
+        private static StackPanel HomeTabs(bool gamePass, bool store, bool friends) => TabBar(VisibleTabs(gamePass, store, friends));
 
         private static StackPanel TabBar(IEnumerable<string> names)
         {

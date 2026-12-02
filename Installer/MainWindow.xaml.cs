@@ -81,18 +81,25 @@ namespace ScarlettSetup
         private void OnStart(object sender, RoutedEventArgs e)
         {
             CheckList.Children.Clear();
-            bool windowsOk = Setup.WindowsBuild >= Setup.MinimumBuild;
+            bool windowsOk = Setup.WindowsSupported;
             bool xbox = Setup.XboxModeAvailable;
             bool handheld = xbox && Setup.XboxModeHandheldEdition;
 
             CheckList.Children.Add(CheckRow(windowsOk ? StepState.Done : StepState.Failed,
-                "Windows 11, version 24H2 or later",
-                windowsOk ? Setup.WindowsVersionText : $"{Setup.WindowsVersionText}. Update Windows, then run setup again."));
+                $"Windows 11, version 24H2 (build {Setup.MinimumBuild}.{Setup.MinimumUpdate}) or later",
+                windowsOk ? Setup.WindowsVersionText
+                : Setup.WindowsBuild == Setup.MinimumBuild
+                    ? $"{Setup.WindowsVersionText}. Install the latest updates in Settings › Windows Update, then run setup again."
+                    : $"{Setup.WindowsVersionText}. Update Windows, then run setup again."));
             CheckList.Children.Add(CheckRow(handheld ? StepState.Done : StepState.Waiting,
                 "Xbox mode, handheld edition",
                 handheld ? "Found"
                 : xbox ? "This PC has the limited edition, which doesn't allow a custom home screen. Scarlett still installs; the README explains how to switch."
                 : "Not found on this PC. Scarlett still installs and works as a launcher from the desktop.", warn: !handheld));
+            CheckList.Children.Add(Setup.DeveloperModeOn
+                ? CheckRow(StepState.Done, "Developer Mode", "On")
+                : CheckRow(StepState.Waiting, "Developer Mode, just while installing",
+                    "Windows needs it to let Scarlett be an Xbox mode home app. Setup turns it on for a moment and back off right after", info: true));
             CheckList.Children.Add(CheckRow(StepState.Waiting, "Scarlett’s signing certificate",
                 "Trusted during install, so Windows can verify Scarlett’s packages", info: true));
 

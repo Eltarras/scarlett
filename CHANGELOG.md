@@ -3,13 +3,33 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## 0.1.3 (unreleased)
+
+- **No more Developer Mode step.** Setup turns Developer Mode on just while Scarlett installs and puts it back
+  straight after, so installing works on PCs where it's off. Windows asks for approval once.
+- Setup checks for Windows 11 build 26100.7019 or later by its full build number, and explains error `0x80073CFD`
+  (Windows too old) instead of a generic failure.
+- New **Friends** page next to Game Pass and Store (turn it off in Settings → Home or during setup). It lists your
+  Steam and Epic friends with their pictures, grouped into playing, online and offline, and shows the selected
+  friend's current or last game as square art, ready to play or open. LT/RT filters by service. With Steam linked,
+  Scarlett reads your friends' recently played games the way Steam shows them to you as a friend. Epic only shares
+  when friends were last online. Xbox friends are coming soon. Friends is no longer in the System menu.
+- **Update messages:** Scarlett tells you when a new version is out (a message, and a dot on the Settings icon) and
+  checks while it stays open. Updates have their own section in Settings, with an option to install updates
+  automatically when you're on Home with no game running. Setup asks whether to install updates automatically, just
+  tell you, or do neither.
+- Change the name shown at the top of Home in Settings → Accounts → Your name.
+- **Square** is now the default Home theme for new setups, and the first option in setup.
+- Game Pass: removed the "Installed from Game Pass" row and the installed count, which missed games installed outside
+  the Xbox app's usual folders.
+
 ## 0.1.2 (2026-12-02)
 
 - New Home theme, **Square**: games in the row show square tiles, and the selected game opens into its wide art as
   it grows. Square art comes from SteamGridDB when you've added a key (or pick your own under Change artwork →
   Square tile); otherwise Scarlett builds a tile from the game's background art and logo. Choose it during setup or
   in Settings → Home → Theme.
-- The **Wide** theme (still the default) keeps every tile in its art's 16:9 shape: the selected game just grows,
+- The **Wide** theme (the default in this version) keeps every tile in its art's 16:9 shape: the selected game just grows,
   instead of switching from a cropped square to a wide card.
 - Home settings are split in two: **Theme** (how tiles look) and Quick Resume **Position** (Row, Strip or Panel,
   formerly "Layout"). Setup asks for each separately.

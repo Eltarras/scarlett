@@ -300,6 +300,9 @@
             </Grid>
         </Grid>
 
+        <!-- ── Friends (built in ShellPage.Friends.cs) ─────────────── -->
+        <Grid x:Name="FriendsView" Margin="48,80,48,52"/>
+
         <!-- ── Header ──────────────────────────────────────────────── -->
         <Grid Height="72" VerticalAlignment="Top" Padding="40,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Left">
@@ -332,7 +335,13 @@
                     <TextBlock x:Name="BatteryText" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TextBlock x:Name="ClockText" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <Border x:Name="HeaderSettings" Style="{StaticResource IconButton}" Tapped="Settings_Tapped"><FontIcon Glyph="&#xE713;" FontSize="16"/></Border>
+                <Border x:Name="HeaderSettings" Style="{StaticResource IconButton}" Tapped="Settings_Tapped">
+                    <Grid>
+                        <FontIcon Glyph="&#xE713;" FontSize="16"/>
+                        <!-- A new version is out (Settings → Updates). -->
+                        <Ellipse x:Name="UpdateDot" Width="9" Height="9" Fill="#84E08C" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
                 <Border x:Name="HeaderPower" Style="{StaticResource IconButton}" Tapped="Power_Tapped"><FontIcon Glyph="&#xE7E8;" FontSize="16"/></Border>
             </StackPanel>
         </Grid>
