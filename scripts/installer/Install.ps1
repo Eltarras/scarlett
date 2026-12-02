@@ -39,24 +39,12 @@ try {
         Pause-Exit 1
     }
 
-    # 2. Developer Mode (Windows only lets sideloaded home apps use Xbox mode with it on)
-    $unlock = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
-    $devMode = (Get-ItemProperty $unlock -ErrorAction SilentlyContinue).AllowDevelopmentWithoutDevLicense -eq 1
-    if (-not $devMode) {
-        Write-Host 'Scarlett needs Developer Mode (Settings > System > Advanced > Developer Mode).'
-        $answer = Read-Host 'Turn Developer Mode on now? [Y/n]'
-        if ($answer -and $answer -notmatch '^[Yy]') { Write-Host 'Cancelled.'; Pause-Exit 1 }
-        New-Item $unlock -Force | Out-Null
-        Set-ItemProperty $unlock -Name AllowDevelopmentWithoutDevLicense -Value 1 -Type DWord
-        Write-Host '  Developer Mode is on.'
-    }
-
-    # 3. Trust Scarlett's signing certificate (public certificate only; lets Windows verify the packages)
+    # 2. Trust Scarlett's signing certificate (public certificate only; lets Windows verify the packages)
     Write-Host 'Trusting the Scarlett signing certificate...'
     Import-Certificate -FilePath (Join-Path $here 'Scarlett.cer') -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
-    # 4. Framework packages (skipped when the same or a newer version is already installed).
-    #    Installed on their own, so step 5 doesn't list them: Windows refuses a dependency a package doesn't use.
+    # 3. Framework packages (skipped when the same or a newer version is already installed).
+    #    Installed on their own, so step 4 doesn't list them: Windows refuses a dependency a package doesn't use.
     #    A package that is already installed at the same or a newer version is skipped: re-installing it would need
     #    every app using it (Armoury Crate, Gaming Services…) to close.
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -83,7 +71,7 @@ try {
         }
     }
 
-    # 5. Scarlett and the widget
+    # 4. Scarlett and the widget
     foreach ($pattern in 'Scarlett_*.msix', 'ScarlettWidget_*.msix') {
         $package = Get-ChildItem $here -Filter $pattern | Select-Object -First 1
         if (-not $package) { throw "Missing $pattern next to this script." }

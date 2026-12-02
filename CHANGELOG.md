@@ -38,7 +38,7 @@ First public preview. Tested on the ROG Xbox Ally X.
 - Controller remapping, including the back buttons.
 
 ### Setup and updates
-- Release zip with an installer (`Install.bat`): turns on Developer Mode, trusts the signing certificate,
+- Release zip with an installer (`Install.bat`): trusts the signing certificate,
   installs the framework packages, Scarlett and the widget.
 - A setup screen explains what's missing when Xbox mode can't start (unsupported Windows, limited edition,
   Scarlett not chosen as the home app).

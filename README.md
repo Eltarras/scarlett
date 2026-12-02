@@ -49,7 +49,6 @@ from the moment you turn the device on.
 - **The full handheld edition of Xbox mode.**
   - ROG Xbox Ally and Ally X: already included.
   - Other PCs and handhelds: Microsoft ships a limited edition that doesn't allow a custom home screen. Switch to the full edition with [Xbox Full Screen Experience Tool](https://github.com/8bit2qubit/XboxFullScreenExperienceTool).
-- **Developer Mode** turned on (Settings → System → Advanced). Scarlett isn't in the Microsoft Store, so it is installed as a sideloaded app.
 - An Xbox-compatible controller.
 
 The ROG Xbox Ally features (power limits, the Command Center button, back buttons) only work on the Ally. On other devices Scarlett works as a launcher without them.
@@ -58,7 +57,6 @@ The ROG Xbox Ally features (power limits, the Command Center button, back button
 
 1. Download `Scarlett_<version>_x64.zip` from the [latest release](https://github.com/Eltarras/scarlett/releases/latest) and extract it.
 2. Double-click **Install.bat** and allow it to run as administrator. It:
-   - turns on Developer Mode if it's off (it asks first);
    - trusts Scarlett's signing certificate (`Scarlett.cer`);
    - installs the Windows App Runtime and other framework packages if they're missing;
    - installs Scarlett and the Scarlett Command Center widget.
