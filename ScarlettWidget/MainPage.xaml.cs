@@ -17,7 +17,7 @@ namespace ScarlettWidget
 {
     /// <summary>
     /// Scarlett Command Center: quick, on-the-fly changes in Scarlett's own look. The game and its profile
-    /// switch on top, then the operating mode card (a button per mode; LB / RB step Silent → Performance → Turbo →
+    /// switch on top, then the operating mode card (a button per mode; LT / RT step Silent → Performance → Turbo →
     /// Manual), quick-setting tiles (A steps resolution, refresh rate, overlay style, FSR, frame generation; the Menu
     /// button opens a tile's options), system sliders and a row of actions.
     /// Values come from Scarlett every second (state.json); changes go back as commands.
@@ -28,7 +28,7 @@ namespace ScarlettWidget
         {
             ("windows", "Windows", 0), ("silent", "Silent", 13), ("perf", "Performance", 17), ("turbo", "Turbo", 25), ("manual", "Manual", -1),
         };
-        /// <summary>What LB / RB step through (same order as the in-game menu's StepPowerMode).</summary>
+        /// <summary>What LT / RT step through (same order as the in-game menu's StepPowerMode).</summary>
         private static readonly string[] QuickModes = { "silent", "perf", "turbo", "manual" };
         /// <summary>Resolution steps by height ("720p", "1080p", …): the tile steps through the ones the display offers.</summary>
         private static readonly int[] ResolutionSteps = { 720, 800, 1080, 1200, 1440, 1600, 2160 };
@@ -63,7 +63,9 @@ namespace ScarlettWidget
         public MainPage()
         {
             InitializeComponent();
-            // handledEventsToo: a focused control (the scroll viewer) must not swallow LB / RB before the page sees them.
+            // LT / RT are taken in the preview (tunnelling) phase: the scroll viewer would otherwise page with them.
+            // (LB / RB belong to Game Bar, which uses them to switch widgets.)
+            PreviewKeyDown += OnPreviewKeyDown;
             AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), true);
             SheetScrim.Tapped += (s, e) => CloseSheet();
             _timer.Tick += (s, e) => Refresh();
@@ -82,17 +84,21 @@ namespace ScarlettWidget
 
         // ── Input ───────────────────────────────────────────────────────
 
+        private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != VirtualKey.GamepadLeftTrigger && e.Key != VirtualKey.GamepadRightTrigger) return;
+            e.Handled = true; // never let the triggers page the scroll viewer
+            if (e.KeyStatus.WasKeyDown || _sheet != null || !CanSetModes(_state)) return; // one step per press, not while held
+            Log.Write("key " + e.Key);
+            StepMode(e.Key == VirtualKey.GamepadRightTrigger ? 1 : -1);
+        }
+
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (e.Key.ToString().StartsWith("Gamepad") || e.Key == VirtualKey.Application) Log.Write("key " + e.Key + (e.Handled ? " (handled)" : ""));
             if (_sheet != null && (e.Key == VirtualKey.GamepadB || e.Key == VirtualKey.Escape))
             {
                 CloseSheet();
-                e.Handled = true;
-            }
-            else if (_sheet == null && (e.Key == VirtualKey.GamepadLeftShoulder || e.Key == VirtualKey.GamepadRightShoulder) && CanSetModes(_state))
-            {
-                StepMode(e.Key == VirtualKey.GamepadRightShoulder ? 1 : -1);
                 e.Handled = true;
             }
             else if (_sheet == null && (e.Key == VirtualKey.GamepadMenu || e.Key == VirtualKey.Application || e.Key == VirtualKey.GamepadView)
@@ -221,7 +227,7 @@ namespace ScarlettWidget
             else SetWatts(Modes.First(m => m.Id == id).Watts, false);
         }
 
-        /// <summary>LB / RB: one step along Silent → Performance → Turbo → Manual, applied right away; stops at the ends.</summary>
+        /// <summary>LT / RT: one step along Silent → Performance → Turbo → Manual, applied right away; stops at the ends.</summary>
         private void StepMode(int dir)
         {
             int i = Array.IndexOf(QuickModes, EditMode(_state));
@@ -317,7 +323,7 @@ namespace ScarlettWidget
             Body.Children.Add(SystemCard());
             Body.Children.Add(Actions());
 
-            if (CanSetModes(s)) Hint("Mode", "LB", "RB");
+            if (CanSetModes(s)) Hint("Mode", "LT", "RT");
             Hint("Change", "A");
             Hint("Options", "☰");
             Hint("Close", "B");
@@ -332,7 +338,7 @@ namespace ScarlettWidget
             Hints.Children.Add(row);
         }
 
-        /// <summary>A controller button: round for A / B / X / Y, a rounded pill for LB / RB.</summary>
+        /// <summary>A controller button: round for A / B / X / Y, a rounded pill for LT / RT.</summary>
         private static Border Glyph(string key) => new Border
         {
             MinWidth = key.Length > 1 ? 30 : 21, Height = 21, CornerRadius = new CornerRadius(key.Length > 1 ? 6 : 11),
@@ -488,8 +494,8 @@ namespace ScarlettWidget
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            var lb = Glyph("LB");
-            var rb = Glyph("RB");
+            var lb = Glyph("LT");
+            var rb = Glyph("RT");
             Grid.SetColumn(rb, 2);
             g.Children.Add(lb);
             g.Children.Add(rb);
