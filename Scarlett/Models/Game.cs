@@ -108,7 +108,10 @@ namespace Scarlett.Models
         /// <summary>S / M / L.</summary>
         public string OverlaySize { get; set; } = "M";
         /// <summary>What the row and compact styles show (cpu, gpu, temp, apu, draw, ram, bat, fan).</summary>
+        /// <summary>Older single item list (row and compact). New lists per style are in OverlayStyleItems.</summary>
         public List<string> OverlayItems { get; set; } = new() { "fps", "cpu", "gpu", "temp", "apu", "draw", "ram", "bat" };
+        /// <summary>What each overlay style shows (minimal, row, compact, full), in order. Filled on first use.</summary>
+        public Dictionary<string, List<string>> OverlayStyleItems { get; set; } = new();
         /// <summary>Set once "fps" has been added to an older OverlayItems list.</summary>
         public bool OverlayFpsAdded { get; set; }
         /// <summary>The frame counter's one-time admin setup has run (it applies after the next sign-in).</summary>

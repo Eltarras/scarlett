@@ -172,12 +172,32 @@ namespace Scarlett.Services
                     if ((string?)c["style"] is string style) d.OverlayStyle = style;
                     if ((string?)c["pos"] is string pos) d.OverlayPos = pos;
                     if ((string?)c["size"] is string size) d.OverlaySize = size;
-                    if (c["items"] is JsonArray items) d.OverlayItems = items.Select(i => (string?)i).Where(i => i != null).Select(i => i!).ToList();
+                    if ((string?)c["toggle"] is string item) { OverlayService.Toggle((string?)c["for"] ?? d.OverlayStyle, item); break; }
                     SettingsStore.Save();
                     OverlayService.Changed();
                     break;
                 }
+                case "gfx": // AMD driver features: fsr / framegen / sharpen, with "on" and/or "sharp"
+                {
+                    bool? on = c["on"] is JsonValue ov && ov.TryGetValue<bool>(out var ob) ? ob : null;
+                    int? sharp = (int?)c["sharp"];
+                    _lastError = (string?)c["what"] switch
+                    {
+                        "fsr" => AmdGraphics.SetFsr(on, sharp),
+                        "framegen" => on is bool f ? AmdGraphics.SetFrameGen(f) : null,
+                        "sharpen" => AmdGraphics.SetSharpening(on, sharp),
+                        _ => null,
+                    };
+                    break;
+                }
             }
+        }
+
+        private static JsonObject Gfx()
+        {
+            var g = AmdGraphics.Read();
+            static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
+            return new JsonObject { ["fsr"] = F(g.Fsr), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening) };
         }
 
         private static void RunAction(string name)
@@ -280,8 +300,10 @@ namespace Scarlett.Services
                         {
                             ["fps"] = FpsService.Status,
                             ["style"] = SettingsStore.Data.OverlayStyle, ["pos"] = SettingsStore.Data.OverlayPos, ["size"] = SettingsStore.Data.OverlaySize,
-                            ["items"] = new JsonArray(SettingsStore.Data.OverlayItems.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                            ["styleItems"] = new JsonObject(OverlayService.Styles.Where(x => x.Id != "off").Select(x =>
+                                new KeyValuePair<string, JsonNode?>(x.Id, new JsonArray(OverlayService.ItemsFor(x.Id).Select(i => (JsonNode)JsonValue.Create(i)!).ToArray())))),
                         },
+                        ["gfx"] = Gfx(),
                         ["err"] = _lastError,
                     };
                     return state;

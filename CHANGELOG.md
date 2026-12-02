@@ -21,13 +21,19 @@ First public preview. Tested on the ROG Xbox Ally X.
 - Browse Game Pass and the stores in one place, with prices compared across stores (CheapShark, optional IsThereAnyDeal key).
 
 ### In game
+- Performance overlay in four styles (minimal, row, compact, full), each showing the items you choose
+  (Settings → Overlay, or Menu on the Overlay tile).
 - Full-screen in-game menu on the Command Center button, which can pause the game while it's open.
 - FPS counter.
 
 ### ROG Xbox Ally
 - Power limits per game, or Armoury Crate's performance modes. Only enabled on recognized Ally models
   (ROG Ally, Ally X, Xbox Ally, Xbox Ally X), each with its own maximum.
-- Scarlett Command Center, a Game Bar widget for performance, metrics, display, controller and system controls.
+- Scarlett Command Center, a Game Bar widget with quick-setting tiles that work like Armoury Crate's: A steps a tile
+  to its next value (performance mode Silent → Performance → Turbo, resolution 720p ↔ 1080p and higher on an external
+  display, refresh rate, overlay style, FSR, frame generation) and the Menu button opens that tile's options.
+- AMD graphics: FSR (Radeon Super Resolution) with sharpness, frame generation (AMD Fluid Motion Frames) and
+  Radeon Image Sharpening, from the Command Center or Settings → Graphics.
 - Controller remapping, including the back buttons.
 
 ### Setup and updates

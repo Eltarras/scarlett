@@ -115,6 +115,8 @@ namespace Scarlett.Pages
                         Detail = "Hold the current game frame while the menu is open. Games that cannot be frozen use Esc to pause.",
                         Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
                 }),
+                new("Overlay", "", OverlaySettingsRows()),
+                new("Graphics", "", GraphicsSettingsRows()),
                 new("Library", "\uE8F1", new PadRow[]
                 {
                     PadRow.Section("Sources"),

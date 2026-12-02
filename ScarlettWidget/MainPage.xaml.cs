@@ -17,8 +17,9 @@ namespace ScarlettWidget
 {
     /// <summary>
     /// Scarlett Command Center: quick, on-the-fly changes in Scarlett's own look. The game and its profile
-    /// switch on top, then cards for operating mode (LB / RB step Silent → Performance → Turbo → Manual, like
-    /// the in-game menu), display, and system, and a row of actions. Tiles and rows with › open an option sheet.
+    /// switch on top, then quick-setting tiles that work like Armoury Crate's: A steps a tile to its next value
+    /// (performance mode, resolution, refresh rate, overlay style, FSR, frame generation) and the Menu button
+    /// opens that tile's options. Then system sliders and a row of actions.
     /// Values come from Scarlett every second (state.json); changes go back as commands.
     /// </summary>
     public sealed partial class MainPage : Page
@@ -27,8 +28,10 @@ namespace ScarlettWidget
         {
             ("windows", "Windows", 0), ("silent", "Silent", 13), ("perf", "Performance", 17), ("turbo", "Turbo", 25), ("manual", "Manual", -1),
         };
-        /// <summary>What LB / RB step through (same order as the in-game menu's StepPowerMode).</summary>
-        private static readonly string[] QuickModes = { "silent", "perf", "turbo", "manual" };
+        /// <summary>What the Performance tile steps through, as Armoury Crate does. Windows and Manual are in its options.</summary>
+        private static readonly string[] QuickModes = { "silent", "perf", "turbo" };
+        /// <summary>Resolution steps by height ("720p", "1080p", …): the tile steps through the ones the display offers.</summary>
+        private static readonly int[] ResolutionSteps = { 720, 800, 1080, 1200, 1440, 1600, 2160 };
         private const int MinWatts = 7;
         private int MaxWatts => _state?.Int("maxW") ?? 35; // per model, from the app
 
@@ -39,6 +42,7 @@ namespace ScarlettWidget
         private JsonObject _state;
         private string _layoutKey;
         private string _sheet;
+        private readonly Dictionary<Button, string> _tileSheets = new Dictionary<Button, string>();
 
         private static readonly SolidColorBrush Muted = Rgba(0xFF, 0xA3, 0xAB, 0xA6);
         private static readonly SolidColorBrush Soft = Rgba(0xFF, 0xC4, 0xCA, 0xC6);
@@ -84,9 +88,10 @@ namespace ScarlettWidget
                 CloseSheet();
                 e.Handled = true;
             }
-            else if (_sheet == null && (e.Key == VirtualKey.GamepadLeftShoulder || e.Key == VirtualKey.GamepadRightShoulder) && CanSetModes(_state))
+            else if (_sheet == null && (e.Key == VirtualKey.GamepadMenu || e.Key == VirtualKey.Application || e.Key == VirtualKey.GamepadView)
+                     && FocusManager.GetFocusedElement() is Button b && _tileSheets.TryGetValue(b, out var sheet))
             {
-                StepMode(e.Key == VirtualKey.GamepadRightShoulder ? 1 : -1);
+                OpenSheet(sheet);
                 e.Handled = true;
             }
         }
@@ -209,13 +214,75 @@ namespace ScarlettWidget
             else SetWatts(Modes.First(m => m.Id == id).Watts, false);
         }
 
-        /// <summary>LB / RB: one step along Silent → Performance → Turbo → Manual, applied right away; stops at the ends.</summary>
-        private void StepMode(int dir)
+        /// <summary>Performance tile: Silent → Performance → Turbo → Silent. From Windows or Manual it starts at Silent.</summary>
+        private void CyclePerformance()
         {
+            if (!CanSetModes(_state)) { OpenSheet("perf"); return; }
             int i = Array.IndexOf(QuickModes, EditMode(_state));
-            int next = i < 0 ? (dir > 0 ? 0 : QuickModes.Length - 1) : Math.Max(0, Math.Min(QuickModes.Length - 1, i + dir));
-            if (next == i) return;
-            SetMode(QuickModes[next]);
+            SetMode(QuickModes[(i + 1) % QuickModes.Length]);
+        }
+
+        /// <summary>The display's resolutions at the standard steps (720p, 1080p, 1440p, 4K…), smallest first.</summary>
+        private static List<(int W, int H)> ResolutionCycle(JsonObject s)
+        {
+            var modes = s?.Obj("disp")?.Arr("modes")?.Select(x => x.GetString().Split('x')).Select(p => (W: int.Parse(p[0]), H: int.Parse(p[1]))).ToList()
+                        ?? new List<(int W, int H)>();
+            return modes.Where(m => ResolutionSteps.Contains(m.H)).GroupBy(m => m.H).Select(g => g.OrderByDescending(m => m.W).First()).OrderBy(m => m.H).ToList();
+        }
+
+        private (int W, int H)? CurrentResolution(JsonObject s)
+        {
+            if (Pending("res") is string p) { var a = p.Split('x'); return (int.Parse(a[0]), int.Parse(a[1])); }
+            var d = s?.Obj("disp");
+            return d?.Int("w") is int w && d.Int("h") is int h ? (w, h) : ((int, int)?)null;
+        }
+
+        /// <summary>Resolution tile: next step up, wrapping to the smallest (720p ↔ 1080p on the Ally, more on a bigger display).</summary>
+        private void CycleResolution()
+        {
+            var steps = ResolutionCycle(_state);
+            if (steps.Count < 2) { OpenSheet("display"); return; }
+            var cur = CurrentResolution(_state);
+            int i = cur.HasValue ? steps.FindIndex(m => m.H == cur.Value.H) : -1;
+            var next = i < 0 ? steps.FirstOrDefault(m => cur == null || m.H > cur.Value.H) : steps[(i + 1) % steps.Count];
+            if (next.H == 0) next = steps[0];
+            Hold("res", next.W + "x" + next.H);
+            Bridge.Send(Bridge.Cmd("display").With("w", next.W).With("h", next.H).With("hz", _state.Obj("disp")?.Int("hz") ?? 0));
+            Apply(_state);
+        }
+
+        /// <summary>Overlay tile: Off → Minimal → Row → Compact → Full → Off.</summary>
+        private void CycleOverlay()
+        {
+            string cur = Ov(_state, "style") as string ?? "off";
+            int i = Array.FindIndex(OverlayStyles, x => x.Id == cur);
+            SendOverlay("style", OverlayStyles[(i + 1) % OverlayStyles.Length].Id);
+        }
+
+        /// <summary>An AMD driver feature ("fsr", "framegen", "sharpen") from Scarlett, preferring a change just made here.</summary>
+        private (bool Supported, bool On, int Sharp, int Min, int Max) Gfx(JsonObject s, string what)
+        {
+            var f = s?.Obj("gfx")?.Obj(what);
+            bool on = Pending("gfx." + what) as bool? ?? f?.Bool("on") == true;
+            int sharp = Pending("gfx." + what + ".sharp") as int? ?? f?.Int("sharp") ?? 0;
+            return (f?.Bool("sup") == true, on, sharp, f?.Int("min") ?? 0, f?.Int("max") ?? 100);
+        }
+
+        private void SetGfx(string what, bool? on = null, int? sharp = null)
+        {
+            var cmd = Bridge.Cmd("gfx").With("what", what);
+            if (on is bool o) { Hold("gfx." + what, o); cmd.With("on", o); }
+            if (sharp is int v) { Hold("gfx." + what + ".sharp", v); cmd.With("sharp", v); }
+            Bridge.Send(cmd);
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        private void ToggleGfx(string what)
+        {
+            var g = Gfx(_state, what);
+            if (!g.Supported) { OpenSheet("gfx"); return; }
+            SetGfx(what, on: !g.On);
         }
 
         private static void Action_(string name) => Bridge.Send(Bridge.Cmd("action").With("name", name));
@@ -235,14 +302,14 @@ namespace ScarlettWidget
                 return;
             }
 
+            _tileSheets.Clear();
             Body.Children.Add(GameRow(s));
-            Body.Children.Add(ModeCard(s));
-            Body.Children.Add(DisplayCard());
+            Body.Children.Add(QuickCard(s));
             Body.Children.Add(SystemCard());
             Body.Children.Add(Actions());
 
-            if (CanSetModes(s)) Hint("Mode", "LB", "RB");
-            Hint("Select", "A");
+            Hint("Change", "A");
+            Hint("Options", "☰");
             Hint("Close", "B");
             Apply(s);
         }
@@ -345,180 +412,56 @@ namespace ScarlettWidget
             return b;
         }
 
-        // ── Operating mode ──────────────────────────────────────────────
+        // ── Quick settings ──────────────────────────────────────────────
 
-        private FrameworkElement ModeCard(JsonObject s)
+        private FrameworkElement QuickCard(JsonObject s)
         {
-            var card = Card("Operating mode", out var panel);
-            if (s.Bool("supported") == false)
+            var card = Card("Quick settings", out var panel);
+            var tiles = new List<Button>();
+            if (s.Bool("supported") != false)
+                tiles.Add(Tile("\uEC4A", "Performance", PerformanceValue, CyclePerformance, "perf"));
+            tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
+            tiles.Add(Tile("\uE916", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh, "display"));
+            tiles.Add(Tile("\uE9D9", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), CycleOverlay, "overlay"));
+            tiles.Add(Tile("\uE740", "FSR", st => GfxValue(st, "fsr"), () => ToggleGfx("fsr"), "gfx"));
+            tiles.Add(Tile("\uE8B2", "Frame gen", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx"));
+
+            var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+            for (int c = 0; c < 3; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+            for (int i = 0; i < tiles.Count; i++)
             {
-                panel.Children.Add(Note("This device doesn't support Scarlett's power control."));
-                return card;
-            }
-            if (s.Bool("scarlett") != true)
-            {
-                panel.Children.Add(Note("Armoury Crate is in control, so modes and game profiles can't be set from here."));
-                var b = Ring(new Button { Content = "Use Scarlett performance control", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10), Background = White, Foreground = Ink, FontWeight = FontWeights.SemiBold });
-                b.Click += (o, e) => Bridge.Send(Bridge.Cmd("scarlettControl").With("on", true));
-                panel.Children.Add(b);
-                return card;
-            }
-
-            // "Performance  17 W"
-            var modeName = new TextBlock { FontSize = 26, FontWeight = FontWeights.ExtraBold, VerticalAlignment = VerticalAlignment.Bottom };
-            var modeWatts = new TextBlock { FontSize = 15, Foreground = Muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 4) };
-            panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { modeName, modeWatts } });
-
-            panel.Children.Add(Ladder(out var setIndex));
-
-            // Manual: power limit, one watt at a time
-            var manual = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = TileBack };
-            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(44) })
-                manual.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            manual.Children.Add(new TextBlock { Text = "Power limit", FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-            var minus = SmallButton("−", () => SetWatts(Math.Max(MinWatts, EditWatts(_state) - 1), true));
-            var plus = SmallButton("+", () => SetWatts(Math.Min(MaxWatts, EditWatts(_state) + 1), true));
-            var bar = Bar(out var setBar);
-            var value = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(minus, 1); Grid.SetColumn(bar, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(value, 4);
-            manual.Children.Add(minus); manual.Children.Add(bar); manual.Children.Add(plus); manual.Children.Add(value);
-            panel.Children.Add(manual);
-
-            _updaters.Add(st =>
-            {
-                int w = EditWatts(st);
-                string mode = EditMode(st);
-                modeName.Text = Modes.First(x => x.Id == mode).Label;
-                modeWatts.Text = w > 0 ? w + " W" : "Windows decides";
-                setIndex(Array.IndexOf(QuickModes, mode));
-                manual.Visibility = mode == "manual" ? Visibility.Visible : Visibility.Collapsed;
-                value.Text = w + " W";
-                setBar((w - MinWatts) / (double)(MaxWatts - MinWatts));
-            });
-            return card;
-        }
-
-        /// <summary>
-        /// LB · a track with a stop per quick mode · RB, and the mode names under the stops (each one pickable with A).
-        /// Stops sit at the centres of four equal columns so they line up with their names.
-        /// </summary>
-        private FrameworkElement Ladder(out Action<int> setIndex)
-        {
-            var g = new Grid { ColumnSpacing = 12, RowSpacing = 2 };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
-            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var lb = Glyph("LB");
-            var rb = Glyph("RB");
-            Grid.SetColumn(rb, 2);
-            g.Children.Add(lb);
-            g.Children.Add(rb);
-
-            var track = new Grid();
-            var line = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Track, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            track.Children.Add(line);
-            track.Children.Add(fill);
-            var dots = new List<Border>();
-            for (int i = 0; i < QuickModes.Length; i++)
-            {
-                var d = new Border { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-                dots.Add(d);
-                track.Children.Add(d);
-            }
-            Grid.SetColumn(track, 1);
-            g.Children.Add(track);
-
-            var names = new Grid();
-            var labels = new List<(TextBlock Name, TextBlock Watts)>();
-            for (int i = 0; i < QuickModes.Length; i++)
-            {
-                var m = Modes.First(x => x.Id == QuickModes[i]);
-                names.ColumnDefinitions.Add(new ColumnDefinition());
-                var n = new TextBlock { Text = m.Label, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center };
-                var w = new TextBlock { Text = m.Watts > 0 ? m.Watts + " W" : "Custom", FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center };
-                var b = Ring(new Button
-                {
-                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
-                    Padding = new Thickness(0, 4, 0, 5), Margin = new Thickness(2, 0, 2, 0), CornerRadius = new CornerRadius(8), Background = Clear, BorderThickness = new Thickness(0),
-                    Content = new StackPanel { Spacing = 1, Children = { n, w } },
-                });
-                string id = m.Id;
-                b.Click += (o, e) => SetMode(id);
-                Grid.SetColumn(b, i);
-                names.Children.Add(b);
-                labels.Add((n, w));
-            }
-            Grid.SetColumn(names, 1);
-            Grid.SetRow(names, 1);
-            g.Children.Add(names);
-
-            int sel = -1;
-            void Layout()
-            {
-                double step = track.ActualWidth / QuickModes.Length, x0 = step / 2;
-                if (step <= 0) return;
-                line.Margin = fill.Margin = new Thickness(x0, 0, 0, 0);
-                line.Width = step * (QuickModes.Length - 1);
-                fill.Width = sel > 0 ? step * sel : 0;
-                for (int i = 0; i < dots.Count; i++)
-                {
-                    double size = i == sel ? 20 : 12;
-                    var d = dots[i];
-                    d.Width = d.Height = size;
-                    d.CornerRadius = new CornerRadius(size / 2);
-                    d.Background = sel >= 0 && i <= sel ? White : StopOff;
-                    d.Margin = new Thickness(x0 + step * i - size / 2, 0, 0, 0);
-                }
-            }
-            track.SizeChanged += (o, e) => Layout();
-            setIndex = i =>
-            {
-                sel = i;
-                for (int k = 0; k < labels.Count; k++)
-                {
-                    bool on = k == i;
-                    labels[k].Name.Foreground = on ? White : Muted;
-                    labels[k].Name.FontWeight = on ? FontWeights.Bold : FontWeights.Medium;
-                    labels[k].Watts.Foreground = on ? Soft : Caption;
-                }
-                Layout();
-            };
-            return g;
-        }
-
-        // ── Display ─────────────────────────────────────────────────────
-
-        private FrameworkElement DisplayCard()
-        {
-            var card = Card("Display", out var panel);
-            var grid = new Grid { ColumnSpacing = 8 };
-            var tiles = new[]
-            {
-                Tile("", "Resolution", st => { var d = st.Obj("disp"); return d?.Int("w") is int w ? w + " × " + d.Int("h") : "—"; }, () => OpenSheet("display"), more: true),
-                Tile("", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh),
-                Tile("", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), () => OpenSheet("overlay"), more: true),
-            };
-            for (int i = 0; i < tiles.Length; i++)
-            {
-                grid.ColumnDefinitions.Add(new ColumnDefinition());
-                Grid.SetColumn(tiles[i], i);
+                if (i % 3 == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetColumn(tiles[i], i % 3);
+                Grid.SetRow(tiles[i], i / 3);
                 grid.Children.Add(tiles[i]);
             }
             panel.Children.Add(grid);
             return card;
         }
 
-        private Button Tile(string glyph, string label, Func<JsonObject, string> value, Action press, bool more = false)
+        private string PerformanceValue(JsonObject st)
+        {
+            if (!CanSetModes(st)) return "Armoury Crate";
+            int w = EditWatts(st);
+            string mode = EditMode(st);
+            string name = Modes.First(x => x.Id == mode).Label;
+            return w > 0 ? name + " · " + w + " W" : name;
+        }
+
+        private string GfxValue(JsonObject st, string what)
+        {
+            var g = Gfx(st, what);
+            return !g.Supported ? "Not available" : g.On ? "On" : "Off";
+        }
+
+        /// <summary>A quick-setting tile: A runs press (step to the next value); Menu (or right-click) opens its options sheet.</summary>
+        private Button Tile(string glyph, string label, Func<JsonObject, string> value, Action press, string sheet)
         {
             var g = new Grid { RowSpacing = 6 };
             g.RowDefinitions.Add(new RowDefinition());
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             g.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Soft, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top });
-            if (more) g.Children.Add(new FontIcon { Glyph = "", FontSize = 11, Foreground = Caption, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
+            g.Children.Add(new FontIcon { Glyph = "\uE700", FontSize = 11, Foreground = Caption, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
             var val = new TextBlock { FontSize = 14.5, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
             var text = new StackPanel { Children = { new TextBlock { Text = label, FontSize = 12, Foreground = Muted, TextTrimming = TextTrimming.CharacterEllipsis }, val } };
             Grid.SetRow(text, 1);
@@ -532,6 +475,8 @@ namespace ScarlettWidget
             });
             AutomationProperties.SetName(b, label);
             b.Click += (o, e) => press();
+            b.RightTapped += (o, e) => { OpenSheet(sheet); e.Handled = true; };
+            _tileSheets[b] = sheet;
             _updaters.Add(st => val.Text = value(st));
             return b;
         }
@@ -664,6 +609,7 @@ namespace ScarlettWidget
         private static readonly (string Id, string Label)[] OverlayPositions = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
         private static readonly (string Id, string Label)[] OverlayItems =
             { ("fps", "FPS"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temps"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"), ("bat", "Battery"), ("fan", "Fan") };
+        private string _overlayEdit; // which style's items the overlay sheet edits
 
         private static string OverlayName(string id) => OverlayStyles.FirstOrDefault(x => x.Id == id).Label ?? "Off";
 
@@ -672,24 +618,29 @@ namespace ScarlettWidget
         {
             var p = Pending("ov." + key);
             if (p != null) return p;
-            var o = st?.Obj("ov");
-            if (key == "items") return o?.Arr("items")?.Select(x => x.GetString()).ToList() ?? new List<string>();
-            return o?.Str(key);
+            return st?.Obj("ov")?.Str(key);
         }
 
-        private void SendOverlay(string key, object value)
+        /// <summary>What an overlay style shows, preferring a change the widget just made.</summary>
+        private List<string> OvItems(JsonObject st, string style) =>
+            Pending("ov.items." + style) as List<string>
+            ?? st?.Obj("ov")?.Obj("styleItems")?.Arr(style)?.Select(x => x.GetString()).ToList()
+            ?? new List<string>();
+
+        private void SendOverlay(string key, string value)
         {
             Hold("ov." + key, value);
-            var cmd = Bridge.Cmd("overlay");
-            if (value is string str) cmd.With(key, str);
-            else if (value is List<string> list)
-            {
-                var arr = new JsonArray();
-                foreach (var i in list) arr.Add(JsonValue.CreateStringValue(i));
-                cmd[key] = arr;
-            }
-            Bridge.Send(cmd);
+            Bridge.Send(Bridge.Cmd("overlay").With(key, value));
             Apply(_state);
+            if (_sheet == "overlay") FillSheet();
+        }
+
+        private void ToggleOverlayItem(string style, string item)
+        {
+            var next = new List<string>(OvItems(_state, style));
+            if (!next.Remove(item)) next.Add(item);
+            Hold("ov.items." + style, OverlayItems.Select(i => i.Id).Where(next.Contains).ToList());
+            Bridge.Send(Bridge.Cmd("overlay").With("toggle", item).With("for", style));
             if (_sheet == "overlay") FillSheet();
         }
 
@@ -742,22 +693,74 @@ namespace ScarlettWidget
                         Sheet.Children.Add(Note("Frame counter set up. Sign out and back in (or restart) to turn it on."));
                     string style = Ov(st, "style") as string ?? "off";
                     Group("Style", OverlayStyles.Select(x => Chip(x.Label, style == x.Id, () => SendOverlay("style", x.Id))));
-                    if (style != "off")
+                    string pos = Ov(st, "pos") as string ?? "top-right";
+                    Group("Position", OverlayPositions.Select(x => Chip(x.Label, pos == x.Id, () => SendOverlay("pos", x.Id))));
+                    string size = Ov(st, "size") as string ?? "M";
+                    Group("Size", new[] { ("S", "Small"), ("M", "Medium"), ("L", "Large") }.Select(x => Chip(x.Item2, size == x.Item1, () => SendOverlay("size", x.Item1))));
+                    // What each style shows: pick the style to edit (the current one first), then its items.
+                    var editable = OverlayStyles.Where(x => x.Id != "off").ToArray();
+                    if (_overlayEdit == null || _overlayEdit == "off") _overlayEdit = style != "off" ? style : "row";
+                    Group("Edit what a style shows", editable.Select(x => Chip(x.Label, _overlayEdit == x.Id, () => { _overlayEdit = x.Id; FillSheet(); })));
+                    var items = OvItems(st, _overlayEdit);
+                    Group(OverlayName(_overlayEdit) + " shows", OverlayItems.Select(x => Chip(x.Label, items.Contains(x.Id), () => ToggleOverlayItem(_overlayEdit, x.Id))));
+                    break;
+                }
+                case "perf":
+                {
+                    SheetHeader("\uEC4A", "Performance");
+                    if (st.Bool("supported") == false)
                     {
-                        string pos = Ov(st, "pos") as string ?? "top-right";
-                        Group("Position", OverlayPositions.Select(x => Chip(x.Label, pos == x.Id, () => SendOverlay("pos", x.Id))));
-                        if (style == "row" || style == "compact")
+                        Sheet.Children.Add(Note("This device doesn't support Scarlett's power control."));
+                        break;
+                    }
+                    if (st.Bool("scarlett") != true)
+                    {
+                        Sheet.Children.Add(Note("Armoury Crate is in control, so modes and game profiles can't be set from here."));
+                        var use = Ring(new Button { Content = "Use Scarlett performance control", Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10), Background = White, Foreground = Ink, FontWeight = FontWeights.SemiBold });
+                        use.Click += (o, e) => { Bridge.Send(Bridge.Cmd("scarlettControl").With("on", true)); CloseSheet(); };
+                        Sheet.Children.Add(use);
+                        break;
+                    }
+                    string where = (HasGame(st) && ProfileOn(st) ? "This game's profile" : "Your defaults") + " · " + (EditSource(st) == "plugged" ? "plugged in" : "on battery");
+                    Sheet.Children.Add(Note("Changes apply to: " + where + "."));
+                    string mode = EditMode(st);
+                    Group("Mode", Modes.Select(m => Chip(m.Watts > 0 ? m.Label + " · " + m.Watts + " W" : m.Label, mode == m.Id, () => { SetMode(m.Id); FillSheet(); }, wide: true)));
+                    if (mode == "manual")
+                    {
+                        int w = EditWatts(st);
+                        Group("Power limit", new[]
                         {
-                            var items = (List<string>)Ov(st, "items");
-                            Group("Shows", OverlayItems.Select(x => Chip(x.Label, items.Contains(x.Id), () =>
-                            {
-                                var next = new List<string>(items);
-                                if (!next.Remove(x.Id)) next.Add(x.Id);
-                                SendOverlay("items", OverlayItems.Select(i => i.Id).Where(next.Contains).ToList());
-                            })));
-                        }
-                        string size = Ov(st, "size") as string ?? "M";
-                        Group("Size", new[] { ("S", "Small"), ("M", "Medium"), ("L", "Large") }.Select(x => Chip(x.Item2, size == x.Item1, () => SendOverlay("size", x.Item1))));
+                            Chip("− 1 W", false, () => { SetWatts(Math.Max(MinWatts, EditWatts(_state) - 1), true); FillSheet(); }),
+                            Chip(w + " W", true, () => { }),
+                            Chip("+ 1 W", false, () => { SetWatts(Math.Min(MaxWatts, EditWatts(_state) + 1), true); FillSheet(); }),
+                        });
+                        Sheet.Children.Add(Note($"{MinWatts}–{MaxWatts} W on this device."));
+                    }
+                    break;
+                }
+                case "gfx":
+                {
+                    SheetHeader("\uE740", "AMD graphics");
+                    var fsr = Gfx(st, "fsr");
+                    var fg = Gfx(st, "framegen");
+                    var ris = Gfx(st, "sharpen");
+                    if (!fsr.Supported && !fg.Supported && !ris.Supported)
+                    {
+                        Sheet.Children.Add(Note("These need an AMD Radeon graphics driver with ADLX support."));
+                        break;
+                    }
+                    if (fsr.Supported)
+                    {
+                        Sheet.Children.Add(Note("FSR (Radeon Super Resolution) upscales games that run full screen at a lower resolution than the display. Lower the game's resolution, or use the Resolution tile."));
+                        Group("FSR", new[] { Chip("On", fsr.On, () => SetGfx("fsr", on: true)), Chip("Off", !fsr.On, () => SetGfx("fsr", on: false)) });
+                        if (fsr.On) Group("FSR sharpness", Levels(fsr.Min, fsr.Max).Select(v => Chip(Percent(v, fsr.Min, fsr.Max) + "%", Near(fsr.Sharp, v, fsr.Min, fsr.Max), () => SetGfx("fsr", sharp: v))));
+                    }
+                    if (fg.Supported)
+                        Group("Frame generation (AFMF)", new[] { Chip("On", fg.On, () => SetGfx("framegen", on: true)), Chip("Off", !fg.On, () => SetGfx("framegen", on: false)) });
+                    if (ris.Supported)
+                    {
+                        Group("Image sharpening", new[] { Chip("On", ris.On, () => SetGfx("sharpen", on: true)), Chip("Off", !ris.On, () => SetGfx("sharpen", on: false)) });
+                        if (ris.On) Group("Sharpening amount", Levels(ris.Min, ris.Max).Select(v => Chip(Percent(v, ris.Min, ris.Max) + "%", Near(ris.Sharp, v, ris.Min, ris.Max), () => SetGfx("sharpen", sharp: v))));
                     }
                     break;
                 }
@@ -793,6 +796,13 @@ namespace ScarlettWidget
                 }
             }
         }
+
+        /// <summary>Five evenly spaced values across a driver range (for sharpness chips).</summary>
+        private static int[] Levels(int min, int max) => Enumerable.Range(0, 5).Select(i => min + (max - min) * i / 4).ToArray();
+
+        private static int Percent(int v, int min, int max) => max > min ? (int)Math.Round(100.0 * (v - min) / (max - min)) : 0;
+
+        private static bool Near(int current, int level, int min, int max) => Math.Abs(current - level) <= Math.Max(1, (max - min) / 8);
 
         private void SheetHeader(string glyph, string title)
         {

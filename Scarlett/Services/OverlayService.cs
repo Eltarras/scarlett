@@ -25,6 +25,41 @@ namespace Scarlett.Services
 
         private const int WM_TIMER = 0x0113, WM_APP_REDRAW = 0x8001;
 
+        /// <summary>The styles, in the order the Command Center tile steps through them.</summary>
+        public static readonly (string Id, string Label)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "Row"), ("compact", "Compact"), ("full", "Full") };
+        public static readonly (string Id, string Label)[] Positions = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
+        public static readonly (string Id, string Label)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
+        /// <summary>Everything an overlay can show. "temp" adds temperatures to CPU and GPU.</summary>
+        public static readonly (string Id, string Label)[] Catalog =
+            { ("fps", "FPS"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temperatures"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"), ("bat", "Battery"), ("fan", "Fan") };
+
+        public static string Label(this (string Id, string Label)[] list, string id) => list.FirstOrDefault(x => x.Id == id).Label ?? id;
+
+        /// <summary>What a style shows, in catalog order. First use seeds every style (row and compact from the older single list).</summary>
+        public static List<string> ItemsFor(string style)
+        {
+            var d = SettingsStore.Data;
+            if (d.OverlayStyleItems.Count == 0)
+            {
+                d.OverlayStyleItems["minimal"] = new() { "fps" };
+                d.OverlayStyleItems["row"] = new(d.OverlayItems);
+                d.OverlayStyleItems["compact"] = new(d.OverlayItems);
+                d.OverlayStyleItems["full"] = Catalog.Select(c => c.Id).ToList();
+            }
+            if (!d.OverlayStyleItems.TryGetValue(style, out var items)) d.OverlayStyleItems[style] = items = new() { "fps" };
+            return items;
+        }
+
+        /// <summary>Show or hide one item in a style (kept in catalog order).</summary>
+        public static void Toggle(string style, string item)
+        {
+            var items = new List<string>(ItemsFor(style)); // a new list: the overlay thread may be drawing the old one
+            if (!items.Remove(item)) items.Add(item);
+            SettingsStore.Data.OverlayStyleItems[style] = Catalog.Select(c => c.Id).Where(items.Contains).ToList();
+            SettingsStore.Save();
+            Changed();
+        }
+
         public static void Start()
         {
             if (_thread != null) return;
@@ -99,7 +134,7 @@ namespace Scarlett.Services
             {
                 var d = SettingsStore.Data;
                 bool on = d.OverlayStyle is "minimal" or "row" or "compact" or "full";
-                FpsService.Ensure(on && (d.OverlayStyle != "row" && d.OverlayStyle != "compact" || d.OverlayItems.Contains("fps")));
+                FpsService.Ensure(on && ItemsFor(d.OverlayStyle).Contains("fps"));
                 bool want = on && !ScarlettInFront();
                 if (!want)
                 {
@@ -144,14 +179,14 @@ namespace Scarlett.Services
             return bat + "%";
         }
 
-        /// <summary>(label, value, colour) for the row / compact styles, in the order the user picked.</summary>
-        private static List<(string L, string V, Color C)> Items(ScarlettSettingsData d, JsonObject m)
+        /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
+        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m)
         {
-            bool temps = d.OverlayItems.Contains("temp");
+            bool temps = chosen.Contains("temp");
             string Load(string load, string temp) =>
                 (Num(m, load, "0", "%") ?? "—") + (temps && Num(m, temp, "0", "°") is string t ? " " + t : "");
             var list = new List<(string, string, Color)>();
-            foreach (var id in d.OverlayItems)
+            foreach (var id in chosen)
             {
                 switch (id)
                 {
@@ -179,6 +214,7 @@ namespace Scarlett.Services
             SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
 
             float pad = 8 * scale, gap = 14 * scale, row = 18 * scale;
+            var chosen = ItemsFor(d.OverlayStyle);
             var draws = new List<Action<Graphics>>();
             float w, h;
 
@@ -186,24 +222,34 @@ namespace Scarlett.Services
             {
                 case "minimal":
                 {
-                    if (FpsService.Current() is { } fr)
+                    // Just the values, in each item's colour; FPS as "60 FPS".
+                    var parts = new List<(string T, Font F, Color C, float Dy)>();
+                    foreach (var (l, v, c) in Items(chosen, m))
                     {
-                        string n = fr.Fps.ToString();
-                        var ns = Measure(n, value); var us = Measure(" FPS", label);
-                        w = pad * 2 + ns.Width + us.Width; h = pad * 2 + ns.Height;
-                        draws.Add(g => { Text(g, n, value, Green, pad, pad); Text(g, " FPS", label, Dim, pad + ns.Width, pad + 3.5f * scale); });
-                        break;
+                        if (l == "FPS")
+                        {
+                            if (FpsService.Current() is not { } fr) continue;
+                            parts.Add(((parts.Count > 0 ? "   " : "") + fr.Fps, value, Green, 0));
+                            parts.Add((" FPS", label, Dim, 3.5f * scale));
+                        }
+                        else parts.Add(((parts.Count > 0 ? "   " : "") + v, value, c, 0));
                     }
-                    // No frame rate (nothing presenting, or the counter isn't set up): show power, APU / total.
-                    string apu = Num(m, "apu", "0.0", "") ?? "—", total = Num(m, "draw", "0.0", " W") ?? "—";
-                    var a = Measure(apu, value); var t = Measure(" / " + total, value);
-                    w = pad * 2 + a.Width + t.Width; h = pad * 2 + a.Height;
-                    draws.Add(g => { Text(g, apu, value, Yellow, pad, pad); Text(g, " / " + total, value, Color.White, pad + a.Width, pad); });
+                    if (parts.Count == 0)
+                    {
+                        // Only FPS chosen and nothing to count yet: show power, APU / total.
+                        parts.Add((Num(m, "apu", "0.0", "") ?? "—", value, Yellow, 0));
+                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, Color.White, 0));
+                    }
+                    var placed = new List<(string T, Font F, Color C, float Dy, float X)>();
+                    float x = pad;
+                    foreach (var p in parts) { placed.Add((p.T, p.F, p.C, p.Dy, x)); x += Measure(p.T, p.F).Width; }
+                    w = x + pad; h = pad * 2 + Measure("0", value).Height;
+                    draws.Add(g => { foreach (var p in placed) Text(g, p.T, p.F, p.C, p.X, pad + p.Dy); });
                     break;
                 }
                 case "row":
                 {
-                    var items = Items(d, m);
+                    var items = Items(chosen, m);
                     float x = pad;
                     var layout = new List<(string L, string V, Color C, float X, float LW)>();
                     foreach (var (l, v, c) in items)
@@ -225,7 +271,7 @@ namespace Scarlett.Services
                 }
                 case "compact":
                 {
-                    var items = Items(d, m);
+                    var items = Items(chosen, m);
                     float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
                     float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
                     w = Math.Max(pad * 2 + lw + vw, 40 * scale); h = pad * 2 + Math.Max(1, items.Count) * row;
@@ -242,24 +288,33 @@ namespace Scarlett.Services
                 }
                 default: // full
                 {
-                    var fps = FpsService.Current();
-                    string apu = fps is { } fv ? fv.Fps.ToString() : Num(m, "apu", "0.0", "") ?? "—";
+                    bool Has(string id) => chosen.Contains(id);
+                    bool temps = Has("temp");
+                    var fps = Has("fps") ? FpsService.Current() : null;
+                    // Headline: the frame rate, or APU watts when there's no frame rate (if chosen).
+                    string? apu = fps is { } fv ? fv.Fps.ToString() : Has("apu") || Has("fps") ? Num(m, "apu", "0.0", "") ?? "—" : null;
                     string unit = fps is { } fu ? "FPS   1% low " + fu.Low + " · " + fu.FrameMs.ToString("0.0") + " ms" : "W  APU";
-                    var groups = new List<(string T, Color C, List<(string K, string V)> Rows)>
+                    var groups = new List<(string T, Color C, List<(string K, string V)> Rows)>();
+                    void Group(string title, Color c, params (bool Show, string K, string V)[] rows)
                     {
-                        ("CPU", Blue, new() { ("Load", Num(m, "cpu", "0", "%") ?? "—"), ("Temp", Num(m, "cpuT", "0", " °C") ?? "—") }),
-                        ("GPU", Pink, new() { ("Load", Num(m, "gpu", "0", "%") ?? "—"), ("Temp", Num(m, "gpuT", "0", " °C") ?? "—") }),
-                        ("POWER", Yellow, new() { ("APU", Num(m, "apu", "0.0", " W") ?? "—"), ("Total draw", Num(m, "draw", "0.0", " W") ?? "—"), ("Battery", Battery(m)) }),
-                        ("SYSTEM", Purple, new() { ("RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), ("Fan", Num(m, "fan", "0", " RPM") ?? "—") }),
-                    };
+                        var shown = rows.Where(r => r.Show).Select(r => (r.K, r.V)).ToList();
+                        if (shown.Count > 0) groups.Add((title, c, shown));
+                    }
+                    Group("CPU", Blue, (Has("cpu"), "Load", Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, "Temp", Num(m, "cpuT", "0", " °C") ?? "—"));
+                    Group("GPU", Pink, (Has("gpu"), "Load", Num(m, "gpu", "0", "%") ?? "—"), (Has("gpu") && temps, "Temp", Num(m, "gpuT", "0", " °C") ?? "—"));
+                    Group("POWER", Yellow, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), "Total draw", Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), "Battery", Battery(m)));
+                    Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), (Has("fan"), "Fan", Num(m, "fan", "0", " RPM") ?? "—"));
                     w = 220 * scale;
-                    var bigSize = Measure(apu, big);
-                    float y0 = pad + bigSize.Height + 6 * scale;
+                    var bigSize = apu == null ? SizeF.Empty : Measure(apu, big);
+                    float y0 = apu == null ? pad : pad + bigSize.Height + 6 * scale;
                     h = y0 + groups.Sum(gr => row * (gr.Rows.Count + 1) + 4 * scale) + pad;
                     draws.Add(g =>
                     {
-                        Text(g, apu, big, fps != null ? Green : Yellow, pad, pad);
-                        Text(g, unit, label, Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
+                        if (apu != null)
+                        {
+                            Text(g, apu, big, fps != null ? Green : Yellow, pad, pad);
+                            Text(g, unit, label, Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
+                        }
                         float y = y0;
                         foreach (var gr in groups)
                         {
