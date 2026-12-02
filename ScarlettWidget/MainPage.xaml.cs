@@ -85,6 +85,21 @@ namespace ScarlettWidget
 
         private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            if (_editingPower)
+            {
+                switch (e.Key)
+                {
+                    case VirtualKey.GamepadDPadLeft: case VirtualKey.GamepadLeftThumbstickLeft: case VirtualKey.Left:
+                        NudgePower(-1); e.Handled = true; return;
+                    case VirtualKey.GamepadDPadRight: case VirtualKey.GamepadLeftThumbstickRight: case VirtualKey.Right:
+                        NudgePower(+1); e.Handled = true; return;
+                    case VirtualKey.GamepadDPadUp: case VirtualKey.GamepadDPadDown: case VirtualKey.GamepadLeftThumbstickUp:
+                    case VirtualKey.GamepadLeftThumbstickDown: case VirtualKey.Up: case VirtualKey.Down:
+                        e.Handled = true; return; // stay on the slider while adjusting
+                    case VirtualKey.GamepadB: case VirtualKey.Escape:
+                        SetEditingPower(false); e.Handled = true; return;
+                }
+            }
             if (e.Key != VirtualKey.GamepadLeftTrigger && e.Key != VirtualKey.GamepadRightTrigger) return;
             e.Handled = true; // never let the triggers page the scroll viewer
             if (e.KeyStatus.WasKeyDown || _sheet != null || !CanSetModes(_state)) return; // one step per press, not while held
@@ -315,6 +330,8 @@ namespace ScarlettWidget
         private void Build()
         {
             _updaters.Clear();
+            _editingPower = false;
+            _showEditing = null;
             Body.Children.Clear();
             Hints.Children.Clear();
             CloseSheet();
@@ -461,8 +478,11 @@ namespace ScarlettWidget
             var modeWatts = new TextBlock { FontSize = 15, Foreground = Muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 4) };
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { modeName, modeWatts } });
 
-            // A button per mode; the one in use is white.
+            panel.Children.Add(PowerSlider());
+
+            // LT · a button per mode (the one in use is white) · RT
             var modes = new Grid { ColumnSpacing = 6 };
+            modes.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var modeButtons = new List<(string Id, Button B, TextBlock Name, TextBlock Watts)>();
             for (int k = 0; k < QuickModes.Length; k++)
             {
@@ -479,29 +499,17 @@ namespace ScarlettWidget
                 AutomationProperties.SetName(b, m.Label);
                 string id = m.Id;
                 b.Click += (o, e) => SetMode(id);
-                Grid.SetColumn(b, k);
+                Grid.SetColumn(b, k + 1);
                 modes.Children.Add(b);
                 modeButtons.Add((id, b, n, wt));
             }
-            panel.Children.Add(modes);
-
-            // The power limit: LT · − · bar · + · RT · watts. LT / RT step the mode; − / + change it by 1 W and
-            // switch to Manual. It always shows the watts of the mode in use.
-            var slider = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = TileBack };
-            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, new GridLength(44) })
-                slider.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            int From() { int w = EditWatts(_state); return w > 0 ? w : 15; } // from Windows mode, start at 15 W
+            modes.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var lt = Glyph("LT");
-            var minus = SmallButton("−", () => SetWatts(Math.Max(MinWatts, From() - 1), true));
-            var bar = Bar(out var setBar);
-            var plus = SmallButton("+", () => SetWatts(Math.Min(MaxWatts, From() + 1), true));
             var rt = Glyph("RT");
-            AutomationProperties.SetName(minus, "Power limit down");
-            AutomationProperties.SetName(plus, "Power limit up");
-            var value = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            var parts = new FrameworkElement[] { lt, minus, bar, plus, rt, value };
-            for (int k = 0; k < parts.Length; k++) { Grid.SetColumn(parts[k], k); slider.Children.Add(parts[k]); }
-            panel.Children.Add(slider);
+            Grid.SetColumn(rt, QuickModes.Length + 1);
+            modes.Children.Add(lt);
+            modes.Children.Add(rt);
+            panel.Children.Add(modes);
 
             _updaters.Add(st =>
             {
@@ -516,10 +524,116 @@ namespace ScarlettWidget
                     mb.Name.Foreground = on ? Ink : Text;
                     mb.Watts.Foreground = on ? Surface : Caption;
                 }
-                value.Text = w > 0 ? w + " W" : "Auto";
-                setBar(w > 0 ? (w - MinWatts) / (double)(MaxWatts - MinWatts) : 0);
             });
             return card;
+        }
+
+        // ── Power limit slider ──────────────────────────────────────────
+
+        private bool _editingPower;
+        private Action _showEditing;
+
+        private double Fraction(int watts) => (watts - MinWatts) / (double)(MaxWatts - MinWatts);
+
+        /// <summary>
+        /// The power limit: a track from MinWatts to MaxWatts with a dot where each preset mode sits, a dot at the last
+        /// Manual watts, and a knob at the current watts. Focus it and press A to adjust: left / right change it 1 W at a time (switching to Manual),
+        /// A or B finish. With touch or a mouse, tapping the track sets the watts there.
+        /// </summary>
+        private FrameworkElement PowerSlider()
+        {
+            const double knobSize = 18, dotSize = 8, edge = knobSize / 2;
+            var host = new Grid { Height = 24 };
+            var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Track, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(edge, 0, edge, 0) };
+            var fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            host.Children.Add(track);
+            host.Children.Add(fill);
+            var presets = Modes.Where(m => m.Watts > 0).ToList();
+            var dots = presets.Select(_ => new Border { Width = dotSize, Height = dotSize, CornerRadius = new CornerRadius(dotSize / 2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center }).ToList();
+            foreach (var d in dots) host.Children.Add(d);
+            // Manual's dot sits at the last Manual watts for this profile, so it moves as you adjust.
+            var manualDot = new Border { Width = dotSize, Height = dotSize, CornerRadius = new CornerRadius(dotSize / 2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            host.Children.Add(manualDot);
+            var knob = new Border { Width = knobSize, Height = knobSize, CornerRadius = new CornerRadius(knobSize / 2), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            host.Children.Add(knob);
+
+            int watts = 0, manualWatts = 0;
+            double X(double f) => edge + Math.Max(0, host.ActualWidth - knobSize) * Math.Max(0, Math.Min(1, f));
+            void Layout()
+            {
+                if (host.ActualWidth <= 0) return;
+                double f = watts > 0 ? Fraction(watts) : 0;
+                fill.Margin = new Thickness(edge, 0, 0, 0);
+                fill.Width = Math.Max(0, X(f) - edge);
+                knob.Margin = new Thickness(X(f) - knobSize / 2, 0, 0, 0);
+                knob.Visibility = watts > 0 ? Visibility.Visible : Visibility.Collapsed;
+                for (int k = 0; k < dots.Count; k++)
+                {
+                    double df = Fraction(presets[k].Watts);
+                    dots[k].Margin = new Thickness(X(df) - dotSize / 2, 0, 0, 0);
+                    dots[k].Background = watts > 0 && presets[k].Watts <= watts ? Surface : Caption; // dark on the white fill
+                }
+                manualDot.Visibility = manualWatts > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (manualWatts > 0)
+                {
+                    manualDot.Margin = new Thickness(X(Fraction(manualWatts)) - dotSize / 2, 0, 0, 0);
+                    manualDot.Background = watts > 0 && manualWatts <= watts ? Surface : Caption;
+                }
+            }
+            host.SizeChanged += (o, e) => Layout();
+
+            var caption = new TextBlock { FontSize = 11.5, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed, Text = "◀ ▶  1 W at a time   ·   A  done" };
+            var b = Ring(new Button
+            {
+                Content = new StackPanel { Spacing = 4, Children = { host, caption } },
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(10, 8, 10, 8), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0), Background = Clear,
+            });
+            AutomationProperties.SetName(b, "Power limit");
+
+            // A tap on the track sets the watts at that point; it doesn't toggle adjusting.
+            bool tapped = false;
+            host.AddHandler(PointerReleasedEvent, new PointerEventHandler((o, e) =>
+            {
+                var point = e.GetCurrentPoint(host);
+                if (e.Pointer.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Mouse && point.Properties.PointerUpdateKind != Windows.UI.Input.PointerUpdateKind.LeftButtonReleased) return;
+                double f = (point.Position.X - edge) / Math.Max(1, host.ActualWidth - knobSize);
+                int w = (int)Math.Round(MinWatts + Math.Max(0, Math.Min(1, f)) * (MaxWatts - MinWatts));
+                SetWatts(w, true);
+                tapped = true;
+            }), true);
+            b.Click += (o, e) =>
+            {
+                if (tapped) { tapped = false; return; }
+                SetEditingPower(!_editingPower);
+            };
+            b.LostFocus += (o, e) => SetEditingPower(false);
+
+            _showEditing = () =>
+            {
+                caption.Visibility = _editingPower ? Visibility.Visible : Visibility.Collapsed;
+                b.Background = _editingPower ? ActionBack : Clear;
+                knob.Width = knob.Height = _editingPower ? knobSize + 4 : knobSize;
+                knob.CornerRadius = new CornerRadius(knob.Width / 2);
+                Layout();
+            };
+            _updaters.Add(st => { watts = EditWatts(st); manualWatts = LastManual(st); Layout(); });
+            return b;
+        }
+
+        private void SetEditingPower(bool on)
+        {
+            if (_editingPower == on) return;
+            _editingPower = on;
+            _showEditing?.Invoke();
+        }
+
+        /// <summary>While adjusting: one watt left or right, switching to Manual (from Windows mode it starts at 15 W).</summary>
+        private void NudgePower(int dir)
+        {
+            int w = EditWatts(_state);
+            int from = w > 0 ? w : 15;
+            SetWatts(Math.Max(MinWatts, Math.Min(MaxWatts, from + dir)), true);
         }
 
         // ── Quick settings ──────────────────────────────────────────────

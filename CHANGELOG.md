@@ -29,8 +29,9 @@ First public preview. Tested on the ROG Xbox Ally X.
 ### ROG Xbox Ally
 - Power limits per game, or Armoury Crate's performance modes. Only enabled on recognized Ally models
   (ROG Ally, Ally X, Xbox Ally, Xbox Ally X), each with its own maximum.
-- Scarlett Command Center, a Game Bar widget: a button per performance mode (LT / RT step between them) and a
-  power limit slider (1 W steps switch to Manual; choosing Manual returns to the last Manual watts for the open game), and quick-setting tiles where A steps to the next value (resolution 720p ↔ 1080p and
+- Scarlett Command Center, a Game Bar widget: a power limit slider with a dot for each
+  mode (A, then left / right adjusts it 1 W at a time and switches to Manual; the Manual dot follows your last Manual
+  watts for the open game), a button per mode with LT / RT to step between them, and quick-setting tiles where A steps to the next value (resolution 720p ↔ 1080p and
   higher on an external display, refresh rate, overlay style, FSR, frame generation) and Menu opens the tile's options.
 - AMD graphics: FSR (Radeon Super Resolution) with sharpness, frame generation (AMD Fluid Motion Frames) and
   Radeon Image Sharpening, from the Command Center or Settings → Graphics.
