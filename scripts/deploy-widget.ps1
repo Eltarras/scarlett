@@ -1,7 +1,11 @@
 # Unpacks the widget's built .msix into a fresh layout folder and registers it (developer mode).
 $ErrorActionPreference = 'Stop'
 try {
-    $msix = Get-ChildItem 'C:\dev\scarlett-launcher\ScarlettWidget\AppPackages' -Recurse -Filter 'ScarlettWidget_*_x64.msix' | Sort-Object LastWriteTime | Select-Object -Last 1
+    # Newest widget package from Visual Studio (AppPackages) or scripts\package.ps1 (dist).
+    $repo = Resolve-Path (Join-Path $PSScriptRoot '..')
+    $msix = Get-ChildItem (Join-Path $repo 'ScarlettWidget\AppPackages'), (Join-Path $repo 'dist') -Recurse -Filter 'ScarlettWidget_*_x64.msix' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $msix) { throw 'No widget package found. Build one with scripts\package.ps1 or Visual Studio first.' }
     $root = 'C:\dev\scarlett-widget-layout'
     New-Item -ItemType Directory -Force $root | Out-Null
     $n = 1 + [int](Get-Content "$root\counter" -ErrorAction SilentlyContinue)

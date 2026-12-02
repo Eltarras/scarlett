@@ -1,6 +1,6 @@
 #!/bin/bash
 # Dev loop for Scarlett: edit on the Mac, build and run on the ROG Xbox Ally X over SSH.
-# Usage: scripts/ally.sh [sync|build|deploy|run|stop|log|all]   (default: all = sync+build+deploy+run)
+# Usage: scripts/ally.sh [sync|build|deploy|widget|run|stop|log|all]   (default: all = sync+build+deploy+run)
 # Requires the "ally" host in ~/.ssh/config.
 set -euo pipefail
 HOST=${ALLY_HOST:-ally}
@@ -51,6 +51,12 @@ interactive() {
     if (Test-Path \"\$d\\task.log\") { Get-Content \"\$d\\task.log\" } else { 'no output from task' }"
 }
 
+# Install the newest Command Center widget package (from dist\ or Visual Studio AppPackages\) in the desktop session.
+widget() {
+  echo "==> widget"
+  interactive "& '$REMOTE_DIR\\scripts\\deploy-widget.ps1'"
+}
+
 deploy() {
   echo "==> deploy"
   stop
@@ -81,7 +87,7 @@ shot() {
 case "${1:-all}" in
   i) interactive "$2" ;;   # run PowerShell in the Ally's desktop session
   sh) ps "$2" ;;           # run PowerShell over plain SSH
-  sync) sync ;; build) build ;; deploy) deploy ;; run) run ;; stop) stop ;; log) log ;; shot) shot ;;
+  sync) sync ;; build) build ;; deploy) deploy ;; widget) widget ;; run) run ;; stop) stop ;; log) log ;; shot) shot ;;
   all) sync; stop; build; deploy; run ;;
-  *) echo "usage: $0 [sync|build|deploy|run|stop|log|shot|all|i <ps>|sh <ps>]"; exit 1 ;;
+  *) echo "usage: $0 [sync|build|deploy|widget|run|stop|log|shot|all|i <ps>|sh <ps>]"; exit 1 ;;
 esac
