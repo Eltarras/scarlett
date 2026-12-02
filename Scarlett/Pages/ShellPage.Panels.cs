@@ -187,6 +187,7 @@ namespace Scarlett.Pages
                 new PadRow { Label = "Tile", Detail = "Home \"Jump back in\" card", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Landscape) },
                 new PadRow { Label = "Banner", Detail = "Home background", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Hero) },
                 new PadRow { Label = "Logo", Detail = "Title on Home", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Logo) },
+                new PadRow { Label = "Square tile", Detail = "Home row with Square tiles (SteamGridDB)", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Square) },
                 new PadRow { Label = "Reset all to default", Glyph = "\uE777", Invoke = () => { ArtworkService.Reset(g); CloseAllPanels(); RefreshArt(g); } },
             });
             Push(p);
@@ -194,13 +195,14 @@ namespace Scarlett.Pages
 
         private void OpenArtPicker(Game g, ArtKind kind)
         {
-            var name = kind switch { ArtKind.Cover => "cover", ArtKind.Landscape => "tile", ArtKind.Hero => "banner", _ => "logo" };
+            var name = kind switch { ArtKind.Cover => "cover", ArtKind.Landscape => "tile", ArtKind.Hero => "banner", ArtKind.Square => "square tile", _ => "logo" };
             var grid = new CoverGrid { Height = 470 };
             switch (kind)
             {
                 case ArtKind.Cover: grid.SetColumns(6, 150, 232); break;
                 case ArtKind.Landscape: grid.SetColumns(3, 330, 170); break;
                 case ArtKind.Hero: grid.SetColumns(2, 500, 180); break;
+                case ArtKind.Square: grid.SetColumns(4, 220, 220); break;
                 default: grid.SetColumns(4, 240, 140); break;
             }
             grid.SetItems(Array.Empty<CoverItem>(), "Looking for artwork…");

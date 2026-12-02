@@ -33,7 +33,12 @@ namespace Scarlett.Pages
         private static readonly string[] TabNames = { "Home", "Library", "Game Pass", "Store" };
 
         // Home row geometry (effective pixels) and animation speeds (exponential ease-out, per second)
-        private const double TileSquare = 150, FocusW = 372, FocusH = 210, TileGap = 14, RowLeft = 64, RingPad = 6;
+        // Home row tiles keep the art's 16:9 shape: the selected one just grows (a square tile cropped wide art badly).
+        private const double FocusW = 372, FocusH = 210, TileW = 224, TileH = TileW * FocusH / FocusW, TileSquare = 150, TileGap = 14, RowLeft = 64, RingPad = 6;
+        // Home row tiles, unfocused: 16:9 (Wide style) or square (Square style, which turns into the wide art as a tile grows).
+        private static bool SquareTiles => SettingsStore.Data.HomeTileStyle == "square";
+        private static double CollapsedW => SquareTiles ? TileSquare : TileW;
+        private static double CollapsedH => SquareTiles ? TileSquare : TileH;
         private const double TileSpeed = 13, RingSpeed = 18, ScrollSpeed = 11;
 
         private readonly ControllerInput _input;
@@ -50,6 +55,8 @@ namespace Scarlett.Pages
             public required Grid Root;
             public Game? Game;
             public double W, H;
+            /// <summary>Square style: the wide art, faded in as the tile grows.</summary>
+            public UIElement? Wide;
         }
         private readonly List<HomeTile> _tiles = new();
         private List<Game> _recent = new();
@@ -459,8 +466,17 @@ namespace Scarlett.Pages
                         art,
                     }
                 };
+                if (SquareTiles)
+                {
+                    // Square art underneath, the wide art on top (faded in as the tile grows; see AnimateRow).
+                    var square = new Grid();
+                    root.Children.Insert(1, square);
+                    art.Opacity = 0;
+                    _ = LoadSquareArtAsync(game, square);
+                }
                 if (gi < _qrInRow) root.Children.Add(RunBadge(game));
-                AddTile(root, game);
+                var tile = AddTile(root, game);
+                if (SquareTiles) tile.Wide = art;
                 _ = LoadArtAsync(game, ArtKind.Landscape, 760, src => art.Source = src);
             }
 
@@ -488,10 +504,11 @@ namespace Scarlett.Pages
             Kick();
         }
 
-        private void AddTile(Grid root, Game? game)
+        private HomeTile AddTile(Grid root, Game? game)
         {
-            var tile = new HomeTile { Root = root, Game = game, W = TileSquare, H = TileSquare };
-            root.Width = root.Height = TileSquare;
+            var tile = new HomeTile { Root = root, Game = game, W = CollapsedW, H = CollapsedH };
+            root.Width = CollapsedW;
+            root.Height = CollapsedH;
             int index = _tiles.Count;
             root.Tapped += (_, _) =>
             {
@@ -502,6 +519,51 @@ namespace Scarlett.Pages
             };
             _tiles.Add(tile);
             RowCanvas.Children.Add(root);
+            return tile;
+        }
+
+        /// <summary>
+        /// A square tile's art: real square art when there is some (your pick or SteamGridDB's 1:1 grids); otherwise the
+        /// game's background art cropped square with its logo on top, the way console home screens build tiles; otherwise
+        /// a square crop of the wide art. Xbox's own square box art isn't fetched yet, so Xbox games use the composed tile.
+        /// </summary>
+        private async Task LoadSquareArtAsync(Game g, Grid host)
+        {
+            try
+            {
+                var square = await ArtworkService.GetAsync(g, ArtKind.Square);
+                string? background = square ?? await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape);
+                string? logo = square == null ? await ArtworkService.GetAsync(g, ArtKind.Logo) : null;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (background == null) return;
+                    host.Children.Add(new Image
+                    {
+                        Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        Source = new BitmapImage { UriSource = new Uri(background), DecodePixelWidth = square != null ? 320 : 640 },
+                    });
+                    if (square != null || logo == null) return;
+                    // Darken the background a little so the logo reads on bright art.
+                    host.Children.Add(new Border
+                    {
+                        Background = new LinearGradientBrush
+                        {
+                            StartPoint = new Windows.Foundation.Point(0.5, 0), EndPoint = new Windows.Foundation.Point(0.5, 1),
+                            GradientStops =
+                            {
+                                new GradientStop { Color = ColorHelper.FromArgb(0x30, 0, 0, 0), Offset = 0 },
+                                new GradientStop { Color = ColorHelper.FromArgb(0x80, 0, 0, 0), Offset = 1 },
+                            },
+                        },
+                    });
+                    host.Children.Add(new Image
+                    {
+                        Stretch = Stretch.Uniform, Margin = new Thickness(14), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        Source = new BitmapImage { UriSource = new Uri(logo), DecodePixelWidth = 320 },
+                    });
+                });
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
 
         private void OnHomeFocusChanged()
@@ -702,7 +764,7 @@ namespace Scarlett.Pages
             double rowH = RowHost.Height;
             bool moving = false;
 
-            double fx = _homeIndex * (TileSquare + TileGap) + (_qrInRow > 0 && _homeIndex >= _qrInRow ? GroupGap : 0);
+            double fx = _homeIndex * (CollapsedW + TileGap) + (_qrInRow > 0 && _homeIndex >= _qrInRow ? GroupGap : 0);
             double viewport = Math.Max(0, RowHost.ActualWidth - RowLeft * 2);
             if (!_touchScrolling)
             {
@@ -719,8 +781,9 @@ namespace Scarlett.Pages
                 var t = _tiles[i];
                 bool f = i == _homeIndex && (_zone == Zone.Content || _tab != Tab.Home);
                 if (_qrInRow > 0 && i == _qrInRow) x += GroupGap; // space between Quick Resume and Jump back in
-                moving |= Approach(ref t.W, f ? FocusW : TileSquare, kT);
-                moving |= Approach(ref t.H, f ? FocusH : TileSquare, kT);
+                moving |= Approach(ref t.W, f ? FocusW : CollapsedW, kT);
+                moving |= Approach(ref t.H, f ? FocusH : CollapsedH, kT);
+                if (t.Wide != null) t.Wide.Opacity = Math.Clamp((t.W - CollapsedW) / (FocusW - CollapsedW), 0, 1);
                 double left = RowLeft + x - _scroll, top = rowH - RingPad - t.H;
                 t.Root.Width = t.W;
                 t.Root.Height = t.H;
@@ -758,7 +821,7 @@ namespace Scarlett.Pages
 
         private double MaxRowScroll()
         {
-            double total = _tiles.Count == 0 ? 0 : _tiles.Count * (TileSquare + TileGap) - TileGap + (FocusW - TileSquare) + (_qrInRow > 0 ? GroupGap : 0);
+            double total = _tiles.Count == 0 ? 0 : _tiles.Count * (CollapsedW + TileGap) - TileGap + (FocusW - CollapsedW) + (_qrInRow > 0 ? GroupGap : 0);
             return Math.Max(0, total - Math.Max(0, RowHost.ActualWidth - RowLeft * 2));
         }
 

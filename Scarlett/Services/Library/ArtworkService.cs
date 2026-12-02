@@ -13,14 +13,14 @@ using Windows.Storage;
 
 namespace Scarlett.Services.Library
 {
-    public enum ArtKind { Cover, Landscape, Hero, Logo }
+    public enum ArtKind { Cover, Landscape, Hero, Logo, Square }
 
     /// <summary>One artwork option offered in the artwork picker.</summary>
     public sealed record ArtChoice(string Label, string ThumbUrl, string Url);
 
     /// <summary>
     /// Finds and caches art: cover (600x900, library), landscape (920x430, home cards), hero (wide banner)
-    /// and logo (transparent title art).
+    /// logo (transparent title art) and square (1:1 tiles for the Square Home style; only SteamGridDB has them).
     /// Default order: the art you picked → official Steam art (for non-Steam games, via the matching Steam
     /// app) → the most popular SteamGridDB art → art the store keeps locally.
     /// </summary>
@@ -244,6 +244,7 @@ namespace Scarlett.Services.Library
                 case ArtKind.Cover: yield return root + "library_600x900_2x.jpg"; yield return root + "library_600x900.jpg"; break;
                 case ArtKind.Landscape: yield return root + "header.jpg"; break;
                 case ArtKind.Hero: yield return root + "library_hero.jpg"; break;
+                case ArtKind.Square: yield break; // Steam has no square art
                 default: yield return root + "logo.png"; break;
             }
         }
@@ -298,6 +299,7 @@ namespace Scarlett.Services.Library
                 ArtKind.Cover => ("grids", "?dimensions=600x900&nsfw=false&humor=false"),
                 ArtKind.Landscape => ("grids", "?dimensions=920x430,460x215&nsfw=false&humor=false"),
                 ArtKind.Hero => ("heroes", "?nsfw=false&humor=false"),
+                ArtKind.Square => ("grids", "?dimensions=512x512,1024x1024&nsfw=false&humor=false"),
                 _ => ("logos", "?nsfw=false&humor=false"),
             };
             string? endpoint = null;

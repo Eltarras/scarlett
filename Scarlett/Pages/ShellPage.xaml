@@ -31,6 +31,8 @@
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <!-- Center the letters themselves, not the line box (which leaves room for descenders and sits them high). -->
+            <Setter Property="TextLineBounds" Value="Tight"/>
         </Style>
         <Style x:Key="HintText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13"/>

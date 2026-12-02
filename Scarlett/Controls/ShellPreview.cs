@@ -22,7 +22,7 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush Green = Color(255, 132, 224, 140);
         private static readonly SolidColorBrush Ink = Color(255, 12, 27, 15);
 
-        internal static Viewbox Home(string layout, bool gamePass = true, bool store = true)
+        internal static Viewbox Home(string layout, bool gamePass = true, bool store = true, bool square = false)
         {
             var frame = Frame();
             var content = new Grid { Padding = new Thickness(18, 12, 18, 14), RowSpacing = 6 };
@@ -61,12 +61,15 @@ namespace Scarlett.Controls
             // and a divider, the way Home draws it.
             bool row = layout == "row";
             double cardWidth = row ? 104 : 115;
+            // Square theme: the selected (first) card is wide, the rest are square.
+            double restWidth = square ? 59 : cardWidth;
             var recent = new StackPanel { Spacing = 5 };
             recent.Children.Add(Label("Jump back in", 13, Muted, true));
             var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-            cards.Children.Add(GameCard(cardWidth, 59, "Night Circuit", fill: Color(255, 58, 60, 109)));
-            cards.Children.Add(GameCard(cardWidth, 59, "Fablewood", fill: Color(255, 58, 90, 72)));
-            cards.Children.Add(GameCard(cardWidth, 59, "Red Dunes", fill: Color(255, 111, 63, 53)));
+            cards.Children.Add(GameCard(row ? restWidth : cardWidth, 59, "Night Circuit", fill: Color(255, 58, 60, 109)));
+            cards.Children.Add(GameCard(restWidth, 59, "Fablewood", fill: Color(255, 58, 90, 72)));
+            cards.Children.Add(GameCard(restWidth, 59, "Red Dunes", fill: Color(255, 111, 63, 53)));
+            if (square) cards.Children.Add(GameCard(59, 59, "Skyline", fill: Color(255, 70, 58, 100)));
             recent.Children.Add(cards);
 
             FrameworkElement shelf = recent;

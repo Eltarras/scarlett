@@ -146,7 +146,7 @@ namespace Scarlett.Controls
                 ? new FontIcon { Glyph = "", FontSize = 10 }
                 : g == "⊞" ? new FontIcon { Glyph = "\uE9E9", FontSize = 11 } // Command Center (Segoe Fluent: Equalizer)
                 : g == "⧉" ? new FontIcon { Glyph = "", FontSize = 10 }
-                : new TextBlock { Text = g, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                : new TextBlock { Text = g, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight };
             return border;
         }
 

@@ -3,6 +3,19 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## 0.1.2 (2026-12-02)
+
+- New Home theme, **Square**: games in the row show square tiles, and the selected game opens into its wide art as
+  it grows. Square art comes from SteamGridDB when you've added a key (or pick your own under Change artwork →
+  Square tile); otherwise Scarlett builds a tile from the game's background art and logo. Choose it during setup or
+  in Settings → Home → Theme.
+- The **Wide** theme (still the default) keeps every tile in its art's 16:9 shape: the selected game just grows,
+  instead of switching from a cropped square to a wide card.
+- Home settings are split in two: **Theme** (how tiles look) and Quick Resume **Position** (Row, Strip or Panel,
+  formerly "Layout"). Setup asks for each separately.
+- Button legends (A, B, LB, RB and the rest) are centered vertically in their outlines throughout Scarlett and the
+  in-game menu.
+
 ## 0.1.1 (2026-12-02)
 
 - In-game menu: the controller works again while the menu is over a game. Windows doesn't always pass controller

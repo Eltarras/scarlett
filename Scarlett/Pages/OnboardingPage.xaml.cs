@@ -21,7 +21,7 @@ namespace Scarlett.Pages
     /// <summary>First-run choices. The manually selected profile never overrides physical hardware detection.</summary>
     public sealed partial class OnboardingPage : UserControl
     {
-        private enum Step { Device, DeviceControl, QuickResume, Home, Pages, SteamGridDb, Accounts }
+        private enum Step { Device, DeviceControl, QuickResume, Home, Theme, Pages, SteamGridDb, Accounts }
         private static readonly Uri SteamGridDbPreferences = new("https://www.steamgriddb.com/profile/preferences/api");
         private static readonly SolidColorBrush Muted = Paint(0xFF, 0xC0, 0xC9, 0xC3);
         private static readonly SolidColorBrush White = Paint(0xFF, 0xF5, 0xF7, 0xF5);
@@ -40,6 +40,7 @@ namespace Scarlett.Pages
         private bool _showGamePass;
         private bool _showStore;
         private string _homeLayout = "row";
+        private string _homeTheme = "wide";
         private bool _busy;
         private string? _error;
         private Control? _initialFocus;
@@ -71,11 +72,12 @@ namespace Scarlett.Pages
             _devicePicker = _detected == null || _device != _detected;
             _autoSuspend = settings.AutoSuspendOnSwitch;
             _homeLayout = settings.HomeQuickResume is "strip" or "dock" ? settings.HomeQuickResume : "row";
+            _homeTheme = settings.HomeTileStyle == "square" ? "square" : "wide";
             _showGamePass = !settings.HideGamePass;
             _showStore = !settings.HideStore;
             _steps = PowerService.Supported
-                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Pages, Step.SteamGridDb, Step.Accounts }
-                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Pages, Step.SteamGridDb, Step.Accounts };
+                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.SteamGridDb, Step.Accounts }
+                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.SteamGridDb, Step.Accounts };
             _stage = 0;
             _accountPage = AccountPage.List;
             DevicePhotos.Prefetch(_detected?.Ally?.BoardPrefix); // every view of this device, for Controller settings later
@@ -119,6 +121,7 @@ namespace Scarlett.Pages
                 Step.DeviceControl => RenderDeviceControl(),
                 Step.QuickResume => RenderQuickResume(),
                 Step.Home => RenderHome(),
+                Step.Theme => RenderTheme(),
                 Step.Pages => RenderPages(),
                 Step.SteamGridDb => RenderSteamGridDb(),
                 _ => RenderAccounts(),
@@ -256,7 +259,7 @@ namespace Scarlett.Pages
 
         private UIElement RenderHome()
         {
-            var page = Heading("Pick a home screen", "Move between layouts to preview where your suspended games appear.");
+            var page = Heading("Where should Quick Resume go?", "Move between the options to preview where your suspended games appear on Home.");
             var preview = new ContentControl
             {
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -276,7 +279,7 @@ namespace Scarlett.Pages
                 previewed = index;
                 for (int i = 0; i < _layoutChoices.Count; i++)
                     _layoutChoices[i].Button.BorderBrush = i == index ? White : Outline;
-                preview.Content = ShellPreview.Home(layout, gamePass: _showGamePass, store: _showStore);
+                preview.Content = ShellPreview.Home(layout, gamePass: _showGamePass, store: _showStore, square: _homeTheme == "square");
             }
 
             foreach (var layout in layouts)
@@ -295,6 +298,46 @@ namespace Scarlett.Pages
             }
             _initialFocus = _layoutChoices[0].Button;
             _layoutChoices[0].ShowPreview();
+            Hint.Text = "A  Confirm   ·   B  Back";
+            return Split(page, preview);
+        }
+
+        private UIElement RenderTheme()
+        {
+            var page = Heading("Pick a theme", "How the games on Home look. You can change it later in Settings → Home.");
+            var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+            var themes = new[]
+            {
+                (Id: "wide", Title: "Wide", Description: "Every game in its wide art; the selected one grows"),
+                (Id: "square", Title: "Square", Description: "Square tiles; the selected one opens into its wide art"),
+            };
+            int previewed = -1;
+            void ShowPreview(string theme, int index)
+            {
+                _layoutFocus = index;
+                if (previewed == index) return;
+                previewed = index;
+                for (int i = 0; i < _layoutChoices.Count; i++)
+                    _layoutChoices[i].Button.BorderBrush = i == index ? White : Outline;
+                preview.Content = ShellPreview.Home(_homeLayout, gamePass: _showGamePass, store: _showStore, square: theme == "square");
+            }
+            foreach (var theme in themes)
+            {
+                int index = _layoutChoices.Count;
+                var button = Choice(theme.Title, theme.Description, false, () => { _homeTheme = theme.Id; Next(); });
+                void Browse()
+                {
+                    if (index < _layoutChoices.Count && ReferenceEquals(_layoutChoices[index].Button, button))
+                        ShowPreview(theme.Id, index);
+                }
+                button.GotFocus += (_, _) => Browse();
+                button.PointerMoved += (_, _) => Browse();
+                _layoutChoices.Add((button, Browse));
+                page.Children.Add(button);
+            }
+            int start = _homeTheme == "square" ? 1 : 0;
+            _initialFocus = _layoutChoices[start].Button;
+            _layoutChoices[start].ShowPreview();
             Hint.Text = "A  Confirm   ·   B  Back";
             return Split(page, preview);
         }
@@ -429,6 +472,7 @@ namespace Scarlett.Pages
             settings.DeviceProfile = _device.Id;
             settings.AutoSuspendOnSwitch = _autoSuspend;
             settings.HomeQuickResume = _homeLayout;
+            settings.HomeTileStyle = _homeTheme;
             settings.HideGamePass = !_showGamePass;
             settings.HideStore = !_showStore;
             settings.OnboardingCompleted = true;

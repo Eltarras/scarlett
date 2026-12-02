@@ -924,7 +924,7 @@ namespace Scarlett.Pages
         {
             MinWidth = 28, Height = 20, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
             BorderBrush = Brush(0xE6, 0xFF, 0xFF, 0xFF), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = 10, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = key, FontSize = 10, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         // ── Building ────────────────────────────────────────────────────
@@ -936,7 +936,7 @@ namespace Scarlett.Pages
         {
             MinWidth = 32, Height = 24, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
             BorderBrush = Brush(0xE6, 0xFF, 0xFF, 0xFF), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         /// <summary>Hint glyphs in the footer: round for one letter, rounded box for longer labels, as on Home.</summary>
@@ -944,14 +944,14 @@ namespace Scarlett.Pages
         {
             MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? 13 : 7), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
             BorderBrush = Brush(0xE6, 0xFF, 0xFF, 0xFF),
-            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         private static Border KeyGlyph(string key, Brush? fg = null) => new()
         {
             MinWidth = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
             BorderBrush = fg ?? Brush(0xFF, 0xA3, 0xAB, 0xA6),
-            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = fg ?? Brush(0xFF, 0xA3, 0xAB, 0xA6), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = fg ?? Brush(0xFF, 0xA3, 0xAB, 0xA6), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         private void BuildGameMenu(Border? previewHost = null)
@@ -1163,7 +1163,7 @@ namespace Scarlett.Pages
                 var fg = d.Main ? Brush(0xFF, 0x0B, 0x1A, 0x0C) : Brush(0xFF, 0xFF, 0xFF, 0xFF);
                 FrameworkElement icon = d.Glyph.Length == 1 && char.IsLetter(d.Glyph[0])
                     ? new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1.5), BorderBrush = fg,
-                        Child = new TextBlock { Text = d.Glyph, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } }
+                        Child = new TextBlock { Text = d.Glyph, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = fg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight } }
                     : new FontIcon { Glyph = d.Glyph, FontSize = 15, Foreground = fg };
                 var btn = new Border
                 {

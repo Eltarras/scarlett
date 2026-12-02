@@ -55,6 +55,12 @@ namespace Scarlett.Pages
             {
                 new("Home", "\uE80F", new PadRow[]
                 {
+                    PadRow.Section("Look"),
+                    new() { Label = "Theme", Glyph = "\uE790",
+                        PreviewDetail = "Wide shows every game in its wide art and grows the selected one. Square shows square tiles that open into the wide art when selected.",
+                        Value = () => d.HomeTileStyle == "square" ? "Square" : "Wide",
+                        Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore, square: d.HomeTileStyle == "square"),
+                        Adjust = _ => { d.HomeTileStyle = d.HomeTileStyle == "square" ? "wide" : "square"; Save(); Rebuild(); } },
                     PadRow.Section("Quick Resume"),
                     new() { Label = "Suspend when switching games", Glyph = "\uE769",
                         Detail = "Automatically suspend the current game when starting or resuming another.",
@@ -63,10 +69,10 @@ namespace Scarlett.Pages
                         Value = () => OnOff(!d.HideGamePass), Adjust = _ => { d.HideGamePass = !d.HideGamePass; Save(); ApplyVisibleTabs(); } },
                     new() { Label = "Store page", Glyph = "\uE719",
                         Value = () => OnOff(!d.HideStore), Adjust = _ => { d.HideStore = !d.HideStore; Save(); ApplyVisibleTabs(); } },
-                    new() { Label = "Layout", Glyph = "\uE768",
-                        PreviewDetail = "Strip places suspended games above Jump back in. Row puts them at the start of the shelf. Panel puts them beside the game art.",
+                    new() { Label = "Position", Glyph = "\uE768",
+                        PreviewDetail = "Where suspended games appear. Row puts them at the start of the shelf. Strip places them above Jump back in. Panel puts them beside the game art.",
                         Value = () => d.HomeQuickResume switch { "strip" => "Strip", "dock" => "Panel", _ => "Row" },
-                        Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore),
+                        Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore, square: d.HomeTileStyle == "square"),
                         Adjust = dir =>
                         {
                             var order = new[] { "row", "strip", "dock" };
