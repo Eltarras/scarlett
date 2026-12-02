@@ -41,6 +41,10 @@ if (-not (Test-Path $msbuild)) { throw 'MSBuild not found. Install Visual Studio
 $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
     Where-Object { $_.Subject -eq $publisher -and $_.NotAfter -gt (Get-Date).AddDays(30) } |
     Sort-Object NotAfter | Select-Object -Last 1
+if (-not $cert -and $env:CI) {
+    # A new certificate would change the publisher, and Windows couldn't update existing installs.
+    throw "No $publisher signing certificate in Cert:\CurrentUser\My. Releases built on GitHub import it from the SIGNING_PFX_BASE64 secret."
+}
 if (-not $cert) {
     Write-Host "==> Creating signing certificate $publisher (back it up, see the top of this script)"
     $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -FriendlyName 'Scarlett package signing' `

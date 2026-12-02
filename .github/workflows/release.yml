@@ -1,0 +1,95 @@
+# Builds, signs and publishes a release when a v* tag is pushed (or when run by hand for an existing tag).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SIGNING_PFX_BASE64    the CN=ScarlettDev code-signing certificate, exported as .pfx and base64-encoded
+#   SIGNING_PFX_PASSWORD  the password the .pfx was exported with
+# Every release must be signed with that same certificate, or Windows can't update existing installs in place.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, for example v0.1.3
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # windows-2022 still ships Visual Studio's UWP workload, which the widget (.NET Native) needs.
+    runs-on: windows-2022
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Check the tag matches the manifests
+        shell: pwsh
+        run: |
+          [xml]$m = Get-Content Scarlett\Package.appxmanifest
+          $version = ([version]$m.Package.Identity.Version).ToString(3)
+          if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG doesn't match the manifest version $version." }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version)) \(" -Quiet)) {
+            throw "CHANGELOG.md has no '## $version (date)' section."
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Import the signing certificate
+        shell: pwsh
+        env:
+          PFX: ${{ secrets.SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: |
+          if (-not $env:PFX) { throw 'Add the SIGNING_PFX_BASE64 and SIGNING_PFX_PASSWORD secrets (see the top of this workflow).' }
+          $path = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX))
+          try {
+            $password = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            if ($cert.Subject -ne 'CN=ScarlettDev') { throw "The certificate is for $($cert.Subject), not CN=ScarlettDev." }
+            Write-Host "Signing certificate $($cert.Thumbprint), valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))"
+          } finally { Remove-Item $path -Force }
+
+      - name: Build the installer
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts\package.ps1 -Platform x64
+
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($env:VERSION)) \(").LineNumber
+          $notes = $lines[$start..($lines.Count - 1)] | ForEach-Object -Begin { $stop = $false } -Process {
+            if ($_ -match '^## ') { $stop = $true }
+            if (-not $stop) { $_ }
+          }
+          ($notes -join "`n").Trim() | Set-Content release-notes.md -Encoding utf8
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = "dist\ScarlettSetup-$env:VERSION-x64.exe"
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $exe --clobber
+            gh release edit $env:TAG --title "Scarlett $env:VERSION" --notes-file release-notes.md --draft=false --latest
+          } else {
+            gh release create $env:TAG $exe --title "Scarlett $env:VERSION" --notes-file release-notes.md --latest --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed.' }

@@ -115,15 +115,19 @@ For remote development, configure an SSH host named `ally` or set `ALLY_HOST`. R
 
 ### Making a release
 
-1. Set the same version in `Scarlett\Package.appxmanifest` and `ScarlettWidget\Package.appxmanifest` (for example `0.2.0.0`). Add the release to `CHANGELOG.md`.
-2. On Windows, run `powershell -ExecutionPolicy Bypass -File scripts\package.ps1`. It builds and signs both packages and
-   writes `dist\ScarlettSetup-<version>-x64.exe`, a single installer with everything inside (source in `Installer\`). The first run creates the `CN=ScarlettDev` signing
-   certificate in your user certificate store. Back it up (see the top of the script) and never commit the `.pfx`.
-3. Keep the same package identities and signing certificate across releases so Windows can upgrade existing
-   installations in place.
-4. Create a draft GitHub release tagged `v<version>` (for example `v0.2.0`). Attach
-   `ScarlettSetup-<version>-x64.exe` with that exact filename, then publish the release as the latest stable
-   release. Scarlett uses the tag, installer filename, and SHA-256 digest reported by GitHub to deliver updates.
+1. Set the same version in `Scarlett\Package.appxmanifest` and `ScarlettWidget\Package.appxmanifest` (for example
+   `0.2.0.0`), and add a `## 0.2.0 (date)` section to `CHANGELOG.md`.
+2. Push an annotated tag: `git tag -a v0.2.0 -m "Scarlett 0.2.0" && git push origin v0.2.0`. The
+   [Release workflow](.github/workflows/release.yml) builds and signs `ScarlettSetup-<version>-x64.exe` on GitHub,
+   then publishes the release as the latest, with that changelog section as its notes. Scarlett uses the tag,
+   installer filename and SHA-256 digest reported by GitHub to deliver updates.
+3. Every release must be signed with the same `CN=ScarlettDev` certificate so Windows can upgrade existing
+   installations in place. The workflow reads it from the `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD`
+   repository secrets. Never commit the `.pfx`.
+
+To build an installer locally instead, run `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` on Windows.
+It signs with the `CN=ScarlettDev` certificate from your user certificate store (and creates one on first run, so
+import the release certificate first if you have it).
 
 ## Troubleshooting
 
