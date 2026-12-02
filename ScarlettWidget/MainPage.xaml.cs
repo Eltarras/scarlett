@@ -103,13 +103,11 @@ namespace ScarlettWidget
             if (e.Key != VirtualKey.GamepadLeftTrigger && e.Key != VirtualKey.GamepadRightTrigger) return;
             e.Handled = true; // never let the triggers page the scroll viewer
             if (e.KeyStatus.WasKeyDown || _sheet != null || !CanSetModes(_state)) return; // one step per press, not while held
-            Log.Write("key " + e.Key);
             StepMode(e.Key == VirtualKey.GamepadRightTrigger ? 1 : -1);
         }
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key.ToString().StartsWith("Gamepad") || e.Key == VirtualKey.Application) Log.Write("key " + e.Key + (e.Handled ? " (handled)" : ""));
             if (_sheet != null && (e.Key == VirtualKey.GamepadB || e.Key == VirtualKey.Escape))
             {
                 CloseSheet();
