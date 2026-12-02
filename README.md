@@ -6,96 +6,103 @@
 
 <p align="center">
   A console-style home screen for Windows handhelds in Xbox mode.<br>
-  Built for the ROG Xbox Ally. Free and open source (MIT).
+  Built for the ROG Ally family. Free and open source (MIT).
 </p>
 
 ---
 
-Scarlett replaces the home screen of Windows 11's **Xbox mode** (the full screen experience) with one
-launcher for all your games, whichever store they come from. It is built to be used with a controller
-from the moment you turn the device on.
+Scarlett is a controller-first home app for Windows 11's **Xbox mode** (the full screen experience).
+It brings games from multiple stores into one library.
 
-> **Status: early preview (0.1).** Scarlett is tested on the ROG Xbox Ally X. Expect rough edges,
-> and see [Requirements](#requirements) before installing.
+> Scarlett is in early preview and has been tested on the ROG Xbox Ally X.
+> See the [changelog](CHANGELOG.md) for released and upcoming changes.
 
 ## Features
 
-**One library for every store**
-- Steam, Epic Games Store, Xbox / Microsoft Store and Game Pass games in one place, plus any game or app you add yourself.
-- Install and uninstall Steam, Epic and Xbox games without leaving Scarlett. Epic games are handled by [Legendary](https://github.com/legendary-gl/legendary), so the Epic launcher isn't needed.
-- Cover art from each store, with optional [SteamGridDB](https://www.steamgriddb.com) artwork.
+- **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
+  and GOG. Add other games and apps manually. Install Steam, Epic and Xbox games from Scarlett and uninstall
+  games from all four sources. Scarlett uses [Legendary](https://github.com/legendary-gl/legendary) for Epic games.
+- **Game artwork.** Use store covers, banners and logos, choose per-game artwork, or add community artwork
+  with an optional [SteamGridDB](https://www.steamgriddb.com) API key.
+- **Home and Quick Resume.** Jump back into recent games, suspend multiple games and resume where you left off.
+  Choose whether to suspend automatically when switching games, where suspended games appear on Home, and
+  whether their cards play short gameplay clips. Home also offers a choice of background and clock format.
+- **Store and Game Pass.** Browse the Game Pass catalog and compare PC game deals across stores. An optional
+  [IsThereAnyDeal](https://isthereanydeal.com) API key enables local-currency prices for more offers.
+- **In-game menu.** Use the Ally's Command Center button to open Scarlett's full-screen menu to resume,
+  suspend or close a game and adjust performance, display and controller settings. The menu can pause the
+  current game while it is open. The performance overlay offers four layouts and an FPS counter.
+- **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
+  for battery and plugged-in play. Remap controller inputs, including the back buttons. The **Scarlett
+  Command Center** Game Bar widget offers power modes and quick controls for display resolution, refresh rate,
+  the performance overlay, AMD Radeon Super Resolution and AMD Fluid Motion Frames.
 
-**Home**
-- Your last game up front, ready to play or resume, with a "Jump back in" row.
-- **Quick Resume**: suspend games and pick up exactly where you left off, with several games suspended at once.
-- Choice of layouts, backgrounds and clock.
+## Screenshots
 
-**Store and Game Pass**
-- Browse Game Pass and the stores in one place, with prices compared across stores ([CheapShark](https://www.cheapshark.com), optional [IsThereAnyDeal](https://isthereanydeal.com) key).
+Captured on a ROG Xbox Ally X running the Scarlett 0.1.2 development build.
 
-**In game**
-- A full-screen in-game menu on the Command Center button that can pause the game while it's open.
-- Quick Resume shows a short clip of where you left each suspended game (optional).
-- FPS counter.
+![Scarlett Home showing the featured game and the Jump back in row](docs/screenshots/home.png)
 
-**ROG Xbox Ally**
-- Custom power limits per game, or keep Armoury Crate's performance modes. Your choice in Settings → Performance.
-- **Scarlett Command Center**, a Game Bar widget: a power limit slider and one button per mode (LT / RT to switch), plus quick tiles for resolution, refresh rate, overlay, FSR and frame generation.
-- Controller remapping, including the back buttons.
+![Scarlett Library showing game covers, library sections, search and sorting](docs/screenshots/library.png)
+
+![First-run device control in Scarlett with a preview of the in-game menu](docs/screenshots/device-control.png)
 
 ## Requirements
 
-- **Windows 11** build 26100.7019 or later.
-- **The full handheld edition of Xbox mode.**
-  - ROG Xbox Ally and Ally X: already included.
-  - Other PCs and handhelds: Microsoft ships a limited edition that doesn't allow a custom home screen. Switch to the full edition with [Xbox Full Screen Experience Tool](https://github.com/8bit2qubit/XboxFullScreenExperienceTool).
-- An Xbox-compatible controller.
+- **Windows 11** build 26100.7019 or later, with an Xbox-compatible controller or built-in controls.
+- **Handheld Xbox mode** with the **Choose home app** option in Windows Settings → Gaming → Xbox mode.
+  The ROG Xbox Ally and ROG Xbox Ally X ship with this option. See [Microsoft's Xbox mode guide](https://support.microsoft.com/en-us/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience).
+  On a PC with standard Xbox mode, you can enable the handheld experience with the
+  [Xbox Full Screen Experience Tool](https://github.com/8bit2qubit/XboxFullScreenExperienceTool).
 
-The ROG Xbox Ally features (power limits, the Command Center button, back buttons) only work on the Ally. On other devices Scarlett works as a launcher without them.
+Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and
+**ROG Xbox Ally X**. On other compatible Windows devices, Scarlett works as a launcher.
 
 ## Install
 
 1. Download **`ScarlettSetup-<version>-x64.exe`** from the [latest release](https://github.com/Eltarras/scarlett/releases/latest).
-2. Open it and choose **Install**. Windows asks for administrator approval the first time setup needs to trust
-   Scarlett's signing certificate. Setup installs Windows App Runtime and any missing frameworks, Scarlett and
-   the Scarlett Command Center widget.
-
-   The installer isn't signed by a known publisher yet, so Windows may show **"Windows protected your PC"**. Select
+2. Run the installer and choose **Install**. Setup installs Scarlett, the Scarlett Command Center widget
+   and any missing runtime dependencies. Windows may ask for administrator approval to trust Scarlett's
+   package signing certificate. If SmartScreen shows **Windows protected your PC**, choose
    **More info → Run anyway**.
+3. In Windows Settings, go to **Gaming → Xbox mode → Choose home app** and select **Scarlett**.
+4. Open Scarlett to enter Xbox mode. If Xbox mode needs configuring, Scarlett shows what to fix.
+5. To keep the widget handy, open Game Bar and pin **Scarlett Command Center** from the widget menu.
 
-To update, open **Settings → About → Updates** and choose **Download and install**. Scarlett downloads and verifies
-the GitHub installer, then opens setup to update both Scarlett and Command Center. Your library and settings are kept.
+In the **0.1.2 development build**, first-run setup walks through device selection, power control, Quick Resume,
+Home layout, optional pages, artwork and account sign-in. A short welcome tour opens on Home and can
+be skipped. Installed games appear automatically. Linking Steam adds public profile activity, signing in
+to Epic adds your owned games, and Xbox uses the account signed in to the Xbox app.
+
+### Update
+
+Open **Settings → About → Updates** and choose **Download and install** when an update is available.
+Scarlett verifies the installer from GitHub and opens setup to update the app and widget in place.
 You can also run the installer from a newer release directly.
-
-After installing:
-
-1. Open **Settings → Gaming → Xbox mode** and pick **Scarlett** under **Choose home app**.
-2. Open Scarlett. It switches to Xbox mode and starts as your home screen.
-3. Optional: in Game Bar, open the widget menu and pin **Scarlett Command Center**.
-
-If something isn't set up yet, Scarlett shows what's missing and how to fix it.
 
 ## Build from source
 
-You need Windows 11, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0), and, for the
-Command Center widget, Visual Studio with the **Universal Windows Platform** workload.
+Use Windows 11 and the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0). Enable Windows
+Developer Mode to register the app and widget from their unpackaged build layouts. To build the widget,
+install Visual Studio with the **Universal Windows Platform** workload.
 
 ```powershell
-git clone <this repository>
-cd scarlett
+git clone https://github.com/Eltarras/scarlett.git C:\dev\scarlett-launcher
+cd C:\dev\scarlett-launcher
 
-# App
 dotnet build Scarlett\Scarlett.csproj -c Debug -p:Platform=x64
-powershell -File scripts\deploy.ps1      # registers the build as an installed app (Developer Mode)
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 ```
 
-The paths in `scripts/deploy.ps1` assume the repository is at `C:\dev\scarlett-launcher`; adjust them if yours is elsewhere.
+If you clone to another location, update the source path in [scripts/deploy.ps1](scripts/deploy.ps1).
 
-**Widget:** open `ScarlettWidget\ScarlettWidget.csproj` in Visual Studio, choose **Publish → Create App Packages** (sideloading, x64),
-then run `scripts\deploy-widget.ps1`.
+To deploy the widget, open `ScarlettWidget\ScarlettWidget.csproj` in Visual Studio and create a
+sideloading package for x64 with **Publish → Create App Packages**. Then run
+`powershell -ExecutionPolicy Bypass -File scripts\deploy-widget.ps1`.
 
-**Developing from another machine:** `scripts/ally.sh` syncs the source to a handheld over SSH, builds,
-deploys and launches it (`scripts/ally.sh all`), and can fetch logs and screenshots.
+For remote development, configure an SSH host named `ally` or set `ALLY_HOST`. Run
+`scripts/ally.sh all` to sync, build, deploy and launch Scarlett on the handheld. Use
+`scripts/ally.sh log` for logs and `scripts/ally.sh shot` for a screenshot.
 
 ### Making a release
 
@@ -111,9 +118,11 @@ deploys and launches it (`scripts/ally.sh all`), and can fetch logs and screensh
 
 ## Troubleshooting
 
-- **Logs:** Scarlett → Settings → About → **Open log folder**, then `Local\Scarlett\LaunchTrace.log` (the previous one is `LaunchTrace.old.log`).
-- **Back to the normal Xbox home screen:** Settings → Gaming → Xbox mode → Choose home app → Xbox.
-- **Leave Xbox mode:** Scarlett → Settings → System → Switch to desktop mode.
+- For logs, go to **Settings → About → Open log folder** in Scarlett, then open
+  `Local\Scarlett\LaunchTrace.log`. The previous log is `LaunchTrace.old.log`.
+- To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
+  and select **Xbox**.
+- To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett.
 
 Found a bug? Please open an issue with the steps to reproduce it and your log.
 
@@ -124,12 +133,11 @@ open an issue to discuss larger changes before starting on them.
 
 ## License and credits
 
-Scarlett is released under the [MIT License](LICENSE). Bundled and downloaded third-party components keep
-their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Scarlett is released under the [MIT License](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md)
+for the licenses of bundled and downloaded components.
 
 Scarlett started as a fork of [OmniConsole](https://github.com/8bit2qubit/OmniConsole) by 8bit2qubit and has
-since been rewritten; it no longer contains OmniConsole code. Thanks to 8bit2qubit for OmniConsole and for
-the Xbox Full Screen Experience Tool, which makes Xbox mode available on more devices.
+since been rewritten. Thanks to 8bit2qubit for OmniConsole and the Xbox Full Screen Experience Tool.
 
-Scarlett is an independent project and is not affiliated with Microsoft, Xbox or ASUS. Xbox, Windows and
-Game Bar are trademarks of Microsoft; ROG and Armoury Crate are trademarks of ASUSTeK.
+Scarlett is an independent project. Xbox, Windows and Game Bar are trademarks of Microsoft. ROG and
+Armoury Crate are trademarks of ASUSTeK.
