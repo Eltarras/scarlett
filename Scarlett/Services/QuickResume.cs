@@ -28,7 +28,6 @@ namespace Scarlett.Services
 
         private static Microsoft.UI.Dispatching.DispatcherQueue? _ui;
         private static readonly HashSet<string> _thawedForSleep = new();
-        private static int _wakeToken;
 
         public static void Init(Microsoft.UI.Dispatching.DispatcherQueue ui) => _ui = ui;
 

@@ -98,7 +98,7 @@ namespace Scarlett.Pages
                 CornerRadius = new CornerRadius(16), Padding = new Thickness(26, 22, 26, 20), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
             var scrim = new Grid { Background = Brush(0x99, 0, 0, 0) };
-            scrim.Tapped += (_, e) => { if (e.OriginalSource == scrim) ClosePicker(); };
+            scrim.Tapped += (_, e) => { if (ReferenceEquals(e.OriginalSource, scrim)) ClosePicker(); };
             scrim.Children.Add(box);
             _pickerEl = new Border { Child = scrim };
             GameMenuOverlay.Children.Add(_pickerEl);

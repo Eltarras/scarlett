@@ -98,7 +98,7 @@ deploys and launches it (`scripts/ally.sh all`), and can fetch logs and screensh
 
 ### Making a release
 
-1. Set the same version in `Scarlett\Package.appxmanifest` and `ScarlettWidget\Package.appxmanifest` (for example `0.2.0.0`).
+1. Set the same version in `Scarlett\Package.appxmanifest` and `ScarlettWidget\Package.appxmanifest` (for example `0.2.0.0`). Add the release to `CHANGELOG.md`.
 2. On Windows, run `powershell -ExecutionPolicy Bypass -File scripts\package.ps1`. It builds and signs both packages and
    writes `dist\Scarlett_<version>_x64.zip` with the installer. The first run creates the `CN=ScarlettDev` signing
    certificate in your user certificate store. Back it up (see the top of the script) and never commit the `.pfx`.

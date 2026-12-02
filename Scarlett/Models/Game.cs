@@ -61,7 +61,8 @@ namespace Scarlett.Models
 
     public sealed class ScarlettSettingsData
     {
-        public string? SteamGridDbApiKey { get; set; }
+        /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
+        [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
         public string? LinkedSteamId { get; set; }
         public Dictionary<GamepadInputId, int> DefaultControllerMap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, int>> GameControllerMaps { get; set; } = new();
@@ -71,7 +72,12 @@ namespace Scarlett.Models
         /// <summary>The back buttons start as D-pad left / right, as Armoury Crate had them.</summary>
         public bool BackButtonsSeeded { get; set; }
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
-        public string? IsThereAnyDealKey { get; set; }
+        [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
+        /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
+        [JsonPropertyName("SteamGridDbApiKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? LegacySteamGridDbApiKey { get; set; }
+        [JsonPropertyName("IsThereAnyDealKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? LegacyIsThereAnyDealKey { get; set; }
         public bool Clock24h { get; set; }
         public bool Sounds { get; set; } = true;
         public int RecentCount { get; set; } = 10;

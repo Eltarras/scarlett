@@ -1,0 +1,35 @@
+# Builds the app and the Command Center widget (Release, x64) on every push and pull request.
+# Packages are not signed here: releases are made with scripts/package.ps1 and the release certificate.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # windows-2022 still ships Visual Studio's UWP workload, which the widget (.NET Native) needs.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build app
+        run: msbuild Scarlett\Scarlett.csproj /restore /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+
+      - name: Build Command Center widget
+        run: msbuild ScarlettWidget\ScarlettWidget.csproj /restore /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64 /p:AppxPackageSigningEnabled=false

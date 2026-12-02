@@ -25,15 +25,36 @@ namespace Scarlett.Services
                         _data = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData);
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] read failed: {ex.Message}"); }
-                return _data ??= new ScarlettSettingsData();
+                _data ??= new ScarlettSettingsData();
+                MoveKeysToCredentialLocker(_data);
+                return _data;
             }
         }
 
         public static void Save()
         {
-            try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(Data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
-            catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+            Write(Data);
             Changed?.Invoke();
+        }
+
+        private static void Write(ScarlettSettingsData data)
+        {
+            try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(data, ScarlettJsonContext.Default.ScarlettSettingsData)); }
+            catch (Exception ex) { DebugLogger.Log($"[Settings] save failed: {ex.Message}"); }
+        }
+
+        /// <summary>Older versions saved API keys in the settings file; move them to the Credential Locker once.</summary>
+        private static void MoveKeysToCredentialLocker(ScarlettSettingsData d)
+        {
+            if (d.LegacySteamGridDbApiKey == null && d.LegacyIsThereAnyDealKey == null) return;
+            // A key leaves the file only once the Credential Locker holds it, so a failure never loses it.
+            if (Move(d.LegacySteamGridDbApiKey, "SteamGridDB")) d.LegacySteamGridDbApiKey = null;
+            if (Move(d.LegacyIsThereAnyDealKey, "IsThereAnyDeal")) d.LegacyIsThereAnyDealKey = null;
+            Write(d);
+            DebugLogger.Log("[Settings] moved API keys to the Credential Locker");
+
+            static bool Move(string? legacy, string name) =>
+                Clean(legacy) is not { } key || SecretStore.Get(name) != null || SecretStore.Set(name, key);
         }
 
         public static string? Clean(string? key) => string.IsNullOrWhiteSpace(key) ? null : key.Trim();

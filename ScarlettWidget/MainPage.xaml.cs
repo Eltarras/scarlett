@@ -39,7 +39,6 @@ namespace ScarlettWidget
         private JsonObject _state;
         private string _layoutKey;
         private string _sheet;
-        private bool _updating;
 
         private static readonly SolidColorBrush Muted = Rgba(0xFF, 0xA3, 0xAB, 0xA6);
         private static readonly SolidColorBrush Soft = Rgba(0xFF, 0xC4, 0xCA, 0xC6);
@@ -122,9 +121,7 @@ namespace ScarlettWidget
         private void Apply(JsonObject s)
         {
             if (s == null) return;
-            _updating = true;
-            try { foreach (var u in _updaters) u(s); }
-            finally { _updating = false; }
+            foreach (var u in _updaters) u(s);
         }
 
         private static string Duration(int minutes) => minutes >= 60 ? (minutes / 60) + " h " + (minutes % 60).ToString("00") : minutes + " min";

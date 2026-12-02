@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
+release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
+
+## 0.1.0 (unreleased)
+
+First public preview. Tested on the ROG Xbox Ally X.
+
+### Library
+- Steam, Epic Games Store, Xbox / Microsoft Store and Game Pass games in one library, plus games and apps you add yourself.
+- Install and uninstall Steam, Epic (through Legendary) and Xbox games from Scarlett.
+- Cover art from each store, with optional SteamGridDB artwork and per-game art overrides.
+
+### Home
+- Your last game up front with a "Jump back in" row.
+- Quick Resume: suspend several games and resume where you left off, with an optional short clip of each.
+- Layout, background and clock options.
+
+### Store and Game Pass
+- Browse Game Pass and the stores in one place, with prices compared across stores (CheapShark, optional IsThereAnyDeal key).
+
+### In game
+- Full-screen in-game menu on the Command Center button, which can pause the game while it's open.
+- FPS counter.
+
+### ROG Xbox Ally
+- Power limits per game, or Armoury Crate's performance modes. Only enabled on recognized Ally models
+  (ROG Ally, Ally X, Xbox Ally, Xbox Ally X), each with its own maximum.
+- Scarlett Command Center, a Game Bar widget for performance, metrics, display, controller and system controls.
+- Controller remapping, including the back buttons.
+
+### Setup and updates
+- Release zip with an installer (`Install.bat`): turns on Developer Mode, trusts the signing certificate,
+  installs the framework packages, Scarlett and the widget.
+- A setup screen explains what's missing when Xbox mode can't start (unsupported Windows, limited edition,
+  Scarlett not chosen as the home app).
+- Update check: Scarlett tells you when a newer release is on GitHub (Settings → About → Updates).
+
+### Privacy and diagnostics
+- API keys (SteamGridDB, IsThereAnyDeal) are kept in the Windows Credential Locker, not in the settings file.
+- A trace log (`LaunchTrace.log`, capped at about 2 MB) for bug reports: Settings → About → Open log folder.
+
+Scarlett started as a fork of [OmniConsole](https://github.com/8bit2qubit/OmniConsole) by 8bit2qubit and has since been rewritten.
