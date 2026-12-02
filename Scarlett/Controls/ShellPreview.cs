@@ -57,19 +57,34 @@ namespace Scarlett.Controls
                 content.Children.Add(strip);
             }
 
-            var shelf = new StackPanel { Spacing = 5 };
-            shelf.Children.Add(Label("Jump back in", 13, Muted, true));
+            // Jump back in. In the Row layout, suspended games lead the row as their own labelled group, set apart by a gap
+            // and a divider, the way Home draws it.
+            bool row = layout == "row";
+            double cardWidth = row ? 104 : 115;
+            var recent = new StackPanel { Spacing = 5 };
+            recent.Children.Add(Label("Jump back in", 13, Muted, true));
             var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-            if (layout == "row")
-                cards.Children.Add(GameCard(115, 59, GameName, "Suspended"));
-            cards.Children.Add(GameCard(115, 59, "Night Circuit", fill: Color(255, 58, 60, 109)));
-            cards.Children.Add(GameCard(115, 59, "Fablewood", fill: Color(255, 58, 90, 72)));
-            cards.Children.Add(GameCard(115, 59, "Red Dunes", fill: Color(255, 111, 63, 53)));
-            shelf.Children.Add(cards);
+            cards.Children.Add(GameCard(cardWidth, 59, "Night Circuit", fill: Color(255, 58, 60, 109)));
+            cards.Children.Add(GameCard(cardWidth, 59, "Fablewood", fill: Color(255, 58, 90, 72)));
+            cards.Children.Add(GameCard(cardWidth, 59, "Red Dunes", fill: Color(255, 111, 63, 53)));
+            recent.Children.Add(cards);
+
+            FrameworkElement shelf = recent;
+            if (row)
+            {
+                var suspended = new StackPanel { Spacing = 5 };
+                suspended.Children.Add(Label("Quick Resume", 13, Green, true));
+                suspended.Children.Add(GameCard(cardWidth, 59, GameName, "Suspended"));
+                var groups = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+                groups.Children.Add(suspended);
+                groups.Children.Add(new Border { Width = 1.5, Background = Stroke, Margin = new Thickness(0, 4, 0, 4) });
+                groups.Children.Add(recent);
+                shelf = groups;
+            }
             Grid.SetRow(shelf, 3);
             content.Children.Add(shelf);
             frame.Children.Add(content);
-            string placement = layout switch { "dock" => "beside the game art", "row" => "in Jump back in", _ => "above Jump back in" };
+            string placement = layout switch { "dock" => "beside the game art", "row" => "at the start of the row, before Jump back in", _ => "above Jump back in" };
             return Preview(frame, $"Home preview with a suspended game {placement}");
         }
 

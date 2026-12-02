@@ -129,7 +129,7 @@ namespace Scarlett.Pages
                     QuickResumeExplainer(),
                     new[] { ("A", "Next") }),
                 TourStop.GameMenu => ("The in-game menu",
-                    "While you play, the Command Center button (left of the Xbox button) opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
+                    $"While you play, the Command Center button {CommandCenterWhere()} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
                     new[] { ("⊞", "Command Center"), ("A", "also works here") }),
                 TourStop.GameMenuPreview => ("This is what you’ll see in a game",
                     "Resume where you left off, suspend to free up the device, or change power and display settings without leaving the game.",
@@ -151,8 +151,17 @@ namespace Scarlett.Pages
                 TourPromptRow.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
             }
             PlaceTourSpotlight();
+            _tourPointerStop = -1; // placed by the timer once the overlay has its size
             DebugLogger.Log($"[Onboarding] tour: {stop}");
         }
+
+        /// <summary>Where the Command Center button is on this model, in words.</summary>
+        private static string CommandCenterWhere() => AllyModel.Current?.BoardPrefix switch
+        {
+            "RC73X" or "RC73Y" => "(the small button just right of the Xbox button)",
+            "RC72L" or "RC71L" => "(the lower small button left of the screen)",
+            _ => "",
+        };
 
         private string QuickResumeExplainer()
         {
@@ -273,7 +282,12 @@ namespace Scarlett.Pages
             }
 
             CheckTourProgress();
-            if (TourActive) PlaceTourSpotlight();
+            if (TourActive)
+            {
+                PlaceTourSpotlight();
+                if (_tourPointerStop != _tourIndex) PlaceTourPointer();
+                PulseTourPointer();
+            }
         }
 
         /// <summary>A press the tour holds back: flash the prompt so it's clear what to press instead.</summary>
@@ -339,6 +353,130 @@ namespace Scarlett.Pages
                 TourCard.Margin = new Thickness(48, 0, 48, 0);
             }
             else TourCard.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+
+        // ── Pointing at the physical button ─────────────────────────────
+
+        private Canvas? _tourPointerLayer;
+        private FrameworkElement? _tourPointer;
+        private Windows.Foundation.Point _tourPointerDirection;
+        private int _tourPointerStop = -1;
+
+        /// <summary>
+        /// The small button the current stop asks for, by its name in photo-highlights.json. Only these get an arrow: the
+        /// face buttons, bumpers and d-pad are easy to find, so those stay as the usual button legends.
+        /// </summary>
+        private string? TourButton() => CurrentTourStop switch
+        {
+            TourStop.Options => "Menu",
+            TourStop.System => "View",
+            TourStop.GameMenu => "CommandCenter",
+            _ => null,
+        };
+
+        /// <summary>
+        /// On a recognized ROG Ally, with Scarlett on its built-in screen, an arrow at the edge of the screen points out
+        /// to where the button physically is. The positions come from the same measurements as the controller pictures
+        /// (front view: the button and the screen's place on the device), so this works offline too.
+        /// </summary>
+        private void PlaceTourPointer()
+        {
+            _tourPointerLayer ??= AddTourPointerLayer();
+            if (_tourPointerStop == _tourIndex) return;
+            _tourPointerLayer.Children.Clear();
+            _tourPointer = null;
+
+            double w = WelcomeTour.ActualWidth, h = WelcomeTour.ActualHeight;
+            if (w <= 0 || h <= 0) return;
+            _tourPointerStop = _tourIndex;
+            if (h <= w * 0.4 || h > w) return; // landscape only
+            if (AllyModel.Current?.BoardPrefix is not { } board || TourButton() is not { } name) return;
+            if (DevicePhotos.Info(board, "front") is not { } front || !front.TryGetProperty("screen", out var screen)
+                || !front.TryGetProperty("buttons", out var buttons)) return;
+            if (!BuiltInDisplay.Contains(App.MainHwnd)) return;
+
+            double sx = screen[0].GetDouble(), sy = screen[1].GetDouble(), sw = screen[2].GetDouble(), sh = screen[3].GetDouble();
+            double bx, by;
+            if (name is "LB" or "RB")
+            {
+                // The bumpers are on the device's top edge, above its corners.
+                bx = name == "LB" ? sx - sw * 0.12 : sx + sw * 1.12;
+                by = sy - sh * 0.35;
+            }
+            else if (name == "DPad" && buttons.TryGetProperty("DPadLeft", out var left) && buttons.TryGetProperty("DPadRight", out var right))
+            {
+                bx = (left[0].GetDouble() + right[0].GetDouble()) / 2;
+                by = (left[1].GetDouble() + right[1].GetDouble()) / 2;
+            }
+            else if (buttons.TryGetProperty(name, out var b))
+            {
+                bx = b[0].GetDouble();
+                by = b[1].GetDouble();
+            }
+            else return;
+
+            // Into window coordinates (the window is the screen), then to the nearest point on the edge.
+            double px = (bx - sx) / sw * w, py = (by - sy) / sh * h;
+            double ex = Math.Clamp(px, 0, w), ey = Math.Clamp(py, 0, h);
+            double dx = px - ex, dy = py - ey, length = Math.Sqrt(dx * dx + dy * dy);
+            if (length < 1) return; // on the screen itself: nothing to point at
+            dx /= length; dy /= length;
+            _tourPointerDirection = new Windows.Foundation.Point(dx, dy);
+
+            const double arrowSize = 44, badgeSize = 54, inset = 40; // room for the pulse
+            double ax = Math.Clamp(ex - dx * inset, inset, w - inset), ay = Math.Clamp(ey - dy * inset, inset, h - inset);
+            double bcx = ax - dx * (arrowSize / 2 + badgeSize / 2 + 4), bcy = ay - dy * (arrowSize / 2 + badgeSize / 2 + 4);
+
+            var pointer = new Canvas { IsHitTestVisible = false };
+            var arrow = new FontIcon
+            {
+                Glyph = "\uE72A", // Forward
+                FontSize = arrowSize,
+                Width = arrowSize, Height = arrowSize,
+                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
+                RenderTransform = new RotateTransform { Angle = Math.Atan2(dy, dx) * 180 / Math.PI },
+            };
+            Canvas.SetLeft(arrow, ax - arrowSize / 2);
+            Canvas.SetTop(arrow, ay - arrowSize / 2);
+            var badge = new Border
+            {
+                Width = badgeSize, Height = badgeSize,
+                CornerRadius = new CornerRadius(badgeSize / 2),
+                Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xF0, 0x10, 0x14, 0x12)),
+                Child = new Viewbox { Width = 30, Height = 30, Child = PadPanel.Glyph(PointerGlyph(name)) },
+            };
+            Canvas.SetLeft(badge, bcx - badgeSize / 2);
+            Canvas.SetTop(badge, bcy - badgeSize / 2);
+            pointer.Children.Add(badge);
+            pointer.Children.Add(arrow);
+            _tourPointerLayer.Children.Add(pointer);
+            _tourPointer = pointer;
+        }
+
+        private static string PointerGlyph(string button) => button switch
+        {
+            "DPad" => "◂ ▸",
+            "Menu" => "≡",
+            "View" => "⧉",
+            "CommandCenter" => "⊞",
+            _ => button,
+        };
+
+        private Canvas AddTourPointerLayer()
+        {
+            var layer = new Canvas { IsHitTestVisible = false };
+            WelcomeTour.Children.Add(layer);
+            return layer;
+        }
+
+        /// <summary>A slow nudge toward the button, from the tour's timer.</summary>
+        private void PulseTourPointer()
+        {
+            if (_tourPointer == null) return;
+            double t = DateTime.UtcNow.TimeOfDay.TotalSeconds;
+            float push = (float)((1 - Math.Cos(t * Math.PI * 2 / 1.1)) * 6);
+            _tourPointer.Translation = new System.Numerics.Vector3((float)_tourPointerDirection.X * push, (float)_tourPointerDirection.Y * push, 0);
         }
 
         // ── In-game menu preview ────────────────────────────────────────

@@ -135,7 +135,7 @@ namespace Scarlett.Models
         /// <summary>The last Manual watts per profile (same keys as ManualPower): choosing Manual again goes back to it.</summary>
         public Dictionary<string, int> LastManualWatts { get; set; } = new();
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
-        public string HomeQuickResume { get; set; } = "strip";
+        public string HomeQuickResume { get; set; } = "row";
         /// <summary>Record the last seconds of play so Quick Resume cards can show a short clip.</summary>
         public bool QuickResumeClips { get; set; } = true;
         /// <summary>Where clips play: both / home / menu / off (off also stops recording).</summary>

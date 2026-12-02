@@ -57,9 +57,9 @@
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
-  <!-- Handheld photos for onboarding and Controller Settings. -->
+  <!-- Device pictures aren't bundled: Scarlett downloads ASUS's product images on the device (Services\DevicePhotos.cs).
+       This file says which image, crop and button positions go with each model and view. -->
   <ItemGroup>
-    <Content Include="Assets\ControllerMapping\**\*.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Onboarding\*.jpg" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\ControllerMapping\photo-highlights.json" LogicalName="Scarlett.AllyPhotoHighlights.json" />
   </ItemGroup>

@@ -39,7 +39,7 @@ It brings games from multiple stores into one library.
 
 ## Screenshots
 
-Captured on a ROG Xbox Ally X running the Scarlett 0.1.2 development build.
+Captured on a ROG Xbox Ally X running Scarlett 0.1.0.
 
 ![Scarlett Home showing the featured game and the Jump back in row](docs/screenshots/home.png)
 
@@ -67,9 +67,8 @@ Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **
 4. Open Scarlett to enter Xbox mode. If Xbox mode needs configuring, Scarlett shows what to fix.
 5. To keep the widget handy, open Game Bar and pin **Scarlett Command Center** from the widget menu.
 
-In the **0.1.2 development build**, first-run setup walks through device selection, power control, Quick Resume,
-Home layout, optional pages, artwork and account sign-in. A short welcome tour opens on Home and can
-be skipped. Installed games appear automatically. Linking Steam adds public profile activity, signing in
+On first launch, setup walks through device selection, power control, Quick Resume, Home layout, optional
+pages, artwork and account sign-in. Then a short guided tour shows you around the launcher (hold B to skip it). Installed games appear automatically. Linking Steam adds public profile activity, signing in
 to Epic adds your owned games, and Xbox uses the account signed in to the Xbox app.
 
 ### Update

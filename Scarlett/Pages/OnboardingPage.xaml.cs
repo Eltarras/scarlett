@@ -39,7 +39,7 @@ namespace Scarlett.Pages
         private bool _autoSuspend;
         private bool _showGamePass;
         private bool _showStore;
-        private string _homeLayout = "strip";
+        private string _homeLayout = "row";
         private bool _busy;
         private string? _error;
         private Control? _initialFocus;
@@ -70,7 +70,7 @@ namespace Scarlett.Pages
             _device = DeviceProfile.Get(settings.DeviceProfile);
             _devicePicker = _detected == null || _device != _detected;
             _autoSuspend = settings.AutoSuspendOnSwitch;
-            _homeLayout = settings.HomeQuickResume is "row" or "dock" ? settings.HomeQuickResume : "strip";
+            _homeLayout = settings.HomeQuickResume is "strip" or "dock" ? settings.HomeQuickResume : "row";
             _showGamePass = !settings.HideGamePass;
             _showStore = !settings.HideStore;
             _steps = PowerService.Supported
@@ -78,6 +78,7 @@ namespace Scarlett.Pages
                 : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Pages, Step.SteamGridDb, Step.Accounts };
             _stage = 0;
             _accountPage = AccountPage.List;
+            DevicePhotos.Prefetch(_detected?.Ally?.BoardPrefix); // every view of this device, for Controller settings later
             Visibility = Visibility.Visible;
             Render();
             if (_input == null)
@@ -148,8 +149,8 @@ namespace Scarlett.Pages
                     var item = new Grid { ColumnSpacing = 9 };
                     item.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(78) });
                     item.ColumnDefinitions.Add(new ColumnDefinition());
-                    var picture = (FrameworkElement?)DeviceImage(device, 40)
-                        ?? new FontIcon { Glyph = device.Id == DeviceProfile.DesktopId ? "\uE7F4" : "\uE7FC", Height = 34, FontSize = 23 };
+                    var icon = new FontIcon { Glyph = device.Id == DeviceProfile.DesktopId ? "\uE7F4" : "\uE7FC", Height = 34, FontSize = 23 };
+                    var picture = DeviceImage(device, 40, icon) ?? icon;
                     item.Children.Add(ShellPreview.Device(picture, padding: 4));
                     var labels = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
                     labels.Children.Add(Text(device.Name, 15, strong: true));
@@ -178,9 +179,9 @@ namespace Scarlett.Pages
             buttons.Children.Add(MakeButton("That’s my device", Next, primary: true));
             buttons.Children.Add(MakeButton("Pick another device", () => { _devicePicker = true; Render(); }));
             details.Children.Add(buttons);
-            FrameworkElement picture = (FrameworkElement?)DeviceImage(_detected, 300)
-                ?? new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted };
-            return Split(details, ShellPreview.Device(picture));
+            var bigIcon = new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted };
+            var detectedPicture = DeviceImage(_detected, 300, bigIcon) ?? bigIcon;
+            return Split(details, ShellPreview.Device(detectedPicture));
         }
 
         private UIElement RenderDeviceControl()
@@ -244,7 +245,7 @@ namespace Scarlett.Pages
                 "Scarlett can suspend the current game when you switch, then resume it where you left off.");
             var choices = Split(
                 Choice("Automatically suspend", "Keep your place and free memory for the game you play next.", _autoSuspend,
-                    () => { _autoSuspend = true; Next(); }, ShellPreview.QuickResumeRow(suspended: true)),
+                    () => { _autoSuspend = true; Next(); }, ShellPreview.QuickResumeRow(suspended: true), badge: "Recommended"),
                 Choice("Leave games running", "Switch games without automatically suspending them. You can still suspend manually.", !_autoSuspend,
                     () => { _autoSuspend = false; Next(); }, ShellPreview.QuickResumeRow(suspended: false)));
             choices.Margin = new Thickness(0, 8, 0, 0);
@@ -263,8 +264,8 @@ namespace Scarlett.Pages
             };
             var layouts = new[]
             {
-                (Id: "strip", Title: "Strip", Description: "Quick Resume above your recent games"),
                 (Id: "row", Title: "Row", Description: "Suspended and recent games together"),
+                (Id: "strip", Title: "Strip", Description: "Quick Resume above your recent games"),
                 (Id: "dock", Title: "Panel", Description: "Suspended games beside the spotlight"),
             };
             int previewed = -1;
@@ -597,10 +598,35 @@ namespace Scarlett.Pages
 
         internal static SolidColorBrush Paint(byte a, byte r, byte g, byte b) => new(ColorHelper.FromArgb(a, r, g, b));
 
-        private static Image? DeviceImage(DeviceProfile device, double height) => device.Ally is not { } ally || !AllyPhotoPreview.HasPhoto(ally.BoardPrefix, "front") ? null : new Image
+        /// <summary>
+        /// The device's picture (ASUS's product image, downloaded the first time it's needed; see DevicePhotos). Until it
+        /// has arrived, or if it can't be downloaded (offline), <paramref name="placeholder"/> shows instead.
+        /// </summary>
+        private static FrameworkElement? DeviceImage(DeviceProfile device, double height, FrameworkElement? placeholder = null)
         {
-            Source = new BitmapImage(AllyPhotoPreview.PhotoUri(ally.BoardPrefix, "front")),
-            MaxHeight = height, VerticalAlignment = VerticalAlignment.Center, Stretch = Stretch.Uniform,
-        };
+            if (device.Ally is not { } ally || DevicePhotos.Info(ally.BoardPrefix, "front") == null) return null;
+            var image = new Image
+            {
+                MaxHeight = height, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center,
+                Opacity = 0, OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) },
+            };
+            image.ImageOpened += (_, _) =>
+            {
+                image.Opacity = 1;
+                if (placeholder != null) placeholder.Visibility = Visibility.Collapsed;
+            };
+            image.ImageFailed += (_, e) => DebugLogger.Log($"[Onboarding] device picture failed: {e.ErrorMessage}");
+            var holder = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            if (placeholder != null) holder.Children.Add(placeholder);
+            holder.Children.Add(image);
+            Show();
+            return holder;
+
+            async void Show()
+            {
+                if (!await DevicePhotos.EnsureAsync(ally.BoardPrefix, "front")) return;
+                image.Source = new BitmapImage(DevicePhotos.Uri(ally.BoardPrefix, "front")) { DecodePixelHeight = (int)Math.Max(80, height * 2) };
+            }
+        }
     }
 }

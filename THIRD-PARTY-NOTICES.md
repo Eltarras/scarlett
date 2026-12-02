@@ -9,13 +9,12 @@ following third-party software and services, which keep their own licenses and t
 |---|---|---|
 | [PresentMon](https://github.com/GameTechDev/PresentMon) (Intel) | FPS counter | MIT, see `Scarlett/Tools/PresentMon/LICENSE.txt` |
 
-Onboarding and Controller Settings use photographs by Rebecca Spear for Windows Central, cropped and resized for
-Scarlett. The photographs retain their original copyright.
+## Downloaded on your device
 
-- [ROG Xbox Ally X review](https://www.windowscentral.com/hardware/asus/asus-rog-xbox-ally-x-review)
-- [ROG Xbox Ally review](https://www.windowscentral.com/hardware/asus/asus-rog-xbox-ally-review)
-- [ROG Ally X review](https://www.windowscentral.com/gaming/pc-gaming/asus-rog-ally-x-review)
-- [ROG Ally X and ROG Ally side-by-side comparison](https://www.windowscentral.com/gaming/pc-gaming-rog-ally-x-and-rog-ally-2023-side-by-side-comparison)
+First-run setup and Controller settings show ASUS's product images of the ROG Ally models, taken from the
+galleries on [rog.asus.com](https://rog.asus.com). They are not included in Scarlett's source or installer: the first
+time one is needed, Scarlett downloads it from ASUS's image server (dlcdnwebimgs.asus.com) and keeps a cropped copy in
+its local cache. The images belong to ASUSTeK.
 
 ## NuGet packages (fetched at build time)
 

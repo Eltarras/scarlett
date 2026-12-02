@@ -65,11 +65,11 @@ namespace Scarlett.Pages
                         Value = () => OnOff(!d.HideStore), Adjust = _ => { d.HideStore = !d.HideStore; Save(); ApplyVisibleTabs(); } },
                     new() { Label = "Layout", Glyph = "\uE768",
                         PreviewDetail = "Strip places suspended games above Jump back in. Row puts them at the start of the shelf. Panel puts them beside the game art.",
-                        Value = () => d.HomeQuickResume switch { "row" => "Row", "dock" => "Panel", _ => "Strip" },
+                        Value = () => d.HomeQuickResume switch { "strip" => "Strip", "dock" => "Panel", _ => "Row" },
                         Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore),
                         Adjust = dir =>
                         {
-                            var order = new[] { "strip", "row", "dock" };
+                            var order = new[] { "row", "strip", "dock" };
                             int i = Math.Max(0, Array.IndexOf(order, d.HomeQuickResume));
                             d.HomeQuickResume = order[(i + (dir < 0 ? order.Length - 1 : 1)) % order.Length];
                             Save(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi(); Rebuild();

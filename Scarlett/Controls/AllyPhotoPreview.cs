@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Models;
+using Scarlett.Services;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -14,33 +15,12 @@ namespace Scarlett.Controls
 {
     internal static class AllyPhotoPreview
     {
-        private const string AssetRoot = "ms-appx:///Assets/ControllerMapping/";
-        private const double Width = 800, Height = 350;
-        private static readonly Lazy<JsonElement?> Highlights = new(LoadHighlights);
+        private const double Width = DevicePhotos.Width, Height = DevicePhotos.Height;
 
-        private static JsonElement? LoadHighlights()
-        {
-            using var stream = typeof(AllyPhotoPreview).Assembly.GetManifestResourceStream("Scarlett.AllyPhotoHighlights.json");
-            if (stream == null) return null;
-            using var document = JsonDocument.Parse(stream);
-            return document.RootElement.Clone();
-        }
+        internal static Uri PhotoUri(string boardPrefix, string view) => DevicePhotos.Uri(boardPrefix, view);
 
-        internal static Uri PhotoUri(string boardPrefix, string view) => new(AssetRoot + $"{boardPrefix}/{view}.png");
-
-        /// <summary>
-        /// Device photos aren't part of the public source or releases (no license to redistribute the ones we have), so
-        /// a build may not include them. Everything that shows one falls back to a drawing or icon when it's missing.
-        /// </summary>
-        internal static bool HasPhoto(string boardPrefix, string view)
-        {
-            try
-            {
-                return System.IO.File.Exists(System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path,
-                    "Assets", "ControllerMapping", boardPrefix, view + ".png"));
-            }
-            catch { return false; }
-        }
+        /// <summary>True once this device picture has been downloaded (see <see cref="DevicePhotos"/>).</summary>
+        internal static bool HasPhoto(string boardPrefix, string view) => DevicePhotos.IsReady(boardPrefix, view);
 
         public static FrameworkElement Create(string boardPrefix, GamepadInputId? selected, ISet<GamepadInputId> mapped,
             string? buttonName, string? key, Func<FrameworkElement> fallback)
@@ -51,10 +31,31 @@ namespace Scarlett.Controls
                 GamepadInputId.BackLeft or GamepadInputId.BackRight => "back",
                 _ => "front",
             };
-            if (!HasPhoto(boardPrefix, view) || Highlights.Value is not { } highlights || !highlights.TryGetProperty(boardPrefix, out var model)
-                || !model.TryGetProperty(view, out var buttons)) return fallback();
+            if (DevicePhotos.Buttons(boardPrefix, view) is not { } buttons) return fallback();
 
             var root = new Grid { IsHitTestVisible = false };
+            if (DevicePhotos.IsReady(boardPrefix, view))
+            {
+                root.Children.Add(Photo(boardPrefix, view, buttons, selected, mapped, buttonName, key, root, fallback));
+                return root;
+            }
+
+            // Not downloaded yet: show the drawing now and switch to the picture when it arrives.
+            root.Children.Add(fallback());
+            ShowWhenDownloaded();
+            return root;
+
+            async void ShowWhenDownloaded()
+            {
+                if (!await DevicePhotos.EnsureAsync(boardPrefix, view) || root.XamlRoot == null) return;
+                root.Children.Clear();
+                root.Children.Add(Photo(boardPrefix, view, buttons, selected, mapped, buttonName, key, root, fallback));
+            }
+        }
+
+        private static FrameworkElement Photo(string boardPrefix, string view, JsonElement buttons, GamepadInputId? selected,
+            ISet<GamepadInputId> mapped, string? buttonName, string? key, Grid root, Func<FrameworkElement> fallback)
+        {
             var content = new StackPanel { Width = Width, Spacing = 10 };
             var photo = new Grid { Width = Width, Height = Height };
             var image = new Image { Stretch = Stretch.Fill };
@@ -62,7 +63,6 @@ namespace Scarlett.Controls
             photo.Children.Add(image);
             photo.Children.Add(overlay);
             content.Children.Add(photo);
-            root.Children.Add(content);
 
             foreach (var id in mapped)
                 if (id != selected) AddHighlight(overlay, buttons, id, selected: false);
@@ -80,13 +80,14 @@ namespace Scarlett.Controls
             }
 
             image.ImageOpened += (_, _) => overlay.Visibility = Visibility.Visible;
-            image.ImageFailed += (_, _) =>
+            image.ImageFailed += (_, e) =>
             {
+                DebugLogger.Log($"[Controller] device picture failed: {e.ErrorMessage}");
                 root.Children.Clear();
                 root.Children.Add(fallback());
             };
             image.Source = new BitmapImage(PhotoUri(boardPrefix, view));
-            return root;
+            return content;
         }
 
         private static void AddHighlight(Canvas overlay, JsonElement buttons, GamepadInputId id, bool selected)

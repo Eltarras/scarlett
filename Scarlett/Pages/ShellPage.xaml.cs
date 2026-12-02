@@ -119,6 +119,8 @@ namespace Scarlett.Pages
 
             InitLibraryAndStores();
             PowerService.Start(DispatcherQueue);
+            // Pictures of this device for Controller settings, downloaded once in the background.
+            DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
             CommandCenterBridge.Start(DispatcherQueue);
             OverlayService.Start();
             QuickResume.Init(DispatcherQueue);
