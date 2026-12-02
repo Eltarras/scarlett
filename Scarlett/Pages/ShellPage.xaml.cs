@@ -153,31 +153,64 @@ namespace Scarlett.Pages
         }
 
         private bool _updateAnnounced;
+        private bool _updating;
 
         /// <summary>Mention a new release once per session (the check itself runs at most every 6 hours).</summary>
         private async Task AnnounceUpdateAsync()
         {
-            if (await UpdateCheck.CheckAsync() != UpdateCheck.State.Available || _updateAnnounced) return;
+            if (await UpdateCheck.CheckAsync() != UpdateCheck.State.Available
+                || _updateAnnounced || _updating || UpdateCheck.AvailableRelease is not { } release) return;
             _updateAnnounced = true;
-            ShowToast($"Scarlett {UpdateCheck.Latest} is available · Settings → About", ms: 6000);
+            ActiveSettings?.Refresh();
+            ShowToast($"Scarlett {release.Version} is available · Settings → About", ms: 6000);
         }
 
-        /// <summary>Settings → About → Updates: open the new release, or check now.</summary>
-        private async void OpenOrCheckForUpdate()
+        private async void CheckForUpdate()
         {
-            if (UpdateCheck.Status == UpdateCheck.State.Available)
+            if (_updating) return;
+            var settings = ActiveSettings;
+            if (UpdateCheck.AvailableRelease is not { } release)
             {
-                await OpenUriAsync(UpdateCheck.ReleaseUrl);
-                return;
+                _updating = true;
+                ShowToast("Checking for updates…", spinner: true, ms: 15000);
+                var result = await UpdateCheck.CheckAsync(force: true);
+                _updating = false;
+                settings?.Refresh();
+                if (UpdateCheck.AvailableRelease is not { } found)
+                {
+                    ShowToast(result switch
+                    {
+                        UpdateCheck.State.UpToDate => "Scarlett is up to date",
+                        UpdateCheck.State.MissingInstaller => "GitHub has no verified installer for this device yet",
+                        _ => "Couldn't check GitHub for updates",
+                    });
+                    return;
+                }
+                release = found;
+                ShowToast($"Scarlett {release.Version} is available");
             }
-            ShowToast("Checking for updates…", spinner: true, ms: 15000);
-            var result = await UpdateCheck.CheckAsync(force: true);
-            ShowToast(result switch
+
+            if (settings != null && settings == ActiveSettings)
+                Confirm(PanelSide.Full, $"Install Scarlett {release.Version}? Scarlett will close during setup.",
+                    "Download and install", () => InstallUpdate(release));
+        }
+
+        private async void InstallUpdate(UpdateCheck.Release release)
+        {
+            if (_updating) return;
+            _updating = true;
+            ShowToast($"Downloading Scarlett {release.Version}…", spinner: true, ms: 900000);
+            try
             {
-                UpdateCheck.State.Available => $"Scarlett {UpdateCheck.Latest} is available. Select Updates again to open it.",
-                UpdateCheck.State.UpToDate => "Scarlett is up to date",
-                _ => "Couldn't reach GitHub to check for updates",
-            });
+                await UpdateCheck.InstallAsync(release);
+                ShowToast("Scarlett Setup is open. Finish the update there.", ms: 6000);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Update] setup failed: {ex}");
+                ShowToast("Couldn't start the update. Select Updates to try again.", ms: 6000);
+            }
+            finally { _updating = false; }
         }
 
         public void Deactivate()

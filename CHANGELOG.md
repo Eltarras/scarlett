@@ -3,7 +3,7 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-02)
 
 First public preview. Tested on the ROG Xbox Ally X.
 
@@ -38,11 +38,12 @@ First public preview. Tested on the ROG Xbox Ally X.
 - Controller remapping, including the back buttons.
 
 ### Setup and updates
-- Release zip with an installer (`Install.bat`): trusts the signing certificate,
-  installs the framework packages, Scarlett and the widget.
+- One-file installer (`ScarlettSetup-0.1.0-x64.exe`): checks your PC, trusts the signing certificate and installs
+  the framework packages, Scarlett and the widget. Developer Mode isn't needed.
 - A setup screen explains what's missing when Xbox mode can't start (unsupported Windows, limited edition,
   Scarlett not chosen as the home app).
-- Update check: Scarlett tells you when a newer release is on GitHub (Settings → About → Updates).
+- In-app updates: Settings → About → Updates downloads and verifies the latest GitHub installer and runs it
+  to update Scarlett and Command Center in place.
 
 ### Privacy and diagnostics
 - API keys (SteamGridDB, IsThereAnyDeal) are kept in the Windows Credential Locker, not in the settings file.

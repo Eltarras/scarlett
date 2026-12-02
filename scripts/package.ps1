@@ -1,5 +1,6 @@
-# Builds a release of Scarlett: signed MSIX packages for the app and the Command Center widget, their
-# framework dependencies, the public signing certificate and the installer, zipped into dist\.
+# Builds a release of Scarlett: dist\ScarlettSetup-<version>-<arch>.exe, one file that installs everything.
+# Inside it: signed MSIX packages for the app and the Command Center widget, their framework dependencies and the
+# public signing certificate (see Installer\).
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\package.ps1 [-Platform x64]
 #
@@ -7,7 +8,7 @@
 # Signing uses a self-signed code-signing certificate "CN=ScarlettDev" (the Publisher in both manifests)
 # from your user certificate store; it is created on first run. Keep it: back it up with
 #   Export-PfxCertificate -Cert Cert:\CurrentUser\My\<thumbprint> -FilePath ScarlettDev.pfx -Password (Read-Host -AsSecureString)
-# and never commit the .pfx. Users trust only the public .cer that ships in the zip.
+# and never commit the .pfx. Users trust only the public .cer that ships inside the installer.
 param(
     [ValidateSet('x64', 'ARM64')] [string]$Platform = 'x64'
 )
@@ -22,7 +23,11 @@ $version = $manifest.Package.Identity.Version
 if ($widgetManifest.Package.Identity.Version -ne $version) {
     throw "Version mismatch: app $version, widget $($widgetManifest.Package.Identity.Version). Keep both manifests on the same version."
 }
-$short = ([version]$version).ToString(3)
+$packageVersion = [version]$version
+if ($packageVersion.Revision -ne 0) {
+    throw "Public releases use a package version ending in .0 (for example 0.2.0.0 for tag v0.2.0)."
+}
+$short = $packageVersion.ToString(3)
 $arch = $Platform.ToLower()
 Write-Host "==> Scarlett $short ($Platform)"
 
@@ -45,11 +50,10 @@ if (-not $cert) {
 Write-Host "    signing with $($cert.Thumbprint), valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))"
 
 # ── Output folders ──────────────────────────────────────────────────────────
-$name = "Scarlett_${short}_$arch"
 $dist = Join-Path $root 'dist'
-$out = Join-Path $dist $name
 $work = Join-Path $dist 'build'
-Remove-Item $out, $work, "$out.zip" -Recurse -Force -ErrorAction SilentlyContinue
+$out = Join-Path $work 'payload'
+Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $out, (Join-Path $out 'Dependencies'), $work | Out-Null
 
 function Invoke-Build([string]$project, [string]$packageDir, [string[]]$extra) {
@@ -87,10 +91,18 @@ Get-ChildItem $work -Recurse -Include *.appx, *.msix |
     ForEach-Object { Copy-Item $_.FullName (Join-Path $out 'Dependencies') -Force }
 
 Export-Certificate -Cert $cert -FilePath (Join-Path $out 'Scarlett.cer') | Out-Null
-Copy-Item (Join-Path $root 'scripts\installer\*') $out
-Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD-PARTY-NOTICES.md') $out
 
-Compress-Archive -Path (Join-Path $out '*') -DestinationPath "$out.zip"
+# ── Installer exe ───────────────────────────────────────────────────────────
+Write-Host '==> Building ScarlettSetup.exe'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$payload = Join-Path $work 'payload.zip'
+[IO.Compression.ZipFile]::CreateFromDirectory($out, $payload, [IO.Compression.CompressionLevel]::Fastest, $false)
+$setupOut = Join-Path $work 'setup'
+& dotnet build (Join-Path $root 'Installer\ScarlettSetup.csproj') -c Release -nologo -v:minimal "-p:Payload=$payload" "-p:Version=$short" -o $setupOut
+if ($LASTEXITCODE -ne 0) { throw 'Build failed: Installer\ScarlettSetup.csproj' }
+$exe = Join-Path $dist "ScarlettSetup-$short-$arch.exe"
+Remove-Item $exe -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $setupOut 'ScarlettSetup.exe') $exe
+
 Remove-Item $work -Recurse -Force
-Write-Host "==> Done: $out.zip"
-Get-ChildItem $out -Recurse -File | ForEach-Object { '    ' + $_.FullName.Substring($out.Length + 1) }
+Write-Host ("==> Done: $exe ({0:N0} MB)" -f ((Get-Item $exe).Length / 1MB))

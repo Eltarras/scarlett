@@ -1,6 +1,11 @@
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,12 +13,11 @@ using System.Threading.Tasks;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Checks GitHub for a newer Scarlett release (tags like "v0.2.0"). Read-only: it only tells the user,
-    /// who downloads and installs the update themselves. Checks at most every 6 hours unless asked.
+    /// Checks GitHub for a newer Scarlett release and hands a verified installer to Windows.
     /// </summary>
     public static class UpdateCheck
     {
-        public const string Repository = "Eltarras/scarlett";
+        private const string Repository = "Eltarras/scarlett";
         public const string ReleasesPage = "https://github.com/" + Repository + "/releases/latest";
 
         private static readonly TimeSpan Interval = TimeSpan.FromHours(6);
@@ -21,15 +25,13 @@ namespace Scarlett.Services
         private static readonly SemaphoreSlim OneAtATime = new(1, 1);
         private static DateTime _lastCheck = DateTime.MinValue;
 
-        public enum State { NotChecked, UpToDate, Available, Failed }
+        public enum State { NotChecked, UpToDate, Available, MissingInstaller, Failed }
 
         public static State Status { get; private set; } = State.NotChecked;
 
-        /// <summary>The newer version, when Status is Available.</summary>
-        public static Version? Latest { get; private set; }
+        internal sealed record Release(Version Version, Uri InstallerUrl, byte[] Sha256, long Size);
 
-        /// <summary>The release page for the newer version.</summary>
-        public static string ReleaseUrl { get; private set; } = ReleasesPage;
+        internal static Release? AvailableRelease { get; private set; }
 
         public static Version Installed
         {
@@ -42,7 +44,8 @@ namespace Scarlett.Services
 
         public static string StatusText => Status switch
         {
-            State.Available => $"{Latest} available",
+            State.Available => $"{AvailableRelease?.Version} available",
+            State.MissingInstaller => "Installer unavailable",
             State.UpToDate => "Up to date",
             State.Failed => "Couldn't check",
             _ => "Not checked yet",
@@ -57,6 +60,7 @@ namespace Scarlett.Services
             {
                 if (!force && DateTime.UtcNow - _lastCheck < Interval) return Status;
                 _lastCheck = DateTime.UtcNow;
+                AvailableRelease = null;
 
                 using var response = await Http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
                 if (!response.IsSuccessStatusCode)
@@ -66,17 +70,8 @@ namespace Scarlett.Services
                 }
 
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                string tag = json.RootElement.GetProperty("tag_name").GetString() ?? "";
-                if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest))
-                {
-                    DebugLogger.Log($"[Update] unrecognized release tag '{tag}'");
-                    return Status = State.Failed;
-                }
-
-                if (json.RootElement.TryGetProperty("html_url", out var url) && url.GetString() is { } page) ReleaseUrl = page;
-                Latest = latest;
-                Status = Normalize(latest) > Installed ? State.Available : State.UpToDate;
-                DebugLogger.Log($"[Update] installed {Installed}, latest {latest}: {Status}");
+                (Status, AvailableRelease) = ReadRelease(json.RootElement, Installed, RuntimeInformation.ProcessArchitecture);
+                DebugLogger.Log($"[Update] installed {Installed}, GitHub tag {json.RootElement.GetProperty("tag_name")}: {Status}");
                 return Status;
             }
             catch (Exception ex)
@@ -87,7 +82,90 @@ namespace Scarlett.Services
             finally { OneAtATime.Release(); }
         }
 
-        private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
+        internal static (State, Release?) ReadRelease(JsonElement release, Version installed, Architecture architecture)
+        {
+            string? tag = release.GetProperty("tag_name").GetString();
+            if (tag is null || !tag.StartsWith('v') || !Version.TryParse(tag.AsSpan(1), out var version)
+                || version.Build < 0 || version.Revision >= 0 || tag != $"v{version}")
+                return (State.Failed, null);
+
+            if (version <= installed) return (State.UpToDate, null);
+
+            string? platform = architecture switch
+            {
+                Architecture.X64 => "x64",
+                Architecture.Arm64 => "arm64",
+                _ => null,
+            };
+            if (platform is null) return (State.MissingInstaller, null);
+
+            string filename = $"ScarlettSetup-{version}-{platform}.exe";
+            foreach (var asset in release.GetProperty("assets").EnumerateArray())
+            {
+                if (asset.GetProperty("name").GetString() != filename || asset.GetProperty("state").GetString() != "uploaded")
+                    continue;
+
+                if (!asset.TryGetProperty("digest", out var digestValue) || digestValue.GetString() is not { } digest
+                    || !digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71)
+                    break;
+
+                if (!digest.Skip(7).All(Uri.IsHexDigit))
+                    break;
+
+                long size = asset.GetProperty("size").GetInt64();
+                if (size <= 0) break;
+
+                var url = new Uri($"https://github.com/{Repository}/releases/download/{tag}/{filename}");
+                return (State.Available, new Release(version, url, Convert.FromHexString(digest.AsSpan(7)), size));
+            }
+
+            return (State.MissingInstaller, null);
+        }
+
+        internal static async Task InstallAsync(Release release)
+        {
+            string path = Path.Combine(Windows.Storage.ApplicationData.Current.TemporaryFolder.Path,
+                Path.GetFileName(release.InstallerUrl.LocalPath));
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+            try
+            {
+                using (var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+                    await DownloadAsync(Http, release, file, timeout.Token);
+
+                // Keep the verified file open for reading until Windows starts setup.
+                using var installer = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+                await VerifyAsync(release, installer, timeout.Token);
+                using var process = Process.Start(new ProcessStartInfo(path, "--update") { UseShellExecute = true })
+                    ?? throw new InvalidOperationException("Windows did not start Scarlett Setup.");
+            }
+            catch
+            {
+                try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                throw;
+            }
+        }
+
+        internal static async Task DownloadAsync(HttpClient client, Release release, Stream file, CancellationToken token)
+        {
+            using var response = await client.GetAsync(release.InstallerUrl, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            using var download = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+            var buffer = new byte[81920];
+            long total = 0;
+            int count;
+            while ((count = await download.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+            {
+                total += count;
+                if (total > release.Size) throw new InvalidDataException("Scarlett Setup is larger than expected.");
+                await file.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
+            }
+        }
+
+        internal static async Task VerifyAsync(Release release, Stream file, CancellationToken token)
+        {
+            if (file.Length != release.Size || !(await SHA256.HashDataAsync(file, token)).AsSpan().SequenceEqual(release.Sha256))
+                throw new InvalidDataException("The Scarlett Setup download could not be verified.");
+        }
 
         private static HttpClient CreateClient()
         {

@@ -174,8 +174,8 @@ namespace Scarlett.Pages
                 {
                     new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
                     new() { Label = "Updates", Glyph = "\uE895", Value = () => UpdateCheck.StatusText,
-                        Detail = "Scarlett checks GitHub for new releases. Select to open the new release, or to check now.",
-                        Invoke = OpenOrCheckForUpdate },
+                        Detail = "Check GitHub for a new release, then download and install it here.",
+                        Invoke = CheckForUpdate },
                     new() { Label = "License", Glyph = "\uE8A1", Value = () => "MIT", Detail = "Free and open source. Third-party components keep their own licenses." },
                     new() { Label = "Thanks to OmniConsole", Glyph = "\uE734", Detail = "Scarlett started as a fork of OmniConsole by 8bit2qubit, and uses their Xbox Full Screen Experience Tool." },
                     new() { Label = "Open log folder", Glyph = "\uE838", Detail = "Open the launcher's local diagnostic files in Explorer.",

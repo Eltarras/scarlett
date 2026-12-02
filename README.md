@@ -40,7 +40,7 @@ from the moment you turn the device on.
 
 **ROG Xbox Ally**
 - Custom power limits per game, or keep Armoury Crate's performance modes. Your choice in Settings → Performance.
-- **Scarlett Command Center**, a Game Bar widget for performance, metrics, display, controller and system controls.
+- **Scarlett Command Center**, a Game Bar widget: a power limit slider and one button per mode (LT / RT to switch), plus quick tiles for resolution, refresh rate, overlay, FSR and frame generation.
 - Controller remapping, including the back buttons.
 
 ## Requirements
@@ -55,14 +55,17 @@ The ROG Xbox Ally features (power limits, the Command Center button, back button
 
 ## Install
 
-1. Download `Scarlett_<version>_x64.zip` from the [latest release](https://github.com/Eltarras/scarlett/releases/latest) and extract it.
-2. Double-click **Install.bat** and allow it to run as administrator. It:
-   - trusts Scarlett's signing certificate (`Scarlett.cer`);
-   - installs the Windows App Runtime and other framework packages if they're missing;
-   - installs Scarlett and the Scarlett Command Center widget.
+1. Download **`ScarlettSetup-<version>-x64.exe`** from the [latest release](https://github.com/Eltarras/scarlett/releases/latest).
+2. Open it and choose **Install**. Windows asks for administrator approval the first time setup needs to trust
+   Scarlett's signing certificate. Setup installs Windows App Runtime and any missing frameworks, Scarlett and
+   the Scarlett Command Center widget.
 
-To update, download the new release and run **Install.bat** again. Scarlett tells you when a new version
-is out (Settings → About → Updates).
+   The installer isn't signed by a known publisher yet, so Windows may show **"Windows protected your PC"**. Select
+   **More info → Run anyway**.
+
+To update, open **Settings → About → Updates** and choose **Download and install**. Scarlett downloads and verifies
+the GitHub installer, then opens setup to update both Scarlett and Command Center. Your library and settings are kept.
+You can also run the installer from a newer release directly.
 
 After installing:
 
@@ -98,10 +101,13 @@ deploys and launches it (`scripts/ally.sh all`), and can fetch logs and screensh
 
 1. Set the same version in `Scarlett\Package.appxmanifest` and `ScarlettWidget\Package.appxmanifest` (for example `0.2.0.0`). Add the release to `CHANGELOG.md`.
 2. On Windows, run `powershell -ExecutionPolicy Bypass -File scripts\package.ps1`. It builds and signs both packages and
-   writes `dist\Scarlett_<version>_x64.zip` with the installer. The first run creates the `CN=ScarlettDev` signing
+   writes `dist\ScarlettSetup-<version>-x64.exe`, a single installer with everything inside (source in `Installer\`). The first run creates the `CN=ScarlettDev` signing
    certificate in your user certificate store. Back it up (see the top of the script) and never commit the `.pfx`.
-3. Create a GitHub release tagged `v<version>` (for example `v0.2.0`) and attach the zip. The in-app update check
-   compares that tag with the installed version.
+3. Keep the same package identities and signing certificate across releases so Windows can upgrade existing
+   installations in place.
+4. Create a draft GitHub release tagged `v<version>` (for example `v0.2.0`). Attach
+   `ScarlettSetup-<version>-x64.exe` with that exact filename, then publish the release as the latest stable
+   release. Scarlett uses the tag, installer filename, and SHA-256 digest reported by GitHub to deliver updates.
 
 ## Troubleshooting
 
