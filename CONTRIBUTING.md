@@ -1,0 +1,86 @@
+# Contributing to Scarlett
+
+Thanks for helping. Scarlett is a hobby project with a single maintainer, so outside help goes a long way,
+especially with hardware the maintainer doesn't own.
+
+- **Bugs:** open an issue with the steps to reproduce it and your log (Settings → About → Open log folder →
+  `Local\Scarlett\LaunchTrace.log`). Say which device and Windows build you're on.
+- **Small fixes** (typos, clear bugs): open a pull request directly.
+- **Anything larger:** open an issue first so we can agree on the approach before you spend time on it.
+
+See [Build from source](README.md#build-from-source) in the README to get Scarlett running.
+
+## Help wanted
+
+### Setup and onboarding for your device
+
+**If you own a handheld that Scarlett doesn't have a setup for yet, please add it.** It doesn't matter which
+device it is: Lenovo Legion Go, MSI Claw, Steam Deck running Windows, an AYANEO, a GPD, a OneXPlayer, or anything
+else that runs Windows 11 with Xbox mode. If you have it in your hands and it isn't listed below, it's wanted.
+
+Devices with a setup today:
+
+| Device | Detected as |
+|---|---|
+| ROG Xbox Ally X | `RC73X` |
+| ROG Xbox Ally | `RC73Y` |
+| ROG Ally X | `RC72L` |
+| ROG Ally | `RC71L` |
+
+Every other device gets the generic "Another handheld" path. Scarlett works there as a launcher, but setup can't
+show the device, the guided tour can't point at its buttons, and there are no device-specific controls.
+
+You need the device itself: most of this work is measuring and testing on real hardware, and it can't be done
+from photos or spec sheets.
+
+#### What a device setup includes
+
+Start with the first three. The rest are optional, and each is useful on its own.
+
+1. **Detection.** Recognize the device reliably, for example from its BIOS manufacturer and product name
+   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Today this lives in
+   `Scarlett/Services/Power/AllyModel.cs` and `Scarlett/Models/DeviceProfile.cs`. They were written for the
+   ROG Ally only, so the first non-ASUS device will need to turn them into a general device model. Please open
+   an issue to agree on that shape first.
+2. **The device in setup.** Setup's first step shows the device with its name and a short description.
+   Device pictures are listed in `Scarlett/Assets/ControllerMapping/photo-highlights.json`: where to download
+   the image, how to crop it, where the screen is, and where each button sits. `Scarlett/Services/DevicePhotos.cs`
+   downloads them on the user's device at runtime.
+   **Don't commit manufacturer photos or renders to the repo**: we have no license to redistribute them. Link to
+   the manufacturer's own image server, as the Ally entries do, or contribute a drawing you made yourself.
+3. **Guided tour pointers.** The tour points at the physical Menu, View and Command Center (or equivalent)
+   buttons when the device is recognized and Scarlett is on its built-in screen. These positions come from the
+   same `photo-highlights.json` entry. Also add the device's wording for where its Command Center-style button is
+   (`CommandCenterWhere()` in `Scarlett/Pages/ShellPage.Onboarding.cs`).
+4. **Extra buttons.** Handhelds usually have buttons beyond a standard Xbox controller (Command Center, Library,
+   Legion, Quick Access and so on). Map them to Scarlett's actions. For the Ally this is
+   `Scarlett/Services/AllyButtons.cs`.
+5. **Controller remapping** (optional). If the device's controller can be remapped in firmware, as the Ally's can
+   (`Scarlett/Services/AllyController.cs`), Settings → Controller can offer it.
+6. **Power control** (optional, and handled with care). Setting power limits writes to firmware. Only use
+   documented or well-established interfaces, stay within the manufacturer's own limits for that exact model, and
+   say in the pull request how you verified the limits. If in doubt, leave power control out: Scarlett works
+   without it.
+
+#### What to include in the pull request
+
+- The device's exact name and model numbers, and the Windows build you tested on.
+- A screenshot of each setup step and of the tour pointers on the device.
+- What you tested and what you didn't. Partial support is welcome as long as it says what's missing.
+
+### Other things that would help
+
+- **Square theme art for Xbox games.** The Square Home theme uses SteamGridDB's square art when a key is set, and
+  otherwise builds a tile from the game's background and logo. Xbox and Game Pass games often have official
+  square box art in Microsoft's store data that Scarlett could use instead (`ArtKind.Square` in
+  `Scarlett/Services/Library/ArtworkService.cs`).
+- **Square theme without a SteamGridDB key.** Screenshots of how the built tiles look on your library, and fixes
+  where they look wrong.
+- **Quick Resume reports.** If a game reliably crashes or closes while suspended, open an issue with the game,
+  the store it's from, how long it was suspended, and your log.
+
+## Code style
+
+- Follow the style of the code around your change. Keep user-facing text short and plain.
+- Every screen must work with a controller alone. Touch and mouse are extras.
+- Test on a real device in Xbox mode before opening a pull request, and mention what you tested.

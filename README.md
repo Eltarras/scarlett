@@ -128,6 +128,9 @@ Found a bug? Please open an issue with the steps to reproduce it and your log.
 Issues and pull requests are welcome. Scarlett is a hobby project with a single maintainer, so please
 open an issue to discuss larger changes before starting on them.
 
+**Own a handheld other than a ROG Ally?** Scarlett needs people to add setup and onboarding for their devices.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for what that involves and other ways to help.
+
 ## License and credits
 
 Scarlett is released under the [MIT License](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md)
