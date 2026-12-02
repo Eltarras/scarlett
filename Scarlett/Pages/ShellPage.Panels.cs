@@ -251,6 +251,48 @@ namespace Scarlett.Pages
             else if (_panels.Count > 0) _panels[^1].List.RefreshValues();
         }
 
+        private bool _armouryCrateAsked;
+
+        /// <summary>
+        /// When Scarlett comes to the front: if it controls performance but another app switched Armoury Crate back on,
+        /// say so and offer to switch it off again. Asked once per session.
+        /// </summary>
+        private async Task CheckArmouryCrateAsync()
+        {
+            if (_armouryCrateAsked || _switchingControl || !PowerService.Supported || !PowerService.ScarlettControl
+                || !SettingsStore.Data.OnboardingCompleted) return;
+            string? reason = await Task.Run(ArmouryCrateServices.TakenBackReason);
+            if (reason == null || _armouryCrateAsked || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+            _armouryCrateAsked = true;
+            DebugLogger.Log($"[Power] Armoury Crate is back on: {reason}");
+
+            var p = new PadPanel(PanelSide.Right, "Performance", "Armoury Crate is back on", 480);
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = "Another app turned Armoury Crate back on", Enabled = false,
+                    Detail = "Scarlett controls performance, but Armoury Crate is running again. This often happens after uninstalling another handheld tool. While both run, they fight over power limits and the Command Center button can open Armoury Crate." },
+                new PadRow { Label = "Turn Armoury Crate off again", Glyph = "\uE945",
+                    Detail = "Recommended. Keeps your per-game watts. Windows asks for administrator approval.",
+                    Invoke = () => { Pop(); RetakeArmouryCrate(); } },
+                new PadRow { Label = "Let Armoury Crate control performance", Glyph = "\uE7E8",
+                    Detail = "Scarlett switches to Armoury Crate's modes instead of its own watts.",
+                    Invoke = () => { Pop(); TogglePowerControl(); } },
+                new PadRow { Label = "Not now", Glyph = "\uE711", Detail = "Ask again the next time Scarlett starts.", Invoke = Pop },
+            }, 1);
+            p.SetHints(("A", "Select"), ("B", "Not now"));
+            Push(p);
+        }
+
+        private async void RetakeArmouryCrate()
+        {
+            if (_switchingControl) return;
+            _switchingControl = true;
+            ShowToast("Approve the admin prompt to turn off Armoury Crate's power control…", spinner: true, ms: 60000);
+            bool ok = await PowerService.RetakeControlAsync();
+            ShowToast(ok ? "Armoury Crate is off again. Scarlett controls performance" : "Not changed (the admin prompt was declined or failed)");
+            _switchingControl = false;
+        }
+
         private PadRow DefaultPowerRow(PowerSource source) => new()
         {
             Label = (source == PowerSource.Battery ? "Default on battery" : "Default plugged in") + (PowerService.ScarlettControl ? "" : " (mode)"),

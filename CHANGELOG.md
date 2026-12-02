@@ -3,6 +3,20 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## 0.1.1 (2026-12-02)
+
+- In-game menu: the controller works again while the menu is over a game. Windows doesn't always pass controller
+  input to apps in the background, and the menu leaves the game in front; Scarlett now reads the controller directly
+  (left stick, d-pad, buttons and triggers), the same way it already read the Command Center button.
+- Quick Resume: a game that closes while suspended (Windows or the game ended it) leaves Quick Resume within a few
+  seconds, instead of staying there until Scarlett restarted.
+- If another app switches Armoury Crate back on while Scarlett controls performance (uninstalling another handheld
+  tool can do this), Scarlett notices when it comes to the front and offers to switch Armoury Crate off again or hand
+  performance back to it. Before, both ran at once: they fought over power limits and the Command Center button
+  could open Armoury Crate.
+- Switching performance control to Scarlett no longer fails when Armoury Crate's service is slow to stop (for
+  example right after switching to Armoury Crate and back).
+
 ## 0.1.0 (2026-12-02)
 
 First public preview. Tested on the ROG Xbox Ally X.

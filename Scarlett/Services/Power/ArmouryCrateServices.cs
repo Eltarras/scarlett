@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Win32;
 using System.Diagnostics;
 using System.Linq;
 using System.ServiceProcess;
@@ -27,6 +28,48 @@ namespace Scarlett.Services.Power
                     return sc.Status == ServiceControllerStatus.Running;
                 }
                 catch { return false; }
+            }
+        }
+
+        /// <summary>
+        /// With Scarlett in control, why Armoury Crate is no longer switched off, or null when it still is. Other tools
+        /// switch it back on behind Scarlett's back (Winhanced's uninstaller does, for one): then both fight over power
+        /// limits, and the Command Center button opens ASUS's widget again.
+        /// </summary>
+        public static string? TakenBackReason()
+        {
+            try
+            {
+                foreach (var name in Services)
+                {
+                    using var sc = new ServiceController(name);
+                    ServiceControllerStatus status;
+                    ServiceStartMode start;
+                    try { status = sc.Status; start = sc.StartType; }
+                    catch (InvalidOperationException) { continue; } // not installed
+                    if (status is not (ServiceControllerStatus.Stopped or ServiceControllerStatus.StopPending)) return $"{name} is running";
+                    if (start != ServiceStartMode.Disabled) return $"{name} is set to start ({start})";
+                }
+                using var config = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration");
+                if (config?.GetValue("OEMGameBarWidget") is string slot
+                    && string.Equals(slot, ArmouryCrateWidget, StringComparison.OrdinalIgnoreCase) && WidgetInstalled)
+                    return "the Command Center button opens Armoury Crate's widget";
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] Armoury Crate check failed: {ex.Message}");
+            }
+            return null;
+        }
+
+        /// <summary>True when Scarlett's Game Bar widget is installed for this user.</summary>
+        private static bool WidgetInstalled
+        {
+            get
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Families\" + WidgetFamily);
+                return key != null && key.SubKeyCount > 0;
             }
         }
 
@@ -78,8 +121,15 @@ namespace Scarlett.Services.Power
                         } else {
                             # Disable first so the service can't restart while it's being stopped.
                             Set-Service -Name $service.Name -StartupType Disabled
-                            Stop-Service -Name $service.Name -Force
-                            $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(10))
+                            Stop-Service -Name $service.Name -Force -NoWait -ErrorAction SilentlyContinue
+                            try { $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(15)) }
+                            catch {
+                                # Armoury Crate's service can hang in "stopping", typically right after it started:
+                                # end its process, which completes the stop.
+                                $id = (Get-CimInstance Win32_Service -Filter "Name='$($service.Name)'").ProcessId
+                                if ($id) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+                                $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(10))
+                            }
                         }
                     }
                     if (-not $enable) {

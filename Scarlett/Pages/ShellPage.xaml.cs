@@ -154,6 +154,7 @@ namespace Scarlett.Pages
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();
+            _ = CheckArmouryCrateAsync();
         }
 
         private bool _updateAnnounced;

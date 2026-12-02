@@ -104,5 +104,8 @@ $exe = Join-Path $dist "ScarlettSetup-$short-$arch.exe"
 Remove-Item $exe -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $setupOut 'ScarlettSetup.exe') $exe
 
+# The app package on its own too, for reinstalling just Scarlett while testing (leaves the widget and its Game Bar pin alone).
+Copy-Item (Join-Path $out "Scarlett_${short}_$arch.msix") (Join-Path $dist "Scarlett_${short}_$arch.msix") -Force
+
 Remove-Item $work -Recurse -Force
 Write-Host ("==> Done: $exe ({0:N0} MB)" -f ((Get-Item $exe).Length / 1MB))

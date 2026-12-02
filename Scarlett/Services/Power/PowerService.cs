@@ -113,6 +113,23 @@ namespace Scarlett.Services.Power
             finally { ControlChange.Release(); }
         }
 
+        /// <summary>
+        /// Scarlett is still in control but something switched Armoury Crate back on: switch it off again (admin prompt),
+        /// the same way taking control does.
+        /// </summary>
+        public static async Task<bool> RetakeControlAsync()
+        {
+            await ControlChange.WaitAsync();
+            try
+            {
+                if (!ScarlettControl) return true;
+                if (!await ArmouryCrateServices.SetEnabledAsync(false)) return false;
+                Reapply();
+                return true;
+            }
+            finally { ControlChange.Release(); }
+        }
+
         private static string ManualKey(Game? g, PowerSource s) => (g?.Key ?? "default") + "|" + (s == PowerSource.Plugged ? "plugged" : "battery");
 
         /// <summary>The profile is in Manual mode (watts chosen by hand, even if they match a preset).</summary>

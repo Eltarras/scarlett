@@ -29,7 +29,21 @@ namespace Scarlett.Services
         private static Microsoft.UI.Dispatching.DispatcherQueue? _ui;
         private static readonly HashSet<string> _thawedForSleep = new();
 
-        public static void Init(Microsoft.UI.Dispatching.DispatcherQueue ui) => _ui = ui;
+        private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _watch;
+
+        /// <summary>
+        /// Also starts watching suspended games: one that ends without Scarlett (Windows or the game's own launcher closed
+        /// it, it crashed when thawed for sleep…) leaves Quick Resume within a few seconds instead of lingering there.
+        /// </summary>
+        public static void Init(Microsoft.UI.Dispatching.DispatcherQueue ui)
+        {
+            _ui = ui;
+            _watch ??= ui.CreateTimer();
+            _watch.Interval = TimeSpan.FromSeconds(3);
+            _watch.IsRepeating = true;
+            _watch.Tick += (_, _) => { if (SettingsStore.Data.Suspended.Count > 0) Prune(); };
+            _watch.Start();
+        }
 
         /// <summary>
         /// Devices changed (Windows' DBT_DEVNODES_CHANGED). The Ally's controller disconnects in standby and
@@ -88,7 +102,14 @@ namespace Scarlett.Services
             int before = list.Count;
             var seen = new HashSet<string>();
             list.RemoveAll(s => !seen.Add(s.Key)); // one entry per game (older builds could add a game twice)
-            list.RemoveAll(s => !AnyAlive(s));
+            list.RemoveAll(s =>
+            {
+                if (AnyAlive(s)) return false;
+                DebugLogger.Log($"[QuickResume] {s.Name} ended while suspended (not by Scarlett); removed from Quick Resume");
+                _thawedForSleep.Remove(s.Key);
+                _missedDevices.Remove(s.Key);
+                return true;
+            });
             if (list.Count != before) { SettingsStore.Save(); Changed?.Invoke(); }
         }
 

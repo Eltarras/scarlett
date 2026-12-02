@@ -10,8 +10,9 @@ namespace Scarlett.Services
 
     /// <summary>
     /// Polls controllers at ~60 Hz and turns them into button presses, with auto-repeat for
-    /// directions. Fires on the UI thread. The non-activating in-game menu reads XInput
-    /// while the game's process is frozen and its window remains in the foreground.
+    /// directions. Fires on the UI thread. The non-activating in-game menu leaves the game's window in the
+    /// foreground, where XInput and Windows.Gaming.Input don't reach us: it reads the controller's raw HID
+    /// reports instead (BackgroundGamepad), plus XInput in case the system does deliver it.
     /// </summary>
     public sealed class ControllerInput : IDisposable
     {
@@ -53,6 +54,7 @@ namespace Scarlett.Services
         internal void UseBackgroundController(bool enabled)
         {
             if (_background == enabled) return;
+            if (enabled) BackgroundGamepad.Start();
             _background = enabled;
             _priming = true;
             _held.Clear();
@@ -71,6 +73,9 @@ namespace Scarlett.Services
                         | ((state.Buttons & 0xF000) >> 10));
                     AddReading(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
                 }
+                // XInput only reaches the app in front, and the game is in front: the controller's raw HID reports do reach us.
+                var raw = BackgroundGamepad.Current;
+                AddReading(raw.Buttons, raw.X, raw.Y, raw.LeftTrigger, raw.RightTrigger);
             }
             else
             {

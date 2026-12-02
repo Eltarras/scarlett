@@ -60,6 +60,7 @@ namespace Scarlett
             AllyButtons.Pressed += OnAllyButton;
             CommandCenterBridge.MenuRequested += () => AllyButtons.Simulate(AllyButtons.CommandCenterPress);
             AllyButtons.Start();
+            BackgroundGamepad.Start(); // controller input for the in-game menu while the game stays in front
         }
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
