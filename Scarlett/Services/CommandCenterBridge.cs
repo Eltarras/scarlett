@@ -259,6 +259,7 @@ namespace Scarlett.Services
                         ["v"] = 1,
                         ["scarlett"] = PowerService.ScarlettControl,
                         ["supported"] = PowerService.Supported,
+                        ["maxW"] = PowerService.MaxWatts,
                         ["src"] = PowerService.Source == PowerSource.Plugged ? "plugged" : "battery",
                         ["game"] = game == null ? null : new JsonObject { ["key"] = game.Key, ["name"] = game.Name },
                         ["watts"] = watts,

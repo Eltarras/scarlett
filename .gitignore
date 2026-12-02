@@ -1,4 +1,5 @@
 # Build output
+dist/
 bin/
 obj/
 AppPackages/

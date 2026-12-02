@@ -20,10 +20,10 @@ sync() {
   scp -q "$tmp" "$HOST:scarlett-src.tar"
   scp -q "$list" "$HOST:scarlett-src.txt"
   rm -f "$tmp" "$list"
-  # Extract, then delete files that no longer exist locally (build output in bin/obj is left alone).
+  # Extract, then delete files that no longer exist locally (build output in bin/obj and release builds in dist are left alone).
   ps "\$d='$REMOTE_DIR'; New-Item -ItemType Directory -Force \$d | Out-Null; tar -xf \"\$env:USERPROFILE\\scarlett-src.tar\" -C \$d;
     \$keep=@{}; Get-Content \"\$env:USERPROFILE\\scarlett-src.txt\" | ForEach-Object { \$keep[(Join-Path \$d (\$_ -replace '/','\\')).ToLower()]=1 };
-    Get-ChildItem \$d -Recurse -File | Where-Object { \$_.FullName -notmatch '\\\\(bin|obj|x64|Win32|AppPackages)\\\\' -and -not \$keep.ContainsKey(\$_.FullName.ToLower()) } | ForEach-Object { Remove-Item \$_.FullName; 'removed ' + \$_.FullName.Substring(\$d.Length+1) };
+    Get-ChildItem \$d -Recurse -File | Where-Object { \$_.FullName -notmatch '\\\\(bin|obj|x64|Win32|AppPackages|dist)\\\\' -and -not \$keep.ContainsKey(\$_.FullName.ToLower()) } | ForEach-Object { Remove-Item \$_.FullName; 'removed ' + \$_.FullName.Substring(\$d.Length+1) };
     Remove-Item \"\$env:USERPROFILE\\scarlett-src.tar\",\"\$env:USERPROFILE\\scarlett-src.txt\""
 }
 

@@ -149,6 +149,35 @@ namespace Scarlett.Pages
             _input.Start();
             Focus(FocusState.Programmatic);
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
+            _ = AnnounceUpdateAsync();
+        }
+
+        private bool _updateAnnounced;
+
+        /// <summary>Mention a new release once per session (the check itself runs at most every 6 hours).</summary>
+        private async Task AnnounceUpdateAsync()
+        {
+            if (await UpdateCheck.CheckAsync() != UpdateCheck.State.Available || _updateAnnounced) return;
+            _updateAnnounced = true;
+            ShowToast($"Scarlett {UpdateCheck.Latest} is available · Settings → About", ms: 6000);
+        }
+
+        /// <summary>Settings → About → Updates: open the new release, or check now.</summary>
+        private async void OpenOrCheckForUpdate()
+        {
+            if (UpdateCheck.Status == UpdateCheck.State.Available)
+            {
+                await OpenUriAsync(UpdateCheck.ReleaseUrl);
+                return;
+            }
+            ShowToast("Checking for updates…", spinner: true, ms: 15000);
+            var result = await UpdateCheck.CheckAsync(force: true);
+            ShowToast(result switch
+            {
+                UpdateCheck.State.Available => $"Scarlett {UpdateCheck.Latest} is available. Select Updates again to open it.",
+                UpdateCheck.State.UpToDate => "Scarlett is up to date",
+                _ => "Couldn't reach GitHub to check for updates",
+            });
         }
 
         public void Deactivate()

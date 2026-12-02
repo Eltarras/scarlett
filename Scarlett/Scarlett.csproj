@@ -28,7 +28,8 @@
 
   <PropertyGroup Condition="'$(Configuration)' != 'Debug'">
     <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishTrimmed>true</PublishTrimmed>
+    <!-- No trimming: WMI, COM (touch keyboard) and WinRT interop are used through reflection. -->
+    <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
 
   <!-- Lets Visual Studio offer packaging even before NuGet restore. -->

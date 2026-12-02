@@ -25,7 +25,9 @@ namespace Scarlett.Services.Power
     /// </summary>
     public static class PowerService
     {
-        public const int MinWatts = 7, MaxWatts = 35;
+        public const int MinWatts = 7;
+        /// <summary>Highest limit this model supports (35 W when power control is unavailable; nothing is written then).</summary>
+        public static int MaxWatts => AllyModel.Current?.MaxWatts ?? 35;
         public static readonly (string Name, int Watts)[] Presets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
         private static readonly TimeSpan Enforce = TimeSpan.FromSeconds(5);
 
@@ -52,8 +54,9 @@ namespace Scarlett.Services.Power
 
         public static void Start(DispatcherQueue dispatcher)
         {
-            Supported = AsusAcpi.Available;
-            DebugLogger.Log($"[Power] ASUS power limits supported: {Supported}");
+            // Only on known ROG Ally models: other ASUS machines expose the same interface with different safe ranges.
+            Supported = AllyModel.Current != null && AsusAcpi.Available;
+            DebugLogger.Log($"[Power] model: {AllyModel.Current?.Name ?? "not an Ally"}, power limits supported: {Supported}, max {MaxWatts} W");
             MigrateOldSettings();
             if (!Supported || _timer != null) return;
             _timer = dispatcher.CreateTimer();

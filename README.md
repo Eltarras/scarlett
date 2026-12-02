@@ -56,7 +56,15 @@ The ROG Xbox Ally features (power limits, the Command Center button, back button
 
 ## Install
 
-Ready-made releases are coming soon. Until then, build Scarlett from source (below).
+1. Download `Scarlett_<version>_x64.zip` from the [latest release](https://github.com/Eltarras/scarlett/releases/latest) and extract it.
+2. Double-click **Install.bat** and allow it to run as administrator. It:
+   - turns on Developer Mode if it's off (it asks first);
+   - trusts Scarlett's signing certificate (`Scarlett.cer`);
+   - installs the Windows App Runtime and other framework packages if they're missing;
+   - installs Scarlett and the Scarlett Command Center widget.
+
+To update, download the new release and run **Install.bat** again. Scarlett tells you when a new version
+is out (Settings → About → Updates).
 
 After installing:
 
@@ -88,9 +96,18 @@ then run `scripts\deploy-widget.ps1`.
 **Developing from another machine:** `scripts/ally.sh` syncs the source to a handheld over SSH, builds,
 deploys and launches it (`scripts/ally.sh all`), and can fetch logs and screenshots.
 
+### Making a release
+
+1. Set the same version in `Scarlett\Package.appxmanifest` and `ScarlettWidget\Package.appxmanifest` (for example `0.2.0.0`).
+2. On Windows, run `powershell -ExecutionPolicy Bypass -File scripts\package.ps1`. It builds and signs both packages and
+   writes `dist\Scarlett_<version>_x64.zip` with the installer. The first run creates the `CN=ScarlettDev` signing
+   certificate in your user certificate store. Back it up (see the top of the script) and never commit the `.pfx`.
+3. Create a GitHub release tagged `v<version>` (for example `v0.2.0`) and attach the zip. The in-app update check
+   compares that tag with the installed version.
+
 ## Troubleshooting
 
-- **Logs:** Scarlett → Settings → About → **Open log folder**, then `Local\Scarlett\LaunchTrace.log` (debug builds).
+- **Logs:** Scarlett → Settings → About → **Open log folder**, then `Local\Scarlett\LaunchTrace.log` (the previous one is `LaunchTrace.old.log`).
 - **Back to the normal Xbox home screen:** Settings → Gaming → Xbox mode → Choose home app → Xbox.
 - **Leave Xbox mode:** Scarlett → Settings → System → Switch to desktop mode.
 

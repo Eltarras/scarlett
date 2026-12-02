@@ -29,7 +29,8 @@ namespace ScarlettWidget
         };
         /// <summary>What LB / RB step through (same order as the in-game menu's StepPowerMode).</summary>
         private static readonly string[] QuickModes = { "silent", "perf", "turbo", "manual" };
-        private const int MinWatts = 7, MaxWatts = 35;
+        private const int MinWatts = 7;
+        private int MaxWatts => _state?.Int("maxW") ?? 35; // per model, from the app
 
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private readonly List<Action<JsonObject>> _updaters = new List<Action<JsonObject>>();

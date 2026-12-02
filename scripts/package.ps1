@@ -1,0 +1,96 @@
+# Builds a release of Scarlett: signed MSIX packages for the app and the Command Center widget, their
+# framework dependencies, the public signing certificate and the installer, zipped into dist\.
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\package.ps1 [-Platform x64]
+#
+# Needs Windows with the .NET 9 SDK and Visual Studio (or Build Tools) with the UWP workload.
+# Signing uses a self-signed code-signing certificate "CN=ScarlettDev" (the Publisher in both manifests)
+# from your user certificate store; it is created on first run. Keep it: back it up with
+#   Export-PfxCertificate -Cert Cert:\CurrentUser\My\<thumbprint> -FilePath ScarlettDev.pfx -Password (Read-Host -AsSecureString)
+# and never commit the .pfx. Users trust only the public .cer that ships in the zip.
+param(
+    [ValidateSet('x64', 'ARM64')] [string]$Platform = 'x64'
+)
+$ErrorActionPreference = 'Stop'
+$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$publisher = 'CN=ScarlettDev'
+
+# ── Version (from the app manifest) ─────────────────────────────────────────
+[xml]$manifest = Get-Content (Join-Path $root 'Scarlett\Package.appxmanifest')
+$version = $manifest.Package.Identity.Version
+[xml]$widgetManifest = Get-Content (Join-Path $root 'ScarlettWidget\Package.appxmanifest')
+if ($widgetManifest.Package.Identity.Version -ne $version) {
+    throw "Version mismatch: app $version, widget $($widgetManifest.Package.Identity.Version). Keep both manifests on the same version."
+}
+$short = ([version]$version).ToString(3)
+$arch = $Platform.ToLower()
+Write-Host "==> Scarlett $short ($Platform)"
+
+# ── Tools ───────────────────────────────────────────────────────────────────
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$vs = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+$msbuild = Join-Path $vs 'MSBuild\Current\Bin\MSBuild.exe'
+if (-not (Test-Path $msbuild)) { throw 'MSBuild not found. Install Visual Studio or Build Tools.' }
+
+# ── Signing certificate ─────────────────────────────────────────────────────
+$cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
+    Where-Object { $_.Subject -eq $publisher -and $_.NotAfter -gt (Get-Date).AddDays(30) } |
+    Sort-Object NotAfter | Select-Object -Last 1
+if (-not $cert) {
+    Write-Host "==> Creating signing certificate $publisher (back it up, see the top of this script)"
+    $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -FriendlyName 'Scarlett package signing' `
+        -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(5) `
+        -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+}
+Write-Host "    signing with $($cert.Thumbprint), valid until $($cert.NotAfter.ToString('yyyy-MM-dd'))"
+
+# ── Output folders ──────────────────────────────────────────────────────────
+$name = "Scarlett_${short}_$arch"
+$dist = Join-Path $root 'dist'
+$out = Join-Path $dist $name
+$work = Join-Path $dist 'build'
+Remove-Item $out, $work, "$out.zip" -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $out, (Join-Path $out 'Dependencies'), $work | Out-Null
+
+function Invoke-Build([string]$project, [string]$packageDir, [string[]]$extra) {
+    $msbuildArgs = @($project, '/restore', '/m', '/v:minimal', '/nologo',
+        '/p:Configuration=Release', "/p:Platform=$Platform",
+        '/p:GenerateAppxPackageOnBuild=true', '/p:AppxBundle=Never', '/p:UapAppxPackageBuildMode=SideloadOnly',
+        '/p:AppxPackageSigningEnabled=true', "/p:PackageCertificateThumbprint=$($cert.Thumbprint)",
+        "/p:AppxPackageDir=$packageDir\") + $extra
+    & $msbuild @msbuildArgs
+    if ($LASTEXITCODE -ne 0) { throw "Build failed: $project" }
+}
+
+# ── App ─────────────────────────────────────────────────────────────────────
+Write-Host '==> Building the app'
+Invoke-Build (Join-Path $root 'Scarlett\Scarlett.csproj') (Join-Path $work 'app') @("/p:RuntimeIdentifier=win-$arch")
+
+# ── Widget ──────────────────────────────────────────────────────────────────
+Write-Host '==> Building the Command Center widget'
+Invoke-Build (Join-Path $root 'ScarlettWidget\ScarlettWidget.csproj') (Join-Path $work 'widget') @()
+
+# ── Collect ─────────────────────────────────────────────────────────────────
+function Find-Package([string]$dir, [string]$pattern) {
+    $found = Get-ChildItem $dir -Recurse -Filter $pattern | Where-Object { $_.FullName -notmatch '\\Dependencies\\' } |
+        Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $found) { throw "No package matching $pattern in $dir" }
+    $found
+}
+Copy-Item (Find-Package (Join-Path $work 'app') "Scarlett_*_$arch.msix").FullName (Join-Path $out "Scarlett_${short}_$arch.msix")
+Copy-Item (Find-Package (Join-Path $work 'widget') "ScarlettWidget_*_$arch.msix").FullName (Join-Path $out "ScarlettWidget_${short}_$arch.msix")
+
+# Framework packages both need (Windows App Runtime, VC libs, .NET Native): only this architecture.
+Get-ChildItem $work -Recurse -Include *.appx, *.msix |
+    Where-Object { $_.FullName -match "\\Dependencies\\$arch\\" } |
+    Sort-Object Name -Unique |
+    ForEach-Object { Copy-Item $_.FullName (Join-Path $out 'Dependencies') -Force }
+
+Export-Certificate -Cert $cert -FilePath (Join-Path $out 'Scarlett.cer') | Out-Null
+Copy-Item (Join-Path $root 'scripts\installer\*') $out
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD-PARTY-NOTICES.md') $out
+
+Compress-Archive -Path (Join-Path $out '*') -DestinationPath "$out.zip"
+Remove-Item $work -Recurse -Force
+Write-Host "==> Done: $out.zip"
+Get-ChildItem $out -Recurse -File | ForEach-Object { '    ' + $_.FullName.Substring($out.Length + 1) }
