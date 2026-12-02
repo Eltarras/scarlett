@@ -3,7 +3,7 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
-## 0.1.3 (unreleased)
+## 0.1.3 (2026-12-02)
 
 - **No more Developer Mode step.** Setup turns Developer Mode on just while Scarlett installs and puts it back
   straight after, so installing works on PCs where it's off. Windows asks for approval once.
