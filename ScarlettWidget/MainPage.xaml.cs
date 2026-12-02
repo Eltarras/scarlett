@@ -37,6 +37,7 @@ namespace ScarlettWidget
 
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private readonly List<Action<JsonObject>> _updaters = new List<Action<JsonObject>>();
+        private readonly List<Action<JsonObject>> _sheetUpdaters = new List<Action<JsonObject>>(); // cleared with the sheet
         private readonly Dictionary<string, (object Value, DateTime At)> _pending = new Dictionary<string, (object, DateTime)>();
         private XboxGameBarWidget _widget;
         private JsonObject _state;
@@ -127,6 +128,7 @@ namespace ScarlettWidget
         {
             if (s == null) return;
             foreach (var u in _updaters) u(s);
+            foreach (var u in _sheetUpdaters) u(s);
         }
 
         private static string Duration(int minutes) => minutes >= 60 ? (minutes / 60) + " h " + (minutes % 60).ToString("00") : minutes + " min";
@@ -436,7 +438,36 @@ namespace ScarlettWidget
                 grid.Children.Add(tiles[i]);
             }
             panel.Children.Add(grid);
+            if (CanSetModes(s)) panel.Children.Add(PowerSlider());
             return card;
+        }
+
+        /// <summary>
+        /// Power limit: −, a bar, +, and the watts. Shows the limit of whatever mode is on; changing it switches to
+        /// Manual at the new value, like Armoury Crate's slider.
+        /// </summary>
+        private FrameworkElement PowerSlider(bool inSheet = false)
+        {
+            var g = new Grid { ColumnSpacing = 10, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = TileBack };
+            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(48) })
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+            g.Children.Add(new TextBlock { Text = "Power limit", FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            int Start() { int w = EditWatts(_state); return w > 0 ? w : 15; } // from Windows mode, start at 15 W
+            var minus = SmallButton("−", () => SetWatts(Math.Max(MinWatts, Start() - 1), true));
+            var plus = SmallButton("+", () => SetWatts(Math.Min(MaxWatts, Start() + 1), true));
+            AutomationProperties.SetName(minus, "Power limit down");
+            AutomationProperties.SetName(plus, "Power limit up");
+            var bar = Bar(out var setBar);
+            var value = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(minus, 1); Grid.SetColumn(bar, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(value, 4);
+            g.Children.Add(minus); g.Children.Add(bar); g.Children.Add(plus); g.Children.Add(value);
+            (inSheet ? _sheetUpdaters : _updaters).Add(st =>
+            {
+                int w = EditWatts(st);
+                value.Text = w > 0 ? w + " W" : "Auto";
+                setBar(w > 0 ? (w - MinWatts) / (double)(MaxWatts - MinWatts) : 0);
+            });
+            return g;
         }
 
         private string PerformanceValue(JsonObject st)
@@ -658,6 +689,7 @@ namespace ScarlettWidget
             _sheet = null;
             SheetHost.Visibility = Visibility.Collapsed;
             Sheet.Children.Clear();
+            _sheetUpdaters.Clear();
         }
 
         private static Button FindFirstButton(Panel p)
@@ -673,6 +705,7 @@ namespace ScarlettWidget
         private void FillSheet()
         {
             Sheet.Children.Clear();
+            _sheetUpdaters.Clear();
             var st = _state;
             if (st == null) { CloseSheet(); return; }
             switch (_sheet)
@@ -725,17 +758,9 @@ namespace ScarlettWidget
                     Sheet.Children.Add(Note("Changes apply to: " + where + "."));
                     string mode = EditMode(st);
                     Group("Mode", Modes.Select(m => Chip(m.Watts > 0 ? m.Label + " · " + m.Watts + " W" : m.Label, mode == m.Id, () => { SetMode(m.Id); FillSheet(); }, wide: true)));
-                    if (mode == "manual")
-                    {
-                        int w = EditWatts(st);
-                        Group("Power limit", new[]
-                        {
-                            Chip("− 1 W", false, () => { SetWatts(Math.Max(MinWatts, EditWatts(_state) - 1), true); FillSheet(); }),
-                            Chip(w + " W", true, () => { }),
-                            Chip("+ 1 W", false, () => { SetWatts(Math.Min(MaxWatts, EditWatts(_state) + 1), true); FillSheet(); }),
-                        });
-                        Sheet.Children.Add(Note($"{MinWatts}–{MaxWatts} W on this device."));
-                    }
+                    Sheet.Children.Add(new StackPanel { Spacing = 7, Children = { Caps("Power limit"), PowerSlider(inSheet: true) } });
+                    Sheet.Children.Add(Note($"{MinWatts}–{MaxWatts} W on this device. Changing it switches to Manual."));
+                    Apply(st);
                     break;
                 }
                 case "gfx":
