@@ -169,6 +169,12 @@ namespace Scarlett.Controls
 
         public void Refresh() => ActivePage.List.RefreshValues();
 
+        internal void ReplaceCategoryRows(string name, IReadOnlyList<PadRow> rows)
+        {
+            var list = Array.Find(_categories, page => page.Name == name)?.Panel.List;
+            list?.SetRows(rows, list.Index);
+        }
+
         private void SelectCategory()
         {
             if (_rail.Index < 0 || _history[0] == _categories[_rail.Index]) return;
@@ -264,74 +270,6 @@ namespace Scarlett.Controls
             if (row?.Preview != null) _preview.Children.Add(row.Preview());
             else if (page.Panel.Preview != null) _preview.Children.Add(page.Panel.Preview());
             else if (row?.Value?.Invoke() is { Length: > 0 } value) _preview.Children.Add(Text(value, 16));
-        }
-
-        public static UIElement QuickResumePreview(string layout)
-        {
-            if (layout is not ("row" or "dock")) layout = "strip";
-            var diagram = new Grid { Height = 156, Padding = new Thickness(12) };
-            diagram.ColumnDefinitions.Add(new ColumnDefinition());
-            diagram.ColumnDefinitions.Add(new ColumnDefinition());
-            diagram.ColumnDefinitions.Add(new ColumnDefinition());
-            diagram.RowDefinitions.Add(new RowDefinition());
-            diagram.RowDefinitions.Add(new RowDefinition { Height = new GridLength(25) });
-            diagram.RowDefinitions.Add(new RowDefinition { Height = new GridLength(30) });
-
-            var gray = Brush(68, 75, 70);
-            var green = Brush(91, 159, 105);
-            var hero = new Border { Background = gray, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 4, 8) };
-            SetColumnSpan(hero, layout == "dock" ? 2 : 3);
-            diagram.Children.Add(hero);
-
-            if (layout == "dock")
-            {
-                var dock = new StackPanel { Spacing = 5, Margin = new Thickness(2, 0, 0, 0) };
-                for (int i = 0; i < 3; i++)
-                    dock.Children.Add(new Border { Background = green, Height = 20, CornerRadius = new CornerRadius(3) });
-                SetColumn(dock, 2);
-                SetRowSpan(dock, 2);
-                diagram.Children.Add(dock);
-            }
-            if (layout == "strip")
-            {
-                var strip = Cards(green, 3);
-                SetRow(strip, 1);
-                SetColumnSpan(strip, 2);
-                diagram.Children.Add(strip);
-            }
-            var shelf = Cards(gray, 5, layout == "row" ? green : null);
-            SetRow(shelf, 2);
-            SetColumnSpan(shelf, 3);
-            diagram.Children.Add(shelf);
-
-            var modes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            foreach (var (key, label) in new[] { ("strip", "Strip"), ("row", "Row"), ("dock", "Panel") })
-            {
-                modes.Children.Add(new Border
-                {
-                    Background = key == layout ? green : Divider,
-                    Padding = new Thickness(10, 4, 10, 4),
-                    CornerRadius = new CornerRadius(4),
-                    Child = Text(label, 14, dark: key == layout),
-                });
-            }
-            var panel = new StackPanel { Spacing = 10 };
-            panel.Children.Add(new Border { Background = Brush(17, 20, 18), CornerRadius = new CornerRadius(8), Child = diagram });
-            panel.Children.Add(modes);
-            return panel;
-        }
-
-        private static Grid Cards(Brush fill, int count, Brush? first = null)
-        {
-            var row = new Grid { ColumnSpacing = 4, Margin = new Thickness(0, 3, 0, 3) };
-            for (int i = 0; i < count; i++)
-            {
-                row.ColumnDefinitions.Add(new ColumnDefinition());
-                var card = new Border { Background = i == 0 ? first ?? fill : fill, CornerRadius = new CornerRadius(3) };
-                SetColumn(card, i);
-                row.Children.Add(card);
-            }
-            return row;
         }
 
         private static TextBlock Text(string text, double size, bool dim = false, bool dark = false) => new()

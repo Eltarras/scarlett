@@ -61,6 +61,12 @@ namespace Scarlett.Models
 
     public sealed class ScarlettSettingsData
     {
+        public bool OnboardingCompleted { get; set; }
+        public bool WelcomeTourCompleted { get; set; }
+        public string? DeviceProfile { get; set; }
+        public bool AutoSuspendOnSwitch { get; set; } = true;
+        public bool HideGamePass { get; set; }
+        public bool HideStore { get; set; }
         /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
         [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
         public string? LinkedSteamId { get; set; }
@@ -140,7 +146,7 @@ namespace Scarlett.Models
         /// <summary>The clip ends this many seconds before you left the game.</summary>
         public int QuickResumeClipOffset { get; set; } = 10;
         /// <summary>Home's hero shows a suspended game's frozen frame (blurred) instead of its art.</summary>
-        public bool QuickResumeFrameHero { get; set; } = true;
+        public bool QuickResumeFrameHero { get; set; }
     }
 
     /// <summary>A game frozen by Quick Resume.</summary>

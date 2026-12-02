@@ -41,7 +41,7 @@ namespace Scarlett.Pages
             public SuspendedGame? Suspended;
         }
 
-        private static readonly string[] MenuTabs = { "Game", "Performance", "Display", "System", "Controller" };
+        internal static readonly string[] MenuTabs = { "Game", "Performance", "Display", "System", "Controller" };
         private static readonly (string Id, int Watts, string Label)[] MenuModes = { ("windows", 0, "Windows"), ("silent", 13, "Silent"), ("perf", 17, "Performance"), ("turbo", 25, "Turbo"), ("manual", -1, "Manual") };
         private static readonly (string Id, string Label)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "Row"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Label)[] MenuOverlayPos = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
@@ -160,6 +160,7 @@ namespace Scarlett.Pages
 
         internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze)
         {
+            HideWelcomeTour();
             CloseAllPanels();
             _menuGame = g;
             _menuHwnd = hwnd;
@@ -242,7 +243,7 @@ namespace Scarlett.Pages
             DebugLogger.Log($"[GameMenu] host={(_menuInShell ? "shell" : "overlay")}, frozen={_menuFreeze != null}");
         }
 
-        private bool MenuGamePaused => _menuPaused || _menuFreeze != null;
+        private bool MenuGamePaused => _tourMenuShowing || _menuPaused || _menuFreeze != null;
 
         private void RefreshMenuPauseStatus()
         {
@@ -413,14 +414,18 @@ namespace Scarlett.Pages
             ShowToast($"{g.Name} suspended" + (freed > 0 ? $" · {freed / 1073741824.0:0.0} GB of memory freed" : ""), ms: 3500);
         }
 
-        /// <summary>Suspend the current game and resume another one.</summary>
+        /// <summary>Resume another game, following the user's automatic suspension preference.</summary>
         private async void MenuSwitchTo(string key)
         {
             var g = _menuGame;
             if (g != null && !QuickResume.IsSuspended(g.Key))
             {
-                var error = SuspendMenuGame(g);
-                if (error != null) { ShowToast("Can't suspend " + g.Name + ": " + error, ms: 4500); return; }
+                if (SettingsStore.Data.AutoSuspendOnSwitch)
+                {
+                    var error = SuspendMenuGame(g);
+                    if (error != null) { ShowToast("Can't suspend " + g.Name + ": " + error, ms: 4500); return; }
+                }
+                else if (_menuPaused) _pausedKey = g.Key;
             }
             HideGameMenu();
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
@@ -949,9 +954,9 @@ namespace Scarlett.Pages
             Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = fg ?? Brush(0xFF, 0xA3, 0xAB, 0xA6), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
 
-        private void BuildGameMenu()
+        private void BuildGameMenu(Border? previewHost = null)
         {
-            GameMenuOverlay.Children.Clear();
+            if (previewHost == null) GameMenuOverlay.Children.Clear();
             _menuKill = null; _killDialog = null;
             StopClip();
             _menuSheets.Clear();
@@ -963,7 +968,9 @@ namespace Scarlett.Pages
             _menuVisuals = visuals;
             // A little blur behind the menu for contrast: the game's last frame from just before the menu opened
             // (the game is frozen on it), blurred, fading in over the game with the menu.
-            if (_menuGame != null && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame)) is { } blurred)
+            if (previewHost != null)
+                visuals.Children.Add(new Image { Source = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill });
+            else if (_menuGame != null && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame)) is { } blurred)
             {
                 try
                 {
@@ -1024,7 +1031,7 @@ namespace Scarlett.Pages
                 var bar = new Border { Width = 26, Height = 3, CornerRadius = new CornerRadius(2), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Center };
                 var t = new Border { Background = Brush(0, 0, 0, 0), Child = new StackPanel { Spacing = 4, Children = { label, bar } }, Padding = new Thickness(0, 7, 0, 0) };
                 int idx = i;
-                t.Tapped += (_, _) => SetMenuTab(idx);
+                if (previewHost == null) t.Tapped += (_, _) => SetMenuTab(idx);
                 _menuTabEls.Add(t);
                 tabs.Children.Add(t);
             }
@@ -1049,7 +1056,14 @@ namespace Scarlett.Pages
             layout.Children.Add(hints);
 
             visuals.Children.Add(layout);
-            GameMenuOverlay.Children.Add(visuals);
+            if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
+            else
+            {
+                visuals.Width = 1140;
+                visuals.Height = 640;
+                previewHost.Child = new Viewbox { Child = visuals, StretchDirection = StretchDirection.DownOnly };
+                visuals.Opacity = 1;
+            }
             FillMenuBody();
         }
 
@@ -1078,8 +1092,12 @@ namespace Scarlett.Pages
         {
             el.BorderThickness = new Thickness(3);
             el.BorderBrush = Brush(0, 0, 0, 0);
-            var item = new MenuItem { El = el, Row = row, Col = col, Activate = activate, Adjust = adjust, Update = update };
+            var item = new MenuItem { El = el, Row = row, Col = col };
             _menuItems.Add(item);
+            if (_tourMenuShowing) return item;
+            item.Activate = activate;
+            item.Adjust = adjust;
+            item.Update = update;
             el.Tapped += (_, _) =>
             {
                 _menuFocus = _menuItems.IndexOf(item);
@@ -1093,7 +1111,9 @@ namespace Scarlett.Pages
         private void BuildMenuGameTab()
         {
             var g = _menuGame!;
-            var others = QuickResume.Games.Where(x => x.Key != g.Key).GroupBy(x => x.Key).Select(x => x.First()).OrderByDescending(x => x.At).ToList();
+            var others = _tourMenuShowing
+                ? new List<SuspendedGame> { new() { Key = "tour:fablewood", Name = "Fablewood", At = DateTime.Now.AddMinutes(-14) } }
+                : QuickResume.Games.Where(x => x.Key != g.Key).GroupBy(x => x.Key).Select(x => x.First()).OrderByDescending(x => x.At).ToList();
             bool shelf = others.Count > 0;
 
             // One column that stacks naturally (nothing gets squeezed or clipped): hero, then Switch to.
@@ -1163,7 +1183,7 @@ namespace Scarlett.Pages
             {
                 var head = new Grid();
                 head.Children.Add(new TextBlock { Text = "SWITCH TO", FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 80, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6) });
-                long held = QuickResume.Games.Sum(x => x.CommitBytes);
+                long held = _tourMenuShowing ? 3L << 30 : QuickResume.Games.Sum(x => x.CommitBytes);
                 head.Children.Add(new TextBlock
                 {
                     Text = $"{held / 1073741824.0:0.0} GB held by suspended games",
@@ -1208,7 +1228,12 @@ namespace Scarlett.Pages
             }
 
             // Live numbers (not focusable): piggyback on the resume button's update.
-            _menuItems[0].Update = st =>
+            if (_tourMenuShowing)
+            {
+                statusText.Text = "Paused";
+                modeText.Text = "Performance · 17 W";
+            }
+            else _menuItems[0].Update = st =>
             {
                 var parts = new List<string> { MenuGamePaused ? "Paused" : "Running" };
                 if (Played() is { Length: > 0 } p) parts.Add("playing for " + p);

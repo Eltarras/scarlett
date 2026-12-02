@@ -45,6 +45,9 @@ namespace Scarlett.Services
 
         public void Stop() => _timer.Stop();
 
+        /// <summary>True while the button is down (as of the last poll).</summary>
+        public bool IsHeld(PadButton button) => _prev.Contains(button);
+
         public void Dispose() => _timer.Stop();
 
         internal void UseBackgroundController(bool enabled)

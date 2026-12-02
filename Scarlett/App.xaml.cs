@@ -41,18 +41,33 @@ namespace Scarlett
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");
 
+            bool devSkip = !inXboxMode && !_openedFromLink && DevLoopSkipsXboxMode();
+            if (!SettingsStore.Data.OnboardingCompleted)
+            {
+                // First run, usually opened from Scarlett Setup: come to the front, then let setup close.
+                var first = CreateWindow();
+                first.ShowShell();
+                TakeForeground(first);
+                SignalSetupShown();
+                return;
+            }
+
             // Started from the desktop: Scarlett lives in Xbox mode, so switch to it and let Windows relaunch us there.
-            if (!inXboxMode && !_openedFromLink && !DevLoopSkipsXboxMode())
+            if (!inXboxMode && !_openedFromLink && !devSkip)
             {
                 var problem = XboxMode.Problem();
                 if (problem != XboxModeProblem.None)
                 {
-                    CreateWindow().ShowSetup(problem);
+                    var setup = CreateWindow();
+                    setup.ShowSetup(problem);
+                    TakeForeground(setup);
+                    SignalSetupShown();
                     return;
                 }
 
                 await XboxMode.MakeSureGameBarIsRunningAsync();
                 XboxMode.CloseFocusStealers();
+                SignalSetupShown(); // Windows' Xbox mode prompt comes up next
                 XboxMode.Enter(); // blocks until the user answers Windows' prompt; either way this instance is done
                 ExitApp();
                 return;
@@ -61,6 +76,21 @@ namespace Scarlett
             var window = CreateWindow();
             window.ShowShell();
             if (_openedFromLink) TakeForeground(window);
+            SignalSetupShown();
+        }
+
+        /// <summary>
+        /// Scarlett Setup waits on this event after "Open Scarlett" so it stays on screen until our window is up;
+        /// closing earlier dropped the user into whatever was behind setup (the Xbox app, in Xbox mode).
+        /// </summary>
+        private static void SignalSetupShown()
+        {
+            try
+            {
+                if (System.Threading.EventWaitHandle.TryOpenExisting(@"Local\Scarlett.Shown", out var shown))
+                    using (shown) shown.Set();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[App] setup signal failed: {ex.Message}"); }
         }
 
         private static MainWindow CreateWindow()

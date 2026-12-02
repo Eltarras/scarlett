@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using Microsoft.Win32;
@@ -368,7 +369,55 @@ namespace ScarlettSetup
             catch (Exception ex) { Log("open failed: " + ex.Message); }
         }
 
-        public static void LaunchScarlett() => OpenAsUser($"shell:AppsFolder\\{FamilyName}!App");
+        /// <summary>
+        /// Scarlett sets this event once its window is on screen (see Scarlett's App.SignalSetupShown), so setup can stay
+        /// in front until then instead of dropping the user back to whatever was behind it.
+        /// </summary>
+        private const string ShownEventName = @"Local\Scarlett.Shown";
+
+        [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+        private const int AnyProcess = -1; // ASFW_ANY
+
+        /// <summary>
+        /// Opens Scarlett and waits until it shows a window (or the timeout passes). Setup is in the foreground, so it can
+        /// hand Scarlett the right to take the foreground; without that, Windows (and Xbox mode) may keep it behind.
+        /// </summary>
+        public static async Task<bool> LaunchScarlettAndWaitAsync(TimeSpan timeout)
+        {
+            using (var shown = new EventWaitHandle(false, EventResetMode.ManualReset, ShownEventName))
+            {
+                shown.Reset();
+                AllowSetForegroundWindow(AnyProcess);
+                OpenAsUser($"shell:AppsFolder\\{FamilyName}!App");
+                Log("waiting for Scarlett's window");
+
+                var started = Stopwatch.StartNew();
+                while (started.Elapsed < timeout)
+                {
+                    if (shown.WaitOne(0)) { Log($"Scarlett signalled after {started.ElapsedMilliseconds} ms"); return true; }
+                    // Older builds don't set the event: a visible Scarlett window counts too, after a short grace period.
+                    if (started.Elapsed > TimeSpan.FromSeconds(3) && ScarlettWindowVisible()) { Log($"Scarlett window seen after {started.ElapsedMilliseconds} ms"); return true; }
+                    AllowSetForegroundWindow(AnyProcess);
+                    await Task.Delay(200);
+                }
+                Log("Scarlett didn't show a window in time");
+                return false;
+            }
+        }
+
+        private static bool ScarlettWindowVisible()
+        {
+            foreach (var p in Process.GetProcessesByName("Scarlett"))
+            {
+                using (p)
+                {
+                    try { if (p.MainWindowHandle != IntPtr.Zero && IsWindowVisible(p.MainWindowHandle)) return true; }
+                    catch { }
+                }
+            }
+            return false;
+        }
 
         public static void OpenXboxModeSettings() => OpenAsUser("ms-settings:gaming-fullscreen");
     }

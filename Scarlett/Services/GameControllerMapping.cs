@@ -22,13 +22,18 @@ namespace Scarlett.Services
             (GamepadInputId.BackLeft, "Left back button", 0), (GamepadInputId.BackRight, "Right back button", 0),
         };
 
+        // The current chip mapping protocol targets the Ally X controller interface (0B05:1B4C).
+        internal static bool HardwareRemappingAvailable => AllyModel.Current is { BoardPrefix: not "RC71L" };
+
         /// <summary>The controller output a button produces in a map (game = null: the default map). Missing = itself.</summary>
         internal static GamepadInputId OutputOf(Game? game, GamepadInputId id, bool inherit = true)
         {
+            var self = AllyController.IsBackButton(id) ? GamepadInputId.Nothing : id;
+            if (!HardwareRemappingAvailable) return self;
             var settings = SettingsStore.Data;
             if (game != null && settings.GamePadRemaps.TryGetValue(game.Key, out var own) && own.TryGetValue(id, out var o)) return o;
             if ((game == null || inherit) && settings.DefaultPadRemap.TryGetValue(id, out var d)) return d;
-            return AllyController.IsBackButton(id) ? GamepadInputId.Nothing : id;
+            return self;
         }
 
         /// <summary>The keyboard key a button types in a map (0 = none).</summary>
@@ -51,6 +56,7 @@ namespace Scarlett.Services
         {
             if (!force && inGame == _chipInGame && game?.Key == _chipGame?.Key) return;
             _chipGame = game; _chipInGame = inGame; _chipAt = DateTime.UtcNow;
+            if (!HardwareRemappingAvailable) return;
             var snapshot = AllyController.Remappable.Concat(new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight }).Distinct()
                 .ToDictionary(id => id, id =>
                 {

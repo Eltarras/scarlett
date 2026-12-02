@@ -1,0 +1,255 @@
+using Microsoft.UI;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using System;
+using System.Collections.Generic;
+
+namespace Scarlett.Controls
+{
+    /// <summary>Illustrates Scarlett's Home layouts and in-game menu with one sample game.</summary>
+    internal static class ShellPreview
+    {
+        private const double Width = 540, Height = 304;
+        private const string GameName = "Trailbound";
+        internal static readonly Uri SampleGameArt = new("ms-appx:///Assets/Onboarding/Trailbound.jpg");
+        private static readonly SolidColorBrush Surface = Color(255, 24, 33, 30);
+        private static readonly SolidColorBrush Stroke = Color(100, 203, 224, 213);
+        private static readonly SolidColorBrush Muted = Color(255, 196, 209, 201);
+        private static readonly SolidColorBrush Green = Color(255, 132, 224, 140);
+        private static readonly SolidColorBrush Ink = Color(255, 12, 27, 15);
+
+        internal static Viewbox Home(string layout, bool gamePass = true, bool store = true)
+        {
+            var frame = Frame();
+            var content = new Grid { Padding = new Thickness(18, 12, 18, 14), RowSpacing = 6 };
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.Children.Add(HomeTabs(gamePass, store));
+
+            var spotlight = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            var hero = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Left };
+            hero.Children.Add(Label(GameName, 31, bold: true));
+            hero.Children.Add(Label("Suspended · Quick Resume", 13, Muted));
+            hero.Children.Add(Chip("Resume", Green, Ink));
+            spotlight.Children.Add(hero);
+            if (layout == "dock")
+            {
+                var panel = new StackPanel { Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
+                panel.Children.Add(Label("Quick Resume", 12, Muted, true));
+                panel.Children.Add(GameCard(139, 66, GameName, "Suspended"));
+                spotlight.Children.Add(panel);
+            }
+            Grid.SetRow(spotlight, 1);
+            content.Children.Add(spotlight);
+
+            if (layout != "row" && layout != "dock")
+            {
+                var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
+                strip.Children.Add(Chip("Quick Resume", Surface));
+                strip.Children.Add(Chip(GameName + " · Suspended", Green, Ink));
+                Grid.SetRow(strip, 2);
+                content.Children.Add(strip);
+            }
+
+            var shelf = new StackPanel { Spacing = 5 };
+            shelf.Children.Add(Label("Jump back in", 13, Muted, true));
+            var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+            if (layout == "row")
+                cards.Children.Add(GameCard(115, 59, GameName, "Suspended"));
+            cards.Children.Add(GameCard(115, 59, "Night Circuit", fill: Color(255, 58, 60, 109)));
+            cards.Children.Add(GameCard(115, 59, "Fablewood", fill: Color(255, 58, 90, 72)));
+            cards.Children.Add(GameCard(115, 59, "Red Dunes", fill: Color(255, 111, 63, 53)));
+            shelf.Children.Add(cards);
+            Grid.SetRow(shelf, 3);
+            content.Children.Add(shelf);
+            frame.Children.Add(content);
+            string placement = layout switch { "dock" => "beside the game art", "row" => "in Jump back in", _ => "above Jump back in" };
+            return Preview(frame, $"Home preview with a suspended game {placement}");
+        }
+
+        internal static Viewbox GameMenu(IReadOnlyList<string> tabs)
+        {
+            var frame = Frame();
+            var content = new Grid { Padding = new Thickness(18, 12, 18, 14), RowSpacing = 10 };
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.Children.Add(TabBar(tabs));
+
+            var hero = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            hero.Children.Add(Label(GameName, 32, bold: true));
+            var info = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            info.Children.Add(Chip("Paused", Surface));
+            info.Children.Add(Chip("LT  ·  Performance 17 W  ·  RT", Surface));
+            hero.Children.Add(info);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            actions.Children.Add(Chip("Ⓐ  Resume", Green, Ink));
+            foreach (string action in new[] { "Home", "Suspend", "Close game", "More" })
+                actions.Children.Add(Chip(action, Surface));
+            hero.Children.Add(actions);
+            Grid.SetRow(hero, 1);
+            content.Children.Add(hero);
+
+            var shelf = new StackPanel { Spacing = 5 };
+            shelf.Children.Add(Label("Switch to", 13, Muted, true));
+            var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            cards.Children.Add(GameCard(140, 66, "Fablewood", "Suspended", Color(255, 56, 83, 66)));
+            cards.Children.Add(GameCard(102, 66, "Home", fill: Surface));
+            shelf.Children.Add(cards);
+            Grid.SetRow(shelf, 2);
+            content.Children.Add(shelf);
+            frame.Children.Add(content);
+            return Preview(frame, "In-game menu preview showing Resume, Suspend and the current power mode");
+        }
+
+        internal static Viewbox QuickResumeRow(bool suspended)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
+            if (suspended)
+                row.Children.Add(GameCard(170, 94, GameName, "Suspended"));
+            row.Children.Add(GameCard(134, 94, "Night Circuit", fill: Color(255, 58, 60, 109)));
+            row.Children.Add(GameCard(134, 94, "Fablewood", fill: Color(255, 58, 90, 72)));
+            row.Children.Add(GameCard(134, 94, "Red Dunes", fill: Color(255, 111, 63, 53)));
+            return Preview(row, suspended ? "Game row with a suspended game at the front" : "Game row with recent games");
+        }
+
+        internal static FrameworkElement Navigation(bool gamePass, bool store)
+        {
+            var preview = new Border
+            {
+                Background = Surface, BorderBrush = Stroke, BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 10),
+                Child = new Viewbox { Child = HomeTabs(gamePass, store), StretchDirection = StretchDirection.DownOnly },
+            };
+            AutomationProperties.SetName(preview, string.Join(", ", VisibleTabs(gamePass, store)));
+            return preview;
+        }
+
+        internal static FrameworkElement Device(FrameworkElement photo, double padding = 12)
+        {
+            var backdrop = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
+            backdrop.GradientStops.Add(new GradientStop { Color = Colors.Transparent, Offset = 0 });
+            backdrop.GradientStops.Add(new GradientStop { Color = Color(130, 116, 144, 130).Color, Offset = 0.55 });
+            backdrop.GradientStops.Add(new GradientStop { Color = Colors.Transparent, Offset = 1 });
+            return new Border { Background = backdrop, CornerRadius = new CornerRadius(14), Padding = new Thickness(padding), Child = photo };
+        }
+
+        internal static FrameworkElement Artwork()
+        {
+            var root = new Grid { ColumnSpacing = 12 };
+            root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            root.ColumnDefinitions.Add(new ColumnDefinition());
+            var cover = GameCard(130, 198, GameName);
+            root.Children.Add(cover);
+            var details = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
+            details.Children.Add(GameCard(290, 130, "", "Banner"));
+            details.Children.Add(new Border
+            {
+                Background = Surface, BorderBrush = Stroke, BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(7),
+                Child = Label(GameName, 24, bold: true),
+            });
+            Grid.SetColumn(details, 1);
+            root.Children.Add(details);
+            return Preview(root, "Community artwork preview with a portrait cover, a wide banner and title lettering");
+        }
+
+        private static IEnumerable<string> VisibleTabs(bool gamePass, bool store)
+        {
+            yield return "Home";
+            yield return "Library";
+            if (gamePass) yield return "Game Pass";
+            if (store) yield return "Store";
+        }
+
+        private static StackPanel HomeTabs(bool gamePass, bool store) => TabBar(VisibleTabs(gamePass, store));
+
+        private static StackPanel TabBar(IEnumerable<string> names)
+        {
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
+            tabs.Children.Add(PadPanel.Glyph("LB"));
+            bool current = true;
+            foreach (string name in names)
+            {
+                var tab = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+                tab.Children.Add(Label(name, 14, current ? null : Muted, current));
+                if (current)
+                    tab.Children.Add(new Border { Background = Green, Width = 18, Height = 2, CornerRadius = new CornerRadius(1) });
+                current = false;
+                tabs.Children.Add(tab);
+            }
+            tabs.Children.Add(PadPanel.Glyph("RB"));
+            return tabs;
+        }
+
+        private static Grid Frame()
+        {
+            var frame = new Grid
+            {
+                Width = Width, Height = Height, CornerRadius = new CornerRadius(12),
+                Background = Surface, BorderBrush = Stroke, BorderThickness = new Thickness(1),
+            };
+            frame.Children.Add(new Border { Background = Art(), CornerRadius = new CornerRadius(11) });
+            var scrim = new LinearGradientBrush { StartPoint = new(0, 1), EndPoint = new(1, 0) };
+            scrim.GradientStops.Add(new GradientStop { Color = Color(247, 9, 15, 13).Color, Offset = 0 });
+            scrim.GradientStops.Add(new GradientStop { Color = Color(176, 9, 15, 13).Color, Offset = 0.58 });
+            scrim.GradientStops.Add(new GradientStop { Color = Color(105, 9, 15, 13).Color, Offset = 1 });
+            frame.Children.Add(new Border { Background = scrim, CornerRadius = new CornerRadius(11) });
+            return frame;
+        }
+
+        private static Viewbox Preview(FrameworkElement content, string label)
+        {
+            var preview = new Viewbox { Child = content, StretchDirection = StretchDirection.DownOnly, IsHitTestVisible = false };
+            AutomationProperties.SetName(preview, label);
+            return preview;
+        }
+
+        private static ImageBrush Art() => new() { ImageSource = new BitmapImage(SampleGameArt), Stretch = Stretch.UniformToFill };
+
+        private static Border Chip(string label, Brush background, Brush? foreground = null) => new()
+        {
+            Child = Label(label, 12, foreground, true), Background = background, Padding = new Thickness(9, 6, 9, 6),
+            CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Left,
+        };
+
+        private static Border GameCard(double width, double height, string title, string? tag = null, Brush? fill = null)
+        {
+            var content = new Grid();
+            var shade = new LinearGradientBrush { StartPoint = new(0, 1), EndPoint = new(0, 0) };
+            shade.GradientStops.Add(new GradientStop { Color = Color(220, 0, 0, 0).Color, Offset = 0 });
+            shade.GradientStops.Add(new GradientStop { Color = Colors.Transparent, Offset = 1 });
+            content.Children.Add(new Border { Background = shade, CornerRadius = new CornerRadius(7) });
+            if (tag != null)
+            {
+                var badge = Chip(tag, Surface);
+                badge.VerticalAlignment = VerticalAlignment.Top;
+                badge.Margin = new Thickness(5);
+                content.Children.Add(badge);
+            }
+            var name = Label(title, 12, bold: true);
+            name.VerticalAlignment = VerticalAlignment.Bottom;
+            name.Margin = new Thickness(7, 0, 7, 5);
+            content.Children.Add(name);
+            return new Border
+            {
+                Width = width, Height = height, CornerRadius = new CornerRadius(7),
+                BorderBrush = Stroke, BorderThickness = new Thickness(1), Background = fill ?? Art(), Child = content,
+            };
+        }
+
+        private static TextBlock Label(string text, double size, Brush? color = null, bool bold = false) => new()
+        {
+            Text = text, FontSize = size, Foreground = color ?? new SolidColorBrush(Colors.White),
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+
+        private static SolidColorBrush Color(byte alpha, byte red, byte green, byte blue) => new(ColorHelper.FromArgb(alpha, red, green, blue));
+    }
+}

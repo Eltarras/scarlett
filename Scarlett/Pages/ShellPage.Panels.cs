@@ -371,13 +371,87 @@ namespace Scarlett.Pages
             Toast.Opacity = 0;
             if (settings != null && (settings != ActiveSettings || settings.ActivePage != origin)) return;
 
+            bool launcher = Legendary.LauncherSignInFound;
+            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in", settingsRows: settings != null);
+            var pages = new List<PadPanel> { panel };
+            panel.List.SetRows(new[]
+            {
+                new PadRow { Label = "Use the Epic Games Launcher (recommended)", Glyph = "\uE8AB",
+                    Detail = launcher
+                        ? "Easiest: takes over the launcher’s sign-in on this device, nothing to type. The launcher signs out."
+                        : "Easiest: sign in to the Epic Games Launcher on this device first, then select this. The launcher signs out.",
+                    Invoke = () => SignInEpicAsync(pages, settings, after, Legendary.TryImportLauncherLoginAsync,
+                        "No Epic Games Launcher sign-in found. Sign in to the launcher first, or use Epic’s website.") },
+                new PadRow { Label = "Sign in on Epic’s website", Glyph = "\uE774", OpensPage = true,
+                    Detail = "Sign in with your Epic email and password on Epic’s page, inside Scarlett.",
+                    Invoke = () => OpenEpicWebSignIn(pages, settings, after) },
+                new PadRow { Label = "Sign in with a browser code", Glyph = "\uE8A7", OpensPage = true,
+                    Detail = "For Google, Apple and other sign-ins Epic’s page won’t allow inside Scarlett.",
+                    Invoke = () => OpenEpicCodeSignIn(pages, settings, after) },
+                new PadRow { Label = "Cancel", Glyph = "\uE711", Invoke = () => panel.Back?.Invoke() },
+            });
+            PushSettingsPage(panel, "Epic Games sign-in", "Use the Epic Games Launcher’s sign-in, or sign in on Epic’s website.");
+        }
+
+        private bool _epicSigningIn;
+
+        /// <summary>Runs one Epic sign-in method; on success closes the sign-in <paramref name="pages"/> that are still open.</summary>
+        private async void SignInEpicAsync(List<PadPanel> pages, SettingsView? settings, Action? after, Func<Task<bool>> signIn, string failure, Action? failed = null)
+        {
+            if (_epicSigningIn) return;
+            _epicSigningIn = true;
+            try
+            {
+                ShowToast("Connecting Epic Games…", spinner: true, ms: 60000);
+                _epicSignedIn = await signIn();
+                if (!_epicSignedIn)
+                {
+                    ShowToast(failure, ms: 5000);
+                    failed?.Invoke();
+                    return;
+                }
+                for (int i = pages.Count - 1; i >= 0; i--)
+                {
+                    var page = pages[i];
+                    bool onTop = settings != null ? ActiveSettings == settings && settings.ActivePage == page : _panels.Count > 0 && _panels[^1] == page;
+                    if (onTop) page.Back?.Invoke();
+                }
+                ActiveSettings?.Refresh();
+                _ = LoadOwnedAsync(force: true);
+                ShowToast("Signed in to Epic Games. Syncing your library…");
+                after?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Epic] sign-in failed: {ex.GetType().Name}");
+                ShowToast("Couldn't connect Epic Games. Try signing in again.");
+                failed?.Invoke();
+            }
+            finally { _epicSigningIn = false; }
+        }
+
+        private void OpenEpicWebSignIn(List<PadPanel> pages, SettingsView? settings, Action? after)
+        {
+            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in on Epic’s website", settingsRows: settings != null);
+            panel.List.Visibility = Visibility.Collapsed;
+            pages.Add(panel);
+            WebView2? web = null;
+            web = AccountSignIn.EpicBrowser(code => SignInEpicAsync(pages, settings, after,
+                () => Legendary.SignInWithCodeAsync(code), "Epic didn't accept the sign-in. Try again, or use the Epic Games Launcher.",
+                failed: () => AccountSignIn.RestartEpicBrowser(web!)));
+            panel.Extra = web;
+            PushSettingsPage(panel, "Sign in on Epic’s website", wide: true);
+        }
+
+        private void OpenEpicCodeSignIn(List<PadPanel> pages, SettingsView? settings, Action? after)
+        {
             var codeBox = new PasswordBox
             {
                 PlaceholderText = "Epic authorization code",
                 Margin = new Thickness(16, 0, 16, 16),
             };
-            bool signingIn = false;
-            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in", settingsRows: settings != null) { Extra = codeBox };
+            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in with a browser code", settingsRows: settings != null) { Extra = codeBox };
+            pages.Add(panel);
             panel.List.SetRows(new[]
             {
                 new PadRow { Label = "Open Epic sign-in", Glyph = "\uE8A7",
@@ -387,48 +461,15 @@ namespace Scarlett.Pages
                         if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(Legendary.LoginUrl)))
                             ShowToast("Couldn't open the Epic sign-in page");
                     } },
-                new PadRow { Label = "Paste code and sign in", Glyph = "\uE77B", Invoke = async () =>
+                new PadRow { Label = "Paste code and sign in", Glyph = "\uE77B", Invoke = () => SignInEpicAsync(pages, settings, after, async () =>
                     {
-                        if (signingIn) return;
-                        signingIn = true;
-                        try
-                        {
-                            var code = codeBox.Password.Trim();
-                            codeBox.Password = "";
-                            if (code.Length == 0)
-                            {
-                                var clipboard = Clipboard.GetContent();
-                                if (clipboard.Contains(StandardDataFormats.Text))
-                                    code = (await clipboard.GetTextAsync()).Trim();
-                            }
-                            if (code.StartsWith('{'))
-                            {
-                                using var json = System.Text.Json.JsonDocument.Parse(code);
-                                code = json.RootElement.TryGetProperty("authorizationCode", out var value) ? value.GetString() ?? "" : "";
-                            }
-                            ShowToast("Connecting Epic Games…", spinner: true, ms: 60000);
-                            _epicSignedIn = await Legendary.SignInWithCodeAsync(code.Trim('"'));
-                            if (!_epicSignedIn)
-                            {
-                                ShowToast("Epic couldn't accept that code. Open Epic sign-in to get a new one.");
-                                return;
-                            }
-                            if (settings != null || (_panels.Count > 0 && _panels[^1] == panel)) panel.Back?.Invoke();
-                            ActiveSettings?.Refresh();
-                            _ = LoadOwnedAsync(force: true);
-                            ShowToast("Signed in to Epic Games. Syncing your library…");
-                            after?.Invoke();
-                        }
-                        catch (Exception ex)
-                        {
-                            DebugLogger.Log($"[Epic] sign-in failed: {ex.GetType().Name}");
-                            ShowToast("Couldn't connect Epic Games. Try signing in again.");
-                        }
-                        finally { signingIn = false; }
-                    } },
-                new PadRow { Label = "Cancel", Glyph = "\uE711", Invoke = () => panel.Back?.Invoke() },
+                        var code = await AccountSignIn.ReadEpicCodeAsync(codeBox.Password);
+                        codeBox.Password = "";
+                        return await Legendary.SignInWithCodeAsync(code);
+                    }, "Epic couldn't accept that code. Open Epic sign-in to get a new one.") },
+                new PadRow { Label = "Back", Glyph = "\uE72B", Invoke = () => panel.Back?.Invoke() },
             });
-            PushSettingsPage(panel, "Epic Games sign-in", "Sign in in your browser, then paste the one-time authorization code here.");
+            PushSettingsPage(panel, "Sign in with a browser code", "Sign in in your browser, then paste the one-time authorization code here.");
         }
 
         private static string KeyState(string? key) => SettingsStore.Clean(key) == null ? "Not set" : "Set ✓";

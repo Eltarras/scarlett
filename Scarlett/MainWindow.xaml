@@ -9,5 +9,6 @@
     <Grid Background="#1A1B1E" RequestedTheme="Dark">
         <pages:ShellPage x:Name="ShellPageControl" Visibility="Collapsed"/>
         <pages:SetupPage x:Name="SetupPageControl" Visibility="Collapsed"/>
+        <pages:OnboardingPage x:Name="OnboardingPageControl" Visibility="Collapsed"/>
     </Grid>
 </Window>

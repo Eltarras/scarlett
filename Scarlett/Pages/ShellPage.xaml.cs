@@ -97,6 +97,7 @@ namespace Scarlett.Pages
                 _tabLabels.Add(label);
                 TabStrip.Children.Add(label);
             }
+            ApplyVisibleTabs();
 
             var user = Environment.UserName;
             UserText.Text = user;
@@ -150,6 +151,7 @@ namespace Scarlett.Pages
             Focus(FocusState.Programmatic);
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
+            ShowWelcomeTourIfNeeded();
         }
 
         private bool _updateAnnounced;
@@ -218,6 +220,7 @@ namespace Scarlett.Pages
             _input.Stop();
             _clock.Stop();
             CloseAllPanels();
+            HideWelcomeTour();
         }
 
         private void ApplySettings()
@@ -230,6 +233,7 @@ namespace Scarlett.Pages
 
         private void OnPad(PadButton b)
         {
+            if (HandleWelcomeTour(b)) return;
             if (_panels.Count > 0) { PanelInput(b); return; }
             if (_menuOpen) { GameMenuInput(b); return; }
             if (_mediaOpen) { MediaInput(b); return; }
@@ -282,12 +286,45 @@ namespace Scarlett.Pages
 
         private void SwitchTab(int delta)
         {
-            ShowTab((Tab)(((int)_tab + delta + TabNames.Length) % TabNames.Length));
+            int index = (int)_tab;
+            do { index = (index + delta + TabNames.Length) % TabNames.Length; }
+            while (!IsTabVisible((Tab)index));
+            ShowTab((Tab)index);
             UiSound.Play(ElementSoundKind.MoveNext);
+        }
+
+        private static bool IsTabVisible(Tab tab) => tab switch
+        {
+            Tab.GamePass => !SettingsStore.Data.HideGamePass,
+            Tab.Store => !SettingsStore.Data.HideStore,
+            _ => true,
+        };
+
+        private void ApplyVisibleTabs()
+        {
+            for (int i = 0; i < _tabLabels.Count; i++)
+                _tabLabels[i].Visibility = IsTabVisible((Tab)i) ? Visibility.Visible : Visibility.Collapsed;
+            if (!IsTabVisible(_tab)) ShowTab(Tab.Home);
+        }
+
+        internal void ApplyOnboardingPreferences(bool epicLinked)
+        {
+            ApplyVisibleTabs();
+            QrStrip.Tag = null;
+            _qrMembers = null;
+            RefreshQuickResumeUi();
+            Rebuild();
+            _nextFriendsRefresh = DateTimeOffset.MinValue;
+            if (epicLinked)
+            {
+                _epicSignedIn = true;
+                _ = LoadOwnedAsync(force: true);
+            }
         }
 
         private void ShowTab(Tab tab)
         {
+            if (!IsTabVisible(tab)) return;
             if (_tab != tab && (LibrarySearch.IsEditing || GamePassSearch.IsEditing))
                 EndCatalogSearch(false);
             int from = (int)_tab, to = (int)tab;
@@ -315,6 +352,7 @@ namespace Scarlett.Pages
             if (tab == Tab.Library) RevealLibrary();
             if (tab == Tab.GamePass) EnsureGamePassLoaded();
             if (tab == Tab.Store) EnsureStoreLoaded();
+            ShowWelcomeTourIfNeeded();
             Kick();
         }
 

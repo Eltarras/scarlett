@@ -7,6 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Scarlett.Services.Power
 {
@@ -38,6 +40,7 @@ namespace Scarlett.Services.Power
         private static bool _switchingPlan;
         private static Guid? _planBeforeScarlett;
         private static Dictionary<string, Guid>? _plans;
+        private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
         public static bool Supported { get; private set; }
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
@@ -45,6 +48,7 @@ namespace Scarlett.Services.Power
         private static readonly Dictionary<int, (string? Path, string? Family)> _procCache = new();
         public static int AppliedWatts => _applied;
         public static event Action? Changed;
+        public static event Action<bool>? ControlChanged;
 
         public static PowerSource Source =>
             Windows.System.Power.PowerManager.PowerSupplyStatus == Windows.System.Power.PowerSupplyStatus.NotPresent
@@ -92,15 +96,21 @@ namespace Scarlett.Services.Power
         public static string ModeFor(int watts) => watts <= 13 ? "Silent" : watts <= 17 ? "Performance" : "Turbo";
 
         /// <summary>Switch who controls power. Taking over stops Armoury Crate's services (admin prompt); handing back restarts them.</summary>
-        public static async System.Threading.Tasks.Task<bool> SetScarlettControlAsync(bool scarlett)
+        public static async Task<bool> SetScarlettControlAsync(bool scarlett)
         {
-            if (scarlett == ScarlettControl) return true;
-            if (!await ArmouryCrateServices.SetEnabledAsync(!scarlett)) return false;
-            SettingsStore.Data.ScarlettPowerControl = scarlett;
-            SettingsStore.Save();
-            _planBeforeScarlett = null;
-            Reapply();
-            return true;
+            await ControlChange.WaitAsync();
+            try
+            {
+                if (scarlett == ScarlettControl) return true;
+                if (!await ArmouryCrateServices.SetEnabledAsync(!scarlett)) return false;
+                SettingsStore.Data.ScarlettPowerControl = scarlett;
+                SettingsStore.Save();
+                _planBeforeScarlett = null;
+                Reapply();
+                ControlChanged?.Invoke(scarlett);
+                return true;
+            }
+            finally { ControlChange.Release(); }
         }
 
         private static string ManualKey(Game? g, PowerSource s) => (g?.Key ?? "default") + "|" + (s == PowerSource.Plugged ? "plugged" : "battery");
@@ -230,6 +240,10 @@ namespace Scarlett.Services.Power
                 return;
             }
             int target = EffectiveWatts(ForegroundGame, source);
+            // A suspended game no longer owns its per-game limit. Keep the handheld at idle power while
+            // Scarlett is in front, and go back to the normal profile when another app takes the screen.
+            if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames)
+                target = MinWatts;
             bool changed = target != _applied || source != _appliedSource;
             if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < Enforce)) return;
 

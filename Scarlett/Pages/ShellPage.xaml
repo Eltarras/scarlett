@@ -486,6 +486,42 @@
 
         <!-- ── In-game menu (full screen, built in ShellPage.GameMenu.cs) ── -->
 
+        <!-- ── Guided tour (ShellPage.Onboarding.cs): dims everything but the part being explained ── -->
+        <Grid x:Name="WelcomeTour" Visibility="Collapsed">
+            <Path x:Name="TourDim" Fill="#B3060807" IsHitTestVisible="False"/>
+            <Border x:Name="TourRing" BorderBrush="White" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
+            <Border x:Name="WelcomeTourMenuHost" IsHitTestVisible="False"/>
+            <Border x:Name="TourCard" Width="580" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,64"
+                    Background="#F5141917" BorderBrush="#5A665F" BorderThickness="1" CornerRadius="16" Padding="26,20,26,18">
+                <StackPanel Spacing="9">
+                    <Grid>
+                        <TextBlock x:Name="WelcomeTourCount" Foreground="#A9B7AE" FontSize="12" FontWeight="SemiBold" CharacterSpacing="80" VerticalAlignment="Center"/>
+                        <Button x:Name="WelcomeTourSkip" Click="WelcomeTourSkip_Click" Content="Skip tour" Padding="10,3" FontSize="12"
+                                HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="#A9B7AE" IsTabStop="False"/>
+                    </Grid>
+                    <TextBlock x:Name="WelcomeTourTitle" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="WelcomeTourBody" FontSize="15.5" Foreground="#DEE5DF" TextWrapping="Wrap" LineHeight="22"/>
+                    <Border x:Name="TourPrompt" Background="#26FFFFFF" CornerRadius="10" Padding="14,10" Margin="0,4,0,0" HorizontalAlignment="Left">
+                        <StackPanel x:Name="TourPromptRow" Orientation="Horizontal" Spacing="10"/>
+                    </Border>
+                    <Grid ColumnSpacing="10" Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
+                        <TextBlock Grid.Column="1" Text="Hold to skip the tour" FontSize="13" Foreground="#A9B7AE" VerticalAlignment="Center"/>
+                        <Grid Grid.Column="2" Height="4" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <Border Background="#1FFFFFFF" CornerRadius="2"/>
+                            <Border x:Name="TourSkipBar" Background="White" CornerRadius="2" HorizontalAlignment="Left" Width="0"/>
+                        </Grid>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
         <!-- ── Toast ───────────────────────────────────────────────── -->
         <Border x:Name="Toast" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="#E6141716" CornerRadius="12" Padding="28,18">

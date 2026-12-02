@@ -24,6 +24,38 @@ namespace Scarlett.Services.Downloads
     {
         private const string Version = "0.21.1";
         public const string LoginUrl = "https://legendary.gl/epiclogin";
+
+        /// <summary>Epic's page that returns a one-time authorization code for the launcher's client once you're signed in.</summary>
+        public const string CodeRedirectUrl = "https://www.epicgames.com/id/api/redirect";
+
+        /// <summary>Epic's own sign-in page, sending you to <see cref="CodeRedirectUrl"/> afterwards (what legendary.gl/epiclogin redirects to).</summary>
+        public static readonly Uri EmbeddedLoginUri = new("https://www.epicgames.com/id/login?redirectUrl="
+            + Uri.EscapeDataString(CodeRedirectUrl + "?clientId=34a02cf8f4414e29b15921876da36f9a&responseType=code"));
+
+        /// <summary>
+        /// True when the Epic Games Launcher on this device remembers a sign-in that <see cref="TryImportLauncherLoginAsync"/> can take over.
+        /// </summary>
+        public static bool LauncherSignInFound
+        {
+            get
+            {
+                try
+                {
+                    var ini = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        @"EpicGamesLauncher\Saved\Config\Windows\GameUserSettings.ini");
+                    if (!File.Exists(ini)) return false;
+                    bool rememberMe = false;
+                    foreach (var raw in File.ReadLines(ini))
+                    {
+                        var line = raw.Trim();
+                        if (line.StartsWith('[')) rememberMe = line.Equals("[RememberMe]", StringComparison.OrdinalIgnoreCase);
+                        else if (rememberMe && line.StartsWith("Data=", StringComparison.OrdinalIgnoreCase) && line.Length > 20) return true;
+                    }
+                }
+                catch { }
+                return false;
+            }
+        }
         private static bool IsArm => RuntimeInformation.OSArchitecture == Architecture.Arm64;
 
         private static readonly string ToolsDir = Path.Combine(ApplicationData.Current.LocalFolder.Path, "tools");

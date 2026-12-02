@@ -3,6 +3,19 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## 0.1.3 (unreleased)
+
+- First-run setup recognizes supported ROG Ally models and walks through device control, Quick Resume, Home, pages, and accounts.
+- Scarlett device control can lower the power limit when games are suspended and Scarlett is in front.
+- Artwork can fall back to an exact Steam title match without a SteamGridDB API key.
+- First-run setup offers an optional step to add a SteamGridDB key for community artwork.
+- Setup uses clearer Home and in-game menu previews, explicit page switches, and direct Steam and Epic sign-in.
+- The welcome tour opens on Home after setup and can be finished or skipped. Home uses game art by default.
+- Setup confirms the Armoury Crate handoff directly, previews Home layouts as focus moves, and shows Xbox app detection on Accounts.
+- The welcome tour is now a guided walk around the real launcher: it highlights each part of the screen and asks you to press the button that uses it (move along Home, open and close options and System, switch to Library and back, try the in-game menu). Hold B to skip it; Settings → About → Take the tour starts it again.
+- Epic sign-in: using the Epic Games Launcher's sign-in is the recommended option. The backup is Epic's own sign-in page inside Scarlett, which links your account as soon as you sign in (no code to copy). Pasting a code from your browser is still there for Google or Apple sign-in.
+- Setup stays open after "Open Scarlett" until Scarlett is on screen, so you're no longer dropped into the Xbox app while it starts.
+
 ## 0.1.0 (2026-12-02)
 
 First public preview. Tested on the ROG Xbox Ally X.

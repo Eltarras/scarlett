@@ -1,0 +1,30 @@
+using Scarlett.Services.Power;
+using System;
+using System.Linq;
+
+namespace Scarlett.Models
+{
+    /// <summary>A device choice for presentation. Hardware capabilities always come from AllyModel.Current.</summary>
+    internal sealed record DeviceProfile(string Id, string Name, string Detail, AllyModel? Ally = null)
+    {
+        internal const string DesktopId = "desktop";
+        internal static readonly DeviceProfile OtherHandheld = new("handheld", "Another handheld", "Built-in screen and controls");
+
+        internal static readonly DeviceProfile[] All = AllyModel.Models.Select(model => new DeviceProfile(
+            model.BoardPrefix, model.Name,
+            model.BoardPrefix switch
+            {
+                "RC73X" => "Black · AMD Ryzen AI Z2 Extreme",
+                "RC73Y" => "White · AMD Ryzen Z2 A",
+                "RC72L" => "Black · AMD Ryzen Z1 Extreme",
+                _ => "White · AMD Ryzen Z1 series",
+            }, model)).Concat(new[]
+            {
+                OtherHandheld,
+                new DeviceProfile(DesktopId, "Living-room PC", "Windows PC with a controller"),
+            }).ToArray();
+
+        internal static DeviceProfile? Detected => Array.Find(All, profile => profile.Ally != null && profile.Ally == AllyModel.Current);
+        internal static DeviceProfile Get(string? id) => Array.Find(All, profile => profile.Id == id) ?? Detected ?? OtherHandheld;
+    }
+}

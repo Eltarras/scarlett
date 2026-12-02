@@ -195,13 +195,42 @@ namespace ScarlettSetup
         private void OnReadyPrimary(object sender, RoutedEventArgs e)
         {
             if (ReadySecondary.Visibility == Visibility.Visible) Setup.OpenXboxModeSettings();
-            else { Setup.LaunchScarlett(); Close(); }
+            else OpenScarlett();
         }
 
-        private void OnReadySecondary(object sender, RoutedEventArgs e)
+        private void OnReadySecondary(object sender, RoutedEventArgs e) => OpenScarlett();
+
+        private bool _opening;
+
+        /// <summary>
+        /// Opens Scarlett, and keeps setup on screen until Scarlett's window is up. Closing right away let Windows hand the
+        /// screen to whatever was behind setup (the Xbox app, in Xbox mode) before Scarlett appeared.
+        /// </summary>
+        private async void OpenScarlett()
         {
-            Setup.LaunchScarlett();
-            Close();
+            if (_opening) return;
+            _opening = true;
+            var buttons = new[] { ReadyPrimary, ReadySecondary, ReadyClose };
+            foreach (var b in buttons) b.IsEnabled = false;
+            OpeningSpinner.Child = Badge(StepState.Working, 20);
+            OpeningText.Text = "Opening Scarlett…";
+            OpeningRow.Visibility = Visibility.Visible;
+
+            bool shown = await Setup.LaunchScarlettAndWaitAsync(TimeSpan.FromSeconds(45));
+            if (shown)
+            {
+                // Scarlett has the foreground now; leave quietly without taking it back.
+                await System.Threading.Tasks.Task.Delay(400);
+                Close();
+                return;
+            }
+
+            _opening = false;
+            foreach (var b in buttons) b.IsEnabled = true;
+            OpeningSpinner.Child = WarnBadge();
+            OpeningText.Text = "Scarlett is taking longer than usual to open. Try again, or open it from the Start menu.";
+            Activate();
+            (ReadySecondary.Visibility == Visibility.Visible ? ReadySecondary : ReadyPrimary).Focus();
         }
 
         private void OnClose(object sender, RoutedEventArgs e) => Close();

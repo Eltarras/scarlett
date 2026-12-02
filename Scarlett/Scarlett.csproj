@@ -57,11 +57,11 @@
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
-  <!-- ROG Xbox Ally controller renders for the controller settings. -->
+  <!-- Handheld photos for onboarding and Controller Settings. -->
   <ItemGroup>
-    <Content Include="Assets\ControllerMapping\*.png" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="Assets\ControllerMapping\views.json" LogicalName="Scarlett.AllyViews.json" />
-    <EmbeddedResource Include="Assets\ControllerMapping\highlights.json" LogicalName="Scarlett.AllyHighlights.json" />
+    <Content Include="Assets\ControllerMapping\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Onboarding\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\ControllerMapping\photo-highlights.json" LogicalName="Scarlett.AllyPhotoHighlights.json" />
   </ItemGroup>
 
   <!-- PresentMon (MIT, Intel) for the FPS counter. -->

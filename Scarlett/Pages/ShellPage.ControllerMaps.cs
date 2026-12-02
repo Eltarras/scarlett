@@ -14,10 +14,19 @@ namespace Scarlett.Pages
     {
         /// <summary>The map being edited: null = the default map, otherwise a game's own map.</summary>
         private Game? _mapGame;
-        /// <summary>Which controller the preview draws; null = follow what's connected.</summary>
-        private ControllerMapPreview.Device? _mapDevice;
+        private enum PreviewMode { Auto, BuiltIn, Gamepad }
+        private PreviewMode _controllerPreview;
 
-        private ControllerMapPreview.Device MapDevice => _mapDevice ?? ControllerMapPreview.Detect();
+        private static DeviceProfile MapDevice => DeviceProfile.Get(SettingsStore.Data.DeviceProfile);
+
+        private DeviceProfile? MapPhotoProfile(GamepadInputId? button = null)
+        {
+            var device = MapDevice;
+            if (button is { } id && AllyController.IsBackButton(id)) return device.Ally != null ? device : DeviceProfile.Detected;
+            return _controllerPreview == PreviewMode.Gamepad ||
+                (_controllerPreview == PreviewMode.Auto && device.Ally != null && ControllerMapPreview.HasExternalController())
+                ? null : device;
+        }
 
         /// <summary>Rows of Settings › Controller: the controller drawn, the map being edited, then every button.</summary>
         private IReadOnlyList<PadRow> ControllerSettingsRows()
@@ -26,14 +35,14 @@ namespace Scarlett.Pages
             {
                 new()
                 {
-                    Label = "Controller", Glyph = "",
-                    Detail = "The controller shown here. It follows what's connected: the Ally, or a controller you pair or plug in. Maps apply to whichever one you play with.",
-                    Value = () => ControllerMapPreview.DeviceName(MapDevice) + (_mapDevice == null ? "" : " (manual)"),
-                    Adjust = _ => _mapDevice = _mapDevice switch
-                    {
-                        null => ControllerMapPreview.Detect() == ControllerMapPreview.Device.Ally ? ControllerMapPreview.Device.Pad : ControllerMapPreview.Device.Ally,
-                        _ => null,
-                    },
+                    Label = "Controller preview", Glyph = "",
+                    Detail = MapDevice.Ally == null ? "Standard gamepad layout. Choose a handheld model in Device settings."
+                        : "Auto shows a gamepad when one is connected. Choose Built-in to keep showing your Ally.",
+                    Value = () => MapDevice.Ally == null ? "Standard gamepad"
+                        : _controllerPreview == PreviewMode.BuiltIn ? "Built-in" : _controllerPreview.ToString(),
+                    Preview = () => ControllerMapPreview.Create(MapPhotoProfile()),
+                    Adjust = MapDevice.Ally == null ? null
+                        : step => _controllerPreview = (PreviewMode)(((int)_controllerPreview + step + 3) % 3),
                 },
                 new()
                 {
@@ -68,21 +77,26 @@ namespace Scarlett.Pages
 
         private IEnumerable<PadRow> ControllerButtonRows()
         {
-            foreach (var group in GameControllerMapping.Buttons.GroupBy(binding => ButtonGroup(binding.Id)))
+            bool hardwareRemaps = GameControllerMapping.HardwareRemappingAvailable;
+            bool showBack = MapDevice.Ally != null || hardwareRemaps;
+            var buttons = GameControllerMapping.Buttons.Where(binding => showBack || !AllyController.IsBackButton(binding.Id));
+            foreach (var group in buttons.GroupBy(binding => ButtonGroup(binding.Id)))
             {
                 yield return PadRow.Section(group.Key);
                 foreach (var binding in group)
                 {
                     var id = binding.Id;
+                    bool back = AllyController.IsBackButton(id);
                     yield return new PadRow
                     {
                         Label = ButtonName(id),
-                        PreviewDetail = AllyController.IsBackButton(id)
-                            ? "On the back of the grip. It can send any controller button or a keyboard key."
-                            : "Press A to change what it sends: another controller button and / or a keyboard key.",
-                        Value = () => Summary(id),
+                        PreviewDetail = back && !hardwareRemaps ? "Assign this button in your device’s controller software."
+                            : back ? "On the back of the grip. It can send a controller button or a keyboard key."
+                            : hardwareRemaps ? "Choose what this button sends in games."
+                            : "Choose a keyboard key to send when you press this button.",
+                        Value = back && !hardwareRemaps ? null : () => Summary(id),
                         Preview = () => MapPreview(id, Binding(id).Key),
-                        Invoke = () => OpenButtonPage(id),
+                        Invoke = back && !hardwareRemaps ? null : () => OpenButtonPage(id),
                     };
                 }
             }
@@ -96,7 +110,8 @@ namespace Scarlett.Pages
             var output = PadOutput(id);
             if (output != Self(id)) parts.Add(output == GamepadInputId.Nothing ? "Nothing" : OutputName(output));
             if (key is int k && k != 0) parts.Add(KeyName(k));
-            return ControllerMapPreview.Create(MapDevice, id, ButtonName(id), parts.Count > 0 ? string.Join(" + ", parts) : null, mapped);
+            return ControllerMapPreview.Create(MapPhotoProfile(id), id, ButtonName(id),
+                parts.Count > 0 ? string.Join(" + ", parts) : null, mapped);
         }
 
         /// <summary>"B", "B + F", "F", "—"… for a button in the map being edited.</summary>
@@ -122,7 +137,9 @@ namespace Scarlett.Pages
             var rows = new List<PadRow>
             {
                 PadRow.Section(isGame ? $"In {_mapGame!.Name}" : "In every game"),
-                new()
+            };
+            if (GameControllerMapping.HardwareRemappingAvailable)
+                rows.Add(new PadRow
                 {
                     Label = "Controller button", OpensPage = remappable, Enabled = remappable,
                     Detail = remappable
@@ -131,18 +148,18 @@ namespace Scarlett.Pages
                     Value = () => PadOutput(id) == GamepadInputId.Nothing ? "Nothing" : PadOutput(id) == Self(id) ? OutputName(id) + " (itself)" : OutputName(PadOutput(id)),
                     Preview = () => MapPreview(id, Binding(id).Key),
                     Invoke = () => OpenOutputPicker(id),
-                },
-                new()
-                {
-                    Label = "Keyboard key", OpensPage = true,
-                    Detail = back && PadOutput(id) == GamepadInputId.Nothing
-                        ? "The controller types this key itself."
-                        : "Typed while the button is held. It follows the controller button: if that's also another button's, both type it.",
-                    Value = () => Binding(id).Key is int vk && vk != 0 ? KeyName(vk) : "None",
-                    Preview = () => MapPreview(id, Binding(id).Key),
-                    Invoke = () => OpenKeyPicker(id),
-                },
-            };
+                });
+            rows.Add(new PadRow
+            {
+                Label = "Keyboard key", OpensPage = true,
+                Detail = back && PadOutput(id) == GamepadInputId.Nothing ? "The controller types this key itself."
+                    : GameControllerMapping.HardwareRemappingAvailable
+                        ? "Typed while the button is held. If it sends another controller button, both buttons type the key."
+                        : "Typed while the button is held.",
+                Value = () => Binding(id).Key is int vk && vk != 0 ? KeyName(vk) : "None",
+                Preview = () => MapPreview(id, Binding(id).Key),
+                Invoke = () => OpenKeyPicker(id),
+            });
             if (isGame)
                 rows.Add(new PadRow
                 {

@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 
 namespace Scarlett.Services.Power
 {
@@ -10,7 +11,7 @@ namespace Scarlett.Services.Power
     /// </summary>
     public sealed record AllyModel(string Name, string BoardPrefix, int MaxWatts)
     {
-        private static readonly AllyModel[] Known =
+        internal static IReadOnlyList<AllyModel> Models { get; } = new AllyModel[]
         {
             new("ROG Xbox Ally X", "RC73X", 35),
             new("ROG Xbox Ally", "RC73Y", 20),
@@ -31,7 +32,7 @@ namespace Scarlett.Services.Power
                 string maker = bios?.GetValue("SystemManufacturer") as string ?? "";
                 string product = bios?.GetValue("SystemProductName") as string ?? ""; // e.g. "ROG Xbox Ally X RC73XA_RC73XA"
                 if (!maker.Contains("ASUSTeK", StringComparison.OrdinalIgnoreCase)) return null;
-                foreach (var model in Known)
+                foreach (var model in Models)
                     if (product.Contains(model.BoardPrefix, StringComparison.OrdinalIgnoreCase)) return model;
                 DebugLogger.Log($"[Power] not a known ROG Ally: {maker} / {product}");
                 return null;

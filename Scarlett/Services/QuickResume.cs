@@ -77,6 +77,7 @@ namespace Scarlett.Services
         }
 
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
+        internal static bool HasSuspendedGames => SettingsStore.Data.Suspended.Any(AnyAlive);
 
         public static bool IsSuspended(string key) => SettingsStore.Data.Suspended.Any(s => s.Key == key);
 

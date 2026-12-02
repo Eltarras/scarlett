@@ -441,6 +441,7 @@ namespace Scarlett.Pages
         /// <summary>Starting or resuming another game: suspend the one running in the background first.</summary>
         private void SuspendRunningOtherThan(Game g)
         {
+            if (!SettingsStore.Data.AutoSuspendOnSwitch) return;
             if (PowerService.ForegroundGame is not Game running || running.Key == g.Key || running.IsApp) return;
             var error = QuickResume.Suspend(running, paused: _pausedKey == running.Key);
             if (error != null) DebugLogger.Log($"[QuickResume] couldn't suspend {running.Name} before switching: {error}");

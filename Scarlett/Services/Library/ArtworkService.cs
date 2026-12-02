@@ -35,6 +35,7 @@ namespace Scarlett.Services.Library
         private static readonly ConcurrentDictionary<string, Task<string?>> InFlight = new();
         private static readonly ConcurrentDictionary<string, int?> SgdbIds = new();
         private static readonly ConcurrentDictionary<int, string?> SteamIdsForSgdb = new();
+        private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> SteamTitleMatches = new();
         private static Dictionary<string, string>? _overrides;
 
         static ArtworkService()
@@ -95,6 +96,7 @@ namespace Scarlett.Services.Library
         public static void Forget(Game game)
         {
             SgdbIds.TryRemove(game.Name, out _);
+            SteamTitleMatches.TryRemove(UnifiedStore.Key(game.Name), out _);
             foreach (var k in Enum.GetValues<ArtKind>()) DeleteCached(game, k);
         }
 
@@ -112,15 +114,14 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// Store art: the store's own image, and when that's missing or broken, the most popular
-        /// SteamGridDB art for the title. <paramref name="skipStore"/> forces the fallback (the store image didn't render).
+        /// Store art, with Steam or community art as fallbacks. <paramref name="skipStore"/> forces the fallback.
         /// </summary>
         public static async Task<string?> StoreArtAsync(string? url, string title, ArtKind kind, string cacheKey, bool skipStore = false)
         {
             if (!skipStore && url != null && await GetUrlAsync(url, cacheKey) is string got) return got;
             var file = Path.Combine(CacheDir, Safe(cacheKey + "_sgdb"));
             if (File.Exists(file)) return file;
-            if (ApiKey == null || string.IsNullOrWhiteSpace(title)) return null;
+            if (string.IsNullOrWhiteSpace(title)) return null;
             try
             {
                 await Gate.WaitAsync();
@@ -130,6 +131,7 @@ namespace Scarlett.Services.Library
                     if (await SteamAppIdAsync(probe) is string appId)
                         foreach (var u in SteamCdnUrls(appId, kind))
                             if (await DownloadAsync(u, file)) return file;
+                    if (ApiKey == null) return null;
                     foreach (var choice in (await SgdbListAsync(probe, kind)).Take(3))
                         if (await DownloadAsync(choice.Url, file)) return file;
                     // A wide slot can use a hero, a tall one a wide grid, rather than nothing
@@ -151,12 +153,14 @@ namespace Scarlett.Services.Library
         {
             foreach (var f in Directory.EnumerateFiles(CacheDir, "*.miss")) TryDelete(f);
             SgdbIds.Clear();
+            SteamTitleMatches.Clear();
         }
 
         public static void ClearAll()
         {
             foreach (var f in Directory.EnumerateFiles(CacheDir)) TryDelete(f);
             SgdbIds.Clear();
+            SteamTitleMatches.Clear();
         }
 
         // ── Default lookup ──────────────────────────────────────────────
@@ -244,12 +248,18 @@ namespace Scarlett.Services.Library
             }
         }
 
-        /// <summary>The Steam app id for a game: its own for Steam games, otherwise via SteamGridDB's platform data.</summary>
+        /// <summary>Finds the Steam app ID for Steam games and exact matches from other stores.</summary>
         private static async Task<string?> SteamAppIdAsync(Game game)
         {
             if (game.Source == GameSource.Steam) return game.SourceId;
-            if (ApiKey == null || game.IsApp) return null;
-            if (await SgdbGameIdAsync(game.Name) is not int gid) return null;
+            if (game.IsApp) return null;
+            if (ApiKey == null || await SgdbGameIdAsync(game.Name) is not int gid)
+            {
+                string title = UnifiedStore.Key(game.Name);
+                if (title.Length == 0) return null;
+                return await SteamTitleMatches.GetOrAdd(title,
+                    _ => new Lazy<Task<string?>>(() => FindSteamTitleAsync(game.Name, title))).Value;
+            }
             if (SteamIdsForSgdb.TryGetValue(gid, out var cached)) return cached;
             string? steam = null;
             using (var doc = await GetJsonAsync($"https://www.steamgriddb.com/api/v2/games/id/{gid}?platformdata=steam"))
@@ -261,6 +271,22 @@ namespace Scarlett.Services.Library
             }
             SteamIdsForSgdb[gid] = steam;
             return steam;
+        }
+
+        private static async Task<string?> FindSteamTitleAsync(string name, string title)
+        {
+            try
+            {
+                var results = await StoreBrowse.SteamSearchAsync(name);
+                return results.Where(result => UnifiedStore.Key(result.Title) == title)
+                    .Select(result => result.Id).Distinct().Take(2).ToArray() is [var appId] ? appId : null;
+            }
+            catch (Exception ex)
+            {
+                SteamTitleMatches.TryRemove(title, out _);
+                DebugLogger.Log($"[Art] Steam title lookup failed: {ex.Message}");
+                return null;
+            }
         }
 
         // ── SteamGridDB ─────────────────────────────────────────────────

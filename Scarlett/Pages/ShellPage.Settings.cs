@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
@@ -55,10 +56,17 @@ namespace Scarlett.Pages
                 new("Home", "\uE80F", new PadRow[]
                 {
                     PadRow.Section("Quick Resume"),
+                    new() { Label = "Suspend when switching games", Glyph = "\uE769",
+                        Detail = "Automatically suspend the current game when starting or resuming another.",
+                        Value = () => OnOff(d.AutoSuspendOnSwitch), Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; Save(); } },
+                    new() { Label = "Game Pass page", Glyph = "\uE7FC",
+                        Value = () => OnOff(!d.HideGamePass), Adjust = _ => { d.HideGamePass = !d.HideGamePass; Save(); ApplyVisibleTabs(); } },
+                    new() { Label = "Store page", Glyph = "\uE719",
+                        Value = () => OnOff(!d.HideStore), Adjust = _ => { d.HideStore = !d.HideStore; Save(); ApplyVisibleTabs(); } },
                     new() { Label = "Layout", Glyph = "\uE768",
                         PreviewDetail = "Strip places suspended games above Jump back in. Row puts them at the start of the shelf. Panel puts them beside the game art.",
                         Value = () => d.HomeQuickResume switch { "row" => "Row", "dock" => "Panel", _ => "Strip" },
-                        Preview = () => SettingsView.QuickResumePreview(d.HomeQuickResume),
+                        Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore),
                         Adjust = dir =>
                         {
                             var order = new[] { "strip", "row", "dock" };
@@ -150,13 +158,28 @@ namespace Scarlett.Pages
                         Invoke = OpenXboxApp },
                     PadRow.Section("API keys"),
                     new() { Label = "SteamGridDB API key", Glyph = "\uE8D7", OpensPage = true,
-                        Detail = "Fetch covers, banners and logos for games from any store.",
+                        Detail = "Optional. Add community covers, banners and logos to the artwork available from stores.",
                         Value = () => KeyState(d.SteamGridDbApiKey),
                         Invoke = () => EditText("SteamGridDB API key", "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Save(); ArtworkService.ClearMisses(); Rebuild(); }) },
                     new() { Label = "IsThereAnyDeal API key", Glyph = "\uE8D7", OpensPage = true,
                         Detail = "Look up Epic and GOG prices in your currency.",
                         Value = () => KeyState(d.IsThereAnyDealKey),
                         Invoke = () => EditText("IsThereAnyDeal API key", "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Save(); }) },
+                }),
+                new("Device", "\uE772", new PadRow[]
+                {
+                    new() { Label = "Hardware detected", Glyph = "\uE7F4", Value = () => AllyModel.Current?.Name ?? "Other Windows PC" },
+                    new() { Label = "Device profile", Glyph = "\uE7FC",
+                        Detail = "Sets the device shown in Controller Settings. Power limits follow the detected hardware.",
+                        Value = () => DeviceProfile.Get(d.DeviceProfile).Name,
+                        Adjust = dir =>
+                        {
+                            int i = Array.IndexOf(DeviceProfile.All, DeviceProfile.Get(d.DeviceProfile));
+                            d.DeviceProfile = DeviceProfile.All[(i + dir + DeviceProfile.All.Length) % DeviceProfile.All.Length].Id;
+                            _controllerPreview = PreviewMode.Auto;
+                            Save();
+                            ActiveSettings?.ReplaceCategoryRows("Controller", ControllerSettingsRows());
+                        } },
                 }),
                 new("Controller", "\uE7FC", ControllerSettingsRows()),
                 new("System", "\uE713", new PadRow[]
@@ -173,6 +196,8 @@ namespace Scarlett.Pages
                 new("About", "\uE946", new PadRow[]
                 {
                     new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
+                    new() { Label = "Take the tour", Glyph = "\uE7BE", Detail = "A guided walk around Scarlett: where things are and which buttons do what.",
+                        Invoke = RestartWelcomeTour },
                     new() { Label = "Updates", Glyph = "\uE895", Value = () => UpdateCheck.StatusText,
                         Detail = "Check GitHub for a new release, then download and install it here.",
                         Invoke = CheckForUpdate },

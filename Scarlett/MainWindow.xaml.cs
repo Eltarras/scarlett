@@ -54,6 +54,7 @@ namespace Scarlett
 
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             ShellPageControl.ExitToDesktopRequested += (_, _) => LeaveToDesktop();
+            OnboardingPageControl.Completed += FinishOnboarding;
             AppWindow.Closing += (_, _) => ShutDown();
 
             AllyButtons.Pressed += OnAllyButton;
@@ -64,15 +65,35 @@ namespace Scarlett
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
         public void ShowShell(string? tab = null)
         {
+            PrepareFullScreen();
+            SetupPageControl.Hide();
+            if (!SettingsStore.Data.OnboardingCompleted)
+            {
+                ShellPageControl.Visibility = Visibility.Collapsed;
+                OnboardingPageControl.Show();
+                return;
+            }
+
             tab ??= App.StartTab;
             App.StartTab = null;
-            SetupPageControl.Hide();
+            OnboardingPageControl.Hide();
             ShellPageControl.Visibility = Visibility.Visible;
+            ShellPageControl.Activate();
+            if (tab != null) ShellPageControl.GoTo(tab);
+        }
+
+        private void FinishOnboarding()
+        {
+            App.StartTab = null;
+            ShellPageControl.ApplyOnboardingPreferences(OnboardingPageControl.EpicLinked);
+            ShowShell("home");
+        }
+
+        private void PrepareFullScreen()
+        {
             if (AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen)
                 AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
             Activate();
-            ShellPageControl.Activate();
-            if (tab != null) ShellPageControl.GoTo(tab);
         }
 
         /// <summary>Explain what's missing before Scarlett can be the Xbox mode home screen.</summary>
@@ -80,15 +101,16 @@ namespace Scarlett
         {
             ShellPageControl.Deactivate();
             ShellPageControl.Visibility = Visibility.Collapsed;
-            if (AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen)
-                AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+            OnboardingPageControl.Hide();
+            PrepareFullScreen();
             SetupPageControl.Show(problem);
         }
 
         /// <summary>Windows relaunched the home app, or Game Bar's Home / Library was pressed, while we're running.</summary>
         public void Reactivate(string? tab = null)
         {
-            if (!XboxMode.IsOn && XboxMode.Problem() is var problem && problem != XboxModeProblem.None)
+            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn
+                && XboxMode.Problem() is var problem && problem != XboxModeProblem.None)
             {
                 ShowSetup(problem);
                 return;
@@ -103,6 +125,7 @@ namespace Scarlett
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();
             SetupPageControl.Hide();
+            OnboardingPageControl.Hide();
             _controllerMapping.Dispose();
         }
 
@@ -139,6 +162,7 @@ namespace Scarlett
 
         private void OnAllyButton(byte code)
         {
+            if (!SettingsStore.Data.OnboardingCompleted) return;
             // With Scarlett in charge of performance, the Command Center button opens Scarlett's Command Center
             // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home).
             if (code == AllyButtons.CommandCenterPress && PowerService.ScarlettControl)
@@ -148,6 +172,7 @@ namespace Scarlett
                 {
                     DispatcherQueue.TryEnqueue(() =>
                     {
+                        if (GameSession.IsForeground(App.MainHwnd) && ShellPageControl.TryOpenTourMenu()) return;
                         if (ShellPageControl.GameMenuOpen) { ShellPageControl.ResumeFromMenu(); return; }
                         if (ShellPageControl.GameStarting) return;
                         if (PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId) is { } game) { OpenGameMenu(game); return; }

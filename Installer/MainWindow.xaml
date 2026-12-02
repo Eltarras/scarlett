@@ -104,7 +104,11 @@
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
                     <Button x:Name="ReadyPrimary" Style="{StaticResource Primary}" Click="OnReadyPrimary" />
                     <Button x:Name="ReadySecondary" Style="{StaticResource Secondary}" Margin="12,0,0,0" Click="OnReadySecondary" />
-                    <Button Style="{StaticResource Secondary}" Content="Close" Margin="12,0,0,0" Click="OnClose" />
+                    <Button x:Name="ReadyClose" Style="{StaticResource Secondary}" Content="Close" Margin="12,0,0,0" Click="OnClose" />
+                </StackPanel>
+                <StackPanel x:Name="OpeningRow" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,0,0,18" Visibility="Collapsed">
+                    <Border x:Name="OpeningSpinner" VerticalAlignment="Center" />
+                    <TextBlock x:Name="OpeningText" FontSize="14.5" Foreground="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" />
                 </StackPanel>
                 <StackPanel>
                     <Border Width="56" Height="56" CornerRadius="28" Background="White" HorizontalAlignment="Left">

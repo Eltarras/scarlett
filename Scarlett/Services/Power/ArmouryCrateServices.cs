@@ -54,33 +54,75 @@ namespace Scarlett.Services.Power
         private static string SlotScript(bool scarlett) => scarlett
             ? $"if (Get-AppxPackage ScarlettWidget) {{ $cur = (Get-ItemProperty '{GamingKey}').OEMGameBarWidget; " +
               $"if ($cur -and $cur -ne '{WidgetFamily}') {{ New-Item '{SaveKey}' -Force | Out-Null; Set-ItemProperty '{SaveKey}' SavedOEMGameBarWidget $cur }}; " +
-              $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget '{WidgetFamily}'; Get-Process GameBar -ErrorAction SilentlyContinue | Stop-Process -Force }}"
+              $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget '{WidgetFamily}' }}"
             : $"$saved = (Get-ItemProperty '{SaveKey}' -ErrorAction SilentlyContinue).SavedOEMGameBarWidget; if (-not $saved) {{ $saved = '{ArmouryCrateWidget}' }}; " +
-              $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved; Get-Process GameBar -ErrorAction SilentlyContinue | Stop-Process -Force";
+              $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved";
+
+        internal static string ChangeScript(bool enabled)
+        {
+            var names = string.Join(",", Services.Select(s => $"'{s}'"));
+            var processes = string.Join(",", Processes.Select(p => $"'{p}'"));
+            return $$"""
+                $ErrorActionPreference = 'Stop'
+                $services = @(Get-Service -Name @({{names}}) -ErrorAction SilentlyContinue)
+                $before = @($services | ForEach-Object {
+                    [pscustomobject]@{ Name = $_.Name; Startup = $_.StartType; WasRunning = $_.Status -eq 'Running' }
+                })
+                $enable = {{(enabled ? "$true" : "$false")}}
+                try {
+                    foreach ($service in $services) {
+                        if ($enable) {
+                            Set-Service -Name $service.Name -StartupType Automatic
+                            Start-Service -Name $service.Name
+                            $service.WaitForStatus('Running', [TimeSpan]::FromSeconds(10))
+                        } else {
+                            # Disable first so the service can't restart while it's being stopped.
+                            Set-Service -Name $service.Name -StartupType Disabled
+                            Stop-Service -Name $service.Name -Force
+                            $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(10))
+                        }
+                    }
+                    if (-not $enable) {
+                        Get-Process -Name @({{processes}}) -ErrorAction SilentlyContinue |
+                            Stop-Process -Force -ErrorAction SilentlyContinue
+                    }
+                    {{SlotScript(!enabled)}}
+                } catch {
+                    foreach ($service in $before) {
+                        try {
+                            Set-Service -Name $service.Name -StartupType $service.Startup
+                            if ($service.WasRunning) { Start-Service -Name $service.Name }
+                            else { Stop-Service -Name $service.Name -Force }
+                        } catch { }
+                    }
+                    exit 1
+                }
+                # Game Bar may be closed already. Its refresh can't change the result of the handoff.
+                Get-Process -Name GameBar -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+                exit 0
+                """;
+        }
 
         public static async Task<bool> SetEnabledAsync(bool enabled)
         {
-            var list = string.Join(",", Services.Select(s => $"'{s}'"));
-            var script = enabled
-                ? $"foreach ($s in @({list})) {{ Set-Service $s -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service $s -ErrorAction SilentlyContinue }}; " + SlotScript(false)
-                : $"foreach ($s in @({list})) {{ Stop-Service $s -Force -ErrorAction SilentlyContinue; Set-Service $s -StartupType Disabled -ErrorAction SilentlyContinue }}; " +
-                  $"Get-Process {string.Join(",", Processes.Select(p => $"'{p}'"))} -ErrorAction SilentlyContinue | Stop-Process -Force; " + SlotScript(true);
+            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(ChangeScript(enabled)));
             DebugLogger.Log($"[Power] {(enabled ? "re-enabling" : "stopping")} Armoury Crate services");
             try
             {
-                using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -WindowStyle Hidden -Command \"{script}\"")
+                using var process = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 {
                     UseShellExecute = true,
-                    Verb = "runas", // admin prompt
+                    Verb = "runas",
                     WindowStyle = ProcessWindowStyle.Hidden,
                 });
-                if (p == null) return false;
-                await p.WaitForExitAsync();
-                return p.ExitCode == 0;
+                if (process == null) return false;
+                await process.WaitForExitAsync();
+                DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}");
+                return process.ExitCode == 0;
             }
-            catch (System.ComponentModel.Win32Exception)
+            catch (System.ComponentModel.Win32Exception ex)
             {
-                DebugLogger.Log("[Power] admin prompt declined");
+                DebugLogger.Log($"[Power] could not start the elevated handoff ({ex.NativeErrorCode})");
                 return false;
             }
         }
