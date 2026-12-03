@@ -13,6 +13,7 @@
 
 Scarlett is a controller-first home app for Windows 11's **Xbox mode** (the full screen experience).
 Install games from multiple stores in one place, and switch between games without starting them over.
+[Visit the Scarlett website for ROG Ally setup and compatibility](https://eltarras.github.io/scarlett/).
 
 > Scarlett is in early preview and has been tested on the ROG Xbox Ally X.
 > See the [changelog](CHANGELOG.md) for released and upcoming changes.
