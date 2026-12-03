@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scarlett — A home screen for your ROG Ally</title>
+<meta name="description" content="Scarlett is a free, open-source, controller-first home screen for Windows handhelds in Xbox Mode. Install games from one queue and use Quick Resume to pick up where you left off.">
+<meta name="theme-color" content="#0d0f0e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Scarlett — A home screen for your ROG Ally">
+<meta property="og:description" content="One download queue, Quick Resume, and Ally controls. A free, open-source home app for Windows Xbox Mode.">
+<meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
+<link rel="icon" href="https://raw.githubusercontent.com/Eltarras/scarlett/main/Scarlett/Assets/Square150x150Logo.scale-200.png">
+<style>
+:root{color-scheme:dark;--bg:#0d0f0e;--surface:#181b1a;--text:#f2f2f2;--muted:#c9cfcb;--line:#323634;--accent:#84e08c;--button:#f2f2f2;--ink:#0d0f0e}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.75rem}
+body{margin:0;background:radial-gradient(ellipse at 68% 7%,#16181a 0,transparent 46rem),var(--bg);color:var(--text);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit;text-underline-offset:.25em}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+img{max-width:100%;height:auto;display:block}
+.wrap{width:min(72rem,calc(100% - 3rem));margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+.bar{min-height:4.7rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:inline-flex;align-items:center;gap:.65rem;font-size:1.15rem;font-weight:800;text-decoration:none}
+.brand img{width:2rem;height:2rem;border-radius:.54rem}
+nav{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:1.4rem;row-gap:.1rem}
+nav a,.footlink{color:var(--muted);font-size:.9rem;font-weight:650;text-decoration:none}
+nav a:hover,.footlink:hover{color:var(--text);text-decoration:underline}
+.hero{padding-block:clamp(3.2rem,7vw,6.6rem) 2rem;text-align:center}
+.eyebrow{color:var(--accent);font-weight:760;text-transform:uppercase;letter-spacing:.13em;font-size:.88rem;margin:0 0 .85rem}
+h1,h2,h3{line-height:1.05;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.85rem,7vw,6.5rem);max-width:13ch;margin-inline:auto}
+h2{font-size:clamp(2.05rem,4.2vw,3.8rem)}
+h3{font-size:1.32rem;letter-spacing:-.02em}
+p{margin:.75rem 0 0}
+.lede{max-width:38rem;margin:1.2rem auto 0;color:var(--muted);font-size:clamp(1.05rem,2vw,1.25rem)}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:.7rem;margin-top:1.65rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.65rem 1.15rem;border-radius:.72rem;border:1px solid transparent;text-decoration:none;font-weight:760}
+.primary{background:var(--button);color:var(--ink)}.primary:hover{background:#ffffff}.secondary{border-color:#515853;background:#252826}.secondary:hover{background:#313532}
+.meta{color:var(--muted);font-size:.91rem;margin-top:.85rem}
+figure{margin:0}.hero-shot{margin-block:1rem 2rem}
+.frame{overflow:hidden;border:1px solid #434b45;border-radius:clamp(.65rem,2vw,1.25rem);background:#141716;box-shadow:0 1.5rem 5rem #0007}
+.frame img{width:100%;aspect-ratio:16/9;object-fit:contain}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.55rem}
+section:not(.hero){padding-block:clamp(2.65rem,6vw,5rem);border-top:1px solid var(--line)}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1.7rem}
+.tile{border:1px solid var(--line);border-radius:.95rem;background:var(--surface);padding:1.35rem}
+.tile p,.split p,li,.help p{color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(1.35rem,5vw,4rem);align-items:center}
+.install-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:1.5rem;margin-top:1.7rem}
+ol{margin:0;padding:0;list-style:none;counter-reset:steps}
+ol li{counter-increment:steps;padding:.8rem 0 .9rem 2.85rem;position:relative;border-bottom:1px solid var(--line)}
+ol li::before{content:counter(steps);position:absolute;left:0;top:.82rem;width:1.9rem;height:1.9rem;border-radius:.55rem;background:#233528;color:#84e08c;display:grid;place-items:center;font-weight:800}
+strong{color:var(--text)}
+details{padding:.75rem 0;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);margin-bottom:.5rem}
+.help .actions{justify-content:flex-start}
+footer{padding-block:1.5rem 2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap}
+.skip{position:absolute;top:-10rem;left:1rem;background:var(--button);color:var(--ink);padding:.6rem;z-index:2}.skip:focus{top:1rem}
+@media(max-width:48rem){.feature-grid,.split,.install-grid{grid-template-columns:1fr}.split figure{max-width:36rem}.hero{padding-top:3rem}.wrap{width:calc(100% - 2rem)}}
+@media(max-width:28rem){nav{column-gap:.7rem}.bar{min-height:4rem}.bar nav a{font-size:.875rem}.hero .actions .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.devices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.75rem;text-align:center}.devices figcaption{color:var(--text);font-weight:700}.device-credit{text-align:center;margin-top:1.2rem}
+.ally-render{position:relative;overflow:hidden}.ally-render img{position:absolute;max-width:none}.ally-render .chassis{height:auto}.ally-render .device-screen{height:auto}
+.ally-white{aspect-ratio:1240/544}.ally-white .chassis{width:118.0645%;left:-9.0323%;top:-86.0294%}.ally-white .device-screen{width:52.7419%;left:23.6290%;top:15.0735%}
+.ally-x{aspect-ratio:1368/600}.ally-x .chassis{width:107.0175%;left:-3.5088%;top:-72%}.ally-x .device-screen{width:53.3626%;left:23.3187%;top:14.5%}
+@media(max-width:40rem){.devices{grid-template-columns:1fr;gap:1rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap bar">
+<a class="brand" href="./"><img src="https://raw.githubusercontent.com/Eltarras/scarlett/main/Scarlett/Assets/Square150x150Logo.scale-200.png" alt="" width="32" height="32">Scarlett</a>
+<nav aria-label="Main"><a href="#features">Features</a><a href="#setup">Setup</a><a href="https://github.com/Eltarras/scarlett">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="wrap">
+<section class="hero" aria-labelledby="headline"><p class="eyebrow">Scarlett</p>
+<h1 id="headline">A home screen built for your Ally.</h1>
+<p class="lede">Install games from one queue, pick up where you left off with Quick Resume, and adjust your Ally without reaching for a mouse. Scarlett is a free, open-source home app for Windows handhelds.</p>
+<div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Get the latest release</a><a class="btn secondary" href="#setup">Check compatibility</a></div>
+<p class="meta">Early preview · Windows 11 x64 · MIT licensed</p></section>
+<figure class="hero-shot"><div class="devices">
+<figure><div class="ally-render ally-white"><img class="chassis" src="https://dlcdnwebimgs.asus.com/gain/828CE44B-7B48-4F48-88F7-88BEA7D13C5D/w1464/h1464" alt="" width="1464" height="1464"><img class="device-screen" src="screenshots/home-demoplayer.webp" alt="Scarlett Home on the white ROG Xbox Ally" width="1600" height="900" fetchpriority="high"></div><figcaption>ROG Xbox Ally</figcaption></figure>
+<figure><div class="ally-render ally-x"><img class="chassis" src="https://dlcdnwebimgs.asus.com/gain/31017D2D-6DF1-4D89-9784-10D7A92C80BD/w1464/h1464" alt="" width="1464" height="1464"><img class="device-screen" src="screenshots/home-demoplayer.webp" alt="Scarlett Home on the black ROG Xbox Ally X" width="1600" height="900"></div><figcaption>ROG Xbox Ally X</figcaption></figure>
+</div><figcaption class="device-credit"><a href="screenshots/home-demoplayer.webp">View the full app screenshot</a> · Device imagery from <a href="https://rog.asus.com/gaming-handhelds/rog-ally/rog-xbox-ally-x-2025/gallery/">ASUS ROG</a></figcaption></figure>
+<section id="features" aria-labelledby="feature-title"><p class="eyebrow">Features</p><h2 id="feature-title">Spend less time in menus.</h2>
+<div class="feature-grid">
+<article class="tile"><h3>Quick Resume</h3><p>Switch games without starting over. Scarlett suspends supported games and lets Windows move memory to its disk-backed page file, freeing up RAM for what you play next. Resume from Home or the in-game menu. Suspended games don’t survive a Windows restart.</p></article>
+<article class="tile"><h3>One download queue</h3><p>Install games from Steam, Epic Games Store and Xbox, including Game Pass, without jumping between launchers. Track progress and reorder installs in Library → Downloads.</p></article>
+<article class="tile"><h3>One game library</h3><p>Browse installed titles from Steam, Epic, Xbox and GOG. Add other games and apps manually.</p></article>
+<article class="tile"><h3>Ally controls in game</h3><p>Open the Command Center to manage performance and display settings or return to a suspended game.</p></article>
+</div></section>
+<section class="split" aria-labelledby="library-title"><div><p class="eyebrow">Make it yours</p><h2 id="library-title">Your games, your artwork.</h2><p>Use store covers and logos, choose per-game artwork, or bring in community art with an optional SteamGridDB API key. Keep the focus on your library by hiding the Store and Game Pass tabs.</p></div>
+<figure><div class="frame"><img src="screenshots/library.png" alt="Scarlett’s Library screen with a grid of game covers, search and sorting" loading="lazy"></div><figcaption>The library view on a ROG Xbox Ally X.</figcaption></figure></section>
+<section id="setup" aria-labelledby="setup-title"><p class="eyebrow">Setup</p><h2 id="setup-title">Try Scarlett on your handheld.</h2>
+<div class="install-grid"><ol>
+<li><strong>Get the installer.</strong> Download the x64 setup file from the <a href="https://github.com/Eltarras/scarlett/releases/latest">latest GitHub release</a>.</li>
+<li><strong>Run setup.</strong> It installs Scarlett, the Command Center widget, and any missing dependencies. See the <a href="https://github.com/Eltarras/scarlett#install">full setup notes</a> for Windows prompts.</li>
+<li><strong>Make it your home app.</strong> In Windows Settings, go to Gaming › Xbox mode › Choose home app and select Scarlett.</li>
+</ol>
+<aside class="tile"><h3>What you’ll need</h3><p>Windows 11 build <strong>26100.7019 or later</strong>. To replace Xbox Home, Windows must show <strong>Choose home app</strong> in handheld Xbox Mode.</p><p>Ally-specific controls target the ROG Ally, Ally X, Xbox Ally and Xbox Ally X. Scarlett has been tested on the Xbox Ally X and is still in early preview.</p></aside></div>
+<details><summary>Can I switch back to the Xbox home screen?</summary><p>Yes. In Windows Settings, go to Gaming › Xbox mode › Choose home app and select Xbox again.</p></details>
+<details><summary>Will it run on SteamOS or on a non-Ally handheld?</summary><p>Scarlett is a Windows app, not a SteamOS app. On other compatible Windows devices it can work as a launcher, without the Ally-specific controls. See the <a href="https://github.com/Eltarras/scarlett#requirements">requirements</a> before installing.</p></details>
+</section>
+<section class="help" aria-labelledby="help-title"><p class="eyebrow">Feedback &amp; contributions</p><h2 id="help-title">Help improve the preview.</h2><p>Found a bug? Share your handheld model, Windows build, Scarlett version, and how to reproduce it. Contributions for new handhelds and languages are welcome.</p>
+<div class="actions"><a class="btn secondary" href="https://github.com/Eltarras/scarlett/issues/new/choose">Report an issue</a><a class="btn secondary" href="https://github.com/Eltarras/scarlett/blob/main/CONTRIBUTING.md">Contribute</a></div>
+</section></div></main>
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft or ASUS.</span><a class="footlink" href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></div></footer>
+</body></html>

@@ -70,6 +70,7 @@ Start with the first three. The rest are optional, and each is useful on its own
 
 ### Other things that would help
 
+- **Adding new languages.** If you're bilingual, help translate Scarlett's interface into another language.
 - **Square theme art for Xbox games.** The Square Home theme uses SteamGridDB's square art when a key is set, and
   otherwise builds a tile from the game's background and logo. Xbox and Game Pass games often have official
   square box art in Microsoft's store data that Scarlett could use instead (`ArtKind.Square` in
