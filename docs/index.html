@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scarlett — A home screen for your ROG Ally</title>
-<meta name="description" content="Scarlett is a free, open-source, controller-first home screen for Windows handhelds in Xbox Mode. Bring your PC game libraries together and pick up where you left off.">
+<meta name="description" content="Scarlett is a free, open-source, controller-first home screen for Windows handhelds in Xbox Mode. Install games from one queue and use Quick Resume to pick up where you left off.">
 <meta name="theme-color" content="#0d0f0e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Scarlett — A home screen for your ROG Ally">
-<meta property="og:description" content="One library, Quick Resume, and Ally controls. A free, open-source home app for Windows Xbox Mode.">
+<meta property="og:description" content="One download queue, Quick Resume, and Ally controls. A free, open-source home app for Windows Xbox Mode.">
 <meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home-demoplayer.webp">
 <link rel="icon" href="https://raw.githubusercontent.com/Eltarras/scarlett/main/Scarlett/Assets/Square150x150Logo.scale-200.png">
 <style>
@@ -43,7 +43,7 @@ figure{margin:0}.hero-shot{margin-block:1rem 2rem}
 .frame img{width:100%;aspect-ratio:16/9;object-fit:contain}
 figcaption{color:var(--muted);font-size:.9rem;margin-top:.55rem}
 section:not(.hero){padding-block:clamp(2.65rem,6vw,5rem);border-top:1px solid var(--line)}
-.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.7rem}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1.7rem}
 .tile{border:1px solid var(--line);border-radius:.95rem;background:var(--surface);padding:1.35rem}
 .tile p,.split p,li,.help p{color:var(--muted)}
 .split{display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(1.35rem,5vw,4rem);align-items:center}
@@ -79,7 +79,7 @@ footer .wrap{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap}
 <div class="wrap">
 <section class="hero" aria-labelledby="headline"><p class="eyebrow">Scarlett</p>
 <h1 id="headline">A home screen built for your Ally.</h1>
-<p class="lede">Bring your PC games together, switch between suspended games, and adjust your Ally without reaching for a mouse. Scarlett is a free, open-source home app for Windows handhelds.</p>
+<p class="lede">Install games from one queue, pick up where you left off with Quick Resume, and adjust your Ally without reaching for a mouse. Scarlett is a free, open-source home app for Windows handhelds.</p>
 <div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Get the latest release</a><a class="btn secondary" href="#setup">Check compatibility</a></div>
 <p class="meta">Early preview · Windows 11 x64 · MIT licensed</p></section>
 <figure class="hero-shot"><div class="devices">
@@ -88,8 +88,9 @@ footer .wrap{display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap}
 </div><figcaption class="device-credit"><a href="screenshots/home-demoplayer.webp">View the full app screenshot</a> · Device imagery from <a href="https://rog.asus.com/gaming-handhelds/rog-ally/rog-xbox-ally-x-2025/gallery/">ASUS ROG</a></figcaption></figure>
 <section id="features" aria-labelledby="feature-title"><p class="eyebrow">Features</p><h2 id="feature-title">Spend less time in menus.</h2>
 <div class="feature-grid">
+<article class="tile"><h3>Quick Resume</h3><p>Switch games without starting over. Scarlett suspends supported games and lets Windows move memory to its disk-backed page file, freeing up RAM for what you play next. Resume from Home or the in-game menu. Suspended games don’t survive a Windows restart.</p></article>
+<article class="tile"><h3>One download queue</h3><p>Install games from Steam, Epic Games Store and Xbox, including Game Pass, without jumping between launchers. Track progress and reorder installs in Library → Downloads.</p></article>
 <article class="tile"><h3>One game library</h3><p>Browse installed titles from Steam, Epic, Xbox and GOG. Add other games and apps manually.</p></article>
-<article class="tile"><h3>Quick Resume</h3><p>Suspend multiple games and pick up where you left off from Home or the in-game menu.</p></article>
 <article class="tile"><h3>Ally controls in game</h3><p>Open the Command Center to manage performance and display settings or return to a suspended game.</p></article>
 </div></section>
 <section class="split" aria-labelledby="library-title"><div><p class="eyebrow">Make it yours</p><h2 id="library-title">Your games, your artwork.</h2><p>Use store covers and logos, choose per-game artwork, or bring in community art with an optional SteamGridDB API key. Keep the focus on your library by hiding the Store and Game Pass tabs.</p></div>

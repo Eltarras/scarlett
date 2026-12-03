@@ -12,7 +12,7 @@
 ---
 
 Scarlett is a controller-first home app for Windows 11's **Xbox mode** (the full screen experience).
-It brings games from multiple stores into one library.
+Install games from multiple stores in one place, and switch between games without starting them over.
 
 > Scarlett is in early preview and has been tested on the ROG Xbox Ally X.
 > See the [changelog](CHANGELOG.md) for released and upcoming changes.
@@ -20,13 +20,17 @@ It brings games from multiple stores into one library.
 ## Features
 
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
-  and GOG. Add other games and apps manually. Install Steam, Epic and Xbox games from Scarlett and uninstall
-  games from all four sources. Scarlett uses [Legendary](https://github.com/legendary-gl/legendary) for Epic games.
+  and GOG. Add other games and apps manually, or uninstall games from any of the four stores.
+- **Built-in download manager.** Queue and install games from Steam, Epic Games Store and Xbox / Microsoft Store
+  (including Game Pass) without bouncing between launchers. Track progress and reorder installs in **Library → Downloads**.
+  Scarlett uses [Legendary](https://github.com/legendary-gl/legendary) for Epic games.
 - **Game artwork.** Use store covers, banners and logos, choose per-game artwork, or add community artwork
   with an optional [SteamGridDB](https://www.steamgriddb.com) API key.
-- **Home and Quick Resume.** Jump back into recent games, suspend multiple games and resume where you left off.
-  Choose whether to suspend automatically when switching games, where suspended games appear on Home, and
-  whether their cards play short gameplay clips. Home also offers a choice of background and clock format.
+- **Quick Resume.** Switch between supported games and pick up where you left off without relaunching.
+  Scarlett freezes the game and trims its working set, so Windows can move memory pages to its disk-backed page file
+  and reclaim RAM for the game you're playing next. The game process stays alive, so Quick Resume cannot restore it after a restart.
+  You can also suspend games automatically when switching and show short gameplay clips on their Home cards.
+  Home offers a choice of background, clock format and where suspended games appear.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the
   last game each friend played, with that game ready to play or open. Steam needs the account linked in Scarlett;
   Xbox friends are coming soon.
@@ -55,11 +59,10 @@ It brings games from multiple stores into one library.
   [Xbox Full Screen Experience Tool](https://github.com/8bit2qubit/XboxFullScreenExperienceTool).
 
 > [!NOTE]
-> **Setup turns on Developer Mode for a moment.** To be offered under **Choose home app**, an app needs Microsoft's
-> restricted "gaming home" capability. Outside Developer Mode, Windows only accepts that capability with a descriptor
-> signed by Microsoft, which Scarlett doesn't have yet. Windows checks it only while installing, so setup switches
-> Developer Mode on while Scarlett installs and puts it back as it was straight after. You don't need to change
-> anything yourself.
+> **Developer Mode is only a manual setup step on older installers.** Builds newer than **0.1.3** install
+> without Developer Mode. In **0.1.3**, setup handles it automatically: it turns Developer Mode on during
+> installation and restores your previous setting afterward. If you’re installing a version **older than 0.1.3**,
+> you may need to enable Developer Mode yourself.
 
 Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and
 **ROG Xbox Ally X**. On other compatible Windows devices, Scarlett works as a launcher.
@@ -68,9 +71,8 @@ Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **
 
 1. Download **`ScarlettSetup-<version>-x64.exe`** from the [latest release](https://github.com/Eltarras/scarlett/releases/latest).
 2. Run the installer and choose **Install**. Setup installs Scarlett, the Scarlett Command Center widget
-   and any missing runtime dependencies. Windows asks for administrator approval once, to trust Scarlett's
-   package signing certificate and turn on Developer Mode while Scarlett installs (see the note above). If SmartScreen shows **Windows protected your PC**, choose
-   **More info → Run anyway**.
+   and any missing runtime dependencies. Windows may ask for administrator approval to trust Scarlett's
+   package signing certificate. If SmartScreen shows **Windows protected your PC**, choose **More info → Run anyway**.
 3. In Windows Settings, go to **Gaming → Xbox mode → Choose home app** and select **Scarlett**.
 4. Open Scarlett to enter Xbox mode. If Xbox mode needs configuring, Scarlett shows what to fix.
 5. To keep the widget handy, open Game Bar and pin **Scarlett Command Center** from the widget menu.
@@ -129,8 +131,9 @@ import the release certificate first if you have it).
 
 ## Troubleshooting
 
-- If setup fails at the **Scarlett** step with "invalid catalog" or `0x80073CF6`, you're using setup 0.1.2 or
-  older. Download the latest release, or turn on Developer Mode (Settings → System → For developers) and run setup again.
+- If an installer **older than 0.1.3** fails at the **Scarlett** step with "invalid catalog" or `0x80073CF6`,
+  download the [latest release](https://github.com/Eltarras/scarlett/releases/latest). If you need the older
+  installer, turn on Developer Mode (Settings → System → For developers) and run setup again.
 - For logs, go to **Settings → About → Open log folder** in Scarlett, then open
   `Local\Scarlett\LaunchTrace.log`. The previous log is `LaunchTrace.old.log`.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
