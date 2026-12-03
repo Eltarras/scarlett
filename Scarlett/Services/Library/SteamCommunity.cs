@@ -34,6 +34,72 @@ namespace Scarlett.Services.Library
             HasSession = Cookies.GetCookies(new Uri("https://steamcommunity.com/")).Any(c => c.Name == "steamLoginSecure");
         }
 
+        private static readonly Regex WebApiToken = new(@"(?:loyalty_)?webapi_token(?:&quot;|"")\s*:\s*(?:&quot;|"")(?<token>[A-Za-z0-9._\-]+)", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Every game the account owns (app id and name), from Steam's Web API with the token Steam's own pages use when
+        /// you're signed in. Steam's games page is a React app now: it carries no list of its own, and its XML version is
+        /// gone. Needs Scarlett's Steam sign-in; null without one, or when Steam doesn't hand out a token.
+        /// </summary>
+        public static async Task<List<(string AppId, string Name)>?> OwnedGamesAsync(string userId)
+        {
+            if (!HasSession) return null;
+            try
+            {
+                var token = await WebApiTokenAsync(userId);
+                if (token == null) { DebugLogger.Log("[Steam] owned games: no Web API token from the signed-in session"); return null; }
+                var url = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=true&include_played_free_games=true"
+                          + $"&steamid={userId}&access_token={Uri.EscapeDataString(token)}";
+                using var doc = System.Text.Json.JsonDocument.Parse(await Http.GetStringAsync(url));
+                if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("games", out var games))
+                {
+                    DebugLogger.Log("[Steam] owned games: the Web API returned no games");
+                    return null;
+                }
+                var result = new List<(string, string)>();
+                foreach (var g in games.EnumerateArray())
+                    if (g.TryGetProperty("appid", out var id) && g.TryGetProperty("name", out var name) && name.GetString() is { Length: > 0 } n)
+                        result.Add((id.GetInt64().ToString(), n));
+                return result;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Steam] owned games failed: {ex.GetType().Name} {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>The signed-in session's Web API token: from the games page, or else the store's config endpoint.</summary>
+        private static async Task<string?> WebApiTokenAsync(string userId)
+        {
+            // The sign-in cookie is "<steam id>||<access token>": the token works with the Web API as it is.
+            foreach (Cookie c in Cookies.GetCookies(new Uri("https://steamcommunity.com/")))
+                if (c.Name == "steamLoginSecure" && Uri.UnescapeDataString(c.Value).Split("||") is [var id, var jwt] && id == userId && jwt.Length > 0)
+                {
+                    DebugLogger.Log("[Steam] Web API token from the sign-in cookie");
+                    return jwt;
+                }
+
+            var page = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{userId}/games/?tab=all&l=english");
+            if (WebApiToken.Match(page) is { Success: true } m) { DebugLogger.Log("[Steam] Web API token from the games page"); return m.Groups["token"].Value; }
+
+            // The store hands it out too. Steam's sign-in cookie is the same for both sites, so offer it to the store.
+            foreach (Cookie c in Cookies.GetCookies(new Uri("https://steamcommunity.com/")))
+                if (c.Name is "steamLoginSecure" or "sessionid")
+                    try { Cookies.Add(new Cookie(c.Name, c.Value, "/", "store.steampowered.com") { Secure = true }); } catch (CookieException) { }
+            var config = await Http.GetStringAsync("https://store.steampowered.com/pointssummary/ajaxgetasyncconfig");
+            if (!config.TrimStart().StartsWith("{")) { DebugLogger.Log("[Steam] the store isn't signed in"); return null; }
+            using var doc = System.Text.Json.JsonDocument.Parse(config);
+            if (doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == System.Text.Json.JsonValueKind.Object
+                && data.TryGetProperty("webapi_token", out var t) && t.GetString() is { Length: > 0 } token)
+            {
+                DebugLogger.Log("[Steam] Web API token from the store");
+                return token;
+            }
+            DebugLogger.Log($"[Steam] the store gave no Web API token (success={(doc.RootElement.TryGetProperty("success", out var ok) ? ok.ToString() : "?")})");
+            return null;
+        }
+
         /// <summary>
         /// The game a friend played most recently, from their profile. Steam shows this to friends by default, so it
         /// needs a signed-in session; without one, or when the friend hides it, the result is null.

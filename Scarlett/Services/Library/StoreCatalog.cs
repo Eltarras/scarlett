@@ -168,22 +168,53 @@ namespace Scarlett.Services.Library
 
         // ── Steam (owned) ───────────────────────────────────────────────
 
-        public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-local", force, async () =>
+        /// <summary>
+        /// Every Steam game you own, installed or not. The full list comes from your Steam Community games page (with
+        /// Scarlett's Steam sign-in, or a public profile). Otherwise it's the games Steam keeps art for on this PC. Names
+        /// come from that page, then Steam's own app cache (appinfo.vdf), then SteamGridDB as a last resort.
+        /// </summary>
+        public static Task<List<StoreItem>> SteamOwnedAsync(bool force = false) => Cached("steam-owned", force, async () =>
         {
             var steam = GameSources.SteamPath();
             if (steam == null) return new List<StoreItem>();
             var owned = new Dictionary<string, string>(); // appid → name
+            var fromCacheOnly = new HashSet<string>();     // only seen in Steam's art cache, not on your games page
+
+            if (SteamCommunity.LocalUserId() is string user && await SteamCommunity.OwnedGamesAsync(user) is { } list)
+            {
+                foreach (var (id, name) in list) owned[id] = name;
+                DebugLogger.Log($"[Steam] owned games from Steam Community: {list.Count}");
+            }
 
             var cache = Path.Combine(steam, "appcache", "librarycache");
             if (Directory.Exists(cache))
                 foreach (var dir in Directory.EnumerateDirectories(cache))
                 {
                     var id = Path.GetFileName(dir);
-                    if (id.All(char.IsDigit)) owned[id] = "";
+                    if (id.All(char.IsDigit) && owned.TryAdd(id, "")) fromCacheOnly.Add(id);
                 }
             foreach (var game in LibraryService.Games.Where(game => game.Source == GameSource.Steam))
+            {
                 owned[game.SourceId] = game.Name;
+                fromCacheOnly.Remove(game.SourceId);
+            }
+
+            // Games only: Steam's type for each app leaves out software, tools, DLC, soundtracks and videos. An app Steam's
+            // cache doesn't describe stays only if your games page lists it.
+            var info = await Task.Run(() => SteamAppInfo.All(steam));
+            int left = 0;
+            foreach (var id in owned.Keys.ToList())
+            {
+                if (info.TryGetValue(id, out var app))
+                {
+                    if (!app.IsGame) { owned.Remove(id); left++; continue; }
+                    if (owned[id].Length == 0) owned[id] = app.Name;
+                }
+                else if (fromCacheOnly.Contains(id)) { owned.Remove(id); left++; }
+            }
+            DebugLogger.Log($"[Steam] left out {left} apps that aren't games");
             await FillSteamNamesAsync(owned);
+            DebugLogger.Log($"[Steam] owned games: {owned.Count(kv => kv.Value.Length > 0)} named of {owned.Count}");
 
             return owned.Where(kv => kv.Value.Length > 0)
                 .Select(kv => new StoreItem

@@ -929,10 +929,25 @@ namespace Scarlett.Pages
         /// <summary>Owned-but-not-installed games (for Library → All games), loaded in the background at startup.</summary>
         private async Task LoadOwnedAsync(bool force = false)
         {
-            await Task.WhenAll(Load(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force)),
-                Load(GameSource.Epic, StoreCatalog.EpicOwnedAsync(force)));
+            await Task.WhenAll(LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force)),
+                LoadOwnedFrom(GameSource.Epic, StoreCatalog.EpicOwnedAsync(force)));
+        }
 
-            async Task Load(GameSource source, Task<List<StoreItem>> fetch)
+        /// <summary>
+        /// The Steam session arrived after the library loaded (it comes with the Friends page): read the full Steam library
+        /// again, since the first pass could only see what Steam caches on this PC.
+        /// </summary>
+        private bool _steamOwnedWithSession;
+
+        private async Task RefreshSteamOwnedWithSessionAsync()
+        {
+            if (_steamOwnedWithSession || !SteamCommunity.HasSession) return;
+            _steamOwnedWithSession = true;
+            await LoadOwnedFrom(GameSource.Steam, StoreCatalog.SteamOwnedAsync(force: true));
+        }
+
+        private async Task LoadOwnedFrom(GameSource source, Task<List<StoreItem>> fetch)
+        {
             {
                 try
                 {

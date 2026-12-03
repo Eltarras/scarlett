@@ -3,6 +3,19 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## 0.1.5 (2026-12-03)
+
+- **Your whole Steam library in Library → All games**, installed or not, with no SteamGridDB key needed:
+  - Signed in to Steam in Scarlett, the list comes from your Steam account itself, so every game you own shows up.
+    Without the sign-in, Scarlett lists the games Steam keeps on this PC.
+  - Names come from Steam's own data on this PC (SteamGridDB is only a last resort), so uninstalled games are no longer
+    left out when there's no SteamGridDB key.
+  - Only games: software, tools, DLC, soundtracks and videos are left out. Steam software you've installed (such as
+    Wallpaper Engine) moves to Library → Apps, so you can still open it.
+- **Quick Resume notices games that end while suspended** (for example while the device sleeps) within a few seconds,
+  instead of keeping them on Home and waiting on a window that's gone when you resume. Scarlett's log notes how the
+  game ended, to help track down why.
+
 ## 0.1.4 (2026-12-03)
 
 - **Rename games** from Game options (≡ → Rename, next to Change artwork). Your name stays after library refreshes,

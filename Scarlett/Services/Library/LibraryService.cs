@@ -30,10 +30,10 @@ namespace Scarlett.Services.Library
         public static event Action? Changed;
 
         /// <summary>Every game: scanned from stores plus ones added by hand.</summary>
-        public static IReadOnlyList<Game> Games => Named(_games.Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).ToList());
+        public static IReadOnlyList<Game> Games => Named(_games.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).ToList());
 
-        /// <summary>Apps added by hand (Library → Apps).</summary>
-        public static IReadOnlyList<Game> Apps => Named(ManualLibrary.Entries.Where(e => e.IsApp).ToList());
+        /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
+        public static IReadOnlyList<Game> Apps => Named(_games.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList());
 
         private static List<Game> Named(List<Game> games)
         {

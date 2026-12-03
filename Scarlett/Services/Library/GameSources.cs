@@ -78,6 +78,7 @@ namespace Scarlett.Services.Library
             var steam = SteamPath();
             if (steam == null) yield break;
             var cache = Path.Combine(steam, "appcache", "librarycache");
+            var info = SteamAppInfo.All(steam);
 
             foreach (var appsDir in SteamAppsFolders())
             {
@@ -94,6 +95,9 @@ namespace Scarlett.Services.Library
                     if (SteamToolIds.Contains(id) || name.StartsWith("Proton", StringComparison.OrdinalIgnoreCase)
                         || name.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase)
                         || name.Contains("Redistributable", StringComparison.OrdinalIgnoreCase)) continue;
+                    // Steam's type for the app: software goes to Apps; tools, DLC and the rest aren't listed.
+                    var kind = info.GetValueOrDefault(id);
+                    if (kind is { IsGame: false, IsSoftware: false }) continue;
                     // StateFlags bit 4 = fully installed
                     if (!int.TryParse(st.Get("StateFlags"), out var flags) || (flags & 4) == 0) continue;
 
@@ -105,6 +109,7 @@ namespace Scarlett.Services.Library
                     {
                         Key = "steam:" + id,
                         Source = GameSource.Steam,
+                        IsApp = kind?.IsSoftware == true,
                         SourceId = id,
                         Name = Clean(name),
                         InstallDir = installDir,

@@ -353,15 +353,31 @@ namespace Scarlett.Services
         /// games (Process.StartTime needs more access and failed for Forza, which made Scarlett think the
         /// still-frozen game was gone and suspend it a second time).
         /// </summary>
+        /// <remarks>
+        /// A process that has ended stays readable while anything still holds a handle to it (Scarlett, Gaming Services,
+        /// Game Bar…), start time included, so an ended game read as still suspended. It counts as gone once it has an
+        /// exit code.
+        /// </remarks>
         private static long StartTicks(int pid)
         {
             var h = OpenProcess(0x1000 /*PROCESS_QUERY_LIMITED_INFORMATION*/, false, (uint)pid);
             if (h == IntPtr.Zero) return 0;
-            try { return GetProcessTimes(h, out var created, out _, out _, out _) ? DateTime.FromFileTimeUtc(created).Ticks : 0; }
+            try
+            {
+                if (GetExitCodeProcess(h, out uint code) && code != 259 /*STILL_ACTIVE*/)
+                {
+                    if (_loggedExits.Add(pid)) DebugLogger.Log($"[QuickResume] process {pid} has ended (exit code 0x{code:X8})");
+                    return 0;
+                }
+                return GetProcessTimes(h, out var created, out _, out _, out _) ? DateTime.FromFileTimeUtc(created).Ticks : 0;
+            }
             finally { CloseHandle(h); }
         }
 
+        private static readonly HashSet<int> _loggedExits = new();
+
         [DllImport("kernel32.dll")] private static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
+        [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr h, out uint code);
 
         private static string? KeepFrame(string key, byte[]? image)
         {
