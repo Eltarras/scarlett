@@ -557,10 +557,15 @@ namespace ScarlettWidget
 
             int watts = 0, manualWatts = 0;
             double X(double f) => edge + Math.Max(0, host.ActualWidth - knobSize) * Math.Max(0, Math.Min(1, f));
-            void Layout()
+            // The knob and fill glide to the new watts; the dots and labels follow the value straight away.
+            Glider glide = null;
+            glide = new Glider(_ => LayoutNow());
+            void Layout() => glide.To(watts > 0 ? Fraction(watts) : 0);
+            _powerTrack = host;
+            void LayoutNow()
             {
                 if (host.ActualWidth <= 0) return;
-                double f = watts > 0 ? Fraction(watts) : 0;
+                double f = glide.Current;
                 fill.Margin = new Thickness(edge, 0, 0, 0);
                 fill.Width = Math.Max(0, X(f) - edge);
                 knob.Margin = new Thickness(X(f) - knobSize / 2, 0, 0, 0);
@@ -631,7 +636,9 @@ namespace ScarlettWidget
         {
             int w = EditWatts(_state);
             int from = w > 0 ? w : 15;
-            SetWatts(Math.Max(MinWatts, Math.Min(MaxWatts, from + dir)), true);
+            int to = Math.Max(MinWatts, Math.Min(MaxWatts, from + dir));
+            if (to == from && w > 0) { Bump(_powerTrack, dir); return; }
+            SetWatts(to, true);
         }
 
         // ── Quick settings ──────────────────────────────────────────────
@@ -738,20 +745,63 @@ namespace ScarlettWidget
 
         private FrameworkElement Slider_(string glyph, string name, string key, Func<JsonObject, int?> get, int step, Func<int, string> format, Action<int> set)
         {
-            var g = new Grid { ColumnSpacing = 10, Height = 36 };
+            var g = new Grid { ColumnSpacing = 6, Height = 38 };
             foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(40) })
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
             g.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
             int Current() => Pending(key) as int? ?? get(_state) ?? 50;
-            void Change(int d) { int v = Math.Max(0, Math.Min(100, Current() + d)); Hold(key, v); set(v); Apply(_state); }
+            FrameworkElement bar = null;
+            void Change(int d)
+            {
+                int cur = Current();
+                int v = Math.Max(0, Math.Min(100, cur + d));
+                if (v == cur) { Bump(bar, d); return; }
+                SetTo(v);
+            }
+            void SetTo(int v)
+            {
+                if (v == Current()) return;
+                Hold(key, v); set(v); Apply(_state);
+            }
             var minus = SmallButton("−", () => Change(-step));
             var plus = SmallButton("+", () => Change(step));
             AutomationProperties.SetName(minus, name + " down");
             AutomationProperties.SetName(plus, name + " up");
-            var bar = Bar(out var setBar);
+            bar = Bar(out var setBar);
+            // The bar itself can be selected (moving down from the row above lands on it): left / right move it, and
+            // tapping or dragging it sets the value where you touch. − and + still step it.
+            var track = Ring(new Button
+            {
+                Content = bar, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 4, 6, 4), CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(0), Background = Clear, MinHeight = 30,
+            });
+            AutomationProperties.SetName(track, name);
+            track.PreviewKeyDown += (o, e) =>
+            {
+                switch (e.Key)
+                {
+                    case VirtualKey.GamepadDPadLeft: case VirtualKey.GamepadLeftThumbstickLeft: case VirtualKey.Left:
+                        Change(-step); e.Handled = true; break;
+                    case VirtualKey.GamepadDPadRight: case VirtualKey.GamepadLeftThumbstickRight: case VirtualKey.Right:
+                        Change(step); e.Handled = true; break;
+                }
+            };
+            bool dragging = false;
+            void SetFromPointer(PointerRoutedEventArgs e)
+            {
+                double w = bar.ActualWidth;
+                if (w <= 0) return;
+                double f = Math.Max(0, Math.Min(1, e.GetCurrentPoint(bar).Position.X / w));
+                SetTo((int)Math.Round(f * 100));
+            }
+            track.AddHandler(PointerPressedEvent, new PointerEventHandler((o, e) => { dragging = true; track.CapturePointer(e.Pointer); SetFromPointer(e); }), true);
+            track.AddHandler(PointerMovedEvent, new PointerEventHandler((o, e) => { if (dragging) SetFromPointer(e); }), true);
+            track.AddHandler(PointerReleasedEvent, new PointerEventHandler((o, e) => { if (dragging) SetFromPointer(e); dragging = false; track.ReleasePointerCapture(e.Pointer); }), true);
+            track.AddHandler(PointerCaptureLostEvent, new PointerEventHandler((o, e) => dragging = false), true);
             var text = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(minus, 1); Grid.SetColumn(bar, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(text, 4);
-            g.Children.Add(minus); g.Children.Add(bar); g.Children.Add(plus); g.Children.Add(text);
+            Grid.SetColumn(minus, 1); Grid.SetColumn(track, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(text, 4);
+            g.Children.Add(minus); g.Children.Add(track); g.Children.Add(plus); g.Children.Add(text);
             _updaters.Add(st =>
             {
                 int? v = Pending(key) as int? ?? get(st);
@@ -769,16 +819,77 @@ namespace ScarlettWidget
             var fillBar = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             var knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = White, HorizontalAlignment = HorizontalAlignment.Left };
             host.Children.Add(track); host.Children.Add(fillBar); host.Children.Add(knob);
-            double fraction = 0;
+            Glider glide = null;
             void Layout()
             {
-                double w = host.ActualWidth;
+                double w = host.ActualWidth, fraction = glide.Current;
                 fillBar.Width = Math.Max(0, w * fraction);
                 knob.Margin = new Thickness(Math.Max(0, Math.Min(w - 16, w * fraction - 8)), 0, 0, 0);
             }
+            glide = new Glider(_ => Layout());
             host.SizeChanged += (o, e) => Layout();
-            setFraction = f => { fraction = Math.Max(0, Math.Min(1, f)); Layout(); };
+            setFraction = f => glide.To(Math.Max(0, Math.Min(1, f)));
             return host;
+        }
+
+        private FrameworkElement _powerTrack;
+
+        /// <summary>Pushed past an end: the slider knocks against it and springs back.</summary>
+        private static void Bump(UIElement el, int dir)
+        {
+            if (el == null) return;
+            if (el.TranslationTransition == null) el.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(90) };
+            el.Translation = new System.Numerics.Vector3(dir * 6, 0, 0);
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(95) };
+            timer.Tick += (o, e) => { timer.Stop(); el.Translation = System.Numerics.Vector3.Zero; };
+            timer.Start();
+            ElementSoundPlayer.Play(ElementSoundKind.Hide);
+        }
+
+        /// <summary>
+        /// Moves a 0–1 value towards its target a little every frame (most of the way in about 80 ms), so sliders
+        /// glide but keep up with held buttons. The first value is shown straight away.
+        /// </summary>
+        private sealed class Glider
+        {
+            private readonly Action<double> _apply;
+            private double _target;
+            private bool _started, _running;
+            private TimeSpan _last;
+            public double Current { get; private set; }
+
+            public Glider(Action<double> apply) { _apply = apply; }
+
+            public void To(double target)
+            {
+                _target = target;
+                if (!_started || Math.Abs(target - Current) < 0.002)
+                {
+                    _started = true;
+                    Current = target;
+                    _apply(Current);
+                    return;
+                }
+                if (_running) return;
+                _running = true;
+                _last = TimeSpan.Zero;
+                CompositionTarget.Rendering += Frame;
+            }
+
+            private void Frame(object sender, object e)
+            {
+                var now = e is RenderingEventArgs r ? r.RenderingTime : TimeSpan.Zero;
+                double dt = _last == TimeSpan.Zero || now <= _last ? 1 / 60.0 : Math.Min(0.05, (now - _last).TotalSeconds);
+                _last = now;
+                Current += (_target - Current) * (1 - Math.Exp(-dt / 0.035));
+                if (Math.Abs(_target - Current) < 0.002)
+                {
+                    Current = _target;
+                    CompositionTarget.Rendering -= Frame;
+                    _running = false;
+                }
+                _apply(Current);
+            }
         }
 
         private static Button SmallButton(string glyph, Action click)
@@ -855,10 +966,15 @@ namespace ScarlettWidget
             if (_sheet == "overlay") FillSheet();
         }
 
+        private Control _sheetOpener;
+
         private void OpenSheet(string id)
         {
+            _sheetOpener = FocusManager.GetFocusedElement() as Control;
             _sheet = id;
             SheetHost.Visibility = Visibility.Visible;
+            // Everything behind the sheet is off limits until it closes, so focus can't wander out of it.
+            Scroll.IsEnabled = false;
             FillSheet();
             FindFirstButton(Sheet)?.Focus(FocusState.Programmatic);
         }
@@ -869,6 +985,35 @@ namespace ScarlettWidget
             _sheet = null;
             SheetHost.Visibility = Visibility.Collapsed;
             Sheet.Children.Clear();
+            Scroll.IsEnabled = true;
+            // Back to the tile that opened it (if it's still there), so B returns you where you were.
+            if (_sheetOpener != null && _sheetOpener.IsLoaded && _sheetOpener.Focus(FocusState.Keyboard)) { }
+            else FindFirstFocusable(Body)?.Focus(FocusState.Keyboard);
+            _sheetOpener = null;
+        }
+
+        /// <summary>Every button in the sheet, in order (to put focus back on the same one after the sheet is rebuilt).</summary>
+        private static List<Button> SheetButtons(Panel p, List<Button> into = null)
+        {
+            into = into ?? new List<Button>();
+            foreach (var c in p.Children)
+            {
+                if (c is Button b) into.Add(b);
+                else if (c is Panel inner) SheetButtons(inner, into);
+                else if (c is Border border && border.Child is Panel bp) SheetButtons(bp, into);
+                else if (c is ContentControl cc && cc.Content is Panel cp) SheetButtons(cp, into);
+            }
+            return into;
+        }
+
+        private static Control FindFirstFocusable(Panel p)
+        {
+            foreach (var c in p.Children)
+            {
+                if (c is Control ctl && ctl.IsEnabled && ctl.IsTabStop && ctl.Visibility == Visibility.Visible) return ctl;
+                if (c is Panel inner && FindFirstFocusable(inner) is Control found) return found;
+            }
+            return null;
         }
 
         private static Button FindFirstButton(Panel p)
@@ -882,6 +1027,17 @@ namespace ScarlettWidget
         }
 
         private void FillSheet()
+        {
+            // Rebuilding throws away the button you just pressed: remember where focus was, and put it back after.
+            int focused = -1;
+            if (FocusManager.GetFocusedElement() is Button had) focused = SheetButtons(Sheet).IndexOf(had);
+            FillSheetContent();
+            if (_sheet == null) return;
+            var buttons = SheetButtons(Sheet).Where(b => b.IsEnabled).ToList();
+            if (focused >= 0 && buttons.Count > 0) buttons[Math.Min(focused, buttons.Count - 1)].Focus(FocusState.Keyboard);
+        }
+
+        private void FillSheetContent()
         {
             Sheet.Children.Clear();
             var st = _state;

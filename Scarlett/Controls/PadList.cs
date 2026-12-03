@@ -24,6 +24,8 @@ namespace Scarlett.Controls
         public Func<string>? Value { get; init; }
         /// <summary>A pressed.</summary>
         public Action? Invoke { get; init; }
+        /// <summary>For a slider-like setting: where its value sits between its ends (0–1), drawn as a bar beside it.</summary>
+        public Func<double>? Fraction { get; init; }
         /// <summary>Left/right pressed (-1/+1), e.g. to cycle a setting.</summary>
         public Action<int>? Adjust { get; init; }
         /// <summary>A non-selectable section heading.</summary>
@@ -62,6 +64,7 @@ namespace Scarlett.Controls
         private bool _editingValue;
         private readonly List<PadRow> _items = new();
         private readonly List<TextBlock?> _values = new();
+        private readonly Dictionary<int, (Border Fill, Border Knob)> _bars = new();
         private readonly List<FrameworkElement> _rowElements = new();
 
         public int Index { get; private set; } = -1;
@@ -116,6 +119,7 @@ namespace Scarlett.Controls
         {
             _items.Clear();
             _values.Clear();
+            _bars.Clear();
             _rowElements.Clear();
             _rows.Children.Clear();
             foreach (var r in rows) Add(r);
@@ -171,8 +175,22 @@ namespace Scarlett.Controls
                 if (r.Value != null || r.Adjust != null || r.OpensPage)
                 {
                     value = new TextBlock { FontSize = 15, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
-                    SetColumn(value, 2);
-                    grid.Children.Add(value);
+                    FrameworkElement right = value;
+                    if (r.Fraction != null)
+                    {
+                        var bar = new Grid { Width = 140, Height = 14, VerticalAlignment = VerticalAlignment.Center };
+                        bar.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0xFF, 0xFF, 0xFF)) });
+                        var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+                        var knob = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left };
+                        bar.Children.Add(fill);
+                        bar.Children.Add(knob);
+                        _bars[_items.Count - 1] = (fill, knob);
+                        value.MinWidth = 110;
+                        value.TextAlignment = TextAlignment.Right;
+                        right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
+                    }
+                    SetColumn(right, 2);
+                    grid.Children.Add(right);
                 }
                 int index = _items.Count - 1;
                 grid.Tapped += (_, _) =>
@@ -206,6 +224,12 @@ namespace Scarlett.Controls
 
         private void UpdateValue(int i)
         {
+            if (_bars.TryGetValue(i, out var b) && _items[i].Fraction is { } f)
+                SliderMotion.To(b.Fill, 140 * Math.Clamp(f(), 0, 1), w =>
+                {
+                    b.Fill.Width = w;
+                    b.Knob.Margin = new Thickness(Math.Clamp(w - 7, 0, 126), 0, 0, 0);
+                });
             if (_values[i] is TextBlock tb)
             {
                 var v = _items[i].Value?.Invoke() ?? "";
@@ -222,11 +246,31 @@ namespace Scarlett.Controls
             {
                 case PadButton.Up: return Move(NextSelectable(Index, -1), true);
                 case PadButton.Down: return Move(NextSelectable(Index, +1), true);
-                case PadButton.Left when Current?.Adjust != null: Current.Adjust(-1); RefreshValues(); UiSound.Play(ElementSoundKind.Focus); return true;
-                case PadButton.Right when Current?.Adjust != null: Current.Adjust(+1); RefreshValues(); UiSound.Play(ElementSoundKind.Focus); return true;
+                case PadButton.Left when Current?.Adjust != null: return Step(-1);
+                case PadButton.Right when Current?.Adjust != null: return Step(+1);
                 case PadButton.A: InvokeCurrent(); return true;
             }
             return false;
+        }
+
+        /// <summary>Left / right on an adjustable row; at either end the value knocks against it instead.</summary>
+        private bool Step(int dir)
+        {
+            var row = Current!;
+            string? before = row.Value?.Invoke();
+            double? fBefore = row.Fraction?.Invoke();
+            row.Adjust!(dir);
+            RefreshValues();
+            bool stuck = row.Fraction != null
+                ? row.Fraction() is var fa && Math.Abs(fa - fBefore!.Value) < 0.0001 && (dir < 0 ? fa <= 0.001 : fa >= 0.999)
+                : row.Value != null && before == row.Value();
+            if (stuck)
+            {
+                var target = _bars.TryGetValue(Index, out var b) ? (UIElement)b.Fill.Parent : _values[Index];
+                if (target != null) SliderMotion.Bump(target, dir);
+            }
+            else UiSound.Play(ElementSoundKind.Focus);
+            return true;
         }
 
         private void InvokeCurrent()

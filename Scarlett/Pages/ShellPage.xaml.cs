@@ -144,6 +144,11 @@ namespace Scarlett.Pages
                 job.State == Services.Downloads.DownloadState.Done ? $"{job.Title} is ready to play" : $"{job.Title} couldn't be installed", ms: 4000);
             ApplySettings();
             LibraryService.Changed += () => DispatcherQueue.TryEnqueue(Rebuild);
+            PlayStats.Changed += () => DispatcherQueue.TryEnqueue(() =>
+            {
+                UpdateHeroMeta();
+                if (_pageOpen) RefreshGamePage();
+            });
             LibraryService.LoadCache();
             Rebuild();
             ShowTab(Tab.Home);
@@ -658,10 +663,49 @@ namespace Scarlett.Pages
             {
                 text += "  ·  Power: " + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
             }
-            var activity = FriendActivity(g.Name);
+            var activity = FriendActivity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
             HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
             HeroMeta.Text = text;
+            ShowHeroStats(g);
+        }
+
+        /// <summary>
+        /// Time played and achievement progress for the selected game, as pills beside Play and Options: time played, and
+        /// unlocked out of total with a progress bar. Off in Settings → Home → Time played and achievements.
+        /// </summary>
+        private void ShowHeroStats(Game g)
+        {
+            HeroStats.Children.Clear();
+            if (SettingsStore.Data.HidePlayStats || g.IsApp) { HeroStats.Visibility = Visibility.Collapsed; return; }
+            if (PlayStats.Describe(g) is string played)
+                HeroStats.Children.Add(StatPill("\uE916", played));
+            if (PlayStats.Achievements(g) is { Count: > 0 } all)
+            {
+                int got = all.Count(a => a.Unlocked);
+                var bar = new Grid { Width = 72, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+                bar.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)) });
+                bar.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 72.0 * got / all.Count,
+                    Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFA, 0xCC, 0x15)),
+                });
+                var pill = StatPill("\uE734", $"{got} of {all.Count}", bar);
+                if (all.Where(a => a.Unlocked && a.UnlockedAt != null).MaxBy(a => a.UnlockedAt) is { } latest)
+                    ToolTipService.SetToolTip(pill, $"Latest: {latest.Name} · {Ago(latest.UnlockedAt!.Value.ToUnixTimeSeconds())}");
+                HeroStats.Children.Add(pill);
+            }
+            HeroStats.Visibility = HeroStats.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static Border StatPill(string glyph, string text, UIElement? extra = null)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFA, 0xCC, 0x15)) });
+            row.Children.Add(new TextBlock { Text = text, FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+                MaxWidth = 280, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (extra != null) row.Children.Add(extra);
+            return new Border { CornerRadius = new CornerRadius(15), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x73, 0, 0, 0)), Padding = new Thickness(12, 0, 12, 0), Height = 32, Child = row };
         }
 
         private Border? _heroClip, _heroFrost;

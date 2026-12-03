@@ -23,13 +23,16 @@ namespace Scarlett.Pages
     {
         private enum SortMode { Recent, Alphabetical }
 
-        private enum RailKind { Installed, AllGames, Apps, Downloads }
+        private enum RailKind { Installed, AllGames, Apps, Downloads, Hidden }
 
         /// <summary>One game in the Library, merged across stores: installed copies plus owned-but-not-installed ones.</summary>
         public sealed class LibraryEntry
         {
             public required string Key;
+            /// <summary>Shown name: your name for the game if you renamed it.</summary>
             public required string Name;
+            /// <summary>The store's title, used to find store data and art (same as Name unless renamed).</summary>
+            public string MatchName = "";
             public readonly List<Game> Games = new();
             public readonly List<StoreItem> Owned = new();
             public bool Installed => Games.Count > 0;
@@ -51,13 +54,23 @@ namespace Scarlett.Pages
             LibraryEntry Get(string name)
             {
                 var key = NormKey(name);
-                if (!map.TryGetValue(key, out var e)) map[key] = e = new LibraryEntry { Key = key, Name = name };
+                if (!map.TryGetValue(key, out var e)) map[key] = e = new LibraryEntry { Key = key, Name = name, MatchName = name };
                 return e;
             }
-            foreach (var g in LibraryService.Games) Get(g.Name).Games.Add(g);
+            // Grouped by the store's name, so a renamed copy still sits with its other copies and owned versions.
+            // Hidden games (and their owned, not-installed versions) stay out: they're under Library → Hidden.
+            var hiddenKeys = LibraryService.Hidden.Select(g => NormKey(g.MatchName)).ToHashSet();
+            foreach (var g in LibraryService.Games)
+            {
+                if (LibraryService.IsHidden(g)) continue;
+                var e = Get(g.MatchName);
+                e.Games.Add(g);
+                if (g.Name != g.MatchName) e.Name = g.Name;
+            }
             foreach (var (source, list) in _owned)
                 foreach (var o in list)
                 {
+                    if (hiddenKeys.Contains(NormKey(o.Title))) continue;
                     var e = Get(o.Title);
                     bool installedHere = e.Games.Any(g => g.Source == source && g.SourceId == o.Id);
                     if (!installedHere && !e.Owned.Any(x => x.Source == source)) e.Owned.Add(o);
@@ -66,8 +79,8 @@ namespace Scarlett.Pages
         }
 
         private LibraryEntry EntryFor(Game g) =>
-            _entries.FirstOrDefault(e => e.Games.Contains(g)) ?? _entries.FirstOrDefault(e => e.Key == NormKey(g.Name))
-            ?? new LibraryEntry { Key = NormKey(g.Name), Name = g.Name, Games = { g } };
+            _entries.FirstOrDefault(e => e.Games.Contains(g)) ?? _entries.FirstOrDefault(e => e.Key == NormKey(g.MatchName))
+            ?? new LibraryEntry { Key = NormKey(g.MatchName), Name = g.Name, MatchName = g.MatchName, Games = { g } };
 
         // Small store logos for tile corners (favicons, cached on disk).
         private static readonly Dictionary<GameSource, string> StoreIconUrls = new()
@@ -151,6 +164,7 @@ namespace Scarlett.Pages
             _libRail.Add(new RailEntry("All games", RailKind.AllGames, null));
             _libRail.Add(new RailEntry("All apps", RailKind.Apps, null));
             _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
+            if (LibraryService.Hidden.Count > 0) _libRail.Add(new RailEntry("Hidden", RailKind.Hidden, null));
             _libRailIndex = Math.Min(_libRailIndex, _libRail.Count - 1);
             var entry = _libRail[_libRailIndex];
             BuildLibRail();
@@ -169,9 +183,21 @@ namespace Scarlett.Pages
             void Track(Task t) { if (_libArt.Count < 18) _libArt.Add(t); }
             int count;
             string query = LibrarySearch.Query;
-            if (entry.Kind == RailKind.Apps)
+            if (entry.Kind == RailKind.Hidden)
             {
-                var apps = LibraryService.Apps.Where(g => MatchesCatalogSearch(g.Name, query))
+                var hidden = LibraryService.Hidden.Where(g => MatchesCatalogSearch(g.Name, query)).ToList();
+                foreach (var g in hidden)
+                {
+                    var item = new CoverItem { Title = g.Name, Tag = g, Badge = "Hidden", Opacity = 0.7 };
+                    items.Add(item);
+                    Track(LoadArtAsync(g, ArtKind.Cover, 300, src => item.Art = src, fallback: ArtKind.Landscape));
+                }
+                count = hidden.Count;
+                LibCountText.Text = (count == 1 ? "1 hidden" : $"{count} hidden") + "  ·  ≡ Options → Show in library";
+            }
+            else if (entry.Kind == RailKind.Apps)
+            {
+                var apps = LibraryService.Apps.Where(g => !LibraryService.IsHidden(g) && MatchesCatalogSearch(g.Name, query))
                     .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 foreach (var g in apps)
                 {
@@ -186,7 +212,7 @@ namespace Scarlett.Pages
             else
             {
                 IEnumerable<LibraryEntry> list = _entries.Where(e => query.Length > 0
-                    ? MatchesCatalogSearch(e.Name, query) : e.Installed || entry.Kind == RailKind.AllGames);
+                    ? MatchesCatalogSearch(e.Name, query) || MatchesCatalogSearch(e.MatchName, query) : e.Installed || entry.Kind == RailKind.AllGames);
                 if (_storeFilter is GameSource f) list = list.Where(e => e.Sources.Contains(f));
                 // Installed first; not-installed games sit at the bottom, greyed out.
                 list = _sort == SortMode.Recent
@@ -203,7 +229,7 @@ namespace Scarlett.Pages
                     items.Add(item);
                     if (e.Primary is Game g) Track(LoadArtAsync(g, ArtKind.Cover, 300, src => item.Art = src, fallback: ArtKind.Landscape));
                     else if (e.Owned.FirstOrDefault() is StoreItem o)
-                        Track(ArtworkService.StoreArtAsync(o.CoverUrl, e.Name, ArtKind.Cover, $"store_{o.Source}_{o.Id}_cover").ContinueWith(t => DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default));
+                        Track(ArtworkService.StoreArtAsync(o.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{o.Source}_{o.Id}_cover").ContinueWith(t => DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default));
                 }
                 if (query.Length == 0 && _storeFilter is (null or GameSource.Manual))
                     items.Add(new CoverItem { Title = "Add a game", Icon = "\uE710", Tag = "add:game" });
@@ -212,7 +238,7 @@ namespace Scarlett.Pages
                 LibCountText.Text = (count == 1 ? "1 game" : $"{count} games") + "  ·  " + filter;
             }
             LibGrid.SetItems(items, query.Length > 0 ? $"No matches for “{query}”" :
-                entry.Kind == RailKind.Apps ? "No apps yet." : "No games here yet.", focusTag);
+                entry.Kind == RailKind.Apps ? "No apps yet." : entry.Kind == RailKind.Hidden ? "Nothing hidden." : "No games here yet.", focusTag);
             SortText.Text = _sort == SortMode.Recent ? "Recently played" : "A–Z";
         }
 
@@ -238,7 +264,8 @@ namespace Scarlett.Pages
                 if (r.Kind == RailKind.Downloads) rows.Add(("Manage", null, true));
                 int count = r.Kind switch
                 {
-                    RailKind.Apps => LibraryService.Apps.Count,
+                    RailKind.Apps => LibraryService.Apps.Count(a => !LibraryService.IsHidden(a)),
+                    RailKind.Hidden => LibraryService.Hidden.Count,
                     RailKind.Downloads => DownloadManager.Jobs.Count,
                     RailKind.Installed => _entries.Count(e => e.Installed),
                     _ => _entries.Count,
@@ -567,7 +594,7 @@ namespace Scarlett.Pages
             foreach (var g in LibraryService.Games.Where(g => !g.IsApp).OrderByDescending(g => g.LastPlayed).Take(15).Select((g, n) => (g, n)))
             {
                 var match = _gamePass.FirstOrDefault(i => (g.g.StoreId != null && i.Id.Equals(g.g.StoreId, StringComparison.OrdinalIgnoreCase))
-                                                          || UnifiedStore.Key(i.Title) == UnifiedStore.Key(g.g.Name));
+                                                          || UnifiedStore.Key(i.Title) == UnifiedStore.Key(g.g.MatchName));
                 if (match?.Categories is not { Count: > 0 } cats) continue;
                 recentGp ??= g.g.LastPlayed > 0 ? match : null;
                 foreach (var c in cats) genreWeight[c] = genreWeight.GetValueOrDefault(c) + 1.0 / (1 + g.n * 0.3);
@@ -581,7 +608,7 @@ namespace Scarlett.Pages
             shelves.Add(("Recommended for you", recommended));
             if (recentGp?.Categories is { Count: > 0 } rc)
             {
-                var played = LibraryService.Games.OrderByDescending(g => g.LastPlayed).First(g => UnifiedStore.Key(g.Name) == UnifiedStore.Key(recentGp.Title) || g.StoreId == recentGp.Id);
+                var played = LibraryService.Games.OrderByDescending(g => g.LastPlayed).First(g => UnifiedStore.Key(g.MatchName) == UnifiedStore.Key(recentGp.Title) || g.StoreId == recentGp.Id);
                 var similar = notMine.Where(i => i.Id != recentGp.Id && i.Categories != null && i.Categories.Intersect(rc).Any()).OrderBy(Rank).Take(30).ToList();
                 if (similar.Count >= 4) shelves.Add(($"Because you played {played.Name}", similar));
             }

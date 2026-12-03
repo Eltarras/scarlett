@@ -69,7 +69,7 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>Legendary's access token, renewed by running Legendary when it's about to expire.</summary>
-        private static async Task<(string Token, string Account)?> SessionAsync()
+        internal static async Task<(string Token, string Account)?> SessionAsync()
         {
             var file = Path.Combine(Legendary.ConfigDir, "user.json");
             for (int attempt = 0; attempt < 2; attempt++)
@@ -89,7 +89,7 @@ namespace Scarlett.Services.Library
             return null;
         }
 
-        private static async Task<JsonDocument> GetAsync(string url, string token)
+        internal static async Task<JsonDocument> GetAsync(string url, string token)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Authorization = new AuthenticationHeaderValue("bearer", token);

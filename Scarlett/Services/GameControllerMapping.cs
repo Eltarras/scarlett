@@ -36,12 +36,36 @@ namespace Scarlett.Services
             return self;
         }
 
+        /// <summary>Any ROG Ally: trigger ranges are asked of the chip itself, so every model whose firmware takes them gets them.</summary>
+        internal static bool TriggerRangesAvailable => AllyModel.Current != null;
+
+        /// <summary>A map's trigger ranges (game = null: the default). A game without its own uses the default when inherit is set.</summary>
+        internal static TriggerRange? TriggersOf(Game? game, bool inherit = true)
+        {
+            var settings = SettingsStore.Data;
+            if (game != null && settings.GameTriggers.TryGetValue(game.Key, out var own)) return own;
+            return game == null || inherit ? settings.DefaultTriggers : null;
+        }
+
         /// <summary>The keyboard key a button types in a map (0 = none).</summary>
         internal static int KeyOf(Game? game, GamepadInputId id)
         {
             var settings = SettingsStore.Data;
             if (game != null && settings.GameControllerMaps.TryGetValue(game.Key, out var own) && own.TryGetValue(id, out var k)) return k;
             return settings.DefaultControllerMap.GetValueOrDefault(id);
+        }
+
+        private static GameControllerMapping? _instance;
+        private static int _rawTriggers;
+
+        /// <summary>
+        /// While the trigger settings are on screen: the chip reports the triggers' whole travel (no actuation point), so
+        /// the meter shows how far you really pull. Calls nest; the last one off puts the actuation points back.
+        /// </summary>
+        internal static void ShowRawTriggers(bool on)
+        {
+            _rawTriggers = Math.Max(0, _rawTriggers + (on ? 1 : -1));
+            if (_instance is { } m) m.ApplyChip(m._chipGame, m._chipInGame, force: true);
         }
 
         private Game? _chipGame;
@@ -56,7 +80,20 @@ namespace Scarlett.Services
         {
             if (!force && inGame == _chipInGame && game?.Key == _chipGame?.Key) return;
             _chipGame = game; _chipInGame = inGame; _chipAt = DateTime.UtcNow;
-            if (!HardwareRemappingAvailable) return;
+            // Triggers: the game's own (or the default) while it's in front; the default everywhere else.
+            var triggers = !TriggerRangesAvailable ? null
+                : _rawTriggers > 0 ? new TriggerRange()
+                : (TriggersOf(inGame ? game : null) ?? new TriggerRange()).Copy();
+            if (!HardwareRemappingAvailable)
+            {
+                if (triggers != null)
+                    _ = System.Threading.Tasks.Task.Run(() =>
+                    {
+                        try { AllyController.Apply(null, triggers, force); }
+                        catch (Exception ex) { DebugLogger.Log("[Ally] trigger ranges failed: " + ex.Message); }
+                    });
+                return;
+            }
             var snapshot = AllyController.Remappable.Concat(new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight }).Distinct()
                 .ToDictionary(id => id, id =>
                 {
@@ -66,7 +103,7 @@ namespace Scarlett.Services
                 });
             _ = System.Threading.Tasks.Task.Run(() =>
             {
-                try { AllyController.Apply(id => snapshot[id], force); }
+                try { AllyController.Apply(id => snapshot[id], triggers, force); }
                 catch (Exception ex) { DebugLogger.Log("[Ally] mapping failed: " + ex.Message); }
             });
         }
@@ -82,6 +119,7 @@ namespace Scarlett.Services
         public GameControllerMapping(DispatcherQueue dispatcher, Func<bool> menuOpen)
         {
             _menuOpen = menuOpen;
+            _instance = this;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromMilliseconds(16);
             _timer.Tick += (_, _) => Tick();
@@ -113,6 +151,12 @@ namespace Scarlett.Services
             // until the menu closes and stop sending synthetic keys to the frozen game.
             int pid = _menuOpen() ? Environment.ProcessId : GameSession.ForegroundProcessId;
             var now = DateTime.UtcNow;
+            // The meter is only on screen in Scarlett: with something else in front, the actuation points apply again.
+            if (_rawTriggers > 0 && pid != Environment.ProcessId)
+            {
+                _rawTriggers = 0;
+                ApplyChip(_chipGame, _chipInGame, force: true);
+            }
             // Woke from sleep, or a while since the last write: the chip may have reset, so write everything again.
             if ((_lastTick != default && now - _lastTick > TimeSpan.FromSeconds(5)) || now - _chipAt > TimeSpan.FromMinutes(2))
             {

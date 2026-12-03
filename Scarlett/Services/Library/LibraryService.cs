@@ -30,12 +30,46 @@ namespace Scarlett.Services.Library
         public static event Action? Changed;
 
         /// <summary>Every game: scanned from stores plus ones added by hand.</summary>
-        public static IReadOnlyList<Game> Games => _games.Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).ToList();
+        public static IReadOnlyList<Game> Games => Named(_games.Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).ToList());
 
         /// <summary>Apps added by hand (Library → Apps).</summary>
-        public static IReadOnlyList<Game> Apps => ManualLibrary.Entries.Where(e => e.IsApp).ToList();
+        public static IReadOnlyList<Game> Apps => Named(ManualLibrary.Entries.Where(e => e.IsApp).ToList());
+
+        private static List<Game> Named(List<Game> games)
+        {
+            GameNames.Apply(games);
+            return games;
+        }
+
+        public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
+
+        /// <summary>Games and apps you hid, by name.</summary>
+        public static IReadOnlyList<Game> Hidden => Named(_games.Concat(ManualLibrary.Entries).Where(IsHidden).ToList())
+            .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        /// <summary>Hide games or apps from Home and the Library (or show them again).</summary>
+        public static void SetHidden(IEnumerable<Game> games, bool hidden)
+        {
+            var list = SettingsStore.Data.HiddenGames;
+            foreach (var g in games)
+            {
+                list.Remove(g.Key);
+                if (hidden) list.Add(g.Key);
+            }
+            SettingsStore.Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Rename games (null = back to the store's name). Kept across refreshes.</summary>
+        public static void Rename(IEnumerable<Game> games, string? name)
+        {
+            foreach (var g in games) GameNames.Set(g, name);
+            Save();
+            Changed?.Invoke();
+        }
 
         public static IEnumerable<Game> Recent => Games
+            .Where(g => !IsHidden(g))
             .OrderByDescending(g => g.LastPlayed)
             .ThenByDescending(g => g.Added);
 
@@ -67,6 +101,7 @@ namespace Scarlett.Services.Library
                     _played = JsonSerializer.Deserialize(File.ReadAllText(PlayedPath), ScarlettJsonContext.Default.DictionaryStringInt64) ?? new();
                 if (File.Exists(CachePath))
                     _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
+                GameNames.Apply(_games);
                 foreach (var m in ManualLibrary.Entries)
                     if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
                 DebugLogger.Log($"[Library] cache loaded: {_games.Count} games");
@@ -84,6 +119,7 @@ namespace Scarlett.Services.Library
             {
                 var sw = Stopwatch.StartNew();
                 var scanned = await Task.Run(GameSources.ScanAll);
+                GameNames.Apply(scanned);
                 foreach (var g in scanned)
                     if (_played.TryGetValue(g.Key, out var ours) && ours > g.LastPlayed) g.LastPlayed = ours;
 
@@ -112,6 +148,7 @@ namespace Scarlett.Services.Library
             foreach (var m in ManualLibrary.Entries) if (m.Key == game.Key) m.LastPlayed = now;
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
+            PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);
 
             if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
             {
@@ -163,8 +200,8 @@ namespace Scarlett.Services.Library
 
         private static bool SameLibrary(List<Game> a, List<Game> b) =>
             a.Count == b.Count &&
-            a.Select(g => g.Key + "|" + g.Name + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
-             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
+            a.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s)
+             .SequenceEqual(b.Select(g => g.Key + "|" + g.Name + "|" + g.StoreName + "|" + g.LastPlayed + "|" + g.LocalCover + "|" + g.LocalLandscape + "|" + g.LocalHero + "|" + g.LocalLogo).OrderBy(s => s));
 
         /// <summary>Watch store folders so installs/uninstalls show up without a restart.</summary>
         private static void EnsureWatchers()

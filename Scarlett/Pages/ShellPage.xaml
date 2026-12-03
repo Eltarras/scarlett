@@ -135,6 +135,8 @@
                             <TextBlock Text="Options" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
+                    <!-- Time played and achievements sit beside the buttons, so they never make the panel taller. -->
+                    <StackPanel x:Name="HeroStats" Orientation="Horizontal" Spacing="8" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                 </StackPanel>
             </StackPanel>
 

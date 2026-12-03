@@ -53,6 +53,7 @@ namespace Scarlett.Pages
                 },
             };
             rows.AddRange(ControllerButtonRows());
+            rows.AddRange(TriggerRows());
             rows.Add(PadRow.Section("Reset"));
             rows.Add(new PadRow
             {
@@ -62,10 +63,11 @@ namespace Scarlett.Pages
                 Invoke = () => Confirm(PanelSide.Full, $"Clear {MapTitle(_mapGame)}?", "Clear", () =>
                 {
                     var data = SettingsStore.Data;
-                    if (_mapGame != null) { data.GameControllerMaps.Remove(_mapGame.Key); data.GamePadRemaps.Remove(_mapGame.Key); }
+                    if (_mapGame != null) { data.GameControllerMaps.Remove(_mapGame.Key); data.GamePadRemaps.Remove(_mapGame.Key); data.GameTriggers.Remove(_mapGame.Key); }
                     else
                     {
                         data.DefaultControllerMap.Clear();
+                        data.DefaultTriggers = new TriggerRange();
                         foreach (var id in data.DefaultPadRemap.Keys.Where(k => !AllyController.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
                     }
                     SettingsStore.Save();
@@ -73,6 +75,60 @@ namespace Scarlett.Pages
                 }),
             });
             return rows;
+        }
+
+        /// <summary>Whether this Ally's controller chip takes trigger actuation points.</summary>
+        private static bool TriggersAdjustable => GameControllerMapping.TriggerRangesAvailable && AllyController.TriggersSupported == true;
+
+        /// <summary>
+        /// Trigger actuation, on Allys whose controller chip takes it: how far each trigger is pulled before it counts as
+        /// fully pressed. A game's map copies the default the first time it's changed.
+        /// </summary>
+        private IEnumerable<PadRow> TriggerRows()
+        {
+            if (!TriggersAdjustable) yield break;
+            yield return PadRow.Section("Triggers");
+            foreach (var left in new[] { true, false })
+                yield return new PadRow
+                {
+                    Label = left ? "Left trigger actuation" : "Right trigger actuation",
+                    Glyph = "\uE7FC",
+                    PreviewDetail = "How far you pull before the trigger counts as fully pressed. Instant makes the lightest touch a full "
+                                    + "press, like a mouse click; Full press is the trigger's normal, whole pull. ‹ › changes it.",
+                    Value = () => TriggerValue(_mapGame, left),
+                    Fraction = () => (left ? TriggerPoints(_mapGame).Left : TriggerPoints(_mapGame).Right) / 100.0,
+                    Preview = () => new TriggerMeter(left, () => TriggerPoints(_mapGame)),
+                    Adjust = step => AdjustTrigger(_mapGame, left, step),
+                };
+            if (_mapGame is Game game && GameControllerMapping.TriggersOf(game, inherit: false) != null)
+                yield return new PadRow
+                {
+                    Label = "Use the default triggers", Glyph = "\uE777",
+                    PreviewDetail = "This game goes back to the default map's actuation points.",
+                    Invoke = () => { SettingsStore.Data.GameTriggers.Remove(game.Key); SettingsStore.Save(); ActiveSettings?.Refresh(); },
+                };
+        }
+
+        internal static (int Left, int Right) TriggerPoints(Game? game) =>
+            (GameControllerMapping.TriggersOf(game) ?? new TriggerRange()) is var t ? (t.Left, t.Right) : (100, 100);
+
+        /// <summary>"Instant", "35%", "Full press", with "· default" when a game follows the default map.</summary>
+        internal static string TriggerValue(Game? game, bool left)
+        {
+            var t = GameControllerMapping.TriggersOf(game) ?? new TriggerRange();
+            bool inherited = game != null && GameControllerMapping.TriggersOf(game, inherit: false) == null;
+            return TriggerRange.Describe(left ? t.Left : t.Right) + (inherited ? "  ·  default" : "");
+        }
+
+        /// <summary>Move a trigger's actuation point 5% (game = null: the default map) and write it to the chip.</summary>
+        internal static void AdjustTrigger(Game? game, bool left, int step)
+        {
+            var data = SettingsStore.Data;
+            var t = GameControllerMapping.TriggersOf(game)?.Copy() ?? new TriggerRange();
+            if (left) t.Left += step * 5; else t.Right += step * 5;
+            t = t.Clamped();
+            if (game != null) data.GameTriggers[game.Key] = t; else data.DefaultTriggers = t;
+            SettingsStore.Save();
         }
 
         private IEnumerable<PadRow> ControllerButtonRows()

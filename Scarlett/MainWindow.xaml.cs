@@ -51,6 +51,7 @@ namespace Scarlett
 
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
             ClipRecorder.Start();
+            Services.Library.PlayStats.Start(DispatcherQueue);
 
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             ShellPageControl.ExitToDesktopRequested += (_, _) => LeaveToDesktop();

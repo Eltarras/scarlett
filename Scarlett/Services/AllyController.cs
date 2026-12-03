@@ -12,11 +12,14 @@ namespace Scarlett.Services
     /// Protocol from the Linux hid-asus Ally driver: feature report 0x5A on the vendor collection (usage page 0xFF31,
     /// usage 0x76), command 0x02 = set mapping for one button pair. Each button gets one output: a controller button,
     /// or (back buttons only) a keyboard key. The chip's second "macro" slot does nothing on this model (tested).
+    /// Command 0x05 sets the trigger ranges (start, full, per trigger, in percent) on chips that report support for user
+    /// calibration (command 0x0E answers 1 in byte 4). The chip forgets them when it resets, like the mappings.
     /// </summary>
     internal static class AllyController
     {
         private const int ReportLength = 64;
         private const byte ReportId = 0x5A, CodePage = 0xD1, CmdSetMapping = 0x02, CmdCheckReady = 0x0A;
+        private const byte CmdSetTriggerRange = 0x05, CmdCheckUserCalSupport = 0x0E;
         private const byte TypeNone = 0, TypePad = 1, TypeKeyboard = 2;
 
         /// <summary>Pairs as the chip groups them: (pair index, first button, second button). Left back = M2 (first).</summary>
@@ -68,14 +71,16 @@ namespace Scarlett.Services
         /// Write every pair whose mapping differs from what was last written (or all of them when force is set).
         /// Runs on the caller's thread; takes a few milliseconds. Returns false if the controller wasn't found.
         /// </summary>
-        public static bool Apply(Func<GamepadInputId, Output> outputFor, bool force = false)
+        public static bool Apply(Func<GamepadInputId, Output>? outputFor, TriggerRange? triggers = null, bool force = false)
         {
             lock (_lock)
             {
                 using var h = OpenConfig();
                 if (h == null) return false;
-                if (force) _written.Clear();
+                if (force) { _written.Clear(); _writtenTriggers = null; }
                 if (!Ready(h)) { DebugLogger.Log("[Ally] controller never answered ready"); return false; }
+                if (triggers != null) WriteTriggers(h, triggers.Clamped());
+                if (outputFor == null) return true;
                 foreach (var (pair, first, second) in Pairs)
                 {
                     var a = Encode(first, outputFor(first));
@@ -94,7 +99,59 @@ namespace Scarlett.Services
         }
 
         /// <summary>Forget what was written (the chip resets its mappings on a mode change or after sleep).</summary>
-        public static void Invalidate() { lock (_lock) _written.Clear(); }
+        public static void Invalidate() { lock (_lock) { _written.Clear(); _writtenTriggers = null; } }
+
+        private static TriggerRange? _writtenTriggers;
+        private static bool? _triggerSupport;
+
+        /// <summary>
+        /// Whether this controller's chip takes trigger ranges (asked once). Null when no Ally controller was found.
+        /// Takes a few milliseconds the first time.
+        /// </summary>
+        public static bool? TriggersSupported
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    if (_triggerSupport != null) return _triggerSupport;
+                    using var h = OpenConfig();
+                    if (h == null || !Ready(h)) return null;
+                    _triggerSupport = Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
+                    DebugLogger.Log($"[Ally] trigger ranges supported: {_triggerSupport}");
+                    return _triggerSupport;
+                }
+            }
+        }
+
+        private static void WriteTriggers(SafeFileHandle h, TriggerRange t)
+        {
+            if (Equals(_writtenTriggers, t)) return;
+            _triggerSupport ??= Query(h, CmdCheckUserCalSupport) is byte[] reply && reply[4] == 0x01;
+            if (_triggerSupport != true) return;
+            var buf = new byte[ReportLength];
+            buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetTriggerRange; buf[3] = 4;
+            // The chip takes a range per trigger (where output starts, where it reaches 100%): the actuation point is the
+            // top of the range, with output starting at once. Instant is a few percent in, past the trigger's resting noise.
+            buf[4] = 0; buf[5] = (byte)TriggerRange.Effective(t.Left); buf[6] = 0; buf[7] = (byte)TriggerRange.Effective(t.Right);
+            if (HidD_SetFeature(h, buf, buf.Length))
+            {
+                _writtenTriggers = t;
+                DebugLogger.Log($"[Ally] trigger actuation: left {t.Left}%, right {t.Right}%");
+            }
+            else DebugLogger.Log($"[Ally] trigger ranges failed: {Marshal.GetLastWin32Error()}");
+        }
+
+        /// <summary>Send a one-byte query command and read the chip's reply (null if it didn't answer it).</summary>
+        private static byte[]? Query(SafeFileHandle h, byte cmd)
+        {
+            var buf = new byte[ReportLength];
+            buf[0] = ReportId; buf[1] = CodePage; buf[2] = cmd; buf[3] = 1;
+            if (!HidD_SetFeature(h, buf, buf.Length)) return null;
+            var reply = new byte[ReportLength];
+            reply[0] = ReportId;
+            return HidD_GetFeature(h, reply, reply.Length) && reply[2] == cmd ? reply : null;
+        }
 
         private static (byte Type, byte Code) Encode(GamepadInputId button, Output o)
         {
@@ -165,7 +222,9 @@ namespace Scarlett.Services
                             path = Marshal.PtrToStringUni(buf + 4);
                     }
                     finally { Marshal.FreeHGlobal(buf); }
-                    if (path != null && path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)) yield return path;
+                    // 1B4C: Ally X and the Xbox Allys; 1ABE: the original ROG Ally. The collection is checked in OpenConfig.
+                    if (path != null && (path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)
+                                         || path.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase))) yield return path;
                 }
             }
             finally { SetupDiDestroyDeviceInfoList(set); }

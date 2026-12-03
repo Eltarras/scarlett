@@ -16,6 +16,14 @@ namespace Scarlett.Models
         /// <summary>Store-specific id: Steam appid, Xbox package family name, Epic AppName, GOG id.</summary>
         public string SourceId { get; set; } = "";
         public string Name { get; set; } = "";
+        /// <summary>The store's own name when you renamed the game (see GameNames); null when not renamed.</summary>
+        public string? StoreName { get; set; }
+        /// <summary>
+        /// The name used to find art and store data. Store games keep their store name, so renaming only changes what's shown.
+        /// Games you added yourself have no store record, so their (new) name is the best match.
+        /// </summary>
+        [JsonIgnore]
+        public string MatchName => Source == GameSource.Manual ? Name : StoreName ?? Name;
         /// <summary>True for manually added apps (shown under Library → Apps instead of games).</summary>
         public bool IsApp { get; set; }
         /// <summary>Microsoft Store product id (Xbox games), used to match Game Pass entries.</summary>
@@ -79,6 +87,8 @@ namespace Scarlett.Models
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
         public bool HideFriends { get; set; }
+        /// <summary>Hide time played and achievements on Home and game pages.</summary>
+        public bool HidePlayStats { get; set; }
         /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
         [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
         public string? LinkedSteamId { get; set; }
@@ -87,6 +97,9 @@ namespace Scarlett.Models
         /// <summary>Controller output for a button (written to the Ally's controller chip). Missing = the button itself.</summary>
         public Dictionary<GamepadInputId, GamepadInputId> DefaultPadRemap { get; set; } = new();
         public Dictionary<string, Dictionary<GamepadInputId, GamepadInputId>> GamePadRemaps { get; set; } = new();
+        /// <summary>Trigger ranges written to the Ally's controller chip: the default, and games with their own.</summary>
+        public TriggerRange DefaultTriggers { get; set; } = new();
+        public Dictionary<string, TriggerRange> GameTriggers { get; set; } = new();
         /// <summary>The back buttons start as D-pad left / right, as Armoury Crate had them.</summary>
         public bool BackButtonsSeeded { get; set; }
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
@@ -99,6 +112,10 @@ namespace Scarlett.Models
         public bool Clock24h { get; set; }
         /// <summary>Name shown at the top of Home. Null = the Windows account name.</summary>
         public string? ProfileName { get; set; }
+        /// <summary>Names you gave games (by game key), kept across library refreshes.</summary>
+        public Dictionary<string, string> GameNames { get; set; } = new();
+        /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
+        public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
         public bool UpdateNotify { get; set; } = true;
         /// <summary>Opt-in: install new versions without asking, once you're back on Home with no game running.</summary>
@@ -167,6 +184,32 @@ namespace Scarlett.Models
         public int QuickResumeClipOffset { get; set; } = 10;
         /// <summary>Home's hero shows a suspended game's frozen frame (blurred) instead of its art.</summary>
         public bool QuickResumeFrameHero { get; set; }
+    }
+
+    /// <summary>
+    /// Each trigger's actuation point: how far you pull (in percent of its travel) before it counts as fully pressed.
+    /// 0 = instant (the lightest touch is a full press), 100 = the whole pull (the trigger's normal behaviour).
+    /// </summary>
+    public sealed class TriggerRange
+    {
+        public int Left { get; set; } = 100;
+        public int Right { get; set; } = 100;
+
+        [JsonIgnore] public bool IsDefault => Left == 100 && Right == 100;
+        public TriggerRange Copy() => new() { Left = Left, Right = Right };
+        public TriggerRange Clamped() => new() { Left = System.Math.Clamp(Left, 0, 100), Right = System.Math.Clamp(Right, 0, 100) };
+        public override bool Equals(object? o) => o is TriggerRange t && t.Left == Left && t.Right == Right;
+        public override int GetHashCode() => System.HashCode.Combine(Left, Right);
+
+        /// <summary>
+        /// Where the chip actually actuates. Instant is 5%: a trigger at rest reads a little above zero, so anything lower
+        /// would count as pressed all the time.
+        /// </summary>
+        public const int InstantPoint = 5;
+        public static int Effective(int point) => System.Math.Max(InstantPoint, point);
+
+        /// <summary>"Instant", "35%", "Full press".</summary>
+        public static string Describe(int point) => point <= 0 ? "Instant" : point >= 100 ? "Full press" : $"{point}%";
     }
 
     /// <summary>A game frozen by Quick Resume.</summary>

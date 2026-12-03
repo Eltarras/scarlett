@@ -115,8 +115,27 @@ namespace Scarlett.Pages
                         Value = () => PowerService.Summary(g),
                         Invoke = () => OpenGamePower(g),
                     });
-                rows.Add(new PadRow { Label = "Change artwork", Detail = "Pick cover, tile, banner or logo", Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
-                rows.Add(new PadRow { Label = "Refresh artwork", Detail = "Fetch art again (your picks are kept)", Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
+                if (!g.IsApp) // apps get no game art
+                    rows.Add(new PadRow { Label = "Change artwork", Detail = "Pick cover, tile, banner or logo", Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
+                rows.Add(new PadRow
+                {
+                    Label = "Rename",
+                    Detail = GameNames.IsRenamed(g) ? "Store name: " + (g.StoreName ?? g.Name) : "Choose the name Scarlett shows",
+                    Glyph = "\uE8AC",
+                    Invoke = () => OpenRename(g),
+                });
+                bool isHidden = LibraryService.IsHidden(g);
+                rows.Add(new PadRow
+                {
+                    Label = isHidden ? "Show in library" : "Hide",
+                    Detail = isHidden ? "Back on Home and in the Library" : "Hides it from Home and the Library. It stays under Library → Hidden.",
+                    Glyph = isHidden ? "\uE7B3" : "\uED1A",
+                    Invoke = () => SetHidden(g, !isHidden),
+                });
+                if (!g.IsApp && PlayStats.AchievementSummary(g) is string earned)
+                    rows.Add(new PadRow { Label = "Achievements", Detail = earned + " unlocked", Glyph = "\uE734", Invoke = () => OpenAchievements(g) });
+                if (!g.IsApp)
+                    rows.Add(new PadRow { Label = "Refresh artwork", Detail = "Fetch art again (your picks are kept)", Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
                 if (g.InstallDir != null && Directory.Exists(g.InstallDir))
                     rows.Add(new PadRow { Label = "Show install folder", Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
                 if (g.Source == GameSource.Manual)
@@ -146,6 +165,7 @@ namespace Scarlett.Pages
                 rows.Add(PadRow.Section("Details"));
                 rows.Add(new PadRow { Label = "Source", Value = () => g.SourceLabel, Enabled = true });
                 rows.Add(new PadRow { Label = "Last played", Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : "never" });
+                if (!g.IsApp) rows.Add(new PadRow { Label = "Time played", Value = () => PlayStats.Describe(g) ?? "none recorded" });
             }
             else if (focused is StoreItem s)
             {
@@ -176,6 +196,111 @@ namespace Scarlett.Pages
             p.List.SetRows(rows);
             p.SetHints(("A", "Select"), ("B", "Close"));
             Push(p);
+        }
+
+        /// <summary>
+        /// Rename a game (every installed copy of it). Kept across library refreshes. Store games keep their art, which is
+        /// found by the store's name or ID; a game you added yourself looks for art under its new name.
+        /// </summary>
+        /// <summary>The game's achievements as its launcher has them: unlocked (newest first), then locked.</summary>
+        private void OpenAchievements(Game g)
+        {
+            if (PlayStats.Achievements(g) is not { Count: > 0 } all) return;
+            var rows = new List<PadRow>();
+            var unlocked = all.Where(a => a.Unlocked).OrderByDescending(a => a.UnlockedAt ?? DateTimeOffset.MinValue).ToList();
+            var locked = all.Where(a => !a.Unlocked).ToList();
+            if (unlocked.Count > 0)
+            {
+                rows.Add(PadRow.Section($"Unlocked · {unlocked.Count}"));
+                foreach (var a in unlocked)
+                    rows.Add(new PadRow
+                    {
+                        Label = a.Name, Detail = a.Description.Length > 0 ? a.Description : null, Glyph = "\uE73E",
+                        Value = a.UnlockedAt is DateTimeOffset at ? () => at.LocalDateTime.ToString("d MMM yyyy") : null,
+                    });
+            }
+            if (locked.Count > 0)
+            {
+                rows.Add(PadRow.Section($"Locked · {locked.Count}"));
+                foreach (var a in locked)
+                    rows.Add(new PadRow
+                    {
+                        Label = a.Hidden ? "Hidden achievement" : a.Name,
+                        Detail = a.Hidden ? "Revealed when you unlock it" : a.Description.Length > 0 ? a.Description : null,
+                        Glyph = "\uE72E",
+                    });
+            }
+            var p = new PadPanel(PanelSide.Right, "Achievements", $"{g.Name} · {unlocked.Count} of {all.Count}");
+            p.List.SetRows(rows, 1);
+            p.SetHints(("B", "Back"));
+            Push(p);
+        }
+
+        private void OpenRename(Game g)
+        {
+            var copies = EntryFor(g).Games.ToList();
+            if (!copies.Contains(g)) copies.Add(g);
+            var storeName = g.StoreName ?? g.Name;
+            var box = new TextBox
+            {
+                Text = g.Name,
+                PlaceholderText = storeName,
+                FontSize = 18,
+                MaxLength = 120,
+                Margin = new Thickness(0, 0, 0, 16),
+                IsSpellCheckEnabled = false,
+            };
+            box.KeyDown += (_, e) =>
+            {
+                if (e.Key != Windows.System.VirtualKey.Enter) return;
+                e.Handled = true;
+                SaveRename(copies, box.Text);
+            };
+            var p = new PadPanel(PanelSide.Right, "Rename", g.Name, 440) { Extra = box };
+            var rows = new List<PadRow>
+            {
+                new PadRow { Label = "Type a name", Detail = "Tap the box to bring up the touch keyboard", Glyph = "\uE765", Invoke = () => { box.Focus(FocusState.Programmatic); box.SelectAll(); } },
+                new PadRow { Label = "Save", Glyph = "\uE74E", Invoke = () => SaveRename(copies, box.Text) },
+            };
+            if (copies.Any(GameNames.IsRenamed))
+                rows.Add(new PadRow { Label = "Reset to default", Detail = storeName, Glyph = "\uE777", Invoke = () => SaveRename(copies, null) });
+            rows.Add(new PadRow { Label = "Cancel", Glyph = "\uE711", Invoke = () => p.Back?.Invoke() });
+            p.List.SetRows(rows);
+            p.SetHints(("A", "Select"), ("B", "Back"));
+            Push(p);
+        }
+
+        /// <summary>Hide a game (every installed copy of it) or an app, or show it again.</summary>
+        private void SetHidden(Game g, bool hidden)
+        {
+            var copies = g.IsApp ? new List<Game> { g } : EntryFor(g).Games.ToList();
+            if (!copies.Contains(g)) copies.Add(g);
+            if (hidden) CloseLaunch();
+            CloseAllPanels();
+            LibraryService.SetHidden(copies, hidden);
+            _heroKey = null;
+            _heroPath = null;
+            Rebuild();
+            ShowToast(hidden ? $"Hid {g.Name}. Find it under Library → Hidden." : $"{g.Name} is back in your library");
+        }
+
+        private void SaveRename(List<Game> copies, string? name)
+        {
+            name = name?.Trim();
+            var before = copies[0].Name;
+            LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
+            foreach (var c in copies.Where(c => c.Source == GameSource.Manual)) ArtworkService.Forget(c); // its art follows its name
+            CloseAllPanels();
+            _heroKey = null;
+            _heroPath = null;
+            Rebuild();
+            if (_pageOpen && _pageEntry != null && _pageEntry.Games.Intersect(copies).Any())
+            {
+                _pageEntry = EntryFor(copies[0]);
+                GpTitle.Text = _pageEntry.Name;
+            }
+            var after = copies[0].Name;
+            ShowToast(after == before ? "Name unchanged" : GameNames.IsRenamed(copies[0]) ? $"Renamed to {after}" : $"Back to {after}");
         }
 
         private void OpenArtMenu(Game g)
@@ -581,8 +706,8 @@ namespace Scarlett.Pages
             string title = isApp ? "Add an app" : "Add a game";
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(PanelSide.Full, title, "Choose a program", settingsRows: inSettings);
-            var browse = new PadRow { Label = "Browse for a program…", Detail = "Pick an .exe anywhere on this device",
-                Glyph = "", OpensPage = inSettings, Invoke = () => OpenFileBrowser(isApp, null) };
+            var browse = new PadRow { Label = "Browse for a program…", Detail = "Opens File Explorer to pick a program or shortcut",
+                Glyph = "", Invoke = () => PickProgramFile(isApp) };
             p.List.SetRows(new[]
             {
                 browse,
@@ -594,6 +719,9 @@ namespace Scarlett.Pages
             _ = Task.Run(ManualLibrary.FindInstalledPrograms).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
             {
                 var already = ManualLibrary.Entries.Select(e => e.LaunchTarget).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                // A Steam shortcut to a Steam game that's installed is already in the library as that game.
+                foreach (var g in LibraryService.Games.Where(g => g.Source == GameSource.Steam))
+                    already.Add("steam://rungameid/" + g.SourceId);
                 var rows = new List<PadRow>
                 {
                     browse,
@@ -602,10 +730,11 @@ namespace Scarlett.Pages
                 foreach (var prog in t.Result)
                 {
                     bool added = already.Contains(prog.Target);
+                    bool steamShortcut = prog.Group == ManualLibrary.SteamShortcutGroup;
                     rows.Add(new PadRow
                     {
                         Label = prog.Name,
-                        Detail = added ? "Already in your library" : prog.Group,
+                        Detail = added ? "Already in your library" : steamShortcut ? "Steam shortcut · starts through Steam, with your Steam Input setup" : prog.Group,
                         PreviewDetail = $"{prog.Group}\n{prog.Target}",
                         Glyph = prog.Kind == LaunchKind.Aumid ? "" : "",
                         Enabled = !added,
@@ -614,6 +743,41 @@ namespace Scarlett.Pages
                 }
                 p.List.SetRows(rows, focus: inSettings ? 0 : 2);
             }), TaskScheduler.Default);
+        }
+
+        /// <summary>Pick a program or shortcut with File Explorer's picker (the folder browser is the fallback).</summary>
+        private async void PickProgramFile(bool isApp)
+        {
+            try
+            {
+                var picker = new Windows.Storage.Pickers.FileOpenPicker
+                {
+                    SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder,
+                    ViewMode = Windows.Storage.Pickers.PickerViewMode.List,
+                    CommitButtonText = isApp ? "Add app" : "Add game",
+                };
+                foreach (var type in new[] { ".exe", ".lnk", ".url", ".bat", ".cmd" }) picker.FileTypeFilter.Add(type);
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainHwnd);
+                var file = await picker.PickSingleFileAsync();
+                if (file == null) return; // cancelled
+                var path = file.Path;
+                var ext = Path.GetExtension(path).ToLowerInvariant();
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (ext == ".exe")
+                {
+                    var product = FileVersionInfo.GetVersionInfo(path).ProductName;
+                    if (!string.IsNullOrWhiteSpace(product)) name = product.Trim();
+                }
+                if (ext == ".url" && ManualLibrary.SteamUrl(path) is string steam)
+                    AddProgram(name, LaunchKind.Uri, steam, isApp);
+                else
+                    AddProgram(name, LaunchKind.Exe, path, isApp);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Manual] file picker failed: {ex.Message}");
+                OpenFileBrowser(isApp, null);
+            }
         }
 
         private void AddProgram(string name, LaunchKind kind, string target, bool isApp)

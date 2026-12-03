@@ -1320,13 +1320,17 @@ namespace Scarlett.Pages
                 g.Children.Add(text);
                 var val = new TextBlock { FontSize = 16, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
                 var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
-                Border? fill = null;
+                Border? fill = null, knob = null;
+                FrameworkElement? slider = null;
                 if (fraction != null)
                 {
-                    var track = new Grid { Width = 260, Height = 6, VerticalAlignment = VerticalAlignment.Center };
-                    track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Brush(0x33, 0xFF, 0xFF, 0xFF) });
-                    fill = new Border { CornerRadius = new CornerRadius(3), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+                    var track = new Grid { Width = 260, Height = 16, VerticalAlignment = VerticalAlignment.Center };
+                    track.Children.Add(new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0x33, 0xFF, 0xFF, 0xFF) });
+                    fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
                     track.Children.Add(fill);
+                    knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left };
+                    track.Children.Add(knob);
+                    slider = track;
                     right.Children.Add(new TextBlock { Text = "−", FontSize = 18, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center });
                     right.Children.Add(track);
                     right.Children.Add(new TextBlock { Text = "+", FontSize = 18, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center });
@@ -1355,12 +1359,34 @@ namespace Scarlett.Pages
                 g.Children.Add(right);
                 var el = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(20, 14, 20, 14), Background = Brush(0x14, 0xFF, 0xFF, 0xFF), Child = g, MinWidth = 1040 };
                 host.Children.Add(el);
-                AddItem(el, row++, 0, activate, adjust, st =>
+                // Show the change straight away (not when Command Center next reports), and knock against the end when
+                // the value can't go further.
+                Action<int>? step = adjust == null ? null : dir =>
+                {
+                    var st0 = St();
+                    string? before = st0 != null ? value(st0) : null;
+                    double? fBefore = st0 != null ? fraction?.Invoke(st0) : null;
+                    adjust(dir);
+                    ApplyMenuState();
+                    var st1 = St();
+                    if (st1 == null) return;
+                    double? fAfter = fraction?.Invoke(st1);
+                    bool stuck = fraction != null
+                        ? fAfter is double fa && fBefore is double fb && Math.Abs(fa - fb) < 0.0001 && (dir < 0 ? fa <= 0.001 : fa >= 0.999)
+                        : before == value(st1);
+                    if (stuck) SliderMotion.Bump(slider ?? (UIElement)val, dir);
+                };
+                AddItem(el, row++, 0, activate, step, st =>
                 {
                     val.Text = value(st);
                     bool on = enabled?.Invoke(st) ?? true;
                     el.Opacity = on ? 1 : 0.45;
-                    if (fill != null) fill.Width = 260 * Math.Clamp(fraction!(st) ?? 0, 0, 1);
+                    if (fill != null)
+                        SliderMotion.To(fill, 260 * Math.Clamp(fraction!(st) ?? 0, 0, 1), w =>
+                        {
+                            fill.Width = w;
+                            knob!.Margin = new Thickness(Math.Clamp(w - 8, 0, 244), 0, 0, 0);
+                        });
                 });
                 return el;
             }
@@ -1490,6 +1516,27 @@ namespace Scarlett.Pages
                     Row(body, "Default game map", _ => "", () => OpenControllerMap(null), null,
                         "Assign keyboard keys to controller buttons.");
                 });
+                if (TriggersAdjustable)
+                    AddCard("Triggers" + (_menuGame is { } tg ? " · " + tg.Name : ""), body =>
+                    {
+                        var tgame = _menuGame;
+                        body.Children.Add(new TriggerMeter(null, () => TriggerPoints(tgame), height: 130, hint: false) { Margin = new Thickness(0, 4, 0, 4) });
+                        // With the game in front, Windows only shares one combined trigger reading with Scarlett.
+                        body.Children.Add(new TextBlock
+                        {
+                            Text = "Over a game, Scarlett sees one trigger at a time: pressing both together reads as neither. Settings → Controller shows both at once.",
+                            FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center,
+                            TextAlignment = TextAlignment.Center, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(0, 0, 0, 8),
+                        });
+                        foreach (var left in new[] { true, false })
+                            Row(body, left ? "Left trigger actuation" : "Right trigger actuation", _ => TriggerValue(tgame, left), null,
+                                dir => AdjustTrigger(tgame, left, dir),
+                                left ? "How far you pull before it counts as fully pressed. Pull the triggers to see where the line falls; it applies when you go back to the game." : null,
+                                fraction: _ => (left ? TriggerPoints(tgame).Left : TriggerPoints(tgame).Right) / 100.0);
+                        if (tgame != null)
+                            Row(body, "Use the default triggers", _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? "In use" : "",
+                                () => { SettingsStore.Data.GameTriggers.Remove(tgame.Key); SettingsStore.Save(); }, null);
+                    });
             }
             else
             {

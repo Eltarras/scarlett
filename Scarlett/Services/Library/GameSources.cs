@@ -159,7 +159,12 @@ namespace Scarlett.Services.Library
                 try
                 {
                     var visuals = XDocument.Load(cfgPath).Root?.Element("ShellVisuals");
-                    var name = Clean(visuals?.Attribute("DefaultDisplayName")?.Value ?? pkg.DisplayName);
+                    // The config's name can be a resource reference ("ms-resource:…"); Windows resolves the package's.
+                    var configName = visuals?.Attribute("DefaultDisplayName")?.Value;
+                    if (string.IsNullOrWhiteSpace(configName) || configName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                        configName = pkg.DisplayName;
+                    var name = Clean(configName ?? "");
+                    if (name.Length == 0 || name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = pkg.Id.Name;
                     if (XboxAddOnPattern().IsMatch(name) || XboxAddOnPattern().IsMatch(pkg.Id.Name)) continue;
 
                     var entry = pkg.GetAppListEntries().FirstOrDefault();
@@ -182,7 +187,7 @@ namespace Scarlett.Services.Library
                         InstallDir = path,
                         LaunchKind = LaunchKind.Aumid,
                         LaunchTarget = entry.AppUserModelId,
-                        StoreId = XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value,
+                        StoreId = XDocument.Load(cfgPath).Root?.Element("StoreId")?.Value?.Trim(),
                         Added = ToUnix(pkg.InstalledDate.UtcDateTime),
                         LocalHero = Asset("SplashScreenImage"),
                         LocalLandscape = Asset("SplashScreenImage"),

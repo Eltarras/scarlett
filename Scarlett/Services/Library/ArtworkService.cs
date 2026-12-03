@@ -21,8 +21,9 @@ namespace Scarlett.Services.Library
     /// <summary>
     /// Finds and caches art: cover (600x900, library), landscape (920x430, home cards), hero (wide banner)
     /// logo (transparent title art) and square (1:1 tiles for the Square Home style; only SteamGridDB has them).
-    /// Default order: the art you picked → official Steam art (for non-Steam games, via the matching Steam
-    /// app) → the most popular SteamGridDB art → art the store keeps locally.
+    /// Default order: the art you picked → official Microsoft Store art (Xbox games, by product ID) → official
+    /// Steam art (for non-Steam games, via the matching Steam app) → the most popular SteamGridDB art → art the
+    /// store keeps locally. Matches by name must be exact: no art (a plain tile) beats another game's art.
     /// </summary>
     public static class ArtworkService
     {
@@ -36,12 +37,36 @@ namespace Scarlett.Services.Library
         private static readonly ConcurrentDictionary<string, int?> SgdbIds = new();
         private static readonly ConcurrentDictionary<int, string?> SteamIdsForSgdb = new();
         private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> SteamTitleMatches = new();
+        private static readonly ConcurrentDictionary<string, Lazy<Task<Dictionary<string, string>?>>> XboxImages = new();
         private static Dictionary<string, string>? _overrides;
 
         static ArtworkService()
         {
             Directory.CreateDirectory(CacheDir);
             Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0");
+            DropLooseMatches();
+        }
+
+        /// <summary>
+        /// Once: forget art found by name for non-Steam games, which older versions matched loosely (an Xbox game could get
+        /// another game's cover). It's fetched again with exact matching; art you picked is kept and downloaded again.
+        /// </summary>
+        private static void DropLooseMatches()
+        {
+            var marker = Path.Combine(CacheDir, "exact-matches-v1");
+            if (File.Exists(marker)) return;
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(CacheDir))
+                {
+                    var name = Path.GetFileName(f);
+                    if (name.StartsWith("xbox_") || name.StartsWith("epic_") || name.StartsWith("gog_") || name.StartsWith("manual_")
+                        || name.StartsWith("friend_") || name.EndsWith("_sgdb"))
+                        TryDelete(f);
+                }
+                File.WriteAllText(marker, "");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Art] cache cleanup failed: {ex.Message}"); }
         }
 
         public static string? ApiKey => SettingsStore.Clean(SettingsStore.Data.SteamGridDbApiKey);
@@ -60,6 +85,9 @@ namespace Scarlett.Services.Library
         public static async Task<List<ArtChoice>> GetChoicesAsync(Game game, ArtKind kind)
         {
             var list = new List<ArtChoice>();
+            if (game.IsApp) return list; // apps aren't games: no game art for them
+            if (await XboxArtUrlAsync(game, kind) is string xbox)
+                list.Add(new ArtChoice("Microsoft Store (official)", xbox, xbox));
             var steamId = await SteamAppIdAsync(game);
             if (steamId != null)
             {
@@ -95,8 +123,9 @@ namespace Scarlett.Services.Library
         /// <summary>Fetch art again (your picks are kept).</summary>
         public static void Forget(Game game)
         {
-            SgdbIds.TryRemove(game.Name, out _);
-            SteamTitleMatches.TryRemove(UnifiedStore.Key(game.Name), out _);
+            SgdbIds.TryRemove(game.MatchName, out _);
+            SteamTitleMatches.TryRemove(UnifiedStore.Key(game.MatchName), out _);
+            if (!string.IsNullOrWhiteSpace(game.StoreId)) XboxImages.TryRemove(game.StoreId.Trim().ToUpperInvariant(), out _);
             foreach (var k in Enum.GetValues<ArtKind>()) DeleteCached(game, k);
         }
 
@@ -154,6 +183,7 @@ namespace Scarlett.Services.Library
             foreach (var f in Directory.EnumerateFiles(CacheDir, "*.miss")) TryDelete(f);
             SgdbIds.Clear();
             SteamTitleMatches.Clear();
+            XboxImages.Clear();
         }
 
         public static void ClearAll()
@@ -161,6 +191,7 @@ namespace Scarlett.Services.Library
             foreach (var f in Directory.EnumerateFiles(CacheDir)) TryDelete(f);
             SgdbIds.Clear();
             SteamTitleMatches.Clear();
+            XboxImages.Clear();
         }
 
         // ── Default lookup ──────────────────────────────────────────────
@@ -175,24 +206,33 @@ namespace Scarlett.Services.Library
                     // 1. Your pick
                     if (Overrides.TryGetValue(OverrideKey(game, kind), out var picked) && await DownloadAsync(picked, file)) return file;
 
+                    // Apps you added aren't games: looking them up by name only finds some game's art. They get their own icon.
+                    if (game.IsApp) return await IconTileAsync(game, kind, file);
+
                     var miss = file + ".miss";
                     bool recentlyMissed = File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry;
                     if (!recentlyMissed)
                     {
-                        // 2. Official Steam art (Steam's own local copy first, then its CDN)
+                        // 2. Official Microsoft Store art, found by the Xbox game's product ID (not its name)
+                        if (await XboxArtUrlAsync(game, kind) is string xbox && await DownloadAsync(xbox, file)) return file;
+
+                        // 3. Official Steam art (Steam's own local copy first, then its CDN)
                         if (game.Source == GameSource.Steam && LocalSource(game, kind) is string steamLocal && CopyLocal(steamLocal, file)) return file;
                         if (await SteamAppIdAsync(game) is string appId)
                             foreach (var url in SteamCdnUrls(appId, kind))
                                 if (await DownloadAsync(url, file)) return file;
 
-                        // 3. Most popular SteamGridDB art
+                        // 4. Most popular SteamGridDB art
                         if (ApiKey != null && (await SgdbListAsync(game, kind)).FirstOrDefault() is ArtChoice top && await DownloadAsync(top.Url, file)) return file;
 
                         File.WriteAllText(miss, "");
                     }
 
-                    // 4. Whatever the store keeps on disk (e.g. Xbox splash screens)
-                    return LocalSource(game, kind) is string local && CopyLocal(local, file + "_local") ? file + "_local" : null;
+                    // 5. Whatever the store keeps on disk (e.g. Xbox splash screens)
+                    if (LocalSource(game, kind) is string local && CopyLocal(local, file + "_local")) return file + "_local";
+
+                    // 6. A game you added yourself that has no art anywhere: its own icon
+                    return game.Source == GameSource.Manual ? await IconTileAsync(game, kind, file) : null;
                 }
                 finally
                 {
@@ -234,6 +274,138 @@ namespace Scarlett.Services.Library
             }
         }
 
+        // ── Icons (apps you added) ──────────────────────────────────────
+
+        /// <summary>A tile for an app: its own icon, centred on a dark background, in the shape of the art kind.</summary>
+        private static async Task<string?> IconTileAsync(Game game, ArtKind kind, string file)
+        {
+            var (w, h) = kind switch
+            {
+                ArtKind.Cover => (600, 900),
+                ArtKind.Landscape => (920, 430),
+                ArtKind.Hero => (1920, 1080),
+                ArtKind.Square => (512, 512),
+                _ => (0, 0), // no logo: the name is shown instead
+            };
+            if (w == 0) return null;
+            try
+            {
+                using var icon = await AppIconAsync(game);
+                if (icon == null) return null;
+                var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(icon);
+                int box = Math.Min(256, (int)(Math.Min(w, h) * 0.42));
+                double scale = (double)box / Math.Max(decoder.PixelWidth, decoder.PixelHeight);
+                uint iw = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)), ih = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale));
+                var data = await decoder.GetPixelDataAsync(
+                    Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,
+                    new Windows.Graphics.Imaging.BitmapTransform { ScaledWidth = iw, ScaledHeight = ih, InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant },
+                    Windows.Graphics.Imaging.ExifOrientationMode.IgnoreExifOrientation, Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
+                var px = data.DetachPixelData();
+
+                // Background #2A2E31 (the tile colour), then the icon blended on top (premultiplied alpha).
+                var canvas = new byte[w * h * 4];
+                for (int i = 0; i < canvas.Length; i += 4) { canvas[i] = 0x31; canvas[i + 1] = 0x2E; canvas[i + 2] = 0x2A; canvas[i + 3] = 0xFF; }
+                int ox = (w - (int)iw) / 2, oy = (h - (int)ih) / 2;
+                for (int y = 0; y < ih; y++)
+                    for (int x = 0; x < iw; x++)
+                    {
+                        int s = (y * (int)iw + x) * 4, d = ((oy + y) * w + ox + x) * 4;
+                        int a = px[s + 3];
+                        for (int c = 0; c < 3; c++) canvas[d + c] = (byte)Math.Min(255, px[s + c] + canvas[d + c] * (255 - a) / 255);
+                    }
+
+                var tmp = file + ".tmp";
+                using (var output = new Windows.Storage.Streams.InMemoryRandomAccessStream())
+                {
+                    var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, output);
+                    encoder.SetPixelData(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied, (uint)w, (uint)h, 96, 96, canvas);
+                    await encoder.FlushAsync();
+                    output.Seek(0);
+                    await using var fs = File.Create(tmp);
+                    await output.AsStreamForRead().CopyToAsync(fs);
+                }
+                File.Move(tmp, file, overwrite: true);
+                return file;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Art] icon for {game.Key} failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>The app's own icon: a Store app's logo, or the icon of the program or shortcut.</summary>
+        private static async Task<Windows.Storage.Streams.IRandomAccessStream?> AppIconAsync(Game game)
+        {
+            if (game.LaunchKind == LaunchKind.Aumid)
+            {
+                var family = game.LaunchTarget.Split('!')[0];
+                var pm = new Windows.Management.Deployment.PackageManager();
+                foreach (var pkg in pm.FindPackagesForUser(string.Empty, family))
+                    foreach (var entry in await pkg.GetAppListEntriesAsync())
+                        if (entry.AppUserModelId.Equals(game.LaunchTarget, StringComparison.OrdinalIgnoreCase))
+                            return await entry.DisplayInfo.GetLogo(new Windows.Foundation.Size(256, 256)).OpenReadAsync();
+                return null;
+            }
+            if (game.LaunchKind == LaunchKind.Exe && File.Exists(game.LaunchTarget))
+            {
+                var f = await StorageFile.GetFileFromPathAsync(game.LaunchTarget);
+                return await f.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 256,
+                    Windows.Storage.FileProperties.ThumbnailOptions.ResizeThumbnail);
+            }
+            return null;
+        }
+
+        // ── Microsoft Store ─────────────────────────────────────────────
+
+        /// <summary>Official art for an Xbox game from the Microsoft Store catalog, by its product ID.</summary>
+        private static async Task<string?> XboxArtUrlAsync(Game game, ArtKind kind)
+        {
+            if (game.Source != GameSource.Xbox || string.IsNullOrWhiteSpace(game.StoreId)) return null;
+            var images = await XboxImages.GetOrAdd(game.StoreId.Trim().ToUpperInvariant(),
+                id => new Lazy<Task<Dictionary<string, string>?>>(() => XboxImagesAsync(id))).Value;
+            if (images == null) return null;
+            string? Pick(params string[] purposes) => purposes.Select(p => images.GetValueOrDefault(p)).FirstOrDefault(u => u != null);
+            return kind switch
+            {
+                ArtKind.Cover => Pick("Poster") is string c ? c + "?w=600" : null,
+                ArtKind.Landscape => Pick("TitledHeroArt", "SuperHeroArt") is string l ? l + "?w=920" : null,
+                ArtKind.Hero => Pick("SuperHeroArt", "TitledHeroArt") is string h ? h + "?w=1920" : null,
+                ArtKind.Square => Pick("BoxArt", "FeaturePromotionalSquareArt") is string q ? q + "?w=512" : null,
+                _ => null, // the store's "Logo" is a square icon, not title art
+            };
+        }
+
+        private static async Task<Dictionary<string, string>?> XboxImagesAsync(string productId)
+        {
+            try
+            {
+                var url = $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={Uri.EscapeDataString(productId)}&market={UnifiedStore.Country}&languages=en-us&MS-CV=DGU1mcuYo0WMMp+F.1";
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
+                var images = new Dictionary<string, string>();
+                foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
+                {
+                    if (!string.Equals(p.GetProperty("ProductId").GetString(), productId, StringComparison.OrdinalIgnoreCase)) continue;
+                    foreach (var lp in p.GetProperty("LocalizedProperties").EnumerateArray())
+                        foreach (var i in lp.GetProperty("Images").EnumerateArray())
+                        {
+                            var purpose = i.GetProperty("ImagePurpose").GetString();
+                            var uri = i.GetProperty("Uri").GetString();
+                            if (purpose != null && !string.IsNullOrEmpty(uri) && !images.ContainsKey(purpose))
+                                images[purpose] = uri.StartsWith("//") ? "https:" + uri : uri;
+                        }
+                }
+                DebugLogger.Log($"[Art] Microsoft Store {productId}: {images.Count} image kinds");
+                return images;
+            }
+            catch (Exception ex)
+            {
+                XboxImages.TryRemove(productId, out _); // try again next time
+                DebugLogger.Log($"[Art] Microsoft Store lookup for {productId} failed: {ex.Message}");
+                return null;
+            }
+        }
+
         // ── Steam ───────────────────────────────────────────────────────
 
         private static IEnumerable<string> SteamCdnUrls(string appId, ArtKind kind)
@@ -254,12 +426,13 @@ namespace Scarlett.Services.Library
         {
             if (game.Source == GameSource.Steam) return game.SourceId;
             if (game.IsApp) return null;
-            if (ApiKey == null || await SgdbGameIdAsync(game.Name) is not int gid)
+            if (SteamShortcutAppId(game.LaunchTarget) is string shortcut) return shortcut;
+            if (ApiKey == null || await SgdbGameIdAsync(game.MatchName) is not int gid)
             {
-                string title = UnifiedStore.Key(game.Name);
+                string title = UnifiedStore.Key(game.MatchName);
                 if (title.Length == 0) return null;
                 return await SteamTitleMatches.GetOrAdd(title,
-                    _ => new Lazy<Task<string?>>(() => FindSteamTitleAsync(game.Name, title))).Value;
+                    _ => new Lazy<Task<string?>>(() => FindSteamTitleAsync(game.MatchName, title))).Value;
             }
             if (SteamIdsForSgdb.TryGetValue(gid, out var cached)) return cached;
             string? steam = null;
@@ -272,6 +445,18 @@ namespace Scarlett.Services.Library
             }
             SteamIdsForSgdb[gid] = steam;
             return steam;
+        }
+
+        /// <summary>
+        /// The Steam app in a steam://rungameid/ link (added Steam shortcuts). Shortcuts to non-Steam games use
+        /// 64-bit ids with no store art, so only real app ids (below 2^32) count.
+        /// </summary>
+        public static string? SteamShortcutAppId(string? target)
+        {
+            const string prefix = "steam://rungameid/";
+            if (target == null || !target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+            var id = new string(target[prefix.Length..].TakeWhile(char.IsDigit).ToArray());
+            return ulong.TryParse(id, out var n) && n > 0 && n <= uint.MaxValue ? n.ToString() : null;
         }
 
         private static async Task<string?> FindSteamTitleAsync(string name, string title)
@@ -304,7 +489,7 @@ namespace Scarlett.Services.Library
             };
             string? endpoint = null;
             if (game.Source == GameSource.Steam) endpoint = $"https://www.steamgriddb.com/api/v2/{path}/steam/{game.SourceId}{query}";
-            else if (await SgdbGameIdAsync(game.Name) is int id) endpoint = $"https://www.steamgriddb.com/api/v2/{path}/game/{id}{query}";
+            else if (await SgdbGameIdAsync(game.MatchName) is int id) endpoint = $"https://www.steamgriddb.com/api/v2/{path}/game/{id}{query}";
             if (endpoint == null) return new();
 
             using var doc = await GetJsonAsync(endpoint);
@@ -329,9 +514,20 @@ namespace Scarlett.Services.Library
             int? id = null;
             using (var doc = await GetJsonAsync("https://www.steamgriddb.com/api/v2/search/autocomplete/" + Uri.EscapeDataString(name)))
             {
-                if (doc != null && doc.RootElement.TryGetProperty("data", out var data) && data.GetArrayLength() > 0
-                    && data[0].TryGetProperty("id", out var idEl))
-                    id = idEl.GetInt32();
+                // Only an exact title match: the top result for a name SteamGridDB doesn't know is often another game
+                // (or a mod or tool that mentions it), and showing its art is worse than a plain tile.
+                var wanted = UnifiedStore.Key(name);
+                if (wanted.Length > 0 && doc != null && doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array)
+                    foreach (var r in data.EnumerateArray())
+                    {
+                        var found = r.TryGetProperty("name", out var n) ? n.GetString() : null;
+                        if (found != null && UnifiedStore.Key(found) == wanted && r.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.Number)
+                        {
+                            id = idEl.GetInt32();
+                            break;
+                        }
+                    }
+                if (id == null && doc != null) DebugLogger.Log($"[Art] SteamGridDB has no exact match for \"{name}\"");
             }
             SgdbIds[name] = id;
             return id;

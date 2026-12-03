@@ -20,6 +20,9 @@ namespace Scarlett.Services
         private const double TriggerThreshold = 0.5;
         private static readonly TimeSpan RepeatDelay = TimeSpan.FromMilliseconds(380);
         private static readonly TimeSpan RepeatRate = TimeSpan.FromMilliseconds(95);
+        // Left / right adjust sliders: holding them speeds up, so crossing a long range doesn't crawl.
+        private static readonly TimeSpan RepeatRateFast = TimeSpan.FromMilliseconds(45), FastAfter = TimeSpan.FromMilliseconds(1100);
+        private readonly Dictionary<PadButton, DateTime> _heldSince = new();
 
         private readonly DispatcherQueueTimer _timer;
         private readonly Dictionary<PadButton, DateTime> _held = new();
@@ -118,11 +121,13 @@ namespace Scarlett.Services
                 if (!_prev.Contains(btn))
                 {
                     _held[btn] = t + RepeatDelay;
+                    _heldSince[btn] = t;
                     Pressed?.Invoke(btn);
                 }
                 else if (IsDirection(btn) && _held.TryGetValue(btn, out var next) && t >= next)
                 {
-                    _held[btn] = t + RepeatRate;
+                    bool fast = btn is PadButton.Left or PadButton.Right && _heldSince.TryGetValue(btn, out var since) && t - since > FastAfter;
+                    _held[btn] = t + (fast ? RepeatRateFast : RepeatRate);
                     Pressed?.Invoke(btn);
                 }
             }

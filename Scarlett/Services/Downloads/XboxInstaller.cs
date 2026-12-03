@@ -1,4 +1,6 @@
+using Scarlett.Services.Library;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,11 +11,15 @@ namespace Scarlett.Services.Downloads
     /// <summary>
     /// Xbox / Game Pass / Microsoft Store games, installed through Windows' own Store install API
     /// (the same service the Xbox app uses), with progress reported back to Scarlett.
+    /// A bundle (e.g. "Minecraft: Java &amp; Bedrock Edition") has no package of its own: its games are installed one by one.
     /// </summary>
     internal sealed class XboxInstaller : IInstaller
     {
         private AppInstallItem? _item;
         public bool CanPause => true;
+
+        /// <summary>How long an install may wait in Windows' queue while another item there has failed.</summary>
+        private static readonly TimeSpan StuckAfter = TimeSpan.FromSeconds(45);
 
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
@@ -21,24 +27,63 @@ namespace Scarlett.Services.Downloads
             job.Message = "Contacting the Microsoft Store…";
             report();
 
+            List<(string Id, string Title)>? parts = null;
+            try { parts = await StoreCatalog.BundleContentsAsync(job.Item.Id); }
+            catch (Exception ex) { DebugLogger.Log($"[Xbox] bundle lookup for {job.Item.Id} failed: {ex.Message}"); }
+
+            if (parts == null)
+            {
+                await InstallAsync(job.Item.Id, null, 0, 1, job, report, ct);
+                return;
+            }
+
+            DebugLogger.Log($"[Xbox] {job.Item.Id} is a bundle: {string.Join(", ", parts.Select(p => $"{p.Id} {p.Title}"))}");
+            if (parts.Count == 0) throw new InvalidOperationException("This bundle has nothing Windows can install");
+            int installed = 0;
+            var refused = new List<string>();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var (id, title) = parts[i];
+                if (await InstallAsync(id, $"{title} ({i + 1} of {parts.Count})", i, parts.Count, job, report, ct, skipIfRefused: true)) installed++;
+                else refused.Add(title);
+            }
+            if (installed == 0) throw new InvalidOperationException("The Microsoft Store won't install this bundle's games on this account or device");
+            if (refused.Count > 0) DebugLogger.Log($"[Xbox] bundle {job.Item.Id}: not installed (not allowed): {string.Join(", ", refused)}");
+        }
+
+        /// <summary>Installs one product. Returns false if Windows won't allow it and <paramref name="skipIfRefused"/> is set.</summary>
+        private async Task<bool> InstallAsync(string productId, string? label, int index, int count, DownloadJob job, Action report,
+            CancellationToken ct, bool skipIfRefused = false)
+        {
             var manager = new AppInstallManager();
-            if (!await manager.GetIsAppAllowedToInstallAsync(job.Item.Id))
-                throw new InvalidOperationException("This game can't be installed on this account or device");
+            bool allowed;
+            try { allowed = await manager.GetIsAppAllowedToInstallAsync(productId); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Xbox] {productId} install check failed: 0x{ex.HResult:X8} {ex.Message}");
+                allowed = false;
+            }
+            if (!allowed)
+            {
+                if (skipIfRefused) return false;
+                throw new InvalidOperationException("The Microsoft Store won't install this game on this account or device");
+            }
 
             var options = new AppInstallOptions { CompletedInstallToastNotificationMode = AppInstallationToastNotificationMode.NoToast };
-            var items = await manager.StartProductInstallAsync(job.Item.Id, "", "Scarlett", "", options);
+            var items = await manager.StartProductInstallAsync(productId, "", "Scarlett", "", options);
             _item = items.FirstOrDefault() ?? throw new InvalidOperationException("The Store didn't start the install");
             DebugLogger.Log($"[Xbox] install started: {_item.ProductId} {_item.PackageFamilyName} ({items.Count} items)");
 
             var lastBytes = 0UL;
             var lastTime = DateTime.UtcNow;
+            var waitingSince = DateTime.UtcNow;
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
                 var s = _item.GetCurrentStatus();
                 job.BytesDone = (long)s.BytesDownloaded;
                 job.BytesTotal = (long)s.DownloadSizeInBytes;
-                job.Progress = s.PercentComplete / 100.0;
+                job.Progress = (index + s.PercentComplete / 100.0) / count;
                 var now = DateTime.UtcNow;
                 if ((now - lastTime).TotalSeconds >= 1)
                 {
@@ -46,14 +91,16 @@ namespace Scarlett.Services.Downloads
                     lastBytes = s.BytesDownloaded;
                     lastTime = now;
                 }
+                if (s.InstallState != AppInstallState.Pending) waitingSince = now;
                 switch (s.InstallState)
                 {
                     case AppInstallState.Completed:
-                        return;
+                        DebugLogger.Log($"[Xbox] installed {productId}");
+                        return true;
                     case AppInstallState.Canceled:
                         throw new OperationCanceledException();
                     case AppInstallState.Error:
-                        throw new InvalidOperationException($"Store error 0x{s.ErrorCode?.HResult:X8}");
+                        throw new InvalidOperationException(StoreError(s.ErrorCode?.HResult));
                     case AppInstallState.Paused or AppInstallState.PausedLowBattery or AppInstallState.PausedWiFiRequired or AppInstallState.PausedWiFiRecommended:
                         job.State = DownloadState.Paused;
                         break;
@@ -65,13 +112,50 @@ namespace Scarlett.Services.Downloads
                         break;
                     default:
                         job.State = DownloadState.Starting;
-                        job.Message = s.InstallState == AppInstallState.AcquiringLicense ? "Getting the license…" : "Starting…";
+                        job.Message = s.InstallState == AppInstallState.AcquiringLicense ? "Getting the license…"
+                            : label != null ? "Starting " + label + "…" : "Starting…";
+                        // Waiting in the queue while something else there failed (usually a Windows component the game
+                        // needs, which the Store installs first): say so instead of showing "Starting…" forever.
+                        if (s.InstallState == AppInstallState.Pending && now - waitingSince > StuckAfter && BlockingError(manager, _item) is string blocked)
+                        {
+                            _item.Cancel();
+                            throw new InvalidOperationException(blocked);
+                        }
                         break;
                 }
                 report();
                 await Task.Delay(1000, ct);
             }
         }
+
+        /// <summary>A failed item in Windows' install queue that's holding this install back, described for people.</summary>
+        private static string? BlockingError(AppInstallManager manager, AppInstallItem mine)
+        {
+            try
+            {
+                foreach (var other in manager.AppInstallItems)
+                {
+                    if (other.ProductId == mine.ProductId) continue;
+                    var st = other.GetCurrentStatus();
+                    if (st.InstallState != AppInstallState.Error) continue;
+                    var name = other.PackageFamilyName.Split('_')[0];
+                    DebugLogger.Log($"[Xbox] {mine.ProductId} is waiting behind {other.ProductId} {other.PackageFamilyName}, which failed: 0x{st.ErrorCode?.HResult:X8}");
+                    return $"A Windows component it needs ({name}) couldn't download. {StoreError(st.ErrorCode?.HResult)}";
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Xbox] queue check failed: {ex.Message}"); }
+            return null;
+        }
+
+        internal static string StoreError(int? hresult) => hresult switch
+        {
+            unchecked((int)0x80244022) or unchecked((int)0x80244019) or unchecked((int)0x8024401F)
+                => $"Microsoft's download service isn't answering right now (0x{hresult:X8}). Try again later.",
+            unchecked((int)0x80072EE7) or unchecked((int)0x80072EFD) or unchecked((int)0x80072EE2)
+                => $"Couldn't reach the Microsoft Store. Check your internet connection (0x{hresult:X8}).",
+            null => "Store error",
+            _ => $"Store error 0x{hresult:X8}",
+        };
 
         public void Pause(DownloadJob job) => _item?.Pause();
         public void Resume(DownloadJob job) => _item?.Restart();

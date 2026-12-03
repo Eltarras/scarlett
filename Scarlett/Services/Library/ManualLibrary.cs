@@ -69,6 +69,19 @@ namespace Scarlett.Services.Library
         public static List<InstalledProgram> FindInstalledPrograms()
         {
             var found = new Dictionary<string, InstalledProgram>(StringComparer.OrdinalIgnoreCase);
+            // Steam's desktop shortcuts (.url files with a steam://rungameid/ link), listed first. They're added as that link,
+            // so they start through Steam and keep the game's Steam Input setup.
+            foreach (var desktop in new[]
+                     {
+                         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                         Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+                     })
+            {
+                if (string.IsNullOrEmpty(desktop) || !Directory.Exists(desktop)) continue;
+                foreach (var url in TopLevel(desktop, "*.url"))
+                    if (SteamUrl(url) is string link)
+                        found.TryAdd(Path.GetFileNameWithoutExtension(url), new InstalledProgram(Path.GetFileNameWithoutExtension(url), LaunchKind.Uri, link, SteamShortcutGroup));
+            }
             foreach (var root in new[]
                      {
                          Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu),
@@ -80,7 +93,10 @@ namespace Scarlett.Services.Library
                 {
                     var name = Path.GetFileNameWithoutExtension(lnk);
                     if (Junk.Any(j => name.Contains(j, StringComparison.OrdinalIgnoreCase))) continue;
-                    found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, "Programs"));
+                    if (lnk.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && SteamUrl(lnk) is string link)
+                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Uri, link, SteamShortcutGroup));
+                    else
+                        found.TryAdd(name, new InstalledProgram(name, LaunchKind.Exe, lnk, "Programs"));
                 }
             }
             try
@@ -102,7 +118,35 @@ namespace Scarlett.Services.Library
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Manual] package scan failed: {ex.Message}"); }
-            return found.Values.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return found.Values.OrderBy(p => p.Group == SteamShortcutGroup ? 0 : 1)
+                .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        public const string SteamShortcutGroup = "Steam shortcut";
+
+        /// <summary>The steam://rungameid/ link in an Internet Shortcut (.url) file, or null.</summary>
+        public static string? SteamUrl(string file)
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length > 64 * 1024) return null;
+                foreach (var raw in File.ReadLines(file))
+                {
+                    var line = raw.Trim();
+                    if (!line.StartsWith("URL=", StringComparison.OrdinalIgnoreCase)) continue;
+                    var url = line[4..].Trim();
+                    return url.StartsWith("steam://rungameid/", StringComparison.OrdinalIgnoreCase) ? url : null;
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Manual] can't read {Path.GetFileName(file)}: {ex.Message}"); }
+            return null;
+        }
+
+        private static IEnumerable<string> TopLevel(string folder, string pattern)
+        {
+            try { return Directory.EnumerateFiles(folder, pattern, new EnumerationOptions { IgnoreInaccessible = true }).ToList(); }
+            catch { return Enumerable.Empty<string>(); }
         }
 
         private static IEnumerable<string> SafeEnumerate(string root, string pattern)

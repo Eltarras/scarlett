@@ -66,7 +66,8 @@ namespace Scarlett.Pages
             _pageOpen = true;
             _pageEntry = entry;
             var title = entry?.Name ?? store?.Title ?? "";
-            _pageKey = UnifiedStore.Key(title);
+            var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
+            _pageKey = UnifiedStore.Key(match);
             _product = store ?? (_storeGames.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
             _pageZone = 0;
             _pageCol = 0;
@@ -90,7 +91,7 @@ namespace Scarlett.Pages
             GamePageOverlay.Opacity = 1;
             UiSound.Play(ElementSoundKind.Show);
 
-            LoadPageArt(entry?.Primary, store, title);
+            LoadPageArt(entry?.Primary, store, match);
             if (_product != null && !_product.Enriched)
             {
                 var p = _product;
@@ -112,7 +113,8 @@ namespace Scarlett.Pages
             if (e == null) return null;
             var steam = e.Games.FirstOrDefault(g => g.Source == GameSource.Steam)?.SourceId
                         ?? e.Owned.FirstOrDefault(o => o.Source == GameSource.Steam)?.Id;
-            return new StoreGame { Key = UnifiedStore.Key(e.Name), Title = e.Name, SteamAppId = steam };
+            var title = e.MatchName is { Length: > 0 } m ? m : e.Name;
+            return new StoreGame { Key = UnifiedStore.Key(title), Title = title, SteamAppId = steam };
         }
 
         private void LoadPageArt(Game? game, StoreGame? store, string title)
@@ -214,6 +216,8 @@ namespace Scarlett.Pages
             var cheapest = _copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
             if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
                 GpChips.Children.Insert(0, Chip($"On sale on {StoreName(co.Source)}", ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+            if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is string earned)
+                GpChips.Children.Add(Chip("Achievements · " + earned, ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
                 GpChips.Children.Add(Chip(PowerService.ScarlettControl
                         ? "Performance · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
@@ -225,7 +229,8 @@ namespace Scarlett.Pages
                 : c?.State switch
                 {
                     CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => "Suspended with Quick Resume · picks up right where you left off",
-                    CopyState.Installed => c.Game!.LastPlayed > 0 ? "Last played " + Ago(c.Game.LastPlayed) : "Installed · not played yet",
+                    CopyState.Installed => (c.Game!.LastPlayed > 0 ? "Last played " + Ago(c.Game.LastPlayed) : "Installed · not played yet")
+                                           + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? "  ·  " + played + " played" : ""),
                     CopyState.Owned => "In your library · not installed",
                     CopyState.GamePass => "Included with your Game Pass membership",
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
@@ -507,6 +512,7 @@ namespace Scarlett.Pages
         private int _promptIndex;
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
+        private DateTime _surfacedAt;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
         private IntPtr _loadingWindow;
         private GameSurfaceWindow? _loadingSurface;
@@ -543,6 +549,8 @@ namespace Scarlett.Pages
             KeepLoadingWindowOnTop(hwnd);
             int launchId = ++_launchId;
             bool handedOver = false;
+            string? failure = null;
+            string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
             LaunchMonitor? monitor = null;
             try
@@ -557,8 +565,16 @@ namespace Scarlett.Pages
                     await Task.Delay(350);
                     var stage = await Task.Run(monitor.Poll);
                     if (!Still()) break;
+                    if (stage.Failure != null)
+                    {
+                        failure = stage.Failure;
+                        DebugLogger.Log($"[Launch] {g.Name} failed: {failure}");
+                        break;
+                    }
                     GpStageText.Text = stage.Text;
                     GpStageBar.Value = Math.Max(GpStageBar.Value, stage.Progress);
+                    var step = new string(stage.Text.Where(c => !char.IsDigit(c)).ToArray());
+                    if (step != lastStep) { lastStep = step; DebugLogger.Log($"[Launch] {g.Name}: {stage.Text}"); }
 
                     if (stage.GameWindow != IntPtr.Zero)
                     {
@@ -571,6 +587,19 @@ namespace Scarlett.Pages
                         ReturnHomeWhenClosed(monitor, g, launchId);
                         await Task.Delay(300);
                         break;
+                    }
+
+                    // Back in Scarlett while a window is shown (app switcher, Xbox button, or the window closed): put the
+                    // loading screen back, with its controller input, instead of leaving a half-shown state.
+                    if (_surfaced != IntPtr.Zero && DateTime.UtcNow - _surfacedAt > TimeSpan.FromSeconds(1))
+                    {
+                        var front = LaunchMonitor.Foreground;
+                        if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: back in Scarlett; showing the loading screen again");
+                            ReleaseSurfaced();
+                            ReturnToLoadingSurface(restoreFocus: false);
+                        }
                     }
 
                     HandlePrompt(stage.Prompt);
@@ -622,7 +651,12 @@ namespace Scarlett.Pages
                         GpLaunch.Visibility = Visibility.Collapsed;
                         GpDetails.Visibility = Visibility.Visible;
                         RefreshGamePage();
-                        if (wasLaunching) DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
+                        if (failure != null) ShowToast(failure, ms: 7000);
+                        else if (wasLaunching)
+                        {
+                            DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
+                            ShowToast($"{g.Name} didn't open a window. Check the app switcher for a message from it.", ms: 6000);
+                        }
                     }
                 }
             }
@@ -718,18 +752,14 @@ namespace Scarlett.Pages
             {
                 case PadButton.Left when _relayed != null && _promptIndex > 0: _promptIndex--; UpdatePromptFocus(); break;
                 case PadButton.Right when _relayed != null && _promptIndex < _relayed.Buttons.Count - 1: _promptIndex++; UpdatePromptFocus(); break;
+                case PadButton.A when _relayed is { Native: false }: ShowPendingWindow(); break;
                 case PadButton.A when _relayed != null: AnswerPrompt(_relayed.Buttons[_promptIndex]); break;
                 case PadButton.Y when _surfaced != IntPtr.Zero:
                     ReleaseSurfaced();
                     ReturnToLoadingSurface(restoreFocus: true);
                     break;
-                case PadButton.Y when _pendingWindow is LaunchPrompt w && LaunchMonitor.IsAlive(w.Hwnd):
-                    _surfaced = w.Hwnd;
-                    if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
-                    LaunchMonitor.LockForeground(false);
-                    LaunchMonitor.Surface(w.Hwnd);
-                    GpHint.Text = $"{w.Owner}  ·  use touch or the controller  ·  Y returns to the loading screen";
-                    DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\"");
+                case PadButton.Y when _pendingWindow != null:
+                    ShowPendingWindow();
                     break;
                 case PadButton.B:
                     // Stop covering the screen and go back to the game page (the game may still start).
@@ -741,6 +771,21 @@ namespace Scarlett.Pages
                     RefreshGamePage();
                     break;
             }
+        }
+
+        /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
+        private void ShowPendingWindow()
+        {
+            if (_pendingWindow is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
+            _surfaced = w.Hwnd;
+            _surfacedAt = DateTime.UtcNow;
+            if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
+            if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
+            LaunchMonitor.LockForeground(false);
+            LaunchMonitor.Surface(w.Hwnd);
+            GpHint.Text = $"{w.Owner}  ·  use touch or the controller  ·  Y returns to the loading screen";
+            GpHint.Visibility = Visibility.Visible;
+            DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\"");
         }
 
         private void ReturnToLoadingSurface(bool restoreFocus)
@@ -784,9 +829,16 @@ namespace Scarlett.Pages
             // A launcher's own window has been up a while: it may want input (sign-in, update), or it may
             // just be its normal UI. Never cover the loading screen with it; offer it instead.
             _pendingWindow = p;
+            if (p.Alert)
+            {
+                // Probably an error or a question (from the game itself, or Xbox): say so on the loading screen.
+                if (_surfaced == IntPtr.Zero && _relayed?.Hwnd != p.Hwnd) ShowRelayedPrompt(p);
+                return;
+            }
+            if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
             if (_surfaced == IntPtr.Zero)
             {
-                GpHint.Text = $"{p.Owner} is open and may need you  ·  press Y to show it";
+                GpHint.Text = p.Hint ?? $"{p.Owner} is open and may need you  ·  press Y to show it";
                 GpHint.Visibility = Visibility.Visible;
             }
         }
@@ -795,13 +847,16 @@ namespace Scarlett.Pages
         {
             _relayed = p;
             _promptIndex = 0;
-            GpPromptOwner.Text = p.Owner + " · relayed by Scarlett";
-            GpPromptTitle.Text = p.Title.Length > 0 ? p.Title : p.Owner;
-            GpPromptText.Text = p.Text;
+            GpPromptOwner.Text = p.Native ? p.Owner + " · relayed by Scarlett" : p.Owner + " needs you";
+            GpPromptTitle.Text = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
+                : $"{(p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner)} opened a window";
+            GpPromptText.Text = p.Native ? p.Text
+                : "It may be an error, a sign-in or a question. Scarlett can't read it from here: show it to see what it says.";
             GpPromptText.Visibility = p.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptButtons.Children.Clear();
             _promptButtons.Clear();
-            foreach (var button in p.Buttons)
+            var labels = p.Native ? p.Buttons : new List<PromptButton> { new("Show it", IntPtr.Zero) };
+            foreach (var button in labels)
             {
                 var b = new Border
                 {
@@ -810,14 +865,16 @@ namespace Scarlett.Pages
                     BorderThickness = new Thickness(2), BorderBrush = NoRing,
                     Child = new TextBlock { Text = button.Label, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                 };
-                b.Tapped += (_, _) => AnswerPrompt(button);
+                b.Tapped += (_, _) => { if (p.Native) AnswerPrompt(button); else ShowPendingWindow(); };
                 _promptButtons.Add(b);
                 GpPromptButtons.Children.Add(b);
             }
             UpdatePromptFocus();
             GpPromptCard.Visibility = Visibility.Visible;
             UiSound.Play(ElementSoundKind.Show);
-            DebugLogger.Log($"[Launch] relaying dialog from {p.Owner}: \"{p.Title}\" ({p.Buttons.Count} buttons)");
+            DebugLogger.Log(p.Native
+                ? $"[Launch] relaying dialog from {p.Owner}: \"{p.Title}\" ({p.Buttons.Count} buttons)"
+                : $"[Launch] {p.Owner} window may need the player: \"{p.Title}\"");
         }
 
         private void UpdatePromptFocus()

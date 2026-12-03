@@ -76,6 +76,52 @@ namespace Scarlett.Services.Library
             return ids;
         }
 
+        /// <summary>
+        /// The games inside a Microsoft Store bundle (e.g. "Minecraft: Java &amp; Bedrock Edition" = Launcher, Bedrock and
+        /// Java). Windows can't install a bundle's own ID, only the products in it that have a package. Null when the
+        /// product isn't a bundle.
+        /// </summary>
+        public static async Task<List<(string Id, string Title)>?> BundleContentsAsync(string productId)
+        {
+            static string Url(IEnumerable<string> ids) =>
+                $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={string.Join(',', ids.Select(Uri.EscapeDataString))}&market={Market}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1";
+
+            var bundled = new List<string>();
+            using (var doc = JsonDocument.Parse(await Http.GetStringAsync(Url(new[] { productId }))))
+            {
+                foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
+                {
+                    if (!p.TryGetProperty("DisplaySkuAvailabilities", out var skus)) continue;
+                    foreach (var a in skus.EnumerateArray())
+                    {
+                        if (!a.TryGetProperty("Sku", out var sku) || !sku.TryGetProperty("Properties", out var props)) continue;
+                        if (!props.TryGetProperty("IsBundle", out var isBundle) || isBundle.ValueKind != JsonValueKind.True) continue;
+                        if (props.TryGetProperty("BundledSkus", out var list) && list.ValueKind == JsonValueKind.Array)
+                            foreach (var b in list.EnumerateArray())
+                                if (b.TryGetProperty("BigId", out var id) && id.GetString() is { Length: > 0 } bigId && !bundled.Contains(bigId))
+                                    bundled.Add(bigId);
+                    }
+                }
+            }
+            if (bundled.Count == 0) return null;
+
+            var contents = new List<(string, string)>();
+            using (var doc = JsonDocument.Parse(await Http.GetStringAsync(Url(bundled))))
+            {
+                foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
+                {
+                    var hasPackage = p.TryGetProperty("Properties", out var props) && props.TryGetProperty("PackageFamilyName", out var pfn)
+                                     && pfn.GetString() is { Length: > 0 };
+                    if (!hasPackage) continue; // add-ons and the like: nothing to install
+                    var id = p.GetProperty("ProductId").GetString()!;
+                    var title = Clean(p.GetProperty("LocalizedProperties")[0].GetProperty("ProductTitle").GetString() ?? id);
+                    contents.Add((id, title));
+                }
+            }
+            // Keep the bundle's own order (the catalog may return them in any order).
+            return contents.OrderBy(c => bundled.IndexOf(c.Item1)).ToList();
+        }
+
         private static async Task<List<StoreItem>> ProductsAsync(List<string> ids)
         {
             var items = new List<StoreItem>();

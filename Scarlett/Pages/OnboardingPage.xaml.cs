@@ -40,6 +40,7 @@ namespace Scarlett.Pages
         private bool _showGamePass;
         private bool _showStore;
         private bool _showFriends;
+        private bool _showPlayStats = true;
         private string _homeLayout = "row";
         private string _homeTheme = "square";
         private string _updates = "notify"; // "auto", "notify" or "off"
@@ -79,6 +80,7 @@ namespace Scarlett.Pages
             _showGamePass = !settings.HideGamePass;
             _showStore = !settings.HideStore;
             _showFriends = !settings.HideFriends;
+            _showPlayStats = !settings.HidePlayStats;
             _steps = PowerService.Supported
                 ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts }
                 : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts };
@@ -370,7 +372,7 @@ namespace Scarlett.Pages
 
         private UIElement RenderPages()
         {
-            var page = Heading("Choose which pages appear", "Turn optional pages on or off. Use LB and RB to move between the pages you keep.");
+            var page = Heading("Choose what Scarlett shows", "Turn optional pages and Home details on or off. Use LB and RB to move between the pages you keep.");
             var tabs = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
             void RefreshTabs() => tabs.Content = ShellPreview.Navigation(_showGamePass, _showStore, _showFriends);
             RefreshTabs();
@@ -383,6 +385,8 @@ namespace Scarlett.Pages
                 Switch("Store", _showStore, value => { _showStore = value; RefreshTabs(); })));
             rows.Children.Add(DetailRow("Friends", "See what your Steam, Epic and Xbox friends are playing", "\uE716",
                 Switch("Friends", _showFriends, value => { _showFriends = value; RefreshTabs(); })));
+            rows.Children.Add(DetailRow("Time played and achievements", "Under each game on Home and on its page, from Steam, Epic and Scarlett", "\uE734",
+                Switch("Time played and achievements", _showPlayStats, value => _showPlayStats = value)));
             _initialFocus = gamePass;
 
             var preview = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
@@ -504,6 +508,7 @@ namespace Scarlett.Pages
             settings.HideGamePass = !_showGamePass;
             settings.HideStore = !_showStore;
             settings.HideFriends = !_showFriends;
+            settings.HidePlayStats = !_showPlayStats;
             settings.AutoUpdate = _updates == "auto";
             settings.UpdateNotify = _updates != "off";
             settings.OnboardingCompleted = true;

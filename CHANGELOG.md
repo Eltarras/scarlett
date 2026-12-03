@@ -3,6 +3,69 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **Rename games** from Game options (≡ → Rename, next to Change artwork). Your name stays after library refreshes,
+  and Reset to default brings back the store's name. Renaming a store game keeps its artwork, because Scarlett finds
+  that art by the store's name or ID. A game you added yourself looks for art under its new name, so renaming
+  something like "Setup" to the game's real title can find its art. Art you picked yourself is always kept.
+- **Xbox artwork from the Microsoft Store:** Xbox and Game Pass games now use their official store art (cover,
+  tile, banner and square tile) by product ID, before looking anything up by name. Lookups by name must now match the
+  title exactly. If Scarlett can't find a confident match, it shows a plain tile instead of another game's art. Art
+  found the old way is fetched once more after updating (art you picked is kept).
+- **Apps get no game art.** Apps you add (Library → Apps) used to get game art found by their name, so an app called
+  "Terminal" could show a game's cover. Only games get artwork now, and apps don't offer Change artwork.
+- **Installing Microsoft Store bundles works.** Bundles such as *Minecraft: Java & Bedrock Edition for PC* failed straight
+  away (error `0x803FB104`): Windows can't install a bundle's own ID. Scarlett now installs the games in it one by one
+  (for Minecraft: the Minecraft Launcher, Minecraft for Windows and Minecraft: Java Edition).
+- An Xbox install that's stuck waiting because a Windows component it needs failed to download now stops with a
+  message saying so, instead of showing "Starting…" forever. Store errors such as "Microsoft's download service isn't
+  answering" are explained instead of showing only a code.
+- **The loading screen follows updates and tells you when a game needs you**, instead of loading forever:
+  - Updates are loading steps with progress: an Xbox game updating before it starts ("Updating Minecraft for Windows…
+    42%"), a launcher's updater dialog, and Xbox's own launch screen. Press Y to see the window.
+  - A window from the game that isn't the game itself and isn't making progress (an error, or a stub like Minecraft:
+    Java Edition's "click here to use the launcher to play") shows a "needs you" card: A shows the window, Y comes back.
+  - The loading screen ends with the reason when an update fails, or when the game or Xbox's launch screen closes
+    before the game's window appears.
+  - Windows that Xbox mode hides because they aren't in front are no longer mistaken for hidden ones.
+  - After showing a window with Y, coming back to Scarlett any way (Y, the app switcher, the Xbox button) brings the
+    loading screen back with the controller working, instead of leaving Scarlett unresponsive.
+- **Hide games and apps** from Game options (≡ → Hide). They leave Home and the Library and wait under Library → Hidden,
+  where ≡ → Show in library brings them back.
+- **Add a game or app with File Explorer:** Browse for a program opens File Explorer's file picker (programs, shortcuts
+  and Steam shortcuts) instead of stepping through folders with the controller.
+- **Apps show their own icon** as their art. Games you added yourself that have no art anywhere also use their icon.
+- **Trigger actuation** (Settings → Controller → Triggers, per game in a game's map, and in the in-game menu's
+  Controller tab): choose how far each trigger is pulled before it counts as fully pressed, from Instant (the lightest
+  touch, 5% in so a trigger at rest never counts as pressed) to Full press (the trigger's normal pull). A live meter shows how far you're pulling each
+  trigger against a line at the actuation point, with the number games see (100% at the line). Crossing the line
+  clicks that trigger's motor and its side of the grip, and the bar flashes green. The meter redraws every display
+  frame. Over a game (the in-game menu) Windows only gives Scarlett one combined trigger reading, so the meter there
+  shows one trigger at a time; Settings → Controller shows both at once. The controller's own chip applies
+  it, so it works in every game. Scarlett asks the chip whether it supports this, so any ROG Ally model whose
+  controller firmware does gets the option.
+- **Time played and achievements on Home:** the selected game shows how long you've played, achievement progress with a
+  bar, and your latest unlock, under its title. Game pages show them too, and Options lists every achievement. Turn
+  them off in Settings → Home or during setup.
+  - Steam and Epic times come from the launchers themselves (Steam's own records; Epic's, through your Epic sign-in), so
+    they match what the launcher shows. Scarlett times the rest: Xbox and other games, and Epic games started through
+    Legendary, which Epic doesn't see. Time a launcher already counts is never added twice.
+  - Achievements come from Steam (what Steam keeps on this PC) and Epic (Epic's achievement service, through your Epic
+    sign-in). Hidden ones stay hidden until you unlock them.
+- **Smoother sliders** in Settings, the in-game menu and Command Center: values glide to where they're going and keep
+  up with a held button, holding left or right speeds up after a second, and pushing past either end knocks against
+  it (with a light rumble in Scarlett). The in-game menu shows each change straight away instead of after Command
+  Center reports back.
+- Command Center: the brightness and volume bars can be selected with the controller (moving down from the quick
+  settings no longer skips them), moved with left / right, and tapped or dragged; − and + still step them.
+- Command Center: choosing something in an options sheet (≡ on a tile) keeps the controller in the sheet instead of
+  jumping to the tiles behind it. Only B (or Done) leaves the sheet, back to the tile you opened it from.
+- Xbox games whose install data names them with a resource reference (`ms-resource:`) now show the name Windows uses.
+- **Steam shortcuts in Add game:** Steam's desktop shortcuts (and Steam shortcuts in the Start menu) are listed first
+  under Add a game. They start through Steam, so your Steam Input setup carries over. Shortcuts to Steam games that
+  are already installed show as already in your library.
+
 ## 0.1.3 (2026-12-02)
 
 - **No more Developer Mode step.** Setup turns Developer Mode on just while Scarlett installs and puts it back

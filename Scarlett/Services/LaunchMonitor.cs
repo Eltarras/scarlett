@@ -18,13 +18,22 @@ namespace Scarlett.Services
     /// Native Windows dialogs can be relayed (text + buttons read and clicked for the player); anything else
     /// (custom launcher UIs) has to be shown on top of the loading screen.
     /// </summary>
-    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons)
+    /// <param name="Alert">
+    /// Likely an error or a question (a dialog from the game itself, or an Xbox / Gaming Services pop-up), so the loading
+    /// screen says so clearly. Otherwise it's a launcher window that has stayed up a while and may just be its normal UI.
+    /// </param>
+    /// <param name="Hint">For a window that's only offered (not an alert): the line shown on the loading screen.</param>
+    public sealed record LaunchPrompt(IntPtr Hwnd, string Owner, string Title, string Text, List<PromptButton> Buttons, bool Alert = false, string? Hint = null)
     {
         public bool Native => Buttons.Count > 0;
     }
 
     /// <summary>What a launching game is doing right now.</summary>
-    public sealed record LaunchStage(string Text, double Progress, IntPtr GameWindow, LaunchPrompt? Prompt);
+    /// <param name="Failure">
+    /// The launch failed and the loading screen should end, with this reason: an update error, or the game (or Xbox's
+    /// launch screen) closing before the game's window appeared.
+    /// </param>
+    public sealed record LaunchStage(string Text, double Progress, IntPtr GameWindow, LaunchPrompt? Prompt, string? Failure = null);
 
     /// <summary>
     /// Watches a game start: store clients, intermediate launchers (e.g. Epic → Rockstar → GTA V), anti-cheat,
@@ -79,6 +88,16 @@ namespace Scarlett.Services
         private IntPtr _startingWindow;
         private readonly Dictionary<IntPtr, DateTime> _seenWindows = new();
         private string _lastLauncher = "";
+        private readonly HashSet<IntPtr> _loggedWindows = new();
+        private bool _gameSeen;
+        private Windows.ApplicationModel.Store.Preview.InstallControl.AppInstallManager? _installs;
+        /// <summary>A standard dialog with a progress bar (a launcher updating itself), seen in the last poll.</summary>
+        private (string Owner, string Text, double? Fraction)? _progressDialog;
+        /// <summary>Xbox's launch screen (Gaming Services) is up: it shows the game's splash and any update.</summary>
+        private bool _xboxScreen;
+        private DateTime? _gameGoneAt;
+        /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
+        private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
 
         public LaunchMonitor(Game game)
         {
@@ -117,6 +136,31 @@ namespace Scarlett.Services
             }
             _windowSeenAt = null;
 
+            // An Xbox game being updated before it starts: progress from Windows' install queue, and its errors.
+            var update = XboxUpdate();
+            if (update is { Error: int error })
+                return new LaunchStage("Update failed", 0, IntPtr.Zero, null,
+                    Failure: $"{_game.Name} couldn't update. {Scarlett.Services.Downloads.XboxInstaller.StoreError(error)}");
+            bool updating = update != null;
+
+            // The game (or Xbox's launch screen) ran and closed without the game's window appearing: it crashed,
+            // or showed an error and quit.
+            if (gamePids.Count > 0 || _xboxScreen || updating || _progressDialog != null) { _gameSeen = true; _gameGoneAt = null; }
+            else if (_gameSeen && prompt == null && running.Count == 0)
+            {
+                _gameGoneAt ??= DateTime.UtcNow;
+                if (DateTime.UtcNow - _gameGoneAt > GoneFor)
+                    return new LaunchStage($"{_game.Name} closed", 0, IntPtr.Zero, null, Failure: $"{_game.Name} closed before it finished starting");
+            }
+            else _gameGoneAt = null;
+
+            if (_progressDialog is { } pd)
+                return new LaunchStage($"{pd.Owner}: {pd.Text}" + (pd.Fraction is double f ? $" · {f:P0}" : ""),
+                    0.2 + 0.5 * (pd.Fraction ?? 0), IntPtr.Zero, prompt);
+            if (update is { } u)
+                return new LaunchStage($"Updating {_game.Name}…" + (u.Percent > 0 ? $" {u.Percent / 100:P0}" : ""),
+                    0.15 + 0.6 * u.Percent / 100, IntPtr.Zero, prompt);
+
             var ac = AntiCheats.FirstOrDefault(a => Process.GetProcessesByName(a.Process).Length > 0);
             if (gamePids.Count > 0 && ac.Name != null) return new LaunchStage($"Starting {ac.Name}…", 0.65, IntPtr.Zero, prompt);
             if (gamePids.Count > 0) return new LaunchStage($"Loading {_game.Name}…", 0.8, IntPtr.Zero, prompt);
@@ -142,7 +186,7 @@ namespace Scarlett.Services
                     if (Process.GetProcessesByName("EpicGamesLauncher").Length > 0) return new LaunchStage("Epic Games is getting the game ready…", 0.35, IntPtr.Zero, prompt);
                     return new LaunchStage("Starting the game…", 0.4, IntPtr.Zero, prompt);
                 case GameSource.Xbox:
-                    return new LaunchStage("Starting the game…", 0.35, IntPtr.Zero, prompt);
+                    return new LaunchStage(_xboxScreen ? $"Xbox is getting {_game.Name} ready…" : "Starting the game…", 0.35, IntPtr.Zero, prompt);
                 default:
                     return new LaunchStage(_lastLauncher.Length > 0 ? $"Waiting for {_lastLauncher}…" : "Starting…", 0.3, IntPtr.Zero, prompt);
             }
@@ -186,7 +230,10 @@ namespace Scarlett.Services
         {
             int screenW = GetSystemMetrics(0), screenH = GetSystemMetrics(1);
             IntPtr game = IntPtr.Zero;
-            LaunchPrompt? prompt = null;
+            LaunchPrompt? prompt = null;   // needs the player
+            LaunchPrompt? offer = null;    // can be shown (Y), but is just progress or the launcher's normal UI
+            _progressDialog = null;
+            _xboxScreen = false;
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();
             var others = new List<IntPtr>();
@@ -204,20 +251,38 @@ namespace Scarlett.Services
                 var className = ClassName(hwnd);
                 if (className.Equals("GAMINGSERVICESUI_HOSTING_WINDOW_CLASS", StringComparison.OrdinalIgnoreCase))
                 {
+                    // Xbox's launch screen: the game's splash, and progress while it updates (or an error it can't
+                    // tell us about). It's a loading step; the player can still look at it (Y).
+                    Track(hwnd, "Xbox", className, w, h);
+                    visible.Add(hwnd);
                     others.Add(hwnd);
+                    if (!IsHidden(hwnd))
+                    {
+                        _xboxScreen = true;
+                        offer ??= new LaunchPrompt(hwnd, "Xbox", WindowText(hwnd), "", new List<PromptButton>(), Hint: "Xbox is getting the game ready  ·  press Y to see its screen");
+                    }
                     return true;
                 }
                 if (!fromGame && !fromLauncher) return true;
+                Track(hwnd, fromLauncher ? launcherName! : "game", className, w, h);
                 visible.Add(hwnd);
-                if (!_seenWindows.ContainsKey(hwnd)) _seenWindows[hwnd] = now;
 
                 // A standard Windows dialog (message box) from the game or a launcher: relay it.
                 if (className == "#32770")
                 {
-                    var (text, buttons) = ReadDialog(hwnd);
+                    var (text, buttons, hasProgress, fraction) = ReadDialog(hwnd);
+                    var owner = fromLauncher ? launcherName! : _gameName();
+                    if (hasProgress)
+                    {
+                        // A dialog with a progress bar (e.g. "Minecraft Updater"): a loading step, not a question.
+                        _progressDialog ??= (owner, FirstLine(text) is { Length: > 0 } line ? line : WindowText(hwnd), fraction);
+                        offer ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), "", new List<PromptButton>(), Hint: $"{owner} is working  ·  press Y to see it");
+                        others.Add(hwnd);
+                        return true;
+                    }
                     if (buttons.Count > 0)
                     {
-                        prompt ??= new LaunchPrompt(hwnd, fromLauncher ? launcherName! : _gameName(), WindowText(hwnd), text, buttons);
+                        prompt ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), text, buttons);
                         others.Add(hwnd);
                         return true;
                     }
@@ -234,12 +299,20 @@ namespace Scarlett.Services
 
                 others.Add(hwnd); // kept behind the loading screen
 
+                // A window from the game that isn't the game: a titled window that stays up is usually an error or a
+                // question (e.g. the Minecraft Launcher's error window). Splash screens have no title bar, so untitled windows
+                // get longer (a splash can sit there a while), but a stub like Minecraft: Java Edition's
+                // "click here to use the launcher to play" must not leave the loading screen up forever.
+                if (fromGame && prompt == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(HasTitleBar(hwnd) ? 3 : 20) && !IsHidden(hwnd))
+                    prompt = new LaunchPrompt(hwnd, _game.Name, WindowText(hwnd), "", new List<PromptButton>(), Alert: true);
+
                 // A custom launcher window that has stayed up a while may want the player (sign-in,
                 // "play offline?", updates). It can't be read; the loading screen offers to show it (Y).
-                if (fromLauncher && prompt == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(15) && !IsCloakedOrTransparent(hwnd))
-                    prompt = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
+                if (fromLauncher && offer == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(15) && !IsHidden(hwnd))
+                    offer = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
                 return true;
             }, IntPtr.Zero);
+            prompt ??= offer;
             OtherWindows = others;
 
             foreach (var gone in _seenWindows.Keys.Where(k => !visible.Contains(k)).ToList()) _seenWindows.Remove(gone);
@@ -247,6 +320,27 @@ namespace Scarlett.Services
         }
 
         private string _gameName() => _game.Name;
+
+        /// <summary>Note a window seen during the launch (logged once, so a stuck launch can be understood from the log).</summary>
+        private void Track(IntPtr hwnd, string owner, string className, int w, int h)
+        {
+            if (!_seenWindows.ContainsKey(hwnd)) _seenWindows[hwnd] = DateTime.UtcNow;
+            if (_loggedWindows.Add(hwnd))
+                DebugLogger.Log($"[Launch] window from {owner}: {className} {w}x{h} \"{WindowText(hwnd)}\"{(HasTitleBar(hwnd) ? " titled" : "")}{(GetWindow(hwnd, 4) != IntPtr.Zero ? " owned" : "")}");
+        }
+
+        private static bool HasTitleBar(IntPtr hwnd) => (GetWindowLong(hwnd, -16 /* GWL_STYLE */) & 0x00C00000 /* WS_CAPTION */) == 0x00C00000;
+
+        /// <summary>
+        /// Not meant to be seen: hidden by its own app, click-through or never activated. Xbox mode cloaks every app that
+        /// isn't in front (DWM_CLOAKED_SHELL), which doesn't count: those windows are real and waiting.
+        /// </summary>
+        private static bool IsHidden(IntPtr hwnd)
+        {
+            if (DwmGetWindowAttribute(hwnd, 14 /* DWMWA_CLOAKED */, out int cloaked, sizeof(int)) == 0 && (cloaked & 1 /* DWM_CLOAKED_APP */) != 0) return true;
+            int ex = GetWindowLong(hwnd, -20 /* GWL_EXSTYLE */);
+            return (ex & 0x00000020 /* WS_EX_TRANSPARENT */) != 0 || (ex & 0x08000000 /* WS_EX_NOACTIVATE */) != 0;
+        }
 
         /// <summary>Launcher / splash windows seen in the last poll (everything that isn't the game's own window).</summary>
         public IReadOnlyList<IntPtr> OtherWindows { get; private set; } = Array.Empty<IntPtr>();
@@ -283,14 +377,28 @@ namespace Scarlett.Services
         }
 
         /// <summary>Text (static labels) and push buttons of a classic dialog.</summary>
-        private static (string Text, List<PromptButton> Buttons) ReadDialog(IntPtr dialog)
+        private static (string Text, List<PromptButton> Buttons, bool HasProgress, double? Fraction) ReadDialog(IntPtr dialog)
         {
             var text = new StringBuilder();
             var buttons = new List<PromptButton>();
+            bool hasProgress = false;
+            double? fraction = null;
             EnumChildWindows(dialog, (child, _) =>
             {
                 if (!IsWindowVisible(child)) return true;
                 var cls = ClassName(child);
+                if (cls.Equals("msctls_progress32", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasProgress = true;
+                    if ((GetWindowLong(child, -16 /* GWL_STYLE */) & 0x08 /* PBS_MARQUEE */) == 0)
+                    {
+                        long low = (long)SendMessage(child, 0x0407 /* PBM_GETRANGE */, (IntPtr)1, IntPtr.Zero);
+                        long high = (long)SendMessage(child, 0x0407 /* PBM_GETRANGE */, IntPtr.Zero, IntPtr.Zero);
+                        long pos = (long)SendMessage(child, 0x0408 /* PBM_GETPOS */, IntPtr.Zero, IntPtr.Zero);
+                        if (high > low) fraction = Math.Clamp((double)(pos - low) / (high - low), 0, 1);
+                    }
+                    return true;
+                }
                 var label = WindowText(child).Replace("&", "").Trim();
                 if (label.Length == 0) return true;
                 if (cls == "Button")
@@ -306,7 +414,37 @@ namespace Scarlett.Services
                 }
                 return true;
             }, IntPtr.Zero);
-            return (text.ToString(), buttons);
+            return (text.ToString(), buttons, hasProgress, fraction);
+        }
+
+        private static string FirstLine(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
+
+        /// <summary>This Xbox game's update in Windows' install queue: progress, or the error it stopped with. Null when none.</summary>
+        private (double Percent, int? Error)? XboxUpdate()
+        {
+            if (_game.Source != GameSource.Xbox) return null;
+            try
+            {
+                _installs ??= new Windows.ApplicationModel.Store.Preview.InstallControl.AppInstallManager();
+                foreach (var item in _installs.AppInstallItems)
+                {
+                    if (!item.PackageFamilyName.Equals(_game.SourceId, StringComparison.OrdinalIgnoreCase)) continue;
+                    var st = item.GetCurrentStatus();
+                    switch (st.InstallState)
+                    {
+                        case Windows.ApplicationModel.Store.Preview.InstallControl.AppInstallState.Completed:
+                        case Windows.ApplicationModel.Store.Preview.InstallControl.AppInstallState.Canceled:
+                            continue;
+                        case Windows.ApplicationModel.Store.Preview.InstallControl.AppInstallState.Error:
+                            DebugLogger.Log($"[Launch] {_game.Name} update failed: 0x{st.ErrorCode?.HResult:X8}");
+                            return (st.PercentComplete, st.ErrorCode?.HResult ?? unchecked((int)0x80004005));
+                        default:
+                            return (st.PercentComplete, null);
+                    }
+                }
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Launch] install queue check failed: {ex.Message}"); }
+            return null;
         }
 
         /// <summary>Press a relayed dialog button for the player.</summary>
@@ -316,13 +454,6 @@ namespace Scarlett.Services
 
         public static bool IsCloaked(IntPtr hwnd) =>
             DwmGetWindowAttribute(hwnd, 14 /* DWMWA_CLOAKED */, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
-
-        private static bool IsCloakedOrTransparent(IntPtr hwnd)
-        {
-            if (IsCloaked(hwnd)) return true;
-            int ex = GetWindowLong(hwnd, -20 /* GWL_EXSTYLE */);
-            return (ex & 0x00000020 /* WS_EX_TRANSPARENT */) != 0 || (ex & 0x08000000 /* WS_EX_NOACTIVATE */) != 0;
-        }
 
         private static string ClassName(IntPtr hwnd)
         {
@@ -415,6 +546,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
