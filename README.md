@@ -40,13 +40,11 @@ It brings games from multiple stores into one library.
   Command Center** Game Bar widget offers power modes and quick controls for display resolution, refresh rate,
   the performance overlay, AMD Radeon Super Resolution and AMD Fluid Motion Frames.
 
-## Screenshots
+## Scarlett on the ROG Xbox Ally
 
-Captured on a ROG Xbox Ally X running Scarlett 0.1.2.
+[![Scarlett Home with Quick Resume and Jump back in](docs/screenshots/home-demoplayer.webp)](https://eltarras.github.io/scarlett/)
 
-![Scarlett Home with the Square theme, showing suspended games in Quick Resume and the Jump back in row](docs/screenshots/home.png)
-
-![Scarlett Library showing game covers, library sections, search and sorting](docs/screenshots/library.png)
+[See Scarlett Home on the ROG Xbox Ally and Xbox Ally X](https://eltarras.github.io/scarlett/).
 
 ## Requirements
 
