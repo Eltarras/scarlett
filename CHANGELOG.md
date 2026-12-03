@@ -3,6 +3,14 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **Steam Input works in games resumed after sleep.** The Ally's controller disconnects in standby and reconnects on
+  wake. A game frozen in Quick Resume missed that, and with Steam Input it then ignored the controller until the
+  device slept and woke again with the game open. When such a game is resumed, Scarlett now switches the built-in
+  controller off and on once the game is back in front (about a second without input), so Steam Input picks it up
+  again.
+
 ## 0.1.5 (2026-12-03)
 
 - **Your whole Steam library in Library → All games**, installed or not, with no SteamGridDB key needed:

@@ -68,6 +68,12 @@ namespace Scarlett.Services
             if (_instance is { } m) m.ApplyChip(m._chipGame, m._chipInGame, force: true);
         }
 
+        /// <summary>The controller was reconnected (see <see cref="AllyController.Reconnect"/>): write the chip's mapping again.</summary>
+        internal static void Rewrite()
+        {
+            if (_instance is { } m) m.ApplyChip(m._chipGame, m._chipInGame, force: true);
+        }
+
         private Game? _chipGame;
         private bool _chipInGame;
         private DateTime _chipAt, _lastTick;

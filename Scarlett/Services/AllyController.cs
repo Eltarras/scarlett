@@ -18,7 +18,7 @@ namespace Scarlett.Services
     internal static class AllyController
     {
         private const int ReportLength = 64;
-        private const byte ReportId = 0x5A, CodePage = 0xD1, CmdSetMapping = 0x02, CmdCheckReady = 0x0A;
+        private const byte ReportId = 0x5A, CodePage = 0xD1, CmdSetMapping = 0x02, CmdCheckReady = 0x0A, CmdControllerDisabled = 0x0B;
         private const byte CmdSetTriggerRange = 0x05, CmdCheckUserCalSupport = 0x0E;
         private const byte TypeNone = 0, TypePad = 1, TypeKeyboard = 2;
 
@@ -95,6 +95,51 @@ namespace Scarlett.Services
                     else DebugLogger.Log($"[Ally] mapping pair {pair} failed: {Marshal.GetLastWin32Error()}");
                 }
                 return true;
+            }
+        }
+
+        /// <summary>
+        /// Disconnect the built-in controller and connect it again (the chip's "controller disabled" switch, as G-Helper
+        /// uses it). Everything that reads the controller sees it unplugged and plugged back in, like after sleep: a game
+        /// that was frozen through a real reconnect (Quick Resume) gets one while it's running, which is what brings
+        /// Steam Input back in it. Takes about a second, blocks the caller. Returns false if the controller wasn't found.
+        /// The chip re-enumerates when switched, so the handle is reopened to switch it back on.
+        /// </summary>
+        public static bool Reconnect()
+        {
+            lock (_lock)
+            {
+                using (var h = OpenConfig())
+                {
+                    if (h == null) return false;
+                    if (!HidD_SetFeature(h, Switch(off: true), ReportLength))
+                    {
+                        DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
+                        return false;
+                    }
+                }
+                System.Threading.Thread.Sleep(500);
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (true)
+                {
+                    using (var h = OpenConfig())
+                        if (h != null && HidD_SetFeature(h, Switch(off: false), ReportLength)) break;
+                    if (sw.ElapsedMilliseconds > 10000)
+                    {
+                        DebugLogger.Log($"[Ally] the controller didn't come back on: {Marshal.GetLastWin32Error()}");
+                        return false;
+                    }
+                    System.Threading.Thread.Sleep(100);
+                }
+                _written.Clear(); _writtenTriggers = null;
+                return true;
+            }
+
+            static byte[] Switch(bool off)
+            {
+                var buf = new byte[ReportLength];
+                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdControllerDisabled; buf[3] = 1; buf[4] = off ? (byte)2 : (byte)1;
+                return buf;
             }
         }
 

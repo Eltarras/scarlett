@@ -49,7 +49,7 @@ namespace Scarlett.Services
         /// Devices changed (Windows' DBT_DEVNODES_CHANGED). The Ally's controller disconnects in standby and
         /// reconnects on wake; frozen games can't answer that message and miss it, then never see the
         /// controller again. Remember which suspended games missed a change; when one is resumed, Scarlett
-        /// repeats the message to it (see <see cref="NudgeDevices"/>). Costs nothing until then.
+        /// reconnects the controller while it runs (see <see cref="ReconnectController"/>). Costs nothing until then.
         /// </summary>
         public static void OnDevicesChanged()
         {
@@ -60,6 +60,25 @@ namespace Scarlett.Services
         }
 
         private static readonly HashSet<string> _missedDevices = new();
+
+        /// <summary>
+        /// The game was frozen while the controller disconnected and came back (sleep). Steam Input, which runs inside the
+        /// game, doesn't recover from missing that: the game ignores the controller until it sees a reconnect while
+        /// running (sleeping again with the game open fixed it). So once the game is back in front, Scarlett switches the
+        /// built-in controller off and on (about a second without input). Without the Ally's controller chip, it falls
+        /// back to repeating the "devices changed" message to the game, which is enough for games that read the controller
+        /// themselves.
+        /// </summary>
+        private static async Task ReconnectController(SuspendedGame entry)
+        {
+            var sw = Stopwatch.StartNew();
+            if (await Task.Run(AllyController.Reconnect))
+            {
+                GameControllerMapping.Rewrite();
+                DebugLogger.Log($"[QuickResume] {entry.Name} missed a controller reconnect while frozen; reconnected the controller in {sw.ElapsedMilliseconds} ms");
+            }
+            else NudgeDevices(entry);
+        }
 
         /// <summary>Repeat "devices changed" to every window of the game (also its hidden message windows).</summary>
         private static void NudgeDevices(SuspendedGame entry)
@@ -250,7 +269,7 @@ namespace Scarlett.Services
             if (entry == null) return null;
             var sw = Stopwatch.StartNew();
             if (!_thawedForSleep.Remove(entry.Key)) Unfreeze(entry);
-            if (_missedDevices.Remove(entry.Key)) NudgeDevices(entry);
+            bool missedDevices = _missedDevices.Remove(entry.Key);
             SettingsStore.Data.Suspended.Remove(entry);
             SettingsStore.Save();
             Changed?.Invoke();
@@ -292,6 +311,7 @@ namespace Scarlett.Services
                     }
                 }
             }
+            if (missedDevices) await ReconnectController(entry);
             DebugLogger.Log($"[QuickResume] resumed {entry.Name}: responding after {responsive?.ToString() ?? "?"} ms, window 0x{hwnd.ToInt64():X} in front={GameSession.IsForeground(hwnd)} after {sw.ElapsedMilliseconds} ms (suspended {(DateTime.Now - entry.At).TotalMinutes:0} min)");
             return hwnd != IntPtr.Zero ? responsive ?? sw.ElapsedMilliseconds : null;
         }
