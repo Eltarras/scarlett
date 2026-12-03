@@ -195,7 +195,6 @@ namespace Scarlett.Models
         public int Left { get; set; } = 100;
         public int Right { get; set; } = 100;
 
-        [JsonIgnore] public bool IsDefault => Left == 100 && Right == 100;
         public TriggerRange Copy() => new() { Left = Left, Right = Right };
         public TriggerRange Clamped() => new() { Left = System.Math.Clamp(Left, 0, 100), Right = System.Math.Clamp(Right, 0, 100) };
         public override bool Equals(object? o) => o is TriggerRange t && t.Left == Left && t.Right == Right;

@@ -66,6 +66,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   under Add a game. They start through Steam, so your Steam Input setup carries over. Shortcuts to Steam games that
   are already installed show as already in your library.
 
+### Known issues
+- In the in-game menu, the trigger meter can't show both triggers pressed at once: with a game in front, Windows only
+  gives Scarlett one combined trigger reading (XInput and GameInput don't reach it there), so pressing both reads as
+  neither. Each trigger alone is accurate, and Settings → Controller shows both together.
+- Time played for Xbox games starts with this version: Scarlett times them itself, so earlier play isn't counted.
+- Epic achievements come from the store API the Epic Games Launcher uses, which isn't documented and may change.
+
+### Coming later
+- Xbox achievements and time played, through an Xbox sign-in (waiting on Microsoft's approval for Xbox services).
+
 ## 0.1.3 (2026-12-02)
 
 - **No more Developer Mode step.** Setup turns Developer Mode on just while Scarlett installs and puts it back

@@ -40,7 +40,7 @@ namespace Scarlett.Services.Library
         // ── Playtime ───────────────────────────────────────────────────
 
         /// <summary>The game's total time played in seconds, or null when nothing has been recorded anywhere.</summary>
-        public static long? Seconds(Game g)
+        private static long? Seconds(Game g)
         {
             bool known = LauncherKey(g) is string k && _launcher.ContainsKey(k);
             long launcher = known ? _launcher[LauncherKey(g)!] : 0;
@@ -52,7 +52,7 @@ namespace Scarlett.Services.Library
         /// <summary>"Played 12 h 30 min", "Played 5 min"… or null when nothing is recorded.</summary>
         public static string? Describe(Game g) => Seconds(g) is long s ? Format(s) : null;
 
-        public static string Format(long seconds)
+        private static string Format(long seconds)
         {
             long minutes = seconds / 60;
             if (minutes < 1) return "Less than a minute";
@@ -80,7 +80,7 @@ namespace Scarlett.Services.Library
         };
 
         /// <summary>Read the launchers' totals again (Steam's file, Epic's service). Cheap; run after games close.</summary>
-        public static async Task RefreshAsync()
+        private static async Task RefreshAsync()
         {
             var fresh = new Dictionary<string, long>();
             try { await Task.Run(() => ReadSteamPlaytime(fresh)); }
@@ -190,7 +190,7 @@ namespace Scarlett.Services.Library
 
         // ── Achievements ───────────────────────────────────────────────
 
-        public sealed record Achievement(string Name, string Description, string? Icon, string? IconLocked, bool Unlocked, DateTimeOffset? UnlockedAt, bool Hidden);
+        public sealed record Achievement(string Name, string Description, bool Unlocked, DateTimeOffset? UnlockedAt, bool Hidden);
 
         private static readonly ConcurrentDictionary<string, (DateTime Stamp, List<Achievement>? List)> _achievementCache = new();
 
@@ -242,9 +242,7 @@ namespace Scarlett.Services.Library
                     bool hidden = display?.GetValueOrDefault("hidden") is int h && h != 0 || display?.GetValueOrDefault("hidden") is "1";
                     bool unlocked = (data >> index & 1) == 1;
                     DateTimeOffset? at = unlocked && times?.GetValueOrDefault(bitId) is int t && t > 0 ? DateTimeOffset.FromUnixTimeSeconds((uint)t) : null;
-                    string? Icon(string key) => display?.GetValueOrDefault(key) is string f && f.Length > 0
-                        ? $"https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/{app}/{f}" : null;
-                    list.Add(new Achievement(name, desc, Icon("icon"), Icon("icon_gray"), unlocked, at, hidden));
+                    list.Add(new Achievement(name, desc, unlocked, at, hidden));
                 }
             }
             return list.Count > 0 ? list : null;
@@ -262,7 +260,7 @@ namespace Scarlett.Services.Library
         // Epic's store API, as the Epic Games Launcher uses it (not a documented API): the game's achievement list by its
         // sandbox (catalog namespace), and your unlocks in it, with the Legendary sign-in Scarlett already has.
         private const string EpicGraphQl = "https://launcher.store.epicgames.com/graphql";
-        private const string EpicListQuery = "query($sandboxId:String!,$locale:String){Achievement{productAchievementsRecordBySandbox(sandboxId:$sandboxId,locale:$locale){achievements{achievement{name hidden unlockedDisplayName unlockedDescription unlockedIconLink lockedIconLink}}}}}";
+        private const string EpicListQuery = "query($sandboxId:String!,$locale:String){Achievement{productAchievementsRecordBySandbox(sandboxId:$sandboxId,locale:$locale){achievements{achievement{name hidden unlockedDisplayName unlockedDescription}}}}}";
         private const string EpicMineQuery = "query($epicAccountId:String!,$sandboxId:String!){PlayerAchievement{playerAchievementGameRecordsBySandbox(epicAccountId:$epicAccountId,sandboxId:$sandboxId){records{playerAchievements{playerAchievement{achievementName unlocked unlockDate}}}}}}";
         private static readonly System.Net.Http.HttpClient EpicHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
         private static readonly ConcurrentDictionary<string, (DateTime Fetched, List<Achievement>? List)> _epic = new();
@@ -320,8 +318,7 @@ namespace Scarlett.Services.Library
                 var a = item.GetProperty("achievement");
                 string id = a.GetProperty("name").GetString() ?? "";
                 bool unlocked = mine.TryGetValue(id, out var when);
-                result.Add(new Achievement(Str(a, "unlockedDisplayName") ?? id, Str(a, "unlockedDescription") ?? "",
-                    Str(a, "unlockedIconLink"), Str(a, "lockedIconLink"), unlocked, when,
+                result.Add(new Achievement(Str(a, "unlockedDisplayName") ?? id, Str(a, "unlockedDescription") ?? "", unlocked, when,
                     a.TryGetProperty("hidden", out var h) && h.ValueKind == JsonValueKind.True));
             }
             DebugLogger.Log($"[Achievements] Epic {g.Name}: {mine.Count} of {result.Count}");
