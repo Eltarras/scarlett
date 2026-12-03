@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scarlett — A home screen for your ROG Ally</title>
 <meta name="description" content="Scarlett is a free, open-source, controller-first home screen for Windows handhelds in Xbox Mode. Bring your PC game libraries together and pick up where you left off.">
-<meta name="theme-color" content="#100e15">
+<meta name="theme-color" content="#0d0f0e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Scarlett — A home screen for your ROG Ally">
 <meta property="og:description" content="One library, Quick Resume, and Ally controls. A free, open-source home app for Windows Xbox Mode.">
 <meta property="og:image" content="https://eltarras.github.io/scarlett/screenshots/home.png">
 <link rel="icon" href="https://raw.githubusercontent.com/Eltarras/scarlett/main/Scarlett/Assets/Square150x150Logo.scale-200.png">
 <style>
-:root{color-scheme:dark;--bg:#100e15;--surface:#191520;--text:#fff8fc;--muted:#c9bdcd;--line:#3a2b3d;--accent:#ff8bae;--button:#ff8dae;--ink:#28121e}
+:root{color-scheme:dark;--bg:#0d0f0e;--surface:#181b1a;--text:#f2f2f2;--muted:#c9cfcb;--line:#323634;--accent:#84e08c;--button:#f2f2f2;--ink:#0d0f0e}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:1.75rem}
-body{margin:0;background:radial-gradient(ellipse at 68% 7%,#39172f 0,transparent 46rem),var(--bg);color:var(--text);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 68% 7%,#16181a 0,transparent 46rem),var(--bg);color:var(--text);font:1rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:inherit;text-underline-offset:.25em}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 img{max-width:100%;height:auto;display:block}
 .wrap{width:min(72rem,calc(100% - 3rem));margin-inline:auto}
@@ -36,10 +36,10 @@ p{margin:.75rem 0 0}
 .lede{max-width:38rem;margin:1.2rem auto 0;color:var(--muted);font-size:clamp(1.05rem,2vw,1.25rem)}
 .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:.7rem;margin-top:1.65rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.65rem 1.15rem;border-radius:.72rem;border:1px solid transparent;text-decoration:none;font-weight:760}
-.primary{background:var(--button);color:var(--ink)}.primary:hover{background:#ffb1cb}.secondary{border-color:#735069;background:#241a28}.secondary:hover{background:#342338}
+.primary{background:var(--button);color:var(--ink)}.primary:hover{background:#ffffff}.secondary{border-color:#515853;background:#252826}.secondary:hover{background:#313532}
 .meta{color:var(--muted);font-size:.91rem;margin-top:.85rem}
 figure{margin:0}.hero-shot{margin-block:1rem 2rem}
-.frame{overflow:hidden;border:1px solid #774861;border-radius:clamp(.65rem,2vw,1.25rem);background:#20141e;box-shadow:0 1.5rem 5rem #0007}
+.frame{overflow:hidden;border:1px solid #434b45;border-radius:clamp(.65rem,2vw,1.25rem);background:#141716;box-shadow:0 1.5rem 5rem #0007}
 .frame img{width:100%;aspect-ratio:16/9;object-fit:contain}
 figcaption{color:var(--muted);font-size:.9rem;margin-top:.55rem}
 section:not(.hero){padding-block:clamp(2.65rem,6vw,5rem);border-top:1px solid var(--line)}
@@ -50,7 +50,7 @@ section:not(.hero){padding-block:clamp(2.65rem,6vw,5rem);border-top:1px solid va
 .install-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:1.5rem;margin-top:1.7rem}
 ol{margin:0;padding:0;list-style:none;counter-reset:steps}
 ol li{counter-increment:steps;padding:.8rem 0 .9rem 2.85rem;position:relative;border-bottom:1px solid var(--line)}
-ol li::before{content:counter(steps);position:absolute;left:0;top:.82rem;width:1.9rem;height:1.9rem;border-radius:.55rem;background:#3a2234;color:#ffafc8;display:grid;place-items:center;font-weight:800}
+ol li::before{content:counter(steps);position:absolute;left:0;top:.82rem;width:1.9rem;height:1.9rem;border-radius:.55rem;background:#233528;color:#84e08c;display:grid;place-items:center;font-weight:800}
 strong{color:var(--text)}
 details{padding:.75rem 0;border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:700}
