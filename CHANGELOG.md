@@ -3,7 +3,7 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
-## Unreleased
+## 0.1.4 (2026-12-03)
 
 - **Rename games** from Game options (≡ → Rename, next to Change artwork). Your name stays after library refreshes,
   and Reset to default brings back the store's name. Renaming a store game keeps its artwork, because Scarlett finds
