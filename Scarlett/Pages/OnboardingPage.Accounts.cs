@@ -27,20 +27,20 @@ namespace Scarlett.Pages
 
         private UIElement RenderAccountList()
         {
-            var page = Heading("Bring in your games", "Sign in to add more games and activity. Installed games appear automatically.");
+            var page = Heading(L10n.Get("BringInYourGames"), L10n.Get("SignAddMoreGamesActivityInstalled"));
             bool steamLinked = SettingsStore.Data.LinkedSteamId != null;
-            page.Children.Add(DetailRow("Steam", "Link your public Steam profile for friends and activity.", "\uE77B",
-                steamLinked ? Text("Linked", 14, Muted) : MakeButton("Sign in to Steam", () => ShowAccount(AccountPage.Steam))));
+            page.Children.Add(DetailRow("Steam", L10n.Get("LinkPublicSteamProfileFriendsActivity"), "\uE77B",
+                steamLinked ? Text(L10n.Get("Linked"), 14, Muted) : MakeButton("Sign in to Steam", () => ShowAccount(AccountPage.Steam))));
 
             var epic = MakeButton("Sign in to Epic", () => ShowAccount(AccountPage.Epic));
             epic.Visibility = _epicLinked ? Visibility.Collapsed : Visibility.Visible;
-            var epicStatus = Text("Linked", 14, Muted);
+            var epicStatus = Text(L10n.Get("Linked"), 14, Muted);
             epicStatus.Visibility = _epicLinked ? Visibility.Visible : Visibility.Collapsed;
             var epicAction = new Grid { Children = { epic, epicStatus } };
-            page.Children.Add(DetailRow("Epic Games", "See and install the games you own.", "\uE7FC", epicAction));
+            page.Children.Add(DetailRow("Epic Games", L10n.Get("SeeAndInstallTheGamesYouOwn"), "\uE7FC", epicAction));
             if (!_epicLinked) _ = CheckEpicAccountAsync(epic, epicStatus);
 
-            page.Children.Add(DetailRow("Xbox and Game Pass", "Uses the account signed in to the Xbox app.", "\uE713",
+            page.Children.Add(DetailRow(L10n.Get("XboxAndGamePass"), L10n.Get("UsesTheAccountSignedInToTheXboxApp"), "\uE713",
                 Text(DetectXboxApp() ? "Xbox app detected" : "Xbox app not detected", 14, Muted)));
             AddAction("Go to Home", Finish, primary: true);
             AddBack();
@@ -73,7 +73,7 @@ namespace Scarlett.Pages
 
         private UIElement RenderSteamAccount()
         {
-            var page = Heading("Sign in to Steam", "Sign in on Steam’s page below to link your profile to Scarlett.");
+            var page = Heading(L10n.Get("SignInToSteam"), L10n.Get("SignOnSteamPageBelowLink"));
             var web = AccountSignIn.SteamBrowser(steamId =>
             {
                 if (!IsShowingAccount(AccountPage.Steam)) return;
@@ -88,7 +88,7 @@ namespace Scarlett.Pages
             web.Height = 435;
             page.Children.Add(web);
             AddAction("Back to accounts", Back);
-            Hint.Text = "Use touch, a mouse, or a keyboard to sign in on Steam’s page.";
+            Hint.Text = L10n.Get("UseTouchMouseKeyboardSignOn");
             return page;
         }
 
@@ -96,11 +96,11 @@ namespace Scarlett.Pages
         // and a browser plus a pasted code is the last resort (for sign-in methods that refuse embedded pages, like Google).
         private UIElement RenderEpicAccount()
         {
-            var page = Heading("Sign in to Epic Games", "Choose how to connect your Epic account.");
+            var page = Heading(L10n.Get("SignInToEpicGames"), L10n.Get("ChooseHowToConnectYourEpicAccount"));
             bool launcher = Legendary.LauncherSignInFound;
             var options = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
 
-            var recommended = Choice("Use the Epic Games Launcher",
+            var recommended = Choice(L10n.Get("UseTheEpicGamesLauncher"),
                 launcher
                     ? "Easiest. You’re signed in to the Epic Games Launcher on this device, so there’s nothing to type. Scarlett takes over that sign-in, and the launcher signs out."
                     : "Easiest. Sign in to the Epic Games Launcher on this device first, then come back and select this. Scarlett takes over that sign-in, and the launcher signs out.",
@@ -109,8 +109,8 @@ namespace Scarlett.Pages
                     "No Epic Games Launcher sign-in was found. Sign in to the launcher first, or sign in on Epic’s website."),
                 badge: "Recommended");
             options.Children.Add(recommended);
-            options.Children.Add(Choice("Sign in on Epic’s website",
-                "Sign in with your Epic email and password on Epic’s page, right here in Scarlett.",
+            options.Children.Add(Choice(L10n.Get("SignInOnEpicsWebsite"),
+                L10n.Get("SignWithEpicEmailPasswordOn"),
                 false, () => ShowAccount(AccountPage.EpicWeb)));
             page.Children.Add(options);
             _initialFocus = recommended;
@@ -122,7 +122,7 @@ namespace Scarlett.Pages
 
         private UIElement RenderEpicWeb()
         {
-            var page = Heading("Sign in on Epic’s website", "Sign in on Epic’s page below. Scarlett links your account as soon as you’re done.");
+            var page = Heading(L10n.Get("SignInOnEpicsWebsite"), L10n.Get("SignOnEpicPageBelowScarlett"));
             Microsoft.UI.Xaml.Controls.WebView2? web = null;
             web = AccountSignIn.EpicBrowser(code =>
             {
@@ -135,17 +135,17 @@ namespace Scarlett.Pages
             page.Children.Add(web);
             AddAction("Back", Back);
             AddAction("Use a browser instead", () => ShowAccount(AccountPage.EpicCode));
-            Hint.Text = "Use touch, a mouse, or a keyboard to sign in on Epic’s page.";
+            Hint.Text = L10n.Get("UseTouchMouseKeyboardSignOn2");
             return page;
         }
 
         private UIElement RenderEpicCode()
         {
-            var page = Heading("Sign in with a browser", "For sign-in methods Epic’s page won’t allow here, like Google or Apple. Sign in in your browser, copy the authorizationCode it shows, and paste it below.");
+            var page = Heading(L10n.Get("SignInWithABrowser"), L10n.Get("SignMethodsEpicPageWonAllow"));
             var codeBox = new PasswordBox
             {
                 Header = "Epic authorization code",
-                PlaceholderText = "Paste the code from Epic",
+                PlaceholderText = L10n.Get("PasteTheCodeFromEpic"),
                 PasswordRevealMode = PasswordRevealMode.Hidden,
                 MaxWidth = 540,
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -156,7 +156,7 @@ namespace Scarlett.Pages
             {
                 try { if (await Windows.System.Launcher.LaunchUriAsync(new Uri(Legendary.LoginUrl))) return; }
                 catch { }
-                if (IsShowingAccount(AccountPage.EpicCode)) Hint.Text = "Couldn’t open the Epic sign-in page.";
+                if (IsShowingAccount(AccountPage.EpicCode)) Hint.Text = L10n.Get("CouldntOpenTheEpicSignInPage");
             }));
             page.Children.Add(buttons);
             page.Children.Add(codeBox);
@@ -175,7 +175,7 @@ namespace Scarlett.Pages
             if (_busy) return;
             _busy = true;
             foreach (var button in _actions.Keys) button.IsEnabled = false;
-            Hint.Text = "Connecting to Epic Games…";
+            Hint.Text = L10n.Get("ConnectingToEpicGames");
             try
             {
                 _epicLinked = await signIn();
@@ -188,7 +188,7 @@ namespace Scarlett.Pages
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Epic] onboarding sign-in failed: {ex.GetType().Name}");
-                Hint.Text = "Couldn’t connect to Epic Games. Try again.";
+                Hint.Text = L10n.Get("CouldntConnectToEpicGamesTryAgain");
                 if (IsShowingAccount(from)) failed?.Invoke();
             }
             finally
@@ -200,7 +200,7 @@ namespace Scarlett.Pages
             if (_epicLinked && IsShowingAccount(from))
             {
                 ShowAccount(AccountPage.List);
-                Hint.Text = "Epic Games account linked.";
+                Hint.Text = L10n.Get("EpicGamesAccountLinked");
             }
         }
 

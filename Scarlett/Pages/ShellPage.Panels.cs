@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
 using Scarlett.Controls;
 using Scarlett.Models;
@@ -82,9 +83,9 @@ namespace Scarlett.Pages
                         else CloseAllPanels();
                         action();
                     } },
-                new PadRow { Label = "Cancel", Glyph = "", Invoke = () => p.Back?.Invoke() },
+                new PadRow { Label = L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() },
             }, inSettings ? 1 : 0);
-            PushSettingsPage(p, "Confirm", question);
+            PushSettingsPage(p, L10n.Get("Confirm"), question);
         }
 
         // ── ≡ Game options (game-specific only) ─────────────────────────
@@ -110,16 +111,16 @@ namespace Scarlett.Pages
                     rows.Add(new PadRow
                     {
                         Label = PowerService.ScarlettControl ? "Power limits" : "Performance mode",
-                        Detail = "On battery and plugged in, applied automatically while this game runs",
+                        Detail = L10n.Get("OnBatteryPluggedAppliedAutomaticallyWhile"),
                         Glyph = "\uE945",
                         Value = () => PowerService.Summary(g),
                         Invoke = () => OpenGamePower(g),
                     });
                 if (!g.IsApp) // apps get no game art
-                    rows.Add(new PadRow { Label = "Change artwork", Detail = "Pick cover, tile, banner or logo", Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
+                    rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
                 rows.Add(new PadRow
                 {
-                    Label = "Rename",
+                    Label = L10n.Get("Rename"),
                     Detail = GameNames.IsRenamed(g) ? "Store name: " + (g.StoreName ?? g.Name) : "Choose the name Scarlett shows",
                     Glyph = "\uE8AC",
                     Invoke = () => OpenRename(g),
@@ -133,49 +134,49 @@ namespace Scarlett.Pages
                     Invoke = () => SetHidden(g, !isHidden),
                 });
                 if (!g.IsApp && PlayStats.AchievementSummary(g) is string earned)
-                    rows.Add(new PadRow { Label = "Achievements", Detail = earned + " unlocked", Glyph = "\uE734", Invoke = () => OpenAchievements(g) });
+                    rows.Add(new PadRow { Label = L10n.Get("Achievements"), Detail = earned + " unlocked", Glyph = "\uE734", Invoke = () => OpenAchievements(g) });
                 if (!g.IsApp)
-                    rows.Add(new PadRow { Label = "Refresh artwork", Detail = "Fetch art again (your picks are kept)", Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
+                    rows.Add(new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
                 if (g.InstallDir != null && Directory.Exists(g.InstallDir))
-                    rows.Add(new PadRow { Label = "Show install folder", Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
+                    rows.Add(new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
                 if (g.Source == GameSource.Manual)
-                    rows.Add(new PadRow { Label = "Remove from library", Glyph = "", Invoke = () => Confirm(PanelSide.Right, $"Remove {g.Name}?", "Remove", () => { LibraryService.RemoveManual(g); ShowToast($"Removed {g.Name}"); }) });
+                    rows.Add(new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "", Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); ShowToast(L10n.Format("Removed0", g.Name)); }) });
                 if (Uninstaller.CanUninstall(g))
                     rows.Add(new PadRow
                     {
-                        Label = "Uninstall",
-                        Detail = "Deletes the game from this device",
+                        Label = L10n.Get("Uninstall"),
+                        Detail = L10n.Get("DeletesTheGameFromThisDevice"),
                         Glyph = "\uE74D",
-                        Invoke = () => Confirm(PanelSide.Right, $"Uninstall {g.Name}?", "Uninstall", async () =>
+                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), async () =>
                         {
                             CloseLaunch();
-                            ShowToast($"Uninstalling {g.Name}…", spinner: true, ms: 120000);
+                            ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
                             try
                             {
                                 await Uninstaller.UninstallAsync(g);
-                                ShowToast($"{g.Name} was uninstalled");
+                                ShowToast(L10n.Format("Text0WasUninstalled", g.Name));
                             }
                             catch (Exception ex)
                             {
                                 DebugLogger.Log($"[Uninstall] {g.Key} failed: {ex}");
-                                ShowToast($"Couldn't uninstall {g.Name}: {ex.Message}", ms: 5000);
+                                ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), ms: 5000);
                             }
                         }),
                     });
-                rows.Add(PadRow.Section("Details"));
-                rows.Add(new PadRow { Label = "Source", Value = () => g.SourceLabel, Enabled = true });
-                rows.Add(new PadRow { Label = "Last played", Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : "never" });
-                if (!g.IsApp) rows.Add(new PadRow { Label = "Time played", Value = () => PlayStats.Describe(g) ?? "none recorded" });
+                rows.Add(PadRow.Section(L10n.Get("Details")));
+                rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => g.SourceLabel, Enabled = true });
+                rows.Add(new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : "never" });
+                if (!g.IsApp) rows.Add(new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? "none recorded" });
             }
             else if (focused is StoreItem s)
             {
                 title = s.Title;
                 var job = DownloadManager.Find(s);
                 if (InstalledFor(s) is Game installed)
-                    rows.Add(new PadRow { Label = "Play", Glyph = "\uE768", Invoke = () => { CloseAllPanels(); OpenLaunch(installed); } });
+                    rows.Add(new PadRow { Label = L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { CloseAllPanels(); OpenLaunch(installed); } });
                 else if (job is { Active: true })
                 {
-                    rows.Add(new PadRow { Label = "Status", Value = () => job.Status });
+                    rows.Add(new PadRow { Label = L10n.Get("Status"), Value = () => job.Status });
                     if (job.CanPause)
                         rows.Add(new PadRow
                         {
@@ -183,18 +184,18 @@ namespace Scarlett.Pages
                             Glyph = job.State == DownloadState.Paused ? "\uE768" : "\uE769",
                             Invoke = () => { if (job.State == DownloadState.Paused) DownloadManager.Resume(job); else DownloadManager.Pause(job); CloseAllPanels(); },
                         });
-                    rows.Add(new PadRow { Label = "Cancel download", Glyph = "\uE711", Invoke = () => Confirm(PanelSide.Right, $"Cancel downloading {s.Title}?", "Cancel download", () => DownloadManager.Cancel(job)) });
+                    rows.Add(new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "\uE711", Invoke = () => Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", s.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job)) });
                 }
                 else
-                    rows.Add(new PadRow { Label = "Download and install", Detail = "Installs here in Scarlett", Glyph = "\uE896", Invoke = () => { CloseAllPanels(); _ = GetStoreItemAsync(s); } });
-                rows.Add(PadRow.Section("Details"));
-                rows.Add(new PadRow { Label = "Store", Value = () => s.Source == GameSource.Xbox ? "Xbox / Game Pass" : s.Source.ToString() });
+                    rows.Add(new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "\uE896", Invoke = () => { CloseAllPanels(); _ = GetStoreItemAsync(s); } });
+                rows.Add(PadRow.Section(L10n.Get("Details")));
+                rows.Add(new PadRow { Label = L10n.Get("Store"), Value = () => s.Source == GameSource.Xbox ? "Xbox / Game Pass" : s.Source.ToString() });
             }
             else return; // nothing selected (e.g. the "Full library" tile): ≡ is game-only
 
-            var p = new PadPanel(PanelSide.Right, "Options", title);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Options"), title);
             p.List.SetRows(rows);
-            p.SetHints(("A", "Select"), ("B", "Close"));
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
             Push(p);
         }
 
@@ -211,7 +212,7 @@ namespace Scarlett.Pages
             var locked = all.Where(a => !a.Unlocked).ToList();
             if (unlocked.Count > 0)
             {
-                rows.Add(PadRow.Section($"Unlocked · {unlocked.Count}"));
+                rows.Add(PadRow.Section(L10n.Format("Unlocked0", unlocked.Count)));
                 foreach (var a in unlocked)
                     rows.Add(new PadRow
                     {
@@ -221,7 +222,7 @@ namespace Scarlett.Pages
             }
             if (locked.Count > 0)
             {
-                rows.Add(PadRow.Section($"Locked · {locked.Count}"));
+                rows.Add(PadRow.Section(L10n.Format("Locked0", locked.Count)));
                 foreach (var a in locked)
                     rows.Add(new PadRow
                     {
@@ -230,9 +231,9 @@ namespace Scarlett.Pages
                         Glyph = "\uE72E",
                     });
             }
-            var p = new PadPanel(PanelSide.Right, "Achievements", $"{g.Name} · {unlocked.Count} of {all.Count}");
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Achievements"), L10n.Format("Text01Of2", g.Name, unlocked.Count, all.Count));
             p.List.SetRows(rows, 1);
-            p.SetHints(("B", "Back"));
+            p.SetHints(("B", L10n.Get("Back")));
             Push(p);
         }
 
@@ -256,17 +257,17 @@ namespace Scarlett.Pages
                 e.Handled = true;
                 SaveRename(copies, box.Text);
             };
-            var p = new PadPanel(PanelSide.Right, "Rename", g.Name, 440) { Extra = box };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Rename"), g.Name, 440) { Extra = box };
             var rows = new List<PadRow>
             {
-                new PadRow { Label = "Type a name", Detail = "Tap the box to bring up the touch keyboard", Glyph = "\uE765", Invoke = () => { box.Focus(FocusState.Programmatic); box.SelectAll(); } },
-                new PadRow { Label = "Save", Glyph = "\uE74E", Invoke = () => SaveRename(copies, box.Text) },
+                new PadRow { Label = L10n.Get("TypeAName"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "\uE765", Invoke = () => { box.Focus(FocusState.Programmatic); box.SelectAll(); } },
+                new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = () => SaveRename(copies, box.Text) },
             };
             if (copies.Any(GameNames.IsRenamed))
-                rows.Add(new PadRow { Label = "Reset to default", Detail = storeName, Glyph = "\uE777", Invoke = () => SaveRename(copies, null) });
-            rows.Add(new PadRow { Label = "Cancel", Glyph = "\uE711", Invoke = () => p.Back?.Invoke() });
+                rows.Add(new PadRow { Label = L10n.Get("ResetToDefault"), Detail = storeName, Glyph = "\uE777", Invoke = () => SaveRename(copies, null) });
+            rows.Add(new PadRow { Label = L10n.Get("Cancel"), Glyph = "\uE711", Invoke = () => p.Back?.Invoke() });
             p.List.SetRows(rows);
-            p.SetHints(("A", "Select"), ("B", "Back"));
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             Push(p);
         }
 
@@ -305,62 +306,136 @@ namespace Scarlett.Pages
 
         private void OpenArtMenu(Game g)
         {
-            var p = new PadPanel(PanelSide.Right, "Change artwork", g.Name);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("ChangeArtwork"), g.Name);
             p.List.SetRows(new[]
             {
-                new PadRow { Label = "Cover", Detail = "Library grid", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Cover) },
-                new PadRow { Label = "Tile", Detail = "Home \"Jump back in\" card", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Landscape) },
-                new PadRow { Label = "Banner", Detail = "Home background", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Hero) },
-                new PadRow { Label = "Logo", Detail = "Title on Home", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Logo) },
-                new PadRow { Label = "Square tile", Detail = "Home row with Square tiles (SteamGridDB)", Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Square) },
-                new PadRow { Label = "Reset all to default", Glyph = "\uE777", Invoke = () => { ArtworkService.Reset(g); CloseAllPanels(); RefreshArt(g); } },
+                new PadRow { Label = L10n.Get("Cover"), Detail = L10n.Get("LibraryGridAndHomePortraitTiles"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Cover) },
+                new PadRow { Label = L10n.Get("RectangleTile"), Detail = L10n.Get("WideAndExpandedTilesOnHome"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Landscape) },
+                new PadRow { Label = L10n.Get("Banner"), Detail = L10n.Get("HomeBackground"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Hero) },
+                new PadRow { Label = L10n.Get("Logo"), Detail = L10n.Get("TitleOnHome"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Logo) },
+                new PadRow { Label = L10n.Get("SquareTile"), Detail = L10n.Get("HomeRowInSquareAndFixedSquare"), Glyph = "\uE8B9", Invoke = () => OpenArtPicker(g, ArtKind.Square) },
+                new PadRow { Label = L10n.Get("ResetAllToDefault"), Glyph = "\uE777", Invoke = () => { ArtworkService.Reset(g); CloseAllPanels(); RefreshArt(g); } },
             });
             Push(p);
         }
 
         private void OpenArtPicker(Game g, ArtKind kind)
         {
-            var name = kind switch { ArtKind.Cover => "cover", ArtKind.Landscape => "tile", ArtKind.Hero => "banner", ArtKind.Square => "square tile", _ => "logo" };
-            var grid = new CoverGrid { Height = 470 };
+            var name = kind switch { ArtKind.Cover => "cover", ArtKind.Landscape => "rectangle tile", ArtKind.Hero => "banner", ArtKind.Square => "square tile", _ => "logo" };
+            var grid = new CoverGrid();
             switch (kind)
             {
-                case ArtKind.Cover: grid.SetColumns(6, 150, 232); break;
-                case ArtKind.Landscape: grid.SetColumns(3, 330, 170); break;
+                case ArtKind.Cover: grid.SetAspectColumns(6, ArtworkService.CoverAspect); break;
+                case ArtKind.Landscape: grid.SetAspectColumns(3, ArtworkService.LandscapeAspect); break;
                 case ArtKind.Hero: grid.SetColumns(2, 500, 180); break;
-                case ArtKind.Square: grid.SetColumns(4, 220, 220); break;
+                case ArtKind.Square: grid.SetAspectColumns(4, ArtworkService.TileAspect(kind)); break;
                 default: grid.SetColumns(4, 240, 140); break;
             }
-            grid.SetItems(Array.Empty<CoverItem>(), "Looking for artwork…");
-            var p = new PadPanel(PanelSide.Full, "Choose a " + name, g.Name) { Extra = grid };
-            p.List.Visibility = Visibility.Collapsed;
-            p.ExtraInput = b => b != PadButton.B && grid.Handle(b);
-            p.SetHints(("A", "Use this"), ("B", "Back"));
+            var searchButton = new Button { Content = L10n.Get("SearchByGameName"), Margin = new Thickness(6, 0, 0, 8) };
+            var p = new PadPanel(PanelSide.Full, L10n.Get("ChooseA") + name, g.Name) { Extra = searchButton };
+            p.SetBody(grid);
+            p.SetHints(("A", L10n.Get("UseThis")), ("Y", L10n.Get("Search")), ("B", L10n.Get("Back")));
+
+            string? currentSearch = null;
+            int searchRequest = 0;
+            bool applying = false;
+            void EditSearch()
+            {
+                if (!applying) OpenArtworkSearch(currentSearch ?? g.MatchName, query => _ = LoadChoicesAsync(query));
+            }
+            searchButton.Click += (_, _) => EditSearch();
+            p.ExtraInput = b =>
+            {
+                if (b == PadButton.Y) { EditSearch(); return true; }
+                return b != PadButton.B && grid.Handle(b);
+            };
             grid.Activated += async item =>
             {
-                if (item.Tag is not ArtChoice choice) return;
+                if (applying || item.Tag is not ArtChoice choice) return;
+                applying = true;
                 ShowToast("Applying " + name + "…", spinner: true);
                 var file = await ArtworkService.SetChoiceAsync(g, kind, choice.Url);
-                CloseAllPanels();
-                _heroKey = null;
-                _heroPath = null;
-                Rebuild();
-                ShowToast(file != null ? "Artwork updated" : "Couldn't download that image");
+                applying = false;
+                if (file == null) { ShowToast(L10n.Get("CouldnTDownloadThatImage")); return; }
+                if (_panels.LastOrDefault() == p) CloseAllPanels();
+                RefreshArtworkViews();
+                ShowToast(L10n.Get("ArtworkUpdated"));
             };
             Push(p);
+            _ = LoadChoicesAsync(null);
 
-            _ = ArtworkService.GetChoicesAsync(g, kind).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+            async Task LoadChoicesAsync(string? query)
             {
-                var items = t.Result.Select((c, i) =>
+                int request = ++searchRequest;
+                currentSearch = query;
+                p.Title = query ?? g.Name;
+                grid.SetItems(Array.Empty<CoverItem>(), "Looking for artwork…");
+                try
                 {
-                    var item = new CoverItem { Title = c.Label, Tag = c, Badge = i == 0 ? "Default" : "" };
-                    _ = ArtworkService.GetUrlAsync(c.ThumbUrl, "thumb_" + c.ThumbUrl.GetHashCode().ToString("X8"))
-                        .ContinueWith(a => DispatcherQueue.TryEnqueue(() => item.SetArt(a.Result, kind == ArtKind.Cover ? 300 : 600)), TaskScheduler.Default);
-                    return item;
-                }).ToList();
-                grid.SetItems(items, ArtworkService.ApiKey == null
-                    ? "Add a SteamGridDB API key in Settings to see more artwork."
-                    : "No artwork found for this game.");
-            }), TaskScheduler.Default);
+                    var choices = await ArtworkService.GetChoicesAsync(g, kind, query);
+                    if (request != searchRequest || !_panels.Contains(p)) return;
+                    var items = new List<CoverItem>();
+                    foreach (var choice in choices)
+                    {
+                        var item = new CoverItem
+                        {
+                            Tag = choice,
+                            Badge = choice.Label,
+                            ArtStretch = kind == ArtKind.Landscape || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
+                        };
+                        items.Add(item);
+                        _ = LoadThumbnailAsync(choice, item);
+                    }
+                    string empty = "No artwork found. Try searching by another game name.";
+                    if (ArtworkService.ApiKey == null) empty += " Add a SteamGridDB API key in Settings for more results.";
+                    grid.SetItems(items, empty);
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Art] picker search failed: {ex.Message}");
+                    if (request == searchRequest && _panels.Contains(p))
+                        grid.SetItems(Array.Empty<CoverItem>(), "Couldn't load artwork. Search again to retry.");
+                }
+            }
+
+            async Task LoadThumbnailAsync(ArtChoice choice, CoverItem item)
+            {
+                var path = await ArtworkService.GetUrlAsync(choice.ThumbUrl, "thumb_" + choice.ThumbUrl.GetHashCode().ToString("X8"));
+                item.SetArt(path, kind == ArtKind.Cover ? 300 : 600);
+            }
+        }
+
+        private void OpenArtworkSearch(string current, Action<string?> search)
+        {
+            var box = new TextBox { Text = current, PlaceholderText = L10n.Get("GameName"), MaxLength = 180, IsSpellCheckEnabled = false };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("ArtworkSearch"), L10n.Get("SearchByGameName"), 440) { Extra = box };
+            void Submit(string? query)
+            {
+                Pop();
+                search(SettingsStore.Clean(query));
+            }
+            void TypeTitle()
+            {
+                box.Focus(FocusState.Programmatic);
+                box.SelectAll();
+                OnScreenKeyboard.Show();
+            }
+            box.KeyDown += (_, e) =>
+            {
+                if (e.Key != Windows.System.VirtualKey.Enter) return;
+                e.Handled = true;
+                Submit(box.Text);
+            };
+            p.Closed += OnScreenKeyboard.Hide;
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = L10n.Get("Search"), Glyph = "\uE721", Invoke = () => Submit(box.Text) },
+                new PadRow { Label = L10n.Get("TypeATitle"), Glyph = "\uE765", Invoke = TypeTitle },
+                new PadRow { Label = L10n.Get("UseOriginalGame"), Glyph = "\uE777", Invoke = () => Submit(null) },
+            });
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
+            Push(p);
+            DispatcherQueue.TryEnqueue(TypeTitle);
         }
 
         private bool _switchingControl;
@@ -393,20 +468,20 @@ namespace Scarlett.Pages
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] Armoury Crate is back on: {reason}");
 
-            var p = new PadPanel(PanelSide.Right, "Performance", "Armoury Crate is back on", 480);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), L10n.Get("ArmouryCrateIsBackOn"), 480);
             p.List.SetRows(new[]
             {
-                new PadRow { Label = "Another app turned Armoury Crate back on", Enabled = false,
-                    Detail = "Scarlett controls performance, but Armoury Crate is running again. This often happens after uninstalling another handheld tool. While both run, they fight over power limits and the Command Center button can open Armoury Crate." },
-                new PadRow { Label = "Turn Armoury Crate off again", Glyph = "\uE945",
-                    Detail = "Recommended. Keeps your per-game watts. Windows asks for administrator approval.",
+                new PadRow { Label = L10n.Get("AnotherAppTurnedArmouryCrateBackOn"), Enabled = false,
+                    Detail = L10n.Get("AnotherAppTurnedArmouryCrateBackOnDescription") },
+                new PadRow { Label = L10n.Get("TurnArmouryCrateOffAgain"), Glyph = "\uE945",
+                    Detail = L10n.Get("TurnArmouryCrateOffAgainDescription"),
                     Invoke = () => { Pop(); RetakeArmouryCrate(); } },
-                new PadRow { Label = "Let Armoury Crate control performance", Glyph = "\uE7E8",
-                    Detail = "Scarlett switches to Armoury Crate's modes instead of its own watts.",
+                new PadRow { Label = L10n.Get("LetArmouryCrateControlPerformance"), Glyph = "\uE7E8",
+                    Detail = L10n.Get("LetArmouryCrateControlPerformanceDescription"),
                     Invoke = () => { Pop(); TogglePowerControl(); } },
-                new PadRow { Label = "Not now", Glyph = "\uE711", Detail = "Ask again the next time Scarlett starts.", Invoke = Pop },
+                new PadRow { Label = L10n.Get("NotNow"), Glyph = "\uE711", Detail = L10n.Get("AskAgainTheNextTimeScarlettStarts"), Invoke = Pop },
             }, 1);
-            p.SetHints(("A", "Select"), ("B", "Not now"));
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
             Push(p);
         }
 
@@ -414,7 +489,7 @@ namespace Scarlett.Pages
         {
             if (_switchingControl) return;
             _switchingControl = true;
-            ShowToast("Approve the admin prompt to turn off Armoury Crate's power control…", spinner: true, ms: 60000);
+            ShowToast(L10n.Get("ApproveAdminPromptTurnOffArmoury"), spinner: true, ms: 60000);
             bool ok = await PowerService.RetakeControlAsync();
             ShowToast(ok ? "Armoury Crate is off again. Scarlett controls performance" : "Not changed (the admin prompt was declined or failed)");
             _switchingControl = false;
@@ -447,40 +522,104 @@ namespace Scarlett.Pages
             if (!PowerService.ScarlettControl)
             {
                 // Armoury Crate ignores outside changes, so per-game limits only work with Scarlett's own control.
-                var ac = new PadPanel(PanelSide.Right, "Performance", g.Name, 440);
+                var ac = new PadPanel(PanelSide.Right, L10n.Get("Performance"), g.Name, 440);
                 ac.List.SetRows(new[]
                 {
-                    new PadRow { Label = "Armoury Crate is controlling performance", Enabled = false,
-                        Detail = "It can't be switched per game from outside: it ignores changes made by other apps." },
-                    new PadRow { Label = "Use Scarlett performance control", Glyph = "\uE945",
-                        Detail = "Per-game watts on battery and plugged in. Turns Armoury Crate's power control off.",
+                    new PadRow { Label = L10n.Get("ArmouryCrateIsControllingPerformance"), Enabled = false,
+                        Detail = L10n.Get("ArmouryCrateIsControllingPerformanceDescription") },
+                    new PadRow { Label = L10n.Get("UseScarlettPerformanceControl"), Glyph = "\uE945",
+                        Detail = L10n.Get("UseScarlettPerformanceControlDescription"),
                         Invoke = () => { Pop(); TogglePowerControl(); } },
-                    new PadRow { Label = "Power draw now", Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "— (plugged in)" },
+                    new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "— (plugged in)" },
                 }, 1);
-                ac.SetHints(("A", "Select"), ("B", "Back"));
+                ac.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
                 Push(ac);
                 return;
             }
-            var p = new PadPanel(PanelSide.Right, "Power limits", g.Name, 440);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("PowerLimits"), g.Name, 440);
             p.List.SetRows(new[]
             {
                 Row(PowerSource.Battery),
                 Row(PowerSource.Plugged),
-                PadRow.Section("How it works"),
-                new PadRow { Label = "Scarlett sets these exact limits while the game runs (Armoury Crate's power control is off).", Enabled = false },
-                new PadRow { Label = "Power draw now", Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "— (plugged in)" },
+                PadRow.Section(L10n.Get("HowItWorks")),
+                new PadRow { Label = L10n.Get("ScarlettSetsTheseExactLimitsWhile"), Enabled = false },
+                new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "— (plugged in)" },
             }, PowerService.Source == PowerSource.Battery ? 0 : 1);
-            p.SetHints(("←", "→"), ("A", "Use default"), ("B", "Back"));
+            p.SetHints(("←", "→"), ("A", L10n.Get("UseDefault")), ("B", L10n.Get("Back")));
             Push(p);
+        }
+
+        private void OfferArtworkRefresh()
+        {
+            var settings = SettingsStore.Data;
+            if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || Visibility != Visibility.Visible
+                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _pageOpen || _menuOpen || _mediaOpen
+                || GameStarting || !GameSession.IsForeground(App.MainHwnd))
+                return;
+            var xboxGames = LibraryService.Games.Where(game => game.Source == GameSource.Xbox).ToArray();
+            if (xboxGames.Length == 0) return;
+
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("ArtworkUpdate"), L10n.Get("FixXboxTileArtwork"))
+            {
+                Extra = new TextBlock
+                {
+                    Text = L10n.Get("XboxArtworkThatUsedOldTile"),
+                    FontSize = 17,
+                    TextWrapping = TextWrapping.WrapWholeWords,
+                    Margin = new Thickness(16, 0, 16, 20),
+                }
+            };
+            panel.Closed += () =>
+            {
+                settings.XboxArtworkUpdateSeen = true;
+                SettingsStore.Save();
+            };
+            panel.List.SetRows(new[]
+            {
+                new PadRow { Label = L10n.Get("FixXboxArtwork"), Glyph = "\uE72C", Invoke = async () =>
+                    {
+                        Pop();
+                        ShowToast(L10n.Get("LookingForXboxArtworkThatFits"), spinner: true, ms: 60000);
+                        try
+                        {
+                            int updated = await ArtworkService.RefreshXboxTileArtAsync(xboxGames);
+                            if (updated > 0) RefreshArtworkViews();
+                            ShowToast(updated switch
+                            {
+                                0 => L10n.Get("XboxArtworkNoReplacement"),
+                                1 => L10n.Get("XboxArtworkUpdatedSingle"),
+                                _ => L10n.Format("XboxArtworkUpdatedCount", updated),
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            DebugLogger.Log($"[Art] artwork refresh failed: {ex.Message}");
+                            ShowToast(L10n.Get("CouldnTRefreshXboxArtwork"));
+                        }
+                    } },
+                new PadRow { Label = L10n.Get("KeepCurrentArtwork"), Glyph = "\uE73E", Invoke = Pop },
+            }, 1);
+            panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("KeepCurrent")));
+            Push(panel);
         }
 
         private void RefreshArt(Game game)
         {
             ArtworkService.Forget(game);
+            RefreshArtworkViews();
+            ShowToast("Refreshing artwork for " + game.Name);
+        }
+
+        private void RefreshArtworkViews()
+        {
             _heroKey = null;
             _heroPath = null;
+            if (!RowLayout)
+            {
+                QrStrip.Tag = null;
+                RefreshQuickResumeUi();
+            }
             Rebuild();
-            ShowToast("Refreshing artwork for " + game.Name);
         }
 
         // ── View: System panel (power + settings) ───────────────────────
@@ -492,26 +631,26 @@ namespace Scarlett.Pages
             var panel = new PadPanel(PanelSide.Left, ClockString(), status, 380);
             panel.List.SetRows(new[]
             {
-                PadRow.Section("Power"),
-                new PadRow { Label = "Sleep", Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
-                new PadRow { Label = "Restart", Glyph = "", Invoke = () => Confirm(PanelSide.Left, "Restart the device?", "Restart", PowerActions.Restart) },
-                new PadRow { Label = "Shut down", Glyph = "", Invoke = () => Confirm(PanelSide.Left, "Shut down the device?", "Shut down", PowerActions.ShutDown) },
-                new PadRow { Label = "Switch to desktop mode", Detail = "Leave Xbox mode and close Scarlett", Glyph = "", Invoke = () => Confirm(PanelSide.Left, "Switch to desktop mode?", "Switch to desktop", () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
-                PadRow.Section("Performance"),
+                PadRow.Section(L10n.Get("Power")),
+                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
+                new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
+                new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
+                new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
+                PadRow.Section(L10n.Get("Performance")),
                 DefaultPowerRow(PowerSource.Battery),
                 DefaultPowerRow(PowerSource.Plugged),
                 new PadRow
                 {
-                    Label = "Power draw now",
-                    Detail = "Whole device, from the battery sensor (only while unplugged)",
+                    Label = L10n.Get("PowerDrawNow"),
+                    Detail = L10n.Get("PowerDrawNowDescription"),
                     Glyph = "\uE83E",
                     Enabled = false,
                     Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "—",
                 },
                 PadRow.Section("Scarlett"),
-                new PadRow { Label = "Settings", Glyph = "", Invoke = OpenSettings },
+                new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings },
             });
-            panel.SetHints(("A", "Select"), ("B", "Close"));
+            panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
             Push(panel);
         }
 
@@ -521,7 +660,7 @@ namespace Scarlett.Pages
         {
             var settings = ActiveSettings;
             var origin = settings?.ActivePage;
-            ShowToast("Checking your Epic account…", spinner: true);
+            ShowToast(L10n.Get("CheckingYourEpicAccount"), spinner: true);
             try
             {
                 if (await Legendary.IsSignedInAsync())
@@ -529,7 +668,7 @@ namespace Scarlett.Pages
                     _epicSignedIn = true;
                     ActiveSettings?.Refresh();
                     _ = LoadOwnedAsync(force: true);
-                    ShowToast("Signed in to Epic Games");
+                    ShowToast(L10n.Get("SignedInToEpicGames"));
                     after?.Invoke();
                     return;
                 }
@@ -540,25 +679,25 @@ namespace Scarlett.Pages
             if (settings != null && (settings != ActiveSettings || settings.ActivePage != origin)) return;
 
             bool launcher = Legendary.LauncherSignInFound;
-            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in", settingsRows: settings != null);
+            var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignIn"), settingsRows: settings != null);
             var pages = new List<PadPanel> { panel };
             panel.List.SetRows(new[]
             {
-                new PadRow { Label = "Use the Epic Games Launcher (recommended)", Glyph = "\uE8AB",
+                new PadRow { Label = L10n.Get("UseTheEpicGamesLauncherRecommended"), Glyph = "\uE8AB",
                     Detail = launcher
                         ? "Easiest: takes over the launcher’s sign-in on this device, nothing to type. The launcher signs out."
                         : "Easiest: sign in to the Epic Games Launcher on this device first, then select this. The launcher signs out.",
                     Invoke = () => SignInEpicAsync(pages, settings, after, Legendary.TryImportLauncherLoginAsync,
                         "No Epic Games Launcher sign-in found. Sign in to the launcher first, or use Epic’s website.") },
-                new PadRow { Label = "Sign in on Epic’s website", Glyph = "\uE774", OpensPage = true,
-                    Detail = "Sign in with your Epic email and password on Epic’s page, inside Scarlett.",
+                new PadRow { Label = L10n.Get("SignInOnEpicsWebsite"), Glyph = "\uE774", OpensPage = true,
+                    Detail = L10n.Get("SignInOnEpicsWebsiteDescription"),
                     Invoke = () => OpenEpicWebSignIn(pages, settings, after) },
-                new PadRow { Label = "Sign in with a browser code", Glyph = "\uE8A7", OpensPage = true,
-                    Detail = "For Google, Apple and other sign-ins Epic’s page won’t allow inside Scarlett.",
+                new PadRow { Label = L10n.Get("SignInWithABrowserCode"), Glyph = "\uE8A7", OpensPage = true,
+                    Detail = L10n.Get("SignInWithABrowserCodeDescription"),
                     Invoke = () => OpenEpicCodeSignIn(pages, settings, after) },
-                new PadRow { Label = "Cancel", Glyph = "\uE711", Invoke = () => panel.Back?.Invoke() },
+                new PadRow { Label = L10n.Get("Cancel"), Glyph = "\uE711", Invoke = () => panel.Back?.Invoke() },
             });
-            PushSettingsPage(panel, "Epic Games sign-in", "Use the Epic Games Launcher’s sign-in, or sign in on Epic’s website.");
+            PushSettingsPage(panel, L10n.Get("EpicGamesSignIn"), "Use the Epic Games Launcher’s sign-in, or sign in on Epic’s website.");
         }
 
         private bool _epicSigningIn;
@@ -570,7 +709,7 @@ namespace Scarlett.Pages
             _epicSigningIn = true;
             try
             {
-                ShowToast("Connecting Epic Games…", spinner: true, ms: 60000);
+                ShowToast(L10n.Get("ConnectingEpicGames"), spinner: true, ms: 60000);
                 _epicSignedIn = await signIn();
                 if (!_epicSignedIn)
                 {
@@ -586,13 +725,13 @@ namespace Scarlett.Pages
                 }
                 ActiveSettings?.Refresh();
                 _ = LoadOwnedAsync(force: true);
-                ShowToast("Signed in to Epic Games. Syncing your library…");
+                ShowToast(L10n.Get("SignedInToEpicGamesSyncingYourLibrary"));
                 after?.Invoke();
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Epic] sign-in failed: {ex.GetType().Name}");
-                ShowToast("Couldn't connect Epic Games. Try signing in again.");
+                ShowToast(L10n.Get("CouldnTConnectEpicGamesTrySigningInAgain"));
                 failed?.Invoke();
             }
             finally { _epicSigningIn = false; }
@@ -600,7 +739,7 @@ namespace Scarlett.Pages
 
         private void OpenEpicWebSignIn(List<PadPanel> pages, SettingsView? settings, Action? after)
         {
-            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in on Epic’s website", settingsRows: settings != null);
+            var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignInOnEpicsWebsite"), settingsRows: settings != null);
             panel.List.Visibility = Visibility.Collapsed;
             pages.Add(panel);
             WebView2? web = null;
@@ -608,36 +747,36 @@ namespace Scarlett.Pages
                 () => Legendary.SignInWithCodeAsync(code), "Epic didn't accept the sign-in. Try again, or use the Epic Games Launcher.",
                 failed: () => AccountSignIn.RestartEpicBrowser(web!)));
             panel.Extra = web;
-            PushSettingsPage(panel, "Sign in on Epic’s website", wide: true);
+            PushSettingsPage(panel, L10n.Get("SignInOnEpicsWebsite"), wide: true);
         }
 
         private void OpenEpicCodeSignIn(List<PadPanel> pages, SettingsView? settings, Action? after)
         {
             var codeBox = new PasswordBox
             {
-                PlaceholderText = "Epic authorization code",
+                PlaceholderText = L10n.Get("EpicAuthorizationCode"),
                 Margin = new Thickness(16, 0, 16, 16),
             };
-            var panel = new PadPanel(PanelSide.Full, "Epic Games", "Sign in with a browser code", settingsRows: settings != null) { Extra = codeBox };
+            var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignInWithABrowserCode"), settingsRows: settings != null) { Extra = codeBox };
             pages.Add(panel);
             panel.List.SetRows(new[]
             {
-                new PadRow { Label = "Open Epic sign-in", Glyph = "\uE8A7",
-                    Detail = "Sign in in your browser and copy the authorizationCode value shown after you finish.",
+                new PadRow { Label = L10n.Get("OpenEpicSignIn"), Glyph = "\uE8A7",
+                    Detail = L10n.Get("OpenEpicSignInDescription"),
                     Invoke = async () =>
                     {
                         if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(Legendary.LoginUrl)))
-                            ShowToast("Couldn't open the Epic sign-in page");
+                            ShowToast(L10n.Get("EpicSignInPageOpenFailed"));
                     } },
-                new PadRow { Label = "Paste code and sign in", Glyph = "\uE77B", Invoke = () => SignInEpicAsync(pages, settings, after, async () =>
+                new PadRow { Label = L10n.Get("PasteCodeAndSignIn"), Glyph = "\uE77B", Invoke = () => SignInEpicAsync(pages, settings, after, async () =>
                     {
                         var code = await AccountSignIn.ReadEpicCodeAsync(codeBox.Password);
                         codeBox.Password = "";
                         return await Legendary.SignInWithCodeAsync(code);
                     }, "Epic couldn't accept that code. Open Epic sign-in to get a new one.") },
-                new PadRow { Label = "Back", Glyph = "\uE72B", Invoke = () => panel.Back?.Invoke() },
+                new PadRow { Label = L10n.Get("Back"), Glyph = "\uE72B", Invoke = () => panel.Back?.Invoke() },
             });
-            PushSettingsPage(panel, "Sign in with a browser code", "Sign in in your browser, then paste the one-time authorization code here.");
+            PushSettingsPage(panel, L10n.Get("SignInWithABrowserCode"), "Sign in in your browser, then paste the one-time authorization code here.");
         }
 
         private static string KeyState(string? key) => SettingsStore.Clean(key) == null ? "Not set" : "Set ✓";
@@ -673,12 +812,12 @@ namespace Scarlett.Pages
                 Margin = new Thickness(16, 0, 16, 16),
                 IsSpellCheckEnabled = false,
             };
-            var p = new PadPanel(PanelSide.Full, "Enter", title, settingsRows: true);
+            var p = new PadPanel(PanelSide.Full, L10n.Get("Enter"), title, settingsRows: true);
             p.Extra = box;
             p.List.SetRows(new[]
             {
-                new PadRow { Label = "Type with the keyboard", Detail = "Tap the box to bring up the touch keyboard", Glyph = "", Invoke = () => box.Focus(FocusState.Programmatic) },
-                new PadRow { Label = "Paste from clipboard", Glyph = "", Invoke = async () =>
+                new PadRow { Label = L10n.Get("TypeWithTheKeyboard"), Detail = L10n.Get("TapTheBoxToBringUpTheTouchKeyboard"), Glyph = "", Invoke = () => box.Focus(FocusState.Programmatic) },
+                new PadRow { Label = L10n.Get("PasteFromClipboard"), Glyph = "", Invoke = async () =>
                     {
                         try
                         {
@@ -687,14 +826,14 @@ namespace Scarlett.Pages
                         }
                         catch (Exception ex) { DebugLogger.Log($"[Settings] paste failed: {ex.Message}"); }
                     } },
-                new PadRow { Label = "Save", Glyph = "\uE74E", Invoke = () =>
+                new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = () =>
                     {
                         save(SettingsStore.Clean(box.Text));
                         p.Back?.Invoke();
-                        ShowToast("Saved");
+                        ShowToast(L10n.Get("Saved"));
                     } },
-                new PadRow { Label = "Clear", Glyph = "", Invoke = () => box.Text = "" },
-                new PadRow { Label = "Cancel", Glyph = "", Invoke = () => p.Back?.Invoke() },
+                new PadRow { Label = L10n.Get("Clear"), Glyph = "", Invoke = () => box.Text = "" },
+                new PadRow { Label = L10n.Get("Cancel"), Glyph = "", Invoke = () => p.Back?.Invoke() },
             });
             PushSettingsPage(p, title, hint);
         }
@@ -706,13 +845,13 @@ namespace Scarlett.Pages
             string title = isApp ? "Add an app" : "Add a game";
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(PanelSide.Full, title, "Choose a program", settingsRows: inSettings);
-            var browse = new PadRow { Label = "Browse for a program…", Detail = "Opens File Explorer to pick a program or shortcut",
+            var browse = new PadRow { Label = L10n.Get("BrowseForAProgram"), Detail = L10n.Get("BrowseForAProgramDescription"),
                 Glyph = "", Invoke = () => PickProgramFile(isApp) };
             p.List.SetRows(new[]
             {
                 browse,
-                PadRow.Section("Installed programs"),
-                new PadRow { Label = "Looking for installed programs…", Enabled = false },
+                PadRow.Section(L10n.Get("InstalledPrograms")),
+                new PadRow { Label = L10n.Get("LookingForInstalledPrograms"), Enabled = false },
             });
             PushSettingsPage(p, title);
 
@@ -725,7 +864,7 @@ namespace Scarlett.Pages
                 var rows = new List<PadRow>
                 {
                     browse,
-                    PadRow.Section($"Installed programs ({t.Result.Count})"),
+                    PadRow.Section(L10n.Format("InstalledPrograms0", t.Result.Count)),
                 };
                 foreach (var prog in t.Result)
                 {
@@ -820,19 +959,19 @@ namespace Scarlett.Pages
                         var path = exe;
                         var product = FileVersionInfo.GetVersionInfo(exe).ProductName;
                         var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(exe) : product.Trim();
-                        rows.Add(new PadRow { Label = Path.GetFileName(exe), Detail = "Add as \"" + name + "\"",
-                            PreviewDetail = $"Add as \"{name}\"\n{path}", Glyph = "", Invoke = () => AddProgram(name, LaunchKind.Exe, path, isApp) });
+                        rows.Add(new PadRow { Label = Path.GetFileName(exe), Detail = L10n.Get("AddAs") + name + "\"",
+                            PreviewDetail = L10n.Format("AddAs01", name, path), Glyph = "", Invoke = () => AddProgram(name, LaunchKind.Exe, path, isApp) });
                     }
                 }
                 catch (Exception ex)
                 {
-                    rows.Add(new PadRow { Label = "Can't open this folder", Detail = ex.Message, Enabled = false });
+                    rows.Add(new PadRow { Label = L10n.Get("CanTOpenThisFolder"), Detail = ex.Message, Enabled = false });
                 }
-                if (rows.Count == 0) rows.Add(new PadRow { Label = "Nothing to add here", Enabled = false });
+                if (rows.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NothingToAddHere"), Enabled = false });
             }
             var p = new PadPanel(PanelSide.Full, isApp ? "Add an app · browse" : "Add a game · browse", folder ?? "This device", settingsRows: inSettings);
             p.List.SetRows(rows);
-            p.SetHints(("A", "Open / add"), ("B", "Up"));
+            p.SetHints(("A", L10n.Get("OpenAdd")), ("B", L10n.Get("Up")));
             string location = folder == null ? "Browse" : Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
             if (string.IsNullOrEmpty(location)) location = folder!;
             PushSettingsPage(p, location, folder);

@@ -66,7 +66,7 @@ namespace Scarlett.Controls
             Children.Add(List);
             SetRow(_hints, 3);
             Children.Add(_hints);
-            SetHints(("A", "Select"), ("B", "Back"));
+            SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
 
             Opacity = 0;
             Translation = new Vector3(HiddenOffset, side == PanelSide.Full ? 30 : 0, 0);

@@ -3,8 +3,21 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
-## Unreleased
+## 0.1.6 (2026-12-03)
 
+- The launcher is ready for community translations. Its English strings live in a WinUI resource catalog,
+  and the contributing guide explains how to add and test a language.
+- Home's wide tiles use Steam's 460 × 215 proportions. Steam games keep their headers, and Microsoft Store games
+  look for an exact Steam match, then matching SteamGridDB art, then crop the Microsoft Store image as a fallback.
+  The update prompt offers to replace only Xbox tile artwork that doesn't fit. Xbox artwork fills the tile and
+  can crop at the edges when matching art is unavailable. Artwork you picked is kept.
+- The artwork picker uses the correct proportions for wide tiles, square tiles and covers. Applying rectangle
+  artwork updates the Home tile right away.
+- **Portrait** uses Library covers on Home and opens into wide artwork when selected. **Fixed portrait** grows
+  while staying vertical. **Fixed square** grows while staying square.
+- **Game logos** in Settings → Home switches between artwork and plain text for game titles on Home.
+- **Change artwork** can search by another game name and offers matching Microsoft Store, Steam and SteamGridDB
+  images where available. Official store results are available without a SteamGridDB key.
 - **Steam Input works in games resumed after sleep.** The Ally's controller disconnects in standby and reconnects on
   wake. A game frozen in Quick Resume missed that, and with Steam Input it then ignored the controller until the
   device slept and woke again with the game open. When such a game is resumed, Scarlett now switches the built-in

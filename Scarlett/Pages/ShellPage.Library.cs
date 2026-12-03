@@ -190,7 +190,7 @@ namespace Scarlett.Pages
                 var hidden = LibraryService.Hidden.Where(g => MatchesCatalogSearch(g.Name, query)).ToList();
                 foreach (var g in hidden)
                 {
-                    var item = new CoverItem { Title = g.Name, Tag = g, Badge = "Hidden", Opacity = 0.7 };
+                    var item = new CoverItem { Title = g.Name, Tag = g, Badge = L10n.Get("Hidden"), Opacity = 0.7 };
                     items.Add(item);
                     Track(LoadArtAsync(g, ArtKind.Cover, 300, src => item.Art = src, fallback: ArtKind.Landscape));
                 }
@@ -207,7 +207,7 @@ namespace Scarlett.Pages
                     items.Add(item);
                     Track(LoadArtAsync(g, ArtKind.Cover, 300, src => item.Art = src, fallback: ArtKind.Landscape));
                 }
-                if (query.Length == 0) items.Add(new CoverItem { Title = "Add an app", Icon = "\uE710", Tag = "add:app" });
+                if (query.Length == 0) items.Add(new CoverItem { Title = L10n.Get("AddAnApp"), Icon = "\uE710", Tag = "add:app" });
                 count = apps.Count;
                 LibCountText.Text = count == 1 ? "1 app" : $"{count} apps";
             }
@@ -239,13 +239,13 @@ namespace Scarlett.Pages
                         Track(ArtworkService.StoreArtAsync(o.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{o.Source}_{o.Id}_cover").ContinueWith(t => DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default));
                 }
                 if (query.Length == 0 && _storeFilter is (null or GameSource.Manual))
-                    items.Add(new CoverItem { Title = "Add a game", Icon = "\uE710", Tag = "add:game" });
+                    items.Add(new CoverItem { Title = L10n.Get("AddAGame"), Icon = "\uE710", Tag = "add:game" });
                 count = shown.Count;
                 var filter = _storeFilter is GameSource sf ? StoreName(sf) : "All stores";
                 LibCountText.Text = (count == 1 ? "1 game" : $"{count} games") + "  ·  " + filter;
             }
             LibGrid.SetItems(items, query.Length > 0 ? $"No matches for “{query}”" :
-                entry.Kind == RailKind.Apps ? "No apps yet." : entry.Kind == RailKind.Hidden ? "Nothing hidden." : "No games here yet.", focusTag);
+                entry.Kind == RailKind.Apps ? L10n.Get("NoAppsYet") : entry.Kind == RailKind.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
             bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden);
             SortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
             SortText.Text = SortName(_sort) + (_storeFilter is GameSource sfx ? "  ·  " + StoreName(sfx) : "");
@@ -327,7 +327,7 @@ namespace Scarlett.Pages
                 bar.Opacity = 0.4;
                 DownloadsList.Children.Add(new TextBlock
                 {
-                    Text = "Nothing downloading. Pick a game in Game Pass or the Store and press A to install it here.",
+                    Text = L10n.Get("NothingDownloadingPickGameGamePass"),
                     FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 30, 0, 0),
                 });
                 UpdateDownloadRows();
@@ -338,7 +338,7 @@ namespace Scarlett.Pages
             {
                 var job = jobs[i];
                 bool big = i == 0;
-                if (i == 1) DownloadsList.Children.Add(new TextBlock { Text = "Up next", FontSize = 13, FontWeight = FontWeights.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 12, 0, 0) });
+                if (i == 1) DownloadsList.Children.Add(new TextBlock { Text = L10n.Get("UpNext"), FontSize = 13, FontWeight = FontWeights.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 12, 0, 0) });
 
                 var art = new Image { Stretch = Stretch.UniformToFill };
                 var artBox = new Grid
@@ -390,7 +390,7 @@ namespace Scarlett.Pages
         {
             bool content = _zone == Zone.Content && InDownloads;
             bool anyRunning = _dlRows.Any(r => r.Job.State is DownloadState.Downloading or DownloadState.Starting or DownloadState.Queued);
-            if (_pauseAllText != null) _pauseAllText.Text = anyRunning || _dlRows.Count == 0 ? "Pause all" : "Resume all";
+            if (_pauseAllText != null) _pauseAllText.Text = anyRunning || _dlRows.Count == 0 ? L10n.Get("PauseAll") : L10n.Get("ResumeAll");
             if (_pauseAll != null) _pauseAll.BorderBrush = content && _dlRow == -1 && _dlCol == 0 ? RingBrush : NoRing;
             if (_cancelAll != null) _cancelAll.BorderBrush = content && _dlRow == -1 && _dlCol == 1 ? RingBrush : NoRing;
 
@@ -405,7 +405,7 @@ namespace Scarlett.Pages
                 bar.Opacity = job.State == DownloadState.Queued ? 0.4 : 1;
 
                 bool paused = job.State == DownloadState.Paused, failed = job.State == DownloadState.Failed, queued = !job.Started && job.State == DownloadState.Queued;
-                pauseText.Text = failed ? "Retry" : queued ? "Download now" : paused ? "Resume" : "Pause";
+                pauseText.Text = failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
                 pauseIcon.Glyph = failed ? "\uE72C" : queued ? "\uE896" : paused ? "\uE768" : "\uE769";
                 pause.Opacity = job.CanPause || failed || paused || queued ? 1 : 0.35;
 
@@ -439,18 +439,18 @@ namespace Scarlett.Pages
                             if (anyRunning) DownloadManager.Pause(j); else DownloadManager.Resume(j);
                     }
                     else if (DownloadManager.Jobs.Any(j => j.Active))
-                        Confirm(PanelSide.Right, "Cancel all downloads?", "Cancel all", () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
+                        Confirm(PanelSide.Right, L10n.Get("CancelAllDownloads"), L10n.Get("CancelAll"), () => { foreach (var j in DownloadManager.Jobs.ToList()) DownloadManager.Cancel(j); });
                     return true;
                 case PadButton.A when job != null && _dlCol == 0:
                     if (!job.Started && job.State == DownloadState.Queued) DownloadManager.StartNow(job);
                     else if (job.State == DownloadState.Paused) DownloadManager.Resume(job);
                     else if (job.State == DownloadState.Failed) DownloadManager.Retry(job);
                     else if (job.CanPause) DownloadManager.Pause(job);
-                    else ShowToast("Steam downloads can't be paused from Scarlett yet");
+                    else ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
                     return true;
                 case PadButton.A or PadButton.X when job != null:
                     if (!job.Active) DownloadManager.Remove(job);
-                    else Confirm(PanelSide.Right, $"Cancel downloading {job.Title}?", "Cancel download", () => DownloadManager.Cancel(job));
+                    else Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", job.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job));
                     return true;
                 case PadButton.Y when job != null && !job.Started: DownloadManager.MoveToFront(job); return true;
                 default: return true;
@@ -537,9 +537,9 @@ namespace Scarlett.Pages
 
         private static string SortName(SortMode mode) => mode switch
         {
-            SortMode.Alphabetical => "A–Z",
-            SortMode.MostPlayed => "Most played",
-            _ => "Recently played",
+            SortMode.Alphabetical => L10n.Get("AZ"),
+            SortMode.MostPlayed => L10n.Get("MostPlayed"),
+            _ => L10n.Get("RecentlyPlayed"),
         };
 
         /// <summary>
@@ -548,18 +548,18 @@ namespace Scarlett.Pages
         /// </summary>
         private void OpenSortAndFilter()
         {
-            var panel = new PadPanel(PanelSide.Right, "Library", "Sort and filter");
+            var panel = new PadPanel(PanelSide.Right, L10n.Get("Library"), L10n.Get("SortAndFilter"));
             void Fill(int focus)
             {
-                var rows = new List<PadRow> { PadRow.Section("Sort by") };
+                var rows = new List<PadRow> { PadRow.Section(L10n.Get("SortBy")) };
                 foreach (var mode in new[] { SortMode.Recent, SortMode.Alphabetical, SortMode.MostPlayed })
                     rows.Add(new PadRow
                     {
                         Label = SortName(mode), Glyph = _sort == mode ? "\uE73E" : "",
-                        Detail = mode == SortMode.MostPlayed ? "By time played, from your launchers and Scarlett" : null,
+                        Detail = mode == SortMode.MostPlayed ? L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett") : null,
                         Invoke = () => { int at = panel.List.Index; _sort = mode; BuildLibrary(); UpdateFooter(); Fill(at); },
                     });
-                rows.Add(PadRow.Section("Store"));
+                rows.Add(PadRow.Section(L10n.Get("Store")));
                 var stores = new List<GameSource?> { null };
                 foreach (GameSource src in Enum.GetValues<GameSource>())
                     if (_entries.Any(e => e.Sources.Contains(src))) stores.Add(src);
@@ -572,7 +572,7 @@ namespace Scarlett.Pages
                 panel.List.SetRows(rows, focus);
             }
             Fill(1 + Array.IndexOf(new[] { SortMode.Recent, SortMode.Alphabetical, SortMode.MostPlayed }, _sort));
-            panel.SetHints(("A", "Choose"), ("B", "Done"));
+            panel.SetHints(("A", L10n.Get("Choose")), ("B", L10n.Get("Done")));
             Push(panel);
         }
 
@@ -665,7 +665,7 @@ namespace Scarlett.Pages
             {
                 var (title, items) = shelves[n];
                 var tiles = items.Take(ShelfPreview).ToList();
-                if (items.Count > ShelfPreview) tiles.Add(new StoreItem { Id = $"gpall:{n}", Title = $"View all ({items.Count})" });
+                if (items.Count > ShelfPreview) tiles.Add(new StoreItem { Id = $"gpall:{n}", Title = L10n.Format("ViewAll0", items.Count) });
                 view.Add(new Shelf(title, tiles));
             }
             GpShelves.SetShelves(view, "Couldn't load the Game Pass catalog. Check your connection and press Y to retry.", GpBadge);
@@ -715,12 +715,12 @@ namespace Scarlett.Pages
             var grid = new CoverGrid { Height = 520 };
             grid.SetColumns(6, 150, 232);
             var items = list.Select(s => StoreCover(s, GpBadge(s) ?? "")).ToList();
-            grid.SetItems(items, "Nothing here.");
+            grid.SetItems(items, L10n.Get("NothingHere"));
             grid.Activated += item => { if (item.Tag is StoreItem s) { CloseAllPanels(); OpenGamePassItem(s); } };
-            var p = new PadPanel(PanelSide.Full, "Game Pass", $"{title} · {list.Count} games") { Extra = grid };
+            var p = new PadPanel(PanelSide.Full, L10n.Get("GamePass"), L10n.Format("Text01Games", title, list.Count)) { Extra = grid };
             p.List.Visibility = Visibility.Collapsed;
             p.ExtraInput = b => b != PadButton.B && grid.Handle(b);
-            p.SetHints(("A", "Open"), ("B", "Back"));
+            p.SetHints(("A", L10n.Get("Open")), ("B", L10n.Get("Back")));
             Push(p);
         }
 
@@ -900,7 +900,7 @@ namespace Scarlett.Pages
             if (DownloadManager.Find(s) is { Active: true }) return;
             UiSound.Play(ElementSoundKind.Invoke);
             DownloadManager.Start(s);
-            ShowToast($"Downloading {s.Title}");
+            ShowToast(L10n.Format("Downloading0", s.Title));
         }
 
         /// <summary>Keep tile badges, the Downloads section and the header indicator in sync with downloads.</summary>

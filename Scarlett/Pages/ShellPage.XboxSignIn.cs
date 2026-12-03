@@ -17,7 +17,7 @@ namespace Scarlett.Pages
             if (ActiveSettings is not { } settings) return;
             if (XboxFriends.SignedIn)
             {
-                Confirm(PanelSide.Right, "Sign out of Xbox? Your Xbox friends leave the Friends page.", "Sign out", () =>
+                Confirm(PanelSide.Right, L10n.Get("SignOutXboxXboxFriendsLeave"), L10n.Get("SignOut"), () =>
                 {
                     XboxFriends.SignOut();
                     settings.Refresh();
@@ -27,14 +27,14 @@ namespace Scarlett.Pages
                 return;
             }
 
-            var panel = new PadPanel(PanelSide.Full, "Xbox", "Sign in to Xbox");
+            var panel = new PadPanel(PanelSide.Full, "Xbox", L10n.Get("SignInToXbox"));
             panel.List.Visibility = Visibility.Collapsed;
             var body = new StackPanel { Spacing = 18, MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var step = new TextBlock { Text = "Getting a sign-in code…", FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+            var step = new TextBlock { Text = L10n.Get("GettingASignInCode"), FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
             var code = new TextBlock { FontSize = 48, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, IsTextSelectionEnabled = true, CharacterSpacing = 200 };
             var note = new TextBlock
             {
-                Text = "Scarlett uses your Xbox sign-in only to show your Xbox friends and what they play. This sign-in isn't approved by Microsoft, so it may stop working.",
+                Text = L10n.Get("ScarlettUsesXboxSignOnlyShow"),
                 FontSize = 13, Foreground = (Microsoft.UI.Xaml.Media.Brush)Resources["Muted"], TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             };
             body.Children.Add(step);
@@ -43,7 +43,7 @@ namespace Scarlett.Pages
             panel.Extra = body;
             var cts = new CancellationTokenSource();
             panel.Closed += () => cts.Cancel();
-            PushSettingsPage(panel, "Sign in to Xbox", wide: true);
+            PushSettingsPage(panel, L10n.Get("SignInToXbox"), wide: true);
 
             try
             {
@@ -54,7 +54,7 @@ namespace Scarlett.Pages
                 if (ActiveSettings != settings || settings.ActivePage != panel) return;
                 panel.Back?.Invoke();
                 settings.Refresh();
-                if (!ok) { ShowToast("Xbox sign-in didn’t finish. Try again."); return; }
+                if (!ok) { ShowToast(L10n.Get("XboxSignInDidntFinishTryAgain")); return; }
                 ShowToast(XboxFriends.Gamertag is string tag ? $"Signed in to Xbox as {tag}" : "Signed in to Xbox");
                 _nextFriendsRefresh = DateTimeOffset.MinValue;
                 _ = RefreshFriendsAsync();
@@ -63,7 +63,7 @@ namespace Scarlett.Pages
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Xbox] sign-in failed: {ex.GetType().Name} {ex.Message}");
-                step.Text = "Couldn’t reach Microsoft’s sign-in. Check the connection and try again.";
+                step.Text = L10n.Get("CouldnReachMicrosoftSignCheckConnection");
                 code.Text = "";
             }
         }

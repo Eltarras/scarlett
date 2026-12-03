@@ -246,12 +246,12 @@ namespace Scarlett.Controls
         {
             if (_editingValue) _host.SetHints(("←→", "Change value"), ("A / B", "Done"));
             else if (!_onRail && ActivePage.SettingsHints is { } hints) _host.SetHints(hints);
-            else if (_onRail) _host.SetHints(("↑↓", "Move"), ("LB / RB", "Switch category"), ("A", "Open category"), ("B", "Close settings"));
+            else if (_onRail) _host.SetHints(("↑↓", "Move"), ("LB / RB", "Switch category"), ("A", L10n.Get("OpenCategory")), ("B", L10n.Get("CloseSettings")));
             else if (_history.Count == 1)
                 _host.SetHints(("LB / RB", "Switch category"), ("A", CanEditValue ? "Edit value" : "Select"), ("← / B", "Back to categories"));
             else if (ActivePage.List.Visibility == Visibility.Collapsed)
-                _host.SetHints(("LB / RB", "Switch category"), ("B", "Back"));
-            else _host.SetHints(("LB / RB", "Switch category"), ("A", "Select"), ("← / B", "Back"));
+                _host.SetHints(("LB / RB", "Switch category"), ("B", L10n.Get("Back")));
+            else _host.SetHints(("LB / RB", "Switch category"), ("A", L10n.Get("Select")), ("← / B", "Back"));
         }
 
         private void UpdatePreview()

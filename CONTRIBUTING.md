@@ -10,6 +10,22 @@ especially with hardware the maintainer doesn't own.
 
 See [Build from source](README.md#build-from-source) in the README to get Scarlett running.
 
+## Translating Scarlett
+
+1. Copy [the English resource file](Scarlett/Strings/en-US/Resources.resw) to
+   `Scarlett/Strings/<language-tag>/Resources.resw`. Use a BCP 47 tag such as `nl-NL` or `fr-FR`.
+2. Translate the `<value>` entries. Keep the resource names, comments, and numbered placeholders such as
+   `{0}` and `{1:0.0}`. Move placeholders within the sentence as needed. Untranslated entries can be left
+   out of your language file and Scarlett will show the English text for them.
+3. Run `python3 scripts/check-translations.py`, build Scarlett, and restart it with your language first in
+   **Windows Settings → Time & language → Language & region → Preferred languages**. Check longer labels,
+   artwork dialogs, and controller navigation on the handheld before opening a pull request.
+
+The launcher uses `x:Uid` in XAML with keys like `ShellPageOptions.Text`. In C#, use `L10n.Get` for plain
+strings and `L10n.Format` for text with values. Add the English entry and a short comment when the
+context or meaning of a placeholder could be unclear. The installer and Command Center widget have their
+own interfaces. This catalog covers the launcher.
+
 ## Help wanted
 
 ### Setup and onboarding for your device
@@ -70,7 +86,6 @@ Start with the first three. The rest are optional, and each is useful on its own
 
 ### Other things that would help
 
-- **Adding new languages.** If you're bilingual, help translate Scarlett's interface into another language.
 - **Square theme art for Xbox games.** The Square Home theme uses SteamGridDB's square art when a key is set, and
   otherwise builds a tile from the game's background and logo. Xbox and Game Pass games often have official
   square box art in Microsoft's store data that Scarlett could use instead (`ArtKind.Square` in

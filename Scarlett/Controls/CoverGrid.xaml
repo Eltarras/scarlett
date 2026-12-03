@@ -12,7 +12,7 @@
                     <FontIcon Glyph="{x:Bind Icon}" FontSize="30" Visibility="{x:Bind IconVisibility}" Margin="0,0,0,24"/>
                     <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"
                                Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="{x:Bind TitleAlignment}" Foreground="#E6E6E6"/>
-                    <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="{x:Bind ArtStretch}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <!-- Store icons (which stores you have this game on) -->
                     <ItemsControl ItemsSource="{x:Bind StoreIcons}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" IsHitTestVisible="False">
                         <ItemsControl.ItemsPanel>
@@ -28,7 +28,7 @@
                     </ItemsControl>
                     <Border Visibility="{x:Bind BadgeVisibility, Mode=OneWay}" Background="#CC000000" CornerRadius="6" Padding="8,3"
                             HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                        <TextBlock Text="{x:Bind Badge, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"/>
+                        <TextBlock Text="{x:Bind Badge, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     </Border>
                 </Grid>
             </Grid>

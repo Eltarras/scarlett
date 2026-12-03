@@ -10,7 +10,7 @@ namespace Scarlett.Pages
         private void OpenSteamSignIn()
         {
             if (ActiveSettings is not { } settings) return;
-            var panel = new PadPanel(PanelSide.Full, "Steam", "Link Steam account");
+            var panel = new PadPanel(PanelSide.Full, "Steam", L10n.Get("LinkSteamAccount"));
             panel.List.Visibility = Visibility.Collapsed;
             panel.Extra = AccountSignIn.SteamBrowser(steamId =>
             {
@@ -18,7 +18,7 @@ namespace Scarlett.Pages
                 panel.Back?.Invoke();
                 if (steamId == null)
                 {
-                    ShowToast("Steam account wasn’t linked. Try signing in again.");
+                    ShowToast(L10n.Get("SteamAccountWasntLinkedTrySigningInAgain"));
                     return;
                 }
 
@@ -27,9 +27,9 @@ namespace Scarlett.Pages
                 settings.Refresh();
                 _nextFriendsRefresh = DateTimeOffset.MinValue;
                 _ = RefreshFriendsAsync();
-                ShowToast("Steam account linked");
+                ShowToast(L10n.Get("SteamAccountLinked"));
             });
-            PushSettingsPage(panel, "Link Steam account", wide: true);
+            PushSettingsPage(panel, L10n.Get("LinkSteamAccount"), wide: true);
         }
     }
 }

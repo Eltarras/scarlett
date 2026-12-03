@@ -75,7 +75,7 @@ namespace Scarlett.Pages
             _devicePicker = _detected == null || _device != _detected;
             _autoSuspend = settings.AutoSuspendOnSwitch;
             _homeLayout = settings.HomeQuickResume is "strip" or "dock" ? settings.HomeQuickResume : "row";
-            _homeTheme = settings.HomeTileStyle == "wide" ? "wide" : "square";
+            _homeTheme = HomeTheme.FromId(settings.HomeTileStyle).Id;
             _updates = settings.AutoUpdate ? "auto" : settings.UpdateNotify ? "notify" : "off";
             _showGamePass = !settings.HideGamePass;
             _showStore = !settings.HideStore;
@@ -114,7 +114,7 @@ namespace Scarlett.Pages
             Actions.Children.Clear();
             Hint.Text = _error ?? "";
             ProgressBars.Children.Clear();
-            ProgressText.Text = $"SETUP · {_stage + 1} OF {_steps.Length}";
+            ProgressText.Text = L10n.Format("SETUP0OF1", _stage + 1, _steps.Length);
             for (int i = 0; i < _steps.Length; i++)
                 ProgressBars.Children.Add(new Border
                 {
@@ -184,7 +184,7 @@ namespace Scarlett.Pages
             }
 
             var details = Heading(_detected.Name, _detected.Detail, "We recognized your handheld");
-            details.Children.Add(Text("Scarlett uses your model to show the right controls and supported power limits.", 17, Muted));
+            details.Children.Add(Text(L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
             buttons.Children.Add(MakeButton("That’s my device", Next, primary: true));
             buttons.Children.Add(MakeButton("Pick another device", () => { _devicePicker = true; Render(); }));
@@ -196,13 +196,13 @@ namespace Scarlett.Pages
 
         private UIElement RenderDeviceControl()
         {
-            var details = Heading("Device control",
+            var details = Heading(L10n.Get("DeviceControl"),
                 $"Choose what manages power on your {_detected?.Name}.");
             details.Children.Add(Benefit("In-game menu", "Press Command Center to resume, suspend, or adjust settings."));
             details.Children.Add(Benefit("Per-game TDP", "Set separate watt limits for battery and plugged-in play."));
             details.Children.Add(Benefit("Save power when you suspend", "Lower the power limit when games are suspended and none are active."));
             if (string.IsNullOrEmpty(Hint.Text))
-                Hint.Text = "Windows may ask for administrator approval. Change this later in Settings → Performance.";
+                Hint.Text = L10n.Get("WindowsMayAskAdministratorApprovalChange");
 
             bool active = PowerService.ScarlettControl;
             AddAction(active ? "Keep Scarlett control" : "Enable Scarlett control", () => SetDeviceControl(true), active);
@@ -217,7 +217,7 @@ namespace Scarlett.Pages
             _requestedDeviceControl = scarlett;
             _busy = true;
             foreach (var button in _actions.Keys) button.IsEnabled = false;
-            Hint.Text = "Waiting for Windows approval…";
+            Hint.Text = L10n.Get("WaitingForWindowsApproval");
             try
             {
                 if (await PowerService.SetScarlettControlAsync(scarlett))
@@ -251,23 +251,23 @@ namespace Scarlett.Pages
 
         private UIElement RenderQuickResume()
         {
-            var page = Heading("How should Quick Resume work?",
-                "Scarlett can suspend the current game when you switch, then resume it where you left off.");
+            var page = Heading(L10n.Get("HowShouldQuickResumeWork"),
+                L10n.Get("ScarlettCanSuspendCurrentGameWhen"));
             var choices = Split(
-                Choice("Automatically suspend", "Keep your place and free memory for the game you play next.", _autoSuspend,
+                Choice(L10n.Get("AutomaticallySuspend"), L10n.Get("KeepPlaceFreeMemoryGamePlay"), _autoSuspend,
                     () => { _autoSuspend = true; Next(); }, ShellPreview.QuickResumeRow(suspended: true), badge: "Recommended"),
-                Choice("Leave games running", "Switch games without automatically suspending them. You can still suspend manually.", !_autoSuspend,
+                Choice(L10n.Get("LeaveGamesRunning"), L10n.Get("SwitchGamesWithoutAutomaticallySuspendingThem"), !_autoSuspend,
                     () => { _autoSuspend = false; Next(); }, ShellPreview.QuickResumeRow(suspended: false)));
             choices.Margin = new Thickness(0, 8, 0, 0);
             page.Children.Add(choices);
-            Hint.Text = "A  Confirm   ·   B  Back";
+            Hint.Text = L10n.Get("AConfirmBBack");
             return page;
         }
 
         private UIElement RenderUpdates()
         {
-            var page = Heading("How should Scarlett update?",
-                "New versions bring fixes and features. You can change this later in Settings → Updates.");
+            var page = Heading(L10n.Get("HowShouldScarlettUpdate"),
+                L10n.Get("NewVersionsBringFixesFeaturesCan"));
             var choices = new StackPanel { Spacing = 10, Margin = new Thickness(0, 8, 0, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
             foreach (var (id, title, description) in new[]
             {
@@ -281,13 +281,13 @@ namespace Scarlett.Pages
                 if (_updates == id) _initialFocus = choice;
             }
             page.Children.Add(choices);
-            Hint.Text = "A  Confirm   ·   B  Back";
+            Hint.Text = L10n.Get("AConfirmBBack");
             return page;
         }
 
         private UIElement RenderHome()
         {
-            var page = Heading("Where should Quick Resume go?", "Move between the options to preview where your suspended games appear on Home.");
+            var page = Heading(L10n.Get("WhereShouldQuickResumeGo"), L10n.Get("MoveBetweenOptionsPreviewWhereSuspended"));
             var preview = new ContentControl
             {
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -295,9 +295,9 @@ namespace Scarlett.Pages
             };
             var layouts = new[]
             {
-                (Id: "row", Title: "Row", Description: "Suspended and recent games together"),
-                (Id: "strip", Title: "Strip", Description: "Quick Resume above your recent games"),
-                (Id: "dock", Title: "Panel", Description: "Suspended games beside the spotlight"),
+                (Id: "row", Title: L10n.Get("Row"), Description: L10n.Get("SuspendedAndRecentGamesTogether")),
+                (Id: "strip", Title: L10n.Get("Strip"), Description: L10n.Get("QuickResumeAboveYourRecentGames")),
+                (Id: "dock", Title: L10n.Get("Panel"), Description: L10n.Get("SuspendedGamesBesideTheSpotlight")),
             };
             int previewed = -1;
             void ShowPreview(string layout, int index)
@@ -307,7 +307,7 @@ namespace Scarlett.Pages
                 previewed = index;
                 for (int i = 0; i < _layoutChoices.Count; i++)
                     _layoutChoices[i].Button.BorderBrush = i == index ? White : Outline;
-                preview.Content = ShellPreview.Home(layout, gamePass: _showGamePass, store: _showStore, friends: _showFriends, square: _homeTheme == "square");
+                preview.Content = ShellPreview.Home(layout, HomeTheme.FromId(_homeTheme), gamePass: _showGamePass, store: _showStore, friends: _showFriends);
             }
 
             foreach (var layout in layouts)
@@ -326,28 +326,24 @@ namespace Scarlett.Pages
             }
             _initialFocus = _layoutChoices[0].Button;
             _layoutChoices[0].ShowPreview();
-            Hint.Text = "A  Confirm   ·   B  Back";
+            Hint.Text = L10n.Get("AConfirmBBack");
             return Split(page, preview);
         }
 
         private UIElement RenderTheme()
         {
-            var page = Heading("Pick a theme", "How the games on Home look. You can change it later in Settings → Home.");
+            var page = Heading(L10n.Get("PickATheme"), L10n.Get("HowGamesOnHomeLookCan"));
             var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
-            var themes = new[]
-            {
-                (Id: "square", Title: "Square", Description: "Square tiles; the selected one opens into its wide art"),
-                (Id: "wide", Title: "Wide", Description: "Every game in its wide art; the selected one grows"),
-            };
+            var themes = HomeTheme.All;
             int previewed = -1;
-            void ShowPreview(string theme, int index)
+            void ShowPreview(HomeTheme theme, int index)
             {
                 _layoutFocus = index;
                 if (previewed == index) return;
                 previewed = index;
                 for (int i = 0; i < _layoutChoices.Count; i++)
                     _layoutChoices[i].Button.BorderBrush = i == index ? White : Outline;
-                preview.Content = ShellPreview.Home(_homeLayout, gamePass: _showGamePass, store: _showStore, friends: _showFriends, square: theme == "square");
+                preview.Content = ShellPreview.Home(_homeLayout, theme, gamePass: _showGamePass, store: _showStore, friends: _showFriends);
             }
             foreach (var theme in themes)
             {
@@ -356,46 +352,46 @@ namespace Scarlett.Pages
                 void Browse()
                 {
                     if (index < _layoutChoices.Count && ReferenceEquals(_layoutChoices[index].Button, button))
-                        ShowPreview(theme.Id, index);
+                        ShowPreview(theme, index);
                 }
                 button.GotFocus += (_, _) => Browse();
                 button.PointerMoved += (_, _) => Browse();
                 _layoutChoices.Add((button, Browse));
                 page.Children.Add(button);
             }
-            int start = _homeTheme == "wide" ? 1 : 0;
+            int start = Math.Max(0, Array.FindIndex(themes, theme => theme.Id == _homeTheme));
             _initialFocus = _layoutChoices[start].Button;
             _layoutChoices[start].ShowPreview();
-            Hint.Text = "A  Confirm   ·   B  Back";
+            Hint.Text = L10n.Get("AConfirmBBack");
             return Split(page, preview);
         }
 
         private UIElement RenderPages()
         {
-            var page = Heading("Choose what Scarlett shows", "Turn optional pages and Home details on or off. Use LB and RB to move between the pages you keep.");
+            var page = Heading(L10n.Get("ChooseWhatScarlettShows"), L10n.Get("TurnOptionalPagesHomeDetailsOn"));
             var tabs = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
             void RefreshTabs() => tabs.Content = ShellPreview.Navigation(_showGamePass, _showStore, _showFriends);
             RefreshTabs();
 
             var rows = new StackPanel { Spacing = 7 };
-            rows.Children.Add(DetailRow("Home and Library", "Your recent games and full library", "\uE80F", Text("Always shown", 14, Muted)));
-            var gamePass = Switch("Game Pass", _showGamePass, value => { _showGamePass = value; RefreshTabs(); });
-            rows.Children.Add(DetailRow("Game Pass", "Browse and install Game Pass games", "\uE7FC", gamePass));
-            rows.Children.Add(DetailRow("Store", "Browse deals and new releases", "\uE719",
-                Switch("Store", _showStore, value => { _showStore = value; RefreshTabs(); })));
-            rows.Children.Add(DetailRow("Friends", "See what your Steam, Epic and Xbox friends are playing", "\uE716",
-                Switch("Friends", _showFriends, value => { _showFriends = value; RefreshTabs(); })));
-            rows.Children.Add(DetailRow("Time played and achievements", "Under each game on Home and on its page, from Steam, Epic and Scarlett", "\uE734",
-                Switch("Time played and achievements", _showPlayStats, value => _showPlayStats = value)));
+            rows.Children.Add(DetailRow(L10n.Get("HomeAndLibrary"), L10n.Get("YourRecentGamesAndFullLibrary"), "\uE80F", Text(L10n.Get("AlwaysShown"), 14, Muted)));
+            var gamePass = Switch(L10n.Get("GamePass"), _showGamePass, value => { _showGamePass = value; RefreshTabs(); });
+            rows.Children.Add(DetailRow(L10n.Get("GamePass"), L10n.Get("BrowseAndInstallGamePassGames"), "\uE7FC", gamePass));
+            rows.Children.Add(DetailRow(L10n.Get("Store"), L10n.Get("BrowseDealsAndNewReleases"), "\uE719",
+                Switch(L10n.Get("Store"), _showStore, value => { _showStore = value; RefreshTabs(); })));
+            rows.Children.Add(DetailRow(L10n.Get("Friends"), L10n.Get("SeeWhatSteamEpicXboxFriends"), "\uE716",
+                Switch(L10n.Get("Friends"), _showFriends, value => { _showFriends = value; RefreshTabs(); })));
+            rows.Children.Add(DetailRow(L10n.Get("TimePlayedAndAchievements"), L10n.Get("UnderEachGameOnHomeOn"), "\uE734",
+                Switch(L10n.Get("TimePlayedAndAchievements"), _showPlayStats, value => _showPlayStats = value)));
             _initialFocus = gamePass;
 
             var preview = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
-            preview.Children.Add(Text("Visible tabs", 16, Muted, strong: true));
+            preview.Children.Add(Text(L10n.Get("VisibleTabs"), 16, Muted, strong: true));
             preview.Children.Add(tabs);
             page.Children.Add(Split(rows, preview));
             AddAction("Continue", Next, primary: true);
             AddBack();
-            Hint.Text = "A  Toggle page   ·   Settings → Home";
+            Hint.Text = L10n.Get("ATogglePageSettingsHome");
             return page;
         }
 
@@ -427,22 +423,22 @@ namespace Scarlett.Pages
 
         private UIElement RenderSteamGridDb()
         {
-            var page = Heading("Community artwork", "SteamGridDB adds community-made covers, banners, and logos to your library.");
-            Hint.Text = "You can change this later in Settings → Accounts.";
+            var page = Heading(L10n.Get("CommunityArtwork"), L10n.Get("SteamGridDBAddsCommunityMadeCoversBanners"));
+            Hint.Text = L10n.Get("YouCanChangeThisLaterInSettingsAccounts");
 
             if (ArtworkService.ApiKey != null)
             {
-                page.Children.Add(Text("Your SteamGridDB key is already set.", 17, Muted));
+                page.Children.Add(Text(L10n.Get("YourSteamGridDBKeyIsAlreadySet"), 17, Muted));
                 AddAction("Continue", Next, primary: true);
                 AddBack();
                 return Split(page, ShellPreview.Artwork());
             }
 
-            page.Children.Add(Text("Sign in to SteamGridDB, create an API key in Preferences, then paste it here.", 17, Muted));
+            page.Children.Add(Text(L10n.Get("SignSteamGridDBCreateAPIKeyPreferences"), 17, Muted));
             var keyBox = new PasswordBox
             {
                 Header = "SteamGridDB API key",
-                PlaceholderText = "Paste your API key",
+                PlaceholderText = L10n.Get("PasteYourAPIKey"),
                 PasswordRevealMode = PasswordRevealMode.Hidden,
                 MaxWidth = 540,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -456,7 +452,7 @@ namespace Scarlett.Pages
                     if (await Windows.System.Launcher.LaunchUriAsync(SteamGridDbPreferences)) return;
                 }
                 catch { }
-                if (keyBox.IsLoaded) Hint.Text = "Couldn’t open SteamGridDB. Visit steamgriddb.com and open Preferences → API.";
+                if (keyBox.IsLoaded) Hint.Text = L10n.Get("CouldnOpenSteamGridDBVisitSteamgriddbCom");
             }));
             buttons.Children.Add(MakeButton("Paste key", async () =>
             {
@@ -471,7 +467,7 @@ namespace Scarlett.Pages
                     }
                 }
                 catch { }
-                if (keyBox.IsLoaded) Hint.Text = "Copy your API key from SteamGridDB, then try Paste key again.";
+                if (keyBox.IsLoaded) Hint.Text = L10n.Get("CopyAPIKeyFromSteamGridDBThen");
             }));
             page.Children.Add(buttons);
             page.Children.Add(keyBox);
@@ -481,12 +477,12 @@ namespace Scarlett.Pages
                 string key = keyBox.Password.Trim();
                 if (key.Length == 0 || key.Any(char.IsWhiteSpace))
                 {
-                    Hint.Text = "Paste the API key from SteamGridDB, or select Skip for now.";
+                    Hint.Text = L10n.Get("PasteAPIKeyFromSteamGridDBSelect");
                     return;
                 }
                 if (!SecretStore.Set("SteamGridDB", key))
                 {
-                    Hint.Text = "Windows couldn’t save the key. Try again, or select Skip for now.";
+                    Hint.Text = L10n.Get("WindowsCouldnSaveKeyTryAgain");
                     return;
                 }
                 ArtworkService.ClearMisses();
@@ -494,7 +490,7 @@ namespace Scarlett.Pages
             }, primary: true);
             AddAction("Skip for now", Next);
             AddBack();
-            page.Children.Add(Text("Scarlett can fetch artwork from stores without a SteamGridDB key.", 15, Muted));
+            page.Children.Add(Text(L10n.Get("ScarlettCanFetchArtworkFromStores"), 15, Muted));
             return Split(page, ShellPreview.Artwork());
         }
 
@@ -511,6 +507,7 @@ namespace Scarlett.Pages
             settings.HidePlayStats = !_showPlayStats;
             settings.AutoUpdate = _updates == "auto";
             settings.UpdateNotify = _updates != "off";
+            settings.XboxArtworkUpdateSeen = true;
             settings.OnboardingCompleted = true;
             SettingsStore.Save();
             DebugLogger.Log($"[Onboarding] completed for {_device.Id}");

@@ -34,17 +34,17 @@ namespace Scarlett.Pages
             (TitleText.Text, BodyText.Text, ActionButton.Content) = problem switch
             {
                 XboxModeProblem.NotAvailable => (
-                    "Xbox mode isn't turned on",
-                    "Scarlett is a home screen for Windows' Xbox mode (the full screen experience). Turn Xbox mode on with the Xbox Full Screen Experience Tool, then open Scarlett again.",
-                    "Get the tool"),
+                    L10n.Get("XboxModeIsnTTurnedOn"),
+                    L10n.Get("ScarlettHomeScreenWindowsXboxMode"),
+                    L10n.Get("GetTheTool")),
                 XboxModeProblem.LimitedEdition => (
-                    "This PC has the limited Xbox mode",
-                    "Windows only lets you change the home screen in the full handheld edition of Xbox mode. Switch to it with the Xbox Full Screen Experience Tool, then open Scarlett again.",
-                    "Get the tool"),
+                    L10n.Get("ThisPCHasTheLimitedXboxMode"),
+                    L10n.Get("WindowsOnlyLetsChangeHomeScreen"),
+                    L10n.Get("GetTheTool")),
                 _ => (
-                    "Make Scarlett your home screen",
-                    "In Windows Settings, go to Gaming → Xbox mode and pick Scarlett under \"Choose home app\". Then open Scarlett again.",
-                    "Open Xbox mode settings"),
+                    L10n.Get("MakeScarlettYourHomeScreen"),
+                    L10n.Get("WindowsSettingsGoGamingXboxMode"),
+                    L10n.Get("OpenXboxModeSettings")),
             };
 
             Visibility = Visibility.Visible;

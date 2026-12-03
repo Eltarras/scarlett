@@ -21,24 +21,24 @@ namespace Scarlett.Pages
             void Changed() { SettingsStore.Save(); OverlayService.Changed(); }
             var rows = new List<PadRow>
             {
-                new() { Label = "Style", Glyph = "",
-                    Detail = "The performance overlay drawn over games. The Overlay tile in the Command Center steps through these styles.",
+                new() { Label = L10n.Get("Style"), Glyph = "",
+                    Detail = L10n.Get("StyleDescription"),
                     Value = () => OverlayService.Styles.Label(d.OverlayStyle),
                     Adjust = dir => { d.OverlayStyle = Step(OverlayService.Styles, d.OverlayStyle, dir); Changed(); } },
-                new() { Label = "Position", Glyph = "",
+                new() { Label = L10n.Get("Position"), Glyph = "",
                     Value = () => OverlayService.Positions.Label(d.OverlayPos),
                     Adjust = dir => { d.OverlayPos = Step(OverlayService.Positions, d.OverlayPos, dir); Changed(); } },
-                new() { Label = "Size", Glyph = "",
+                new() { Label = L10n.Get("Size"), Glyph = "",
                     Value = () => OverlayService.Sizes.Label(d.OverlaySize),
                     Adjust = dir => { d.OverlaySize = Step(OverlayService.Sizes, d.OverlaySize, dir); Changed(); } },
-                PadRow.Section("What each style shows"),
+                PadRow.Section(L10n.Get("WhatEachStyleShows")),
             };
             foreach (var (id, label) in OverlayService.Styles.Where(s => s.Id != "off"))
             {
                 rows.Add(new()
                 {
                     Label = label, Glyph = "", OpensPage = true,
-                    Detail = $"Choose what the {label.ToLowerInvariant()} overlay shows.",
+                    Detail = L10n.Format("ChooseWhatThe0OverlayShows", label.ToLowerInvariant()),
                     Value = () => Summary(OverlayService.ItemsFor(id)),
                     Invoke = () => OpenOverlayItemsPage(id, label),
                 });
@@ -53,7 +53,7 @@ namespace Scarlett.Pages
 
         private void OpenOverlayItemsPage(string style, string label)
         {
-            var panel = new PadPanel(PanelSide.Full, "Overlay", label, settingsRows: true);
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("Overlay"), label, settingsRows: true);
             panel.List.SetRows(OverlayService.Catalog.Select(item => new PadRow
             {
                 Label = item.Label,
@@ -74,23 +74,23 @@ namespace Scarlett.Pages
 
             return new List<PadRow>
             {
-                PadRow.Section("AMD Radeon"),
-                new() { Label = "FSR (Radeon Super Resolution)", Glyph = "",
-                    Detail = "Upscales games that run full screen at a lower resolution than the display, for more frames with a sharp image. Lower the game's resolution, or use the Resolution tile in the Command Center.",
+                PadRow.Section(L10n.Get("AMDRadeon")),
+                new() { Label = L10n.Get("FSRRadeonSuperResolution"), Glyph = "",
+                    Detail = L10n.Get("FSRRadeonSuperResolutionDescription"),
                     Value = () => OnOff(AmdGraphics.Read().Fsr),
                     Adjust = _ => Report(AmdGraphics.SetFsr(!AmdGraphics.Read().Fsr.On, null)) },
-                new() { Label = "FSR sharpness", Glyph = "",
+                new() { Label = L10n.Get("FSRSharpness"), Glyph = "",
                     Value = () => Amount(AmdGraphics.Read().Fsr),
                     Adjust = dir => { var f = AmdGraphics.Read().Fsr; if (f.On) Report(AmdGraphics.SetFsr(null, Nudge(f, dir))); } },
-                new() { Label = "Frame generation (AFMF)", Glyph = "",
-                    Detail = "AMD Fluid Motion Frames adds generated frames in DirectX 11 and 12 games for smoother motion. Adds a little input latency.",
+                new() { Label = L10n.Get("FrameGenerationAFMF"), Glyph = "",
+                    Detail = L10n.Get("FrameGenerationAFMFDescription"),
                     Value = () => OnOff(AmdGraphics.Read().FrameGen),
                     Adjust = _ => Report(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On)) },
-                new() { Label = "Image sharpening", Glyph = "",
-                    Detail = "Radeon Image Sharpening makes every game look crisper, especially at lower resolutions.",
+                new() { Label = L10n.Get("ImageSharpening"), Glyph = "",
+                    Detail = L10n.Get("ImageSharpeningDescription"),
                     Value = () => OnOff(AmdGraphics.Read().Sharpening),
                     Adjust = _ => Report(AmdGraphics.SetSharpening(!AmdGraphics.Read().Sharpening.On, null)) },
-                new() { Label = "Sharpening amount", Glyph = "",
+                new() { Label = L10n.Get("SharpeningAmount"), Glyph = "",
                     Value = () => Amount(AmdGraphics.Read().Sharpening),
                     Adjust = dir => { var f = AmdGraphics.Read().Sharpening; if (f.On) Report(AmdGraphics.SetSharpening(null, Nudge(f, dir))); } },
             };

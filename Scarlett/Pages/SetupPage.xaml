@@ -14,7 +14,7 @@
                 <Button x:Name="ActionButton" Click="ActionButton_Click" FontSize="18" Padding="36,14"
                         Style="{StaticResource AccentButtonStyle}"/>
                 <Button x:Name="DesktopButton" Click="DesktopButton_Click" FontSize="18" Padding="36,14"
-                        Content="Return to desktop"/>
+                        x:Uid="SetupPageDesktopButton"/>
             </StackPanel>
         </StackPanel>
 
@@ -22,11 +22,11 @@
                     Margin="0,0,0,28" Spacing="32">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <FontIcon Glyph="&#xF093;" FontSize="22" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <TextBlock Text="Select" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock x:Uid="SetupPageSelect" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <FontIcon Glyph="&#xF094;" FontSize="22" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                <TextBlock Text="Return to desktop" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <TextBlock x:Uid="SetupPageReturnToDesktop" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
         </StackPanel>
     </Grid>

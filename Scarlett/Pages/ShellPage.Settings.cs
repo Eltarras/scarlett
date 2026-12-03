@@ -36,13 +36,13 @@ namespace Scarlett.Pages
             if (ActiveSettings != null) return;
             var d = SettingsStore.Data;
             void Save() { SettingsStore.Save(); ApplySettings(); }
-            string OnOff(bool value) => value ? "On" : "Off";
+            string OnOff(bool value) => value ? L10n.Get("On") : L10n.Get("Off");
             PadRow SourceToggle(string name) => new()
             {
                 Label = name,
                 Glyph = "\uE8F1",
                 Value = () => OnOff(!d.DisabledSources.Contains(name)),
-                Detail = $"Include games from {name} in your library.",
+                Detail = L10n.Format("IncludeGamesFrom0InYourLibrary", name),
                 Adjust = dir =>
                 {
                     if (!d.DisabledSources.Remove(name)) d.DisabledSources.Add(name);
@@ -53,31 +53,41 @@ namespace Scarlett.Pages
 
             var categories = new SettingsView.Category[]
             {
-                new("Home", "\uE80F", new PadRow[]
+                new(L10n.Get("Home"), "\uE80F", new PadRow[]
                 {
-                    PadRow.Section("Look"),
-                    new() { Label = "Theme", Glyph = "\uE790",
-                        PreviewDetail = "Wide shows every game in its wide art and grows the selected one. Square shows square tiles that open into the wide art when selected.",
-                        Value = () => d.HomeTileStyle == "square" ? "Square" : "Wide",
-                        Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore, friends: !d.HideFriends, square: d.HomeTileStyle == "square"),
-                        Adjust = _ => { d.HomeTileStyle = d.HomeTileStyle == "square" ? "wide" : "square"; Save(); Rebuild(); } },
-                    new() { Label = "Time played and achievements", Glyph = "\uE734",
-                        PreviewDetail = "Show how long you've played and your achievement progress under the selected game on Home and on game pages. Time comes from Steam and Epic where they record it; Scarlett times the rest. Achievements come from Steam and Epic.",
+                    PadRow.Section(L10n.Get("Look")),
+                    new() { Label = L10n.Get("Theme"), Glyph = "\uE790",
+                        PreviewDetail = L10n.Get("ThemeDescription"),
+                        Value = () => HomeTheme.FromId(d.HomeTileStyle).Title,
+                        Preview = () => ShellPreview.Home(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle), gamePass: !d.HideGamePass, store: !d.HideStore, friends: !d.HideFriends),
+                        Adjust = dir =>
+                        {
+                            var themes = HomeTheme.All;
+                            int i = Array.IndexOf(themes, HomeTheme.FromId(d.HomeTileStyle));
+                            d.HomeTileStyle = themes[(i + (dir < 0 ? themes.Length - 1 : 1)) % themes.Length].Id;
+                            Save(); Rebuild();
+                        } },
+                    new() { Label = L10n.Get("GameLogos"), Glyph = "\uE8D2",
+                        Detail = L10n.Get("GameLogosDescription"),
+                        Value = () => OnOff(!d.HideHomeGameLogos),
+                        Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; Save(); _heroKey = null; BuildRecentRow(); } },
+                    new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "\uE734",
+                        PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                         Value = () => OnOff(!d.HidePlayStats), Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Save(); _heroKey = null; UpdateHeroMeta(); } },
-                    PadRow.Section("Quick Resume"),
-                    new() { Label = "Suspend when switching games", Glyph = "\uE769",
-                        Detail = "Automatically suspend the current game when starting or resuming another.",
+                    PadRow.Section(L10n.Get("QuickResume")),
+                    new() { Label = L10n.Get("SuspendWhenSwitchingGames"), Glyph = "\uE769",
+                        Detail = L10n.Get("SuspendWhenSwitchingGamesDescription"),
                         Value = () => OnOff(d.AutoSuspendOnSwitch), Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; Save(); } },
-                    new() { Label = "Game Pass page", Glyph = "\uE7FC",
+                    new() { Label = L10n.Get("GamePassPage"), Glyph = "\uE7FC",
                         Value = () => OnOff(!d.HideGamePass), Adjust = _ => { d.HideGamePass = !d.HideGamePass; Save(); ApplyVisibleTabs(); } },
-                    new() { Label = "Store page", Glyph = "\uE719",
+                    new() { Label = L10n.Get("StorePage"), Glyph = "\uE719",
                         Value = () => OnOff(!d.HideStore), Adjust = _ => { d.HideStore = !d.HideStore; Save(); ApplyVisibleTabs(); } },
-                    new() { Label = "Friends page", Glyph = "\uE716",
+                    new() { Label = L10n.Get("FriendsPage"), Glyph = "\uE716",
                         Value = () => OnOff(!d.HideFriends), Adjust = _ => { d.HideFriends = !d.HideFriends; Save(); ApplyVisibleTabs(); } },
-                    new() { Label = "Position", Glyph = "\uE768",
-                        PreviewDetail = "Where suspended games appear. Row puts them at the start of the shelf. Strip places them above Jump back in. Panel puts them beside the game art.",
-                        Value = () => d.HomeQuickResume switch { "strip" => "Strip", "dock" => "Panel", _ => "Row" },
-                        Preview = () => ShellPreview.Home(d.HomeQuickResume, gamePass: !d.HideGamePass, store: !d.HideStore, friends: !d.HideFriends, square: d.HomeTileStyle == "square"),
+                    new() { Label = L10n.Get("Position"), Glyph = "\uE768",
+                        PreviewDetail = L10n.Get("PositionDescription"),
+                        Value = () => d.HomeQuickResume switch { "strip" => L10n.Get("Strip"), "dock" => L10n.Get("Panel"), _ => L10n.Get("Row") },
+                        Preview = () => ShellPreview.Home(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle), gamePass: !d.HideGamePass, store: !d.HideStore, friends: !d.HideFriends),
                         Adjust = dir =>
                         {
                             var order = new[] { "row", "strip", "dock" };
@@ -85,13 +95,13 @@ namespace Scarlett.Pages
                             d.HomeQuickResume = order[(i + (dir < 0 ? order.Length - 1 : 1)) % order.Length];
                             Save(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi(); Rebuild();
                         } },
-                    new() { Label = "Background", Glyph = "\uEB9F",
-                        Detail = "Show a blurred snapshot from the moment you suspended a game, or use its artwork.",
-                        Value = () => d.QuickResumeFrameHero ? "Frozen frame" : "Game art",
+                    new() { Label = L10n.Get("Background"), Glyph = "\uEB9F",
+                        Detail = L10n.Get("BackgroundDescription"),
+                        Value = () => d.QuickResumeFrameHero ? L10n.Get("FrozenFrame") : L10n.Get("GameArt"),
                         Adjust = _ => { d.QuickResumeFrameHero = !d.QuickResumeFrameHero; Save(); _heroKey = null; UpdateHero(); } },
-                    new() { Label = "Gameplay clips", Glyph = "\uE714",
-                        Detail = "A suspended game's card plays 3 seconds of where you left it: on Home, in the in-game menu, or both. Off stops the background recording (it costs a little CPU and battery while you play).",
-                        Value = () => d.QuickResumeClipsWhere switch { "home" => "Home only", "menu" => "In-game menu only", "off" => "Off", _ => "Home and menu" },
+                    new() { Label = L10n.Get("GameplayClips"), Glyph = "\uE714",
+                        Detail = L10n.Get("GameplayClipsDescription"),
+                        Value = () => d.QuickResumeClipsWhere switch { "home" => L10n.Get("HomeOnly"), "menu" => L10n.Get("InGameMenuOnly"), "off" => L10n.Get("Off"), _ => L10n.Get("HomeAndMenu") },
                         Adjust = dir =>
                         {
                             var order = new[] { "both", "home", "menu", "off" };
@@ -99,9 +109,9 @@ namespace Scarlett.Pages
                             d.QuickResumeClipsWhere = order[(i + (dir < 0 ? order.Length - 1 : 1)) % order.Length];
                             Save(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi();
                         } },
-                    new() { Label = "Clip starts", Glyph = "\uE916",
-                        Detail = "How long before you left the game the clip ends. Further back skips the moment you paused.",
-                        Value = () => d.ClipsRecord ? $"{d.QuickResumeClipOffset} s before" : "—",
+                    new() { Label = L10n.Get("ClipStarts"), Glyph = "\uE916",
+                        Detail = L10n.Get("ClipStartsDescription"),
+                        Value = () => d.ClipsRecord ? L10n.Format("Text0SBefore", d.QuickResumeClipOffset) : "—",
                         Adjust = dir =>
                         {
                             var order = new[] { 0, 5, 10, 15, 20, 30 };
@@ -109,87 +119,87 @@ namespace Scarlett.Pages
                             d.QuickResumeClipOffset = order[Math.Clamp(i + dir, 0, order.Length - 1)];
                             Save();
                         } },
-                    PadRow.Section("Jump back in"),
-                    new() { Label = "Games shown", Glyph = "\uE80F", Detail = "Choose how many recent games appear on the Home shelf.",
+                    PadRow.Section(L10n.Get("JumpBackIn")),
+                    new() { Label = L10n.Get("GamesShown"), Glyph = "\uE80F", Detail = L10n.Get("GamesShownDescription"),
                         Value = () => d.RecentCount.ToString(),
                         Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); Save(); Rebuild(); } },
-                    new() { Label = "Clock", Glyph = "\uE823", Detail = "Choose the time format in the launcher header.",
-                        Value = () => d.Clock24h ? "24-hour" : "12-hour",
+                    new() { Label = L10n.Get("Clock"), Glyph = "\uE823", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
+                        Value = () => d.Clock24h ? L10n.Get("Text24Hour") : L10n.Get("Text12Hour"),
                         Adjust = _ => { d.Clock24h = !d.Clock24h; Save(); } },
                 }),
-                new("Performance", "\uE945", new PadRow[]
+                new(L10n.Get("Performance"), "\uE945", new PadRow[]
                 {
-                    new() { Label = "Performance control", Glyph = "\uE945",
-                        Detail = "Armoury Crate uses its own performance modes. Scarlett lets you set custom watts per game and turns off Armoury Crate's power control.",
+                    new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
+                        Detail = L10n.Get("PerformanceControlDescription"),
                         Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
                         Invoke = TogglePowerControl,
                         Adjust = _ => TogglePowerControl() },
                 }),
-                new("In game", "\uE7FC", new PadRow[]
+                new(L10n.Get("InGame"), "\uE7FC", new PadRow[]
                 {
-                    new() { Label = "In-game menu", Glyph = "\uE7FC",
-                        Detail = "The Command Center button opens Scarlett's full-screen menu while a game is running. Outside a game it opens the Game Bar widget.",
+                    new() { Label = L10n.Get("InGameMenu"), Glyph = "\uE7FC",
+                        Detail = L10n.Get("InGameMenuDescription"),
                         Value = () => OnOff(d.InGameMenu), Adjust = _ => { d.InGameMenu = !d.InGameMenu; Save(); } },
-                    new() { Label = "Pause when the menu opens", Glyph = "\uE769",
-                        Detail = "Hold the current game frame while the menu is open. Games that cannot be frozen use Esc to pause.",
+                    new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "\uE769",
+                        Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
                         Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
                 }),
-                new("Overlay", "", OverlaySettingsRows()),
-                new("Graphics", "", GraphicsSettingsRows()),
-                new("Library", "\uE8F1", new PadRow[]
+                new(L10n.Get("Overlay"), "", OverlaySettingsRows()),
+                new(L10n.Get("Graphics"), "", GraphicsSettingsRows()),
+                new(L10n.Get("Library"), "\uE8F1", new PadRow[]
                 {
-                    PadRow.Section("Sources"),
+                    PadRow.Section(L10n.Get("Sources")),
                     SourceToggle("Steam"), SourceToggle("Xbox"), SourceToggle("Epic"), SourceToggle("GOG"),
-                    PadRow.Section("Manage library"),
-                    new() { Label = "Add a game…", Glyph = "\uE710", OpensPage = true,
-                        Detail = "Choose an installed program or browse for a game executable.", Invoke = () => OpenAddPicker(false) },
-                    new() { Label = "Add an app…", Glyph = "\uE710", OpensPage = true,
-                        Detail = "Choose an installed program or browse for an app executable.", Invoke = () => OpenAddPicker(true) },
-                    new() { Label = "Refresh library now", Glyph = "\uE72C", Detail = "Scan your sources for changes.",
-                        Invoke = () => { _ = LibraryService.ForceRefreshAsync(); ShowToast("Refreshing library…"); } },
-                    PadRow.Section("Artwork"),
-                    new() { Label = "Re-download all artwork", Glyph = "\uE91B", OpensPage = true,
-                        Detail = "Clear cached covers, banners and logos, then download them again.",
-                        Invoke = () => Confirm(PanelSide.Full, "Delete all cached artwork and download it again?", "Re-download", () => { ArtworkService.ClearAll(); _heroKey = null; _heroPath = null; Rebuild(); ShowToast("Downloading artwork…"); }) },
-                    PadRow.Section("Store"),
-                    new() { Label = "Refresh store lists", Glyph = "\uE72C", Detail = "Reload the Store and Game Pass listings.",
-                        Invoke = () => { _gpLoaded = false; _storeLoaded = false; if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) EnsureStoreLoaded(true); ShowToast("Store lists will refresh"); } },
-                    new() { Label = "Epic install folder", Glyph = "\uE8B7", Detail = Legendary.InstallBase },
+                    PadRow.Section(L10n.Get("ManageLibrary")),
+                    new() { Label = L10n.Get("AddAGame2"), Glyph = "\uE710", OpensPage = true,
+                        Detail = L10n.Get("AddAGame2Description"), Invoke = () => OpenAddPicker(false) },
+                    new() { Label = L10n.Get("AddAnApp2"), Glyph = "\uE710", OpensPage = true,
+                        Detail = L10n.Get("AddAnApp2Description"), Invoke = () => OpenAddPicker(true) },
+                    new() { Label = L10n.Get("RefreshLibraryNow"), Glyph = "\uE72C", Detail = L10n.Get("ScanYourSourcesForChanges"),
+                        Invoke = () => { _ = LibraryService.ForceRefreshAsync(); ShowToast(L10n.Get("RefreshingLibrary")); } },
+                    PadRow.Section(L10n.Get("Artwork")),
+                    new() { Label = L10n.Get("ReDownloadAllArtwork"), Glyph = "\uE91B", OpensPage = true,
+                        Detail = L10n.Get("ReDownloadAllArtworkDescription"),
+                        Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); _heroKey = null; _heroPath = null; Rebuild(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
+                    PadRow.Section(L10n.Get("Store")),
+                    new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "\uE72C", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
+                        Invoke = () => { _gpLoaded = false; _storeLoaded = false; if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) EnsureStoreLoaded(true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
+                    new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "\uE8B7", Detail = Legendary.InstallBase },
                 }),
-                new("Accounts", "\uE77B", new PadRow[]
+                new(L10n.Get("Accounts"), "\uE77B", new PadRow[]
                 {
-                    new() { Label = "Your name", Glyph = "\uE77B", OpensPage = true,
-                        Detail = "The name at the top of Home. Clear it to use your Windows account name.",
+                    new() { Label = L10n.Get("YourName"), Glyph = "\uE77B", OpensPage = true,
+                        Detail = L10n.Get("YourNameDescription"),
                         Value = () => d.ProfileName ?? Environment.UserName,
-                        Invoke = () => EditText("Your name", Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Save(); ApplyProfileName(); }) },
-                    new() { Label = "Epic Games account", Glyph = "\uE77B", OpensPage = true,
-                        Detail = "Sign in to download and launch Epic games through Scarlett.",
-                        Value = () => _epicSignedIn ? "Signed in" : "Not signed in", Invoke = () => OpenEpicSignIn(null) },
-                    new() { Label = "Steam account", Glyph = "\uE77B", OpensPage = true,
-                        Detail = "Link your Steam profile to Scarlett for public friends and activity. Steam still handles game installs and launches.",
-                        Value = () => d.LinkedSteamId == null ? "Not linked" : "Linked", Invoke = OpenSteamSignIn },
-                    new() { Label = "Xbox friends", Glyph = "\uE77B", OpensPage = true,
-                        Detail = "Sign in to Xbox to see your Xbox friends and what they play on the Friends page. This sign-in isn't approved by Microsoft and may stop working. Xbox games still use the Xbox app's account.",
-                        Value = () => !XboxFriends.Available ? "Coming soon" : XboxFriends.SignedIn ? XboxFriends.Gamertag ?? "Signed in" : "Not signed in",
+                        Invoke = () => EditText(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Save(); ApplyProfileName(); }) },
+                    new() { Label = L10n.Get("EpicGamesAccount"), Glyph = "\uE77B", OpensPage = true,
+                        Detail = L10n.Get("EpicGamesAccountDescription"),
+                        Value = () => _epicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => OpenEpicSignIn(null) },
+                    new() { Label = L10n.Get("SteamAccount"), Glyph = "\uE77B", OpensPage = true,
+                        Detail = L10n.Get("SteamAccountDescription"),
+                        Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = OpenSteamSignIn },
+                    new() { Label = L10n.Get("XboxFriends"), Glyph = "\uE77B", OpensPage = true,
+                        Detail = L10n.Get("XboxFriendsDescription"),
+                        Value = () => !XboxFriends.Available ? L10n.Get("ComingSoon") : XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
                         Invoke = () => { if (XboxFriends.Available) OpenXboxSignIn(); } },
-                    new() { Label = "Open Xbox app", Glyph = "\uE77B",
-                        Detail = "Manage the Xbox account your Xbox and Game Pass games use.",
+                    new() { Label = L10n.Get("OpenXboxApp"), Glyph = "\uE77B",
+                        Detail = L10n.Get("OpenXboxAppDescription"),
                         Invoke = OpenXboxApp },
-                    PadRow.Section("API keys"),
-                    new() { Label = "SteamGridDB API key", Glyph = "\uE8D7", OpensPage = true,
-                        Detail = "Optional. Add community covers, banners and logos to the artwork available from stores.",
+                    PadRow.Section(L10n.Get("APIKeys")),
+                    new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "\uE8D7", OpensPage = true,
+                        Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
                         Value = () => KeyState(d.SteamGridDbApiKey),
-                        Invoke = () => EditText("SteamGridDB API key", "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Save(); ArtworkService.ClearMisses(); Rebuild(); }) },
-                    new() { Label = "IsThereAnyDeal API key", Glyph = "\uE8D7", OpensPage = true,
-                        Detail = "Look up Epic and GOG prices in your currency.",
+                        Invoke = () => EditText(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Save(); ArtworkService.ClearMisses(); Rebuild(); }) },
+                    new() { Label = L10n.Get("IsThereAnyDealAPIKey"), Glyph = "\uE8D7", OpensPage = true,
+                        Detail = L10n.Get("LookUpEpicAndGOGPricesInYourCurrency"),
                         Value = () => KeyState(d.IsThereAnyDealKey),
-                        Invoke = () => EditText("IsThereAnyDeal API key", "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Save(); }) },
+                        Invoke = () => EditText(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Save(); }) },
                 }),
-                new("Device", "\uE772", new PadRow[]
+                new(L10n.Get("Device"), "\uE772", new PadRow[]
                 {
-                    new() { Label = "Hardware detected", Glyph = "\uE7F4", Value = () => AllyModel.Current?.Name ?? "Other Windows PC" },
-                    new() { Label = "Device profile", Glyph = "\uE7FC",
-                        Detail = "Sets the device shown in Controller Settings. Power limits follow the detected hardware.",
+                    new() { Label = L10n.Get("HardwareDetected"), Glyph = "\uE7F4", Value = () => AllyModel.Current?.Name ?? L10n.Get("OtherWindowsPC") },
+                    new() { Label = L10n.Get("DeviceProfile"), Glyph = "\uE7FC",
+                        Detail = L10n.Get("DeviceProfileDescription"),
                         Value = () => DeviceProfile.Get(d.DeviceProfile).Name,
                         Adjust = dir =>
                         {
@@ -200,46 +210,46 @@ namespace Scarlett.Pages
                             ActiveSettings?.ReplaceCategoryRows("Controller", ControllerSettingsRows());
                         } },
                 }),
-                new("Controller", "\uE7FC", ControllerSettingsRows()),
-                new("System", "\uE713", new PadRow[]
+                new(L10n.Get("Controller"), "\uE7FC", ControllerSettingsRows()),
+                new(L10n.Get("System"), "\uE713", new PadRow[]
                 {
-                    new() { Label = "Navigation sounds", Glyph = "\uE767", Detail = "Play sounds as you move through menus and select items.",
+                    new() { Label = L10n.Get("NavigationSounds"), Glyph = "\uE767", Detail = L10n.Get("NavigationSoundsDescription"),
                         Value = () => OnOff(d.Sounds), Adjust = _ => { d.Sounds = !d.Sounds; Save(); } },
-                    new() { Label = "Start in Xbox mode at sign-in", Glyph = "\uE7FC", Detail = "Windows full screen experience setting.",
+                    new() { Label = L10n.Get("StartInXboxModeAtSignIn"), Glyph = "\uE7FC", Detail = L10n.Get("WindowsFullScreenExperienceSetting"),
                         Value = () => OnOff(StartupToXboxMode), Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
-                    new() { Label = "Scarlett is the home app", Glyph = "\uE80F", Detail = "Shows whether Windows uses Scarlett as its Xbox mode home app.",
-                        Value = () => XboxMode.IsScarlettHomeApp ? "Yes" : "No" },
-                    new() { Label = "Switch to desktop mode", Glyph = "\uE7F4", OpensPage = true, Detail = "Leave Xbox mode and close Scarlett.",
-                        Invoke = () => Confirm(PanelSide.Full, "Switch to desktop mode?", "Switch to desktop", () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
+                    new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "\uE80F", Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
+                        Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
+                    new() { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("LeaveXboxModeAndCloseScarlett2"),
+                        Invoke = () => Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
                 }),
-                new("Updates", "\uE895", new PadRow[]
+                new(L10n.Get("Updates"), "\uE895", new PadRow[]
                 {
                     new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
-                    new() { Label = "Check for updates", Glyph = "\uE895", Value = () => UpdateCheck.StatusText,
-                        Detail = "Check GitHub for a new release. When one is out, this downloads and installs it.",
+                    new() { Label = L10n.Get("CheckForUpdates"), Glyph = "\uE895", Value = () => UpdateCheck.StatusText,
+                        Detail = L10n.Get("CheckForUpdatesDescription"),
                         Invoke = CheckForUpdate },
-                    new() { Label = "Update messages", Glyph = "\uEA8F",
-                        Detail = "Tell me when a new version is out, and show a dot on Settings until it's installed.",
+                    new() { Label = L10n.Get("UpdateMessages"), Glyph = "\uEA8F",
+                        Detail = L10n.Get("UpdateMessagesDescription"),
                         Value = () => OnOff(d.UpdateNotify), Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; Save(); UpdateUpdateDot(); } },
-                    new() { Label = "Install updates automatically", Glyph = "\uE777",
-                        Detail = "Install new versions without asking, once you're back on Home with no game running. Scarlett closes for a moment while setup runs, and Windows asks for approval.",
+                    new() { Label = L10n.Get("InstallUpdatesAutomatically"), Glyph = "\uE777",
+                        Detail = L10n.Get("InstallUpdatesAutomaticallyDescription"),
                         Value = () => OnOff(d.AutoUpdate), Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; Save(); if (d.AutoUpdate) _ = AnnounceUpdateAsync(); } },
-                    new() { Label = "What's new", Glyph = "\uE8A5", Detail = "Open the release notes on GitHub.",
+                    new() { Label = L10n.Get("WhatSNew"), Glyph = "\uE8A5", Detail = L10n.Get("OpenTheReleaseNotesOnGitHub"),
                         Invoke = () => _ = OpenUriAsync(UpdateCheck.ReleasesPage) },
                 }),
-                new("About", "\uE946", new PadRow[]
+                new(L10n.Get("About"), "\uE946", new PadRow[]
                 {
                     new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
-                    new() { Label = "Take the tour", Glyph = "\uE7BE", Detail = "A guided walk around Scarlett: where things are and which buttons do what.",
+                    new() { Label = L10n.Get("TakeTheTour"), Glyph = "\uE7BE", Detail = L10n.Get("TakeTheTourDescription"),
                         Invoke = RestartWelcomeTour },
-                    new() { Label = "License", Glyph = "\uE8A1", Value = () => "MIT", Detail = "Free and open source. Third-party components keep their own licenses." },
-                    new() { Label = "Thanks to OmniConsole", Glyph = "\uE734", Detail = "Scarlett started as a fork of OmniConsole by 8bit2qubit, and uses their Xbox Full Screen Experience Tool." },
-                    new() { Label = "Open log folder", Glyph = "\uE838", Detail = "Open the launcher's local diagnostic files in Explorer.",
+                    new() { Label = L10n.Get("License"), Glyph = "\uE8A1", Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
+                    new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "\uE734", Detail = L10n.Get("ThanksToOmniConsoleDescription") },
+                    new() { Label = L10n.Get("OpenLogFolder"), Glyph = "\uE838", Detail = L10n.Get("OpenLogFolderDescription"),
                         Invoke = () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path}\"") { UseShellExecute = true }) },
                 }),
             };
 
-            var panel = new PadPanel(PanelSide.Full, "", "Settings")
+            var panel = new PadPanel(PanelSide.Full, "", L10n.Get("Settings"))
             {
                 Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
                 Padding = new Thickness(30, 24, 30, 20),
@@ -261,7 +271,7 @@ namespace Scarlett.Pages
         private async void OpenXboxApp()
         {
             if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("xbox://")))
-                ShowToast("Install the Xbox app to sign in.");
+                ShowToast(L10n.Get("InstallTheXboxAppToSignIn"));
         }
     }
 }

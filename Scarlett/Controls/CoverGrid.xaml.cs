@@ -31,6 +31,7 @@ namespace Scarlett.Controls
         private ImageSource? _art;
 
         public string Title { get; init; } = "";
+        public Stretch ArtStretch { get; init; } = Stretch.UniformToFill;
         private string _badge = "";
         public string Badge
         {
@@ -82,10 +83,12 @@ namespace Scarlett.Controls
     public sealed partial class CoverGrid : UserControl
     {
         private const double RingSpeed = 18;
+        private const double CardInsets = 12; // Six pixels on each side inside the focus ring.
         private readonly ObservableCollection<CoverItem> _items = new();
         private readonly Stopwatch _clock = new();
         private bool _animating, _snap = true;
         private Rect _ring;
+        private double _artAspectRatio;
 
         public int Columns { get; set; } = 6;
         public int Index { get; private set; }
@@ -100,7 +103,12 @@ namespace Scarlett.Controls
             InitializeComponent();
             Repeater.ItemsSource = _items;
             Ring.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
-            SizeChanged += (_, _) => { _snap = true; Kick(); };
+            SizeChanged += (_, e) =>
+            {
+                if (_artAspectRatio > 0) SizeAspectColumns(e.NewSize.Width);
+                _snap = true;
+                Kick();
+            };
             Scroll.ViewChanged += (_, _) => Kick();
         }
 
@@ -116,9 +124,28 @@ namespace Scarlett.Controls
         public void SetColumns(int columns, double minWidth, double minHeight)
         {
             Columns = columns;
+            _artAspectRatio = 0;
             Layout.MaximumRowsOrColumns = columns;
+            Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
             Layout.MinItemWidth = minWidth;
             Layout.MinItemHeight = minHeight;
+        }
+
+        public void SetAspectColumns(int columns, double aspectRatio)
+        {
+            Columns = columns;
+            _artAspectRatio = aspectRatio;
+            Layout.MaximumRowsOrColumns = columns;
+            Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
+            SizeAspectColumns(ActualWidth);
+        }
+
+        private void SizeAspectColumns(double width)
+        {
+            double cellWidth = Math.Floor((width - Layout.MinColumnSpacing * (Columns - 1)) / Columns);
+            if (cellWidth <= CardInsets) return;
+            Layout.MinItemWidth = cellWidth;
+            Layout.MinItemHeight = (cellWidth - CardInsets) / _artAspectRatio + CardInsets;
         }
 
         public void SetItems(IEnumerable<CoverItem> items, string emptyText, object? focusTag = null)

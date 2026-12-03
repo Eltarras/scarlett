@@ -78,9 +78,9 @@ namespace Scarlett.Pages
             GpLogo.Visibility = Visibility.Collapsed;
             GpLogo.Source = null;
             GpArt.Source = null;
-            GpDesc.Text = _product?.Description ?? "Loading details…";
+            GpDesc.Text = _product?.Description ?? L10n.Get("LoadingDetails");
             GpDescScroll.ChangeView(null, 0, null, true);
-            GpBackText.Text = _tab switch { Tab.Home => "Home", Tab.GamePass => "Game Pass", Tab.Store => "Store", Tab.Friends => "Friends", _ => "Library" };
+            GpBackText.Text = _tab switch { Tab.Home => L10n.Get("Home"), Tab.GamePass => L10n.Get("GamePass"), Tab.Store => L10n.Get("Store"), Tab.Friends => L10n.Get("Friends"), _ => L10n.Get("Library") };
             GpActions.Visibility = Visibility.Visible;
             GpDetails.Visibility = Visibility.Visible;
             GpLaunch.Visibility = Visibility.Collapsed;
@@ -98,7 +98,7 @@ namespace Scarlett.Pages
                 _ = UnifiedStore.EnrichAsync(p).ContinueWith(_ => DispatcherQueue.TryEnqueue(() =>
                 {
                     if (!_pageOpen || _product != p) return;
-                    GpDesc.Text = p.Description ?? "No description available.";
+                    GpDesc.Text = p.Description ?? L10n.Get("NoDescriptionAvailable");
                     BuildMedia();
                     BuildCopies(_launchGame);
                     RefreshGamePage();
@@ -215,7 +215,7 @@ namespace Scarlett.Pages
                 }, StoreColor(copy.Source)));
             var cheapest = _copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
             if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
-                GpChips.Children.Insert(0, Chip($"On sale on {StoreName(co.Source)}", ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+                GpChips.Children.Insert(0, Chip(L10n.Format("OnSaleOn0", StoreName(co.Source)), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
             if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is string earned)
                 GpChips.Children.Add(Chip("Achievements · " + earned, ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
@@ -250,7 +250,7 @@ namespace Scarlett.Pages
             GpPrimaryText.Text = c?.State switch
             {
                 CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => "Resume",
-                CopyState.Installed => c.Game!.IsApp ? "Open" : "Play",
+                CopyState.Installed => c.Game!.IsApp ? L10n.Get("Open") : L10n.Get("Play"),
                 CopyState.Owned => "Install",
                 CopyState.GamePass => "Install with Game Pass",
                 CopyState.NotOwned => c.Offer?.Price == 0 ? "Get for free" : "Buy" + (c.Offer?.PriceText is string price ? " · " + price : ""),
@@ -280,20 +280,20 @@ namespace Scarlett.Pages
                     : job.Status;
                 GpDlBar.Value = job.Progress;
                 GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing or DownloadState.WaitingForGame;
-                GpDlPauseText.Text = job.State == DownloadState.Paused ? "Resume" : "Pause";
+                GpDlPauseText.Text = job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
                 GpDlPause.Opacity = job.CanPause || job.State == DownloadState.Paused ? 1 : 0.4;
             }
 
             // Hints
             var hints = new List<(string, string)>();
-            if (_launching) hints.Add(("B", "Cancel"));
-            else if (downloading) { hints.Add(("A", GpDlPauseText.Text)); hints.Add(("X", "Cancel")); hints.Add(("B", "Back")); }
+            if (_launching) hints.Add(("B", L10n.Get("Cancel")));
+            else if (downloading) { hints.Add(("A", GpDlPauseText.Text)); hints.Add(("X", L10n.Get("Cancel"))); hints.Add(("B", L10n.Get("Back"))); }
             else
             {
                 hints.Add(("A", GpPrimaryText.Text.Split(" ·")[0]));
-                if (_copies.Count > 1) hints.Add(("Y", "Choose store"));
-                hints.Add(("≡", "Options"));
-                hints.Add(("B", "Back"));
+                if (_copies.Count > 1) hints.Add(("Y", L10n.Get("ChooseStore")));
+                hints.Add(("≡", L10n.Get("Options")));
+                hints.Add(("B", L10n.Get("Back")));
             }
             GpHints.Children.Clear();
             foreach (var (g, l) in hints)
@@ -445,7 +445,7 @@ namespace Scarlett.Pages
                     break;
                 case CopyState.NotOwned when c.Offer?.CheckoutUri != null:
                     // Buying is the one hand-off to a store: its checkout. Come back and the game shows as owned.
-                    ShowToast($"Opening checkout on {StoreName(c.Source)}…", spinner: true);
+                    ShowToast(L10n.Format("OpeningCheckoutOn0", StoreName(c.Source)), spinner: true);
                     await OpenUriAsync(c.Offer.CheckoutUri);
                     break;
             }
@@ -456,12 +456,12 @@ namespace Scarlett.Pages
             if (CurrentJob is not DownloadJob j) return;
             if (j.State == DownloadState.Paused) DownloadManager.Resume(j);
             else if (j.CanPause) DownloadManager.Pause(j);
-            else ShowToast("Steam downloads can't be paused from Scarlett yet");
+            else ShowToast(L10n.Get("SteamDownloadsCanTBePausedFromScarlettYet"));
             RefreshGamePage();
         }
 
         private void CancelPageDownload(DownloadJob j) =>
-            Confirm(PanelSide.Right, $"Cancel downloading {j.Title}?", "Cancel download", () => { DownloadManager.Cancel(j); RefreshGamePage(); });
+            Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", j.Title), L10n.Get("CancelDownload"), () => { DownloadManager.Cancel(j); RefreshGamePage(); });
 
         /// <summary>The store picker: every copy (play / install from a store, or buy), cheapest first for buying.</summary>
         private void OpenCopyPicker()
@@ -474,10 +474,10 @@ namespace Scarlett.Pages
                 Label = StoreName(c.Source),
                 Detail = c.State switch
                 {
-                    CopyState.Installed => "Installed",
-                    CopyState.Owned => "In your library · not installed",
-                    CopyState.GamePass => "Included with Game Pass",
-                    _ => c == cheapest ? "Lowest price" : null,
+                    CopyState.Installed => L10n.Get("Installed"),
+                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.GamePass => L10n.Get("IncludedWithGamePass"),
+                    _ => c == cheapest ? L10n.Get("LowestPrice") : null,
                 },
                 Value = () => (i == _copyIndex ? "✓  " : "") + (c.State == CopyState.NotOwned ? c.Offer?.PriceText ?? "" : ""),
                 Glyph = "",
@@ -542,7 +542,7 @@ namespace Scarlett.Pages
             GpPromptCard.Visibility = Visibility.Collapsed;
             GpHint.Visibility = Visibility.Collapsed;
             GpStatus.Text = "";
-            GpStageText.Text = "Starting…";
+            GpStageText.Text = L10n.Get("Starting");
             GpStageBar.Value = 0.05;
             RefreshGamePage();
             var hwnd = App.MainHwnd;
@@ -655,7 +655,7 @@ namespace Scarlett.Pages
                         else if (wasLaunching)
                         {
                             DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
-                            ShowToast($"{g.Name} didn't open a window. Check the app switcher for a message from it.", ms: 6000);
+                            ShowToast(L10n.Format("Message0DidnOpenWindowCheckApp", g.Name), ms: 6000);
                         }
                     }
                 }
@@ -783,7 +783,7 @@ namespace Scarlett.Pages
             if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
             LaunchMonitor.LockForeground(false);
             LaunchMonitor.Surface(w.Hwnd);
-            GpHint.Text = $"{w.Owner}  ·  use touch or the controller  ·  Y returns to the loading screen";
+            GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
             DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\"");
         }
@@ -939,7 +939,7 @@ namespace Scarlett.Pages
                 MediaImage.Source = null;
                 video.Visibility = Visibility.Visible;
                 try { video.Source = MediaSource.CreateFromUri(new Uri(m.Url)); }
-                catch (Exception ex) { DebugLogger.Log($"[Media] can't play trailer: {ex.Message}"); ShowToast("This trailer can't be played"); }
+                catch (Exception ex) { DebugLogger.Log($"[Media] can't play trailer: {ex.Message}"); ShowToast(L10n.Get("ThisTrailerCanTBePlayed")); }
             }
             else
             {

@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -5,6 +6,8 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Scarlett.Models;
+using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
 
@@ -22,7 +25,7 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush Green = Color(255, 132, 224, 140);
         private static readonly SolidColorBrush Ink = Color(255, 12, 27, 15);
 
-        internal static Viewbox Home(string layout, bool gamePass = true, bool store = true, bool square = false, bool friends = true)
+        internal static Viewbox Home(string layout, HomeTheme theme, bool gamePass = true, bool store = true, bool friends = true)
         {
             var frame = Frame();
             var content = new Grid { Padding = new Thickness(18, 12, 18, 14), RowSpacing = 6 };
@@ -35,13 +38,13 @@ namespace Scarlett.Controls
             var spotlight = new Grid { VerticalAlignment = VerticalAlignment.Center };
             var hero = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Left };
             hero.Children.Add(Label(GameName, 31, bold: true));
-            hero.Children.Add(Label("Suspended · Quick Resume", 13, Muted));
-            hero.Children.Add(Chip("Resume", Green, Ink));
+            hero.Children.Add(Label(L10n.Get("SuspendedQuickResume"), 13, Muted));
+            hero.Children.Add(Chip(L10n.Get("Resume"), Green, Ink));
             spotlight.Children.Add(hero);
             if (layout == "dock")
             {
                 var panel = new StackPanel { Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
-                panel.Children.Add(Label("Quick Resume", 12, Muted, true));
+                panel.Children.Add(Label(L10n.Get("QuickResume"), 12, Muted, true));
                 panel.Children.Add(GameCard(139, 66, GameName, "Suspended"));
                 spotlight.Children.Add(panel);
             }
@@ -51,7 +54,7 @@ namespace Scarlett.Controls
             if (layout != "row" && layout != "dock")
             {
                 var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9 };
-                strip.Children.Add(Chip("Quick Resume", Surface));
+                strip.Children.Add(Chip(L10n.Get("QuickResume"), Surface));
                 strip.Children.Add(Chip(GameName + " · Suspended", Green, Ink));
                 Grid.SetRow(strip, 2);
                 content.Children.Add(strip);
@@ -60,25 +63,28 @@ namespace Scarlett.Controls
             // Jump back in. In the Row layout, suspended games lead the row as their own labelled group, set apart by a gap
             // and a divider, the way Home draws it.
             bool row = layout == "row";
-            double cardWidth = row ? 104 : 115;
-            // Square theme: the selected (first) card is wide, the rest are square.
-            double restWidth = square ? 59 : cardWidth;
+            bool wide = theme.RestingArt == ArtKind.Landscape;
+            double cardHeight = theme.RestingArt switch { ArtKind.Cover => 70, ArtKind.Landscape when row => 52, _ => 59 };
+            double restWidth = cardHeight * ArtworkService.TileAspect(theme.RestingArt);
+            double focusHeight = theme.FocusedArt == ArtKind.Landscape ? (wide ? cardHeight : 59) : 88;
+            double focusWidth = focusHeight * ArtworkService.TileAspect(theme.FocusedArt);
             var recent = new StackPanel { Spacing = 5 };
-            recent.Children.Add(Label("Jump back in", 13, Muted, true));
-            var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-            cards.Children.Add(GameCard(row ? restWidth : cardWidth, 59, "Night Circuit", fill: Color(255, 58, 60, 109)));
-            cards.Children.Add(GameCard(restWidth, 59, "Fablewood", fill: Color(255, 58, 90, 72)));
-            cards.Children.Add(GameCard(restWidth, 59, "Red Dunes", fill: Color(255, 111, 63, 53)));
-            if (square) cards.Children.Add(GameCard(59, 59, "Skyline", fill: Color(255, 70, 58, 100)));
+            recent.Children.Add(Label(L10n.Get("JumpBackIn"), 13, Muted, true));
+            var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, VerticalAlignment = VerticalAlignment.Bottom };
+            cards.Children.Add(GameCard(row ? restWidth : focusWidth, row ? cardHeight : focusHeight, "Night Circuit", fill: Color(255, 58, 60, 109)));
+            cards.Children.Add(GameCard(restWidth, cardHeight, "Fablewood", fill: Color(255, 58, 90, 72)));
+            cards.Children.Add(GameCard(restWidth, cardHeight, "Red Dunes", fill: Color(255, 111, 63, 53)));
+            if (!wide) cards.Children.Add(GameCard(restWidth, cardHeight, "Skyline", fill: Color(255, 70, 58, 100)));
             recent.Children.Add(cards);
 
             FrameworkElement shelf = recent;
             if (row)
             {
                 var suspended = new StackPanel { Spacing = 5 };
-                suspended.Children.Add(Label("Quick Resume", 13, Green, true));
-                suspended.Children.Add(GameCard(cardWidth, 59, GameName, "Suspended"));
+                suspended.Children.Add(Label(L10n.Get("QuickResume"), 13, Green, true));
+                suspended.Children.Add(GameCard(focusWidth, focusHeight, GameName, "Suspended"));
                 var groups = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+                recent.VerticalAlignment = VerticalAlignment.Bottom;
                 groups.Children.Add(suspended);
                 groups.Children.Add(new Border { Width = 1.5, Background = Stroke, Margin = new Thickness(0, 4, 0, 4) });
                 groups.Children.Add(recent);
@@ -103,11 +109,11 @@ namespace Scarlett.Controls
             var hero = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
             hero.Children.Add(Label(GameName, 32, bold: true));
             var info = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            info.Children.Add(Chip("Paused", Surface));
-            info.Children.Add(Chip("LT  ·  Performance 17 W  ·  RT", Surface));
+            info.Children.Add(Chip(L10n.Get("Paused"), Surface));
+            info.Children.Add(Chip(L10n.Get("LTPerformance17WRT"), Surface));
             hero.Children.Add(info);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            actions.Children.Add(Chip("Ⓐ  Resume", Green, Ink));
+            actions.Children.Add(Chip(L10n.Get("AResume"), Green, Ink));
             foreach (string action in new[] { "Home", "Suspend", "Close game", "More" })
                 actions.Children.Add(Chip(action, Surface));
             hero.Children.Add(actions);
@@ -115,7 +121,7 @@ namespace Scarlett.Controls
             content.Children.Add(hero);
 
             var shelf = new StackPanel { Spacing = 5 };
-            shelf.Children.Add(Label("Switch to", 13, Muted, true));
+            shelf.Children.Add(Label(L10n.Get("SwitchTo"), 13, Muted, true));
             var cards = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             cards.Children.Add(GameCard(140, 66, "Fablewood", "Suspended", Color(255, 56, 83, 66)));
             cards.Children.Add(GameCard(102, 66, "Home", fill: Surface));

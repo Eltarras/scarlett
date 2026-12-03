@@ -92,7 +92,7 @@
             <!-- Quick Resume panel beside the hero (layout "dock", ShellPage.HomeQuickResume.cs) -->
             <StackPanel x:Name="QrDock" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,92,48,0" Width="360" Spacing="8" Visibility="Collapsed">
                 <Grid>
-                    <TextBlock Text="Quick Resume" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                    <TextBlock x:Uid="ShellPageQuickResume" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
                     <TextBlock x:Name="QrDockInfo" FontSize="13" Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
                 </Grid>
                 <!-- Ends above the big focused tile of the row; scrolls when there are more games than fit -->
@@ -126,13 +126,13 @@
                     <Border x:Name="PlayButton" Height="46" Padding="20,0" CornerRadius="8" Background="#F2F2F2" BorderThickness="2" BorderBrush="Transparent" Tapped="PlayButton_Tapped">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Style="{StaticResource RoundGlyph}" BorderBrush="#0D0F0E"><TextBlock x:Name="PlayGlyph" Text="A" Style="{StaticResource GlyphText}" Foreground="#0D0F0E"/></Border>
-                            <TextBlock x:Name="PlayLabel" Text="Play" FontWeight="Bold" FontSize="15" Foreground="#0D0F0E" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="PlayLabel" x:Uid="ShellPagePlayLabel" FontWeight="Bold" FontSize="15" Foreground="#0D0F0E" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                     <Border x:Name="OptionsButton" Height="46" Padding="18,0" CornerRadius="8" Background="#24FFFFFF" BorderThickness="2" BorderBrush="Transparent" Tapped="OptionsButton_Tapped">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Style="{StaticResource RoundGlyph}"><FontIcon Glyph="&#xE700;" FontSize="10"/></Border>
-                            <TextBlock Text="Options" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock x:Uid="ShellPageOptions" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                     <!-- Time played and achievements sit beside the buttons, so they never make the panel taller. -->
@@ -150,13 +150,13 @@
                     <!-- The label stays put; the cards scroll -->
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <Border Width="8" Height="8" CornerRadius="4" Background="#84E08C"/>
-                        <TextBlock Text="QUICK RESUME" FontSize="12" FontWeight="Bold" CharacterSpacing="80" Foreground="{StaticResource Muted}"/>
+                        <TextBlock x:Uid="ShellPageQuickResumeStripHeading" FontSize="12" FontWeight="Bold" CharacterSpacing="80" Foreground="{StaticResource Muted}"/>
                     </StackPanel>
                     <ScrollViewer x:Name="QrStripScroll" Grid.Column="1" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Padding="4,4,40,4">
                         <StackPanel x:Name="QrStrip" Orientation="Horizontal" Spacing="12" Visibility="Collapsed"/>
                     </ScrollViewer>
                 </Grid>
-                <TextBlock x:Name="JumpLabel" Text="Jump back in" Margin="64,0,0,0" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                <TextBlock x:Name="JumpLabel" x:Uid="ShellPageJumpLabel" Margin="64,0,0,0" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
                 <Grid x:Name="RowHost" Height="232" Background="Transparent" ManipulationMode="TranslateX,TranslateInertia"
                       ManipulationStarted="RowHost_ManipulationStarted" ManipulationDelta="RowHost_ManipulationDelta">
                     <Grid.Clip>
@@ -169,7 +169,7 @@
             </StackPanel>
 
             <TextBlock x:Name="EmptyText" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
-                       FontSize="18" Foreground="{StaticResource Muted}" Text="Looking for your games…"/>
+                       FontSize="18" Foreground="{StaticResource Muted}" x:Uid="ShellPageEmptyText"/>
         </Grid>
 
         <!-- ── Library ─────────────────────────────────────────────── -->
@@ -182,7 +182,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="LT" Style="{StaticResource GlyphText}"/></Border>
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="RT" Style="{StaticResource GlyphText}"/></Border>
-                    <TextBlock Text="Section" Style="{StaticResource HintText}" FontSize="12" Margin="4,0,0,0"/>
+                    <TextBlock x:Uid="ShellPageSection" Style="{StaticResource HintText}" FontSize="12" Margin="4,0,0,0"/>
                 </StackPanel>
                 <Grid>
                     <Border x:Name="LibRailIndicator" Height="42" VerticalAlignment="Top" CornerRadius="8" Background="#24FFFFFF">
@@ -218,7 +218,7 @@
             <StackPanel x:Name="LibLoading" Grid.ColumnSpan="2" Grid.RowSpan="2" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Opacity="0" IsHitTestVisible="False">
                 <ProgressRing IsActive="True" Width="44" Height="44" Foreground="White"/>
-                <TextBlock x:Name="LibLoadingText" Text="Loading your library…" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="LibLoadingText" x:Uid="ShellPageLibLoadingText" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
             </StackPanel>
         </Grid>
 
@@ -241,7 +241,7 @@
                 <controls:CatalogSearchBar x:Name="GamePassSearch" Grid.Column="1" MaxWidth="420" Margin="12,0" Placeholder="Search PC Game Pass"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Background="Transparent" Tapped="GpAllGames_Tapped">
                     <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
-                    <TextBlock Text="All games" Style="{StaticResource HintText}"/>
+                    <TextBlock x:Uid="ShellPageAllGames" Style="{StaticResource HintText}"/>
                 </StackPanel>
             </Grid>
             <controls:ShelfView x:Name="GpShelves" Grid.Row="1"/>
@@ -249,7 +249,7 @@
             <StackPanel x:Name="GpLoading" Grid.ColumnSpan="2" Grid.RowSpan="2" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Opacity="0" IsHitTestVisible="False">
                 <ProgressRing IsActive="True" Width="44" Height="44" Foreground="White"/>
-                <TextBlock x:Name="GpLoadingText" Text="Loading Game Pass…" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="GpLoadingText" x:Uid="ShellPageGpLoadingText" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
             </StackPanel>
         </Grid>
 
@@ -263,7 +263,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="LT" Style="{StaticResource GlyphText}"/></Border>
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="RT" Style="{StaticResource GlyphText}"/></Border>
-                    <TextBlock Text="Store" Style="{StaticResource HintText}" FontSize="12" Margin="4,0,0,0"/>
+                    <TextBlock x:Uid="ShellPageStore" Style="{StaticResource HintText}" FontSize="12" Margin="4,0,0,0"/>
                 </StackPanel>
                 <Grid>
                     <Border x:Name="StoreRailIndicator" Height="42" VerticalAlignment="Top" CornerRadius="8" Background="#24FFFFFF">
@@ -288,7 +288,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="&#xE721;" FontSize="16" Foreground="{StaticResource Muted}"/>
-                            <TextBox x:Name="StoreSearchBox" Grid.Column="1" PlaceholderText="Search Steam, Xbox and Epic" FontSize="16"
+                            <TextBox x:Name="StoreSearchBox" Grid.Column="1" x:Uid="ShellPageStoreSearchBox" FontSize="16"
                                      BorderThickness="0" Background="Transparent" VerticalAlignment="Center" IsSpellCheckEnabled="False"
                                      KeyDown="StoreSearchBox_KeyDown" TextChanged="StoreSearchBox_TextChanged"
                                      GotFocus="StoreSearchBox_FocusChanged" LostFocus="StoreSearchBox_FocusChanged"/>
@@ -428,7 +428,7 @@
                     <Border x:Name="GpDlCancel" Height="44" Padding="18,0" CornerRadius="10" Background="#24FFFFFF" BorderThickness="3" BorderBrush="Transparent" Tapped="GpDlCancel_Tapped">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
-                            <TextBlock Text="Cancel" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                            <TextBlock x:Uid="ShellPageCancel" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -457,7 +457,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="8">
-                    <TextBlock Text="ABOUT" FontSize="12" FontWeight="SemiBold" CharacterSpacing="60" Foreground="#9AA39D"/>
+                    <TextBlock x:Uid="ShellPageABOUT" FontSize="12" FontWeight="SemiBold" CharacterSpacing="60" Foreground="#9AA39D"/>
                     <Border x:Name="GpDescFrame" Height="118" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent" Padding="8,4">
                         <ScrollViewer x:Name="GpDescScroll" VerticalScrollBarVisibility="Hidden">
                             <TextBlock x:Name="GpDesc" FontSize="14" TextWrapping="WrapWholeWords" Foreground="#DCDCDC" LineHeight="21"/>
@@ -465,7 +465,7 @@
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Bottom">
-                    <TextBlock x:Name="GpMediaLabel" Text="MEDIA" FontSize="12" FontWeight="SemiBold" CharacterSpacing="60" Foreground="#9AA39D"/>
+                    <TextBlock x:Name="GpMediaLabel" x:Uid="ShellPageGpMediaLabel" FontSize="12" FontWeight="SemiBold" CharacterSpacing="60" Foreground="#9AA39D"/>
                     <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
                         <StackPanel x:Name="GpMedia" Orientation="Horizontal" Spacing="10" Padding="2,4"/>
                     </ScrollViewer>
@@ -484,11 +484,11 @@
             <StackPanel Orientation="Horizontal" Spacing="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="40,0,40,24">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="◂ ▸" Style="{StaticResource GlyphText}"/></Border>
-                    <TextBlock Text="Previous / next" Style="{StaticResource HintText}"/>
+                    <TextBlock x:Uid="ShellPagePreviousNext" Style="{StaticResource HintText}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
-                    <TextBlock Text="Close" Style="{StaticResource HintText}"/>
+                    <TextBlock x:Uid="ShellPageClose" Style="{StaticResource HintText}"/>
                 </StackPanel>
             </StackPanel>
         </Grid>
@@ -510,7 +510,7 @@
                 <StackPanel Spacing="9">
                     <Grid>
                         <TextBlock x:Name="WelcomeTourCount" Foreground="#A9B7AE" FontSize="12" FontWeight="SemiBold" CharacterSpacing="80" VerticalAlignment="Center"/>
-                        <Button x:Name="WelcomeTourSkip" Click="WelcomeTourSkip_Click" Content="Skip tour" Padding="10,3" FontSize="12"
+                        <Button x:Name="WelcomeTourSkip" Click="WelcomeTourSkip_Click" x:Uid="ShellPageWelcomeTourSkip" Padding="10,3" FontSize="12"
                                 HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="#A9B7AE" IsTabStop="False"/>
                     </Grid>
                     <TextBlock x:Name="WelcomeTourTitle" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -525,7 +525,7 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
-                        <TextBlock Grid.Column="1" Text="Hold to skip the tour" FontSize="13" Foreground="#A9B7AE" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" x:Uid="ShellPageHoldToSkipTheTour" FontSize="13" Foreground="#A9B7AE" VerticalAlignment="Center"/>
                         <Grid Grid.Column="2" Height="4" VerticalAlignment="Center" Margin="6,0,0,0">
                             <Border Background="#1FFFFFFF" CornerRadius="2"/>
                             <Border x:Name="TourSkipBar" Background="White" CornerRadius="2" HorizontalAlignment="Left" Width="0"/>

@@ -28,6 +28,9 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
+      - name: Validate translations
+        run: python scripts/check-translations.py
+
       - name: Build app
         run: msbuild Scarlett\Scarlett.csproj /restore /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
 

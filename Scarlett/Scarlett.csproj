@@ -43,6 +43,7 @@
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
     <None Update="CustomCapability.SCCD" CopyToOutputDirectory="PreserveNewest" />
+    <PRIResource Include="Strings\**\*.resw" />
   </ItemGroup>
 
   <!-- App icons, tiles and splash (generated from Assets\Source\ScarlettMark.svg). -->

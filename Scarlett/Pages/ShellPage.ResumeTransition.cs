@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -74,8 +75,8 @@ namespace Scarlett.Pages
                         Spacing = 1,
                         Children =
                         {
-                            new TextBlock { Text = "QUICK RESUME", FontSize = 14, FontWeight = FontWeights.Bold, CharacterSpacing = 100 },
-                            new TextBlock { Text = "Picking up where you left off", FontSize = 12.5, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 0xC4, 0xCA, 0xC6)) },
+                            new TextBlock { Text = L10n.Get("QuickResumeHeading"), FontSize = 14, FontWeight = FontWeights.Bold, CharacterSpacing = 100 },
+                            new TextBlock { Text = L10n.Get("PickingUpWhereYouLeftOff"), FontSize = 12.5, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 0xC4, 0xCA, 0xC6)) },
                         },
                     },
                 },

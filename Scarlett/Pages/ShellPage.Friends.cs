@@ -592,10 +592,10 @@ namespace Scarlett.Pages
             if (SelectedFriend is Person p)
             {
                 if (p.ShownGame is string game) hints.Add(("A", (OwnedEntry(game)?.Installed == true ? "Play " : "Open ") + game));
-                hints.Add(("Y", "Profile"));
+                hints.Add(("Y", L10n.Get("Profile")));
             }
             if (FilterOptions().Count > 1) hints.Add(("LT RT", "Filter"));
-            hints.Add(("B", "Home"));
+            hints.Add(("B", L10n.Get("Home")));
         }
     }
 }

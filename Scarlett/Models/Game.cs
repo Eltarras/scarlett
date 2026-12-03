@@ -171,8 +171,10 @@ namespace Scarlett.Models
         public Dictionary<string, int> LastManualWatts { get; set; } = new();
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
         public string HomeQuickResume { get; set; } = "row";
-        /// <summary>Home row tiles: "wide" (16:9 art at every size) or "square" (square art that turns into the wide art as a tile grows).</summary>
+        /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
+        public bool HideHomeGameLogos { get; set; }
+        public bool XboxArtworkUpdateSeen { get; set; }
         /// <summary>Record the last seconds of play so Quick Resume cards can show a short clip.</summary>
         public bool QuickResumeClips { get; set; } = true;
         /// <summary>Where clips play: both / home / menu / off (off also stops recording).</summary>

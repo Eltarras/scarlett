@@ -63,7 +63,7 @@ namespace Scarlett.Controls
             {
                 var text = new TextBlock
                 {
-                    Text = "Pull a trigger: the bar shows how far it goes, the line is the actuation point, and the number is what games see (100% at the line).",
+                    Text = L10n.Get("PullTriggerBarShowsHowFar"),
                     FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 320, TextAlignment = TextAlignment.Center, Foreground = MutedBrush,
                 };
                 SetRow(text, 1);
@@ -201,7 +201,7 @@ namespace Scarlett.Controls
             double output = Math.Min(1, pull * 100 / Scarlett.Models.TriggerRange.Effective(point));
             bar.Pull.Text = pressed ? "100%" : $"{Math.Min(output * 100, 99):0}%";
             bar.Pull.Foreground = pressed ? FullBrush : PullBrush;
-            bar.Point.Text = "Actuates at " + Scarlett.Models.TriggerRange.Describe(point);
+            bar.Point.Text = L10n.Get("ActuatesAt") + Scarlett.Models.TriggerRange.Describe(point);
         }
     }
 }

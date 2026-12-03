@@ -3,7 +3,6 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -88,7 +87,7 @@ namespace Scarlett.Pages
                         },
                         new TextBlock
                         {
-                            Text = running ? "Running" : "Suspended", FontSize = 11, FontWeight = FontWeights.SemiBold,
+                            Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = 11, FontWeight = FontWeights.SemiBold,
                             Foreground = new SolidColorBrush(Colors.White),
                         },
                     },
@@ -118,10 +117,10 @@ namespace Scarlett.Pages
                             Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Green,
                             VerticalAlignment = VerticalAlignment.Center,
                         },
-                        new TextBlock { Text = "Quick Resume", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading },
+                        new TextBlock { Text = L10n.Get("QuickResume"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading },
                     },
                 };
-                _jumpLabel = new TextBlock { Text = "Jump back in", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading, IsHitTestVisible = false };
+                _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading, IsHitTestVisible = false };
                 RowCanvas.Children.Add(_qrLabel);
                 RowCanvas.Children.Add(_jumpLabel);
             }
@@ -213,14 +212,11 @@ namespace Scarlett.Pages
                         if (t.Result != null) { QrStrip.Tag = null; RefreshQuickResumeUi(); } // rebuild with the clip
                     }), TaskScheduler.Default);
                 }
-                if (sheet == null && ClipSheet.ArtBrush(g.LocalLandscape ?? g.LocalHero, 240) is { } art) thumb.Background = art;
-                else if (sheet == null)
+                if (sheet == null)
                 {
-                    var tb = thumb;
-                    _ = ArtworkService.GetAsync(g, ArtKind.Landscape).ContinueWith(r => DispatcherQueue.TryEnqueue(() =>
-                    {
-                        if (r.Result is string p) try { tb.Background = new ImageBrush { ImageSource = new BitmapImage(new Uri(p)) { DecodePixelWidth = 160 }, Stretch = Stretch.UniformToFill }; } catch { }
-                    }));
+                    thumb.Height = thumb.Width / ArtworkService.LandscapeAspect;
+                    _ = LoadArtAsync(g, ArtKind.Landscape, 240, source =>
+                        thumb.Background = new ImageBrush { ImageSource = source, Stretch = Stretch.UniformToFill });
                 }
                 string sub = state == GameRunState.Running ? "● Running" : "Suspended " + AgoShort(entry?.At ?? DateTime.Now);
                 var card = new Border
@@ -400,7 +396,7 @@ namespace Scarlett.Pages
         private void CloseGameWithWarning(Game g)
         {
             if (RunState(g) == GameRunState.Closed) return;
-            Confirm(PanelSide.Full, $"Close {g.Name}? It closes right away; anything since your last save is lost.", "Close game", () =>
+            Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), () =>
             {
                 if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry) QuickResume.ForceCloseSuspended(entry);
                 else GameSession.ForceClose(g);
@@ -453,7 +449,7 @@ namespace Scarlett.Pages
         {
             if (HeroGame is not Game g) return;
             var state = RunState(g);
-            PlayLabel.Text = state switch { GameRunState.Running => "Return to game", GameRunState.Suspended => "Resume", _ => "Play" };
+            PlayLabel.Text = state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") };
             bool green = state == GameRunState.Running;
             PlayButton.Background = new SolidColorBrush(green ? ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C) : ColorHelper.FromArgb(255, 0xF2, 0xF2, 0xF2));
         }

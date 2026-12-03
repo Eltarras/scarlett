@@ -90,8 +90,8 @@ namespace Scarlett.Pages
             panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold });
             panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Right, Children = {
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = "Choose", FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = "Cancel", FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } } } });
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } } } });
             var box = new Border
             {
                 Width = 520, Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
@@ -547,8 +547,8 @@ namespace Scarlett.Pages
             buttons.Children.Add(DialogButton("A", "Close game", true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
             buttons.Children.Add(DialogButton("B", "Cancel", false));
             var panel = new StackPanel { Spacing = 12 };
-            panel.Children.Add(new TextBlock { Text = $"Close {_menuKill.Name}?", FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
-            panel.Children.Add(new TextBlock { Text = "The game closes right away. Anything since your last save is lost.", FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
+            panel.Children.Add(new TextBlock { Text = L10n.Format("Close0", _menuKill.Name), FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
+            panel.Children.Add(new TextBlock { Text = L10n.Get("GameClosesRightAwayAnythingSince"), FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
             panel.Children.Add(buttons);
             var box = new Border
             {
@@ -870,7 +870,7 @@ namespace Scarlett.Pages
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast("Armoury Crate is in control. Switch to Scarlett performance control in Settings to change modes here.", ms: 3500);
+                ShowToast(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2"), ms: 3500);
                 return;
             }
             string cur = MenuMode(st);
@@ -1050,7 +1050,7 @@ namespace Scarlett.Pages
 
             // Footer: button hints bottom right, like Home
             var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 40, 0) };
-            foreach (var (k, l) in new[] { ("A", "Select"), ("LT / RT", "Power mode"), ("Y", "Close suspended game"), ("B", "Resume") })
+            foreach (var (k, l) in new[] { ("A", L10n.Get("Select")), ("LT / RT", "Power mode"), ("Y", L10n.Get("CloseSuspendedGame")), ("B", L10n.Get("Resume")) })
                 hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { HintGlyph(k), new TextBlock { Text = l, FontSize = 14.5, VerticalAlignment = VerticalAlignment.Center } } });
             Grid.SetRow(hints, 2);
             layout.Children.Add(hints);
@@ -1182,11 +1182,11 @@ namespace Scarlett.Pages
             if (shelf)
             {
                 var head = new Grid();
-                head.Children.Add(new TextBlock { Text = "SWITCH TO", FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 80, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6) });
+                head.Children.Add(new TextBlock { Text = L10n.Get("SwitchToHeading"), FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 80, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6) });
                 long held = _tourMenuShowing ? 3L << 30 : QuickResume.Games.Sum(x => x.CommitBytes);
                 head.Children.Add(new TextBlock
                 {
-                    Text = $"{held / 1073741824.0:0.0} GB held by suspended games",
+                    Text = L10n.Format("Text000GBHeldBySuspendedGames", held / 1073741824.0),
                     FontSize = 13, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), HorizontalAlignment = HorizontalAlignment.Right,
                 });
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Padding = new Thickness(14, 12, 14, 12) };
@@ -1230,8 +1230,8 @@ namespace Scarlett.Pages
             // Live numbers (not focusable): piggyback on the resume button's update.
             if (_tourMenuShowing)
             {
-                statusText.Text = "Paused";
-                modeText.Text = "Performance · 17 W";
+                statusText.Text = L10n.Get("Paused");
+                modeText.Text = L10n.Get("Performance17W");
             }
             else _menuItems[0].Update = st =>
             {
@@ -1394,7 +1394,7 @@ namespace Scarlett.Pages
             {
                 var g = new Grid();
                 g.Children.Add(new TextBlock { Text = label, FontSize = 16, FontWeight = FontWeights.SemiBold, Opacity = 0.5 });
-                g.Children.Add(new TextBlock { Text = "Coming soon", FontSize = 13, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+                g.Children.Add(new TextBlock { Text = L10n.Get("ComingSoon"), FontSize = 13, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
                 host.Children.Add(new Border { Padding = new Thickness(23, 10, 23, 10), Child = g, MinWidth = 1040 });
             }
             static T Step<T>(IList<T> list, T cur, int dir)
@@ -1414,7 +1414,7 @@ namespace Scarlett.Pages
                     bool scarlett = st0 == null || Bool(st0, "scarlett") == true;
                     if (!scarlett)
                     {
-                        body.Children.Add(new TextBlock { Text = "Armoury Crate is in control. Switch to Scarlett performance control in Settings to set modes and per-game profiles.", FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 0, 0, 0) });
+                        body.Children.Add(new TextBlock { Text = L10n.Get("ArmouryCrateControlSwitchScarlettPerformance"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 0, 0, 0) });
                         return;
                     }
                     if (hasGame)
@@ -1524,7 +1524,7 @@ namespace Scarlett.Pages
                         // With the game in front, Windows only shares one combined trigger reading with Scarlett.
                         body.Children.Add(new TextBlock
                         {
-                            Text = "Over a game, Scarlett sees one trigger at a time: pressing both together reads as neither. Settings → Controller shows both at once.",
+                            Text = L10n.Get("OverGameScarlettSeesOneTrigger"),
                             FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center,
                             TextAlignment = TextAlignment.Center, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(0, 0, 0, 8),
                         });

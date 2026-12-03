@@ -37,7 +37,7 @@ namespace Scarlett.Pages
             ShowStore();
             if (_storeLoaded && !force) return;
             _storeLoaded = true;
-            StoreInfoText.Text = "Loading the store…";
+            StoreInfoText.Text = L10n.Get("LoadingTheStore");
             try
             {
                 if (!_gpLoaded) { _gpLoaded = true; _gamePass = await StoreCatalog.GamePassAsync(); ShowGamePass(); }
@@ -71,7 +71,7 @@ namespace Scarlett.Pages
             StoreShelves.SetShelves(shelves, _storeLoaded ? "Couldn't load the store. Check your connection." : "Loading…", StoreBadge);
         }
 
-        private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = $"viewall:{shelf}", Title = $"View all ({count})" };
+        private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = $"viewall:{shelf}", Title = L10n.Format("ViewAll0", count) };
 
         /// <summary>Price (lowest across stores) or your status for a game tile.</summary>
         private string? StoreBadge(StoreItem tile)
@@ -133,12 +133,12 @@ namespace Scarlett.Pages
                 _ = ArtworkService.StoreArtAsync(url, g.Title, ArtKind.Cover, $"store_u_{g.Key}_cover").ContinueWith(t => DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default);
                 return item;
             }).ToList();
-            grid.SetItems(items, "Nothing here.");
+            grid.SetItems(items, L10n.Get("NothingHere"));
             grid.Activated += item => { if (item.Tag is StoreGame g) { CloseAllPanels(); OpenStoreProduct(g); } };
-            var p = new PadPanel(PanelSide.Full, "Store", title) { Extra = grid };
+            var p = new PadPanel(PanelSide.Full, L10n.Get("Store"), title) { Extra = grid };
             p.List.Visibility = Visibility.Collapsed;
             p.ExtraInput = b => b != PadButton.B && grid.Handle(b);
-            p.SetHints(("A", "Open"), ("B", "Back"));
+            p.SetHints(("A", L10n.Get("Open")), ("B", L10n.Get("Back")));
             Push(p);
         }
 
@@ -195,7 +195,7 @@ namespace Scarlett.Pages
                 if (delayMs > 0) await Task.Delay(delayMs, cts.Token);
                 if (q.Length == 0) { if (_search != null) { _search = null; ShowStore(); } return; }
                 if (q.Length < 2 || _search?.Query == q) return;
-                StoreInfoText.Text = $"Searching for \"{q}\"…";
+                StoreInfoText.Text = L10n.Format("SearchingFor0", q);
                 var results = await UnifiedStore.SearchAsync(q);
                 if (cts.IsCancellationRequested) return;
                 foreach (var g in results) _storeGames[g.Key] = g;
@@ -207,7 +207,7 @@ namespace Scarlett.Pages
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Store] search failed: {ex.Message}");
-                StoreInfoText.Text = "Search failed. Check your connection.";
+                StoreInfoText.Text = L10n.Get("SearchFailedCheckYourConnection");
             }
         }
 
