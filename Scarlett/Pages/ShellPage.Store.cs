@@ -78,7 +78,7 @@ namespace Scarlett.Pages
         {
             if (tile.Id.StartsWith("viewall:")) return null;
             if (!_storeGames.TryGetValue(tile.Id, out var g)) return null;
-            var entry = _entries.FirstOrDefault(e => e.Key == NormKey(g.Title));
+            var entry = EntryForTitle(g.Title);
             if (entry?.Installed == true) return "Installed";
             var job = g.Offers.Select(o => o.Item).Where(i => i != null).Select(i => DownloadManager.Find(i!)).FirstOrDefault(j => j is { Active: true });
             if (job != null) return job.Badge;

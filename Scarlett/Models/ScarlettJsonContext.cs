@@ -1,0 +1,15 @@
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+
+namespace Scarlett.Models
+{
+    [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
+    [JsonSerializable(typeof(List<Game>))]
+    [JsonSerializable(typeof(Dictionary<string, long>))]
+    [JsonSerializable(typeof(ScarlettSettingsData))]
+    [JsonSerializable(typeof(List<StoreItem>))]
+    [JsonSerializable(typeof(Dictionary<string, string>))]
+    [JsonSerializable(typeof(string))]
+    [JsonSerializable(typeof(List<FriendPlay>))]
+    internal partial class ScarlettJsonContext : JsonSerializerContext { }
+}

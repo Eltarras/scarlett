@@ -21,66 +21,21 @@ namespace Scarlett.Pages
     // Library, Game Pass and Store tabs.
     public sealed partial class ShellPage
     {
-        private enum SortMode { Recent, Alphabetical, MostPlayed }
-
         private enum RailKind { Installed, AllGames, Apps, Downloads, Hidden }
-
-        /// <summary>One game in the Library, merged across stores: installed copies plus owned-but-not-installed ones.</summary>
-        public sealed class LibraryEntry
-        {
-            public required string Key;
-            /// <summary>Shown name: your name for the game if you renamed it.</summary>
-            public required string Name;
-            /// <summary>The store's title, used to find store data and art (same as Name unless renamed).</summary>
-            public string MatchName = "";
-            public readonly List<Game> Games = new();
-            public readonly List<StoreItem> Owned = new();
-            public bool Installed => Games.Count > 0;
-            public Game? Primary => Games.OrderByDescending(g => g.LastPlayed).FirstOrDefault();
-            public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
-            public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
-        }
 
         private List<LibraryEntry> _entries = new();
         private GameSource? _storeFilter;
 
-        /// <summary>Same game on different stores → same key ("Hades II" vs "HADES II™").</summary>
-        public static string NormKey(string name) =>
-            new string(name.ToLowerInvariant().Replace("™", "").Replace("®", "").Where(char.IsLetterOrDigit).ToArray());
-
         private void BuildEntries()
         {
-            var map = new Dictionary<string, LibraryEntry>();
-            LibraryEntry Get(string name)
-            {
-                var key = NormKey(name);
-                if (!map.TryGetValue(key, out var e)) map[key] = e = new LibraryEntry { Key = key, Name = name, MatchName = name };
-                return e;
-            }
-            // Grouped by the store's name, so a renamed copy still sits with its other copies and owned versions.
-            // Hidden games (and their owned, not-installed versions) stay out: they're under Library → Hidden.
-            var hiddenKeys = LibraryService.Hidden.Select(g => NormKey(g.MatchName)).ToHashSet();
-            foreach (var g in LibraryService.Games)
-            {
-                if (LibraryService.IsHidden(g)) continue;
-                var e = Get(g.MatchName);
-                e.Games.Add(g);
-                if (g.Name != g.MatchName) e.Name = g.Name;
-            }
-            foreach (var (source, list) in _owned)
-                foreach (var o in list)
-                {
-                    if (hiddenKeys.Contains(NormKey(o.Title))) continue;
-                    var e = Get(o.Title);
-                    bool installedHere = e.Games.Any(g => g.Source == source && g.SourceId == o.Id);
-                    if (!installedHere && !e.Owned.Any(x => x.Source == source)) e.Owned.Add(o);
-                }
-            _entries = map.Values.ToList();
+            var hidden = LibraryService.Hidden;
+            var visible = LibraryService.Games.Where(g => !LibraryService.IsHidden(g));
+            _entries = LibraryCatalog.Build(visible, hidden, _owned);
         }
 
-        private LibraryEntry EntryFor(Game g) =>
-            _entries.FirstOrDefault(e => e.Games.Contains(g)) ?? _entries.FirstOrDefault(e => e.Key == NormKey(g.MatchName))
-            ?? new LibraryEntry { Key = NormKey(g.MatchName), Name = g.Name, MatchName = g.MatchName, Games = { g } };
+        private LibraryEntry EntryFor(Game game) => LibraryCatalog.FindOrCreate(_entries, game);
+
+        private LibraryEntry? EntryForTitle(string title) => LibraryCatalog.FindByTitle(_entries, title);
 
         // Small store logos for tile corners (favicons, cached on disk).
         private static readonly Dictionary<GameSource, string> StoreIconUrls = new()
@@ -117,7 +72,7 @@ namespace Scarlett.Pages
 
         private readonly List<RailEntry> _libRail = new();
         private int _libRailIndex;
-        private SortMode _sort = SortMode.Recent;
+        private LibrarySort _sort = LibrarySort.Recent;
 
         private static readonly (string Label, GameSource? Source, string StoreUri)[] Stores =
         {
@@ -187,7 +142,7 @@ namespace Scarlett.Pages
             string query = LibrarySearch.Query;
             if (entry.Kind == RailKind.Hidden)
             {
-                var hidden = LibraryService.Hidden.Where(g => MatchesCatalogSearch(g.Name, query)).ToList();
+                var hidden = LibraryService.Hidden.Where(g => LibraryCatalog.MatchesSearch(g.Name, query)).ToList();
                 foreach (var g in hidden)
                 {
                     var item = new CoverItem { Title = g.Name, Tag = g, Badge = L10n.Get("Hidden"), Opacity = 0.7 };
@@ -199,7 +154,7 @@ namespace Scarlett.Pages
             }
             else if (entry.Kind == RailKind.Apps)
             {
-                var apps = LibraryService.Apps.Where(g => !LibraryService.IsHidden(g) && MatchesCatalogSearch(g.Name, query))
+                var apps = LibraryService.Apps.Where(g => !LibraryService.IsHidden(g) && LibraryCatalog.MatchesSearch(g.Name, query))
                     .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 foreach (var g in apps)
                 {
@@ -213,19 +168,8 @@ namespace Scarlett.Pages
             }
             else
             {
-                IEnumerable<LibraryEntry> list = _entries.Where(e => query.Length > 0
-                    ? MatchesCatalogSearch(e.Name, query) || MatchesCatalogSearch(e.MatchName, query) : e.Installed || entry.Kind == RailKind.AllGames);
-                if (_storeFilter is GameSource f) list = list.Where(e => e.Sources.Contains(f));
-                // Installed first; not-installed games sit at the bottom, greyed out.
-                var installedFirst = list.OrderByDescending(e => e.Installed);
-                list = _sort switch
-                {
-                    SortMode.Recent => installedFirst.ThenByDescending(e => e.LastPlayed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
-                    SortMode.MostPlayed => installedFirst.ThenByDescending(e => e.Games.Select(g => PlayStats.SecondsPlayed(g) ?? 0).DefaultIfEmpty(0).Max())
-                        .ThenByDescending(e => e.LastPlayed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
-                    _ => installedFirst.ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
-                };
-                var shown = list.ToList();
+                var shown = LibraryCatalog.FilterAndSort(
+                    _entries, query, entry.Kind == RailKind.AllGames, _storeFilter, _sort, PlayStats.SecondsPlayed).ToList();
                 foreach (var e in shown)
                 {
                     var item = new CoverItem
@@ -535,10 +479,10 @@ namespace Scarlett.Pages
         /// <summary>Sorting and the store filter apply to the game lists (not Apps or Hidden).</summary>
         private bool LibraryHasSort => _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind is not (RailKind.Apps or RailKind.Hidden);
 
-        private static string SortName(SortMode mode) => mode switch
+        private static string SortName(LibrarySort mode) => mode switch
         {
-            SortMode.Alphabetical => L10n.Get("AZ"),
-            SortMode.MostPlayed => L10n.Get("MostPlayed"),
+            LibrarySort.Alphabetical => L10n.Get("AZ"),
+            LibrarySort.MostPlayed => L10n.Get("MostPlayed"),
             _ => L10n.Get("RecentlyPlayed"),
         };
 
@@ -552,11 +496,11 @@ namespace Scarlett.Pages
             void Fill(int focus)
             {
                 var rows = new List<PadRow> { PadRow.Section(L10n.Get("SortBy")) };
-                foreach (var mode in new[] { SortMode.Recent, SortMode.Alphabetical, SortMode.MostPlayed })
+                foreach (var mode in new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed })
                     rows.Add(new PadRow
                     {
                         Label = SortName(mode), Glyph = _sort == mode ? "\uE73E" : "",
-                        Detail = mode == SortMode.MostPlayed ? L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett") : null,
+                        Detail = mode == LibrarySort.MostPlayed ? L10n.Get("ByTimePlayedFromYourLaunchersAndScarlett") : null,
                         Invoke = () => { int at = panel.List.Index; _sort = mode; BuildLibrary(); UpdateFooter(); Fill(at); },
                     });
                 rows.Add(PadRow.Section(L10n.Get("Store")));
@@ -571,7 +515,7 @@ namespace Scarlett.Pages
                     });
                 panel.List.SetRows(rows, focus);
             }
-            Fill(1 + Array.IndexOf(new[] { SortMode.Recent, SortMode.Alphabetical, SortMode.MostPlayed }, _sort));
+            Fill(1 + Array.IndexOf(new[] { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed }, _sort));
             panel.SetHints(("A", L10n.Get("Choose")), ("B", L10n.Get("Done")));
             Push(panel);
         }
@@ -751,14 +695,11 @@ namespace Scarlett.Pages
             }
         }
 
-        private static bool MatchesCatalogSearch(string name, string query) =>
-            name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
-
         private void ShowGamePassResults()
         {
             string query = GamePassSearch.Query;
             var matches = _gamePass.Concat(_gpExtras)
-                .Where(game => MatchesCatalogSearch(game.Title, query))
+                .Where(game => LibraryCatalog.MatchesSearch(game.Title, query))
                 .DistinctBy(game => game.Id, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(game => game.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
             GpShelves.Visibility = Visibility.Collapsed;

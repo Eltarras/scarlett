@@ -31,6 +31,9 @@ jobs:
       - name: Validate translations
         run: python scripts/check-translations.py
 
+      - name: Run unit tests
+        run: dotnet test Scarlett.Tests/Scarlett.Tests.csproj --configuration Release
+
       - name: Build app
         run: msbuild Scarlett\Scarlett.csproj /restore /m /v:minimal /nologo /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
 

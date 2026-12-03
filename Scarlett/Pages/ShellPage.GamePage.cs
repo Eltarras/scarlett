@@ -55,7 +55,7 @@ namespace Scarlett.Pages
 
         private void OpenStoreProduct(StoreGame g)
         {
-            var entry = _entries.FirstOrDefault(e => e.Key == NormKey(g.Title));
+            var entry = EntryForTitle(g.Title);
             OpenGamePage(entry, g, null);
         }
 

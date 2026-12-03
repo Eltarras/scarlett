@@ -10,6 +10,34 @@ especially with hardware the maintainer doesn't own.
 
 See [Build from source](README.md#build-from-source) in the README to get Scarlett running.
 
+## Where to start in the code
+
+| Area | Entry points |
+|---|---|
+| Launcher screens and controller navigation | [ShellPage.xaml.cs](Scarlett/Pages/ShellPage.xaml.cs) wires up the launcher. The `ShellPage.*.cs` partial files handle individual screens and input. |
+| Library and store data | [LibraryService](Scarlett/Services/Library/LibraryService.cs) loads the cache and scans installations. [StoreCatalog](Scarlett/Services/Library/StoreCatalog.cs) fetches ownership and Game Pass data. [LibraryCatalog](Scarlett/Services/Library/LibraryCatalog.cs) groups, filters, and sorts the results for the Library. |
+| Launch and Quick Resume | [LibraryService.LaunchAsync](Scarlett/Services/Library/LibraryService.cs) starts a game. [LaunchMonitor](Scarlett/Services/LaunchMonitor.cs) watches startup, [GameSession](Scarlett/Services/GameSession.cs) manages the running game's window, and [QuickResume](Scarlett/Services/QuickResume.cs) manages suspended processes. |
+| Device controls and Command Center | [PowerService](Scarlett/Services/Power/PowerService.cs) applies device power settings. [CommandCenterBridge](Scarlett/Services/CommandCenterBridge.cs) connects the launcher and the [Game Bar widget](ScarlettWidget/). |
+| Installer and releases | [Installer](Installer/) contains the setup app. [package.ps1](scripts/package.ps1) builds the signed packages and embeds them in the installer. |
+
+## Verifying changes
+
+From the repository root, run the tests on Windows, macOS, or Linux with the .NET 9 SDK.
+
+```sh
+dotnet test Scarlett.Tests/Scarlett.Tests.csproj --configuration Release
+```
+
+The test project compiles the launcher's platform-independent Library code directly from `Scarlett/`.
+It covers cross-store grouping, renamed and hidden games, search, store filters, and sorting. The
+[Build workflow](.github/workflows/build.yml) runs these tests and the translation checker, then
+builds the launcher and widget on Windows.
+
+In your pull request, explain the behavior affected, how you verified it, and any relevant cases
+you couldn't test. Review the full diff and be ready to explain implementation choices, including
+for AI-assisted changes. If you change navigation, Xbox mode integration, or device-specific behavior,
+include the Windows build and hardware you tested on, or say where device verification is still needed.
+
 ## Translating Scarlett
 
 1. Copy [the English resource file](Scarlett/Strings/en-US/Resources.resw) to
@@ -99,4 +127,3 @@ Start with the first three. The rest are optional, and each is useful on its own
 
 - Follow the style of the code around your change. Keep user-facing text short and plain.
 - Every screen must work with a controller alone. Touch and mouse are extras.
-- Test on a real device in Xbox mode before opening a pull request, and mention what you tested.

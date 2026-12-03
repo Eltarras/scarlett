@@ -370,7 +370,7 @@ namespace Scarlett.Pages
 
             if (p.ShownGame is string shown)
             {
-                var entry = OwnedEntry(shown);
+                var entry = EntryForTitle(shown);
                 var gameRow = new Grid { ColumnSpacing = 28, VerticalAlignment = VerticalAlignment.Top };
                 gameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 gameRow.ColumnDefinitions.Add(new ColumnDefinition());
@@ -481,8 +481,6 @@ namespace Scarlett.Pages
             SetFriendsFilter(options[(i + delta + options.Count) % options.Count].Filter);
         }
 
-        private LibraryEntry? OwnedEntry(string title) => _entries.FirstOrDefault(e => e.Key == NormKey(title));
-
         private static readonly Color[] AvatarColors =
         {
             Color.FromArgb(255, 0x6F, 0x5B, 0xD6), Color.FromArgb(255, 0x3E, 0x8E, 0x5E), Color.FromArgb(255, 0xB0, 0x56, 0x3E),
@@ -583,7 +581,7 @@ namespace Scarlett.Pages
         private void FriendsPlay()
         {
             if (SelectedFriend?.ShownGame is not string game) return;
-            if (OwnedEntry(game) is LibraryEntry entry) OpenLaunchEntry(entry);
+            if (EntryForTitle(game) is LibraryEntry entry) OpenLaunchEntry(entry);
             else OpenStoreProduct(new StoreGame { Key = UnifiedStore.Key(game), Title = game });
         }
 
@@ -591,7 +589,7 @@ namespace Scarlett.Pages
         {
             if (SelectedFriend is Person p)
             {
-                if (p.ShownGame is string game) hints.Add(("A", (OwnedEntry(game)?.Installed == true ? "Play " : "Open ") + game));
+                if (p.ShownGame is string game) hints.Add(("A", (EntryForTitle(game)?.Installed == true ? "Play " : "Open ") + game));
                 hints.Add(("Y", L10n.Get("Profile")));
             }
             if (FilterOptions().Count > 1) hints.Add(("LT RT", "Filter"));
