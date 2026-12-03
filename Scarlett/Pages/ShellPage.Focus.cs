@@ -53,7 +53,12 @@ namespace Scarlett.Pages
                 SetRing(_storeRailRows[i], _zone == Zone.Rail && _tab == Tab.Store && i == _storeIndex);
 
             RefreshStripRing();
-            bool content = _zone == Zone.Content;
+            // One cursor: while a search box has it, the page's own highlight steps aside.
+            bool onSearch = _zone == Zone.Content && CursorOnSearch;
+            LibrarySearch.Selected = onSearch && _tab == Tab.Library;
+            GamePassSearch.Selected = onSearch && _tab == Tab.GamePass;
+            StoreSearchFrame.BorderBrush = onSearch && _tab == Tab.Store ? RingBrush : NoRing;
+            bool content = _zone == Zone.Content && !onSearch;
             RowRing.Opacity = content ? 1 : 0;
             LibGrid.SetRingVisible(content);
             GpShelves.SetRingVisible(content);

@@ -65,6 +65,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Steam shortcuts in Add game:** Steam's desktop shortcuts (and Steam shortcuts in the Start menu) are listed first
   under Add a game. They start through Steam, so your Steam Input setup carries over. Shortcuts to Steam games that
   are already installed show as already in your library.
+- **Search works the same on the Library, Game Pass and the Store**, with one cursor:
+  - Moving up from the top row puts the cursor on the search bar. A starts typing and brings up the keyboard; Down
+    or B goes back to the game you were on. Y does both at once: it jumps to the search bar and starts typing.
+  - The touch keyboard now actually comes up when you start a search.
+  - Leaving the Library's search no longer leaves the controller stuck in the search bar.
+  - The Store's search bar can now be reached by moving up, not only with Y.
+- **Library: X opens Sort and filter.** Sort by Recently played, A–Z or the new **Most played** (by time played), and
+  filter by store, from one panel. (Y used to switch the sort; it's search now.)
+- **Game Pass: X opens All games** (it was Y, which is search now).
 
 ### Known issues
 - In the in-game menu, the trigger meter can't show both triggers pressed at once: with a game in front, Windows only

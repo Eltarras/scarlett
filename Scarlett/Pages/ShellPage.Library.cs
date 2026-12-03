@@ -21,7 +21,7 @@ namespace Scarlett.Pages
     // Library, Game Pass and Store tabs.
     public sealed partial class ShellPage
     {
-        private enum SortMode { Recent, Alphabetical }
+        private enum SortMode { Recent, Alphabetical, MostPlayed }
 
         private enum RailKind { Installed, AllGames, Apps, Downloads, Hidden }
 
@@ -143,8 +143,10 @@ namespace Scarlett.Pages
             StoreShelves.Activated += OnShelfActivated;
             LibrarySearch.QueryChanged += BuildLibrary;
             GamePassSearch.QueryChanged += () => { if (GamePassSearch.Query.Length == 0) ShowGamePass(); else ShowGamePassResults(); };
-            LibrarySearch.ExitRequested += EndCatalogSearch;
-            GamePassSearch.ExitRequested += EndCatalogSearch;
+            LibrarySearch.ExitRequested += up => LeaveSearch(up);
+            GamePassSearch.ExitRequested += up => LeaveSearch(up);
+            LibrarySearch.FocusChanged += RefreshFocusVisuals;
+            GamePassSearch.FocusChanged += RefreshFocusVisuals;
             _ = LoadOwnedAsync();
         }
 
@@ -215,9 +217,14 @@ namespace Scarlett.Pages
                     ? MatchesCatalogSearch(e.Name, query) || MatchesCatalogSearch(e.MatchName, query) : e.Installed || entry.Kind == RailKind.AllGames);
                 if (_storeFilter is GameSource f) list = list.Where(e => e.Sources.Contains(f));
                 // Installed first; not-installed games sit at the bottom, greyed out.
-                list = _sort == SortMode.Recent
-                    ? list.OrderByDescending(e => e.Installed).ThenByDescending(e => e.LastPlayed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
-                    : list.OrderByDescending(e => e.Installed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase);
+                var installedFirst = list.OrderByDescending(e => e.Installed);
+                list = _sort switch
+                {
+                    SortMode.Recent => installedFirst.ThenByDescending(e => e.LastPlayed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
+                    SortMode.MostPlayed => installedFirst.ThenByDescending(e => e.Games.Select(g => PlayStats.SecondsPlayed(g) ?? 0).DefaultIfEmpty(0).Max())
+                        .ThenByDescending(e => e.LastPlayed).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
+                    _ => installedFirst.ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
+                };
                 var shown = list.ToList();
                 foreach (var e in shown)
                 {
@@ -239,20 +246,9 @@ namespace Scarlett.Pages
             }
             LibGrid.SetItems(items, query.Length > 0 ? $"No matches for “{query}”" :
                 entry.Kind == RailKind.Apps ? "No apps yet." : entry.Kind == RailKind.Hidden ? "Nothing hidden." : "No games here yet.", focusTag);
-            SortText.Text = _sort == SortMode.Recent ? "Recently played" : "A–Z";
-        }
-
-        /// <summary>X in the Library: cycle the store filter (All → Steam → Xbox → Epic → GOG → Added by you).</summary>
-        private void CycleStoreFilter()
-        {
-            var options = new List<GameSource?> { null };
-            foreach (GameSource src in Enum.GetValues<GameSource>())
-                if (_entries.Any(e => e.Sources.Contains(src))) options.Add(src);
-            int i = options.IndexOf(_storeFilter);
-            _storeFilter = options[(i + 1) % options.Count];
-            BuildLibrary();
-            UpdateFooter();
-            UiSound.Play(ElementSoundKind.MoveNext);
+            bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden);
+            SortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
+            SortText.Text = SortName(_sort) + (_storeFilter is GameSource sfx ? "  ·  " + StoreName(sfx) : "");
         }
 
         private void BuildLibRail()
@@ -512,18 +508,15 @@ namespace Scarlett.Pages
             {
                 case PadButton.LT: SelectLibRail((_libRailIndex - 1 + _libRail.Count) % _libRail.Count); break;
                 case PadButton.RT: SelectLibRail((_libRailIndex + 1) % _libRail.Count); break;
-                case PadButton.X when !InDownloads && !_libRail[_libRailIndex].Apps: CycleStoreFilter(); break;
-                case PadButton.Y when !InDownloads:
-                    _sort = _sort == SortMode.Recent ? SortMode.Alphabetical : SortMode.Recent;
-                    BuildLibrary();
-                    break;
+                case PadButton.X when !InDownloads && LibraryHasSort: OpenSortAndFilter(); break;
+                case PadButton.Y when !InDownloads: BeginSearch(); break;
                 case PadButton.B when !InDownloads && LibrarySearch.Query.Length > 0: LibrarySearch.Clear(); break;
                 case PadButton.B: ShowTab(Tab.Home); break;
                 default:
                     if (InDownloads) { if (!DownloadInput(b)) LeaveContent(b, hasRail: true); }
                     else if (!LibGrid.Handle(b))
                     {
-                        if (b == PadButton.Up) LibrarySearch.Begin();
+                        if (b == PadButton.Up) SelectSearch();
                         else LeaveContent(b, hasRail: true);
                     }
                     break;
@@ -537,7 +530,51 @@ namespace Scarlett.Pages
             UiSound.Play(ElementSoundKind.MoveNext);
         }
 
-        private void Sort_Tapped(object sender, TappedRoutedEventArgs e) => LibraryInput(PadButton.Y);
+        private void Sort_Tapped(object sender, TappedRoutedEventArgs e) { if (LibraryHasSort) OpenSortAndFilter(); }
+
+        /// <summary>Sorting and the store filter apply to the game lists (not Apps or Hidden).</summary>
+        private bool LibraryHasSort => _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind is not (RailKind.Apps or RailKind.Hidden);
+
+        private static string SortName(SortMode mode) => mode switch
+        {
+            SortMode.Alphabetical => "A–Z",
+            SortMode.MostPlayed => "Most played",
+            _ => "Recently played",
+        };
+
+        /// <summary>
+        /// X in the Library: how the games are sorted and which store they're from. A applies a choice straight away
+        /// (the list updates behind the panel); B closes it.
+        /// </summary>
+        private void OpenSortAndFilter()
+        {
+            var panel = new PadPanel(PanelSide.Right, "Library", "Sort and filter");
+            void Fill(int focus)
+            {
+                var rows = new List<PadRow> { PadRow.Section("Sort by") };
+                foreach (var mode in new[] { SortMode.Recent, SortMode.Alphabetical, SortMode.MostPlayed })
+                    rows.Add(new PadRow
+                    {
+                        Label = SortName(mode), Glyph = _sort == mode ? "\uE73E" : "",
+                        Detail = mode == SortMode.MostPlayed ? "By time played, from your launchers and Scarlett" : null,
+                        Invoke = () => { int at = panel.List.Index; _sort = mode; BuildLibrary(); UpdateFooter(); Fill(at); },
+                    });
+                rows.Add(PadRow.Section("Store"));
+                var stores = new List<GameSource?> { null };
+                foreach (GameSource src in Enum.GetValues<GameSource>())
+                    if (_entries.Any(e => e.Sources.Contains(src))) stores.Add(src);
+                foreach (var store in stores)
+                    rows.Add(new PadRow
+                    {
+                        Label = store is GameSource s ? StoreName(s) : "All stores", Glyph = _storeFilter == store ? "\uE73E" : "",
+                        Invoke = () => { int at = panel.List.Index; _storeFilter = store; BuildLibrary(); UpdateFooter(); Fill(at); },
+                    });
+                panel.List.SetRows(rows, focus);
+            }
+            Fill(1 + Array.IndexOf(new[] { SortMode.Recent, SortMode.Alphabetical, SortMode.MostPlayed }, _sort));
+            panel.SetHints(("A", "Choose"), ("B", "Done"));
+            Push(panel);
+        }
 
         // ── Game Pass: shelves (recommended, curated lists, genres) and the full list ──
 
@@ -700,13 +737,14 @@ namespace Scarlett.Pages
             bool searching = GamePassSearch.Query.Length > 0;
             switch (b)
             {
-                case PadButton.Y: OpenGamePassGrid("All games", _gamePass); break;
+                case PadButton.Y: BeginSearch(); break;
+                case PadButton.X: OpenGamePassGrid("All games", _gamePass); break;
                 case PadButton.B when searching: GamePassSearch.Clear(); break;
                 case PadButton.B: ShowTab(Tab.Home); break;
                 default:
                     if (!(searching ? GpSearchResults.Handle(b) : GpShelves.Handle(b)))
                     {
-                        if (b == PadButton.Up) GamePassSearch.Begin();
+                        if (b == PadButton.Up) SelectSearch();
                         else LeaveContent(b, hasRail: false);
                     }
                     break;
@@ -732,21 +770,84 @@ namespace Scarlett.Pages
             UpdateFooter();
         }
 
-        private bool CatalogSearchInput(PadButton button)
+        // ── Search bars (Library, Game Pass, Store) ─────────────────────
+        // Moving onto a search bar only puts the cursor there; A starts typing and brings up the keyboard. Y does both.
+
+        private bool _searchSelected;
+
+        private bool SearchEditing => _tab switch
         {
-            if (!(_tab == Tab.Library && LibrarySearch.IsEditing || _tab == Tab.GamePass && GamePassSearch.IsEditing)) return false;
-            if (button is PadButton.LB or PadButton.RB) return false;
-            if (button is PadButton.A or PadButton.B or PadButton.Down or PadButton.Up)
-                EndCatalogSearch(button == PadButton.Up);
-            return true;
+            Tab.Library => LibrarySearch.IsEditing,
+            Tab.GamePass => GamePassSearch.IsEditing,
+            Tab.Store => SearchFocused,
+            _ => false,
+        };
+
+        /// <summary>The cursor is on the current page's search bar (typing or not), so the page's own ring steps aside.</summary>
+        private bool CursorOnSearch => (_searchSelected || SearchEditing) && _tab is Tab.Library or Tab.GamePass or Tab.Store;
+
+        private void SelectSearch()
+        {
+            _searchSelected = true;
+            _zone = Zone.Content;
+            RefreshFocusVisuals();
+            UpdateFooter();
+            UiSound.Play(ElementSoundKind.Focus);
         }
 
-        private void EndCatalogSearch(bool goToHeader)
+        private void BeginSearch()
         {
-            CatalogSearchBar.HideKeyboard();
-            Root.Focus(FocusState.Programmatic);
-            if (goToHeader) SetZone(Zone.Header, HeaderItems().Count - 1);
+            if (!_searchSelected) SelectSearch();
+            switch (_tab)
+            {
+                case Tab.Library: LibrarySearch.Begin(); break;
+                case Tab.GamePass: GamePassSearch.Begin(); break;
+                case Tab.Store: OpenStoreSearch(); break;
+            }
+            UpdateFooter();
+        }
+
+        /// <summary>Off the search bar: back to the games, or on up to the header.</summary>
+        private void LeaveSearch(bool toHeader)
+        {
+            bool editing = SearchEditing;
+            _searchSelected = false;
+            if (editing)
+            {
+                OnScreenKeyboard.Hide();
+                // The page itself takes focus back (Root is a plain Grid and can't, which left the box focused).
+                Focus(FocusState.Programmatic);
+            }
+            if (toHeader) SetZone(Zone.Header, HeaderItems().Count - 1);
             else SetZone(Zone.Content);
+        }
+
+        /// <summary>Drop the search bar's cursor without moving anywhere (switching pages).</summary>
+        private void ResetSearchCursor()
+        {
+            if (SearchEditing) { OnScreenKeyboard.Hide(); Focus(FocusState.Programmatic); }
+            _searchSelected = false;
+        }
+
+        private bool CatalogSearchInput(PadButton button)
+        {
+            if (!CursorOnSearch) return false;
+            if (SearchEditing)
+            {
+                if (button is PadButton.LB or PadButton.RB) return false;
+                if (_tab == Tab.Store && button == PadButton.A) _ = RunSearchAsync(StoreSearchBox.Text, 0);
+                if (button is PadButton.A or PadButton.B or PadButton.Down) LeaveSearch(false);
+                else if (button == PadButton.Up) LeaveSearch(true);
+                return true;
+            }
+            switch (button)
+            {
+                case PadButton.A or PadButton.Y: BeginSearch(); return true;
+                case PadButton.B or PadButton.Down: LeaveSearch(false); return true;
+                case PadButton.Up: LeaveSearch(true); return true;
+                case PadButton.Left or PadButton.Right: return true;
+                default: return false; // bumpers, X, Menu and View work as usual
+            }
         }
 
         // ── Loading screens (Library, Game Pass) ────────────────────────

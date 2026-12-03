@@ -209,7 +209,7 @@ namespace Scarlett.Services
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 case "taskmgr": Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); break;
-                case "keyboard": TouchKeyboard.Toggle(); break;
+                case "keyboard": OnScreenKeyboard.Toggle(); break;
                 case "sleep": PowerActions.Sleep(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
             }
@@ -572,28 +572,6 @@ namespace Scarlett.Services
             [StructLayout(LayoutKind.Sequential)] private struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr dwExtraInfo; }
             [StructLayout(LayoutKind.Sequential)] private struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
             [DllImport("user32.dll")] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
-        }
-
-        // ── Touch keyboard ──────────────────────────────────────────────
-
-        private static class TouchKeyboard
-        {
-            [ComImport, Guid("37c994e7-432b-4834-a2f7-dce1f13b834b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-            private interface ITipInvocation { void Toggle(IntPtr hwnd); }
-
-            public static void Toggle()
-            {
-                try
-                {
-                    var type = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376"));
-                    if (type != null && Activator.CreateInstance(type) is ITipInvocation tip) { tip.Toggle(GetDesktopWindow()); return; }
-                }
-                catch { }
-                try { Process.Start(new ProcessStartInfo(@"C:\Program Files\Common Files\microsoft shared\ink\TabTip.exe") { UseShellExecute = true }); }
-                catch (Exception ex) { DebugLogger.Log($"[Widget] keyboard failed: {ex.Message}"); }
-            }
-
-            [DllImport("user32.dll")] private static extern IntPtr GetDesktopWindow();
         }
 
         // ── Volume (Core Audio) ─────────────────────────────────────────

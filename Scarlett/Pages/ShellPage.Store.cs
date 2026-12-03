@@ -144,19 +144,19 @@ namespace Scarlett.Pages
 
         private void StoreInput(PadButton b)
         {
-            if (SearchFocused)
-            {
-                // In the search box: A searches now, B / Down go back to the results.
-                if (b == PadButton.A) _ = RunSearchAsync(StoreSearchBox.Text, 0);
-                if (b is PadButton.A or PadButton.B or PadButton.Down) LeaveStoreSearch();
-                return;
-            }
             switch (b)
             {
-                case PadButton.Y: OpenStoreSearch(); break;
+                case PadButton.Y: BeginSearch(); break;
                 case PadButton.B when _search != null: StoreSearchBox.Text = ""; _search = null; ShowStore(); break;
                 case PadButton.B: ShowTab(Tab.Home); break;
-                default: if (!StoreShelves.Handle(b)) LeaveContent(b, hasRail: false); break;
+                default:
+                    // Up from the top shelf reaches the search box, like the Library and Game Pass.
+                    if (!StoreShelves.Handle(b))
+                    {
+                        if (b == PadButton.Up) SelectSearch();
+                        else LeaveContent(b, hasRail: false);
+                    }
+                    break;
             }
         }
 
@@ -165,24 +165,21 @@ namespace Scarlett.Pages
         private CancellationTokenSource? _searchCts;
         private bool SearchFocused => StoreSearchBox.FocusState != FocusState.Unfocused;
 
-        /// <summary>Y: jump into the search box (the touch keyboard comes up with it).</summary>
+        /// <summary>Start typing in the Store's search box, with the touch keyboard.</summary>
         private void OpenStoreSearch()
         {
             StoreSearchBox.Focus(FocusState.Keyboard);
             StoreSearchBox.SelectAll();
-            try { Windows.UI.ViewManagement.InputPane.GetForCurrentView().TryShow(); } catch { }
+            OnScreenKeyboard.Show();
         }
 
-        private void LeaveStoreSearch() => Root.Focus(FocusState.Programmatic);
-
-        private void StoreSearchBox_FocusChanged(object sender, RoutedEventArgs e) =>
-            StoreSearchFrame.BorderBrush = SearchFocused ? RingBrush : NoRing;
+        private void StoreSearchBox_FocusChanged(object sender, RoutedEventArgs e) => RefreshFocusVisuals();
 
         private void StoreSearchBox_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key == VirtualKey.Enter) { e.Handled = true; _ = RunSearchAsync(StoreSearchBox.Text, 0); LeaveStoreSearch(); }
-            else if (e.Key == VirtualKey.Escape) { e.Handled = true; LeaveStoreSearch(); }
-            else if (e.Key == VirtualKey.Down) { e.Handled = true; LeaveStoreSearch(); }
+            if (e.Key == VirtualKey.Enter) { e.Handled = true; _ = RunSearchAsync(StoreSearchBox.Text, 0); LeaveSearch(false); }
+            else if (e.Key is VirtualKey.Escape or VirtualKey.Down) { e.Handled = true; LeaveSearch(false); }
+            else if (e.Key == VirtualKey.Up) { e.Handled = true; LeaveSearch(true); }
         }
 
         private void StoreSearchBox_TextChanged(object sender, TextChangedEventArgs e) => _ = RunSearchAsync(StoreSearchBox.Text, 450);

@@ -205,7 +205,7 @@
                     <TextBlock x:Name="LibCountText" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis"/>
                     <controls:CatalogSearchBar x:Name="LibrarySearch" Grid.Column="1" MaxWidth="420" Margin="12,0" Placeholder="Search library"/>
                     <StackPanel x:Name="SortHint" Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Tapped="Sort_Tapped" Background="Transparent">
-                        <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="Y" Style="{StaticResource GlyphText}"/></Border>
+                        <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
                         <TextBlock x:Name="SortText" Style="{StaticResource HintText}"/>
                     </StackPanel>
                 </Grid>
@@ -239,8 +239,8 @@
                     <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}"/>
                 </StackPanel>
                 <controls:CatalogSearchBar x:Name="GamePassSearch" Grid.Column="1" MaxWidth="420" Margin="12,0" Placeholder="Search PC Game Pass"/>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Background="Transparent" Tapped="GpRefresh_Tapped">
-                    <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="Y" Style="{StaticResource GlyphText}"/></Border>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Background="Transparent" Tapped="GpAllGames_Tapped">
+                    <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock Text="All games" Style="{StaticResource HintText}"/>
                 </StackPanel>
             </Grid>

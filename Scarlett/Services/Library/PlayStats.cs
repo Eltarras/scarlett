@@ -40,6 +40,9 @@ namespace Scarlett.Services.Library
         // ── Playtime ───────────────────────────────────────────────────
 
         /// <summary>The game's total time played in seconds, or null when nothing has been recorded anywhere.</summary>
+        /// <summary>The game's total time played in seconds, or null when nothing has been recorded anywhere.</summary>
+        public static long? SecondsPlayed(Game g) => Seconds(g);
+
         private static long? Seconds(Game g)
         {
             bool known = LauncherKey(g) is string k && _launcher.ContainsKey(k);

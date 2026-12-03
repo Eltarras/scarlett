@@ -376,8 +376,7 @@ namespace Scarlett.Pages
         private void ShowTab(Tab tab)
         {
             if (!IsTabVisible(tab)) return;
-            if (_tab != tab && (LibrarySearch.IsEditing || GamePassSearch.IsEditing))
-                EndCatalogSearch(false);
+            if (_tab != tab) ResetSearchCursor();
             int from = (int)_tab, to = (int)tab;
             _tab = tab;
             _zone = Zone.Content;
@@ -421,7 +420,12 @@ namespace Scarlett.Pages
         private void UpdateFooter()
         {
             var hints = new List<(string, string)>();
-            switch (_tab)
+            if (_zone == Zone.Content && CursorOnSearch)
+            {
+                hints.Add(SearchEditing ? ("A", "Done") : ("A", "Type"));
+                hints.Add(("B", "Back to games"));
+            }
+            else switch (_tab)
             {
                 case Tab.Home when _zone == Zone.Strip: hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", "Close game")); break;
                 case Tab.Home:
@@ -432,10 +436,9 @@ namespace Scarlett.Pages
                     hints.Add(("A", "Pause / Resume")); hints.Add(("X", "Cancel")); hints.Add(("Y", "Move up")); hints.Add(("B", "Home")); break;
                 case Tab.Library:
                     hints.Add(("A", "Play"));
-                    if (_libRailIndex < _libRail.Count && !_libRail[_libRailIndex].Apps)
-                        hints.Add(("X", _storeFilter is GameSource f ? "Store: " + StoreName(f) : "Store: All"));
-                    hints.Add(("↑", "Search from top row")); hints.Add(("B", LibrarySearch.Query.Length > 0 ? "Clear search" : "Home")); break;
-                case Tab.GamePass: hints.Add(("A", "Play / Install")); hints.Add(("↑", "Search from top row"));
+                    if (LibraryHasSort) hints.Add(("X", "Sort and filter"));
+                    hints.Add(("Y", "Search")); hints.Add(("B", LibrarySearch.Query.Length > 0 ? "Clear search" : "Home")); break;
+                case Tab.GamePass: hints.Add(("A", "Play / Install")); hints.Add(("X", "All games")); hints.Add(("Y", "Search"));
                     hints.Add(("B", GamePassSearch.Query.Length > 0 ? "Clear search" : "Home")); break;
                 case Tab.Store: hints.Add(("A", "Open")); hints.Add(("Y", "Search")); hints.Add(("B", "Home")); break;
                 case Tab.Friends: AddFriendsHints(hints); break;
@@ -459,7 +462,7 @@ namespace Scarlett.Pages
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenSystem();
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
-        private void GpRefresh_Tapped(object sender, TappedRoutedEventArgs e) => EnsureGamePassLoaded(force: true);
+        private void GpAllGames_Tapped(object sender, TappedRoutedEventArgs e) => OpenGamePassGrid("All games", _gamePass);
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); CloseLaunch(); ShowDownloads(); }
 
         // ── Data → UI ───────────────────────────────────────────────────

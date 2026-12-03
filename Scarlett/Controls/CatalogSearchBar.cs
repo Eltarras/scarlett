@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
-using Windows.UI.ViewManagement;
 
 namespace Scarlett.Controls
 {
@@ -31,6 +30,8 @@ namespace Scarlett.Controls
         public bool IsEditing => _box.FocusState != FocusState.Unfocused;
         public event System.Action? QueryChanged;
         public event System.Action<bool>? ExitRequested;
+        /// <summary>The box gained or lost focus (so the page can hide its own cursor while you type).</summary>
+        public event System.Action? FocusChanged;
 
         public CatalogSearchBar()
         {
@@ -41,13 +42,13 @@ namespace Scarlett.Controls
             row.Children.Add(new FontIcon { Glyph = "\uE721", FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
             Grid.SetColumn(_box, 1);
             row.Children.Add(_box);
-            var hint = PadPanel.Glyph("↑");
+            var hint = PadPanel.Glyph("Y");
             Grid.SetColumn(hint, 2);
             row.Children.Add(hint);
             _frame.Child = row;
             Content = _frame;
-            _box.GotFocus += (_, _) => Highlight(true);
-            _box.LostFocus += (_, _) => Highlight(false);
+            _box.GotFocus += (_, _) => { Highlight(); FocusChanged?.Invoke(); };
+            _box.LostFocus += (_, _) => { Highlight(); FocusChanged?.Invoke(); };
             _box.TextChanged += (_, _) => QueryChanged?.Invoke();
             _box.KeyDown += OnKeyDown;
         }
@@ -56,17 +57,21 @@ namespace Scarlett.Controls
         {
             _box.Focus(FocusState.Keyboard);
             _box.SelectAll();
-            try { InputPane.GetForCurrentView().TryShow(); } catch { }
+            Scarlett.Services.OnScreenKeyboard.Show();
         }
 
         public void Clear() => _box.Text = "";
 
-        public static void HideKeyboard()
+        private bool _selected;
+
+        /// <summary>The page's cursor is on the bar (not typing yet): ringed like a focused tile.</summary>
+        public bool Selected
         {
-            try { InputPane.GetForCurrentView().TryHide(); } catch { }
+            get => _selected;
+            set { if (_selected == value) return; _selected = value; Highlight(); }
         }
 
-        private void Highlight(bool focused) => _frame.BorderBrush = new SolidColorBrush(focused ? Colors.White : Colors.Transparent);
+        private void Highlight() => _frame.BorderBrush = new SolidColorBrush(_selected || IsEditing ? Colors.White : Colors.Transparent);
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
