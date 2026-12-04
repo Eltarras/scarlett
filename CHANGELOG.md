@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- Experimental support for the Lenovo Legion Go, Legion Go 2 and Legion Go S. With Scarlett control on,
+  Scarlett sets per-game power limits in place of Legion Space and uses Legion L for the Library and Legion R
+  for the in-game menu. Setup and Settings → Controller show a drawing of the device. Not yet confirmed on a
+  Legion Go: Legion Space stays in charge unless you choose Scarlett control.
+- Experimental recognition of ONEXPLAYER and MSI Claw models is removed until those devices get real support.
+  They use the "Another handheld" setup, as before.
+
 ## 0.1.8 (2026-12-04)
 
 - Fix ROG Xbox Ally X20 performance control. Scarlett now recognizes the X20 and any later revision, including

@@ -41,7 +41,7 @@ namespace Scarlett
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");
 
-            bool devSkip = !inXboxMode && !_openedFromLink && DevLoopSkipsXboxMode();
+            bool devSkip = !inXboxMode && !_openedFromLink && (DevLoopSkipsXboxMode() || DevPreview.Active);
             if (!SettingsStore.Data.OnboardingCompleted)
             {
                 // First run, usually opened from Scarlett Setup: come to the front, then let setup close.

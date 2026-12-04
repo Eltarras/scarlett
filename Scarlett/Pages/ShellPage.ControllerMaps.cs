@@ -19,12 +19,15 @@ namespace Scarlett.Pages
 
         private static DeviceProfile MapDevice => DeviceProfile.Get(SettingsStore.Data.DeviceProfile);
 
+        /// <summary>Whether Scarlett can show this device itself (an Ally's picture, a Legion Go's drawing), not just a gamepad.</summary>
+        private static bool MapDeviceHasPicture => MapDevice.Ally != null || LegionDrawing.Has(MapDevice.Id);
+
         private DeviceProfile? MapPhotoProfile(GamepadInputId? button = null)
         {
             var device = MapDevice;
             if (button is { } id && AllyController.IsBackButton(id)) return device.Ally != null ? device : DeviceProfile.Detected;
             return _controllerPreview == PreviewMode.Gamepad ||
-                (_controllerPreview == PreviewMode.Auto && device.Ally != null && ControllerMapPreview.HasExternalController())
+                (_controllerPreview == PreviewMode.Auto && MapDeviceHasPicture && ControllerMapPreview.HasExternalController())
                 ? null : device;
         }
 
@@ -36,12 +39,13 @@ namespace Scarlett.Pages
                 new()
                 {
                     Label = L10n.Get("ControllerPreview"), Glyph = "",
-                    Detail = MapDevice.Ally == null ? "Standard gamepad layout. Choose a handheld model in Device settings."
-                        : "Auto shows a gamepad when one is connected. Choose Built-in to keep showing your Ally.",
-                    Value = () => MapDevice.Ally == null ? "Standard gamepad"
+                    Detail = !MapDeviceHasPicture ? "Standard gamepad layout. Choose a handheld model in Device settings."
+                        : MapDevice.Ally != null ? "Auto shows a gamepad when one is connected. Choose Built-in to keep showing your Ally."
+                        : "Auto shows a gamepad when one is connected. Choose Built-in to keep showing your Legion Go.",
+                    Value = () => !MapDeviceHasPicture ? "Standard gamepad"
                         : _controllerPreview == PreviewMode.BuiltIn ? "Built-in" : _controllerPreview.ToString(),
                     Preview = () => ControllerMapPreview.Create(MapPhotoProfile()),
-                    Adjust = MapDevice.Ally == null ? null
+                    Adjust = !MapDeviceHasPicture ? null
                         : step => _controllerPreview = (PreviewMode)(((int)_controllerPreview + step + 3) % 3),
                 },
                 new()

@@ -22,8 +22,8 @@ namespace Scarlett.Controls
     /// </summary>
     internal static class ControllerMapPreview
     {
-        private static readonly Color Accent = C(0x84, 0xE0, 0x8C);
-        private static readonly Color AccentDark = C(0x0B, 0x1A, 0x0C);
+        internal static readonly Color Accent = C(0x84, 0xE0, 0x8C);
+        internal static readonly Color AccentDark = C(0x0B, 0x1A, 0x0C);
         private static readonly ISet<GamepadInputId> EmptyMap = new HashSet<GamepadInputId>();
 
         public static bool HasExternalController()
@@ -34,7 +34,7 @@ namespace Scarlett.Controls
                 {
                     var vid = controller.HardwareVendorId;
                     var pid = controller.HardwareProductId;
-                    bool builtIn = AllyController.IsBuiltInGamepad(vid, pid);
+                    bool builtIn = AllyController.IsBuiltInGamepad(vid, pid) || LegionButtons.IsBuiltInGamepad(vid, pid);
                     bool virtualPad = vid == 0x28DE || (vid == 0x045E && pid == 0x028E);
                     if (!builtIn && !virtualPad && Gamepad.FromGameController(controller) != null) return true;
                 }
@@ -49,7 +49,7 @@ namespace Scarlett.Controls
             mapped ??= EmptyMap;
             FrameworkElement model = device?.Ally is { } ally
                 ? AllyPhotoPreview.Create(ally.BoardPrefix, selected, mapped, buttonName, key, () => Pad(selected, mapped, key))
-                : Pad(selected, mapped, key);
+                : LegionDrawing.Create(device?.Id, selected, mapped, buttonName, key) ?? Pad(selected, mapped, key);
             return new Viewbox { Child = model, Stretch = Stretch.Uniform, MaxHeight = 300 };
         }
 
@@ -152,7 +152,7 @@ namespace Scarlett.Controls
             },
         };
 
-        private static Path Shape(string data, Brush? fill, Brush? stroke = null, double thickness = 0, bool round = false)
+        internal static Path Shape(string data, Brush? fill, Brush? stroke = null, double thickness = 0, bool round = false)
         {
             var path = (Path)XamlReader.Load($"<Path xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Data='{data}' />");
             path.Fill = fill;
@@ -162,26 +162,26 @@ namespace Scarlett.Controls
             return path;
         }
 
-        private static Path Rect(double x, double y, double w, double h, double r, Brush fill, Brush? stroke = null, double thickness = 0) =>
+        internal static Path Rect(double x, double y, double w, double h, double r, Brush fill, Brush? stroke = null, double thickness = 0) =>
             Shape(Inv($"M{x + r},{y} L{x + w - r},{y} Q{x + w},{y} {x + w},{y + r} L{x + w},{y + h - r} Q{x + w},{y + h} {x + w - r},{y + h} ") +
                   Inv($"L{x + r},{y + h} Q{x},{y + h} {x},{y + h - r} L{x},{y + r} Q{x},{y} {x + r},{y} Z"), fill, stroke, thickness);
 
-        private static string Circle(double cx, double cy, double r) =>
+        internal static string Circle(double cx, double cy, double r) =>
             Inv($"M{cx - r},{cy} A{r},{r} 0 1 0 {cx + r},{cy} A{r},{r} 0 1 0 {cx - r},{cy} Z");
 
         /// <summary>Mirrors an absolute M/L/C/Q path left to right.</summary>
-        private static string Mirror(string data, double width)
+        internal static string Mirror(string data, double width)
         {
             int n = 0;
             return Regex.Replace(data, @"-?\d+(\.\d+)?", m =>
                 n++ % 2 == 0 ? (width - double.Parse(m.Value, CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture) : m.Value);
         }
 
-        private static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
-        private static void Add(Canvas canvas, UIElement element) => canvas.Children.Add(element);
-        private static Color C(byte r, byte g, byte b, byte a = 255) => ColorHelper.FromArgb(a, r, g, b);
-        private static SolidColorBrush Fill(Color c) => new(c);
-        private static SolidColorBrush Stroke(Color c) => new(c);
+        internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
+        internal static void Add(Canvas canvas, UIElement element) => canvas.Children.Add(element);
+        internal static Color C(byte r, byte g, byte b, byte a = 255) => ColorHelper.FromArgb(a, r, g, b);
+        internal static SolidColorBrush Fill(Color c) => new(c);
+        internal static SolidColorBrush Stroke(Color c) => new(c);
 
         private static LinearGradientBrush Vertical(params Color[] stops)
         {

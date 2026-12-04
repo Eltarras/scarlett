@@ -129,8 +129,8 @@ namespace Scarlett.Pages
                     QuickResumeExplainer(),
                     new[] { ("A", L10n.Get("Next")) }),
                 TourStop.GameMenu => ("The in-game menu",
-                    $"While you play, the Command Center button {CommandCenterWhere()} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
-                    new[] { ("⊞", "Command Center"), ("A", L10n.Get("AlsoWorksHere")) }),
+                    $"While you play, the {MenuButton} button {CommandCenterWhere()} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
+                    new[] { ("⊞", MenuButton), ("A", L10n.Get("AlsoWorksHere")) }),
                 TourStop.GameMenuPreview => ("This is what you’ll see in a game",
                     "Resume where you left off, suspend to free up the device, or change power and display settings without leaving the game.",
                     new[] { ("A", L10n.Get("Next")) }),
@@ -154,6 +154,9 @@ namespace Scarlett.Pages
             _tourPointerStop = -1; // placed by the timer once the overlay has its size
             DebugLogger.Log($"[Onboarding] tour: {stop}");
         }
+
+        /// <summary>The button that opens Scarlett's menu over a game: the Ally's Command Center, the Legion Go's Legion R.</summary>
+        private static string MenuButton => LegionModel.Current != null ? "Legion R" : "Command Center";
 
         /// <summary>Where the Command Center button is on this model, in words.</summary>
         private static string CommandCenterWhere() => AllyModel.Current?.BoardPrefix switch
