@@ -124,9 +124,10 @@ namespace Scarlett.Pages
 
             _clock.Tick += (_, _) => { UpdateStatus(); OfferArtworkRefresh(); };
             KeyDown += OnKeyDown;
-            Root.SizeChanged += (_, e) =>
+            GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
+            Root.SizeChanged += (_, _) =>
             {
-                HeroHost.Height = Math.Round(e.NewSize.Width * 0.36);
+                FitHero();
                 if (QrDock.Visibility == Visibility.Visible) FitDock();
             };
             RowHost.SizeChanged += (_, e) =>
@@ -223,7 +224,8 @@ namespace Scarlett.Pages
 
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
         private bool GoodMomentToUpdate() =>
-            Visibility == Visibility.Visible && _tab == Tab.Home && _panels.Count == 0 && PowerService.ForegroundGame == null;
+            LauncherIsActive && _tab == Tab.Home && _panels.Count == 0 && !_pageOpen
+            && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null;
 
         private async void CheckForUpdate()
         {
@@ -372,24 +374,8 @@ namespace Scarlett.Pages
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
-            PadButton? b = e.Key switch
-            {
-                VirtualKey.Left => PadButton.Left,
-                VirtualKey.Right => PadButton.Right,
-                VirtualKey.Up => PadButton.Up,
-                VirtualKey.Down => PadButton.Down,
-                VirtualKey.Enter or VirtualKey.Space => PadButton.A,
-                VirtualKey.Escape or VirtualKey.Back => PadButton.B,
-                VirtualKey.Q => PadButton.LB,
-                VirtualKey.E => PadButton.RB,
-                VirtualKey.PageUp => PadButton.LT,
-                VirtualKey.PageDown => PadButton.RT,
-                VirtualKey.X => PadButton.X,
-                VirtualKey.Y => PadButton.Y,
-                VirtualKey.M or VirtualKey.Application => PadButton.Menu,
-                VirtualKey.V => PadButton.View,
-                _ => null,
-            };
+            if (e.Handled) return;
+            var b = PadKeyboard.ButtonFor(e.Key);
             if (b != null)
             {
                 OnPad(b.Value);

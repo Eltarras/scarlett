@@ -74,6 +74,16 @@ namespace Scarlett.Services
             _thread.Start();
         }
 
+        private static volatile bool _hiddenForMenu;
+
+        /// <summary>The in-game menu is drawn over the game, which stays in front: step aside while it asks.</summary>
+        public static void HideForMenu(bool hide)
+        {
+            if (_hiddenForMenu == hide) return;
+            _hiddenForMenu = hide;
+            Changed();
+        }
+
         /// <summary>Settings changed: redraw now instead of on the next tick.</summary>
         public static void Changed()
         {
@@ -140,7 +150,7 @@ namespace Scarlett.Services
                 var d = SettingsStore.Data;
                 bool on = d.OverlayStyle is "minimal" or "row" or "compact" or "full";
                 FpsService.Ensure(on && ItemsFor(d.OverlayStyle).Contains("fps"));
-                bool want = on && !ScarlettInFront();
+                bool want = on && !_hiddenForMenu && !ScarlettInFront();
                 if (!want)
                 {
                     if (_shown) { ShowWindow(_hwnd, 0 /*SW_HIDE*/); _shown = false; }

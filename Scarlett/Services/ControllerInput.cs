@@ -140,13 +140,38 @@ namespace Scarlett.Services
         private static bool IsDirection(PadButton b) =>
             b is PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right;
 
+        /// <summary>View and Menu are pressed together, or were since the last call.</summary>
         internal static bool IsMenuChordDown()
         {
             const ushort viewAndMenu = 0x0030;
+            bool down = BackgroundGamepad.TakeMenuChord();
             for (uint slot = 0; slot < 4; slot++)
-                if (XInputGetState(slot, out var state) == 0 && (state.Buttons & viewAndMenu) == viewAndMenu) return true;
-            return BackgroundGamepad.IsMenuChordDown;
+                if (XInputGetState(slot, out var state) == 0 && (state.Buttons & viewAndMenu) == viewAndMenu) down = true;
+            return down;
         }
+
+        /// <summary>
+        /// A controller's Xbox button is down. The documented XInputGetState leaves that button out; the unnamed
+        /// export next to it reports it.
+        /// </summary>
+        internal static bool IsXboxButtonDown()
+        {
+            const ushort guide = 0x0400;
+            if (!_guideReadable) return false;
+            try
+            {
+                for (uint slot = 0; slot < 4; slot++)
+                    if (XInputGetStateEx(slot, out var state) == 0 && (state.Buttons & guide) != 0) return true;
+            }
+            catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
+            {
+                _guideReadable = false;
+                DebugLogger.Log($"[Input] the Xbox button can't be read on this PC: {ex.Message}");
+            }
+            return false;
+        }
+
+        private static bool _guideReadable = true;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct XInputState
@@ -157,7 +182,20 @@ namespace Scarlett.Services
             public short LeftX, LeftY, RightX, RightY;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XInputStateEx
+        {
+            public uint Packet;
+            public ushort Buttons;
+            public byte LeftTrigger, RightTrigger;
+            public short LeftX, LeftY, RightX, RightY;
+            public uint Reserved;
+        }
+
         [DllImport("xinput1_4.dll")]
         private static extern uint XInputGetState(uint index, out XInputState state);
+
+        [DllImport("xinput1_4.dll", EntryPoint = "#100")]
+        private static extern uint XInputGetStateEx(uint index, out XInputStateEx state);
     }
 }

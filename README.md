@@ -87,9 +87,23 @@ Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **
 
 - Choose **Living-room PC** in setup or under **Settings → Device → Device profile**. If Scarlett opens its Xbox mode setup screen, choose **Use as living-room PC**. Scarlett then opens directly in full screen when started from the Windows desktop.
 - Enable **Settings → System → Start Scarlett at sign-in** to open Scarlett automatically.
-- In a game from your library, hold **View + Menu** on an Xbox-compatible controller to open the in-game menu. Hold the shortcut again or press **B** in the menu to resume.
-- The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Unconfirmed changes revert after 15 seconds. Set the TV as your main display in Windows to make it the launcher’s default.
+- Press **View + Menu** together to open the in-game menu for a recognized game or get back to Home from an external window. On a keyboard, use **Ctrl + Shift + M** for the same shortcut and **Ctrl + Shift + H** to go straight to Home.
+- **Settings → In game → Menu button** switches that to a tap of the **Xbox button** instead. Holding the Xbox button is left to Windows.
+- While Scarlett is running it turns off the Windows shortcut on the menu button you chose, both under **Windows Settings → Gaming → Game Bar**: *Use View + Menu as Guide button in apps*, or *Allow your controller to open Game Bar* (**Win + G** still opens it). Scarlett puts the Windows setting back when it closes or when you change the menu button.
+- Scarlett sizes its screens to fit your display, including ultrawide monitors, whatever the resolution or Windows scaling. **Settings → System → Interface size** makes everything larger or smaller.
+- Open **System → Quick Settings** to choose audio output and the launcher display, connect to Wi-Fi, or pair a Bluetooth device. Windows may ask for location permission or pairing confirmation.
+- The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Unconfirmed changes revert after 15 seconds.
 - Windows manages the PC’s power settings. The in-game **Performance** tab provides the performance overlay controls.
+- **System → Running games** lets you return to a game, ask it to close, or confirm a force close. **Settings → Accounts → Store setup** links to store sign-in and missing Xbox components. Supported checkout links can be scanned with a phone.
+
+| Action | Keyboard |
+|---|---|
+| D-pad | Arrow keys |
+| A / B | Enter or Space / Esc |
+| X / Y | X / Y |
+| LB / RB | Q / E |
+| LT / RT | Page Up / Page Down |
+| Menu / View | M / V |
 
 On first launch, setup walks through device selection, power control, Quick Resume, the Home theme and
 layout, optional pages, automatic updates, artwork and account sign-in. Then a short guided tour shows you around the launcher (hold B to skip it). Installed games appear automatically. Linking Steam adds public profile activity, signing in
@@ -148,8 +162,7 @@ import the release certificate first if you have it).
 - If an installer **older than 0.1.3** fails at the **Scarlett** step with "invalid catalog" or `0x80073CF6`,
   download the [latest release](https://github.com/Eltarras/scarlett/releases/latest). If you need the older
   installer, turn on Developer Mode (Settings → System → For developers) and run setup again.
-- For logs, go to **Settings → About → Open log folder** in Scarlett, then open
-  `Local\Scarlett\LaunchTrace.log`. The previous log is `LaunchTrace.old.log`.
+- Use **Settings → About → Recent log** to read or copy the latest log entries. **Settings → Updates → Repair Scarlett** downloads the latest verified installer when a compatible release is available.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett.

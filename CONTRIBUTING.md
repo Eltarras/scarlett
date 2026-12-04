@@ -3,8 +3,8 @@
 Thanks for helping. Scarlett is a hobby project with a single maintainer, so outside help goes a long way,
 especially with hardware the maintainer doesn't own.
 
-- **Bugs:** open an issue with the steps to reproduce it and your log (Settings → About → Open log folder →
-  `Local\Scarlett\LaunchTrace.log`). Say which device and Windows build you're on.
+- **Bugs:** open an issue with the steps to reproduce it and your log (Settings → About → Recent log → Copy recent log).
+  Say which device and Windows build you're on.
 - **Small fixes** (typos, clear bugs): open a pull request directly.
 - **Anything larger:** open an issue first so we can agree on the approach before you spend time on it.
 

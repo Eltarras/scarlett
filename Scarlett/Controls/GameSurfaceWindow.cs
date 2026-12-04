@@ -22,6 +22,8 @@ namespace Scarlett.Controls
         private static bool _registered;
 
         private readonly DesktopWindowXamlSource _source;
+        // The overlay is drawn at the same interface size as the launcher, for the display the game is on.
+        private readonly Microsoft.UI.Xaml.Controls.Border _frame = new();
         private readonly IntPtr _hwnd;
 
         public GameSurfaceWindow()
@@ -49,6 +51,9 @@ namespace Scarlett.Controls
                 DwmSetWindowAttribute(_hwnd, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, ref disableTransitions, sizeof(int));
                 _source = new DesktopWindowXamlSource();
                 _source.Initialize(Win32Interop.GetWindowIdFromWindow(_hwnd));
+                var host = new InterfaceScaleHost();
+                host.Children.Add(_frame);
+                _source.Content = host;
             }
             catch
             {
@@ -57,7 +62,7 @@ namespace Scarlett.Controls
             }
         }
 
-        public UIElement? Content { get => _source.Content; set => _source.Content = value; }
+        public UIElement? Content { get => _frame.Child; set => _frame.Child = value; }
         public IntPtr Handle => _hwnd;
         public bool IsOnScreen => !LaunchMonitor.IsCloaked(_hwnd) && LaunchMonitor.IsAlive(_hwnd);
 

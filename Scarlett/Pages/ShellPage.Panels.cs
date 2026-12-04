@@ -663,6 +663,11 @@ namespace Scarlett.Pages
                 });
             }
             rows.Add(PadRow.Section("Scarlett"));
+            if (DeviceProfile.IsLivingRoom)
+            {
+                rows.Add(new PadRow { Label = "Quick Settings", Glyph = "\uE713", Invoke = OpenLivingRoomQuickSettings });
+                rows.Add(new PadRow { Label = "Running games", Glyph = "\uE737", Invoke = OpenRunningGames });
+            }
             rows.Add(new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings });
             panel.List.SetRows(rows);
             panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
@@ -912,6 +917,11 @@ namespace Scarlett.Pages
         /// <summary>Pick a program or shortcut with File Explorer's picker (the folder browser is the fallback).</summary>
         private async void PickProgramFile(bool isApp)
         {
+            if (DeviceProfile.IsLivingRoom)
+            {
+                OpenFileBrowser(isApp, null);
+                return;
+            }
             try
             {
                 var picker = new Windows.Storage.Pickers.FileOpenPicker
@@ -979,13 +989,17 @@ namespace Scarlett.Pages
                         rows.Add(new PadRow { Label = Path.GetFileName(dir), PreviewDetail = path, OpensPage = inSettings,
                             Glyph = "", Invoke = () => OpenFileBrowser(isApp, path) });
                     }
-                    foreach (var exe in Directory.EnumerateFiles(folder, "*.exe").OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                    foreach (var path in Directory.EnumerateFiles(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                     {
-                        var path = exe;
-                        var product = FileVersionInfo.GetVersionInfo(exe).ProductName;
-                        var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(exe) : product.Trim();
-                        rows.Add(new PadRow { Label = Path.GetFileName(exe), Detail = L10n.Get("AddAs") + name + "\"",
-                            PreviewDetail = L10n.Format("AddAs01", name, path), Glyph = "", Invoke = () => AddProgram(name, LaunchKind.Exe, path, isApp) });
+                        string extension = Path.GetExtension(path).ToLowerInvariant();
+                        if (extension is not (".exe" or ".lnk" or ".url" or ".bat" or ".cmd")) continue;
+                        if ((File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                        var product = extension == ".exe" ? FileVersionInfo.GetVersionInfo(path).ProductName : null;
+                        var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(path) : product.Trim();
+                        var steam = extension == ".url" ? ManualLibrary.SteamUrl(path) : null;
+                        rows.Add(new PadRow { Label = Path.GetFileName(path), Detail = L10n.Get("AddAs") + name + "\"",
+                            PreviewDetail = L10n.Format("AddAs01", name, path), Glyph = "",
+                            Invoke = () => AddProgram(name, steam == null ? LaunchKind.Exe : LaunchKind.Uri, steam ?? path, isApp) });
                     }
                 }
                 catch (Exception ex)

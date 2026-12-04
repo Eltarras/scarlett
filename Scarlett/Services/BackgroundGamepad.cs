@@ -28,6 +28,7 @@ namespace Scarlett.Services
         private static volatile bool _menuInput;
         private static bool _shortcutInput;
         private static bool _registered;
+        private static int _chordSeen;
         private static int _logged;
 
         internal static void SetActive(bool active)
@@ -47,7 +48,11 @@ namespace Scarlett.Services
             bool active = _menuInput || _shortcutInput;
             if (_active == active) return;
             _active = active;
-            if (!active) lock (Lock) Readings.Clear();
+            if (!active)
+            {
+                lock (Lock) Readings.Clear();
+                Interlocked.Exchange(ref _chordSeen, 0);
+            }
             var window = Interlocked.CompareExchange(ref _window, IntPtr.Zero, IntPtr.Zero);
             if (window != IntPtr.Zero) PostMessage(window, UpdateRegistration, IntPtr.Zero, IntPtr.Zero);
             if (!active || _thread != null) return;
@@ -56,18 +61,21 @@ namespace Scarlett.Services
             _thread.Start();
         }
 
-        internal static bool IsMenuChordDown
+        private const GamepadButtons MenuChord = GamepadButtons.Menu | GamepadButtons.View;
+
+        /// <summary>
+        /// View and Menu are down together, or were since the last call: a quick press can start and end between
+        /// two polls, so every report that shows it is remembered until asked for.
+        /// </summary>
+        internal static bool TakeMenuChord()
         {
-            get
+            bool seen = Interlocked.Exchange(ref _chordSeen, 0) != 0;
+            lock (Lock)
             {
-                const GamepadButtons chord = GamepadButtons.Menu | GamepadButtons.View;
-                lock (Lock)
-                {
-                    foreach (var reading in Readings.Values)
-                        if ((reading.Buttons & chord) == chord) return true;
-                    return false;
-                }
+                foreach (var reading in Readings.Values)
+                    if ((reading.Buttons & MenuChord) == MenuChord) return true;
             }
+            return seen;
         }
 
         /// <summary>Every listened-to controller's latest state, combined.</summary>
@@ -180,7 +188,12 @@ namespace Scarlett.Services
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
                 var reading = device.Decode(report, _menuInput);
-                lock (Lock) if (_active) Readings[head.hDevice] = reading;
+                lock (Lock)
+                {
+                    if (!_active) return;
+                    Readings[head.hDevice] = reading;
+                }
+                if ((reading.Buttons & MenuChord) == MenuChord) Interlocked.Exchange(ref _chordSeen, 1);
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }

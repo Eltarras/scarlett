@@ -8,6 +8,9 @@ namespace Scarlett.Models
         public bool OnboardingCompleted { get; set; }
         public bool WelcomeTourCompleted { get; set; }
         public string? DeviceProfile { get; set; }
+        public ulong LivingRoomDisplay { get; set; }
+        /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
+        public int InterfaceSize { get; set; } = 100;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool X20DeviceProfileMigrated { get; set; }
         public bool AutoSuspendOnSwitch { get; set; } = true;
@@ -90,6 +93,14 @@ namespace Scarlett.Models
         public bool InGameMenu { get; set; } = true;
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
+        /// <summary>Living-room PC: the Xbox button is the menu button instead of View + Menu.</summary>
+        public bool XboxButtonMenu { get; set; }
+        /// <summary>Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? WindowsXboxButtonBefore { get; set; }
+        /// <summary>The same for Windows' "View + Menu as Guide button in apps".</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? WindowsViewAndMenuBefore { get; set; }
         /// <summary>Games frozen by Quick Resume (kept so a restarted Scarlett can still resume them).</summary>
         public List<SuspendedGame> Suspended { get; set; } = new();
         /// <summary>Games the user marked as "can't suspend" (online / anti-cheat).</summary>

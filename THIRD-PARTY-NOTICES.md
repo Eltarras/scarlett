@@ -24,6 +24,7 @@ its local cache. The images belong to ASUSTeK.
 | System.Management, System.ServiceProcess.ServiceController, System.Diagnostics.PerformanceCounter, System.Drawing.Common | MIT (.NET Foundation) |
 | Microsoft.Gaming.XboxGameBar (Command Center widget) | Microsoft Software License Terms |
 | Microsoft.NETCore.UniversalWindowsPlatform (Command Center widget) | MIT |
+| [QRCoder](https://github.com/Shane32/QRCoder) (phone links) | MIT |
 
 ## Downloaded at runtime, only if you use the feature
 

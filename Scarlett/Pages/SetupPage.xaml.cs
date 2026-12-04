@@ -28,6 +28,12 @@ namespace Scarlett.Pages
         public SetupPage()
         {
             InitializeComponent();
+            PreviewKeyDown += (_, e) =>
+            {
+                if (PadKeyboard.ButtonFor(e.Key) is not { } button) return;
+                OnPad(button);
+                e.Handled = true;
+            };
         }
 
         public void Show(XboxModeProblem problem)
@@ -64,8 +70,12 @@ namespace Scarlett.Pages
         private ControllerInput CreateController()
         {
             var input = new ControllerInput(DispatcherQueue);
-            input.Pressed += button =>
-            {
+            input.Pressed += OnPad;
+            return input;
+        }
+
+        private void OnPad(PadButton button)
+        {
                 switch (button)
                 {
                     case PadButton.Left:
@@ -82,8 +92,6 @@ namespace Scarlett.Pages
                         break;
                     case PadButton.B: DesktopButton_Click(this, new RoutedEventArgs()); break;
                 }
-            };
-            return input;
         }
 
         private static void MoveFocus(Button button)

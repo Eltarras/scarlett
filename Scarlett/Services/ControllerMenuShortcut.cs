@@ -1,8 +1,32 @@
 namespace Scarlett.Services
 {
-    /// <summary>Fires once per deliberate hold, after a released state has been observed.</summary>
+    /// <summary>Fires once per press, after a released state has been observed.</summary>
     internal sealed class ControllerMenuShortcut
     {
+        private bool _armed;
+
+        internal void Reset() => _armed = false;
+
+        internal bool Poll(bool down)
+        {
+            if (!down)
+            {
+                _armed = true;
+                return false;
+            }
+            if (!_armed) return false;
+            _armed = false;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Fires when a button is let go after a short press. The Xbox button uses this: Windows keeps its long presses
+    /// (Task View, turning the controller off), so only a tap is Scarlett's.
+    /// </summary>
+    internal sealed class ControllerTapShortcut
+    {
+        internal const int LongPressMs = 500;
         private bool _armed;
         private long? _downAt;
 
@@ -14,17 +38,15 @@ namespace Scarlett.Services
 
         internal bool Poll(bool down, long now)
         {
-            if (!down)
+            if (down)
             {
-                _armed = true;
-                _downAt = null;
+                if (_armed) _downAt ??= now;
                 return false;
             }
-            if (!_armed) return false;
-            _downAt ??= now;
-            if (now - _downAt.Value < 500) return false;
-            _armed = false;
-            return true;
+            bool tapped = _downAt is { } at && now - at < LongPressMs;
+            _armed = true;
+            _downAt = null;
+            return tapped;
         }
     }
 }

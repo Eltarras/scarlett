@@ -14,6 +14,7 @@ using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Scarlett.Pages
@@ -21,7 +22,7 @@ namespace Scarlett.Pages
     /// <summary>First-run choices. The manually selected profile never overrides physical hardware detection.</summary>
     public sealed partial class OnboardingPage : UserControl
     {
-        private enum Step { Device, DeviceControl, QuickResume, Home, Theme, Pages, Updates, SteamGridDb, Accounts }
+        private enum Step { Device, DeviceControl, LivingRoom, QuickResume, Home, Theme, Pages, Updates, SteamGridDb, Accounts }
         private static readonly Uri SteamGridDbPreferences = new("https://www.steamgriddb.com/profile/preferences/api");
         private static readonly SolidColorBrush Muted = Paint(0xFF, 0xC0, 0xC9, 0xC3);
         private static readonly SolidColorBrush White = Paint(0xFF, 0xF5, 0xF7, 0xF5);
@@ -56,10 +57,12 @@ namespace Scarlett.Pages
         {
             InitializeComponent();
             PowerService.ControlChanged += OnDeviceControlChanged;
-            KeyDown += (_, e) =>
+            PreviewKeyDown += (_, e) =>
             {
-                if (e.Key != Windows.System.VirtualKey.Escape) return;
-                Back();
+                if (e.Key != Windows.System.VirtualKey.Escape &&
+                    (FocusManager.GetFocusedElement(XamlRoot) is TextBox or PasswordBox or WebView2)) return;
+                if (PadKeyboard.ButtonFor(e.Key) is not { } button) return;
+                OnPad(button);
                 e.Handled = true;
             };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
@@ -123,6 +126,7 @@ namespace Scarlett.Pages
             {
                 Step.Device => RenderDevice(),
                 Step.DeviceControl => RenderDeviceControl(),
+                Step.LivingRoom => RenderLivingRoom(),
                 Step.QuickResume => RenderQuickResume(),
                 Step.Home => RenderHome(),
                 Step.Theme => RenderTheme(),
@@ -191,6 +195,38 @@ namespace Scarlett.Pages
             var bigIcon = new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted };
             var detectedPicture = DeviceImage(_detected, 300, bigIcon) ?? bigIcon;
             return Split(details, ShellPreview.Device(detectedPicture));
+        }
+
+        private UIElement RenderLivingRoom()
+        {
+            var page = Heading("Play from the couch", "Use an Xbox-compatible controller or a keyboard to get around.");
+            page.Children.Add(Benefit("Move and select", "D-pad or left stick · Arrow keys\nA to select · Enter or Space\nB to go back · Esc"));
+            page.Children.Add(Benefit("Pages and options", "LB / RB · Q / E\nLT / RT · Page Up / Page Down\nX / Y · X / Y\nMenu · M    View · V"));
+            page.Children.Add(Benefit("Get back to Scarlett",
+                "Press View + Menu together, or Ctrl + Shift + M. In a recognized game this opens the in-game menu. Ctrl + Shift + H goes straight to Home. Settings → In game → Menu button switches to the Xbox button."));
+            AddAction("Continue", Next, primary: true);
+            AddAction("Start Scarlett at sign-in", EnableLivingRoomStartup);
+            AddBack();
+            return Split(page, ControllerMapPreview.Create(null));
+        }
+
+        private async void EnableLivingRoomStartup()
+        {
+            _busy = true;
+            try
+            {
+                var task = await StartupTask.GetAsync("ScarlettStartup");
+                var result = task.State;
+                if (result == StartupTaskState.Disabled) result = await task.RequestEnableAsync();
+                Hint.Text = result is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy
+                    ? "Scarlett will start when you sign in to Windows." : L10n.Get("EnableScarlettInStartupApps");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Startup] {ex.Message}");
+                Hint.Text = L10n.Get("EnableScarlettInStartupApps");
+            }
+            finally { _busy = false; }
         }
 
         private UIElement RenderDeviceControl()
@@ -524,9 +560,11 @@ namespace Scarlett.Pages
 
         private void SetSteps()
         {
-            _steps = PowerService.HardwareSupported && _device.Id != DeviceProfile.DesktopId
-                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts }
-                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts };
+            var steps = new List<Step> { Step.Device };
+            if (_device.Id == DeviceProfile.DesktopId) steps.Add(Step.LivingRoom);
+            else if (PowerService.HardwareSupported) steps.Add(Step.DeviceControl);
+            steps.AddRange(new[] { Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts });
+            _steps = steps.ToArray();
         }
 
         private void Back()

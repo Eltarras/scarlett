@@ -30,6 +30,8 @@ namespace Scarlett.Services.Power
 
         private static readonly object Lock = new();
         private static IntPtr _handle = IntPtr.Zero;
+        private static long _retryAt;
+        private static int _openError;
 
         public static bool Available => Open() != IntPtr.Zero && IsPresent(SustainedLimit);
 
@@ -38,12 +40,19 @@ namespace Scarlett.Services.Power
             lock (Lock)
             {
                 if (_handle != IntPtr.Zero) return _handle;
+                // Other makers' PCs don't have the device, and sensors are read every second: ask again only now
+                // and then, and say so once.
+                if (Environment.TickCount64 < _retryAt) return IntPtr.Zero;
                 var h = CreateFile(@"\\.\ATKACPI", 0xC0000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
                 if (h == new IntPtr(-1))
                 {
-                    DebugLogger.Log($"[ACPI] open failed: {Marshal.GetLastWin32Error()}");
+                    int error = Marshal.GetLastWin32Error();
+                    if (error != _openError) DebugLogger.Log($"[ACPI] open failed: {error}");
+                    _openError = error;
+                    _retryAt = Environment.TickCount64 + 10_000;
                     return IntPtr.Zero;
                 }
+                _openError = 0;
                 _handle = h;
                 return h;
             }

@@ -5,6 +5,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using WinRT.Interop;
@@ -29,10 +30,13 @@ namespace Scarlett
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
         private readonly DispatcherQueueTimer _menuShortcut;
-        private readonly ControllerMenuShortcut _menuHold = new();
+        private readonly LivingRoomHotkeys _keyboardShortcuts;
+        private readonly ControllerMenuShortcut _menuPress = new();
+        private readonly ControllerTapShortcut _xboxTap = new();
         private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
+        private ulong? _displayApplied;
 
         public MainWindow()
         {
@@ -47,6 +51,9 @@ namespace Scarlett
             AppWindow.SetIcon(System.IO.Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "Assets", "AppIcon.ico"));
 
             _hwnd = WindowNative.GetWindowHandle(this);
+            _keyboardShortcuts = new LivingRoomHotkeys(_hwnd,
+                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(openWidgetInLauncher: false, keyboard: true)),
+                () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
             int square = DwmSquareCorners;
             DwmSetWindowAttribute(_hwnd, DwmCornerPreference, ref square, sizeof(int));
@@ -104,14 +111,19 @@ namespace Scarlett
         {
             if (_shuttingDown) return;
             UpdateMenuShortcut();
+            ApplyLivingRoomDisplay();
         });
 
         private void UpdateMenuShortcut()
         {
             bool enabled = !_shuttingDown && DeviceProfile.IsLivingRoom
-                && SettingsStore.Data.OnboardingCompleted && SettingsStore.Data.InGameMenu;
+                && SettingsStore.Data.OnboardingCompleted;
+            if (enabled) _keyboardShortcuts.Enable();
+            else _keyboardShortcuts.Dispose();
+            ApplyWindowsShortcuts(enabled);
             if (enabled == _menuShortcut.IsRunning) return;
-            _menuHold.Reset();
+            _menuPress.Reset();
+            _xboxTap.Reset();
             if (enabled) _menuShortcut.Start();
             else
             {
@@ -120,17 +132,36 @@ namespace Scarlett
             }
         }
 
+        /// <summary>
+        /// Windows has a shortcut of its own on each menu button: Game Bar on the Xbox button, and View + Menu
+        /// standing in for the Xbox button in apps. The one on Scarlett's menu button is off while Scarlett runs.
+        /// </summary>
+        private static void ApplyWindowsShortcuts(bool takeOver)
+        {
+            var data = SettingsStore.Data;
+            int? xboxButton = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.XboxButton,
+                takeOver && data.XboxButtonMenu, data.WindowsXboxButtonBefore);
+            int? viewAndMenu = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.ViewAndMenu,
+                takeOver && !data.XboxButtonMenu, data.WindowsViewAndMenuBefore);
+            if (xboxButton == data.WindowsXboxButtonBefore && viewAndMenu == data.WindowsViewAndMenuBefore) return;
+            data.WindowsXboxButtonBefore = xboxButton;
+            data.WindowsViewAndMenuBefore = viewAndMenu;
+            SettingsStore.Save();
+        }
+
         private void PollMenuShortcut()
         {
             bool inGame = !GameSession.IsForeground(_hwnd) || ShellPageControl.GameMenuOpen;
-            BackgroundGamepad.SetShortcutActive(inGame);
-            if (!inGame)
-            {
-                _menuHold.Reset();
-                return;
-            }
-            if (_menuHold.Poll(ControllerInput.IsMenuChordDown(), Environment.TickCount64))
-                HandleMenuRequest(openWidgetInLauncher: false);
+            bool xboxButton = SettingsStore.Data.XboxButtonMenu;
+            BackgroundGamepad.SetShortcutActive(inGame && !xboxButton);
+            if (!inGame || xboxButton) _menuPress.Reset();
+            if (!inGame || !xboxButton) _xboxTap.Reset();
+            if (!inGame) return;
+            // One menu button at a time: a tap of the Xbox button, or View and Menu pressed together.
+            bool pressed = xboxButton
+                ? _xboxTap.Poll(ControllerInput.IsXboxButtonDown(), Environment.TickCount64)
+                : _menuPress.Poll(ControllerInput.IsMenuChordDown());
+            if (pressed) HandleMenuRequest(openWidgetInLauncher: false);
         }
 
         private void FinishOnboarding()
@@ -142,9 +173,32 @@ namespace Scarlett
 
         private void PrepareFullScreen()
         {
+            ApplyLivingRoomDisplay();
             if (AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen)
                 AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
             Activate();
+        }
+
+        private void ApplyLivingRoomDisplay()
+        {
+            if (!DeviceProfile.IsLivingRoom) { _displayApplied = null; return; }
+            ulong requested = SettingsStore.Data.LivingRoomDisplay;
+            if (requested == _displayApplied) return;
+            var display = requested == 0 ? DisplayArea.Primary
+                : DisplayArea.FindAll().FirstOrDefault(area => area.DisplayId.Value == requested);
+            if (display == null) return;
+            _displayApplied = requested;
+            if (DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.DisplayId.Value == display.DisplayId.Value) return;
+            bool fullScreen = AppWindow.Presenter?.Kind == AppWindowPresenterKind.FullScreen;
+            try
+            {
+                if (fullScreen) AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
+                var bounds = display.WorkArea;
+                AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(bounds.X, bounds.Y,
+                    Math.Min(bounds.Width, 1000), Math.Min(bounds.Height, 700)));
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Display] could not move Scarlett: {ex.Message}"); }
+            finally { if (fullScreen) AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen); }
         }
 
         /// <summary>Explain what's missing before Scarlett can be the Xbox mode home screen.</summary>
@@ -178,7 +232,9 @@ namespace Scarlett
             AllyButtons.Pressed -= OnAllyButton;
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
+            _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);
+            ApplyWindowsShortcuts(takeOver: false);
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();
@@ -244,19 +300,30 @@ namespace Scarlett
             else OnAllyButton(AllyButtons.CommandCenterPress);
         }
 
-        private void HandleMenuRequest(bool openWidgetInLauncher)
+        private void ReturnLivingRoomHome()
+        {
+            if (_shuttingDown || !DeviceProfile.IsLivingRoom) return;
+            ShowShell("home");
+            App.ForceForeground();
+        }
+
+        private void HandleMenuRequest(bool openWidgetInLauncher, bool keyboard = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
             if (SettingsStore.Data.InGameMenu)
             {
                 if (GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;
                 if (ShellPageControl.GameMenuOpen) { ShellPageControl.ResumeFromMenu(); return; }
-                if (ShellPageControl.GameStarting) return;
-                var target = LaunchMonitor.Foreground;
-                var game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
-                if (game != null && target == LaunchMonitor.Foreground) { OpenGameMenu(game, target); return; }
+                if (!ShellPageControl.GameStarting)
+                {
+                    var target = LaunchMonitor.Foreground;
+                    var game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
+                    if (game != null && target == LaunchMonitor.Foreground) { OpenGameMenu(game, target, preferKeyboard: keyboard); return; }
+                }
+                else if (openWidgetInLauncher) return;
             }
             if (openWidgetInLauncher) OpenWidget();
+            else if (!GameSession.IsForeground(_hwnd)) ReturnLivingRoomHome();
         }
 
         private static void OpenWidget()
@@ -268,7 +335,7 @@ namespace Scarlett
             catch (Exception ex) { DebugLogger.Log($"[AllyButtons] widget launch failed: {ex.Message}"); App.ShowTabFromRedirect("system"); }
         }
 
-        private async void OpenGameMenu(Game game, IntPtr hwnd)
+        private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)
         {
             if (_menuOpening) return;
             _menuOpening = true;
@@ -285,7 +352,7 @@ namespace Scarlett
                         return (true, false);
                     });
                 if (!GameSession.IsForeground(hwnd)) return;
-                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze);
+                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard);
             }
             catch (Exception ex)
             {

@@ -82,14 +82,22 @@ namespace Scarlett.Services
             finally { OneAtATime.Release(); }
         }
 
-        internal static (State, Release?) ReadRelease(JsonElement release, Version installed, Architecture architecture)
+        internal static async Task<Release?> RepairReleaseAsync()
+        {
+            using var response = await Http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest");
+            response.EnsureSuccessStatusCode();
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return ReadRelease(json.RootElement, Installed, RuntimeInformation.ProcessArchitecture, allowCurrent: true).Item2;
+        }
+
+        internal static (State, Release?) ReadRelease(JsonElement release, Version installed, Architecture architecture, bool allowCurrent = false)
         {
             string? tag = release.GetProperty("tag_name").GetString();
             if (tag is null || !tag.StartsWith('v') || !Version.TryParse(tag.AsSpan(1), out var version)
                 || version.Build < 0 || version.Revision >= 0 || tag != $"v{version}")
                 return (State.Failed, null);
 
-            if (version <= installed) return (State.UpToDate, null);
+            if (version < installed || (version == installed && !allowCurrent)) return (State.UpToDate, null);
 
             string? platform = architecture switch
             {

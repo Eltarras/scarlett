@@ -8,6 +8,7 @@ using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Windows.ApplicationModel;
@@ -77,17 +78,36 @@ namespace Scarlett.Pages
                         Adjust = _ => TogglePowerControl() },
                 }
                 : Array.Empty<PadRow>();
-            PadRow[] InGameRows() => new PadRow[]
+            PadRow[] InGameRows()
             {
-                new() { Label = L10n.Get("InGameMenu"), Glyph = "\uE7FC",
-                    Detail = DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomGameMenuShortcut") : L10n.Get("InGameMenuDescription"),
-                    Value = () => OnOff(d.InGameMenu), Adjust = _ => { d.InGameMenu = !d.InGameMenu; Save(); } },
-                new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "\uE769",
-                    Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
-                    Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
-            };
+                var rows = new List<PadRow>
+                {
+                    new() { Label = L10n.Get("InGameMenu"), Glyph = "\uE7FC",
+                        Detail = DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", MenuButtonName) : L10n.Get("InGameMenuDescription"),
+                        Value = () => OnOff(d.InGameMenu), Adjust = _ => { d.InGameMenu = !d.InGameMenu; Save(); } },
+                    new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "\uE769",
+                        Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
+                        Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
+                };
+                // A living-room PC has one menu button, and Windows' own shortcut on it is off while Scarlett runs
+                // (MainWindow.ApplyWindowsShortcuts).
+                if (DeviceProfile.IsLivingRoom)
+                    rows.Insert(0, new() { Label = L10n.Get("MenuButton"), Glyph = "\uE7FC", Detail = L10n.Get("MenuButtonDescription"),
+                        Value = () => d.XboxButtonMenu ? L10n.Get("MenuButtonXbox") : L10n.Get("MenuButtonViewAndMenu"),
+                        Adjust = _ =>
+                        {
+                            d.XboxButtonMenu = !d.XboxButtonMenu;
+                            Save();
+                            ActiveSettings?.ReplaceCategoryRows(L10n.Get("InGame"), InGameRows());
+                        } });
+                return rows.ToArray();
+            }
             PadRow[] SystemRows() => new PadRow[]
             {
+                new() { Label = L10n.Get("InterfaceSize"), Glyph = "\uE8A3",
+                    Detail = DeviceProfile.IsLivingRoom ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
+                    Value = () => $"{d.InterfaceSize}%",
+                    Adjust = dir => { d.InterfaceSize = InterfaceScale.Step(d.InterfaceSize, dir); Save(); } },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "\uE767", Detail = L10n.Get("NavigationSoundsDescription"),
                     Value = () => OnOff(d.Sounds), Adjust = _ => { d.Sounds = !d.Sounds; Save(); } },
                 DeviceProfile.IsLivingRoom
@@ -239,6 +259,8 @@ namespace Scarlett.Pages
                     new() { Label = L10n.Get("OpenXboxApp"), Glyph = "\uE77B",
                         Detail = L10n.Get("OpenXboxAppDescription"),
                         Invoke = OpenXboxApp },
+                    new() { Label = "Store setup", Glyph = "\uE719", OpensPage = true,
+                        Detail = "Sign in to store clients or check Xbox components.", Invoke = OpenStoreSetup },
                     PadRow.Section(L10n.Get("APIKeys")),
                     new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "\uE8D7", OpensPage = true,
                         Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
@@ -278,6 +300,7 @@ namespace Scarlett.Pages
                     new() { Label = L10n.Get("CheckForUpdates"), Glyph = "\uE895", Value = () => UpdateCheck.StatusText,
                         Detail = L10n.Get("CheckForUpdatesDescription"),
                         Invoke = CheckForUpdate },
+                    new() { Label = "Repair Scarlett", Glyph = "\uE90F", Invoke = RepairScarlett },
                     new() { Label = L10n.Get("UpdateMessages"), Glyph = "\uEA8F",
                         Detail = L10n.Get("UpdateMessagesDescription"),
                         Value = () => OnOff(d.UpdateNotify), Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; Save(); UpdateUpdateDot(); } },
@@ -294,8 +317,7 @@ namespace Scarlett.Pages
                         Invoke = RestartWelcomeTour },
                     new() { Label = L10n.Get("License"), Glyph = "\uE8A1", Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
                     new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "\uE734", Detail = L10n.Get("ThanksToOmniConsoleDescription") },
-                    new() { Label = L10n.Get("OpenLogFolder"), Glyph = "\uE838", Detail = L10n.Get("OpenLogFolderDescription"),
-                        Invoke = () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path}\"") { UseShellExecute = true }) },
+                    new() { Label = "Recent log", Glyph = "\uE838", OpensPage = true, Invoke = OpenDiagnosticLog },
                 }),
             };
 

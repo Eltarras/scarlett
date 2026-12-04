@@ -77,12 +77,8 @@ namespace Scarlett.Services.Power
                 : L10n.Get("PowerUnavailableNoAsusDriver");
             DebugLogger.Log($"[Power] model: {Model?.Name ?? "not an Ally"}, power limits supported: {Supported}, max {MaxWatts} W");
             MigrateOldSettings();
-            if (!HardwareSupported || _timer != null) return;
-            _timer = dispatcher.CreateTimer();
+            if (_gameDispatcher != null) return;
             _gameDispatcher = dispatcher;
-            _timer.Interval = TimeSpan.FromSeconds(2);
-            _timer.Tick += (_, _) => Tick();
-            _timer.Start();
             _scanTimer = dispatcher.CreateTimer();
             _scanTimer.Interval = TimeSpan.FromSeconds(15);
             _scanTimer.Tick += (_, _) => ScanRunningGames();
@@ -91,6 +87,11 @@ namespace Scarlett.Services.Power
             LibraryService.Changed += () => dispatcher.TryEnqueue(RefreshGameCatalog);
             QuickResume.Changed += () => dispatcher.TryEnqueue(() => { SelectRunningGame(); OnForegroundChanged(); });
             RefreshGameCatalog();
+            if (!HardwareSupported) return;
+            _timer = dispatcher.CreateTimer();
+            _timer.Interval = TimeSpan.FromSeconds(2);
+            _timer.Tick += (_, _) => Tick();
+            _timer.Start();
             Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) =>
                 dispatcher.TryEnqueue(() => { _applied = -1; Tick(); });
             Tick();
@@ -466,6 +467,9 @@ namespace Scarlett.Services.Power
         private static (Game Game, string? Directory)[] _gameCatalog = Array.Empty<(Game, string?)>();
         private static HashSet<string> _gameKeys = new();
         private static readonly Dictionary<int, (Process Process, Game[] Games)> Running = new();
+        internal static Game[] RunningGames() => Running.Values.SelectMany(entry => entry.Games)
+            .Where(game => _gameKeys.Contains(game.Key) && !QuickResume.IsSuspended(game.Key))
+            .DistinctBy(game => game.Key).OrderByDescending(game => game.LastPlayed).ToArray();
         private static readonly ConcurrentDictionary<int, ProcessDescription> Descriptions = new();
         private readonly record struct ProcessDescription(string Name, string? Path, string? Family, long Expires);
         private static bool _scanning, _scanAgain;
@@ -548,13 +552,15 @@ namespace Scarlett.Services.Power
         private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory)[] catalog)
         {
             if (path == null && family == null) return Array.Empty<Game>();
-            return catalog.Where(entry => MatchesInstall(entry.Game, entry.Directory, path, family))
+            return catalog.Where(entry => MatchesInstall(entry.Game, entry.Directory, path, family, exactManual: true))
                 .Select(entry => entry.Game).ToArray();
         }
 
-        private static bool MatchesInstall(Game game, string? directory, string? path, string? family) =>
+        private static bool MatchesInstall(Game game, string? directory, string? path, string? family, bool exactManual = false) =>
             (family != null && game.Source == GameSource.Xbox && game.SourceId.Equals(family, StringComparison.OrdinalIgnoreCase)) ||
-            (path != null && directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase));
+            (path != null && (exactManual && game.Source == GameSource.Manual
+                ? game.LaunchKind == LaunchKind.Exe && path.Equals(game.LaunchTarget, StringComparison.OrdinalIgnoreCase)
+                : directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase)));
 
         private static void WatchGame(int pid, Game[] games, (Game Game, string? Directory)[] catalog)
         {
@@ -605,7 +611,7 @@ namespace Scarlett.Services.Power
         }
 
         /// <summary>Processes that belong to this game (by install folder, or package family for Xbox games).</summary>
-        public static List<int> GameProcessIds(Game g)
+        public static List<int> GameProcessIds(Game g, bool exactManual = false)
         {
             var ids = new List<int>();
             var dir = InstallDir(g);
@@ -616,9 +622,9 @@ namespace Scarlett.Services.Power
                     int pid = proc.Id;
                     if (pid <= 4 || pid == Environment.ProcessId) continue;
                     var (path, family) = DescribeCached(proc);
-                    if (!MatchesInstall(g, dir, path, family)) continue;
+                    if (!MatchesInstall(g, dir, path, family, exactManual)) continue;
                     (path, family) = DescribeProcess(pid);
-                    if (MatchesInstall(g, dir, path, family)) ids.Add(pid);
+                    if (MatchesInstall(g, dir, path, family, exactManual)) ids.Add(pid);
                 }
             }
             return ids;

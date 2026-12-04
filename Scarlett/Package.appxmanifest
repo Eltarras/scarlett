@@ -6,7 +6,8 @@
   xmlns:uap4="http://schemas.microsoft.com/appx/manifest/uap/windows10/4"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 uap4 desktop rescap">
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  IgnorableNamespaces="uap uap3 uap4 desktop rescap virtualization">
 
   <Identity Name="Scarlett" Publisher="CN=ScarlettDev" Version="0.1.8.0" />
 
@@ -14,6 +15,13 @@
     <DisplayName>Scarlett</DisplayName>
     <PublisherDisplayName>Scarlett</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
+    <!-- Windows keeps a packaged app's registry writes in a private copy. The Game Bar key is written for real, so
+         a living-room PC can turn off the Windows controller shortcut that clashes with Scarlett's menu button. -->
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\GameBar</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
   </Properties>
 
   <Dependencies>
@@ -70,7 +78,11 @@
     <rescap:Capability Name="packageQuery" />
     <!-- Uninstalls Xbox / Microsoft Store games. -->
     <rescap:Capability Name="packageManagement" />
+    <!-- Lets the Game Bar key above be written outside the app's private registry copy. -->
+    <rescap:Capability Name="unvirtualizedResources" />
     <!-- Allowed to be the Xbox mode home app. -->
     <uap4:CustomCapability Name="Microsoft.appCategory.gamingHome_8wekyb3d8bbwe" />
+    <DeviceCapability Name="wiFiControl" />
+    <DeviceCapability Name="bluetooth" />
   </Capabilities>
 </Package>

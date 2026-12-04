@@ -6,29 +6,61 @@ namespace Scarlett.Tests
     public class ControllerMenuShortcutTests
     {
         [Fact]
-        public void FiresOnceUntilTheChordIsReleased()
+        public void FiresOncePerPress()
         {
             var shortcut = new ControllerMenuShortcut();
-            Assert.False(shortcut.Poll(false, 0));
-            Assert.False(shortcut.Poll(true, 100));
-            Assert.False(shortcut.Poll(true, 599));
-            Assert.True(shortcut.Poll(true, 600));
-            Assert.False(shortcut.Poll(true, 1200));
-            Assert.False(shortcut.Poll(false, 1300));
-            Assert.False(shortcut.Poll(true, 1400));
-            Assert.True(shortcut.Poll(true, 1900));
+            Assert.False(shortcut.Poll(false));
+            Assert.True(shortcut.Poll(true));
+            Assert.False(shortcut.Poll(true));
+            Assert.False(shortcut.Poll(true));
+            Assert.False(shortcut.Poll(false));
+            Assert.True(shortcut.Poll(true));
         }
 
         [Fact]
-        public void IgnoresAChordAlreadyHeldWhenEnabling()
+        public void IgnoresAPressAlreadyDownWhenEnabling()
         {
             var shortcut = new ControllerMenuShortcut();
-            Assert.False(shortcut.Poll(true, 10));
-            Assert.False(shortcut.Poll(true, 810));
-            Assert.False(shortcut.Poll(false, 900));
-            Assert.False(shortcut.Poll(true, 1000));
+            Assert.False(shortcut.Poll(true));
+            Assert.False(shortcut.Poll(true));
+            Assert.False(shortcut.Poll(false));
+            Assert.True(shortcut.Poll(true));
             shortcut.Reset();
-            Assert.False(shortcut.Poll(true, 1800));
+            Assert.False(shortcut.Poll(true));
+        }
+
+        [Fact]
+        public void ATapFiresWhenTheButtonIsLetGo()
+        {
+            var tap = new ControllerTapShortcut();
+            Assert.False(tap.Poll(false, 0));
+            Assert.False(tap.Poll(true, 50));
+            Assert.False(tap.Poll(true, 150));
+            Assert.True(tap.Poll(false, 200));
+            Assert.False(tap.Poll(false, 250));
+        }
+
+        [Fact]
+        public void ALongPressIsLeftToWindows()
+        {
+            var tap = new ControllerTapShortcut();
+            Assert.False(tap.Poll(false, 0));
+            Assert.False(tap.Poll(true, 50));
+            Assert.False(tap.Poll(true, 400));
+            Assert.False(tap.Poll(false, 50 + ControllerTapShortcut.LongPressMs));
+            Assert.False(tap.Poll(true, 2000));
+            Assert.True(tap.Poll(false, 2100));
+        }
+
+        [Fact]
+        public void ATapIgnoresAButtonAlreadyDownWhenEnabling()
+        {
+            var tap = new ControllerTapShortcut();
+            Assert.False(tap.Poll(true, 0));
+            Assert.False(tap.Poll(false, 100));
+            Assert.False(tap.Poll(true, 200));
+            tap.Reset();
+            Assert.False(tap.Poll(false, 300));
         }
     }
 }

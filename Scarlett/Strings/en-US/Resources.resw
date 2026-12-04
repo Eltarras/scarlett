@@ -2154,7 +2154,36 @@
     <comment>LibraryService.cs</comment>
   </data>
   <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
-    <value>Hold View and Menu together while playing to open Scarlett’s in-game menu.</value>
+    <value>Press {0} while playing to open Scarlett’s in-game menu.</value>
+    <comment>{0} is the menu button: "View + Menu" or "the Xbox button"</comment>
+  </data>
+  <data name="InterfaceSize" xml:space="preserve">
+    <value>Interface size</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeDescription" xml:space="preserve">
+    <value>How large Scarlett draws its screens, on top of Windows display scaling.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
+    <value>How large Scarlett draws its screens. At 100% they fit your display the way they look on a handheld, whatever its shape, resolution or Windows scaling.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButton" xml:space="preserve">
+    <value>Menu button</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonViewAndMenu" xml:space="preserve">
+    <value>View + Menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonXbox" xml:space="preserve">
+    <value>Xbox button</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonDescription" xml:space="preserve">
+    <value>What opens Scarlett’s in-game menu and brings you back to Home: View and Menu pressed together, or the Xbox button. While Scarlett is running it turns off the Windows shortcut on that button: View + Menu as the Guide button in apps, or Game Bar on the Xbox button.</value>
+    <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="PreviewInGameMenu" xml:space="preserve">
     <value>Preview the menu</value>

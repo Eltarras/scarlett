@@ -256,15 +256,45 @@ namespace Scarlett.Pages
             RefreshStripRing();
         }
 
+        private bool _heroCompact;
+
         /// <summary>Make room for the strip: the hero moves up and its logo area gets a little smaller.</summary>
         private void CompactHero(bool compact)
         {
-            HeroPanel.Margin = new Thickness(64, compact ? 84 : 124, 0, 0);
-            HeroPanel.Spacing = compact ? 8 : 12;
-            HeroLogoBox.Height = compact ? 92 : 120;
-            HeroLogo.MaxHeight = compact ? 92 : 120;
-            HeroTitle.FontSize = compact ? 40 : 48;
-            HeroTitle.LineHeight = compact ? 44 : 52;
+            _heroCompact = compact;
+            FitHero();
+        }
+
+        /// <summary>
+        /// Size Home's artwork and the hero text above the game row for the screen. Home is designed for a screen 720
+        /// high. A shorter one (an ultrawide scaled up, a larger Interface size) would push the text into the row, so
+        /// it gives up what it is short by: first the space above the text, then logo height, then line spacing.
+        /// </summary>
+        private void FitHero()
+        {
+            double width = Root.ActualWidth, height = Root.ActualHeight;
+            if (width <= 0 || height <= 0) return;
+            // The artwork follows the width, but on a very wide screen that is taller than the screen itself: keep
+            // its faded lower edge behind the row instead of below the screen.
+            HeroHost.Height = Math.Round(Math.Min(width * 0.36, height * 0.86));
+
+            double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
+            double fontSize = _heroCompact ? 40 : 48, lineHeight = _heroCompact ? 44 : 52;
+            double shortBy = Math.Max(0, InterfaceScale.DesignHeight - height);
+            double fromTop = Math.Min(shortBy, top - 72);
+            shortBy -= fromTop;
+            double fromLogo = Math.Min(shortBy, logo - 56);
+            shortBy -= fromLogo;
+            double fromSpacing = Math.Min(shortBy / 4, spacing - 4); // four gaps between the hero's lines
+            logo -= fromLogo;
+
+            HeroPanel.Margin = new Thickness(64, top - fromTop, 0, 0);
+            HeroPanel.Spacing = spacing - fromSpacing;
+            HeroLogoBox.Height = logo;
+            HeroLogo.MaxHeight = logo;
+            HeroTitle.FontSize = fontSize;
+            HeroTitle.LineHeight = lineHeight;
+            HeroTitle.MaxLines = logo >= lineHeight * 2 ? 2 : 1;
         }
 
         /// <summary>

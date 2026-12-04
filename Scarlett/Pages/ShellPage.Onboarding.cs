@@ -131,7 +131,7 @@ namespace Scarlett.Pages
                     QuickResumeExplainer(),
                     new[] { ("A", L10n.Get("Next")) }),
                 TourStop.GameMenu => ("The in-game menu",
-                    DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomGameMenuShortcut")
+                    DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", MenuButtonName)
                         : $"While you play, the Command Center button {CommandCenterWhere()} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
                     DeviceProfile.IsLivingRoom ? new[] { ("A", L10n.Get("PreviewInGameMenu")) }
                         : new[] { ("⊞", "Command Center"), ("A", L10n.Get("AlsoWorksHere")) }),
