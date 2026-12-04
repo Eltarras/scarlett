@@ -153,11 +153,18 @@ namespace Scarlett.Pages
                 var layout = Heading(_detected == null ? "Which device is this?" : "Which one do you have?",
                     _detected == null ? "Choose how you play. Scarlett works with a handheld or with a controller on a TV."
                         : $"Windows detected {_detected.Name}. Choose the profile you want to use.");
-                var grid = new Grid { RowSpacing = 10, ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
+                // The two choices that aren't a model sit side by side on top, then every handheld Scarlett knows by name.
+                var general = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
+                general.ColumnDefinitions.Add(new ColumnDefinition());
+                general.ColumnDefinitions.Add(new ColumnDefinition());
+                var grid = new Grid { RowSpacing = 10, ColumnSpacing = 10, Margin = new Thickness(0, 3, 0, 0) };
                 const int columns = 3;
                 for (int i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-                for (int i = 0; i < DeviceProfile.All.Length; i += columns) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                foreach (var (device, index) in DeviceProfile.All.Select((device, index) => (device, index)))
+                static bool IsModel(DeviceProfile device) => device.Id != DeviceProfile.DesktopId && device != DeviceProfile.OtherHandheld;
+                var choices = DeviceProfile.All.Where(device => !IsModel(device)).OrderByDescending(device => device.Id == DeviceProfile.DesktopId)
+                    .Concat(DeviceProfile.All.Where(IsModel));
+                for (int i = 0; i < DeviceProfile.All.Count(IsModel); i += columns) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                foreach (var (device, index) in choices.Select((device, index) => (device, index)))
                 {
                     var item = new Grid { ColumnSpacing = 9 };
                     item.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(78) });
@@ -177,10 +184,13 @@ namespace Scarlett.Pages
                     button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
                     button.VerticalAlignment = VerticalAlignment.Stretch;
                     if (device == _device) button.BorderBrush = White;
-                    grid.Children.Add(button);
-                    Grid.SetColumn(button, index % columns);
-                    Grid.SetRow(button, index / columns);
+                    bool onTop = !IsModel(device);
+                    int place = onTop ? index : index - general.ColumnDefinitions.Count;
+                    (onTop ? general : grid).Children.Add(button);
+                    Grid.SetColumn(button, onTop ? place : place % columns);
+                    Grid.SetRow(button, onTop ? 0 : place / columns);
                 }
+                layout.Children.Add(general);
                 layout.Children.Add(grid);
                 if (_detected != null) AddBack();
                 return layout;
