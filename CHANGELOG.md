@@ -3,16 +3,45 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
-## Unreleased
+## 0.1.9 (2026-12-05)
 
-- Experimental support for the Lenovo Legion Go, Legion Go 2 and Legion Go S. With Scarlett control on,
+- **Living-room PCs.** Scarlett runs full-screen on a TV or monitor with an Xbox-compatible controller or a
+  keyboard. Choose **Living-room PC** in setup, under **Settings → Device → Device profile**, or with
+  **Use as living-room PC** on the Xbox mode setup screen. **Settings → System → Start Scarlett at sign-in**
+  opens it automatically.
+- **A menu button for living-room PCs.** Press **View + Menu** together to open the in-game menu or get back
+  to Home. **Settings → In game → Menu button** switches that to a tap of the Xbox button. On a keyboard,
+  **Ctrl + Shift + M** does the same and **Ctrl + Shift + H** goes straight to Home. While Scarlett is running
+  it turns off the Windows Game Bar shortcut on that button, and puts it back when it closes.
+- **Interface size.** On a living-room PC Scarlett sizes its screens to fit the display, including ultrawide
+  monitors, whatever the resolution or Windows scaling. **Settings → System → Interface size** makes everything
+  larger or smaller on any device.
+- **Keyboard navigation.** Arrow keys, Enter or Space, Esc, Q / E, Page Up / Page Down, M and V stand in for
+  the controller.
+- **Quick Settings and running games on a living-room PC.** **System → Quick Settings** chooses the audio
+  output and the launcher's display, connects to Wi-Fi and pairs Bluetooth devices. **System → Running games**
+  returns to a game, asks it to close, or force closes it. Supported store checkout links can be scanned with
+  a phone.
+- **Display and power on a living-room PC.** The in-game **Display** tab changes the resolution or refresh
+  rate on the display the game is running on, and an unconfirmed change reverts after 15 seconds. The Command
+  Center widget no longer changes the display there. Windows manages power: an Ally switched to the
+  Living-room PC profile hands power control back to Armoury Crate.
+- **Language.** **Settings → System → Language** picks Scarlett's language, or follows Windows. Scarlett is now
+  available in Simplified Chinese, translated by [TigerBeanst](https://github.com/TigerBeanst).
+- **Experimental support for the Lenovo Legion Go, Legion Go 2 and Legion Go S.** With Scarlett control on,
   Scarlett sets per-game power limits in place of Legion Space and uses Legion L for the Library and Legion R
   for the in-game menu. Setup and Settings → Controller show a drawing of the device. Not yet confirmed on a
-  Legion Go: Legion Space stays in charge unless you choose Scarlett control.
-- Setup's device list and Settings → Device offer all three Legion Go models, so a Legion Go that isn't
-  recognized can still be picked.
-- Experimental recognition of ONEXPLAYER and MSI Claw models is removed until those devices get real support.
-  They use the "Another handheld" setup, as before.
+  Legion Go: Legion Space stays in charge unless you choose Scarlett control. If you own one, see the
+  [call for testers](https://github.com/Eltarras/scarlett/issues/11).
+- Setup's device list puts **Living-room PC** and **Another handheld** on top, followed by every ROG Ally and
+  Legion Go model, so a handheld that isn't recognized can still be picked. Other handhelds, including
+  ONEXPLAYER and MSI Claw models, use **Another handheld**; their own setups are planned for a future update.
+- A controller that isn't part of the device is shown as a line drawing of the Xbox Wireless Controller in
+  setup and Settings → Controller.
+- In-game menu fixes: the game picker fits short screens, the settings list fits the window, the performance
+  overlay hides behind the menu, and game cards fall back to downloaded artwork.
+- **Settings → About → Recent log** shows and copies the latest log entries. **Settings → Updates → Repair
+  Scarlett** downloads the latest verified installer again.
 
 ## 0.1.8 (2026-12-04)
 
