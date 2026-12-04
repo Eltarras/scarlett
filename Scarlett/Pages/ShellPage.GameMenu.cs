@@ -860,7 +860,7 @@ namespace Scarlett.Pages
 
         private string MenuModeLabel(JsonObject st)
         {
-            if (Bool(st, "scarlett") == false) return "Armoury Crate";
+            if (Bool(st, "scarlett") == false) return PowerService.OemSoftware;
             int w = MenuWatts(st);
             string mode = MenuMode(st);
             string name = mode == "manual" ? "Manual" : MenuModes.First(x => x.Id == mode).Label;
@@ -874,7 +874,7 @@ namespace Scarlett.Pages
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2"), ms: 3500);
+                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")), ms: 3500);
                 return;
             }
             string cur = MenuMode(st);
@@ -1418,7 +1418,7 @@ namespace Scarlett.Pages
                     bool scarlett = st0 == null || Bool(st0, "scarlett") == true;
                     if (!scarlett)
                     {
-                        body.Children.Add(new TextBlock { Text = L10n.Get("ArmouryCrateControlSwitchScarlettPerformance"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 0, 0, 0) });
+                        body.Children.Add(new TextBlock { Text = PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 0, 0, 0) });
                         return;
                     }
                     if (hasGame)

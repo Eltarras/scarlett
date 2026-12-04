@@ -18,36 +18,34 @@ namespace Scarlett.Services.Power
 
     /// <summary>
     /// Per-game performance, separately on battery and plugged in, in one of two modes (Settings):
-    /// - Armoury Crate control: each value is one of its modes; Scarlett switches Armoury Crate's mode, nothing else.
-    /// - Scarlett control (below): custom watts, with Armoury Crate's services stopped.
+    /// - Maker's control (Armoury Crate, Legion Space): each value is one of its modes; Scarlett leaves power alone.
+    /// - Scarlett control (below): custom watts, with the maker's services stopped.
     /// Scarlett's own TDP controller. Scarlett decides the limit (per game, separately on battery and plugged in) and
-    /// enforces it: Armoury Crate is first switched to the mode whose ceiling is high enough (Silent /
-    /// Performance / Turbo, "PD" variants when charging; low modes cap power in firmware regardless of what's
-    /// written), then the exact limits are written through ASUS's ACPI interface and re-applied every few
-    /// seconds so Armoury Crate can't drift them back. Applies while a library game runs (in front or not);
-    /// the default comes back when it closes. 0 W = leave everything to Armoury Crate.
+    /// the device's <see cref="IPowerBackend"/> writes and keeps it. Applies while a library game runs (in front or
+    /// not); the default comes back when it closes. 0 W = leave everything to the firmware.
     /// </summary>
     public static class PowerService
     {
+        /// <summary>Lowest limit on every supported device (the Ally's and the Legion Go's are both 7 W).</summary>
         public const int MinWatts = AllyModel.MinWatts;
         /// <summary>Highest limit this model supports (35 W when power control is unavailable; nothing is written then).</summary>
-        public static int MaxWatts => Model?.MaxWatts ?? 35;
+        public static int MaxWatts => Backend?.MaxWatts ?? 35;
 
-        /// <summary>
-        /// The model power limits are written for: the recognized Ally, or a newer one Scarlett doesn't know yet,
-        /// with safe limits (<see cref="AllyModel.UnrecognizedMaxWatts"/>).
-        /// </summary>
-        internal static AllyModel? Model => AllyModel.Current ?? AllyModel.Unrecognized;
-        public static readonly (string Name, int Watts)[] Presets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
-        private static readonly TimeSpan Enforce = TimeSpan.FromSeconds(5);
+        /// <summary>How this device's limits are written: null on a device Scarlett has no power control for.</summary>
+        internal static IPowerBackend? Backend => DetectedBackend.Value;
+        private static readonly Lazy<IPowerBackend?> DetectedBackend = new(() => (IPowerBackend?)AllyPower.Detect() ?? LegionPower.Detect());
+        private static readonly (string Name, int Watts)[] AllyPresets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
+        /// <summary>The maker's own modes and the limit each stands for (the Ally's where there is no power control).</summary>
+        public static (string Name, int Watts)[] Presets => Backend?.Presets ?? AllyPresets;
+        /// <summary>The maker's control software on this device, as shown to the user.</summary>
+        public static string OemSoftware => Backend?.OemSoftware ?? "Armoury Crate";
+        /// <summary>Scarlett's power texts name Armoury Crate; on another maker's device they name its software instead.</summary>
+        public static string Oem(string text) => Backend is { OemSoftware: var name } && name != "Armoury Crate" ? text.Replace("Armoury Crate", name) : text;
 
         private static DispatcherQueueTimer? _timer;
         private static int _applied = -1;
         private static PowerSource _appliedSource;
         private static DateTime _lastApply;
-        private static bool _switchingPlan;
-        private static Guid? _planBeforeScarlett;
-        private static Dictionary<string, Guid>? _plans;
         private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
         public static bool Supported { get; private set; }
@@ -67,14 +65,11 @@ namespace Scarlett.Services.Power
 
         public static void Start(DispatcherQueue dispatcher)
         {
-            // Only on ROG Ally models (known ones, or a newer one with safe limits): other ASUS machines
-            // expose the same interface with different safe ranges.
-            Supported = Model != null && AsusAcpi.Available;
-            // ASUS's ATKACPI driver ships with every Ally; it's only missing when ASUS's software was removed.
-            UnavailableReason = Supported ? null
-                : Model == null ? L10n.Get("PowerUnavailableNotAnAlly")
-                : L10n.Get("PowerUnavailableNoAsusDriver");
-            DebugLogger.Log($"[Power] model: {Model?.Name ?? "not an Ally"}, power limits supported: {Supported}, max {MaxWatts} W");
+            // Only on models Scarlett knows the safe range of: other machines from the same makers expose the
+            // same interfaces with different ranges.
+            UnavailableReason = Backend == null ? L10n.Get("PowerUnavailableNotAnAlly") : Backend.Unavailable();
+            Supported = UnavailableReason == null;
+            DebugLogger.Log($"[Power] model: {Backend?.DeviceName ?? "no power control for this device"}, power limits supported: {Supported}, max {MaxWatts} W");
             MigrateOldSettings();
             if (!Supported || _timer != null) return;
             _timer = dispatcher.CreateTimer();
@@ -115,8 +110,17 @@ namespace Scarlett.Services.Power
         /// <summary>True when Scarlett owns power (custom watts); false when it only switches Armoury Crate's modes.</summary>
         public static bool ScarlettControl => SettingsStore.Data.ScarlettPowerControl;
 
-        /// <summary>Armoury Crate mode for a value (values are stored as watts; modes map to their wattage).</summary>
-        public static string ModeFor(int watts) => watts <= 13 ? "Silent" : watts <= 17 ? "Performance" : "Turbo";
+        /// <summary>The maker's mode for a value (values are stored as watts; modes map to their wattage).</summary>
+        public static string ModeFor(int watts) => ModeFor(watts, Presets);
+
+        internal static string ModeFor(int watts, (string Name, int Watts)[] presets)
+        {
+            foreach (var (name, limit) in presets) if (watts <= limit) return name;
+            return presets[^1].Name;
+        }
+
+        /// <summary>The backend finished writing a limit later than it was asked to: count the re-check interval from now.</summary>
+        internal static void MarkApplied() => _lastApply = DateTime.UtcNow;
 
         /// <summary>Switch who controls power. Taking over stops Armoury Crate's services (admin prompt); handing back restarts them.</summary>
         public static async Task<bool> SetScarlettControlAsync(bool scarlett)
@@ -131,10 +135,11 @@ namespace Scarlett.Services.Power
                     DebugLogger.Log($"[Power] not taking control: {UnavailableReason}");
                     return false;
                 }
-                if (!await ArmouryCrateServices.SetEnabledAsync(!scarlett)) return false;
+                // Handing back works without a backend too: only Armoury Crate was ever switched off on such a device.
+                if (!await (Backend?.SetOemSoftwareEnabledAsync(!scarlett) ?? ArmouryCrateServices.SetEnabledAsync(!scarlett))) return false;
                 SettingsStore.Data.ScarlettPowerControl = scarlett;
                 SettingsStore.Save();
-                _planBeforeScarlett = null;
+                Backend?.ControlChanged();
                 Reapply();
                 ControlChanged?.Invoke(scarlett);
                 return true;
@@ -152,7 +157,7 @@ namespace Scarlett.Services.Power
             try
             {
                 if (!ScarlettControl) return true;
-                if (!await ArmouryCrateServices.SetEnabledAsync(false)) return false;
+                if (Backend == null || !await Backend.SetOemSoftwareEnabledAsync(false)) return false;
                 Reapply();
                 return true;
             }
@@ -198,7 +203,7 @@ namespace Scarlett.Services.Power
         {
             if (!ScarlettControl)
             {
-                int[] modes = { 0, 13, 17, 25 };
+                int[] modes = Presets.Select(preset => preset.Watts).Prepend(0).ToArray();
                 int i = Array.FindLastIndex(modes, m => m <= Math.Max(0, watts));
                 return modes[Math.Clamp(i + dir, 0, modes.Length - 1)];
             }
@@ -243,7 +248,7 @@ namespace Scarlett.Services.Power
         /// <summary>"15 W · 25 W plugged in", "Default", …</summary>
         public static string Summary(Game g)
         {
-            if (!ScarlettControl) return "Armoury Crate";
+            if (!ScarlettControl) return OemSoftware;
             int b = GameWatts(g, PowerSource.Battery), p = GameWatts(g, PowerSource.Plugged);
             if (b < 0 && p < 0) return "Default";
             string B(int w) => w < 0 ? "default" : Describe(w);
@@ -272,13 +277,13 @@ namespace Scarlett.Services.Power
 
         private static void Tick()
         {
-            if (!Supported || _switchingPlan) return;
+            if (!Supported || Backend is not { Busy: false } backend) return;
             var source = Source;
             if (!ScarlettControl)
             {
                 // Armoury Crate is in charge. It can't be switched from outside (it ignores power-plan changes and
                 // its settings), so Scarlett doesn't touch power at all here; per-game limits need Scarlett control.
-                if (_applied > 0) { DebugLogger.Log("[Power] Armoury Crate in charge"); RestorePlan(); }
+                if (_applied > 0) { DebugLogger.Log($"[Power] {backend.OemSoftware} in charge"); backend.Restore(); }
                 _applied = -1;
                 return;
             }
@@ -288,17 +293,13 @@ namespace Scarlett.Services.Power
             if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames)
                 target = MinWatts;
             bool changed = target != _applied || source != _appliedSource;
-            if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < Enforce)) return;
+            if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < backend.Enforce)) return;
 
-            if (target > 0)
-            {
-                if (changed) _ = SwitchModeThenApplyAsync(target, source, writeLimits: ScarlettControl);
-                else if (ScarlettControl) WriteLimits(target); // enforce exact limits
-            }
+            if (target > 0) backend.Apply(target, source, changed);
             else if (_applied > 0)
             {
-                DebugLogger.Log("[Power] back to Armoury Crate");
-                RestorePlan();
+                DebugLogger.Log($"[Power] back to {backend.OemSoftware}");
+                backend.Restore();
             }
             _applied = target;
             _appliedSource = source;
@@ -308,127 +309,6 @@ namespace Scarlett.Services.Power
                 DebugLogger.Log($"[Power] {(ForegroundGame?.Name ?? "default")} {SourceName(source)}: {Describe(target)}");
                 Changed?.Invoke();
             }
-        }
-
-        private static void WriteLimits(int watts)
-        {
-            if (Model is not { } model) return;
-            // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
-            var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts);
-            AsusAcpi.Set(AsusAcpi.SustainedLimit, sustained);
-            AsusAcpi.Set(AsusAcpi.SlowBoostLimit, slowBoost);
-            AsusAcpi.Set(AsusAcpi.FastBoostLimit, fastBoost);
-        }
-
-        /// <summary>
-        /// Low Armoury Crate modes cap power in firmware, so first pick the mode whose ceiling covers the target,
-        /// give Armoury Crate a moment to apply it, then write our exact limits on top.
-        /// </summary>
-        private static async System.Threading.Tasks.Task SwitchModeThenApplyAsync(int watts, PowerSource source, bool writeLimits)
-        {
-            var mode = ModeFor(watts);
-            var found = PlanFor(mode, source);
-            if (found is { } plan && ActivePlan() is Guid current && current != plan.Plan)
-            {
-                _planBeforeScarlett ??= current;
-                _switchingPlan = true;
-                try
-                {
-                    var t = plan.Plan;
-                    PowerSetActiveScheme(IntPtr.Zero, ref t);
-                    DebugLogger.Log($"[Power] Armoury Crate mode → {plan.Name}");
-                    await System.Threading.Tasks.Task.Delay(1500);
-                }
-                finally { _switchingPlan = false; }
-            }
-            // Armoury Crate control: its own mode is the setting (so it always matches what Armoury Crate shows).
-            // Scarlett control: write the exact limits on top of that mode's headroom.
-            if (writeLimits) WriteLimits(watts);
-            _lastApply = DateTime.UtcNow;
-        }
-
-        private static void RestorePlan()
-        {
-            if (_planBeforeScarlett is Guid g)
-            {
-                PowerSetActiveScheme(IntPtr.Zero, ref g);
-                _planBeforeScarlett = null;
-            }
-            else ReassertArmouryCratePlan();
-        }
-
-        /// <summary>Power plans by name (Armoury Crate creates Silent / Performance / Turbo and "PD" variants).</summary>
-        private static Dictionary<string, Guid> Plans()
-        {
-            if (_plans != null) return _plans;
-            var result = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
-            try
-            {
-                var psi = new System.Diagnostics.ProcessStartInfo("powercfg.exe", "/list") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
-                using var p = System.Diagnostics.Process.Start(psi)!;
-                var output = p.StandardOutput.ReadToEnd();
-                p.WaitForExit(3000);
-                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(output, @"([0-9a-fA-F\-]{36})\s+\(([^)]+)\)"))
-                    if (Guid.TryParse(m.Groups[1].Value, out var guid)) result[m.Groups[2].Value.Trim()] = guid;
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Power] can't list power plans: {ex.Message}"); }
-            DebugLogger.Log($"[Power] power plans: {string.Join(", ", result.Keys)}");
-            return _plans = result;
-        }
-
-        // Windows' own plans: "High performance" and "Ultimate Performance" must never stand in for Armoury Crate's Performance.
-        private static readonly HashSet<Guid> WindowsPlans = new()
-        {
-            new("381b4222-f694-41f0-9685-ff5bb260df2e"), // Balanced
-            new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"), // High performance
-            new("a1841308-3541-4fab-bc81-f71556f20b4a"), // Power saver
-            new("e9a42b02-d5df-448d-aa00-03f14749eb61"), // Ultimate Performance
-        };
-
-        private static readonly HashSet<string> _missingPlans = new();
-
-        /// <summary>
-        /// The Armoury Crate plan for a mode. Exact names first ("PD Turbo" plugged in, then "Turbo"); otherwise any
-        /// non-Windows plan with the mode as a whole word (e.g. "ROG Turbo"), so a model that names them a little
-        /// differently still gets its mode switched. Logged once per mode when none fits.
-        /// </summary>
-        internal static (string Name, Guid Plan)? PlanFor(string mode, PowerSource source)
-        {
-            var plans = Plans();
-            bool plugged = source == PowerSource.Plugged;
-            if (plugged && plans.TryGetValue("PD " + mode, out var pd)) return ("PD " + mode, pd);
-            if (plans.TryGetValue(mode, out var exact)) return (mode, exact);
-
-            bool HasWord(string name, string word) =>
-                System.Text.RegularExpressions.Regex.IsMatch(name, $@"\b{System.Text.RegularExpressions.Regex.Escape(word)}\b",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            var candidates = plans.Where(p => !WindowsPlans.Contains(p.Value) && HasWord(p.Key, mode)).ToList();
-            foreach (var (name, guid) in candidates)
-                if (plugged && HasWord(name, "PD")) return (name, guid);
-            foreach (var (name, guid) in candidates)
-                if (!HasWord(name, "PD")) return (name, guid);
-
-            if (_missingPlans.Add(mode + "/" + source))
-                DebugLogger.Log($"[Power] no Armoury Crate plan for {mode} {SourceName(source)}; mode not switched (plans: {string.Join(", ", plans.Keys)})");
-            return null;
-        }
-
-        private static Guid? ActivePlan()
-        {
-            if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) != 0) return null;
-            var g = Marshal.PtrToStructure<Guid>(ptr);
-            LocalFree(ptr);
-            return g;
-        }
-
-        /// <summary>Re-activating the current power plan makes Armoury Crate re-apply its own mode limits.</summary>
-        private static void ReassertArmouryCratePlan()
-        {
-            try
-            {
-                if (ActivePlan() is Guid g) PowerSetActiveScheme(IntPtr.Zero, ref g);
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Power] reassert plan failed: {ex.Message}"); }
         }
 
         // ── Which game is running? ──────────────────────────────────────
@@ -658,8 +538,5 @@ namespace Scarlett.Services.Power
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetPackageFamilyName(IntPtr h, ref uint len, StringBuilder name);
-        [DllImport("powrprof.dll")] private static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr guid);
-        [DllImport("powrprof.dll")] private static extern uint PowerSetActiveScheme(IntPtr root, ref Guid guid);
-        [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr mem);
     }
 }

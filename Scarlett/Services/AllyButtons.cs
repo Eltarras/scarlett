@@ -7,6 +7,8 @@ namespace Scarlett.Services
     /// <summary>
     /// Listens to the ROG Ally's extra buttons (ASUS HID device) in the background, the way AnyFSE does,
     /// so the Library button can open Scarlett's Library. Events arrive on a background thread.
+    /// On a Legion Go it listens to Lenovo's controller instead (<see cref="LegionButtons"/>) and reports Legion L
+    /// as the Library button and Legion R as the Command Center button, so the rest of Scarlett treats them alike.
     /// </summary>
     public static class AllyButtons
     {
@@ -37,6 +39,7 @@ namespace Scarlett.Services
             DebugLogger.Log("[AllyButtons] starting");
             try
             {
+                if (Power.LegionModel.Current != null) { RunLegion(); return; }
                 var device = FindDevice(out var usagePage, out var usage);
                 if (device == IntPtr.Zero)
                 {
@@ -64,6 +67,114 @@ namespace Scarlett.Services
             catch (Exception ex)
             {
                 DebugLogger.Log($"[AllyButtons] failed: {ex.Message}");
+            }
+        }
+
+        // ── Legion Go ───────────────────────────────────────────────────
+
+        private const int LegionBufferSize = 4096;
+        private static IntPtr _legionBuffer;
+        private static LegionButtons.Buttons _legionHeld;
+        // Which Legion controller each HID device is (null: some other device with the same usage). The controller
+        // comes back as a new device when it changes mode, so devices are looked up as their reports arrive.
+        private static readonly System.Collections.Generic.Dictionary<IntPtr, Power.LegionControllerKind?> _legionDevices = new();
+
+        private static void RunLegion()
+        {
+            LogLegionDevices();
+            _legionBuffer = Marshal.AllocHGlobal(LegionBufferSize);
+            _proc = LegionWindowProc;
+            var wc = new WNDCLASSEX { cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(), lpfnWndProc = _proc, lpszClassName = "ScarlettLegionButtons", hInstance = GetModuleHandle(null) };
+            RegisterClassEx(ref wc);
+            var hwnd = CreateWindowEx(0, "ScarlettLegionButtons", "", 0, 0, 0, 0, 0, new IntPtr(-3) /* HWND_MESSAGE */, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
+            var rid = new RAWINPUTDEVICE { usUsagePage = LegionButtons.UsagePage, usUsage = LegionButtons.Usage, dwFlags = 0x00000100 /* RIDEV_INPUTSINK */, hwndTarget = hwnd };
+            if (!RegisterRawInputDevices(new[] { rid }, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>()))
+            {
+                DebugLogger.Log($"[AllyButtons] Legion: RegisterRawInputDevices failed: {Marshal.GetLastWin32Error()}");
+                return;
+            }
+            DebugLogger.Log($"[AllyButtons] Legion: listening (usage page 0x{LegionButtons.UsagePage:X4}, usage 0x{LegionButtons.Usage:X4})");
+            while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+            {
+                TranslateMessage(ref msg);
+                DispatchMessage(ref msg);
+            }
+        }
+
+        private static IntPtr LegionWindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
+        {
+            if (msg == 0x00FF /* WM_INPUT */)
+            {
+                // The controller reports continuously (sticks, motion), so nothing is allocated per report.
+                uint size = LegionBufferSize;
+                uint header = (uint)Marshal.SizeOf<RAWINPUTHEADER>();
+                uint read = GetRawInputData(lParam, 0x10000003 /* RID_INPUT */, _legionBuffer, ref size, header);
+                if (read != uint.MaxValue && read >= header + 8 && Marshal.ReadInt32(_legionBuffer) == 2 /* RIM_TYPEHID */)
+                {
+                    IntPtr device = Marshal.ReadIntPtr(_legionBuffer, 8); // RAWINPUTHEADER.hDevice
+                    if (!_legionDevices.TryGetValue(device, out var kind))
+                    {
+                        string name = DeviceName(device);
+                        _legionDevices[device] = kind = LegionButtons.Match(name);
+                        DebugLogger.Log($"[AllyButtons] Legion: device {name} -> {kind?.ToString() ?? "ignored"}");
+                    }
+                    // RAWHID: DWORD dwSizeHid, DWORD dwCount, BYTE bRawData[]
+                    int reportSize = Marshal.ReadInt32(_legionBuffer, (int)header), count = Marshal.ReadInt32(_legionBuffer, (int)header + 4);
+                    if (kind is { } controller && reportSize > 0 && header + 8 + (long)reportSize * count <= read)
+                    {
+                        unsafe
+                        {
+                            for (int i = 0; i < count; i++)
+                            {
+                                var report = new ReadOnlySpan<byte>((byte*)_legionBuffer + header + 8 + i * reportSize, reportSize);
+                                if (LegionButtons.Decode(controller, report) is { } held) LegionChanged(held);
+                            }
+                        }
+                    }
+                }
+            }
+            return DefWindowProc(hwnd, msg, wParam, lParam);
+        }
+
+        private static void LegionChanged(LegionButtons.Buttons held)
+        {
+            var pressed = held & ~_legionHeld;
+            _legionHeld = held;
+            if (pressed == 0) return;
+            DebugLogger.Log($"[AllyButtons] Legion: {pressed}");
+            if (pressed.HasFlag(LegionButtons.Buttons.LegionL)) Pressed?.Invoke(LibraryPress);
+            if (pressed.HasFlag(LegionButtons.Buttons.LegionR)) Pressed?.Invoke(CommandCenterPress);
+        }
+
+        private static string DeviceName(IntPtr device)
+        {
+            uint len = 0;
+            GetRawInputDeviceInfo(device, 0x20000007 /* RIDI_DEVICENAME */, IntPtr.Zero, ref len);
+            if (len == 0 || len > 4096) return "";
+            var namePtr = Marshal.AllocHGlobal((int)len * 2);
+            try
+            {
+                GetRawInputDeviceInfo(device, 0x20000007, namePtr, ref len);
+                return Marshal.PtrToStringUni(namePtr) ?? "";
+            }
+            finally { Marshal.FreeHGlobal(namePtr); }
+        }
+
+        /// <summary>Lists Lenovo's HID devices once, so a log from a device shows what its controller looks like to Windows.</summary>
+        private static void LogLegionDevices()
+        {
+            uint count = 0;
+            uint entry = (uint)Marshal.SizeOf<RAWINPUTDEVICELIST>();
+            GetRawInputDeviceList(null, ref count, entry);
+            var list = new RAWINPUTDEVICELIST[count];
+            GetRawInputDeviceList(list, ref count, entry);
+            foreach (var d in list)
+            {
+                if (d.dwType != 2) continue;
+                string name = DeviceName(d.hDevice);
+                string upper = name.ToUpperInvariant();
+                if (upper.Contains("VID_17EF") || upper.Contains("VID_1A86"))
+                    DebugLogger.Log($"[AllyButtons] Legion HID: {name} -> {LegionButtons.Match(name)?.ToString() ?? "ignored"}");
             }
         }
 

@@ -135,10 +135,10 @@ namespace Scarlett.Pages
                 new(L10n.Get("Performance"), "\uE945", new PadRow[]
                 {
                     new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
-                        Detail = PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
+                        Detail = PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
                         // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
                         Enabled = PowerService.Supported || PowerService.ScarlettControl,
-                        Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
+                        Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
                         Invoke = TogglePowerControl,
                         Adjust = _ => TogglePowerControl() },
                 }),

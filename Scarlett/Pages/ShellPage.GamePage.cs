@@ -222,7 +222,7 @@ namespace Scarlett.Pages
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
                 GpChips.Children.Add(Chip(PowerService.ScarlettControl
                         ? "Performance · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
-                        : "Performance · Armoury Crate",
+                        : "Performance · " + PowerService.OemSoftware,
                     ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
 
             // Status line

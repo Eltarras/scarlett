@@ -94,12 +94,16 @@ namespace Scarlett.Services.Power
         /// The device widget slot left of Home in Game Bar is the OEMGameBarWidget setting. Scarlett control puts
         /// Scarlett's widget there (remembering what was there); turning it off puts that back.
         /// </summary>
-        private static string SlotScript(bool scarlett) => scarlett
+        /// <param name="makersWidget">What goes back in the slot when nothing was remembered: the maker's own widget,
+        /// or null to leave the slot empty (a device whose maker has none).</param>
+        internal static string SlotScript(bool scarlett, string? makersWidget = ArmouryCrateWidget) => scarlett
             ? $"if (Get-AppxPackage ScarlettWidget) {{ $cur = (Get-ItemProperty '{GamingKey}').OEMGameBarWidget; " +
               $"if ($cur -and $cur -ne '{WidgetFamily}') {{ New-Item '{SaveKey}' -Force | Out-Null; Set-ItemProperty '{SaveKey}' SavedOEMGameBarWidget $cur }}; " +
               $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget '{WidgetFamily}' }}"
-            : $"$saved = (Get-ItemProperty '{SaveKey}' -ErrorAction SilentlyContinue).SavedOEMGameBarWidget; if (-not $saved) {{ $saved = '{ArmouryCrateWidget}' }}; " +
-              $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved";
+            : $"$saved = (Get-ItemProperty '{SaveKey}' -ErrorAction SilentlyContinue).SavedOEMGameBarWidget; " +
+              (makersWidget != null
+                  ? $"if (-not $saved) {{ $saved = '{makersWidget}' }}; Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved"
+                  : $"if ($saved) {{ Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved }} else {{ Remove-ItemProperty '{GamingKey}' OEMGameBarWidget -ErrorAction SilentlyContinue }}");
 
         internal static string ChangeScript(bool enabled)
         {
@@ -153,10 +157,16 @@ namespace Scarlett.Services.Power
                 """;
         }
 
-        public static async Task<bool> SetEnabledAsync(bool enabled)
+        public static Task<bool> SetEnabledAsync(bool enabled)
         {
-            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(ChangeScript(enabled)));
             DebugLogger.Log($"[Power] {(enabled ? "re-enabling" : "stopping")} Armoury Crate services");
+            return RunElevatedAsync(ChangeScript(enabled));
+        }
+
+        /// <summary>Run a PowerShell script as administrator (one admin prompt). True when it ran and exited with 0.</summary>
+        internal static async Task<bool> RunElevatedAsync(string script)
+        {
+            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
             try
             {
                 using var process = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
