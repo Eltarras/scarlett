@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using Windows.Gaming.Input;
 
 namespace Scarlett.Services
 {
@@ -28,6 +29,12 @@ namespace Scarlett.Services
 
         private static Microsoft.UI.Dispatching.DispatcherQueue? _ui;
         private static readonly HashSet<string> _thawedForSleep = new();
+        // A pending device notification per game. True means the built-in controller needs to be cycled.
+        private static readonly Dictionary<string, bool> _missedDevices = new();
+        private static bool _displayOff;
+        private static long? _wakeAt;
+        private static (IntPtr Window, long At) _lastBuiltInArrival;
+        private static readonly TimeSpan WakeDeviceWindow = TimeSpan.FromSeconds(3);
 
         private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _watch;
 
@@ -38,46 +45,82 @@ namespace Scarlett.Services
         public static void Init(Microsoft.UI.Dispatching.DispatcherQueue ui)
         {
             _ui = ui;
-            _watch ??= ui.CreateTimer();
+            if (_watch != null) return;
+            Gamepad.GamepadAdded += (_, gamepad) => OnGamepadChanged(gamepad, arrived: true);
+            Gamepad.GamepadRemoved += (_, gamepad) => OnGamepadChanged(gamepad, arrived: false);
+            _watch = ui.CreateTimer();
             _watch.Interval = TimeSpan.FromSeconds(3);
             _watch.IsRepeating = true;
             _watch.Tick += (_, _) => { if (SettingsStore.Data.Suspended.Count > 0) Prune(); };
             _watch.Start();
         }
 
-        /// <summary>
-        /// Devices changed (Windows' DBT_DEVNODES_CHANGED). The Ally's controller disconnects in standby and
-        /// reconnects on wake; frozen games can't answer that message and miss it, then never see the
-        /// controller again. Remember which suspended games missed a change; when one is resumed, Scarlett
-        /// reconnects the controller while it runs (see <see cref="ReconnectController"/>). Costs nothing until then.
-        /// </summary>
+        /// <summary>Generic device changes only need a window notification, except around standby.</summary>
         public static void OnDevicesChanged()
         {
             _ui?.TryEnqueue(() =>
             {
-                foreach (var e in SettingsStore.Data.Suspended) _missedDevices.Add(e.Key);
+                // Modern Standby can deliver device notifications on either side of display wake.
+                bool waking = _displayOff || (_wakeAt is long wake && Stopwatch.GetElapsedTime(wake) < WakeDeviceWindow);
+                MarkMissedDevices(reconnect: waking);
             });
         }
 
-        private static readonly HashSet<string> _missedDevices = new();
+        public static void OnSystemWake() => _ui?.TryEnqueue(() => _wakeAt = Stopwatch.GetTimestamp());
+
+        private static void OnGamepadChanged(Gamepad gamepad, bool arrived)
+        {
+            var at = Stopwatch.GetTimestamp();
+            var foreground = arrived ? LaunchMonitor.Foreground : IntPtr.Zero;
+            bool builtIn = false;
+            try
+            {
+                var raw = RawGameController.FromGameController(gamepad);
+                builtIn = raw != null && AllyController.IsBuiltInGamepad(raw.HardwareVendorId, raw.HardwareProductId);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[QuickResume] could not identify a changed gamepad: {ex.Message}"); }
+            _ui?.TryEnqueue(() =>
+            {
+                if (arrived && builtIn) _lastBuiltInArrival = (foreground, at);
+                // External and virtual gamepads should never trigger a reset of the built-in controller.
+                MarkMissedDevices(reconnect: builtIn);
+            });
+        }
+
+        private static void MarkMissedDevices(bool reconnect)
+        {
+            foreach (var entry in SettingsStore.Data.Suspended)
+            {
+                if (reconnect) _missedDevices[entry.Key] = true;
+                else _missedDevices.TryAdd(entry.Key, false);
+            }
+        }
 
         /// <summary>
         /// The game was frozen while the controller disconnected and came back (sleep). Steam Input, which runs inside the
         /// game, doesn't recover from missing that: the game ignores the controller until it sees a reconnect while
-        /// running (sleeping again with the game open fixed it). So once the game is back in front, Scarlett switches the
-        /// built-in controller off and on (about a second without input). Without the Ally's controller chip, it falls
-        /// back to repeating the "devices changed" message to the game, which is enough for games that read the controller
-        /// themselves.
+        /// running. Give the game focus during the resume transition, then cycle the built-in controller before
+        /// unpausing it. Without the Ally's controller chip, repeat the device change to the game's windows.
         /// </summary>
         private static async Task ReconnectController(SuspendedGame entry)
         {
             var sw = Stopwatch.StartNew();
-            if (await Task.Run(AllyController.Reconnect))
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Gamepad.GamepadAdded += GamepadAdded;
+            try
             {
-                GameControllerMapping.Rewrite();
-                DebugLogger.Log($"[QuickResume] {entry.Name} missed a controller reconnect while frozen; reconnected the controller in {sw.ElapsedMilliseconds} ms");
+                if (await Task.Run(AllyController.Reconnect))
+                {
+                    // The firmware acknowledges enabling the controller before Windows finishes adding the gamepad.
+                    await Task.WhenAny(ready.Task, Task.Delay(1000));
+                    GameControllerMapping.Rewrite();
+                    DebugLogger.Log($"[QuickResume] {entry.Name} missed a controller reconnect while frozen; reconnected the controller in {sw.ElapsedMilliseconds} ms");
+                }
+                else NudgeDevices(entry);
             }
-            else NudgeDevices(entry);
+            finally { Gamepad.GamepadAdded -= GamepadAdded; }
+
+            void GamepadAdded(object? sender, Gamepad gamepad) => ready.TrySetResult();
         }
 
         /// <summary>Repeat "devices changed" to every window of the game (also its hidden message windows).</summary>
@@ -89,13 +132,19 @@ namespace Scarlett.Services
             IntPtr child = IntPtr.Zero;
             while ((child = FindWindowEx((IntPtr)(-3) /*HWND_MESSAGE*/, child, null, null)) != IntPtr.Zero)
                 if (Owned(child)) { PostMessage(child, 0x0219, (IntPtr)0x0007, IntPtr.Zero); n++; }
-            DebugLogger.Log($"[QuickResume] {entry.Name} missed a controller reconnect while frozen; told {n} of its windows that devices changed");
+            DebugLogger.Log($"[QuickResume] {entry.Name} missed a device change while frozen; told {n} of its windows that devices changed");
 
             bool Owned(IntPtr h) { GetWindowThreadProcessId(h, out uint pid); return pids.Contains(pid); }
         }
 
-        /// <summary>Kept for the screen on/off notifications; nothing to do with them now.</summary>
-        public static void OnDisplay(bool on) { }
+        public static void OnDisplay(bool on)
+        {
+            _ui?.TryEnqueue(() =>
+            {
+                if (on && _displayOff) _wakeAt = Stopwatch.GetTimestamp();
+                _displayOff = !on;
+            });
+        }
 
         private static void Refreeze(SuspendedGame entry)
         {
@@ -269,7 +318,7 @@ namespace Scarlett.Services
             if (entry == null) return null;
             var sw = Stopwatch.StartNew();
             if (!_thawedForSleep.Remove(entry.Key)) Unfreeze(entry);
-            bool missedDevices = _missedDevices.Remove(entry.Key);
+            bool missedDevices = _missedDevices.Remove(entry.Key, out bool reconnect);
             SettingsStore.Data.Suspended.Remove(entry);
             SettingsStore.Save();
             Changed?.Invoke();
@@ -297,23 +346,45 @@ namespace Scarlett.Services
                     }
                     if (hwnd == IntPtr.Zero) hwnd = any; // last resort: show it ourselves
                 });
+            }
+
+            // Steam Input needs the game running with focus. Keep Scarlett's transition above it while the
+            // controller comes back, and let that work overlap the transition's minimum display time.
+            var cover = reconnect && hwnd != IntPtr.Zero && minShow > TimeSpan.Zero && GameSession.IsForeground(App.MainHwnd)
+                ? App.MainHwnd : IntPtr.Zero;
+            if (hwnd != IntPtr.Zero && cover == IntPtr.Zero) await WaitForTransition();
+            bool raisedCover = cover != IntPtr.Zero && (GetWindowLong(cover, -20 /*GWL_EXSTYLE*/) & 0x8 /*WS_EX_TOPMOST*/) == 0;
+            if (raisedCover) LaunchMonitor.SetTopmost(cover, true);
+            try
+            {
+                long focusAttempt = Stopwatch.GetTimestamp();
                 if (hwnd != IntPtr.Zero)
                 {
-                    var wait = minShow - sw.Elapsed;
-                    if (wait > TimeSpan.Zero) await Task.Delay(wait);
                     LaunchMonitor.BringToFront(hwnd);
                     await Task.Delay(400);
                     if (!GameSession.IsForeground(hwnd)) LaunchMonitor.BringToFront(hwnd);
-                    if (entry.Paused)
-                    {
-                        await Task.Delay(300);
-                        if (GameSession.IsForeground(hwnd)) await Task.Run(() => GameSession.TapKey(GameSession.VkEscape));
-                    }
+                }
+                bool sawArrival = hwnd != IntPtr.Zero && _lastBuiltInArrival.Window == hwnd && _lastBuiltInArrival.At >= focusAttempt;
+                if (reconnect && sawArrival)
+                    DebugLogger.Log($"[QuickResume] {entry.Name} had focus when the controller came back");
+                else if (reconnect && (hwnd != IntPtr.Zero || AnyAlive(entry))) await ReconnectController(entry);
+                else if (missedDevices) NudgeDevices(entry);
+                if (cover != IntPtr.Zero) await WaitForTransition();
+                if (hwnd != IntPtr.Zero && entry.Paused)
+                {
+                    await Task.Delay(300);
+                    if (GameSession.IsForeground(hwnd)) await Task.Run(() => GameSession.TapKey(GameSession.VkEscape));
                 }
             }
-            if (missedDevices) await ReconnectController(entry);
+            finally { if (raisedCover) LaunchMonitor.SetTopmost(cover, false); }
             DebugLogger.Log($"[QuickResume] resumed {entry.Name}: responding after {responsive?.ToString() ?? "?"} ms, window 0x{hwnd.ToInt64():X} in front={GameSession.IsForeground(hwnd)} after {sw.ElapsedMilliseconds} ms (suspended {(DateTime.Now - entry.At).TotalMinutes:0} min)");
             return hwnd != IntPtr.Zero ? responsive ?? sw.ElapsedMilliseconds : null;
+
+            Task WaitForTransition()
+            {
+                var wait = minShow - sw.Elapsed;
+                return wait > TimeSpan.Zero ? Task.Delay(wait) : Task.CompletedTask;
+            }
         }
 
         /// <summary>Unfreeze a suspended game and ask it to quit (it saves through its own exit).</summary>

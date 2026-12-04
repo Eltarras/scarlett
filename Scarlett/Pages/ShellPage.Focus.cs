@@ -32,7 +32,7 @@ namespace Scarlett.Pages
             if (zone == Zone.Strip) _heroFromStrip = true;
             else if (zone == Zone.Content) _heroFromStrip = false;
             RefreshFocusVisuals();
-            if (_tab == Tab.Home) { UpdateHero(); Kick(); } // the focused tile grows only while the row has focus
+            if (_tab == Tab.Home) { UpdateHero(); LayoutHomeRow(); } // the focused tile grows only while the row has focus
             UpdateFooter();
             UiSound.Play(ElementSoundKind.Focus);
         }

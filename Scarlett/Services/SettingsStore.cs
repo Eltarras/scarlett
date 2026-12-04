@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Power;
 using System;
 using System.IO;
 using System.Text.Json;
@@ -19,14 +20,18 @@ namespace Scarlett.Services
             get
             {
                 if (_data != null) return _data;
+                bool hasSettings = File.Exists(PathOnDisk);
                 try
                 {
-                    if (File.Exists(PathOnDisk))
+                    if (hasSettings)
                         _data = JsonSerializer.Deserialize(File.ReadAllText(PathOnDisk), ScarlettJsonContext.Default.ScarlettSettingsData);
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] read failed: {ex.Message}"); }
                 _data ??= new ScarlettSettingsData();
+                // Older settings without a clip preference still use the original default.
+                if (!hasSettings) _data.QuickResumeClipsWhere = "off";
                 MoveKeysToCredentialLocker(_data);
+                if (DeviceProfile.UpgradeX20Selection(_data, AllyModel.Current)) Write(_data);
                 return _data;
             }
         }

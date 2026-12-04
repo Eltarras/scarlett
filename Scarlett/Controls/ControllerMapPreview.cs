@@ -34,7 +34,7 @@ namespace Scarlett.Controls
                 {
                     var vid = controller.HardwareVendorId;
                     var pid = controller.HardwareProductId;
-                    bool builtIn = vid == 0x0B05 && pid is 0x1ABE or 0x1B4C;
+                    bool builtIn = AllyController.IsBuiltInGamepad(vid, pid);
                     bool virtualPad = vid == 0x28DE || (vid == 0x045E && pid == 0x028E);
                     if (!builtIn && !virtualPad && Gamepad.FromGameController(controller) != null) return true;
                 }

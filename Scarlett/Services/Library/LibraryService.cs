@@ -83,6 +83,7 @@ namespace Scarlett.Services.Library
         public static void RemoveManual(Game g)
         {
             ManualLibrary.Remove(g.Key);
+            if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key)) SettingsStore.Save();
             Changed?.Invoke();
         }
 
@@ -141,6 +142,9 @@ namespace Scarlett.Services.Library
 
         public static async Task LaunchAsync(Game game)
         {
+            var options = GameLaunchOptions.Get(game);
+            if (options != null && !GameLaunchOptions.Supports(game))
+                throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
             QuickResume.MakeRoom(); // keep enough memory free for this game
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
@@ -153,6 +157,13 @@ namespace Scarlett.Services.Library
             if (game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled)
             {
                 // Legendary handles Epic's online sign-in for the game without opening the Epic launcher.
+                if (options != null)
+                {
+                    var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options));
+                    if (result.Code != 0) throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
+                    Changed?.Invoke();
+                    return;
+                }
                 _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
                 {
                     if (t.IsFaulted || t.Result.Code != 0)
@@ -168,18 +179,21 @@ namespace Scarlett.Services.Library
 
             switch (game.LaunchKind)
             {
+                case LaunchKind.Uri when options != null && GameLaunchOptions.SteamAppId(game) is uint appId:
+                    string steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamLaunchOptionsUnavailable"));
+                    Process.Start(GameLaunchOptions.Steam(Downloads.SteamInstaller.SteamExe(steam), appId, options))?.Dispose();
+                    break;
                 case LaunchKind.Uri:
                     await Windows.System.Launcher.LaunchUriAsync(new Uri(game.LaunchTarget));
+                    break;
+                case LaunchKind.Aumid when options != null:
+                    GameLaunchOptions.ActivatePackagedApp(game.LaunchTarget, options);
                     break;
                 case LaunchKind.Aumid:
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
                     break;
                 case LaunchKind.Exe:
-                    Process.Start(new ProcessStartInfo(game.LaunchTarget, game.LaunchArgs ?? "")
-                    {
-                        UseShellExecute = true,
-                        WorkingDirectory = game.WorkingDir ?? Path.GetDirectoryName(game.LaunchTarget) ?? "",
-                    });
+                    Process.Start(GameLaunchOptions.Executable(game, options))?.Dispose();
                     break;
             }
             Changed?.Invoke();

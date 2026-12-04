@@ -38,18 +38,20 @@ namespace Scarlett.Pages
 
         private readonly ControllerInput _input;
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
-        private readonly Stopwatch _frameClock = new();
+        private readonly DispatcherTimer _tabTransition = new() { Interval = TimeSpan.FromMilliseconds(300) };
         private readonly List<TextBlock> _tabLabels = new();
         private FrameworkElement[] _views = Array.Empty<FrameworkElement>();
-        private bool _animating;
         private Tab _tab = Tab.Home;
+        private bool _shellActive, _launcherForeground, _homePresenting;
+        private bool _homeDirty = true;
+        private bool LauncherIsActive => _shellActive && _launcherForeground;
 
         // Home
         private sealed class HomeTile
         {
             public required Grid Root;
-            public Game? Game;
-            public double W, H, FocusAmount;
+            public required HomeRowMotion Motion;
+            public double FocusAmount;
             /// <summary>Wide artwork that fades in as a square or portrait tile grows.</summary>
             public UIElement? Wide;
         }
@@ -58,8 +60,11 @@ namespace Scarlett.Pages
         private List<Game> _recent = new();
         private int _homeIndex;            // 0.._recent.Count (last = "Full library" tile)
         private double _scroll, _scrollTarget, _rowMaxScroll;
+        private (double Width, double Height) _compactTile, _expandedTile;
         private Rect _rowRing;
-        private bool _rowSnap = true;
+        private readonly Stopwatch _rowClock = new();
+        private bool _rowSnap = true, _rowAnimating;
+        private HomeRowMotion? _ringMotion;
         private bool _heroOnA;
         private string? _heroPath;
         private string? _heroKey;
@@ -77,6 +82,7 @@ namespace Scarlett.Pages
             var fade = TimeSpan.FromMilliseconds(260);
             for (int i = 1; i < _views.Length; i++)
             {
+                _views[i].Visibility = Visibility.Collapsed;
                 _views[i].Opacity = 0;
                 _views[i].IsHitTestVisible = false;
                 _views[i].Translation = new Vector3(60, 0, 0);
@@ -86,12 +92,18 @@ namespace Scarlett.Pages
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
                 el.TranslationTransition = new Vector3Transition { Duration = fade };
             }
-            foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast, HeroLogo, GamePageOverlay, GpLogo, LibGrid, LibLoading, GpShelves, GpLoading })
+            foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast, HeroLogo, GamePageOverlay, GpLogo })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             HeroA.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(400) };
             HeroB.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(400) };
             foreach (var el in new UIElement[] { TabLine, LibRailIndicator, StoreRailIndicator })
                 el.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(180) };
+            _tabTransition.Tick += (_, _) =>
+            {
+                _tabTransition.Stop();
+                for (int i = 0; i < _views.Length; i++)
+                    if (i != (int)_tab) _views[i].Visibility = Visibility.Collapsed;
+            };
 
             foreach (var name in TabNames)
             {
@@ -120,20 +132,19 @@ namespace Scarlett.Pages
             RowHost.SizeChanged += (_, e) =>
             {
                 RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
-                Kick();
+                _rowSnap = true;
+                LayoutHomeRow();
             };
             TabStrip.SizeChanged += (_, _) => PlaceTabLine();
 
             InitLibraryAndStores();
-            PowerService.Start(DispatcherQueue);
             // Pictures of this device for Controller settings, downloaded once in the background.
             DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
             CommandCenterBridge.Start(DispatcherQueue);
-            OverlayService.Start();
             QuickResume.Init(DispatcherQueue);
+            OverlayService.Start();
             QuickResume.Prune();
-            QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Warm(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ClipSheet.Warm); // decode clips ahead of time
+            QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi);
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
@@ -147,6 +158,7 @@ namespace Scarlett.Pages
                 if (_pageOpen) RefreshGamePage();
             });
             LibraryService.LoadCache();
+            PowerService.Start(DispatcherQueue);
             Rebuild();
             ShowTab(Tab.Home);
             _ = LibraryService.RefreshAsync();
@@ -157,11 +169,10 @@ namespace Scarlett.Pages
         /// <summary>Called whenever the shell comes to the front (startup, Home button, redirects).</summary>
         public void Activate()
         {
+            _shellActive = true;
+            SetLauncherForeground(GameSession.IsForeground(App.MainHwnd));
             UpdateStatus();
-            RefreshQuickResumeUi();
             FocusLastQuickResume(); // back on Home: your last game first, Resume selected
-            _clock.Start();
-            _input.Start();
             Focus(FocusState.Programmatic);
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
@@ -264,10 +275,64 @@ namespace Scarlett.Pages
 
         public void Deactivate()
         {
-            _input.Stop();
-            _clock.Stop();
+            _shellActive = false;
+            _tabTransition.Stop();
+            RefreshPresentation();
             CloseAllPanels();
             HideWelcomeTour();
+        }
+
+        internal void SetLauncherForeground(bool foreground)
+        {
+            _launcherForeground = foreground;
+            RefreshPresentation();
+        }
+
+        private void RefreshPresentation()
+        {
+            bool launcher = LauncherIsActive;
+            if (launcher && !_clock.IsEnabled) { UpdateStatus(); _clock.Start(); }
+            else if (!launcher) _clock.Stop();
+            if (TourActive && _tourTimer != null)
+            {
+                if (launcher && !_tourTimer.IsEnabled) _tourTimer.Start();
+                else if (!launcher) { _tourTimer.Stop(); _tourSkipSince = null; }
+            }
+
+            bool loadingOverGame = _loadingPageIndex >= 0 && GameSession.IsForeground(_loadingWindow);
+            bool menuOverGame = _menuOpen && !_menuInShell && MenuOwnsFocus;
+            _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
+            if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
+            else _input.Stop();
+
+            bool browse = launcher && !_pageOpen && !_menuOpen && !_mediaOpen;
+            LibGrid.SetActive(browse && _tab == Tab.Library && !InDownloads);
+            GpShelves.SetActive(browse && _tab == Tab.GamePass && GpShelves.Visibility == Visibility.Visible);
+            GpSearchResults.SetActive(browse && _tab == Tab.GamePass && GpSearchResults.Visibility == Visibility.Visible);
+            StoreShelves.SetActive(browse && _tab == Tab.Store);
+            if (browse && _tab == Tab.Library && _libraryDirty) BuildLibrary();
+
+            UpdateGamePassLoading();
+            bool home = browse && _tab == Tab.Home;
+            if (home == _homePresenting) return;
+            _homePresenting = home;
+            _rowSnap = true;
+            if (home)
+            {
+                RefreshQuickResumeUi();
+                if (_homeDirty) RebuildHome();
+                UpdateHero();
+                RefreshStripRing();
+                LayoutHomeRow();
+            }
+            else
+            {
+                StopHomeRowMotion();
+                _heroKey = null;
+                _heroRequest++;
+                ShowHeroClip(null);
+                _qrClipPlayer?.Stop();
+            }
         }
 
         private void ApplySettings()
@@ -374,13 +439,19 @@ namespace Scarlett.Pages
         private void ShowTab(Tab tab)
         {
             if (!IsTabVisible(tab)) return;
-            if (_tab != tab) ResetSearchCursor();
-            int from = (int)_tab, to = (int)tab;
+            if (_tab != tab)
+            {
+                ResetSearchCursor();
+                _tabTransition.Stop();
+                _tabTransition.Start();
+            }
+            int to = (int)tab;
             _tab = tab;
             _zone = Zone.Content;
             for (int i = 0; i < _views.Length; i++)
             {
                 bool on = i == to;
+                if (on) _views[i].Visibility = Visibility.Visible;
                 _views[i].Opacity = on ? 1 : 0;
                 _views[i].IsHitTestVisible = on;
                 // Tabs sit side by side: views to the left of the current one slide left, to the right slide right.
@@ -394,16 +465,16 @@ namespace Scarlett.Pages
                 _tabLabels[i].Opacity = i == to ? 1 : 0.6;
             }
             PlaceTabLine();
+            RefreshPresentation();
             UpdateFooter();
             RefreshFocusVisuals();
 
-            if (tab == Tab.Library) RevealLibrary();
             if (tab == Tab.GamePass) EnsureGamePassLoaded();
             if (tab == Tab.Store) EnsureStoreLoaded();
             if (tab == Tab.Friends) ShowFriendsPage();
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
-            Kick();
+            LayoutHomeRow();
         }
 
         private void PlaceTabLine()
@@ -474,6 +545,17 @@ namespace Scarlett.Pages
 
         private void RebuildCore()
         {
+            _homeDirty = true;
+            _entries = null;
+            if (_homePresenting) RebuildHome();
+            BuildLibrary();
+            UpdateFooter();
+            if (_pageOpen && LauncherIsActive) RefreshGamePage();
+        }
+
+        private void RebuildHome()
+        {
+            _homeDirty = false;
             var focusedKey = _homeIndex < _recent.Count ? _recent[_homeIndex].Key : null;
             var quick = QuickResumeGames();
             var inQuickResume = quick.Select(x => x.Key).ToHashSet();
@@ -484,15 +566,13 @@ namespace Scarlett.Pages
             int idx = focusedKey == null ? -1 : _recent.FindIndex(g => g.Key == focusedKey);
             _homeIndex = idx >= 0 ? idx : 0;
             BuildRecentRow();
-            BuildLibrary();
-            UpdateFooter();
-            if (_pageOpen) RefreshGamePage();
         }
 
         // ── Home ────────────────────────────────────────────────────────
 
         private void BuildRecentRow()
         {
+            if (!_homePresenting) { _homeDirty = true; return; }
             _homeTheme = HomeTheme.FromId(SettingsStore.Data.HomeTileStyle);
             foreach (var t in _tiles) RowCanvas.Children.Remove(t.Root);
             _tiles.Clear();
@@ -563,13 +643,12 @@ namespace Scarlett.Pages
             UpdateGroupDecor();
             _rowSnap = true;
             UpdateHero();
-            Kick();
+            LayoutHomeRow();
         }
 
         private HomeTile AddTile(Grid root, Game? game)
         {
-            var tile = new HomeTile { Root = root, Game = game };
-            (root.Width, root.Height) = TileSize(focused: false, viewport: RowViewport);
+            var tile = new HomeTile { Root = root, Motion = new HomeRowMotion(root) };
             int index = _tiles.Count;
             root.Tapped += (_, _) =>
             {
@@ -636,12 +715,14 @@ namespace Scarlett.Pages
             UiSound.Play(ElementSoundKind.Focus);
             UpdateHero();
             UpdateFooter();
-            Kick();
+            LayoutHomeRow();
         }
 
         private void UpdateHero()
         {
+            if (!_homePresenting) return;
             bool onGame = HeroGame != null;
+            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
             PlayLabel.Text = onGame ? L10n.Get("Play") : L10n.Get("OpenLibrary");
             PlayButton.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0xF2, 0xF2, 0xF2));
             OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
@@ -649,6 +730,7 @@ namespace Scarlett.Pages
             {
                 _heroKey = null;
                 _heroRequest++;
+                ShowHeroClip(null);
                 HeroSource.Text = L10n.Get("Library");
                 HeroTitle.Text = L10n.Get("AllYourGames");
                 HeroTitle.Visibility = Visibility.Visible;
@@ -664,6 +746,7 @@ namespace Scarlett.Pages
             UpdateHeroMeta();
             if (_heroKey == g.Key) return;
             _heroKey = g.Key;
+            ShowHeroClip(null);
             HeroSource.Text = g.SourceLabel;
             HeroTitle.Text = g.Name;
             HeroTitle.Visibility = Visibility.Visible;
@@ -766,7 +849,7 @@ namespace Scarlett.Pages
             _heroClip.Opacity = 1;
             if (_heroFrost != null) _heroFrost.Opacity = HeroFrostAmount;
             (_heroPlayer ??= new SheetPlayer(DispatcherQueue)).Stop();
-            _heroPlayer.Play(_heroClip, brush, sheet);
+            _heroPlayer.Play(_heroClip, brush, sheet, loop: false);
         }
 
         private async Task SetHeroForAsync(Game g, int request)
@@ -829,36 +912,7 @@ namespace Scarlett.Pages
             }
         }
 
-        // ── Animation loop (Home row; runs only while something moves) ──
-
-        private void Kick()
-        {
-            if (_animating) return;
-            _animating = true;
-            _frameClock.Restart();
-            CompositionTarget.Rendering += OnFrame;
-        }
-
-        private void OnFrame(object? sender, object e)
-        {
-            double dt = Math.Min(_frameClock.Elapsed.TotalSeconds, 0.05);
-            _frameClock.Restart();
-            if (!AnimateRow(dt))
-            {
-                CompositionTarget.Rendering -= OnFrame;
-                _animating = false;
-            }
-        }
-
-        private static double Ease(double speed, double dt) => 1 - Math.Exp(-speed * dt);
-
-        private static bool Approach(ref double v, double target, double k, double epsilon = 0.3)
-        {
-            double d = target - v;
-            if (Math.Abs(d) < epsilon || k == 1) { v = target; return false; }
-            v += d * k;
-            return true;
-        }
+        // ── Home row layout and compositor motion ────────────────────────────
 
         private double RowViewport => Math.Max(0, RowHost.ActualWidth - RowLeft * 2);
 
@@ -876,96 +930,130 @@ namespace Scarlett.Pages
             return (height * ratio, height);
         }
 
-        private bool AnimateRow(double dt)
+        private void LayoutHomeRow()
         {
-            if (_tiles.Count == 0) return false;
-            bool snap = _rowSnap;
-            _rowSnap = false;
-            double kT = snap ? 1 : Ease(TileSpeed, dt), kR = snap ? 1 : Ease(RingSpeed, dt), kS = snap ? 1 : Ease(ScrollSpeed, dt);
-            double rowH = RowHost.Height;
-            bool moving = false;
-
             double viewport = RowViewport;
-            var (compactW, compactH) = TileSize(focused: false, viewport);
-            var (largeW, largeH) = TileSize(focused: true, viewport);
-            double targetX = 0, focusLeft = 0, focusRight = 0;
-            bool growFocused = _zone == Zone.Content || _tab != Tab.Home;
-            for (int i = 0; i < _tiles.Count; i++)
-            {
-                var tile = _tiles[i];
-                bool focused = i == _homeIndex && growFocused;
-                moving |= Approach(ref tile.FocusAmount, focused ? 1 : 0, kT, epsilon: 0.001);
-                tile.W = compactW + (largeW - compactW) * tile.FocusAmount;
-                tile.H = compactH + (largeH - compactH) * tile.FocusAmount;
-                if (_qrInRow > 0 && i == _qrInRow) targetX += GroupGap;
-                double width = focused ? largeW : compactW;
-                if (i == _homeIndex)
-                {
-                    focusLeft = targetX;
-                    focusRight = targetX + width;
-                }
-                targetX += width + TileGap;
-            }
-            _rowMaxScroll = Math.Max(0, targetX - TileGap - viewport);
-            if (!_touchScrolling)
-            {
-                // Keep the selected tile in view (a finger swipe scrolls freely instead).
-                if (focusLeft < _scrollTarget) _scrollTarget = focusLeft;
-                if (focusRight - _scrollTarget > viewport) _scrollTarget = focusRight - viewport;
-            }
-            _scrollTarget = Math.Clamp(_scrollTarget, 0, _rowMaxScroll);
-            moving |= Approach(ref _scroll, _scrollTarget, kS);
+            if (!_homePresenting || _tiles.Count == 0 || viewport <= 0) return;
+            _compactTile = TileSize(focused: false, viewport);
+            _expandedTile = TileSize(focused: true, viewport);
 
-            double x = 0, groupLeft = 0;
-            Rect focusRect = default;
+            bool grouped = _qrInRow > 0;
+            double advance = _compactTile.Width + TileGap;
+            double focusLeft = _homeIndex * advance + (grouped && _homeIndex >= _qrInRow ? GroupGap : 0);
+            double focusWidth = _zone == Zone.Content ? _expandedTile.Width : _compactTile.Width;
+            double rowWidth = _tiles.Count * advance - TileGap + (focusWidth - _compactTile.Width) + (grouped ? GroupGap : 0);
+            _rowMaxScroll = Math.Max(0, rowWidth - viewport);
+            if (!_touchScrolling)
+                _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            _scrollTarget = Math.Clamp(_scrollTarget, 0, _rowMaxScroll);
+
+            if (_rowSnap)
+            {
+                _rowSnap = false;
+                StopHomeRowMotion();
+                DrawHomeRow(1, 1, 1);
+            }
+            else if (!_rowAnimating)
+            {
+                _rowAnimating = true;
+                _rowClock.Restart();
+                CompositionTarget.Rendering += OnHomeRowFrame;
+            }
+        }
+
+        private void StopHomeRowMotion()
+        {
+            if (!_rowAnimating) return;
+            CompositionTarget.Rendering -= OnHomeRowFrame;
+            _rowClock.Stop();
+            _rowAnimating = false;
+        }
+
+        private void OnHomeRowFrame(object? sender, object args)
+        {
+            double dt = Math.Min(0.05, _rowClock.Elapsed.TotalSeconds);
+            _rowClock.Restart();
+            if (!_homePresenting || !DrawHomeRow(Ease(TileSpeed, dt), Ease(RingSpeed, dt), Ease(ScrollSpeed, dt)))
+                StopHomeRowMotion();
+        }
+
+        private static double Ease(double speed, double elapsed) => 1 - Math.Exp(-speed * elapsed);
+
+        private static bool Approach(ref double current, double target, double amount, double epsilon = 0.3)
+        {
+            double distance = target - current;
+            if (Math.Abs(distance) < epsilon || amount == 1) { current = target; return false; }
+            current += distance * amount;
+            return true;
+        }
+
+        private bool DrawHomeRow(double tileEase, double ringEase, double scrollEase)
+        {
+            double oldScroll = _scroll;
+            bool moving = Approach(ref _scroll, _scrollTarget, scrollEase);
+            if ((float)oldScroll != (float)_scroll) RowCanvas.Translation = new Vector3((float)-_scroll, 0, 0);
+
+            double x = RowLeft, groupRight = 0, jumpLeft = 0;
+            double bottom = RowHost.Height - RingPad;
+            Rect focus = default;
             for (int i = 0; i < _tiles.Count; i++)
             {
-                var t = _tiles[i];
-                if (_qrInRow > 0 && i == _qrInRow) x += GroupGap; // space between Quick Resume and Jump back in
-                if (t.Wide != null) t.Wide.Opacity = t.FocusAmount;
-                double left = RowLeft + x - _scroll, top = rowH - RingPad - t.H;
-                t.Root.Width = t.W;
-                t.Root.Height = t.H;
-                Canvas.SetLeft(t.Root, left);
-                Canvas.SetTop(t.Root, top);
-                if (i == _homeIndex) focusRect = new Rect(left - RingPad, top - RingPad, t.W + RingPad * 2, t.H + RingPad * 2);
-                if (_qrInRow > 0)
-                {
-                    if (i == 0) groupLeft = left;
-                    if (i == _qrInRow - 1)
-                    {
-                        double lastLabelPosition = Math.Max(groupLeft, left + t.W - _qrLabel!.ActualWidth);
-                        Canvas.SetLeft(_qrLabel, Math.Clamp(RowLeft, groupLeft, lastLabelPosition));
-                    }
-                    if (i == _qrInRow) Canvas.SetLeft(_jumpLabel!, Math.Max(RowLeft, left));
-                }
-                x += t.W + TileGap;
+                if (_qrInRow > 0 && i == _qrInRow) { x += GroupGap; jumpLeft = x; }
+                var tile = _tiles[i];
+                bool selected = i == _homeIndex;
+                double previous = tile.FocusAmount;
+                moving |= Approach(ref tile.FocusAmount, selected && _zone == Zone.Content ? 1 : 0, tileEase, epsilon: 0.001);
+                double width = _compactTile.Width + (_expandedTile.Width - _compactTile.Width) * tile.FocusAmount;
+                double height = _compactTile.Height + (_expandedTile.Height - _compactTile.Height) * tile.FocusAmount;
+                double top = bottom - height;
+                tile.Motion.Place(new Rect(x, top, width, height));
+                // Match the crossfade to the same progress that changes the artwork's crop.
+                if (tile.Wide != null && previous != tile.FocusAmount) tile.Wide.Opacity = tile.FocusAmount;
+                if (selected) focus = new Rect(x - _scroll - RingPad, top - RingPad, width + RingPad * 2, height + RingPad * 2);
+                if (i == _qrInRow - 1) groupRight = x + width;
+                x += width + TileGap;
             }
+
+            if (_qrInRow > 0 && _qrLabel != null && _jumpLabel != null)
+            {
+                double first = RowLeft - _scroll;
+                double last = Math.Max(first, groupRight - _scroll - _qrLabel.ActualWidth);
+                MoveLabel(_qrLabel, Math.Clamp(RowLeft, first, last));
+                MoveLabel(_jumpLabel, Math.Max(RowLeft, jumpLeft - _scroll));
+            }
+
+            // The ring follows the tile's live screen position and size with its own easing.
             double rx = _rowRing.X, ry = _rowRing.Y, rw = _rowRing.Width, rh = _rowRing.Height;
-            moving |= Approach(ref rx, focusRect.X, kR);
-            moving |= Approach(ref ry, focusRect.Y, kR);
-            moving |= Approach(ref rw, focusRect.Width, kR);
-            moving |= Approach(ref rh, focusRect.Height, kR);
+            moving |= Approach(ref rx, focus.X, ringEase) | Approach(ref ry, focus.Y, ringEase)
+                | Approach(ref rw, focus.Width, ringEase) | Approach(ref rh, focus.Height, ringEase);
             _rowRing = new Rect(rx, ry, rw, rh);
-            Canvas.SetLeft(RowRing, rx);
-            Canvas.SetTop(RowRing, ry);
-            RowRing.Width = rw;
-            RowRing.Height = rh;
+            (_ringMotion ??= new HomeRowMotion(RowRing)).Place(_rowRing);
             return moving;
         }
 
-        // ── Touch: swipe the Home row ───────────────────────────────────
+        private static void MoveLabel(UIElement label, double x)
+        {
+            var translation = new Vector3((float)x, 0, 0);
+            if (label.Translation != translation) label.Translation = translation;
+        }
 
         private bool _touchScrolling;
 
-        private void RowHost_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e) => _touchScrolling = true;
+        private void RowHost_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
+        {
+            _touchScrolling = true;
+            _scrollTarget = _scroll;
+        }
 
         private void RowHost_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
         {
+            if (!_homePresenting) return;
             _touchScrolling = true;
             _scrollTarget = Math.Clamp(_scrollTarget - e.Delta.Translation.X, 0, _rowMaxScroll);
-            _scroll = _scrollTarget; // follow the finger directly; inertia keeps feeding deltas
-            Kick();
+            // Touch follows the finger immediately. Any tile/ring easing continues on the next frame.
+            _scroll = _scrollTarget;
+            RowCanvas.Translation = new Vector3((float)-_scroll, 0, 0);
+            LayoutHomeRow();
         }
 
         /// <summary>Go to Home or Library from outside (Game Bar buttons).</summary>
@@ -978,24 +1066,12 @@ namespace Scarlett.Pages
             }
             CloseAllPanels();
             CloseLaunch();
-            if (where == "library") { if (InDownloads) _libRailIndex = 0; ShowTab(Tab.Library); BuildLibrary(); }
+            if (where == "library") { if (InDownloads) { _libRailIndex = 0; _libraryDirty = true; } ShowTab(Tab.Library); }
             else if (where == "home") ShowTab(Tab.Home);
             else if (where == "system") { ShowTab(Tab.Home); OpenSystem(); }
         }
 
         // ── Shared ──────────────────────────────────────────────────────
-
-        private async Task LaunchAsync(Game g, bool toast = true)
-        {
-            UiSound.Play(ElementSoundKind.Invoke);
-            if (toast) ShowToast("Starting " + g.Name + "…", spinner: true);
-            try { await LibraryService.LaunchAsync(g); }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Shell] launch failed: {ex.Message}");
-                ShowToast("Couldn't start " + g.Name, spinner: false);
-            }
-        }
 
         private int _toastToken;
 
@@ -1004,9 +1080,10 @@ namespace Scarlett.Pages
             int token = ++_toastToken;
             ToastText.Text = text;
             ToastSpinner.Visibility = spinner ? Visibility.Visible : Visibility.Collapsed;
+            ToastSpinner.IsActive = spinner;
             Toast.Opacity = 1;
             await Task.Delay(ms);
-            if (token == _toastToken) Toast.Opacity = 0;
+            if (token == _toastToken) { Toast.Opacity = 0; ToastSpinner.IsActive = false; }
         }
 
         private async Task LoadArtAsync(Game g, ArtKind kind, int decodeWidth, Action<ImageSource> apply, ArtKind? fallback = null)

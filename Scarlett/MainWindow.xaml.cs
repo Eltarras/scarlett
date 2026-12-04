@@ -49,6 +49,9 @@ namespace Scarlett
             int noTransitions = 1;
             DwmSetWindowAttribute(_hwnd, DwmTransitionsForceDisabled, ref noTransitions, sizeof(int));
 
+            ForegroundMonitor.Start(DispatcherQueue);
+            ForegroundMonitor.Changed += UpdateLauncherForeground;
+            Activated += (_, _) => UpdateLauncherForeground();
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
@@ -61,7 +64,6 @@ namespace Scarlett
             AllyButtons.Pressed += OnAllyButton;
             CommandCenterBridge.MenuRequested += () => AllyButtons.Simulate(AllyButtons.CommandCenterPress);
             AllyButtons.Start();
-            BackgroundGamepad.Start(); // controller input for the in-game menu while the game stays in front
         }
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
@@ -82,7 +84,10 @@ namespace Scarlett
             ShellPageControl.Visibility = Visibility.Visible;
             ShellPageControl.Activate();
             if (tab != null) ShellPageControl.GoTo(tab);
+            UpdateLauncherForeground();
         }
+
+        private void UpdateLauncherForeground() => ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
 
         private void FinishOnboarding()
         {
@@ -129,6 +134,8 @@ namespace Scarlett
             SetupPageControl.Hide();
             OnboardingPageControl.Hide();
             _controllerMapping.Dispose();
+            ForegroundMonitor.Changed -= UpdateLauncherForeground;
+            ForegroundMonitor.Stop();
         }
 
         /// <summary>Leave Xbox mode if it's on (Windows asks the user to confirm), then quit.</summary>

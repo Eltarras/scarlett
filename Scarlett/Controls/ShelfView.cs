@@ -3,13 +3,12 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
+using Windows.Foundation;
 
 namespace Scarlett.Controls
 {
@@ -23,15 +22,18 @@ namespace Scarlett.Controls
 
         private sealed class Row
         {
-            public required Shelf Shelf;
             public required ScrollViewer Scroll;
-            public readonly List<(Border Tile, StoreItem Item, TextBlock Badge)> Tiles = new();
+            public readonly List<Tile> Tiles = new();
         }
+
+        private sealed record Tile(Border Border, StoreItem Item, TextBlock Badge, CardArtwork Artwork);
 
         private readonly ScrollViewer _scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Disabled };
         private readonly StackPanel _rows = new() { Spacing = 18, Padding = new Thickness(6, 0, 6, 24) };
         private readonly TextBlock _empty = new() { FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
         private readonly List<Row> _data = new();
+        private HashSet<Tile> _visible = new();
+        private bool _active = true, _artworkQueued;
         private int _row, _col;
         private bool _ringVisible = true;
 
@@ -41,12 +43,18 @@ namespace Scarlett.Controls
         public ShelfView()
         {
             _scroll.Content = _rows;
+            _scroll.ViewChanged += (_, _) => QueueArtwork();
+            _rows.SizeChanged += (_, _) => QueueArtwork();
+            SizeChanged += (_, _) => QueueArtwork();
+            Loaded += (_, _) => QueueArtwork();
+            Unloaded += (_, _) => HideArtwork();
             Children.Add(_scroll);
             Children.Add(_empty);
         }
 
         public void SetShelves(IEnumerable<Shelf> shelves, string emptyText, Func<StoreItem, string?> badge)
         {
+            HideArtwork();
             _rows.Children.Clear();
             _data.Clear();
             foreach (var shelf in shelves)
@@ -58,20 +66,22 @@ namespace Scarlett.Controls
                     Content = tiles, HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
                     VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 };
-                var row = new Row { Shelf = shelf, Scroll = hs };
+                hs.ViewChanged += (_, _) => QueueArtwork();
+                hs.SizeChanged += (_, _) => QueueArtwork();
+                var row = new Row { Scroll = hs };
                 int r = _data.Count;
                 for (int i = 0; i < shelf.Items.Count; i++)
                 {
                     var item = shelf.Items[i];
-                    var (tile, badgeText) = MakeTile(item, badge(item));
+                    var tile = MakeTile(item, badge(item));
                     int c = i;
-                    tile.Tapped += (_, _) =>
+                    tile.Border.Tapped += (_, _) =>
                     {
                         if (_row == r && _col == c) Activated?.Invoke(item);
                         else { _row = r; _col = c; UpdateRing(true); }
                     };
-                    tiles.Children.Add(tile);
-                    row.Tiles.Add((tile, item, badgeText));
+                    tiles.Children.Add(tile.Border);
+                    row.Tiles.Add(tile);
                 }
                 _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 6, 0, 0) });
                 _rows.Children.Add(hs);
@@ -82,21 +92,70 @@ namespace Scarlett.Controls
             _empty.Text = emptyText;
             _empty.Visibility = _data.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateRing(false);
+            QueueArtwork();
+        }
+
+        internal void SetActive(bool active)
+        {
+            if (_active == active) return;
+            _active = active;
+            if (active) QueueArtwork();
+            else HideArtwork();
+        }
+
+        private void HideArtwork()
+        {
+            foreach (var tile in _visible) tile.Artwork.Hide();
+            _visible.Clear();
+        }
+
+        private void QueueArtwork()
+        {
+            if (_artworkQueued || !_active || !IsLoaded) return;
+            _artworkQueued = DispatcherQueue.TryEnqueue(() =>
+            {
+                _artworkQueued = false;
+                if (_active && IsLoaded) UpdateArtwork();
+            });
+        }
+
+        private void UpdateArtwork()
+        {
+            double height = _scroll.ViewportHeight;
+            if (height <= 0) return;
+            var visible = new HashSet<Tile>();
+            const double pitch = TileW + 6 + 12;
+            foreach (var row in _data)
+            {
+                double width = row.Scroll.ViewportWidth;
+                if (width <= 0 || row.Scroll.ActualHeight <= 0) continue;
+                double top = row.Scroll.TransformToVisual(_scroll).TransformPoint(new Point()).Y;
+                if (top >= height || top + row.Scroll.ActualHeight <= 0) continue;
+                int first = Math.Max(0, (int)Math.Floor(row.Scroll.HorizontalOffset / pitch));
+                int end = Math.Min(row.Tiles.Count, (int)Math.Ceiling((row.Scroll.HorizontalOffset + width) / pitch));
+                for (int i = first; i < end; i++) visible.Add(row.Tiles[i]);
+            }
+            foreach (var tile in _visible)
+                if (!visible.Contains(tile)) tile.Artwork.Hide();
+            foreach (var tile in visible)
+                if (!_visible.Contains(tile)) tile.Artwork.Show();
+            _visible = visible;
         }
 
         /// <summary>Refresh price / download badges in place.</summary>
         public void UpdateBadges(Func<StoreItem, string?> badge)
         {
             foreach (var row in _data)
-                foreach (var (_, item, text) in row.Tiles)
+                foreach (var tile in row.Tiles)
                 {
-                    var b = badge(item);
-                    text.Text = b ?? "";
-                    ((FrameworkElement)text.Parent).Visibility = string.IsNullOrEmpty(b) ? Visibility.Collapsed : Visibility.Visible;
+                    var text = badge(tile.Item) ?? "";
+                    if (text == tile.Badge.Text) continue;
+                    tile.Badge.Text = text;
+                    ((FrameworkElement)tile.Badge.Parent).Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
                 }
         }
 
-        private (Border, TextBlock) MakeTile(StoreItem item, string? badge)
+        private Tile MakeTile(StoreItem item, string? badge)
         {
             var art = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var title = new TextBlock { Text = item.Title, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
@@ -129,16 +188,18 @@ namespace Scarlett.Controls
             };
             var url = item.WideUrl ?? item.CoverUrl;
             var cacheKey = $"store_{item.Source}_{item.Id}_wide";
-            bool fellBack = false;
-            void Load(bool skipStore) =>
-                _ = ArtworkService.StoreArtAsync(url, item.Title, ArtKind.Landscape, cacheKey, skipStore).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (t.Result != null) art.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = 600 };
-                }), TaskScheduler.Default);
-            // The store's image downloaded but won't render: use SteamGridDB instead.
-            art.ImageFailed += (_, _) => { if (!fellBack) { fellBack = true; Load(skipStore: true); } };
-            Load(skipStore: false);
-            return (tile, badgeText);
+            bool useFallback = false;
+            var artwork = new CardArtwork(
+                () => ArtworkService.StoreArtAsync(url, item.Title, ArtKind.Landscape, cacheKey, useFallback),
+                (int)TileW * 2, image => art.Source = image);
+            // Some store files download successfully but WinUI cannot decode them.
+            art.ImageFailed += (_, _) =>
+            {
+                if (useFallback || art.Source == null) return;
+                useFallback = true;
+                artwork.Reload();
+            };
+            return new Tile(tile, item, badgeText, artwork);
         }
 
         public void SetRingVisible(bool visible)
@@ -151,10 +212,10 @@ namespace Scarlett.Controls
         {
             for (int r = 0; r < _data.Count; r++)
                 for (int c = 0; c < _data[r].Tiles.Count; c++)
-                    _data[r].Tiles[c].Tile.BorderBrush = new SolidColorBrush(_ringVisible && r == _row && c == _col ? Colors.White : Colors.Transparent);
+                    _data[r].Tiles[c].Border.BorderBrush = new SolidColorBrush(_ringVisible && r == _row && c == _col ? Colors.White : Colors.Transparent);
             if (_row < _data.Count && _col < _data[_row].Tiles.Count)
             {
-                var tile = _data[_row].Tiles[_col].Tile;
+                var tile = _data[_row].Tiles[_col].Border;
                 // Only scroll sideways when the tile is cut off, so landing on a row never shifts it.
                 bool fullyVisible = false;
                 try
@@ -208,7 +269,7 @@ namespace Scarlett.Controls
             var r = _data[row];
             for (int c = 0; c < r.Tiles.Count; c++)
             {
-                var tile = r.Tiles[c].Tile;
+                var tile = r.Tiles[c].Border;
                 if (tile.ActualWidth <= 0) break;
                 try
                 {
@@ -223,7 +284,7 @@ namespace Scarlett.Controls
         private bool IsOnScreen(int row, int col)
         {
             if (row >= _data.Count || col >= _data[row].Tiles.Count) return false;
-            var tile = _data[row].Tiles[col].Tile;
+            var tile = _data[row].Tiles[col].Border;
             if (tile.ActualWidth <= 0 || _scroll.ActualHeight <= 0) return true;   // not laid out yet: nothing to correct
             try
             {

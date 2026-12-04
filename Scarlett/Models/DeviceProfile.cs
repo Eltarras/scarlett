@@ -14,6 +14,7 @@ namespace Scarlett.Models
             model.BoardPrefix, model.Name,
             model.BoardPrefix switch
             {
+                AllyModel.XboxAllyX20Board => "OLED · AMD Ryzen AI Z2 Extreme",
                 "RC73X" => "Black · AMD Ryzen AI Z2 Extreme",
                 "RC73Y" => "White · AMD Ryzen Z2 A",
                 "RC72L" => "Black · AMD Ryzen Z1 Extreme",
@@ -26,5 +27,14 @@ namespace Scarlett.Models
 
         internal static DeviceProfile? Detected => Array.Find(All, profile => profile.Ally != null && profile.Ally == AllyModel.Current);
         internal static DeviceProfile Get(string? id) => Array.Find(All, profile => profile.Id == id) ?? Detected ?? OtherHandheld;
+
+        // Existing X20s could only select a different handheld profile before the X20 had its own.
+        internal static bool UpgradeX20Selection(ScarlettSettingsData settings, AllyModel? detected)
+        {
+            if (settings.X20DeviceProfileMigrated || detected?.BoardPrefix != AllyModel.XboxAllyX20Board) return false;
+            if (settings.DeviceProfile != DesktopId) settings.DeviceProfile = AllyModel.XboxAllyX20Board;
+            settings.X20DeviceProfileMigrated = true;
+            return true;
+        }
     }
 }

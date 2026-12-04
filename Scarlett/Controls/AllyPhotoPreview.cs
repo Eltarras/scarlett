@@ -42,11 +42,12 @@ namespace Scarlett.Controls
 
             // Not downloaded yet: show the drawing now and switch to the picture when it arrives.
             root.Children.Add(fallback());
-            ShowWhenDownloaded();
+            root.Loaded += ShowWhenDownloaded;
             return root;
 
-            async void ShowWhenDownloaded()
+            async void ShowWhenDownloaded(object sender, RoutedEventArgs args)
             {
+                root.Loaded -= ShowWhenDownloaded;
                 if (!await DevicePhotos.EnsureAsync(boardPrefix, view) || root.XamlRoot == null) return;
                 root.Children.Clear();
                 root.Children.Add(Photo(boardPrefix, view, buttons, selected, mapped, buttonName, key, root, fallback));

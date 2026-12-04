@@ -118,6 +118,15 @@ namespace Scarlett.Pages
                     });
                 if (!g.IsApp) // apps get no game art
                     rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
+                if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)
+                    rows.Add(new PadRow
+                    {
+                        Label = L10n.Get("LaunchOptions"),
+                        Detail = L10n.Get("LaunchOptionsDescription"),
+                        Glyph = "\uE756",
+                        Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
+                        Invoke = () => EditLaunchOptions(g),
+                    });
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("Rename"),
@@ -381,10 +390,11 @@ namespace Scarlett.Pages
                         {
                             Tag = choice,
                             Badge = choice.Label,
+                            Artwork = () => ArtworkService.GetUrlAsync(choice.ThumbUrl, "thumb_" + choice.ThumbUrl.GetHashCode().ToString("X8")),
+                            DecodeWidth = kind == ArtKind.Cover ? 300 : 600,
                             ArtStretch = kind == ArtKind.Landscape || choice.CropToFill ? Stretch.UniformToFill : Stretch.Uniform,
                         };
                         items.Add(item);
-                        _ = LoadThumbnailAsync(choice, item);
                     }
                     string empty = "No artwork found. Try searching by another game name.";
                     if (ArtworkService.ApiKey == null) empty += " Add a SteamGridDB API key in Settings for more results.";
@@ -398,11 +408,6 @@ namespace Scarlett.Pages
                 }
             }
 
-            async Task LoadThumbnailAsync(ArtChoice choice, CoverItem item)
-            {
-                var path = await ArtworkService.GetUrlAsync(choice.ThumbUrl, "thumb_" + choice.ThumbUrl.GetHashCode().ToString("X8"));
-                item.SetArt(path, kind == ArtKind.Cover ? 300 : 600);
-            }
         }
 
         private void OpenArtworkSearch(string current, Action<string?> search)
@@ -800,7 +805,17 @@ namespace Scarlett.Pages
             }
         }
 
-        // ── Text entry (API keys) ───────────────────────────────────────
+        // ── Text entry ──────────────────────────────────────────────────
+
+        private void EditLaunchOptions(Game game)
+        {
+            var panel = _panels[^1];
+            EditText(L10n.Get("LaunchOptions"), L10n.Get("LaunchOptionsHint"), GameLaunchOptions.Get(game), value =>
+            {
+                GameLaunchOptions.Set(game, value);
+                panel.List.RefreshValues();
+            });
+        }
 
         private void EditText(string title, string hint, string? current, Action<string?> save)
         {
@@ -924,9 +939,9 @@ namespace Scarlett.Pages
             LibraryService.AddManual(name, kind, target, isApp);
             CloseAllPanels();
             // Show it where it landed.
-            _libRailIndex = isApp ? _libRail.Count - 1 : 0;
+            _pendingLibraryRail = isApp ? RailKind.Apps : RailKind.Installed;
+            _libraryDirty = true;
             ShowTab(Tab.Library);
-            BuildLibrary();
             ShowToast($"Added {name} to {(isApp ? "Apps" : "Games")}");
         }
 

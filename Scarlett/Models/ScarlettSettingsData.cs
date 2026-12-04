@@ -8,6 +8,8 @@ namespace Scarlett.Models
         public bool OnboardingCompleted { get; set; }
         public bool WelcomeTourCompleted { get; set; }
         public string? DeviceProfile { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool X20DeviceProfileMigrated { get; set; }
         public bool AutoSuspendOnSwitch { get; set; } = true;
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
@@ -39,6 +41,8 @@ namespace Scarlett.Models
         public string? ProfileName { get; set; }
         /// <summary>Names you gave games (by game key), kept across library refreshes.</summary>
         public Dictionary<string, string> GameNames { get; set; } = new();
+        /// <summary>Extra command-line arguments entered in Scarlett, keyed by game.</summary>
+        public Dictionary<string, string> GameLaunchOptions { get; set; } = new();
         /// <summary>Games and apps you hid (by game key): not on Home or in the Library, only under Library → Hidden.</summary>
         public List<string> HiddenGames { get; set; } = new();
         /// <summary>Show a message and a dot on Settings when a new version is out.</summary>
@@ -99,6 +103,7 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        public bool MinimalHomeUi { get; set; }
         public bool XboxArtworkUpdateSeen { get; set; }
         /// <summary>Record the last seconds of play so Quick Resume cards can show a short clip.</summary>
         public bool QuickResumeClips { get; set; } = true;

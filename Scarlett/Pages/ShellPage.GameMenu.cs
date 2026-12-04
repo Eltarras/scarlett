@@ -170,6 +170,8 @@ namespace Scarlett.Pages
             _menuClose = "";
             _menuState = null;
             _menuOpen = true;
+            GameControllerMapping.MenuContextChanged();
+            RefreshPresentation();
             ClipRecorder.MenuOver = true; // the menu is drawn over the game, which stays in front
             try
             {
@@ -233,7 +235,7 @@ namespace Scarlett.Pages
                 }
                 else
                 {
-                    _input.UseBackgroundController(true);
+                    RefreshPresentation();
                 }
             }
             if (allowFreeze && MenuOwnsFocus)
@@ -269,6 +271,7 @@ namespace Scarlett.Pages
                 _menuWindow.Content = null;
             }
             _menuInShell = true;
+            RefreshPresentation();
             GameMenuOverlay.Background = Brush(0xFF, 0x0D, 0x0F, 0x0E);
             GameMenuOverlay.Children.Remove(Toast);
             Root.Children.Remove(Toast);
@@ -318,11 +321,12 @@ namespace Scarlett.Pages
                 _menuWindow?.Hide();
             }
             ThawMenuGame();
-            _input.UseBackgroundController(false);
             StopClip();
             CloseAllPanels();
             ClosePicker();
             _menuOpen = false;
+            GameControllerMapping.MenuContextChanged();
+            RefreshPresentation();
             _menuTimer?.Stop();
             GameMenuOverlay.Children.Remove(Toast);
             if (!Root.Children.Contains(Toast)) Root.Children.Add(Toast);

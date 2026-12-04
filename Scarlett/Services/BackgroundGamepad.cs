@@ -23,12 +23,19 @@ namespace Scarlett.Services
         private static readonly Dictionary<IntPtr, Device?> Devices = new();
         private static Thread? _thread;
         private static WndProc? _proc;
+        private static IntPtr _window;
+        private static volatile bool _active;
+        private static bool _registered;
         private static int _logged;
 
-        /// <summary>Start listening (once). Cheap: the controller's reports go to a hidden message window.</summary>
-        public static void Start()
+        internal static void SetActive(bool active)
         {
-            if (_thread != null) return;
+            if (_active == active) return;
+            _active = active;
+            if (!active) lock (Lock) Readings.Clear();
+            var window = Interlocked.CompareExchange(ref _window, IntPtr.Zero, IntPtr.Zero);
+            if (window != IntPtr.Zero) PostMessage(window, UpdateRegistration, IntPtr.Zero, IntPtr.Zero);
+            if (!active || _thread != null) return;
             _thread = new Thread(Run) { IsBackground = true, Name = "BackgroundGamepad" };
             _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
@@ -64,17 +71,9 @@ namespace Scarlett.Services
                 var wc = new WNDCLASSEX { cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(), lpfnWndProc = _proc, lpszClassName = "ScarlettBackgroundGamepad", hInstance = GetModuleHandle(null) };
                 RegisterClassEx(ref wc);
                 var hwnd = CreateWindowEx(0, "ScarlettBackgroundGamepad", "", 0, 0, 0, 0, 0, new IntPtr(-3) /* HWND_MESSAGE */, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
-                var devices = new[]
-                {
-                    new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x05 /* gamepad */, dwFlags = RidevInputSink, hwndTarget = hwnd },
-                    new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x04 /* joystick */, dwFlags = RidevInputSink, hwndTarget = hwnd },
-                };
-                if (!RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>()))
-                {
-                    DebugLogger.Log($"[Pad] background controller input unavailable ({Marshal.GetLastWin32Error()})");
-                    return;
-                }
-                DebugLogger.Log("[Pad] listening to controllers in the background");
+                if (hwnd == IntPtr.Zero) return;
+                Interlocked.Exchange(ref _window, hwnd);
+                UpdateDevices(hwnd);
                 while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
                 {
                     TranslateMessage(ref msg);
@@ -89,12 +88,28 @@ namespace Scarlett.Services
 
         private static IntPtr WindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
         {
-            if (msg == 0x00FF /* WM_INPUT */)
+            if (msg == UpdateRegistration) { UpdateDevices(hwnd); return IntPtr.Zero; }
+            if (_active && msg == 0x00FF /* WM_INPUT */)
             {
                 try { Read(lParam); }
                 catch (Exception ex) { if (_logged++ < 3) DebugLogger.Log($"[Pad] report failed: {ex.Message}"); }
             }
             return DefWindowProc(hwnd, msg, wParam, lParam);
+        }
+
+        private static void UpdateDevices(IntPtr hwnd)
+        {
+            bool active = _active;
+            if (active == _registered) return;
+            var target = active ? hwnd : IntPtr.Zero;
+            uint flags = active ? RidevInputSink : 0x00000001 /* RIDEV_REMOVE */;
+            var devices = new[]
+            {
+                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x05, dwFlags = flags, hwndTarget = target },
+                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x04, dwFlags = flags, hwndTarget = target },
+            };
+            if (RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>())) _registered = active;
+            else DebugLogger.Log($"[Pad] background controller registration failed ({Marshal.GetLastWin32Error()})");
         }
 
         private static void Read(IntPtr handle)
@@ -117,7 +132,7 @@ namespace Scarlett.Services
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
                 var reading = device.Decode(report);
-                lock (Lock) Readings[head.hDevice] = reading;
+                lock (Lock) if (_active) Readings[head.hDevice] = reading;
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }
@@ -270,6 +285,7 @@ namespace Scarlett.Services
         }
 
         private const uint RidevInputSink = 0x00000100, RidInput = 0x10000003, RidiDeviceName = 0x20000007, RidiPreparsedData = 0x20000005;
+        private const uint UpdateRegistration = 0x8001;
         private const int HidpStatusSuccess = 0x00110000;
 
         private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -301,6 +317,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
         [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG msg);
         [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG msg);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, uint size);
         [DllImport("user32.dll")] private static extern uint GetRawInputData(IntPtr handle, uint command, IntPtr data, ref uint size, uint headerSize);

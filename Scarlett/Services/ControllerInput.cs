@@ -26,7 +26,7 @@ namespace Scarlett.Services
 
         private readonly DispatcherQueueTimer _timer;
         private readonly Dictionary<PadButton, DateTime> _held = new();
-        private readonly HashSet<PadButton> _prev = new();
+        private readonly HashSet<PadButton> _prev = new(), _current = new();
         private bool _priming = true;
         private bool _background;
 
@@ -42,6 +42,7 @@ namespace Scarlett.Services
 
         public void Start()
         {
+            if (_timer.IsRunning) return;
             // Ignore whatever is held at the moment we start (e.g. the A that opened this screen).
             _priming = true;
             _timer.Start();
@@ -57,7 +58,7 @@ namespace Scarlett.Services
         internal void UseBackgroundController(bool enabled)
         {
             if (_background == enabled) return;
-            if (enabled) BackgroundGamepad.Start();
+            BackgroundGamepad.SetActive(enabled);
             _background = enabled;
             _priming = true;
             _held.Clear();
@@ -65,7 +66,8 @@ namespace Scarlett.Services
 
         private void Poll()
         {
-            var now = new HashSet<PadButton>();
+            var now = _current;
+            now.Clear();
             if (_background)
             {
                 for (uint slot = 0; slot < 4; slot++)

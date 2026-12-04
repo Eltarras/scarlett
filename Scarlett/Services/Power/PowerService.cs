@@ -2,7 +2,9 @@ using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Library;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -27,7 +29,7 @@ namespace Scarlett.Services.Power
     /// </summary>
     public static class PowerService
     {
-        public const int MinWatts = 7;
+        public const int MinWatts = AllyModel.MinWatts;
         /// <summary>Highest limit this model supports (35 W when power control is unavailable; nothing is written then).</summary>
         public static int MaxWatts => AllyModel.Current?.MaxWatts ?? 35;
         public static readonly (string Name, int Watts)[] Presets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
@@ -45,7 +47,6 @@ namespace Scarlett.Services.Power
         public static bool Supported { get; private set; }
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
         public static Game? ForegroundGame { get; private set; }
-        private static readonly Dictionary<int, (string? Path, string? Family)> _procCache = new();
         public static int AppliedWatts => _applied;
         public static event Action? Changed;
         public static event Action<bool>? ControlChanged;
@@ -64,9 +65,18 @@ namespace Scarlett.Services.Power
             MigrateOldSettings();
             if (!Supported || _timer != null) return;
             _timer = dispatcher.CreateTimer();
+            _gameDispatcher = dispatcher;
             _timer.Interval = TimeSpan.FromSeconds(2);
             _timer.Tick += (_, _) => Tick();
             _timer.Start();
+            _scanTimer = dispatcher.CreateTimer();
+            _scanTimer.Interval = TimeSpan.FromSeconds(15);
+            _scanTimer.Tick += (_, _) => ScanRunningGames();
+            _scanTimer.Start();
+            ForegroundMonitor.Changed += OnForegroundChanged;
+            LibraryService.Changed += () => dispatcher.TryEnqueue(RefreshGameCatalog);
+            QuickResume.Changed += () => dispatcher.TryEnqueue(() => { SelectRunningGame(); OnForegroundChanged(); });
+            RefreshGameCatalog();
             Windows.System.Power.PowerManager.PowerSupplyStatusChanged += (_, _) =>
                 dispatcher.TryEnqueue(() => { _applied = -1; Tick(); });
             Tick();
@@ -244,9 +254,6 @@ namespace Scarlett.Services.Power
         private static void Tick()
         {
             if (!Supported || _switchingPlan) return;
-            var before = ForegroundGame?.Key;
-            ForegroundGame = FindRunningGame();
-            if (ForegroundGame?.Key != before) Changed?.Invoke(); // a game started or closed
             var source = Source;
             if (!ScarlettControl)
             {
@@ -286,12 +293,12 @@ namespace Scarlett.Services.Power
 
         private static void WriteLimits(int watts)
         {
-            // All three limits get the same value: "13 W" means 13 W. (The old 1.2× / 1.4× boost limits let the chip
-            // sit at the slow-boost limit, 16 W for Silent, for minutes at a time.)
-            int w = Math.Clamp(watts, MinWatts, MaxWatts);
-            AsusAcpi.Set(AsusAcpi.SustainedLimit, w);
-            AsusAcpi.Set(AsusAcpi.SlowBoostLimit, w);
-            AsusAcpi.Set(AsusAcpi.FastBoostLimit, w);
+            if (AllyModel.Current is not { } model) return;
+            // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
+            var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts);
+            AsusAcpi.Set(AsusAcpi.SustainedLimit, sustained);
+            AsusAcpi.Set(AsusAcpi.SlowBoostLimit, slowBoost);
+            AsusAcpi.Set(AsusAcpi.FastBoostLimit, fastBoost);
         }
 
         /// <summary>
@@ -372,31 +379,147 @@ namespace Scarlett.Services.Power
 
         // ── Which game is running? ──────────────────────────────────────
 
-        private static Game? FindRunningGame()
+        private static DispatcherQueue? _gameDispatcher;
+        private static DispatcherQueueTimer? _scanTimer;
+        private static (Game Game, string? Directory)[] _gameCatalog = Array.Empty<(Game, string?)>();
+        private static HashSet<string> _gameKeys = new();
+        private static readonly Dictionary<int, (Process Process, Game[] Games)> Running = new();
+        private static readonly ConcurrentDictionary<int, ProcessDescription> Descriptions = new();
+        private readonly record struct ProcessDescription(string Name, string? Path, string? Family, long Expires);
+        private static bool _scanning, _scanAgain;
+        private static int _foregroundProbe;
+
+        private static void RefreshGameCatalog()
         {
-            var games = LibraryService.Games.Where(g => !g.IsApp).ToList();
-            if (games.Count == 0) return null;
-            Game? best = null;
-            var alive = new HashSet<int>();
-            foreach (var proc in System.Diagnostics.Process.GetProcesses())
+            _gameCatalog = LibraryService.Games.Select(game => (game, InstallDir(game))).ToArray();
+            _gameKeys = _gameCatalog.Select(entry => entry.Game.Key).ToHashSet();
+            SelectRunningGame();
+            ScanRunningGames();
+            OnForegroundChanged();
+        }
+
+        private static async void ScanRunningGames()
+        {
+            if (_scanning) { _scanAgain = true; return; }
+            _scanning = true;
+            var catalog = _gameCatalog;
+            try
             {
-                int pid = proc.Id;
-                proc.Dispose();
-                if (pid <= 4 || pid == Environment.ProcessId) continue;
-                alive.Add(pid);
-                if (!_procCache.TryGetValue(pid, out var info))
-                    _procCache[pid] = info = DescribeProcess(pid);
-                if (info.Path == null && info.Family == null) continue;
-                foreach (var g in games)
+                if (catalog.Length == 0) return;
+                var found = await Task.Run(() =>
                 {
-                    if (QuickResume.IsSuspended(g.Key)) continue; // frozen: not the game being played
-                    bool match = (info.Family != null && g.Source == GameSource.Xbox && g.SourceId.Equals(info.Family, StringComparison.OrdinalIgnoreCase))
-                                 || (info.Path != null && InstallDir(g) is string dir && info.Path.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
-                    if (match && (best == null || g.LastPlayed > best.LastPlayed)) best = g;
+                    var matches = new Dictionary<int, Game[]>();
+                    var alive = new HashSet<int>();
+                    foreach (var process in Process.GetProcesses())
+                    {
+                        using (process)
+                        {
+                            int pid = process.Id;
+                            if (pid <= 4 || pid == Environment.ProcessId) continue;
+                            alive.Add(pid);
+                            var (path, family) = DescribeCached(process);
+                            var games = MatchGames(path, family, catalog);
+                            if (games.Length > 0) matches.Add(pid, games);
+                        }
+                    }
+                    foreach (var pid in Descriptions.Keys)
+                        if (!alive.Contains(pid)) Descriptions.TryRemove(pid, out _);
+                    return matches;
+                });
+                if (catalog != _gameCatalog) return;
+                // Exited handlers remove dead processes. A foreground probe may have added a newer
+                // process during this scan, so an absent PID is only removed if its handle has exited.
+                foreach (var pid in Running.Keys.Where(pid => !found.ContainsKey(pid)).ToArray())
+                    if (Running[pid].Process.HasExited) RemoveRunning(pid);
+                foreach (var (pid, games) in found) WatchGame(pid, games, catalog);
+                SelectRunningGame();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] game scan failed: {ex.Message}"); }
+            finally
+            {
+                _scanning = false;
+                if (_scanAgain) { _scanAgain = false; ScanRunningGames(); }
+            }
+        }
+
+        private static async void OnForegroundChanged()
+        {
+            Tick(); // also covers entering or leaving Scarlett while all games are suspended
+            int request = ++_foregroundProbe;
+            int pid = GameSession.ForegroundProcessId;
+            if (pid <= 4 || pid == Environment.ProcessId || Running.ContainsKey(pid) || _gameCatalog.Length == 0) return;
+            var catalog = _gameCatalog;
+            try
+            {
+                var games = await Task.Run(() =>
+                {
+                    var (path, family) = DescribeProcess(pid);
+                    return MatchGames(path, family, catalog);
+                });
+                if (request != _foregroundProbe || pid != GameSession.ForegroundProcessId || games.Length == 0) return;
+                WatchGame(pid, games, catalog);
+                SelectRunningGame();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] foreground lookup failed: {ex.Message}"); }
+        }
+
+        private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory)[] catalog)
+        {
+            if (path == null && family == null) return Array.Empty<Game>();
+            return catalog.Where(entry => MatchesInstall(entry.Game, entry.Directory, path, family))
+                .Select(entry => entry.Game).ToArray();
+        }
+
+        private static bool MatchesInstall(Game game, string? directory, string? path, string? family) =>
+            (family != null && game.Source == GameSource.Xbox && game.SourceId.Equals(family, StringComparison.OrdinalIgnoreCase)) ||
+            (path != null && directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase));
+
+        private static void WatchGame(int pid, Game[] games, (Game Game, string? Directory)[] catalog)
+        {
+            if (Running.TryGetValue(pid, out var existing))
+            {
+                if (!existing.Process.HasExited) { Running[pid] = (existing.Process, games); return; }
+                RemoveRunning(pid);
+            }
+            Process? process = null;
+            try
+            {
+                var watched = process = Process.GetProcessById(pid);
+                watched.Exited += (_, _) => _gameDispatcher?.TryEnqueue(() =>
+                {
+                    if (!Running.TryGetValue(pid, out var entry) || entry.Process != watched) return;
+                    RemoveRunning(pid);
+                    SelectRunningGame();
+                });
+                watched.EnableRaisingEvents = true;
+                // A PID from an earlier scan may already have been reused. Verify it after opening the handle.
+                var (path, family) = DescribeProcess(pid);
+                var confirmed = MatchGames(path, family, catalog);
+                if (!watched.HasExited && confirmed.Length > 0)
+                {
+                    Running.Add(pid, (watched, confirmed));
+                    process = null;
                 }
             }
-            foreach (var dead in _procCache.Keys.Where(k => !alive.Contains(k)).ToList()) _procCache.Remove(dead);
-            return best;
+            catch (InvalidOperationException) { } // exited before the handle could be acquired
+            catch (ArgumentException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+            finally { process?.Dispose(); }
+        }
+
+        private static void RemoveRunning(int pid)
+        {
+            if (Running.Remove(pid, out var entry)) entry.Process.Dispose();
+        }
+
+        private static void SelectRunningGame()
+        {
+            var before = ForegroundGame?.Key;
+            ForegroundGame = Running.Values.SelectMany(entry => entry.Games)
+                .Where(game => _gameKeys.Contains(game.Key) && !QuickResume.IsSuspended(game.Key))
+                .MaxBy(game => game.LastPlayed);
+            if (ForegroundGame?.Key != before) Changed?.Invoke();
+            Tick();
         }
 
         /// <summary>Processes that belong to this game (by install folder, or package family for Xbox games).</summary>
@@ -404,15 +527,17 @@ namespace Scarlett.Services.Power
         {
             var ids = new List<int>();
             var dir = InstallDir(g);
-            foreach (var proc in System.Diagnostics.Process.GetProcesses())
+            foreach (var proc in Process.GetProcesses())
             {
-                int pid = proc.Id;
-                proc.Dispose();
-                if (pid <= 4 || pid == Environment.ProcessId) continue;
-                if (!_procCache.TryGetValue(pid, out var info)) _procCache[pid] = info = DescribeProcess(pid);
-                bool match = (info.Family != null && g.Source == GameSource.Xbox && g.SourceId.Equals(info.Family, StringComparison.OrdinalIgnoreCase))
-                             || (info.Path != null && dir != null && info.Path.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
-                if (match) ids.Add(pid);
+                using (proc)
+                {
+                    int pid = proc.Id;
+                    if (pid <= 4 || pid == Environment.ProcessId) continue;
+                    var (path, family) = DescribeCached(proc);
+                    if (!MatchesInstall(g, dir, path, family)) continue;
+                    (path, family) = DescribeProcess(pid);
+                    if (MatchesInstall(g, dir, path, family)) ids.Add(pid);
+                }
             }
             return ids;
         }
@@ -439,6 +564,20 @@ namespace Scarlett.Services.Power
             var dir = g.InstallDir ?? (g.LaunchKind == LaunchKind.Exe ? Path.GetDirectoryName(g.LaunchTarget) : null);
             // Ignore drive roots and other too-broad folders.
             return string.IsNullOrEmpty(dir) || dir.TrimEnd('\\').Length <= 3 ? null : dir.TrimEnd('\\') + "\\";
+        }
+
+        private static (string? Path, string? Family) DescribeCached(Process process)
+        {
+            string name;
+            try { name = process.ProcessName; }
+            catch (InvalidOperationException) { return default; }
+            int pid = process.Id;
+            long now = Environment.TickCount64;
+            if (Descriptions.TryGetValue(pid, out var cached) && cached.Name == name && cached.Expires > now)
+                return (cached.Path, cached.Family);
+            var (path, family) = DescribeProcess(pid);
+            Descriptions[pid] = new(name, path, family, now + 30_000);
+            return (path, family);
         }
 
         private static (string? Path, string? Family) DescribeProcess(int pid)

@@ -95,9 +95,10 @@ namespace Scarlett.Pages
             };
         }
 
-        /// <summary>"Jump back in" heading: hidden when the strip takes its place or the row layout draws its own.</summary>
+        /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume shares it.</summary>
         private void UpdateJumpLabel() =>
-            JumpLabel.Visibility = _qrInRow > 0 || (!DockLayout && !RowLayout && _qrCards.Count > 0) ? Visibility.Collapsed : Visibility.Visible;
+            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _qrInRow > 0 || (!DockLayout && !RowLayout && _qrCards.Count > 0)
+                ? Visibility.Collapsed : Visibility.Visible;
 
         /// <summary>Show the two section headings above the covers in Row layout.</summary>
         private void UpdateGroupDecor()
@@ -121,8 +122,9 @@ namespace Scarlett.Pages
                     },
                 };
                 _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading, IsHitTestVisible = false };
-                RowCanvas.Children.Add(_qrLabel);
-                RowCanvas.Children.Add(_jumpLabel);
+                RowLabels.Children.Add(_qrLabel);
+                _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
+                RowLabels.Children.Add(_jumpLabel);
             }
             var vis = on ? Visibility.Visible : Visibility.Collapsed;
             _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
@@ -140,6 +142,7 @@ namespace Scarlett.Pages
         /// <summary>Rebuild the strip and the hero button (game started/closed, suspended/resumed).</summary>
         private void RefreshQuickResumeUi()
         {
+            if (!_homePresenting) return;
             var games = QuickResumeGames();
             var keys = string.Join("|", games.Select(g => g.Key + ":" + RunState(g)));
             if (RowLayout)
@@ -303,9 +306,9 @@ namespace Scarlett.Pages
                 if (on) _qrCards[i].Card.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.5, HorizontalAlignmentRatio = 0.5 });
             }
             // The highlighted card plays its clip; the others show their first frame.
-            var focused = _zone == Zone.Strip && _qrIndex < _qrCards.Count ? _qrCards[_qrIndex].Card : null;
+            var focused = _homePresenting && _zone == Zone.Strip && _qrIndex < _qrCards.Count ? _qrCards[_qrIndex].Card : null;
             if (focused != null && _qrClips.TryGetValue(focused, out var c))
-                (_qrClipPlayer ??= new SheetPlayer(DispatcherQueue)).Play(c.Thumb, c.Brush, c.Sheet);
+                (_qrClipPlayer ??= new SheetPlayer(DispatcherQueue)).Play(c.Thumb, c.Brush, c.Sheet, loop: false);
             else _qrClipPlayer?.Stop();
         }
 

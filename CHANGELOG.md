@@ -3,6 +3,16 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- Reduce idle CPU/GPU work by pausing hidden launcher views, loading artwork on demand, deferring library work until it is visible, and checking running games in the background. Home animations retain their original Square and Portrait transitions.
+- New installs have gameplay clip recording turned off by default; existing clip settings are preserved.
+- Add ROG Xbox Ally X20 detection and firmware-compatible performance limits. The X20 appears in device setup, and existing X20 installs are moved to its profile unless they were set to Living-room PC.
+- Set per-game command-line arguments in **Game options → Launch options**. Scarlett saves them across library refreshes.
+- **Settings → Home → Minimal UI** hides the source pill and the standalone **Jump back in** heading.
+- Quick Resume restores Steam Input during the resume screen after sleep, before unpausing the game. It
+  skips the controller reset when Windows has already reconnected the controller with the game in focus.
+
 ## 0.1.6 (2026-12-03)
 
 - The launcher is ready for community translations. Its English strings live in a WinUI resource catalog,

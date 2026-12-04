@@ -112,7 +112,7 @@
                 </Grid>
             </StackPanel>
             <StackPanel x:Name="HeroPanel" Margin="64,124,0,0" Width="700" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="12">
-                <Border CornerRadius="11" Background="#73000000" Padding="9,0" Height="22" HorizontalAlignment="Left">
+                <Border x:Name="HeroSourcePill" CornerRadius="11" Background="#73000000" Padding="9,0" Height="22" HorizontalAlignment="Left">
                     <TextBlock x:Name="HeroSource" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#E7E7E7"/>
                 </Border>
                 <Grid x:Name="HeroLogoBox" Height="120" HorizontalAlignment="Left">
@@ -162,8 +162,9 @@
                     <Grid.Clip>
                         <RectangleGeometry x:Name="RowClip"/>
                     </Grid.Clip>
-                    <Canvas x:Name="RowCanvas">
-                        <Border x:Name="RowRing" BorderBrush="White" BorderThickness="3" CornerRadius="13" Canvas.ZIndex="10" IsHitTestVisible="False"/>
+                    <Canvas x:Name="RowCanvas"/>
+                    <Canvas x:Name="RowLabels" IsHitTestVisible="False">
+                        <Border x:Name="RowRing" BorderBrush="White" BorderThickness="3" CornerRadius="13" Canvas.ZIndex="10"/>
                     </Canvas>
                 </Grid>
             </StackPanel>
@@ -215,11 +216,6 @@
                     <StackPanel x:Name="DownloadsList" Spacing="10" Padding="6,4,6,24"/>
                 </ScrollViewer>
             </Grid>
-            <StackPanel x:Name="LibLoading" Grid.ColumnSpan="2" Grid.RowSpan="2" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Opacity="0" IsHitTestVisible="False">
-                <ProgressRing IsActive="True" Width="44" Height="44" Foreground="White"/>
-                <TextBlock x:Name="LibLoadingText" x:Uid="ShellPageLibLoadingText" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
-            </StackPanel>
         </Grid>
 
         <!-- ── Game Pass ───────────────────────────────────────────── -->
@@ -247,8 +243,8 @@
             <controls:ShelfView x:Name="GpShelves" Grid.Row="1"/>
             <controls:CoverGrid x:Name="GpSearchResults" Grid.Row="1" Visibility="Collapsed"/>
             <StackPanel x:Name="GpLoading" Grid.ColumnSpan="2" Grid.RowSpan="2" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Opacity="0" IsHitTestVisible="False">
-                <ProgressRing IsActive="True" Width="44" Height="44" Foreground="White"/>
+                        Visibility="Collapsed" IsHitTestVisible="False">
+                <ProgressRing x:Name="GpLoadingSpinner" Width="44" Height="44" Foreground="White"/>
                 <TextBlock x:Name="GpLoadingText" x:Uid="ShellPageGpLoadingText" FontSize="16" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"/>
             </StackPanel>
         </Grid>
@@ -539,7 +535,7 @@
         <Border x:Name="Toast" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="#E6141716" CornerRadius="12" Padding="28,18">
             <StackPanel Orientation="Horizontal" Spacing="14">
-                <ProgressRing x:Name="ToastSpinner" IsActive="True" Width="22" Height="22" Foreground="White"/>
+                <ProgressRing x:Name="ToastSpinner" Width="22" Height="22" Foreground="White"/>
                 <TextBlock x:Name="ToastText" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>
         </Border>

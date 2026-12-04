@@ -64,6 +64,7 @@ namespace Scarlett.Pages
             _copies = new List<GameCopy>();
             _launchGame = null;
             _pageOpen = true;
+            RefreshPresentation();
             _pageEntry = entry;
             var title = entry?.Name ?? store?.Title ?? "";
             var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
@@ -151,7 +152,7 @@ namespace Scarlett.Pages
         {
             var previousCopy = _pageOpen ? CurrentCopy : null;
             var copies = new List<GameCopy>();
-            var e = _pageEntry != null ? _entries.FirstOrDefault(x => x.Key == _pageEntry.Key) ?? _pageEntry : null;
+            var e = _pageEntry != null ? Entries.FirstOrDefault(x => x.Key == _pageEntry.Key) ?? _pageEntry : null;
             _pageEntry = e;
             if (e != null)
             {
@@ -194,7 +195,7 @@ namespace Scarlett.Pages
         private void RefreshGamePage()
         {
             if (!_pageOpen) return;
-            if (!_launching && _pageEntry != null && _entries.FirstOrDefault(x => x.Key == _pageEntry.Key) is LibraryEntry fresh && fresh != _pageEntry)
+            if (!_launching && _pageEntry != null && Entries.FirstOrDefault(x => x.Key == _pageEntry.Key) is LibraryEntry fresh && fresh != _pageEntry)
             {
                 _pageEntry = fresh;
                 BuildCopies(_launchGame); // an install finished, or the library changed
@@ -494,6 +495,7 @@ namespace Scarlett.Pages
         {
             if (!_pageOpen) return;
             _pageOpen = false;
+            RefreshPresentation();
             _launchGame = null;
             _pageEntry = null;
             _product = null;
@@ -555,7 +557,8 @@ namespace Scarlett.Pages
             LaunchMonitor? monitor = null;
             try
             {
-                await LaunchAsync(g, toast: false);
+                UiSound.Play(ElementSoundKind.Invoke);
+                await LibraryService.LaunchAsync(g);
                 monitor = new LaunchMonitor(g);
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
@@ -634,6 +637,7 @@ namespace Scarlett.Pages
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Launch] {g.Key} failed: {ex.Message}");
+                failure = L10n.Format("CouldNotStartGame", g.Name, ex.Message);
             }
             finally
             {
@@ -674,7 +678,7 @@ namespace Scarlett.Pages
                 _loadingSurface.Content = GamePageOverlay;
                 _loadingSurface.ShowOver(hwnd);
                 ClipRecorder.LoadingOver = true;
-                _input.UseBackgroundController(true);
+                RefreshPresentation();
                 return;
             }
             catch (Exception ex)
@@ -700,7 +704,7 @@ namespace Scarlett.Pages
             if (_loadingSurface != null) _loadingSurface.Content = null;
             if (!Root.Children.Contains(GamePageOverlay)) Root.Children.Insert(_loadingPageIndex, GamePageOverlay);
             _loadingPageIndex = -1;
-            _input.UseBackgroundController(false);
+            RefreshPresentation();
         }
 
         private void ReleaseLoadingWindow()
