@@ -110,6 +110,7 @@ namespace Scarlett.Services
             {
                 case "watts":
                 {
+                    if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
                     int w = (int?)c["w"] ?? 0;
                     bool? manual = c["manual"] is JsonValue mv && mv.TryGetValue<bool>(out var mb) ? mb : null;
@@ -128,12 +129,15 @@ namespace Scarlett.Services
                     break;
                 }
                 case "scarlettControl":
-                    _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true);
+                    _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true); // refuses to take control on a living-room PC
                     break;
                 case "display":
+                    // Living-room PCs change the game's display only through the in-game menu, which reverts unconfirmed modes.
+                    if (DeviceProfile.IsLivingRoom) { _lastError = "Change the display from Scarlett's in-game menu"; break; }
                     _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
                     break;
                 case "brightness":
+                    if (DeviceProfile.IsLivingRoom || _brightness == null) break;
                     _brightness = Math.Clamp((int?)c["v"] ?? 50, 0, 100);
                     _ = Task.Run(() => Brightness.Set(_brightness.Value));
                     break;
@@ -145,13 +149,14 @@ namespace Scarlett.Services
                     break;
                 case "charge":
                 {
+                    if (!PowerService.Supported) break;
                     int v = (int?)c["v"] ?? 100;
                     if (AsusAcpi.Set(0x00120057, v)) { _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
                     else _lastError = "Couldn't set the charge limit";
                     break;
                 }
                 case "boost":
-                    _lastError = CpuBoost.Set((bool?)c["on"] ?? true);
+                    if (PowerService.Supported) _lastError = CpuBoost.Set((bool?)c["on"] ?? true);
                     break;
                 case "action":
                     RunAction((string?)c["name"] ?? "");
@@ -220,19 +225,23 @@ namespace Scarlett.Services
         private static readonly object WriteGate = new();
 
         /// <summary>Run a Command Center command from inside Scarlett (the in-game menu uses the same commands as the widget).</summary>
-        public static void Run(JsonObject cmd)
+        public static string? Run(JsonObject cmd)
         {
             try { Execute(cmd); }
             catch (Exception ex) { _lastError = ex.Message; DebugLogger.Log($"[Widget] command failed: {ex.Message}"); }
             _ = Task.Run(WriteState);
+            return _lastError;
         }
 
+        internal static string? PreviewDisplayMode(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish) =>
+            Display.Preview(window, w, h, hz, out finish);
+
         /// <summary>The same state the widget sees (metrics, power, display, system, overlay).</summary>
-        public static JsonObject Snapshot()
+        public static JsonObject Snapshot(IntPtr displayWindow = default)
         {
             // Round-trip through text: values built in memory (JsonValue<int>) can't be read back as double,
             // parsed ones can be read as any number type (the widget always got parsed JSON).
-            lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState().ToJsonString())!;
+            lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState(displayWindow).ToJsonString())!;
         }
 
         private static void WriteState()
@@ -254,7 +263,7 @@ namespace Scarlett.Services
             }
         }
 
-        private static JsonObject BuildState()
+        private static JsonObject BuildState(IntPtr displayWindow = default)
         {
                     var game = PowerService.ForegroundGame;
                     var watts = new JsonObject
@@ -275,8 +284,12 @@ namespace Scarlett.Services
                     };
 
                     var m = Metrics.Latest();
-                    var (w, h, hz, modes, rates) = Display.Current();
-                    if (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30))
+                    var (w, h, hz, modes, rates) = Display.Current(displayWindow);
+                    bool livingRoom = DeviceProfile.IsLivingRoom;
+                    // The widget can't confirm a display mode, so on a living-room PC it only shows the current one.
+                    bool displayLocked = livingRoom && displayWindow == IntPtr.Zero;
+                    if (displayLocked) { modes = new(); rates = new(); }
+                    if (!livingRoom && (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30)))
                     {
                         _brightness = Brightness.Get() ?? _brightness;
                         _brightnessRead = DateTime.UtcNow;
@@ -294,14 +307,14 @@ namespace Scarlett.Services
                         ["m"] = m,
                         ["disp"] = new JsonObject
                         {
-                            ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = _brightness,
+                            ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = livingRoom ? null : _brightness, ["locked"] = displayLocked,
                             ["modes"] = new JsonArray(modes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                             ["rates"] = new JsonArray(rates.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                         },
                         ["sys"] = new JsonObject
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
-                            ["charge"] = _chargeLimit, ["boost"] = CpuBoost.Get(),
+                            ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                         },
                         ["ov"] = new JsonObject
                         {
@@ -429,15 +442,17 @@ namespace Scarlett.Services
 
         private static class Display
         {
-            public static (int W, int H, int Hz, List<string> Modes, List<int> Rates) Current()
+            public static (int W, int H, int Hz, List<string> Modes, List<int> Rates) Current(IntPtr window)
             {
+                string? device = DeviceName(window);
                 var dm = NewMode();
-                EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm);
+                if (!EnumDisplaySettings(device, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) || dm.dmPelsHeight <= 0)
+                    return (0, 0, 0, new(), new());
                 var all = new List<DEVMODE>();
                 for (int i = 0; ; i++)
                 {
                     var m = NewMode();
-                    if (!EnumDisplaySettings(null, i, ref m)) break;
+                    if (!EnumDisplaySettings(device, i, ref m)) break;
                     if (m.dmBitsPerPel == 32) all.Add(m);
                 }
                 var modes = all.Where(m => m.dmPelsWidth >= 800)
@@ -452,22 +467,84 @@ namespace Scarlett.Services
             /// <summary>Change resolution and/or refresh rate (0 keeps the current value). Returns an error or null.</summary>
             public static string? Set(int w, int h, int hz)
             {
+                // Handhelds only: a living-room PC goes through Preview so an unconfirmed mode reverts.
                 var dm = NewMode();
-                EnumDisplaySettings(null, -1, ref dm);
+                if (!EnumDisplaySettings(null, -1, ref dm)) return "Couldn’t read the current display mode";
+                int result = ChangeMode(null, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
+                return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
+            }
+
+            public static string? Preview(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish)
+            {
+                finish = null;
+                string? device = DeviceName(window);
+                if (device == null) return "The game’s display is unavailable";
+                var previous = NewMode();
+                if (!EnumDisplaySettings(device, -1, ref previous)) return "Couldn’t read the current display mode";
+                previous.dmFields = 0x80000 | 0x100000 | 0x400000;
+                var mode = previous;
+                int result = ChangeMode(device, ref mode, w, h, hz, 0); // temporary until the player confirms
+                if (result != 0) return $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
+                var actual = NewMode();
+                if (!EnumDisplaySettings(device, -1, ref actual))
+                {
+                    ApplyMode(device, ref previous, 0);
+                    return "Couldn’t read the new display mode";
+                }
+                actual.dmFields = previous.dmFields;
+                finish = keep =>
+                {
+                    var current = NewMode();
+                    if (!EnumDisplaySettings(device, -1, ref current)
+                        || current.dmPelsWidth != actual.dmPelsWidth || current.dmPelsHeight != actual.dmPelsHeight
+                        || current.dmDisplayFrequency != actual.dmDisplayFrequency) return null;
+                    if (keep && ApplyMode(device, ref actual, 0x01 /* CDS_UPDATEREGISTRY */) == 0) return null;
+                    int restore = ApplyMode(device, ref previous, 0);
+                    if (restore != 0) return $"Couldn’t restore the previous display mode ({restore})";
+                    return keep ? "The display mode could not be saved" : null;
+                };
+                return null;
+            }
+
+            private static int ChangeMode(string? device, ref DEVMODE dm, int w, int h, int hz, uint flags)
+            {
                 if (w > 0 && h > 0) { dm.dmPelsWidth = w; dm.dmPelsHeight = h; }
                 if (hz > 0) dm.dmDisplayFrequency = hz;
                 dm.dmFields = 0x80000 | 0x100000 | 0x400000; // width, height, frequency
-                int r = ChangeDisplaySettingsEx(null, ref dm, IntPtr.Zero, 0x01 /* CDS_UPDATEREGISTRY */, IntPtr.Zero);
+                int r = ApplyMode(device, ref dm, flags);
                 if (r != 0 && hz > 0 && w > 0)
                 {
                     // That rate isn't available at the new resolution: keep the resolution, let Windows pick the rate.
                     dm.dmFields = 0x80000 | 0x100000;
-                    r = ChangeDisplaySettingsEx(null, ref dm, IntPtr.Zero, 0x01, IntPtr.Zero);
+                    r = ApplyMode(device, ref dm, flags);
                 }
-                return r == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({r})";
+                return r;
+            }
+
+            private static int ApplyMode(string? device, ref DEVMODE mode, uint flags)
+            {
+                int result = ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, 0x02 /* CDS_TEST */, IntPtr.Zero);
+                return result == 0 ? ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, (int)flags, IntPtr.Zero) : result;
+            }
+
+            private static string? DeviceName(IntPtr window)
+            {
+                if (!DeviceProfile.IsLivingRoom) return null;
+                if (window == IntPtr.Zero) window = App.MainHwnd;
+                if (window == IntPtr.Zero || !IsWindow(window)) return null;
+                var monitor = MonitorFromWindow(window, 2 /* MONITOR_DEFAULTTONEAREST */);
+                var info = new MONITORINFOEX { Size = Marshal.SizeOf<MONITORINFOEX>() };
+                return monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info) ? info.DeviceName : null;
             }
 
             private static DEVMODE NewMode() => new() { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
+
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            private struct MONITORINFOEX
+            {
+                public int Size, Left, Top, Right, Bottom, WorkLeft, WorkTop, WorkRight, WorkBottom, Flags;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+            }
 
             [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
             private struct DEVMODE
@@ -483,6 +560,9 @@ namespace Scarlett.Services
             }
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplaySettings(string? device, int mode, ref DEVMODE dm);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int ChangeDisplaySettingsEx(string? device, ref DEVMODE dm, IntPtr hwnd, int flags, IntPtr param);
+            [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
+            [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
         }
 
         // ── Brightness (WMI) ────────────────────────────────────────────

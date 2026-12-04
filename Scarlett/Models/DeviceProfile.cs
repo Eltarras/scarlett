@@ -9,6 +9,7 @@ namespace Scarlett.Models
     internal sealed record DeviceProfile(string Id, string Name, string Detail, AllyModel? Ally = null, bool IsExperimental = false)
     {
         internal const string DesktopId = "desktop";
+        internal static bool IsLivingRoom => SettingsStore.Data.DeviceProfile == DesktopId;
         internal static readonly DeviceProfile OtherHandheld = new("handheld", "Another handheld", "Built-in screen and controls");
 
         // Every model is offered, whether or not this PC is one: setup's list is where an unrecognized handheld is picked.
@@ -30,7 +31,7 @@ namespace Scarlett.Models
             AllyProfiles.Concat(ExperimentalProfiles).Concat(new[]
             {
                 OtherHandheld,
-                new DeviceProfile(DesktopId, "Living-room PC", "Windows PC with a controller"),
+                new DeviceProfile(DesktopId, "Living-room PC", "Full-screen on a TV with a controller"),
             }).ToArray();
 
         internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current)

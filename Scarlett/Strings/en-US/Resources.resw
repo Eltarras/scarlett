@@ -2172,6 +2172,70 @@
     <value>Scarlett could not find Steam to launch this game with its saved options.</value>
     <comment>LibraryService.cs</comment>
   </data>
+  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
+    <value>Press {0} while playing to open Scarlett’s in-game menu.</value>
+    <comment>{0} is the menu button: "View + Menu" or "the Xbox button"</comment>
+  </data>
+  <data name="InterfaceSize" xml:space="preserve">
+    <value>Interface size</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeDescription" xml:space="preserve">
+    <value>How large Scarlett draws its screens, on top of Windows display scaling.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
+    <value>How large Scarlett draws its screens. At 100% they fit your display the way they look on a handheld, whatever its shape, resolution or Windows scaling.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButton" xml:space="preserve">
+    <value>Menu button</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonViewAndMenu" xml:space="preserve">
+    <value>View + Menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonXbox" xml:space="preserve">
+    <value>Xbox button</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonDescription" xml:space="preserve">
+    <value>What opens Scarlett’s in-game menu and brings you back to Home: View and Menu pressed together, or the Xbox button. While Scarlett is running it turns off the Windows shortcut on that button: View + Menu as the Guide button in apps, or Game Bar on the Xbox button.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="PreviewInGameMenu" xml:space="preserve">
+    <value>Preview the menu</value>
+  </data>
+  <data name="StartScarlettAtSignIn" xml:space="preserve">
+    <value>Start Scarlett at sign-in</value>
+  </data>
+  <data name="StartScarlettAtSignInDescription" xml:space="preserve">
+    <value>Open the full-screen launcher automatically when you sign in to Windows.</value>
+  </data>
+  <data name="EnableScarlettInStartupApps" xml:space="preserve">
+    <value>To start Scarlett at sign-in, enable it in Windows Settings → Apps → Startup.</value>
+  </data>
+  <data name="ConfirmDisplayMode" xml:space="preserve">
+    <value>Keep this display mode? It reverts after 15 seconds.</value>
+  </data>
+  <data name="KeepDisplayMode" xml:space="preserve">
+    <value>Keep display mode</value>
+  </data>
+  <data name="RevertDisplayMode" xml:space="preserve">
+    <value>Revert to previous mode</value>
+  </data>
+  <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
+    <value>Use as living-room PC</value>
+  </data>
+  <data name="PerformanceControlLivingRoom" xml:space="preserve">
+    <value>Living-room PCs leave power to Windows. Hand control back to Armoury Crate.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
+    <value>Windows manages power on a living-room PC.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
     <comment>ShellPage.Settings.cs</comment>

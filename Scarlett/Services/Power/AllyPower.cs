@@ -152,7 +152,9 @@ namespace Scarlett.Services.Power
             return null;
         }
 
-        private static Guid? ActivePlan()
+        internal static bool SetActivePlan(Guid plan) => PowerSetActiveScheme(IntPtr.Zero, ref plan) == 0;
+
+        internal static Guid? ActivePlan()
         {
             if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) != 0) return null;
             var g = Marshal.PtrToStructure<Guid>(ptr);

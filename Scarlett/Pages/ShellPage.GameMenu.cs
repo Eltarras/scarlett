@@ -70,6 +70,8 @@ namespace Scarlett.Pages
         private readonly Dictionary<Border, (ImageBrush Brush, ClipSheet Sheet)> _menuSheets = new();
         private SheetPlayer? _sheetPlayer;
         private Border? _menuHud;
+        private StackPanel? _menuList;              // the settings tabs' list
+        private FrameworkElement? _menuCloseHint;   // "Y  Close suspended game": shown on a suspended game's card
         private DispatcherQueueTimer? _menuHudTimer;
 
         public bool GameMenuOpen => _menuOpen;
@@ -79,16 +81,20 @@ namespace Scarlett.Pages
         private int _pickerIndex;
         private Border? _pickerEl;
         private StackPanel? _pickerList;
+        private Action? _pickerDismissed;
 
-        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options)
+        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options, Action? dismissed = null)
         {
             if (options.Count == 0) return;
             _picker = options;
+            _pickerDismissed = dismissed;
             _pickerIndex = Math.Max(0, options.FindIndex(o => o.Current));
             _pickerList = new StackPanel { Spacing = 4 };
             var panel = new StackPanel { Spacing = 14 };
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold });
-            panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
+            // The list takes what the screen leaves after the title, the hints and a margin.
+            double room = GameMenuOverlay.ActualHeight > 0 ? GameMenuOverlay.ActualHeight - 160 : 560;
+            panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = Math.Clamp(room, 120, 560), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Right, Children = {
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } } } });
@@ -125,10 +131,13 @@ namespace Scarlett.Pages
             }
         }
 
-        private void ClosePicker()
+        private void ClosePicker(bool dismissed = true)
         {
             if (_pickerEl != null) GameMenuOverlay.Children.Remove(_pickerEl);
             _picker = null; _pickerEl = null; _pickerList = null;
+            var onDismiss = _pickerDismissed;
+            _pickerDismissed = null;
+            if (dismissed) onDismiss?.Invoke();
         }
 
         private void PickerInput(PadButton b)
@@ -138,7 +147,7 @@ namespace Scarlett.Pages
             {
                 case PadButton.Up when _pickerIndex > 0: _pickerIndex--; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
                 case PadButton.Down when _pickerIndex < _picker.Count - 1: _pickerIndex++; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
-                case PadButton.A: { var pick = _picker[_pickerIndex].Pick; ClosePicker(); pick(); UiSound.Play(ElementSoundKind.Invoke); break; }
+                case PadButton.A: { var pick = _picker[_pickerIndex].Pick; ClosePicker(dismissed: false); pick(); UiSound.Play(ElementSoundKind.Invoke); break; }
                 case PadButton.B: ClosePicker(); UiSound.Play(ElementSoundKind.GoBack); break;
             }
         }
@@ -158,7 +167,7 @@ namespace Scarlett.Pages
         /// <summary>How much the softened copy of the game covers it behind the menu (0 = sharp game, 1 = fully soft).</summary>
         private const double MenuBlurAmount = 1.0;
 
-        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze)
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard)
         {
             HideWelcomeTour();
             CloseAllPanels();
@@ -177,7 +186,7 @@ namespace Scarlett.Pages
             {
                 BuildGameMenu();
                 // Leave the game selected in Xbox mode so the shell keeps presenting it.
-                if (!allowFreeze || !TryShowMenuOverGame(hwnd))
+                if (preferKeyboard || !allowFreeze || !TryShowMenuOverGame(hwnd))
                 {
                     ShowMenuInShell();
                 }
@@ -310,6 +319,7 @@ namespace Scarlett.Pages
         private void HideGameMenu()
         {
             ClipRecorder.MenuOver = false;
+            OverlayService.HideForMenu(false);
             if (_menuInShell)
             {
                 Root.Children.Remove(GameMenuOverlay);
@@ -614,8 +624,8 @@ namespace Scarlett.Pages
             }
             switch (b)
             {
-                case PadButton.LT: StepPowerMode(-1); return;
-                case PadButton.RT: StepPowerMode(+1); return;
+                case PadButton.LT: if (PowerService.Supported) StepPowerMode(-1); return;
+                case PadButton.RT: if (PowerService.Supported) StepPowerMode(+1); return;
                 case PadButton.B: ResumeFromMenu(); return;
                 case PadButton.LB: SetMenuTab((_menuTab + MenuTabs.Length - 1) % MenuTabs.Length); return;
                 case PadButton.RB: SetMenuTab((_menuTab + 1) % MenuTabs.Length); return;
@@ -713,6 +723,8 @@ namespace Scarlett.Pages
                 bool white = _menuItems[i].El.Background is SolidColorBrush sb && sb.Color.R == 0xFF && sb.Color.G == 0xFF && sb.Color.A == 0xFF;
                 _menuItems[i].El.BorderBrush = !on ? Brush(0, 0, 0, 0) : white ? Brush(0xFF, 0x84, 0xE0, 0x8C) : Brush(0xFF, 0xFF, 0xFF, 0xFF);
             }
+            if (_menuCloseHint != null)
+                _menuCloseHint.Visibility = _menuFocus >= 0 && _menuFocus < _menuItems.Count && _menuItems[_menuFocus].Close != null ? Visibility.Visible : Visibility.Collapsed;
             UpdateClip();
         }
 
@@ -749,14 +761,16 @@ namespace Scarlett.Pages
         {
             if (!_menuOpen) return;
             var started = DateTime.UtcNow;
+            var visuals = _menuVisuals;
+            var displayWindow = _menuHwnd;
             _ = Task.Run(() =>
             {
                 JsonObject st;
-                try { st = CommandCenterBridge.Snapshot(); }
+                try { st = CommandCenterBridge.Snapshot(displayWindow); }
                 catch (Exception ex) { DebugLogger.Log("[GameMenu] state failed: " + ex.Message); return; }
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (!_menuOpen) return;
+                    if (!_menuOpen || _menuVisuals != visuals) return;
                     if (started < _menuLocalAt.AddMilliseconds(300)) return; // older than a change just made here
                     _menuState = st;
                     ApplyMenuState();
@@ -800,10 +814,44 @@ namespace Scarlett.Pages
         private static string? Str(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
         private static JsonObject? Obj(JsonObject? o, string key) => o?[key] as JsonObject;
 
-        private void Cmd(JsonObject c)
+        private async void ChangeMenuDisplay(int w, int h, int hz)
         {
-            CommandCenterBridge.Run(c);
-            RefreshMenuState();
+            if (!DeviceProfile.IsLivingRoom)
+            {
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "display", ["w"] = w, ["h"] = h, ["hz"] = hz }) is { } failed)
+                    ShowToast(failed);
+                RefreshMenuState();
+                return;
+            }
+            if (CommandCenterBridge.PreviewDisplayMode(_menuHwnd, w, h, hz, out var finish) is { } error)
+            {
+                ShowToast(error);
+                return;
+            }
+
+            void Finish(bool keep)
+            {
+                if (finish?.Invoke(keep) is { } failure) ShowToast(failure);
+                finish = null;
+                if (_menuOpen) ResizeMenuAfterDisplayChange();
+                RefreshMenuState();
+            }
+
+            ResizeMenuAfterDisplayChange();
+            OpenPicker(L10n.Get("ConfirmDisplayMode"), new()
+            {
+                (L10n.Get("RevertDisplayMode"), false, () => Finish(false)),
+                (L10n.Get("KeepDisplayMode"), false, () => Finish(true)),
+            }, () => Finish(false));
+            await Task.Delay(TimeSpan.FromSeconds(15));
+            if (finish != null) ClosePicker();
+        }
+
+        private void ResizeMenuAfterDisplayChange()
+        {
+            if (_menuInShell || _menuWindow == null || !MenuOwnsFocus) return;
+            try { _menuWindow.ShowOver(_menuHwnd); }
+            catch (Exception ex) { DebugLogger.Log($"[GameMenu] could not resize for display mode: {ex.Message}"); }
         }
 
         private string MenuSource(JsonObject st) => Str(st, "src") ?? "battery";
@@ -1054,8 +1102,16 @@ namespace Scarlett.Pages
 
             // Footer: button hints bottom right, like Home
             var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 40, 0) };
-            foreach (var (k, l) in new[] { ("A", L10n.Get("Select")), ("LT / RT", "Power mode"), ("Y", L10n.Get("CloseSuspendedGame")), ("B", L10n.Get("Resume")) })
-                hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { HintGlyph(k), new TextBlock { Text = l, FontSize = 14.5, VerticalAlignment = VerticalAlignment.Center } } });
+            var prompts = new List<(string, string)> { ("A", L10n.Get("Select")) };
+            if (PowerService.Supported) prompts.Add(("LT / RT", "Power mode"));
+            prompts.Add(("Y", L10n.Get("CloseSuspendedGame")));
+            prompts.Add(("B", L10n.Get("Resume")));
+            foreach (var (k, l) in prompts)
+            {
+                var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { HintGlyph(k), new TextBlock { Text = l, FontSize = 14.5, VerticalAlignment = VerticalAlignment.Center } } };
+                if (k == "Y") _menuCloseHint = hint;
+                hints.Children.Add(hint);
+            }
             Grid.SetRow(hints, 2);
             layout.Children.Add(hints);
 
@@ -1085,6 +1141,9 @@ namespace Scarlett.Pages
             }
             _menuBody.Children.Clear();
             _menuItems.Clear();
+            _menuList = null;
+            // The performance overlay would sit on the menu's top bar; it stays only where its own settings are.
+            OverlayService.HideForMenu(_menuOpen && _menuTab != 1);
             if (_menuTab == 0) BuildMenuGameTab();
             else BuildMenuSettings(_menuTab);
             _menuFocus = Math.Clamp(_menuFocus, 0, Math.Max(0, _menuItems.Count - 1));
@@ -1150,7 +1209,7 @@ namespace Scarlett.Pages
                     Children = { new TextBlock { Text = "·", FontSize = 15.5, Foreground = Brush(0xFF, 0xD4, 0xD9, 0xD6), VerticalAlignment = VerticalAlignment.Center },
                         SmallGlyph("LT"), modeText, SmallGlyph("RT") } },
             };
-            statusLine.Children.Add(_menuModeChip);
+            if (PowerService.Supported) statusLine.Children.Add(_menuModeChip);
             hero.Children.Add(statusLine);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 6, 0, 0) };
@@ -1200,7 +1259,9 @@ namespace Scarlett.Pages
                     var game = LibraryService.Games.FirstOrDefault(x => x.Key == other.Key);
                     var key = other.Key;
                     // The clip (first frame frozen, plays when highlighted); without one, the game's art.
-                    var card = SwitchCard(game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover, other.Name, "Suspended " + Duration(DateTime.Now - other.At) + " ago", null);
+                    string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
+                    var card = SwitchCard(art, other.Name, "Suspended " + Duration(DateTime.Now - other.At) + " ago", null);
+                    if (art == null && game != null) _ = FillCardArtAsync(card, game);
                     if (SettingsStore.Data.ClipsInMenu && other.Clip != null)
                     {
                         if (ClipSheet.Ready(other.Clip) is { } sheet) UseSheet(card, sheet);
@@ -1246,6 +1307,18 @@ namespace Scarlett.Pages
                 modeText.Text = MenuModeLabel(st);
             };
             _menuBody!.Children.Add(page);
+        }
+
+        /// <summary>Games with no artwork of their own on disk (added by hand, Xbox…) get Scarlett's copy, unless a clip is showing.</summary>
+        private async Task FillCardArtAsync(Border card, Game game)
+        {
+            try
+            {
+                var path = await ArtworkService.GetAsync(game, ArtKind.Landscape) ?? await ArtworkService.GetAsync(game, ArtKind.Hero);
+                if (path == null || _menuSheets.ContainsKey(card)) return;
+                if (ClipSheet.ArtBrush(path) is { } brush) card.Background = brush;
+            }
+            catch (Exception ex) { DebugLogger.Log("[GameMenu] card artwork failed: " + ex.Message); }
         }
 
         /// <summary>A "Switch to" card: the game's last frame (or art), its name and when it was suspended.</summary>
@@ -1295,11 +1368,20 @@ namespace Scarlett.Pages
             },
         };
 
+        /// <summary>The settings list is as wide as the screen allows, up to 1040: a large Interface size leaves less room than that.</summary>
+        private double MenuListWidth => GameMenuOverlay.ActualWidth > 0 ? Math.Clamp(GameMenuOverlay.ActualWidth - 80, 320, 1040) : 1040;
+
+        private void FitMenuList()
+        {
+            if (_menuList != null) _menuList.Width = MenuListWidth;
+        }
+
         // Settings tabs: one centred list (like Xbox settings) with section headings. Up / Down move,
         // Left / Right change the value, A changes it too or runs the action.
         private void BuildMenuSettings(int tab)
         {
-            var cols = new StackPanel { Spacing = 6, MaxWidth = 1040, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(0, 20, 0, 40) };
+            var cols = new StackPanel { Spacing = 6, Width = MenuListWidth, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(0, 20, 0, 40) };
+            _menuList = cols;
             int row = 0;
             void AddCard(string title, Action<StackPanel> fill)
             {
@@ -1361,7 +1443,7 @@ namespace Scarlett.Pages
                 }
                 Grid.SetColumn(right, 1);
                 g.Children.Add(right);
-                var el = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(20, 14, 20, 14), Background = Brush(0x14, 0xFF, 0xFF, 0xFF), Child = g, MinWidth = 1040 };
+                var el = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(20, 14, 20, 14), Background = Brush(0x14, 0xFF, 0xFF, 0xFF), Child = g };
                 host.Children.Add(el);
                 // Show the change straight away (not when Command Center next reports), and knock against the end when
                 // the value can't go further.
@@ -1399,7 +1481,7 @@ namespace Scarlett.Pages
                 var g = new Grid();
                 g.Children.Add(new TextBlock { Text = label, FontSize = 16, FontWeight = FontWeights.SemiBold, Opacity = 0.5 });
                 g.Children.Add(new TextBlock { Text = L10n.Get("ComingSoon"), FontSize = 13, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
-                host.Children.Add(new Border { Padding = new Thickness(23, 10, 23, 10), Child = g, MinWidth = 1040 });
+                host.Children.Add(new Border { Padding = new Thickness(23, 10, 23, 10), Child = g });
             }
             static T Step<T>(IList<T> list, T cur, int dir)
             {
@@ -1411,7 +1493,8 @@ namespace Scarlett.Pages
 
             if (tab == 1)
             {
-                AddCard("Power · " + (PowerService.Source == PowerSource.Plugged ? "plugged in" : "on battery"), body =>
+                if (PowerService.Supported)
+                    AddCard("Power · " + (PowerService.Source == PowerSource.Plugged ? "plugged in" : "on battery"), body =>
                 {
                     var st0 = St();
                     bool hasGame = st0 == null || Obj(st0, "game") != null;
@@ -1470,7 +1553,8 @@ namespace Scarlett.Pages
                         body.Children.Add(new TextBlock { FontSize = 13, Foreground = Brush(0xFF, 0xF5, 0x9E, 0x0B), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 4, 0, 0),
                             Text = FpsService.Status == "signin" ? "Frame counter set up: sign out and back in to turn it on." : "The frame counter needs a one-time setup: Command Center widget → Performance overlay." });
                 });
-                AddCard("Coming soon", body => { Soon(body, "Frame rate limit"); Soon(body, "Fan mode"); Soon(body, "CPU boost"); });
+                if (PowerService.Supported)
+                    AddCard("Coming soon", body => { Soon(body, "Frame rate limit"); Soon(body, "Fan mode"); Soon(body, "CPU boost"); });
             }
             else if (tab == 2)
             {
@@ -1483,11 +1567,10 @@ namespace Scarlett.Pages
                     {
                         var st = St(); if (st == null) return;
                         var modes = Modes(st);
-                        OpenPicker("Resolution", modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 ? "  (native)" : ""), m == Cur(st), (Action)(() =>
+                        OpenPicker("Resolution", modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 && !DeviceProfile.IsLivingRoom ? "  (native)" : ""), m == Cur(st), (Action)(() =>
                         {
                             var p = m.Split('x');
-                            Local(s2 => { var d = Sub(s2, "disp"); d["w"] = int.Parse(p[0]); d["h"] = int.Parse(p[1]); });
-                            Cmd(new JsonObject { ["t"] = "display", ["w"] = int.Parse(p[0]), ["h"] = int.Parse(p[1]), ["hz"] = (int)(Num(Obj(st, "disp"), "hz") ?? 0) });
+                            ChangeMenuDisplay(int.Parse(p[0]), int.Parse(p[1]), (int)(Num(Obj(st, "disp"), "hz") ?? 0));
                         }))).ToList());
                     }, null, "Lower resolutions run faster and use less power", dropdown: true);
                     Row(body, "Refresh rate", st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
@@ -1496,19 +1579,21 @@ namespace Scarlett.Pages
                         int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
                         OpenPicker("Refresh rate", Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
                         {
-                            Local(s2 => Sub(s2, "disp")["hz"] = r);
-                            Cmd(new JsonObject { ["t"] = "display", ["hz"] = r });
+                            ChangeMenuDisplay(0, 0, r);
                         }))).ToList());
                     }, null, dropdown: true);
-                    Row(body, "Brightness", st => Num(Obj(st, "disp"), "bright") is double b ? $"{b:0}%" : "—", null, dir =>
+                    if (!DeviceProfile.IsLivingRoom)
+                        Row(body, "Brightness", st => Num(Obj(st, "disp"), "bright") is double b ? $"{b:0}%" : "—", null, dir =>
                     {
                         var st = St(); if (st == null) return;
                         int b = Math.Clamp((int)(Num(Obj(st, "disp"), "bright") ?? 50) + dir * 5, 0, 100);
                         Local(s2 => Sub(s2, "disp")["bright"] = b);
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "brightness", ["v"] = b });
-                    }, fraction: st => Num(Obj(st, "disp"), "bright") / 100);
+                    }, enabled: st => Num(Obj(st, "disp"), "bright") != null, fraction: st => Num(Obj(st, "disp"), "bright") / 100);
                 });
-                AddCard("AMD", body => { Soon(body, "FSR 4.1 upscaling"); Soon(body, "Fluid Motion Frames"); Soon(body, "Radeon Super Resolution"); });
+                // A living-room PC may have any graphics card.
+                if (!DeviceProfile.IsLivingRoom)
+                    AddCard("AMD", body => { Soon(body, "FSR 4.1 upscaling"); Soon(body, "Fluid Motion Frames"); Soon(body, "Radeon Super Resolution"); });
             }
             else if (tab == 4)
             {
@@ -1544,6 +1629,9 @@ namespace Scarlett.Pages
             }
             else
             {
+                if (DeviceProfile.IsLivingRoom)
+                    AddCard("Quick Settings", body => Row(body, "Audio, display and connections",
+                        _ => "", () => { MenuGoHome(); OpenLivingRoomQuickSettings(); }, null));
                 AddCard("Sound", body =>
                 {
                     Row(body, "Volume", st => Num(Obj(st, "sys"), "vol") is double v ? $"{v:0}" : "—", null, dir =>
@@ -1560,7 +1648,8 @@ namespace Scarlett.Pages
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "mute", ["on"] = on });
                     });
                 });
-                AddCard("Battery", body =>
+                if (PowerService.Supported)
+                    AddCard("Battery", body =>
                 {
                     Row(body, "Charge limit", st => $"{Num(Obj(st, "sys"), "charge") ?? 100:0}%", null, dir =>
                     {
@@ -1573,7 +1662,7 @@ namespace Scarlett.Pages
                 AddCard("Power", body =>
                 {
                     Row(body, "Sleep", _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }, null,
-                        "The game stays paused while the Ally sleeps");
+                        "The game stays paused while the PC sleeps");
                     Row(body, "Task Manager", _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null);
                 });
             }

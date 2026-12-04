@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 namespace Scarlett.Services
 {
@@ -21,6 +22,11 @@ namespace Scarlett.Services
 
         private static readonly object Gate = new();
         private static long _size = -1;
+
+        internal static string[] RecentLines()
+        {
+            lock (Gate) return File.Exists(LogFile) ? File.ReadLines(LogFile).TakeLast(100).ToArray() : Array.Empty<string>();
+        }
 
         public static void Log(string message)
         {

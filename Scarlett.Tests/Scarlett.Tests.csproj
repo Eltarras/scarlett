@@ -16,6 +16,9 @@
 
   <!-- Compile the launcher's platform-independent sources without loading WinUI. -->
   <ItemGroup>
+    <Compile Include="../Scarlett/Services/ControllerMenuShortcut.cs" Link="Services/ControllerMenuShortcut.cs" />
+    <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
+    <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />

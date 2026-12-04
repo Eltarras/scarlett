@@ -38,6 +38,8 @@ namespace Scarlett.Pages
                 FontSize = 13, Foreground = (Microsoft.UI.Xaml.Media.Brush)Resources["Muted"], TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             };
             body.Children.Add(step);
+            var phone = new Image { Width = 140, Height = 140, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
+            body.Children.Add(phone);
             body.Children.Add(code);
             body.Children.Add(note);
             panel.Extra = body;
@@ -50,6 +52,11 @@ namespace Scarlett.Pages
                 var device = await XboxFriends.StartSignInAsync();
                 step.Text = $"On your phone or another device, go to {device.VerificationUri.Replace("https://", "")} and enter this code:";
                 code.Text = device.UserCode;
+                if (Uri.TryCreate(device.VerificationUri, UriKind.Absolute, out var link) && link.Scheme == "https")
+                {
+                    try { await ShowPhoneCodeAsync(phone, link); phone.Visibility = Visibility.Visible; }
+                    catch (Exception ex) { DebugLogger.Log($"[Xbox] QR code: {ex.GetType().Name}"); }
+                }
                 bool ok = await XboxFriends.FinishSignInAsync(device, cts.Token);
                 if (ActiveSettings != settings || settings.ActivePage != panel) return;
                 panel.Back?.Invoke();

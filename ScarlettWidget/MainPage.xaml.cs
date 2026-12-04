@@ -131,6 +131,8 @@ namespace ScarlettWidget
 
             var game = s?.Obj("game");
             string key = s == null ? "none" : (s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
+            if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
+            if (DisplayLocked(s)) key += "|displayLocked";
             if (key != _layoutKey)
             {
                 _layoutKey = key;
@@ -158,6 +160,9 @@ namespace ScarlettWidget
 
         /// <summary>The power source in use now: changes always go to the profile that's active.</summary>
         private static string EditSource(JsonObject s) => s?.Str("src") ?? "battery";
+
+        /// <summary>On a living-room PC Scarlett changes the display only from its in-game menu, where unconfirmed modes revert.</summary>
+        private static bool DisplayLocked(JsonObject s) => s?.Obj("disp")?.Bool("locked") == true;
 
         private static bool CanSetModes(JsonObject s) => s != null && s.Bool("supported") != false && s.Bool("scarlett") == true;
 
@@ -342,7 +347,7 @@ namespace ScarlettWidget
 
             _tileSheets.Clear();
             Body.Children.Add(GameRow(s));
-            Body.Children.Add(ModeCard(s));
+            if (s.Bool("supported") == true) Body.Children.Add(ModeCard(s));
             Body.Children.Add(QuickCard(s));
             Body.Children.Add(SystemCard());
             Body.Children.Add(Actions());
@@ -457,11 +462,6 @@ namespace ScarlettWidget
         private FrameworkElement ModeCard(JsonObject s)
         {
             var card = Card("Operating mode", out var panel);
-            if (s.Bool("supported") == false)
-            {
-                panel.Children.Add(Note("This device doesn't support Scarlett's power control."));
-                return card;
-            }
             if (s.Bool("scarlett") != true)
             {
                 panel.Children.Add(Note("Armoury Crate is in control, so modes and game profiles can't be set from here."));
@@ -647,8 +647,11 @@ namespace ScarlettWidget
         {
             var card = Card("Quick settings", out var panel);
             var tiles = new List<Button>();
-            tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
-            tiles.Add(Tile("\uE916", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh, "display"));
+            if (!DisplayLocked(s))
+            {
+                tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
+                tiles.Add(Tile("\uE916", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh, "display"));
+            }
             tiles.Add(Tile("\uE9D9", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), CycleOverlay, "overlay"));
             tiles.Add(Tile("\uE740", "FSR", st => GfxValue(st, "fsr"), () => ToggleGfx("fsr"), "gfx"));
             tiles.Add(Tile("\uE8B2", "Frame gen", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx"));
@@ -714,10 +717,13 @@ namespace ScarlettWidget
         private FrameworkElement SystemCard()
         {
             var card = Card("System", out var panel, 6);
-            panel.Children.Add(Slider_("", "Brightness", "brightness", st => st.Obj("disp")?.Int("bright"), 10, v => v + "%",
-                v => Bridge.Send(Bridge.Cmd("brightness").With("v", v))));
+            if (_state?.Obj("disp")?.Int("bright") != null)
+                panel.Children.Add(Slider_("", "Brightness", "brightness", st => st.Obj("disp")?.Int("bright"), 10, v => v + "%",
+                    v => Bridge.Send(Bridge.Cmd("brightness").With("v", v))));
             panel.Children.Add(Slider_("", "Volume", "volume", st => st.Obj("sys")?.Int("vol"), 5, v => v.ToString(),
                 v => Bridge.Send(Bridge.Cmd("volume").With("v", v))));
+
+            if (_state?.Bool("supported") != true) return card;
 
             // Charge limit: a row that opens its sheet
             var row = new Grid { ColumnSpacing = 12 };

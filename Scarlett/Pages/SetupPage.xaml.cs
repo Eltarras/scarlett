@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using System;
 using System.Diagnostics;
@@ -22,10 +23,17 @@ namespace Scarlett.Pages
         private XboxModeProblem _problem;
 
         public event EventHandler? ReturnToDesktopRequested;
+        public event EventHandler? LivingRoomRequested;
 
         public SetupPage()
         {
             InitializeComponent();
+            PreviewKeyDown += (_, e) =>
+            {
+                if (PadKeyboard.ButtonFor(e.Key) is not { } button) return;
+                OnPad(button);
+                e.Handled = true;
+            };
         }
 
         public void Show(XboxModeProblem problem)
@@ -62,21 +70,28 @@ namespace Scarlett.Pages
         private ControllerInput CreateController()
         {
             var input = new ControllerInput(DispatcherQueue);
-            input.Pressed += button =>
-            {
+            input.Pressed += OnPad;
+            return input;
+        }
+
+        private void OnPad(PadButton button)
+        {
                 switch (button)
                 {
-                    case PadButton.Left: MoveFocus(ActionButton); break;
-                    case PadButton.Right: MoveFocus(DesktopButton); break;
+                    case PadButton.Left:
+                        MoveFocus(DesktopButton.FocusState != FocusState.Unfocused ? LivingRoomButton : ActionButton);
+                        break;
+                    case PadButton.Right:
+                        MoveFocus(ActionButton.FocusState != FocusState.Unfocused ? LivingRoomButton : DesktopButton);
+                        break;
                     case PadButton.A:
                         UiSound.Play(ElementSoundKind.Invoke);
                         if (DesktopButton.FocusState != FocusState.Unfocused) DesktopButton_Click(this, new RoutedEventArgs());
+                        else if (LivingRoomButton.FocusState != FocusState.Unfocused) LivingRoomButton_Click(this, new RoutedEventArgs());
                         else ActionButton_Click(this, new RoutedEventArgs());
                         break;
                     case PadButton.B: DesktopButton_Click(this, new RoutedEventArgs()); break;
                 }
-            };
-            return input;
         }
 
         private static void MoveFocus(Button button)
@@ -101,5 +116,12 @@ namespace Scarlett.Pages
         }
 
         private void DesktopButton_Click(object sender, RoutedEventArgs e) => ReturnToDesktopRequested?.Invoke(this, EventArgs.Empty);
+
+        private void LivingRoomButton_Click(object sender, RoutedEventArgs e)
+        {
+            SettingsStore.Data.DeviceProfile = DeviceProfile.DesktopId;
+            SettingsStore.Save();
+            LivingRoomRequested?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

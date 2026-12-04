@@ -445,6 +445,7 @@ namespace Scarlett.Pages
                     RefreshGamePage();
                     break;
                 case CopyState.NotOwned when c.Offer?.CheckoutUri != null:
+                    if (DeviceProfile.IsLivingRoom) { OpenPhoneCheckout(c.Offer.CheckoutUri); break; }
                     // Buying is the one hand-off to a store: its checkout. Come back and the game shows as owned.
                     ShowToast(L10n.Format("OpeningCheckoutOn0", StoreName(c.Source)), spinner: true);
                     await OpenUriAsync(c.Offer.CheckoutUri);

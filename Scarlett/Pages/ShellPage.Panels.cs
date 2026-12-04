@@ -445,6 +445,12 @@ namespace Scarlett.Pages
 
         private bool _switchingControl;
 
+        /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate.</summary>
+        internal void HandPowerBackForLivingRoom()
+        {
+            if (DeviceProfile.IsLivingRoom && PowerService.ScarlettControl) TogglePowerControl();
+        }
+
         private async void TogglePowerControl()
         {
             if (_switchingControl) return;
@@ -452,7 +458,8 @@ namespace Scarlett.Pages
             bool toScarlett = !PowerService.ScarlettControl;
             if (toScarlett && !PowerService.Supported)
             {
-                ShowToast(PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
+                ShowToast(DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomPowerManagedByWindows")
+                    : PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
                 _switchingControl = false;
                 return;
             }
@@ -640,27 +647,36 @@ namespace Scarlett.Pages
             var (pct, charging) = BatteryState();
             var status = pct is int p ? $"{p}%{(charging ? " · charging" : "")}" : "Plugged in";
             var panel = new PadPanel(PanelSide.Left, ClockString(), status, 380);
-            panel.List.SetRows(new[]
+            var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Power")),
                 new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
                 new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
                 new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
                 new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
-                PadRow.Section(L10n.Get("Performance")),
-                DefaultPowerRow(PowerSource.Battery),
-                DefaultPowerRow(PowerSource.Plugged),
-                new PadRow
+            };
+            if (PowerService.Supported)
+            {
+                rows.Add(PadRow.Section(L10n.Get("Performance")));
+                rows.Add(DefaultPowerRow(PowerSource.Battery));
+                rows.Add(DefaultPowerRow(PowerSource.Plugged));
+                rows.Add(new PadRow
                 {
                     Label = L10n.Get("PowerDrawNow"),
                     Detail = L10n.Get("PowerDrawNowDescription"),
                     Glyph = "\uE83E",
                     Enabled = false,
                     Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "—",
-                },
-                PadRow.Section("Scarlett"),
-                new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings },
-            });
+                });
+            }
+            rows.Add(PadRow.Section("Scarlett"));
+            if (DeviceProfile.IsLivingRoom)
+            {
+                rows.Add(new PadRow { Label = "Quick Settings", Glyph = "\uE713", Invoke = OpenLivingRoomQuickSettings });
+                rows.Add(new PadRow { Label = "Running games", Glyph = "\uE737", Invoke = OpenRunningGames });
+            }
+            rows.Add(new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings });
+            panel.List.SetRows(rows);
             panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
             Push(panel);
         }
@@ -908,6 +924,11 @@ namespace Scarlett.Pages
         /// <summary>Pick a program or shortcut with File Explorer's picker (the folder browser is the fallback).</summary>
         private async void PickProgramFile(bool isApp)
         {
+            if (DeviceProfile.IsLivingRoom)
+            {
+                OpenFileBrowser(isApp, null);
+                return;
+            }
             try
             {
                 var picker = new Windows.Storage.Pickers.FileOpenPicker
@@ -975,13 +996,17 @@ namespace Scarlett.Pages
                         rows.Add(new PadRow { Label = Path.GetFileName(dir), PreviewDetail = path, OpensPage = inSettings,
                             Glyph = "", Invoke = () => OpenFileBrowser(isApp, path) });
                     }
-                    foreach (var exe in Directory.EnumerateFiles(folder, "*.exe").OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                    foreach (var path in Directory.EnumerateFiles(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                     {
-                        var path = exe;
-                        var product = FileVersionInfo.GetVersionInfo(exe).ProductName;
-                        var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(exe) : product.Trim();
-                        rows.Add(new PadRow { Label = Path.GetFileName(exe), Detail = L10n.Get("AddAs") + name + "\"",
-                            PreviewDetail = L10n.Format("AddAs01", name, path), Glyph = "", Invoke = () => AddProgram(name, LaunchKind.Exe, path, isApp) });
+                        string extension = Path.GetExtension(path).ToLowerInvariant();
+                        if (extension is not (".exe" or ".lnk" or ".url" or ".bat" or ".cmd")) continue;
+                        if ((File.GetAttributes(path) & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                        var product = extension == ".exe" ? FileVersionInfo.GetVersionInfo(path).ProductName : null;
+                        var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(path) : product.Trim();
+                        var steam = extension == ".url" ? ManualLibrary.SteamUrl(path) : null;
+                        rows.Add(new PadRow { Label = Path.GetFileName(path), Detail = L10n.Get("AddAs") + name + "\"",
+                            PreviewDetail = L10n.Format("AddAs01", name, path), Glyph = "",
+                            Invoke = () => AddProgram(name, steam == null ? LaunchKind.Exe : LaunchKind.Uri, steam ?? path, isApp) });
                     }
                 }
                 catch (Exception ex)

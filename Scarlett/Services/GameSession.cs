@@ -117,7 +117,7 @@ namespace Scarlett.Services
         /// <summary>Ask every window of the game to close, the same as clicking its X (games save and exit).</summary>
         public static void RequestClose(Game g)
         {
-            var pids = new HashSet<int>(PowerService.GameProcessIds(g));
+            var pids = new HashSet<int>(PowerService.GameProcessIds(g, exactManual: true));
             EnumWindows((h, _) =>
             {
                 GetWindowThreadProcessId(h, out uint pid);
@@ -129,7 +129,7 @@ namespace Scarlett.Services
 
         public static void ForceClose(Game g)
         {
-            foreach (var pid in PowerService.GameProcessIds(g))
+            foreach (var pid in PowerService.GameProcessIds(g, exactManual: true))
             {
                 try { using var p = Process.GetProcessById(pid); p.Kill(entireProcessTree: true); }
                 catch { }

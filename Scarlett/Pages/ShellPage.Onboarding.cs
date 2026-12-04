@@ -23,7 +23,8 @@ namespace Scarlett.Pages
         private enum TourStop { Welcome, Browse, Options, CloseOptions, System, CloseSystem, Library, BackHome, QuickResume, GameMenu, GameMenuPreview, Done }
 
         private static readonly TimeSpan TourSkipHold = TimeSpan.FromSeconds(1.1);
-        private static bool CanShowTourMenu => PowerService.Supported && PowerService.ScarlettControl && SettingsStore.Data.InGameMenu;
+        private static bool CanShowTourMenu => SettingsStore.Data.InGameMenu
+            && (DeviceProfile.IsLivingRoom || (PowerService.Supported && PowerService.ScarlettControl));
 
         private List<TourStop> _tourStops = new();
         private int _tourIndex;
@@ -108,7 +109,8 @@ namespace Scarlett.Pages
                             : "Your recent games line up here once you’ve played some. Move left and right along the row; the last tile opens your full library.",
                     new[] { ("◂ ▸", L10n.Get("MoveAlongTheRow")) }),
                 TourStop.Options => ("Game options",
-                    "Every game has its own options: power limits for battery and plugged in, artwork, its install folder and more.",
+                    PowerService.Supported ? "Every game has its own options: power limits for battery and plugged in, artwork, its install folder and more."
+                        : "Every game has its own options, including artwork and its install folder.",
                     new[] { ("≡", L10n.Get("OpenOptionsForThisGame")) }),
                 TourStop.CloseOptions => ("That’s the options panel",
                     "Move up and down to look through it. B always takes you back one step, anywhere in Scarlett.",
@@ -129,10 +131,14 @@ namespace Scarlett.Pages
                     QuickResumeExplainer(),
                     new[] { ("A", L10n.Get("Next")) }),
                 TourStop.GameMenu => ("The in-game menu",
-                    $"While you play, the {MenuButton} button {CommandCenterWhere()} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
-                    new[] { ("⊞", MenuButton), ("A", L10n.Get("AlsoWorksHere")) }),
+                    DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", MenuButtonName)
+                        : $"While you play, the {MenuButton} button {CommandCenterWhere()} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.",
+                    DeviceProfile.IsLivingRoom ? new[] { ("A", L10n.Get("PreviewInGameMenu")) }
+                        : new[] { ("⊞", MenuButton), ("A", L10n.Get("AlsoWorksHere")) }),
                 TourStop.GameMenuPreview => ("This is what you’ll see in a game",
-                    "Resume where you left off, suspend to free up the device, or change power and display settings without leaving the game.",
+                    PowerService.Supported
+                        ? "Resume where you left off, suspend to free up the device, or change power and display settings without leaving the game."
+                        : "Resume where you left off, suspend the game, or change display settings without leaving the game.",
                     new[] { ("A", L10n.Get("Next")) }),
                 _ => ("You’re all set",
                     "That’s everything. You can take this tour again from Settings → About. Have fun!",

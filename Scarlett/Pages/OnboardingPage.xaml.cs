@@ -14,6 +14,7 @@ using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Windows.ApplicationModel;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace Scarlett.Pages
@@ -21,7 +22,7 @@ namespace Scarlett.Pages
     /// <summary>First-run choices. The manually selected profile never overrides physical hardware detection.</summary>
     public sealed partial class OnboardingPage : UserControl
     {
-        private enum Step { Device, DeviceControl, QuickResume, Home, Theme, Pages, Updates, SteamGridDb, Accounts }
+        private enum Step { Device, DeviceControl, LivingRoom, QuickResume, Home, Theme, Pages, Updates, SteamGridDb, Accounts }
         private static readonly Uri SteamGridDbPreferences = new("https://www.steamgriddb.com/profile/preferences/api");
         private static readonly SolidColorBrush Muted = Paint(0xFF, 0xC0, 0xC9, 0xC3);
         private static readonly SolidColorBrush White = Paint(0xFF, 0xF5, 0xF7, 0xF5);
@@ -85,9 +86,7 @@ namespace Scarlett.Pages
             _showStore = !settings.HideStore;
             _showFriends = !settings.HideFriends;
             _showPlayStats = !settings.HidePlayStats;
-            _steps = PowerService.Supported
-                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts }
-                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts };
+            SetSteps();
             _stage = 0;
             _accountPage = AccountPage.List;
             DevicePhotos.Prefetch(_detected?.Ally?.BoardPrefix); // every view of this device, for Controller settings later
@@ -129,6 +128,7 @@ namespace Scarlett.Pages
             {
                 Step.Device => RenderDevice(),
                 Step.DeviceControl => RenderDeviceControl(),
+                Step.LivingRoom => RenderLivingRoom(),
                 Step.QuickResume => RenderQuickResume(),
                 Step.Home => RenderHome(),
                 Step.Theme => RenderTheme(),
@@ -155,11 +155,18 @@ namespace Scarlett.Pages
                 var layout = Heading(_detected == null ? "Which device is this?" : "Which one do you have?",
                     _detected == null ? "Choose how you play. Scarlett works with a handheld or with a controller on a TV."
                         : $"Windows detected {_detected.DisplayName}. Choose the profile you want to use.");
-                var grid = new Grid { RowSpacing = 10, ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
+                // The two choices that aren't a model sit side by side on top, then every handheld Scarlett knows by name.
+                var general = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
+                general.ColumnDefinitions.Add(new ColumnDefinition());
+                general.ColumnDefinitions.Add(new ColumnDefinition());
+                var grid = new Grid { RowSpacing = 10, ColumnSpacing = 10, Margin = new Thickness(0, 3, 0, 0) };
                 const int columns = 3;
                 for (int i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-                for (int i = 0; i < DeviceProfile.All.Length; i += columns) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                foreach (var (device, index) in DeviceProfile.All.Select((device, index) => (device, index)))
+                static bool IsModel(DeviceProfile device) => device.Id != DeviceProfile.DesktopId && device != DeviceProfile.OtherHandheld;
+                var choices = DeviceProfile.All.Where(device => !IsModel(device)).OrderByDescending(device => device.Id == DeviceProfile.DesktopId)
+                    .Concat(DeviceProfile.All.Where(IsModel));
+                for (int i = 0; i < DeviceProfile.All.Count(IsModel); i += columns) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                foreach (var (device, index) in choices.Select((device, index) => (device, index)))
                 {
                     var item = new Grid { ColumnSpacing = 9 };
                     item.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(78) });
@@ -179,10 +186,13 @@ namespace Scarlett.Pages
                     button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
                     button.VerticalAlignment = VerticalAlignment.Stretch;
                     if (device == _device) button.BorderBrush = White;
-                    grid.Children.Add(button);
-                    Grid.SetColumn(button, index % columns);
-                    Grid.SetRow(button, index / columns);
+                    bool onTop = !IsModel(device);
+                    int place = onTop ? index : index - general.ColumnDefinitions.Count;
+                    (onTop ? general : grid).Children.Add(button);
+                    Grid.SetColumn(button, onTop ? place : place % columns);
+                    Grid.SetRow(button, onTop ? 0 : place / columns);
                 }
+                layout.Children.Add(general);
                 layout.Children.Add(grid);
                 if (_detected != null) AddBack();
                 return layout;
@@ -201,6 +211,38 @@ namespace Scarlett.Pages
             var bigIcon = new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted };
             var detectedPicture = DeviceImage(_detected, 300, bigIcon) ?? bigIcon;
             return Split(details, ShellPreview.Device(detectedPicture));
+        }
+
+        private UIElement RenderLivingRoom()
+        {
+            var page = Heading("Play from the couch", "Use an Xbox-compatible controller or a keyboard to get around.");
+            page.Children.Add(Benefit("Move and select", "D-pad or left stick · Arrow keys\nA to select · Enter or Space\nB to go back · Esc"));
+            page.Children.Add(Benefit("Pages and options", "LB / RB · Q / E\nLT / RT · Page Up / Page Down\nX / Y · X / Y\nMenu · M    View · V"));
+            page.Children.Add(Benefit("Get back to Scarlett",
+                "Press View + Menu together, or Ctrl + Shift + M. In a recognized game this opens the in-game menu. Ctrl + Shift + H goes straight to Home. Settings → In game → Menu button switches to the Xbox button."));
+            AddAction("Continue", Next, primary: true);
+            AddAction("Start Scarlett at sign-in", EnableLivingRoomStartup);
+            AddBack();
+            return Split(page, ControllerMapPreview.Create(null));
+        }
+
+        private async void EnableLivingRoomStartup()
+        {
+            _busy = true;
+            try
+            {
+                var task = await StartupTask.GetAsync("ScarlettStartup");
+                var result = task.State;
+                if (result == StartupTaskState.Disabled) result = await task.RequestEnableAsync();
+                Hint.Text = result is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy
+                    ? "Scarlett will start when you sign in to Windows." : L10n.Get("EnableScarlettInStartupApps");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Startup] {ex.Message}");
+                Hint.Text = L10n.Get("EnableScarlettInStartupApps");
+            }
+            finally { _busy = false; }
         }
 
         private UIElement RenderDeviceControl()
@@ -531,8 +573,18 @@ namespace Scarlett.Pages
         {
             _error = null;
             _requestedDeviceControl = null;
+            if (_stage == 0) SetSteps();
             _stage++;
             Render();
+        }
+
+        private void SetSteps()
+        {
+            var steps = new List<Step> { Step.Device };
+            if (_device.Id == DeviceProfile.DesktopId) steps.Add(Step.LivingRoom);
+            else if (PowerService.HardwareSupported) steps.Add(Step.DeviceControl);
+            steps.AddRange(new[] { Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts });
+            _steps = steps.ToArray();
         }
 
         private void Back()
