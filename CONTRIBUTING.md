@@ -71,8 +71,9 @@ Devices with a setup today:
 | ROG Ally X | `RC72L` |
 | ROG Ally | `RC71L` |
 
-Every other device gets the generic "Another handheld" path. Scarlett works there as a launcher, but setup can't
-show the device, the guided tour can't point at its buttons, and there are no device-specific controls.
+Scarlett also recognizes the Lenovo Legion Go, Go S and Go 2, and selected ONEXPLAYER and MSI Claw models
+as experimental. These profiles use standard Windows gamepad input. Other devices use the generic
+"Another handheld" setup and can run Scarlett as a launcher.
 
 You need the device itself: most of this work is measuring and testing on real hardware, and it can't be done
 from photos or spec sheets.
@@ -82,10 +83,10 @@ from photos or spec sheets.
 Start with the first three. The rest are optional, and each is useful on its own.
 
 1. **Detection.** Recognize the device reliably, for example from its BIOS manufacturer and product name
-   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Today this lives in
-   `Scarlett/Services/Power/AllyModel.cs` and `Scarlett/Models/DeviceProfile.cs`. They were written for the
-   ROG Ally only, so the first non-ASUS device will need to turn them into a general device model. Please open
-   an issue to agree on that shape first.
+   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Experimental detection
+   lives in `Scarlett/Services/ExperimentalHandheld.cs` and feeds the setup profile in
+   `Scarlett/Models/DeviceProfile.cs`. Include the source for any new firmware IDs and confirm the match
+   on the device.
 2. **The device in setup.** Setup's first step shows the device with its name and a short description.
    Device pictures are listed in `Scarlett/Assets/ControllerMapping/photo-highlights.json`: where to download
    the image, how to crop it, where the screen is, and where each button sits. `Scarlett/Services/DevicePhotos.cs`

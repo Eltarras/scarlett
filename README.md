@@ -72,6 +72,10 @@ Install games from multiple stores in one place, and switch between games withou
 Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and
 **ROG Xbox Ally X**. On other compatible Windows devices, Scarlett works as a launcher.
 
+Experimental device recognition is available for Lenovo Legion Go, Go S and Go 2, and selected
+ONEXPLAYER and MSI Claw models. Setup shows the detected model and uses standard Windows gamepad input.
+Power, fan, and extra-button controls remain with the device's own software.
+
 ## Install
 
 1. Download **`ScarlettSetup-<version>-x64.exe`** from the [latest release](https://github.com/Eltarras/scarlett/releases/latest).

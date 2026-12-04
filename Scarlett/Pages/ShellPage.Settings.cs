@@ -205,11 +205,11 @@ namespace Scarlett.Pages
                 new(L10n.Get("Device"), "\uE772", new PadRow[]
                 {
                     new() { Label = L10n.Get("HardwareDetected"), Glyph = "\uE7F4",
-                        Value = () => detectedDevice?.Name ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC"),
+                        Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC"),
                         Preview = detectedDevice == null ? null : () => ControllerMapPreview.Create(detectedDevice) },
                     new() { Label = L10n.Get("DeviceProfile"), Glyph = "\uE7FC",
                         Detail = L10n.Get("DeviceProfileDescription"),
-                        Value = () => DeviceProfile.Get(d.DeviceProfile).Name,
+                        Value = () => DeviceProfile.Get(d.DeviceProfile).DisplayName,
                         Preview = () => ControllerMapPreview.Create(DeviceProfile.Get(d.DeviceProfile)),
                         Adjust = dir =>
                         {

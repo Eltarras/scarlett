@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- AllyModel reads the registry (Windows-only); the tests only call its pure matching. -->
+    <!-- Device detection reads the Windows registry. These tests only exercise matching. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
@@ -20,6 +20,7 @@
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
+    <Compile Include="../Scarlett/Services/ExperimentalHandheld.cs" Link="Services/ExperimentalHandheld.cs" />
     <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
   </ItemGroup>
 </Project>

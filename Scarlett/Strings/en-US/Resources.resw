@@ -2149,6 +2149,15 @@
     <value>Hide the source pill and the standalone Jump back in heading on Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="ExperimentalDeviceName" xml:space="preserve">
+    <value>{0} (experimental)</value>
+  </data>
+  <data name="ExperimentalDeviceSupport" xml:space="preserve">
+    <value>Experimental support</value>
+  </data>
+  <data name="ExperimentalDeviceDescription" xml:space="preserve">
+    <value>Use standard gamepad controls in Scarlett. Your device’s own software still handles power and extra buttons.</value>
+  </data>
   <data name="SteamLaunchOptionsUnavailable" xml:space="preserve">
     <value>Scarlett could not find Steam to launch this game with its saved options.</value>
     <comment>LibraryService.cs</comment>

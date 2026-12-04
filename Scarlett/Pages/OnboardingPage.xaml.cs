@@ -150,7 +150,7 @@ namespace Scarlett.Pages
             {
                 var layout = Heading(_detected == null ? "Which device is this?" : "Which one do you have?",
                     _detected == null ? "Choose how you play. Scarlett works with a handheld or with a controller on a TV."
-                        : $"Windows detected {_detected.Name}. Choose the profile you want to use.");
+                        : $"Windows detected {_detected.DisplayName}. Choose the profile you want to use.");
                 var grid = new Grid { RowSpacing = 10, ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
                 const int columns = 3;
                 for (int i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -165,7 +165,7 @@ namespace Scarlett.Pages
                     item.Children.Add(ShellPreview.Device(picture, padding: 4));
                     var labels = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
                     labels.Children.Add(Text(device.Name, 15, strong: true));
-                    labels.Children.Add(Text(device.Detail, 12, Muted));
+                    labels.Children.Add(Text(device.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : device.Detail, 12, Muted));
                     Grid.SetColumn(labels, 1);
                     item.Children.Add(labels);
                     var button = MakeButton(item, () => { _device = device; Next(); });
@@ -184,8 +184,11 @@ namespace Scarlett.Pages
                 return layout;
             }
 
-            var details = Heading(_detected.Name, _detected.Detail, "We recognized your handheld");
-            details.Children.Add(Text(L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
+            var details = Heading(_detected.Name,
+                _detected.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : _detected.Detail,
+                "We recognized your handheld");
+            details.Children.Add(Text(_detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
+                : L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
             buttons.Children.Add(MakeButton("That’s my device", Next, primary: true));
             buttons.Children.Add(MakeButton("Pick another device", () => { _devicePicker = true; Render(); }));
