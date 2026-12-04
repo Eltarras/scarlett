@@ -2192,4 +2192,7 @@
   <data name="RevertDisplayMode" xml:space="preserve">
     <value>Revert to previous mode</value>
   </data>
+  <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
+    <value>Use as living-room PC</value>
+  </data>
 </root>
