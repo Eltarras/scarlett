@@ -77,6 +77,53 @@ namespace Scarlett.Pages
             else Push(panel);
         }
 
+        /// <summary>Settings → System → Language: Windows default or one of the languages Scarlett ships.</summary>
+        private void OpenLanguagePage()
+        {
+            var p = new PadPanel(PanelSide.Full, L10n.Get("Language"), L10n.Get("LanguageDescription"), settingsRows: ActiveSettings != null);
+            string current = AppLanguage.Override;
+            bool IsCurrent(string tag) => string.Equals(tag, current, StringComparison.OrdinalIgnoreCase);
+            PadRow Choice(string tag, string label, string? detail = null) => new()
+            {
+                Label = label, Detail = detail,
+                Value = () => IsCurrent(tag) ? "✓" : "",
+                Invoke = () => PickLanguage(p, tag),
+            };
+            var rows = new List<PadRow> { Choice("", L10n.Get("WindowsDefaultLanguage"), L10n.Get("WindowsDefaultLanguageDescription")) };
+            var languages = AppLanguage.Available
+                .Select(tag => (Tag: tag, Name: AppLanguage.Name(tag)))
+                .OrderBy(language => language.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+            rows.AddRange(languages.Select(language => Choice(language.Tag, language.Name)));
+            int selected = current.Length == 0 ? 0 : Math.Max(0, languages.FindIndex(language => IsCurrent(language.Tag)) + 1);
+            p.List.SetRows(rows, selected);
+            PushSettingsPage(p, L10n.Get("Language"), L10n.Get("LanguageDescription"));
+        }
+
+        private void PickLanguage(PadPanel page, string tag)
+        {
+            if (!string.Equals(tag, AppLanguage.Override, StringComparison.OrdinalIgnoreCase) && !AppLanguage.Set(tag))
+            {
+                ShowToast(L10n.Get("LanguageNotChanged"));
+                return;
+            }
+            page.Back?.Invoke();
+            ActiveSettings?.Refresh();
+            if (!AppLanguage.RestartNeeded) return;
+
+            var p = new PadPanel(PanelSide.Full, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"), 360, settingsRows: ActiveSettings != null);
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = L10n.Get("RestartNow"), Glyph = "\uE72C", Invoke = App.RestartApp },
+                new PadRow { Label = L10n.Get("Later"), Glyph = "", Invoke = () =>
+                    {
+                        p.Back?.Invoke();
+                        ShowToast(L10n.Get("LanguageChangesOnNextStart"));
+                    } },
+            });
+            PushSettingsPage(p, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"));
+        }
+
         private async void OpenSettings()
         {
             if (ActiveSettings != null) return;
@@ -85,16 +132,16 @@ namespace Scarlett.Pages
             void Save() { SettingsStore.Save(); ApplySettings(); }
             string OnOff(bool value) => value ? L10n.Get("On") : L10n.Get("Off");
             // On a living-room PC the row only stays while Scarlett still holds an Ally's power, so it can be handed back.
-            bool ShowDeviceControl() => PowerService.Model != null && (!DeviceProfile.IsLivingRoom || PowerService.ScarlettControl);
+            bool ShowDeviceControl() => PowerService.Backend != null && (!DeviceProfile.IsLivingRoom || PowerService.ScarlettControl);
             PadRow[] PerformanceRows() => ShowDeviceControl()
                 ? new PadRow[]
                 {
                     new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
-                        Detail = DeviceProfile.IsLivingRoom ? L10n.Get("PerformanceControlLivingRoom")
-                            : PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
+                        Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
+                            : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
                         // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
                         Enabled = PowerService.Supported || PowerService.ScarlettControl,
-                        Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
+                        Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
                         Invoke = TogglePowerControl,
                         Adjust = _ => TogglePowerControl() },
                 }
@@ -125,6 +172,9 @@ namespace Scarlett.Pages
             }
             PadRow[] SystemRows() => new PadRow[]
             {
+                new() { Label = L10n.Get("Language"), Glyph = "\uE774", OpensPage = true, Detail = L10n.Get("LanguageDescription"),
+                    Value = () => AppLanguage.Override is { Length: > 0 } tag ? AppLanguage.Name(tag) : L10n.Get("WindowsDefaultLanguage"),
+                    Invoke = OpenLanguagePage },
                 new() { Label = L10n.Get("InterfaceSize"), Glyph = "\uE8A3",
                     Detail = DeviceProfile.IsLivingRoom ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
                     Value = () => $"{d.InterfaceSize}%",
@@ -295,11 +345,11 @@ namespace Scarlett.Pages
                 new(L10n.Get("Device"), "\uE772", new PadRow[]
                 {
                     new() { Label = L10n.Get("HardwareDetected"), Glyph = "\uE7F4",
-                        Value = () => detectedDevice?.Name ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC"),
+                        Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC"),
                         Preview = detectedDevice == null ? null : () => ControllerMapPreview.Create(detectedDevice) },
                     new() { Label = L10n.Get("DeviceProfile"), Glyph = "\uE7FC",
                         Detail = L10n.Get("DeviceProfileDescription"),
-                        Value = () => DeviceProfile.Get(d.DeviceProfile).Name,
+                        Value = () => DeviceProfile.Get(d.DeviceProfile).DisplayName,
                         Preview = () => ControllerMapPreview.Create(DeviceProfile.Get(d.DeviceProfile)),
                         Adjust = dir =>
                         {

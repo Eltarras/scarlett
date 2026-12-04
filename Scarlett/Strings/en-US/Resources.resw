@@ -1205,8 +1205,12 @@
     <value>Not available: ASUS's system driver is missing. Reinstall Armoury Crate to bring it back.</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
+  <data name="PowerUnavailableNoLenovoInterface" xml:space="preserve">
+    <value>Not available: Lenovo's power interface is missing on this device. Updating the BIOS and Lenovo's drivers usually brings it back.</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
   <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
-    <value>Not available: Scarlett doesn't recognize this device as a ROG Ally.</value>
+    <value>Not available: Scarlett has no power control for this device yet (it works on ROG Ally and Legion Go models).</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
   <data name="Profile" xml:space="preserve">
@@ -2149,6 +2153,21 @@
     <value>Hide the source pill and the standalone Jump back in heading on Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="ExperimentalDeviceName" xml:space="preserve">
+    <value>{0} (experimental)</value>
+  </data>
+  <data name="ExperimentalDeviceSupport" xml:space="preserve">
+    <value>Experimental support</value>
+  </data>
+  <data name="ExperimentalLegionDescription" xml:space="preserve">
+    <value>Scarlett can manage power and use the Legion L and Legion R buttons on this model. This is new and not yet confirmed on every Legion Go, so Legion Space stays in charge unless you choose Scarlett control.</value>
+  </data>
+  <data name="ExperimentalPowerControlNote" xml:space="preserve">
+    <value>Scarlett control is new on this model. If anything misbehaves, switch back to Armoury Crate in Settings.</value>
+  </data>
+  <data name="ExperimentalDeviceDescription" xml:space="preserve">
+    <value>Use standard gamepad controls in Scarlett. Your device’s own software still handles power and extra buttons.</value>
+  </data>
   <data name="SteamLaunchOptionsUnavailable" xml:space="preserve">
     <value>Scarlett could not find Steam to launch this game with its saved options.</value>
     <comment>LibraryService.cs</comment>
@@ -2216,5 +2235,41 @@
   <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
     <value>Windows manages power on a living-room PC.</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageDescription" xml:space="preserve">
+    <value>The language of Scarlett's menus. New translations appear here as they're added.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsDefaultLanguage" xml:space="preserve">
+    <value>Windows default</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsDefaultLanguageDescription" xml:space="preserve">
+    <value>Use the first of your Windows preferred languages that Scarlett supports.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RestartToChangeLanguage" xml:space="preserve">
+    <value>Restart Scarlett to use the new language.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RestartNow" xml:space="preserve">
+    <value>Restart now</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Later</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageChangesOnNextStart" xml:space="preserve">
+    <value>Scarlett switches language the next time it starts.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageNotChanged" xml:space="preserve">
+    <value>Couldn't change the language.</value>
+    <comment>ShellPage.Settings.cs</comment>
   </data>
 </root>

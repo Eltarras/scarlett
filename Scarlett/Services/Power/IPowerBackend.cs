@@ -1,0 +1,42 @@
+using System;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Power
+{
+    /// <summary>
+    /// How one family of handhelds sets its power limits, and how its maker's own software is switched off so the
+    /// two don't fight. <see cref="PowerService"/> decides the limit; the backend writes it.
+    /// </summary>
+    internal interface IPowerBackend
+    {
+        string DeviceName { get; }
+        /// <summary>The maker's control software, as shown to the user ("Armoury Crate", "Legion Space").</summary>
+        string OemSoftware { get; }
+        /// <summary>Highest limit (W) this model supports.</summary>
+        int MaxWatts { get; }
+        /// <summary>The maker's own modes and the limit each stands for, lowest first.</summary>
+        (string Name, int Watts)[] Presets { get; }
+        /// <summary>How often an unchanged limit is checked or written again.</summary>
+        TimeSpan Enforce { get; }
+        /// <summary>True while a change is still being applied: nothing new is started meanwhile.</summary>
+        bool Busy { get; }
+
+        /// <summary>Why limits can't be written on this device (shown to the user), or null when they can. Asked once, at start.</summary>
+        string? Unavailable();
+
+        /// <summary>Make the device run at this limit. <paramref name="changed"/> is false for the periodic re-check of the same limit.</summary>
+        void Apply(int watts, PowerSource source, bool changed);
+
+        /// <summary>Give the limits back to the firmware or the maker's software.</summary>
+        void Restore();
+
+        /// <summary>Control just moved between Scarlett and the maker's software: forget what was remembered for the old owner.</summary>
+        void ControlChanged();
+
+        /// <summary>Switch the maker's software off (Scarlett takes over) or back on. Shows one admin prompt.</summary>
+        Task<bool> SetOemSoftwareEnabledAsync(bool enabled);
+
+        /// <summary>With Scarlett in control: why the maker's software is no longer switched off, or null when it still is.</summary>
+        string? TakenBackReason();
+    }
+}

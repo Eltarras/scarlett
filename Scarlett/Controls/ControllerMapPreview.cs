@@ -33,7 +33,7 @@ namespace Scarlett.Controls
                 {
                     var vid = controller.HardwareVendorId;
                     var pid = controller.HardwareProductId;
-                    bool builtIn = AllyController.IsBuiltInGamepad(vid, pid);
+                    bool builtIn = AllyController.IsBuiltInGamepad(vid, pid) || LegionButtons.IsBuiltInGamepad(vid, pid);
                     bool virtualPad = vid == 0x28DE || (vid == 0x045E && pid == 0x028E);
                     if (!builtIn && !virtualPad && Gamepad.FromGameController(controller) != null) return true;
                 }
@@ -53,7 +53,7 @@ namespace Scarlett.Controls
             FrameworkElement Controller() => XboxControllerDrawing.Create(selected, mapped, buttonName, key);
             FrameworkElement model = device?.Ally is { } ally
                 ? AllyPhotoPreview.Create(ally.BoardPrefix, selected, mapped, buttonName, key, Controller)
-                : Controller();
+                : LegionDrawing.Create(device?.Id, selected, mapped, buttonName, key) ?? Controller();
             return new Viewbox { Child = model, Stretch = Stretch.Uniform, MaxHeight = 300 };
         }
 

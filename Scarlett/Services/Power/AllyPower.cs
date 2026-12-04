@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+
+namespace Scarlett.Services.Power
+{
+    /// <summary>
+    /// Power control on the ROG Ally models: Armoury Crate is first switched to the mode whose ceiling is high enough
+    /// (Silent / Performance / Turbo, "PD" variants when charging; low modes cap power in firmware regardless of
+    /// what's written), then the exact limits are written through ASUS's ACPI interface and re-applied every few
+    /// seconds so Armoury Crate can't drift them back.
+    /// </summary>
+    internal sealed class AllyPower : IPowerBackend
+    {
+        private readonly AllyModel _model;
+        private bool _switchingPlan;
+        private Guid? _planBeforeScarlett;
+        private static Dictionary<string, Guid>? _plans;
+
+        private AllyPower(AllyModel model) => _model = model;
+
+        /// <summary>
+        /// The Ally this device is: a recognized one, or a newer one Scarlett doesn't know yet, with safe limits
+        /// (<see cref="AllyModel.UnrecognizedMaxWatts"/>). Null on anything else: other ASUS machines expose the
+        /// same interface with different safe ranges.
+        /// </summary>
+        internal static AllyPower? Detect() => (AllyModel.Current ?? AllyModel.Unrecognized) is { } model ? new AllyPower(model) : null;
+
+        public string DeviceName => _model.Name;
+        public string OemSoftware => "Armoury Crate";
+        public int MaxWatts => _model.MaxWatts;
+        public (string Name, int Watts)[] Presets { get; } = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
+        public TimeSpan Enforce => TimeSpan.FromSeconds(5);
+        public bool Busy => _switchingPlan;
+
+        // ASUS's ATKACPI driver ships with every Ally; it's only missing when ASUS's software was removed.
+        public string? Unavailable() => AsusAcpi.Available ? null : L10n.Get("PowerUnavailableNoAsusDriver");
+
+        public void Apply(int watts, PowerSource source, bool changed)
+        {
+            if (changed) _ = SwitchModeThenApplyAsync(watts, source);
+            else WriteLimits(watts); // enforce exact limits
+        }
+
+        public void ControlChanged() => _planBeforeScarlett = null;
+
+        public Task<bool> SetOemSoftwareEnabledAsync(bool enabled) => ArmouryCrateServices.SetEnabledAsync(enabled);
+
+        public string? TakenBackReason() => ArmouryCrateServices.TakenBackReason();
+
+        private void WriteLimits(int watts)
+        {
+            var model = _model;
+            // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
+            var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts);
+            AsusAcpi.Set(AsusAcpi.SustainedLimit, sustained);
+            AsusAcpi.Set(AsusAcpi.SlowBoostLimit, slowBoost);
+            AsusAcpi.Set(AsusAcpi.FastBoostLimit, fastBoost);
+        }
+
+        /// <summary>
+        /// Low Armoury Crate modes cap power in firmware, so first pick the mode whose ceiling covers the target,
+        /// give Armoury Crate a moment to apply it, then write our exact limits on top.
+        /// </summary>
+        private async Task SwitchModeThenApplyAsync(int watts, PowerSource source)
+        {
+            var mode = PowerService.ModeFor(watts);
+            var found = PlanFor(mode, source);
+            if (found is { } plan && ActivePlan() is Guid current && current != plan.Plan)
+            {
+                _planBeforeScarlett ??= current;
+                _switchingPlan = true;
+                try
+                {
+                    var t = plan.Plan;
+                    PowerSetActiveScheme(IntPtr.Zero, ref t);
+                    DebugLogger.Log($"[Power] Armoury Crate mode → {plan.Name}");
+                    await Task.Delay(1500);
+                }
+                finally { _switchingPlan = false; }
+            }
+            // Write the exact limits on top of that mode's headroom.
+            WriteLimits(watts);
+            PowerService.MarkApplied();
+        }
+
+        public void Restore()
+        {
+            if (_planBeforeScarlett is Guid g)
+            {
+                PowerSetActiveScheme(IntPtr.Zero, ref g);
+                _planBeforeScarlett = null;
+            }
+            else ReassertArmouryCratePlan();
+        }
+
+        /// <summary>Power plans by name (Armoury Crate creates Silent / Performance / Turbo and "PD" variants).</summary>
+        private static Dictionary<string, Guid> Plans()
+        {
+            if (_plans != null) return _plans;
+            var result = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo("powercfg.exe", "/list") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+                using var p = System.Diagnostics.Process.Start(psi)!;
+                var output = p.StandardOutput.ReadToEnd();
+                p.WaitForExit(3000);
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(output, @"([0-9a-fA-F\-]{36})\s+\(([^)]+)\)"))
+                    if (Guid.TryParse(m.Groups[1].Value, out var guid)) result[m.Groups[2].Value.Trim()] = guid;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] can't list power plans: {ex.Message}"); }
+            DebugLogger.Log($"[Power] power plans: {string.Join(", ", result.Keys)}");
+            return _plans = result;
+        }
+
+        // Windows' own plans: "High performance" and "Ultimate Performance" must never stand in for Armoury Crate's Performance.
+        private static readonly HashSet<Guid> WindowsPlans = new()
+        {
+            new("381b4222-f694-41f0-9685-ff5bb260df2e"), // Balanced
+            new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"), // High performance
+            new("a1841308-3541-4fab-bc81-f71556f20b4a"), // Power saver
+            new("e9a42b02-d5df-448d-aa00-03f14749eb61"), // Ultimate Performance
+        };
+
+        private static readonly HashSet<string> _missingPlans = new();
+
+        /// <summary>
+        /// The Armoury Crate plan for a mode. Exact names first ("PD Turbo" plugged in, then "Turbo"); otherwise any
+        /// non-Windows plan with the mode as a whole word (e.g. "ROG Turbo"), so a model that names them a little
+        /// differently still gets its mode switched. Logged once per mode when none fits.
+        /// </summary>
+        internal static (string Name, Guid Plan)? PlanFor(string mode, PowerSource source)
+        {
+            var plans = Plans();
+            bool plugged = source == PowerSource.Plugged;
+            if (plugged && plans.TryGetValue("PD " + mode, out var pd)) return ("PD " + mode, pd);
+            if (plans.TryGetValue(mode, out var exact)) return (mode, exact);
+
+            bool HasWord(string name, string word) =>
+                System.Text.RegularExpressions.Regex.IsMatch(name, $@"\b{System.Text.RegularExpressions.Regex.Escape(word)}\b",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var candidates = plans.Where(p => !WindowsPlans.Contains(p.Value) && HasWord(p.Key, mode)).ToList();
+            foreach (var (name, guid) in candidates)
+                if (plugged && HasWord(name, "PD")) return (name, guid);
+            foreach (var (name, guid) in candidates)
+                if (!HasWord(name, "PD")) return (name, guid);
+
+            if (_missingPlans.Add(mode + "/" + source))
+                DebugLogger.Log($"[Power] no Armoury Crate plan for {mode} {PowerService.SourceName(source)}; mode not switched (plans: {string.Join(", ", plans.Keys)})");
+            return null;
+        }
+
+        internal static bool SetActivePlan(Guid plan) => PowerSetActiveScheme(IntPtr.Zero, ref plan) == 0;
+
+        internal static Guid? ActivePlan()
+        {
+            if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) != 0) return null;
+            var g = Marshal.PtrToStructure<Guid>(ptr);
+            LocalFree(ptr);
+            return g;
+        }
+
+        /// <summary>Re-activating the current power plan makes Armoury Crate re-apply its own mode limits.</summary>
+        private static void ReassertArmouryCratePlan()
+        {
+            try
+            {
+                if (ActivePlan() is Guid g) PowerSetActiveScheme(IntPtr.Zero, ref g);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] reassert plan failed: {ex.Message}"); }
+        }
+
+        [DllImport("powrprof.dll")] private static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr guid);
+        [DllImport("powrprof.dll")] private static extern uint PowerSetActiveScheme(IntPtr root, ref Guid guid);
+        [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr mem);
+    }
+}

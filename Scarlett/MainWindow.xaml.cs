@@ -215,7 +215,8 @@ namespace Scarlett
         /// <summary>Windows relaunched the home app, or Game Bar's Home / Library was pressed, while we're running.</summary>
         public void Reactivate(string? tab = null)
         {
-            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn && !DeviceProfile.IsLivingRoom
+            // A dev preview runs on the desktop of whatever PC it's on, so Xbox mode's state there says nothing.
+            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn && !DeviceProfile.IsLivingRoom && !DevPreview.Active
                 && XboxMode.Problem() is var problem && problem != XboxModeProblem.None)
             {
                 ShowSetup(problem);
@@ -280,6 +281,9 @@ namespace Scarlett
         private void OnAllyButton(byte code)
         {
             if (!SettingsStore.Data.OnboardingCompleted) return;
+            // On a Legion Go the two Legion buttons belong to Legion Space while it runs: it opens itself on them,
+            // and Scarlett taking the screen right after would fight it. They are Scarlett's once it is in control.
+            if (LegionModel.Current != null && !PowerService.ScarlettControl) return;
             // With Scarlett in charge of performance, the Command Center button opens Scarlett's Command Center
             // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home).
             if (code == AllyButtons.CommandCenterPress && !DeviceProfile.IsLivingRoom && PowerService.ScarlettControl)

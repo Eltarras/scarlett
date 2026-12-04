@@ -373,6 +373,13 @@ namespace Scarlett.Pages
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2)
+            {
+                // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button).
+                AllyButtons.Simulate(e.Key == VirtualKey.F1 ? AllyButtons.LibraryPress : AllyButtons.CommandCenterPress);
+                e.Handled = true;
+                return;
+            }
             if (e.OriginalSource is TextBox or PasswordBox) return; // typing in a text field
             if (e.Handled) return;
             var b = PadKeyboard.ButtonFor(e.Key);

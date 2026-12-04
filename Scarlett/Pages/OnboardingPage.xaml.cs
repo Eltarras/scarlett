@@ -59,11 +59,13 @@ namespace Scarlett.Pages
             PowerService.ControlChanged += OnDeviceControlChanged;
             PreviewKeyDown += (_, e) =>
             {
-                if (e.Key != Windows.System.VirtualKey.Escape &&
-                    (FocusManager.GetFocusedElement(XamlRoot) is TextBox or PasswordBox or WebView2)) return;
+                if (e.Key != Windows.System.VirtualKey.Escape
+                    && XamlRoot is { } root
+                    && FocusManager.GetFocusedElement(root) is TextBox or PasswordBox or WebView2) return;
                 if (PadKeyboard.ButtonFor(e.Key) is not { } button) return;
-                OnPad(button);
                 e.Handled = true;
+                if (!e.KeyStatus.WasKeyDown || button is PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down)
+                    OnPad(button);
             };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
                 ? new Thickness(24, 20, 24, 20) : new Thickness(56, 28, 56, 28);
@@ -140,9 +142,9 @@ namespace Scarlett.Pages
 
             // Focus after the new page enters the visual tree.
             var first = _initialFocus ??= _actions.Keys.FirstOrDefault(button => button.Visibility == Visibility.Visible);
-            DispatcherQueue.TryEnqueue(() =>
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                if (ReferenceEquals(PageContent.Content, page)) first?.Focus(FocusState.Programmatic);
+                if (ReferenceEquals(PageContent.Content, page)) first?.Focus(FocusState.Keyboard);
             });
         }
 
@@ -152,7 +154,7 @@ namespace Scarlett.Pages
             {
                 var layout = Heading(_detected == null ? "Which device is this?" : "Which one do you have?",
                     _detected == null ? "Choose how you play. Scarlett works with a handheld or with a controller on a TV."
-                        : $"Windows detected {_detected.Name}. Choose the profile you want to use.");
+                        : $"Windows detected {_detected.DisplayName}. Choose the profile you want to use.");
                 // The two choices that aren't a model sit side by side on top, then every handheld Scarlett knows by name.
                 var general = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
                 general.ColumnDefinitions.Add(new ColumnDefinition());
@@ -174,7 +176,7 @@ namespace Scarlett.Pages
                     item.Children.Add(ShellPreview.Device(picture, padding: 4));
                     var labels = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
                     labels.Children.Add(Text(device.Name, 15, strong: true));
-                    labels.Children.Add(Text(device.Detail, 12, Muted));
+                    labels.Children.Add(Text(device.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : device.Detail, 12, Muted));
                     Grid.SetColumn(labels, 1);
                     item.Children.Add(labels);
                     var button = MakeButton(item, () => { _device = device; Next(); });
@@ -196,8 +198,12 @@ namespace Scarlett.Pages
                 return layout;
             }
 
-            var details = Heading(_detected.Name, _detected.Detail, "We recognized your handheld");
-            details.Children.Add(Text(L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
+            var details = Heading(_detected.Name,
+                _detected.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : _detected.Detail,
+                "We recognized your handheld");
+            details.Children.Add(Text(LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
+                : _detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
+                : L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
             buttons.Children.Add(MakeButton("That’s my device", Next, primary: true));
             buttons.Children.Add(MakeButton("Pick another device", () => { _devicePicker = true; Render(); }));
@@ -243,15 +249,19 @@ namespace Scarlett.Pages
         {
             var details = Heading(L10n.Get("DeviceControl"),
                 $"Choose what manages power on your {_detected?.Name}.");
-            details.Children.Add(Benefit("In-game menu", "Press Command Center to resume, suspend, or adjust settings."));
+            details.Children.Add(Benefit("In-game menu", LegionModel.Current != null
+                ? "Press Legion R to resume, suspend, or adjust settings."
+                : "Press Command Center to resume, suspend, or adjust settings."));
             details.Children.Add(Benefit("Per-game TDP", "Set separate watt limits for battery and plugged-in play."));
             details.Children.Add(Benefit("Save power when you suspend", "Lower the power limit when games are suspended and none are active."));
+            if (_detected?.IsExperimental == true)
+                details.Children.Add(Text(PowerService.Oem(L10n.Get("ExperimentalPowerControlNote")), 14, Muted));
             if (string.IsNullOrEmpty(Hint.Text))
                 Hint.Text = L10n.Get("WindowsMayAskAdministratorApprovalChange");
 
             bool active = PowerService.ScarlettControl;
             AddAction(active ? "Keep Scarlett control" : "Enable Scarlett control", () => SetDeviceControl(true), active);
-            AddAction(active ? "Use Armoury Crate" : "Keep Armoury Crate", () => SetDeviceControl(false), !active);
+            AddAction(PowerService.Oem(active ? "Use Armoury Crate" : "Keep Armoury Crate"), () => SetDeviceControl(false), !active);
             AddBack();
             return Split(details, ShellPreview.GameMenu(ShellPage.MenuTabs));
         }
@@ -731,11 +741,14 @@ namespace Scarlett.Pages
         internal static SolidColorBrush Paint(byte a, byte r, byte g, byte b) => new(ColorHelper.FromArgb(a, r, g, b));
 
         /// <summary>
-        /// The device's picture (ASUS's product image, downloaded the first time it's needed; see DevicePhotos). Until it
-        /// has arrived, or if it can't be downloaded (offline), <paramref name="placeholder"/> shows instead.
+        /// The device's picture. For an Ally, ASUS's product image, downloaded the first time it's needed (see
+        /// DevicePhotos): until it has arrived, or if it can't be downloaded (offline), <paramref name="placeholder"/>
+        /// shows instead. For a Legion Go, Scarlett's own drawing of it.
         /// </summary>
         private static FrameworkElement? DeviceImage(DeviceProfile device, double height, FrameworkElement? placeholder = null)
         {
+            if (LegionDrawing.Front(device.Id, thumbnail: height < 100) is { } drawing)
+                return new Viewbox { Child = drawing, MaxHeight = height, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center };
             if (device.Ally is not { } ally || DevicePhotos.Info(ally.BoardPrefix, "front") == null) return null;
             var image = new Image
             {

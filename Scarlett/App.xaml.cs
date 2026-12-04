@@ -44,7 +44,7 @@ namespace Scarlett
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");
 
-            bool devSkip = !inXboxMode && !_openedFromLink && DevLoopSkipsXboxMode();
+            bool devSkip = !inXboxMode && !_openedFromLink && (DevLoopSkipsXboxMode() || DevPreview.Active);
             if (!SettingsStore.Data.OnboardingCompleted)
             {
                 // First run, usually opened from Scarlett Setup: come to the front, then let setup close.
@@ -143,6 +143,18 @@ namespace Scarlett
             DebugLogger.Log("[App] exit");
             try { _window?.ShutDown(); } catch { }
             XboxMode.StopWatching();
+            Environment.Exit(0);
+        }
+
+        /// <summary>Close Scarlett and start it again, e.g. to show a newly picked language.</summary>
+        public static void RestartApp()
+        {
+            DebugLogger.Log("[App] restart");
+            try { _window?.ShutDown(); } catch { }
+            XboxMode.StopWatching();
+            // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
+            var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
+            DebugLogger.Log($"[App] restart failed: {failure}");
             Environment.Exit(0);
         }
 

@@ -6,13 +6,17 @@ using System.Linq;
 namespace Scarlett.Models
 {
     /// <summary>A device choice for presentation. Hardware capabilities always come from AllyModel.Current.</summary>
-    internal sealed record DeviceProfile(string Id, string Name, string Detail, AllyModel? Ally = null)
+    internal sealed record DeviceProfile(string Id, string Name, string Detail, AllyModel? Ally = null, bool IsExperimental = false)
     {
         internal const string DesktopId = "desktop";
         internal static bool IsLivingRoom => SettingsStore.Data.DeviceProfile == DesktopId;
         internal static readonly DeviceProfile OtherHandheld = new("handheld", "Another handheld", "Built-in screen and controls");
 
-        internal static readonly DeviceProfile[] All = AllyModel.Models.Select(model => new DeviceProfile(
+        // Every model is offered, whether or not this PC is one: setup's list is where an unrecognized handheld is picked.
+        private static readonly DeviceProfile[] ExperimentalProfiles = ExperimentalHandheld.All
+            .Select(handheld => new DeviceProfile(handheld.Id, handheld.Name, "", IsExperimental: true)).ToArray();
+
+        private static readonly DeviceProfile[] AllyProfiles = AllyModel.Models.Select(model => new DeviceProfile(
             model.BoardPrefix, model.Name,
             model.BoardPrefix switch
             {
@@ -21,14 +25,19 @@ namespace Scarlett.Models
                 "RC73Y" => "White · AMD Ryzen Z2 A",
                 "RC72L" => "Black · AMD Ryzen Z1 Extreme",
                 _ => "White · AMD Ryzen Z1 series",
-            }, model)).Concat(new[]
+            }, model)).ToArray();
+
+        internal static readonly DeviceProfile[] All =
+            AllyProfiles.Concat(ExperimentalProfiles).Concat(new[]
             {
                 OtherHandheld,
                 new DeviceProfile(DesktopId, "Living-room PC", "Full-screen on a TV with a controller"),
             }).ToArray();
 
-        internal static DeviceProfile? Detected => Array.Find(All, profile => profile.Ally != null && profile.Ally == AllyModel.Current);
+        internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current)
+            ?? Array.Find(ExperimentalProfiles, profile => profile.Id == ExperimentalHandheld.Current?.Id);
         internal static DeviceProfile Get(string? id) => Array.Find(All, profile => profile.Id == id) ?? Detected ?? OtherHandheld;
+        internal string DisplayName => IsExperimental ? L10n.Format("ExperimentalDeviceName", Name) : Name;
 
         // Existing X20s could only select a different handheld profile before the X20 had its own.
         internal static bool UpgradeX20Selection(ScarlettSettingsData settings, AllyModel? detected)

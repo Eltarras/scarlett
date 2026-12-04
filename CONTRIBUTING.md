@@ -45,8 +45,8 @@ include the Windows build and hardware you tested on, or say where device verifi
 2. Translate the `<value>` entries. Keep the resource names, comments, and numbered placeholders such as
    `{0}` and `{1:0.0}`. Move placeholders within the sentence as needed. Untranslated entries can be left
    out of your language file and Scarlett will show the English text for them.
-3. Run `python3 scripts/check-translations.py`, build Scarlett, and restart it with your language first in
-   **Windows Settings → Time & language → Language & region → Preferred languages**. Check longer labels,
+3. Run `python3 scripts/check-translations.py` and build Scarlett. Your language appears in
+   **Settings → System → Language** automatically; pick it there and restart Scarlett. Check longer labels,
    artwork dialogs, and controller navigation on the handheld before opening a pull request.
 
 The launcher uses `x:Uid` in XAML with keys like `ShellPageOptions.Text`. In C#, use `L10n.Get` for plain
@@ -59,7 +59,7 @@ own interfaces. This catalog covers the launcher.
 ### Setup and onboarding for your device
 
 **If you own a handheld that Scarlett doesn't have a setup for yet, please add it.** It doesn't matter which
-device it is: Lenovo Legion Go, MSI Claw, Steam Deck running Windows, an AYANEO, a GPD, a OneXPlayer, or anything
+device it is: MSI Claw, Steam Deck running Windows, an AYANEO, a GPD, a OneXPlayer, or anything
 else that runs Windows 11 with Xbox mode. If you have it in your hands and it isn't listed below, it's wanted.
 
 Devices with a setup today:
@@ -71,8 +71,10 @@ Devices with a setup today:
 | ROG Ally X | `RC72L` |
 | ROG Ally | `RC71L` |
 
-Every other device gets the generic "Another handheld" path. Scarlett works there as a launcher, but setup can't
-show the device, the guided tour can't point at its buttons, and there are no device-specific controls.
+Scarlett also recognizes the Lenovo Legion Go, Go 2 and Go S as experimental, with power control and the
+Legion L and Legion R buttons. None of it has been confirmed on a device yet: see
+[Lenovo Legion Go owners: what we need](#lenovo-legion-go-owners-what-we-need). Other devices use the
+generic "Another handheld" setup and can run Scarlett as a launcher.
 
 You need the device itself: most of this work is measuring and testing on real hardware, and it can't be done
 from photos or spec sheets.
@@ -82,16 +84,18 @@ from photos or spec sheets.
 Start with the first three. The rest are optional, and each is useful on its own.
 
 1. **Detection.** Recognize the device reliably, for example from its BIOS manufacturer and product name
-   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Today this lives in
-   `Scarlett/Services/Power/AllyModel.cs` and `Scarlett/Models/DeviceProfile.cs`. They were written for the
-   ROG Ally only, so the first non-ASUS device will need to turn them into a general device model. Please open
-   an issue to agree on that shape first.
+   (`HKLM\HARDWARE\DESCRIPTION\System\BIOS`), and name the model variants correctly. Experimental detection
+   lives in `Scarlett/Services/ExperimentalHandheld.cs` and feeds the setup profile in
+   `Scarlett/Models/DeviceProfile.cs`. Include the source for any new firmware IDs and confirm the match
+   on the device.
 2. **The device in setup.** Setup's first step shows the device with its name and a short description.
    Device pictures are listed in `Scarlett/Assets/ControllerMapping/photo-highlights.json`: where to download
    the image, how to crop it, where the screen is, and where each button sits. `Scarlett/Services/DevicePhotos.cs`
    downloads them on the user's device at runtime.
    **Don't commit manufacturer photos or renders to the repo**: we have no license to redistribute them. Link to
-   the manufacturer's own image server, as the Ally entries do, or contribute a drawing you made yourself.
+   the manufacturer's own image server, as the Ally entries do, or contribute a drawing you made yourself, as
+   the Legion Go models have (`Scarlett/Controls/LegionDrawing.cs`, drawn with the shared pen in
+   `Scarlett/Controls/LineDrawing.cs`).
 3. **Guided tour pointers.** The tour points at the physical Menu, View and Command Center (or equivalent)
    buttons when the device is recognized and Scarlett is on its built-in screen. These positions come from the
    same `photo-highlights.json` entry. Also add the device's wording for where its Command Center-style button is
@@ -111,6 +115,71 @@ Start with the first three. The rest are optional, and each is useful on its own
 - The device's exact name and model numbers, and the Windows build you tested on.
 - A screenshot of each setup step and of the tour pointers on the device.
 - What you tested and what you didn't. Partial support is welcome as long as it says what's missing.
+
+### Lenovo Legion Go owners: what we need
+
+Legion Go, Legion Go 2 and Legion Go S support was written without a device, from what
+[Handheld Companion](https://github.com/Valkirie/HandheldCompanion) and
+[Handheld Daemon](https://github.com/hhd-dev/hhd) do on them. The README lists
+[what is there and what is missing](README.md#experimental-support). Before any of it can lose the
+"experimental" label, someone with the device has to try it. You don't need to write code: an issue with the
+answers below and your log is enough.
+
+Your log is at **Settings → About → Open log folder → `Local\Scarlett\LaunchTrace.log`**. Please attach the
+whole file; the lines that matter start with `[Device]`, `[Power]`, `[Lenovo]` and `[AllyButtons] Legion`.
+
+**About the device**
+
+- Which model, and its machine type. In PowerShell: `(Get-CimInstance Win32_ComputerSystem).Model` (for
+  example `83E1`).
+- BIOS version (`(Get-CimInstance Win32_BIOS).SMBIOSBIOSVersion`), Windows build and Legion Space version.
+
+**1. Recognition**
+
+- Does setup's first step name your model correctly? The log line is `[Device] experimental match: …`.
+- Does the drawing match your device? Say which buttons are in the wrong place, in the front or the top view.
+
+**2. Switching to Scarlett control** (setup, or Settings → Performance)
+
+- Did Windows ask for administrator approval, and did the switch finish?
+- Is Legion Space really stopped afterwards, and does it stay stopped after a restart?
+- Switch back to Legion Space: does it work again exactly as before, including after a restart?
+- Did anything you rely on in Legion Space stop working while Scarlett was in control: your button remaps,
+  gyro, lighting, fan behaviour, the touchpad?
+
+**3. Power limits**
+
+- The log says how Scarlett reaches the firmware. `[Lenovo] firmware interface reachable …` means directly;
+  `[Lenovo] firmware interface not reachable from Scarlett (…)` means through its helper task. Which one do
+  you get, and what follows it?
+- Set a low limit (10 W), a middle one (20 W) and the maximum, in a game that loads the device. Does the power
+  draw follow each one? Scarlett's overlay shows the draw; a second tool's reading is even better.
+- Does a limit still hold after a few minutes, after sleep and wake, and after plugging in or unplugging?
+- The log line `[Lenovo] <n> W written, sustained limit reads <n>` should show the value you set.
+- The firmware's own range, which decides each model's ceiling (the Legion Go S is capped at 30 W until this
+  is known). In an administrator PowerShell:
+  `Get-CimInstance -Namespace root\WMI -ClassName LENOVO_CAPABILITY_DATA_01 | Where-Object IDs -in 16973568,16908032,17039104,17235712 | Format-Table IDs,MinValue,MaxValue,Step,DefaultValue`
+  Run it on battery and again plugged in.
+
+**4. Legion L and Legion R**
+
+- With Scarlett in control, does Legion L open the Library and Legion R the in-game menu, from the launcher
+  and from inside a game?
+- The log lists the controller devices it found (`[AllyButtons] Legion HID: …`) and every press it decoded
+  (`[AllyButtons] Legion: LegionL`). If a button does nothing, those lines say why. The Legion Go S is the
+  least certain here.
+- Legion Go and Legion Go 2: what happens with one or both controllers detached, and in FPS mode?
+- With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
+  of the way?
+
+**5. Anything else**
+
+- Anything that felt wrong, slow or risky, even if you can't explain it. Screenshots of setup on the device
+  are welcome.
+
+If you want to go further than testing, the missing features in the README are open: start from
+`Scarlett/Services/Power/LegionModel.cs`, which lists what is assumed about each model and where it comes
+from. Lenovo's product pictures can't be added to the repository; drawings can.
 
 ### Other things that would help
 
