@@ -4,6 +4,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- AllyModel reads the registry (Windows-only); the tests only call its pure matching. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,5 +19,7 @@
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
+    <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
+    <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
   </ItemGroup>
 </Project>

@@ -31,7 +31,13 @@ namespace Scarlett.Services.Power
     {
         public const int MinWatts = AllyModel.MinWatts;
         /// <summary>Highest limit this model supports (35 W when power control is unavailable; nothing is written then).</summary>
-        public static int MaxWatts => AllyModel.Current?.MaxWatts ?? 35;
+        public static int MaxWatts => Model?.MaxWatts ?? 35;
+
+        /// <summary>
+        /// The model power limits are written for: the recognized Ally, or a newer one Scarlett doesn't know yet,
+        /// with safe limits (<see cref="AllyModel.UnrecognizedMaxWatts"/>).
+        /// </summary>
+        internal static AllyModel? Model => AllyModel.Current ?? AllyModel.Unrecognized;
         public static readonly (string Name, int Watts)[] Presets = { ("Silent", 13), ("Performance", 17), ("Turbo", 25) };
         private static readonly TimeSpan Enforce = TimeSpan.FromSeconds(5);
 
@@ -45,6 +51,8 @@ namespace Scarlett.Services.Power
         private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
         public static bool Supported { get; private set; }
+        /// <summary>Why power control is off on this device (shown in place of the setting), or null when it's supported.</summary>
+        public static string? UnavailableReason { get; private set; }
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
         public static Game? ForegroundGame { get; private set; }
         public static int AppliedWatts => _applied;
@@ -59,9 +67,14 @@ namespace Scarlett.Services.Power
 
         public static void Start(DispatcherQueue dispatcher)
         {
-            // Only on known ROG Ally models: other ASUS machines expose the same interface with different safe ranges.
-            Supported = AllyModel.Current != null && AsusAcpi.Available;
-            DebugLogger.Log($"[Power] model: {AllyModel.Current?.Name ?? "not an Ally"}, power limits supported: {Supported}, max {MaxWatts} W");
+            // Only on ROG Ally models (known ones, or a newer one with safe limits): other ASUS machines
+            // expose the same interface with different safe ranges.
+            Supported = Model != null && AsusAcpi.Available;
+            // ASUS's ATKACPI driver ships with every Ally; it's only missing when ASUS's software was removed.
+            UnavailableReason = Supported ? null
+                : Model == null ? L10n.Get("PowerUnavailableNotAnAlly")
+                : L10n.Get("PowerUnavailableNoAsusDriver");
+            DebugLogger.Log($"[Power] model: {Model?.Name ?? "not an Ally"}, power limits supported: {Supported}, max {MaxWatts} W");
             MigrateOldSettings();
             if (!Supported || _timer != null) return;
             _timer = dispatcher.CreateTimer();
@@ -112,6 +125,12 @@ namespace Scarlett.Services.Power
             try
             {
                 if (scarlett == ScarlettControl) return true;
+                // Taking over would switch Armoury Crate off with nothing in its place. Handing back is always allowed.
+                if (scarlett && !Supported)
+                {
+                    DebugLogger.Log($"[Power] not taking control: {UnavailableReason}");
+                    return false;
+                }
                 if (!await ArmouryCrateServices.SetEnabledAsync(!scarlett)) return false;
                 SettingsStore.Data.ScarlettPowerControl = scarlett;
                 SettingsStore.Save();
@@ -293,7 +312,7 @@ namespace Scarlett.Services.Power
 
         private static void WriteLimits(int watts)
         {
-            if (AllyModel.Current is not { } model) return;
+            if (Model is not { } model) return;
             // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
             var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts);
             AsusAcpi.Set(AsusAcpi.SustainedLimit, sustained);
@@ -308,18 +327,16 @@ namespace Scarlett.Services.Power
         private static async System.Threading.Tasks.Task SwitchModeThenApplyAsync(int watts, PowerSource source, bool writeLimits)
         {
             var mode = ModeFor(watts);
-            var plans = Plans();
-            Guid? plan = source == PowerSource.Plugged && plans.TryGetValue("PD " + mode, out var pd) ? pd
-                       : plans.TryGetValue(mode, out var g) ? g : null;
-            if (plan is Guid target && ActivePlan() is Guid current && current != target)
+            var found = PlanFor(mode, source);
+            if (found is { } plan && ActivePlan() is Guid current && current != plan.Plan)
             {
                 _planBeforeScarlett ??= current;
                 _switchingPlan = true;
                 try
                 {
-                    var t = target;
+                    var t = plan.Plan;
                     PowerSetActiveScheme(IntPtr.Zero, ref t);
-                    DebugLogger.Log($"[Power] Armoury Crate mode → {(source == PowerSource.Plugged && plans.ContainsKey("PD " + mode) ? "PD " : "")}{mode}");
+                    DebugLogger.Log($"[Power] Armoury Crate mode → {plan.Name}");
                     await System.Threading.Tasks.Task.Delay(1500);
                 }
                 finally { _switchingPlan = false; }
@@ -357,6 +374,43 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Power] can't list power plans: {ex.Message}"); }
             DebugLogger.Log($"[Power] power plans: {string.Join(", ", result.Keys)}");
             return _plans = result;
+        }
+
+        // Windows' own plans: "High performance" and "Ultimate Performance" must never stand in for Armoury Crate's Performance.
+        private static readonly HashSet<Guid> WindowsPlans = new()
+        {
+            new("381b4222-f694-41f0-9685-ff5bb260df2e"), // Balanced
+            new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"), // High performance
+            new("a1841308-3541-4fab-bc81-f71556f20b4a"), // Power saver
+            new("e9a42b02-d5df-448d-aa00-03f14749eb61"), // Ultimate Performance
+        };
+
+        private static readonly HashSet<string> _missingPlans = new();
+
+        /// <summary>
+        /// The Armoury Crate plan for a mode. Exact names first ("PD Turbo" plugged in, then "Turbo"); otherwise any
+        /// non-Windows plan with the mode as a whole word (e.g. "ROG Turbo"), so a model that names them a little
+        /// differently still gets its mode switched. Logged once per mode when none fits.
+        /// </summary>
+        internal static (string Name, Guid Plan)? PlanFor(string mode, PowerSource source)
+        {
+            var plans = Plans();
+            bool plugged = source == PowerSource.Plugged;
+            if (plugged && plans.TryGetValue("PD " + mode, out var pd)) return ("PD " + mode, pd);
+            if (plans.TryGetValue(mode, out var exact)) return (mode, exact);
+
+            bool HasWord(string name, string word) =>
+                System.Text.RegularExpressions.Regex.IsMatch(name, $@"\b{System.Text.RegularExpressions.Regex.Escape(word)}\b",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            var candidates = plans.Where(p => !WindowsPlans.Contains(p.Value) && HasWord(p.Key, mode)).ToList();
+            foreach (var (name, guid) in candidates)
+                if (plugged && HasWord(name, "PD")) return (name, guid);
+            foreach (var (name, guid) in candidates)
+                if (!HasWord(name, "PD")) return (name, guid);
+
+            if (_missingPlans.Add(mode + "/" + source))
+                DebugLogger.Log($"[Power] no Armoury Crate plan for {mode} {SourceName(source)}; mode not switched (plans: {string.Join(", ", plans.Keys)})");
+            return null;
         }
 
         private static Guid? ActivePlan()

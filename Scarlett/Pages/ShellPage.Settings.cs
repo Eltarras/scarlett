@@ -135,7 +135,9 @@ namespace Scarlett.Pages
                 new(L10n.Get("Performance"), "\uE945", new PadRow[]
                 {
                     new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
-                        Detail = L10n.Get("PerformanceControlDescription"),
+                        Detail = PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
+                        // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
+                        Enabled = PowerService.Supported || PowerService.ScarlettControl,
                         Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
                         Invoke = TogglePowerControl,
                         Adjust = _ => TogglePowerControl() },
@@ -203,7 +205,7 @@ namespace Scarlett.Pages
                 new(L10n.Get("Device"), "\uE772", new PadRow[]
                 {
                     new() { Label = L10n.Get("HardwareDetected"), Glyph = "\uE7F4",
-                        Value = () => detectedDevice?.Name ?? L10n.Get("OtherWindowsPC"),
+                        Value = () => detectedDevice?.Name ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC"),
                         Preview = detectedDevice == null ? null : () => ControllerMapPreview.Create(detectedDevice) },
                     new() { Label = L10n.Get("DeviceProfile"), Glyph = "\uE7FC",
                         Detail = L10n.Get("DeviceProfileDescription"),

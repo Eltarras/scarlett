@@ -1201,6 +1201,14 @@
     <value>Power limits</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="PowerUnavailableNoAsusDriver" xml:space="preserve">
+    <value>Not available: ASUS's system driver is missing. Reinstall Armoury Crate to bring it back.</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
+    <value>Not available: Scarlett doesn't recognize this device as a ROG Ally.</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
   <data name="Profile" xml:space="preserve">
     <value>Profile</value>
     <comment>ShellPage.Friends.cs</comment>

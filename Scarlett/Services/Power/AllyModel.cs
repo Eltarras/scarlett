@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace Scarlett.Services.Power
 {
@@ -11,43 +12,68 @@ namespace Scarlett.Services.Power
     /// </summary>
     public sealed record AllyModel(string Name, string BoardPrefix, int MaxWatts)
     {
-        internal const string XboxAllyX20Board = "RC74XA";
+        /// <summary>Matches any X20 revision (RC74XA, RC74XB…), like the other models' codes.</summary>
+        internal const string XboxAllyX20Board = "RC74X";
+        /// <summary>The X20's code in 0.1.7, still saved as the device profile on some installs.</summary>
+        internal const string OldXboxAllyX20Board = "RC74XA";
         internal const int MinWatts = 7;
-        private int MinSlowBoostWatts { get; init; } = MinWatts;
-        private int MinFastBoostWatts { get; init; } = MinWatts;
+        /// <summary>Limit for an Ally Scarlett doesn't know yet: the lowest maximum of any Ally (the Xbox Ally's), safe on all of them.</summary>
+        internal const int UnrecognizedMaxWatts = 20;
 
         internal static IReadOnlyList<AllyModel> Models { get; } = new AllyModel[]
         {
-            // The X20 firmware sets separate floors for the sustained and boost limits.
-            new("ROG Xbox Ally X20", XboxAllyX20Board, 35) { MinSlowBoostWatts = 13, MinFastBoostWatts = 19 },
+            new("ROG Xbox Ally X20", XboxAllyX20Board, 35),
             new("ROG Xbox Ally X", "RC73X", 35),
             new("ROG Xbox Ally", "RC73Y", 20),
             new("ROG Ally X", "RC72L", 35),
             new("ROG Ally", "RC71L", 30),
         };
 
-        private static readonly Lazy<AllyModel?> Detected = new(Detect);
+        private static readonly Lazy<(AllyModel? Known, AllyModel? Unrecognized)> Detected = new(Detect);
 
         /// <summary>This device, or null when it isn't a known ROG Ally.</summary>
-        public static AllyModel? Current => Detected.Value;
+        public static AllyModel? Current => Detected.Value.Known;
+
+        /// <summary>
+        /// A newer ROG Ally that isn't in <see cref="Models"/> yet (an ASUS device with an RC7x code), with safe limits;
+        /// null otherwise. Power control uses it when the device isn't a known model.
+        /// </summary>
+        public static AllyModel? Unrecognized => Detected.Value.Unrecognized;
 
         internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts)
         {
+            // Boost limits match the sustained one, so the setting is what the handheld draws (on every model, the X20 too).
             int sustained = Math.Clamp(watts, MinWatts, MaxWatts);
-            return (sustained, Math.Max(sustained, MinSlowBoostWatts), Math.Max(sustained, MinFastBoostWatts));
+            return (sustained, sustained, sustained);
         }
 
-        internal static AllyModel? Match(string maker, string product, string board)
+        /// <param name="maker">SystemManufacturer.</param>
+        /// <param name="boardMaker">BaseBoardManufacturer: checked too, since not every model reports ASUSTeK as the system maker.</param>
+        internal static AllyModel? Match(string maker, string boardMaker, string product, string board)
         {
-            if (!maker.Contains("ASUSTeK", StringComparison.OrdinalIgnoreCase)) return null;
+            if (!IsAsus(maker) && !IsAsus(boardMaker)) return null;
             foreach (var model in Models)
                 if (product.Contains(model.BoardPrefix, StringComparison.OrdinalIgnoreCase)) return model;
             foreach (var model in Models)
-                if (string.Equals(board, model.BoardPrefix, StringComparison.OrdinalIgnoreCase)) return model;
+                if (board.Trim().StartsWith(model.BoardPrefix, StringComparison.OrdinalIgnoreCase)) return model;
             return null;
         }
 
-        private static AllyModel? Detect()
+        internal static AllyModel? MatchUnrecognized(string maker, string boardMaker, string product, string board)
+        {
+            if ((!IsAsus(maker) && !IsAsus(boardMaker)) || Match(maker, boardMaker, product, board) != null) return null;
+            string? code = AllyCode(board) ?? AllyCode(product);
+            return code == null ? null : new($"ROG Ally ({code})", code, UnrecognizedMaxWatts);
+        }
+
+        // Every Ally so far has an RC7x code ("RC71L", "RC74XA"…), in the board name and the product name.
+        private static string? AllyCode(string text) =>
+            Regex.Match(text, @"\bRC7\d[A-Z0-9]*", RegexOptions.IgnoreCase) is { Success: true } m ? m.Value.ToUpperInvariant() : null;
+
+        // "ASUSTeK COMPUTER INC.", "ASUS"…: the RC7x codes are ASUS-only, so any ASUS maker is enough.
+        private static bool IsAsus(string maker) => maker.Contains("ASUS", StringComparison.OrdinalIgnoreCase);
+
+        private static (AllyModel?, AllyModel?) Detect()
         {
             try
             {
@@ -55,15 +81,18 @@ namespace Scarlett.Services.Power
                 string maker = bios?.GetValue("SystemManufacturer") as string ?? "";
                 string product = bios?.GetValue("SystemProductName") as string ?? ""; // e.g. "ROG Xbox Ally X RC73XA_RC73XA"
                 string board = bios?.GetValue("BaseBoardProduct") as string ?? "";
-                var model = Match(maker, product, board);
-                if (model == null && maker.Contains("ASUSTeK", StringComparison.OrdinalIgnoreCase))
-                    DebugLogger.Log($"[Power] not a known ROG Ally: {maker} / {product} / {board}");
-                return model;
+                string boardMaker = bios?.GetValue("BaseBoardManufacturer") as string ?? "";
+                var model = Match(maker, boardMaker, product, board);
+                var unrecognized = MatchUnrecognized(maker, boardMaker, product, board);
+                if (model == null)
+                    DebugLogger.Log($"[Power] unrecognized hardware: manufacturer '{maker}', board manufacturer '{boardMaker}', product '{product}', board '{board}'"
+                        + (unrecognized != null ? $"; treating it as a newer ROG Ally ({unrecognized.BoardPrefix}) with safe limits up to {UnrecognizedMaxWatts} W" : ""));
+                return (model, unrecognized);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Power] model check failed: {ex.Message}");
-                return null;
+                return (null, null);
             }
         }
     }

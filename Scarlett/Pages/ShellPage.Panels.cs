@@ -450,6 +450,12 @@ namespace Scarlett.Pages
             if (_switchingControl) return;
             _switchingControl = true;
             bool toScarlett = !PowerService.ScarlettControl;
+            if (toScarlett && !PowerService.Supported)
+            {
+                ShowToast(PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
+                _switchingControl = false;
+                return;
+            }
             ShowToast(toScarlett ? "Approve the admin prompt to turn off Armoury Crate's power control…" : "Approve the admin prompt to turn Armoury Crate back on…", spinner: true, ms: 60000);
             bool ok = await PowerService.SetScarlettControlAsync(toScarlett);
             ShowToast(ok ? (toScarlett ? "Scarlett now controls performance" : "Armoury Crate controls performance again") : "Not changed (the admin prompt was declined or failed)");
@@ -503,7 +509,7 @@ namespace Scarlett.Pages
         private PadRow DefaultPowerRow(PowerSource source) => new()
         {
             Label = (source == PowerSource.Battery ? "Default on battery" : "Default plugged in") + (PowerService.ScarlettControl ? "" : " (mode)"),
-            Detail = PowerService.Supported ? "Outside games, and for games without their own limit" : "Not available on this device",
+            Detail = PowerService.Supported ? "Outside games, and for games without their own limit" : PowerService.UnavailableReason,
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
             Enabled = PowerService.Supported,
             Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? "  (now)" : ""),

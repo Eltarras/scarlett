@@ -31,6 +31,13 @@ namespace Scarlett.Models
         // Existing X20s could only select a different handheld profile before the X20 had its own.
         internal static bool UpgradeX20Selection(ScarlettSettingsData settings, AllyModel? detected)
         {
+            // 0.1.7 saved the X20 as RC74XA; the profile id is now RC74X.
+            if (settings.DeviceProfile == AllyModel.OldXboxAllyX20Board)
+            {
+                settings.DeviceProfile = AllyModel.XboxAllyX20Board;
+                settings.X20DeviceProfileMigrated = true;
+                return true;
+            }
             if (settings.X20DeviceProfileMigrated || detected?.BoardPrefix != AllyModel.XboxAllyX20Board) return false;
             if (settings.DeviceProfile != DesktopId) settings.DeviceProfile = AllyModel.XboxAllyX20Board;
             settings.X20DeviceProfileMigrated = true;
