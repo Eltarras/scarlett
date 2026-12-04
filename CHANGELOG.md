@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.1.7 (2026-12-04)
+
 - Reduce idle CPU/GPU work by pausing hidden launcher views, loading artwork on demand, deferring library work until it is visible, and checking running games in the background. Home animations retain their original Square and Portrait transitions.
 - New installs have gameplay clip recording turned off by default; existing clip settings are preserved.
 - Add ROG Xbox Ally X20 detection and firmware-compatible performance limits. The X20 appears in device setup, and existing X20 installs are moved to its profile unless they were set to Living-room PC.
