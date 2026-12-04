@@ -2209,4 +2209,12 @@
   <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
     <value>Use as living-room PC</value>
   </data>
+  <data name="PerformanceControlLivingRoom" xml:space="preserve">
+    <value>Living-room PCs leave power to Windows. Hand control back to Armoury Crate.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
+    <value>Windows manages power on a living-room PC.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
 </root>

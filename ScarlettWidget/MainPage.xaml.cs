@@ -132,6 +132,7 @@ namespace ScarlettWidget
             var game = s?.Obj("game");
             string key = s == null ? "none" : (s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
             if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
+            if (DisplayLocked(s)) key += "|displayLocked";
             if (key != _layoutKey)
             {
                 _layoutKey = key;
@@ -159,6 +160,9 @@ namespace ScarlettWidget
 
         /// <summary>The power source in use now: changes always go to the profile that's active.</summary>
         private static string EditSource(JsonObject s) => s?.Str("src") ?? "battery";
+
+        /// <summary>On a living-room PC Scarlett changes the display only from its in-game menu, where unconfirmed modes revert.</summary>
+        private static bool DisplayLocked(JsonObject s) => s?.Obj("disp")?.Bool("locked") == true;
 
         private static bool CanSetModes(JsonObject s) => s != null && s.Bool("supported") != false && s.Bool("scarlett") == true;
 
@@ -643,8 +647,11 @@ namespace ScarlettWidget
         {
             var card = Card("Quick settings", out var panel);
             var tiles = new List<Button>();
-            tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
-            tiles.Add(Tile("\uE916", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh, "display"));
+            if (!DisplayLocked(s))
+            {
+                tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
+                tiles.Add(Tile("\uE916", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh, "display"));
+            }
             tiles.Add(Tile("\uE9D9", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), CycleOverlay, "overlay"));
             tiles.Add(Tile("\uE740", "FSR", st => GfxValue(st, "fsr"), () => ToggleGfx("fsr"), "gfx"));
             tiles.Add(Tile("\uE8B2", "Frame gen", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx"));
