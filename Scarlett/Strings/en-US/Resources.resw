@@ -2109,4 +2109,40 @@
     <value>Your SteamGridDB key is already set.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
+  <data name="CouldNotStartGame" xml:space="preserve">
+    <value>Couldn't start {0}. {1}</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="LaunchOptions" xml:space="preserve">
+    <value>Launch options</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LaunchOptionsDescription" xml:space="preserve">
+    <value>Add command-line arguments used when Scarlett starts this title. Clear the field to use the default launch options.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LaunchOptionsHint" xml:space="preserve">
+    <value>Enter arguments, with quotes where needed</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LaunchOptionsUnavailable" xml:space="preserve">
+    <value>The current launcher cannot pass these options. Clear them in Game options to use its default launch.</value>
+    <comment>GameLaunchOptions.cs, LibraryService.cs</comment>
+  </data>
+  <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
+    <value>Legendary could not launch this game with its saved options.</value>
+    <comment>LibraryService.cs</comment>
+  </data>
+  <data name="MinimalUi" xml:space="preserve">
+    <value>Minimal UI</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MinimalUiDescription" xml:space="preserve">
+    <value>Hide the source pill and the standalone Jump back in heading on Home.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SteamLaunchOptionsUnavailable" xml:space="preserve">
+    <value>Scarlett could not find Steam to launch this game with its saved options.</value>
+    <comment>LibraryService.cs</comment>
+  </data>
 </root>

@@ -75,9 +75,9 @@ namespace Scarlett.Services
         {
             lock (_lock)
             {
+                if (force) { _written.Clear(); _writtenTriggers = null; }
                 using var h = OpenConfig();
                 if (h == null) return false;
-                if (force) { _written.Clear(); _writtenTriggers = null; }
                 if (!Ready(h)) { DebugLogger.Log("[Ally] controller never answered ready"); return false; }
                 if (triggers != null) WriteTriggers(h, triggers.Clamped());
                 if (outputFor == null) return true;
@@ -143,8 +143,8 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>Forget what was written (the chip resets its mappings on a mode change or after sleep).</summary>
-        public static void Invalidate() { lock (_lock) { _written.Clear(); _writtenTriggers = null; } }
+        internal static bool IsBuiltInGamepad(ushort vendorId, ushort productId) =>
+            vendorId == 0x0B05 && productId is 0x1ABE or 0x1B4C;
 
         private static TriggerRange? _writtenTriggers;
         private static bool? _triggerSupport;

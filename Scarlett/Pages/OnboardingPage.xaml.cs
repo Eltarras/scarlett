@@ -152,8 +152,9 @@ namespace Scarlett.Pages
                     _detected == null ? "Choose how you play. Scarlett works with a handheld or with a controller on a TV."
                         : $"Windows detected {_detected.Name}. Choose the profile you want to use.");
                 var grid = new Grid { RowSpacing = 10, ColumnSpacing = 10, Margin = new Thickness(0, 14, 0, 0) };
-                for (int i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-                for (int i = 0; i < 2; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                const int columns = 3;
+                for (int i = 0; i < columns; i++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+                for (int i = 0; i < DeviceProfile.All.Length; i += columns) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 foreach (var (device, index) in DeviceProfile.All.Select((device, index) => (device, index)))
                 {
                     var item = new Grid { ColumnSpacing = 9 };
@@ -175,8 +176,8 @@ namespace Scarlett.Pages
                     button.VerticalAlignment = VerticalAlignment.Stretch;
                     if (device == _device) button.BorderBrush = White;
                     grid.Children.Add(button);
-                    Grid.SetColumn(button, index % 3);
-                    Grid.SetRow(button, index / 3);
+                    Grid.SetColumn(button, index % columns);
+                    Grid.SetRow(button, index / columns);
                 }
                 layout.Children.Add(grid);
                 if (_detected != null) AddBack();

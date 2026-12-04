@@ -23,7 +23,7 @@ namespace Scarlett.Services
         };
 
         // The current chip mapping protocol targets the Ally X controller interface (0B05:1B4C).
-        internal static bool HardwareRemappingAvailable => AllyModel.Current is { BoardPrefix: not "RC71L" };
+        internal static bool HardwareRemappingAvailable => AllyModel.Current?.BoardPrefix is "RC72L" or "RC73X" or "RC73Y";
 
         /// <summary>The controller output a button produces in a map (game = null: the default map). Missing = itself.</summary>
         internal static GamepadInputId OutputOf(Game? game, GamepadInputId id, bool inherit = true)
@@ -36,8 +36,8 @@ namespace Scarlett.Services
             return self;
         }
 
-        /// <summary>Any ROG Ally: trigger ranges are asked of the chip itself, so every model whose firmware takes them gets them.</summary>
-        internal static bool TriggerRangesAvailable => AllyModel.Current != null;
+        /// <summary>On supported controllers, the chip is queried before trigger ranges are written.</summary>
+        internal static bool TriggerRangesAvailable => HardwareRemappingAvailable || AllyModel.Current?.BoardPrefix == "RC71L";
 
         /// <summary>A map's trigger ranges (game = null: the default). A game without its own uses the default when inherit is set.</summary>
         internal static TriggerRange? TriggersOf(Game? game, bool inherit = true)
@@ -113,22 +113,26 @@ namespace Scarlett.Services
                 catch (Exception ex) { DebugLogger.Log("[Ally] mapping failed: " + ex.Message); }
             });
         }
-        private readonly DispatcherQueueTimer _timer;
+        private readonly DispatcherQueue _dispatcher;
+        private readonly DispatcherQueueTimer _timer, _maintenance;
         private readonly Func<bool> _menuOpen;
         private readonly HashSet<ushort> _held = new();
         private readonly HashSet<ushort> _desired = new();
         private readonly Dictionary<uint, ushort> _bindings = new();
         private int _pid;
-        private DateTime _nextProbe;
         private bool _ready;
 
         public GameControllerMapping(DispatcherQueue dispatcher, Func<bool> menuOpen)
         {
             _menuOpen = menuOpen;
+            _dispatcher = dispatcher;
             _instance = this;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromMilliseconds(16);
-            _timer.Tick += (_, _) => Tick();
+            _timer.Tick += (_, _) => PollMappings();
+            _maintenance = dispatcher.CreateTimer();
+            _maintenance.Interval = TimeSpan.FromSeconds(2);
+            _maintenance.Tick += (_, _) => Maintain();
             var data = SettingsStore.Data;
             if (!data.BackButtonsSeeded)
             {
@@ -138,61 +142,64 @@ namespace Scarlett.Services
                 SettingsStore.Save();
             }
             SettingsStore.Changed += Reload;
+            ForegroundMonitor.Changed += RefreshContext;
             Reload();
-            _timer.Start();
+            _lastTick = DateTime.UtcNow;
+            _maintenance.Start();
         }
+
+        internal static void MenuContextChanged() => _instance?.RefreshContext();
 
         private void Reload()
         {
-            Release();
-            _bindings.Clear();
-            _pid = 0;
-            _nextProbe = default;
-            ApplyChip(_chipGame, _chipInGame, force: true);
+            if (_dispatcher.HasThreadAccess) RefreshContext(force: true);
+            else _dispatcher.TryEnqueue(() => { if (_instance == this) RefreshContext(force: true); });
         }
 
-        private void Tick()
+        private void Maintain()
         {
-            // A non-activating menu leaves the game foreground. Use the launcher mapping
-            // until the menu closes and stop sending synthetic keys to the frozen game.
-            int pid = _menuOpen() ? Environment.ProcessId : GameSession.ForegroundProcessId;
             var now = DateTime.UtcNow;
-            // The meter is only on screen in Scarlett: with something else in front, the actuation points apply again.
-            if (_rawTriggers > 0 && pid != Environment.ProcessId)
-            {
-                _rawTriggers = 0;
-                ApplyChip(_chipGame, _chipInGame, force: true);
-            }
-            // Woke from sleep, or a while since the last write: the chip may have reset, so write everything again.
-            if ((_lastTick != default && now - _lastTick > TimeSpan.FromSeconds(5)) || now - _chipAt > TimeSpan.FromMinutes(2))
-            {
-                AllyController.Invalidate();
-                ApplyChip(_chipGame, _chipInGame, force: true);
-            }
+            if (TriggerRangesAvailable && (now - _lastTick > TimeSpan.FromSeconds(5) || now - _chipAt > TimeSpan.FromMinutes(2)))
+                RefreshContext(force: true);
+            else if (_chipGame == null && _pid > 4 && _pid != Environment.ProcessId)
+                RefreshContext(); // the foreground game may have appeared in the library since the last lookup
             _lastTick = now;
-            if (pid != _pid || (_bindings.Count == 0 && now >= _nextProbe))
+        }
+
+        private int ContextPid => _menuOpen() ? Environment.ProcessId : GameSession.ForegroundProcessId;
+        private void RefreshContext() => RefreshContext(force: false);
+
+        private void RefreshContext(bool force)
+        {
+            int pid = ContextPid;
+            var game = PowerService.GameForForegroundProcess(pid);
+            if (!force && pid == _pid && game?.Key == _chipGame?.Key) return;
+
+            Release();
+            _pid = pid;
+            if (pid != Environment.ProcessId) _rawTriggers = 0;
+            ApplyChip(game, game != null, force);
+            _bindings.Clear();
+            if (game != null)
             {
-                Release();
-                _pid = pid;
-                _nextProbe = now.AddSeconds(2);
-                _bindings.Clear();
-                var game = PowerService.GameForForegroundProcess(pid);
-                ApplyChip(game, game != null);
-                if (game != null)
+                foreach (var (button, _, _) in Buttons)
                 {
-                    foreach (var (button, _, _) in Buttons)
-                    {
-                        int key = KeyOf(game, button);
-                        if (key <= 0) continue;
-                        var output = OutputOf(game, button);
-                        // A back button that sends no controller button has the chip type its key.
-                        if (output == GamepadInputId.Nothing) continue;
-                        uint mask = Buttons.FirstOrDefault(b => b.Id == output).Mask;
-                        if (mask != 0) _bindings[mask] = (ushort)key;
-                    }
+                    int key = KeyOf(game, button);
+                    if (key <= 0) continue;
+                    var output = OutputOf(game, button);
+                    // A back button that sends no controller button has the chip type its key.
+                    if (output == GamepadInputId.Nothing) continue;
+                    uint mask = Buttons.FirstOrDefault(b => b.Id == output).Mask;
+                    if (mask != 0) _bindings[mask] = (ushort)key;
                 }
             }
-            if (_bindings.Count == 0) return;
+            if (_bindings.Count == 0) _timer.Stop();
+            else if (!_timer.IsRunning) _timer.Start();
+        }
+
+        private void PollMappings()
+        {
+            if (_pid != ContextPid) { RefreshContext(); return; }
 
             uint pressed = 0;
             for (uint slot = 0; slot < 4; slot++)
@@ -212,7 +219,6 @@ namespace Scarlett.Services
                 _ready = _desired.Count == 0;
                 return;
             }
-            if (GameSession.ForegroundProcessId != pid) { Release(); return; }
             foreach (ushort key in _held)
                 if (!_desired.Contains(key)) GameSession.SetMappedKey(key, down: false);
             foreach (ushort key in _desired)
@@ -231,7 +237,10 @@ namespace Scarlett.Services
         public void Dispose()
         {
             SettingsStore.Changed -= Reload;
+            ForegroundMonitor.Changed -= RefreshContext;
+            _maintenance.Stop();
             _timer.Stop();
+            if (_instance == this) _instance = null;
             Release();
         }
 

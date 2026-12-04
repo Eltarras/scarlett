@@ -5,9 +5,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Services;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Windows.Foundation;
 
@@ -29,6 +29,9 @@ namespace Scarlett.Controls
     public sealed class CoverItem : INotifyPropertyChanged
     {
         private ImageSource? _art;
+        private CardArtwork? _artwork;
+        internal Func<Task<string?>>? Artwork { get; init; }
+        internal int DecodeWidth { get; init; } = 300;
 
         public string Title { get; init; } = "";
         public Stretch ArtStretch { get; init; } = Stretch.UniformToFill;
@@ -64,13 +67,12 @@ namespace Scarlett.Controls
             set { _art = value; PropertyChanged?.Invoke(this, new(nameof(Art))); }
         }
 
-        /// <summary>Load art from a local file path (or http URL) off the UI thread's critical path.</summary>
-        public void SetArt(string? pathOrUrl, int decodeWidth = 300)
+        internal void ShowArtwork()
         {
-            if (string.IsNullOrEmpty(pathOrUrl)) return;
-            try { Art = new BitmapImage { UriSource = new Uri(pathOrUrl), DecodePixelWidth = decodeWidth }; }
-            catch (Exception ex) { DebugLogger.Log($"[Cover] art failed for {Title}: {ex.Message}"); }
+            if (Artwork != null) (_artwork ??= new CardArtwork(Artwork, DecodeWidth, image => Art = image)).Show();
         }
+
+        internal void HideArtwork() => _artwork?.Hide();
 
         public void OnTapped() => Tapped?.Invoke(this);
 
@@ -84,7 +86,9 @@ namespace Scarlett.Controls
     {
         private const double RingSpeed = 18;
         private const double CardInsets = 12; // Six pixels on each side inside the focus ring.
-        private readonly ObservableCollection<CoverItem> _items = new();
+        private List<CoverItem> _items = new();
+        private readonly Dictionary<UIElement, CoverItem> _realized = new();
+        private bool _active = true, _bringPending;
         private readonly Stopwatch _clock = new();
         private bool _animating, _snap = true;
         private Rect _ring;
@@ -101,7 +105,22 @@ namespace Scarlett.Controls
         public CoverGrid()
         {
             InitializeComponent();
-            Repeater.ItemsSource = _items;
+            Repeater.ElementPrepared += (_, e) =>
+            {
+                if ((uint)e.Index >= (uint)_items.Count) return;
+                var item = _items[e.Index];
+                _realized[e.Element] = item;
+                if (_active && IsLoaded) item.ShowArtwork();
+                if (e.Index == Index) Kick();
+            };
+            Repeater.ElementClearing += (_, e) =>
+            {
+                if (_realized.Remove(e.Element, out var item)) item.HideArtwork();
+                if (item == Current) Ring.Opacity = 0;
+            };
+            Loaded += (_, _) => Resume();
+            Unloaded += (_, _) => Suspend();
+            Repeater.SizeChanged += (_, _) => Kick();
             Ring.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
             SizeChanged += (_, e) =>
             {
@@ -114,11 +133,43 @@ namespace Scarlett.Controls
 
         private bool _ringVisible = true;
 
+        internal void SetActive(bool active)
+        {
+            if (_active == active) return;
+            _active = active;
+            if (active && IsLoaded) Resume();
+            else Suspend();
+        }
+
+        private void Resume()
+        {
+            if (!_active) return;
+            foreach (var item in _realized.Values) item.ShowArtwork();
+            if (_bringPending) QueueBringIntoView();
+            Kick();
+        }
+
+        private void Suspend()
+        {
+            foreach (var item in _realized.Values) item.HideArtwork();
+            StopRendering();
+            _snap = true;
+        }
+
+        private void QueueBringIntoView() => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_active || !IsLoaded || !_bringPending) return;
+            _bringPending = false;
+            BringIntoView(false);
+        });
+
         /// <summary>Hide the focus ring while controller focus is elsewhere (rail, header).</summary>
         public void SetRingVisible(bool visible)
         {
+            if (_ringVisible == visible) return;
             _ringVisible = visible;
-            Ring.Opacity = visible && _items.Count > 0 ? 1 : 0;
+            if (visible) Kick();
+            else { Ring.Opacity = 0; StopRendering(); _snap = true; }
         }
 
         public void SetColumns(int columns, double minWidth, double minHeight)
@@ -150,20 +201,23 @@ namespace Scarlett.Controls
 
         public void SetItems(IEnumerable<CoverItem> items, string emptyText, object? focusTag = null)
         {
-            _items.Clear();
+            foreach (var old in _realized.Values) old.HideArtwork();
+            _realized.Clear();
+            _items = items.ToList();
             int focus = 0;
-            foreach (var i in items)
+            for (int i = 0; i < _items.Count; i++)
             {
-                i.Tapped = OnTileTapped;
-                if (focusTag != null && Equals(i.Tag, focusTag)) focus = _items.Count;
-                _items.Add(i);
+                _items[i].Tapped = OnTileTapped;
+                if (focusTag != null && Equals(_items[i].Tag, focusTag)) focus = i;
             }
             Index = focus;
             EmptyText.Text = emptyText;
             EmptyText.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            Ring.Opacity = _items.Count == 0 || !_ringVisible ? 0 : 1;
+            Ring.Opacity = 0;
             _snap = true;
-            DispatcherQueue.TryEnqueue(() => BringIntoView(false));
+            Repeater.ItemsSource = _items;
+            _bringPending = true;
+            if (_active && IsLoaded) QueueBringIntoView();
         }
 
         private void OnTileTapped(CoverItem item)
@@ -197,7 +251,7 @@ namespace Scarlett.Controls
 
         public void BringIntoView(bool animate)
         {
-            if (Index >= _items.Count) return;
+            if (!_active || !IsLoaded || Index >= _items.Count) return;
             try
             {
                 // Prefer the realized tile; creating one can fail while the repeater is mid-refresh.
@@ -215,7 +269,7 @@ namespace Scarlett.Controls
 
         private void Kick()
         {
-            if (_animating) return;
+            if (_animating || !_active || !IsLoaded || !_ringVisible || _items.Count == 0) return;
             _animating = true;
             _clock.Restart();
             CompositionTarget.Rendering += OnFrame;
@@ -225,11 +279,14 @@ namespace Scarlett.Controls
         {
             double dt = Math.Min(_clock.Elapsed.TotalSeconds, 0.05);
             _clock.Restart();
-            if (!Step(dt))
-            {
-                CompositionTarget.Rendering -= OnFrame;
-                _animating = false;
-            }
+            if (!Step(dt)) StopRendering();
+        }
+
+        private void StopRendering()
+        {
+            if (!_animating) return;
+            CompositionTarget.Rendering -= OnFrame;
+            _animating = false;
         }
 
         private static bool Approach(ref double v, double t, double k)
@@ -243,10 +300,14 @@ namespace Scarlett.Controls
         private bool Step(double dt)
         {
             if (Index >= _items.Count) return false;
-            if (Repeater.TryGetElement(Index) is not FrameworkElement el || el.ActualWidth == 0) return _snap;
+            if (Repeater.TryGetElement(Index) is not FrameworkElement el || el.ActualWidth == 0)
+            {
+                Ring.Opacity = 0;
+                return false;
+            }
             Point p;
             try { p = el.TransformToVisual(Overlay).TransformPoint(new Point(0, 0)); }
-            catch { return _snap; } // not in the visual tree yet
+            catch { return false; } // not in the visual tree yet
             double k = _snap ? 1 : 1 - Math.Exp(-RingSpeed * dt);
             _snap = false;
             double x = _ring.X, y = _ring.Y, w = _ring.Width, h = _ring.Height;
@@ -256,6 +317,7 @@ namespace Scarlett.Controls
             Canvas.SetTop(Ring, y);
             Ring.Width = w;
             Ring.Height = h;
+            Ring.Opacity = 1;
             return moving;
         }
     }

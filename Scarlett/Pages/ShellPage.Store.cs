@@ -126,13 +126,11 @@ namespace Scarlett.Pages
         {
             var grid = new CoverGrid { Height = 520 };
             grid.SetColumns(6, 150, 232);
-            var items = games.Select(g =>
+            var items = games.Select(g => new CoverItem
             {
-                var item = new CoverItem { Title = g.Title, Tag = g, Badge = StoreBadge(Tile(g)) ?? "" };
-                var url = g.CoverUrl ?? g.WideUrl;
-                _ = ArtworkService.StoreArtAsync(url, g.Title, ArtKind.Cover, $"store_u_{g.Key}_cover").ContinueWith(t => DispatcherQueue.TryEnqueue(() => item.SetArt(t.Result)), TaskScheduler.Default);
-                return item;
-            }).ToList();
+                Title = g.Title, Tag = g, Badge = StoreBadge(Tile(g)) ?? "",
+                Artwork = () => ArtworkService.StoreArtAsync(g.CoverUrl ?? g.WideUrl, g.Title, ArtKind.Cover, $"store_u_{g.Key}_cover"),
+            });
             grid.SetItems(items, L10n.Get("NothingHere"));
             grid.Activated += item => { if (item.Tag is StoreGame g) { CloseAllPanels(); OpenStoreProduct(g); } };
             var p = new PadPanel(PanelSide.Full, L10n.Get("Store"), title) { Extra = grid };

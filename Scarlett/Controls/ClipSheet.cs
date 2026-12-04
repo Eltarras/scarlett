@@ -62,10 +62,9 @@ namespace Scarlett.Controls
             finally { _loading.Remove(dir); }
         }
 
-        /// <summary>Decode the sheets of every suspended game now, so cards are instant later.</summary>
-        public static void Warm()
+        /// <summary>Release decoded sheets for games that are no longer suspended.</summary>
+        public static void Trim()
         {
-            foreach (var g in QuickResume.Games) _ = LoadAsync(g.Clip);
             var live = QuickResume.Games.Select(g => g.Clip).Where(c => c != null).ToHashSet();
             foreach (var key in _cache.Keys.Where(k => !live.Contains(k)).ToList()) _cache.Remove(key); // free closed games
         }
@@ -175,6 +174,7 @@ namespace Scarlett.Controls
         private readonly DispatcherQueueTimer _timer;
         private (FrameworkElement El, ImageBrush Brush, ClipSheet Sheet)? _now;
         private int _frame;
+        private bool _loop;
 
         public SheetPlayer(DispatcherQueue dispatcher)
         {
@@ -184,15 +184,21 @@ namespace Scarlett.Controls
             {
                 if (_now is not { } n) return;
                 _frame++;
+                if (!_loop && _frame >= n.Sheet.Frames)
+                {
+                    _timer.Stop();
+                    _frame = 0;
+                }
                 n.Sheet.ShowFrame(n.Brush, _frame, n.El.ActualWidth, n.El.ActualHeight);
             };
         }
 
-        public void Play(FrameworkElement el, ImageBrush brush, ClipSheet sheet)
+        public void Play(FrameworkElement el, ImageBrush brush, ClipSheet sheet, bool loop = true)
         {
             if (_now is { } cur && cur.El == el) return;
             Stop();
             _now = (el, brush, sheet);
+            _loop = loop;
             _frame = 0;
             sheet.ShowFrame(brush, 0, el.ActualWidth, el.ActualHeight);
             _timer.Start();

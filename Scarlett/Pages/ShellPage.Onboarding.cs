@@ -66,7 +66,7 @@ namespace Scarlett.Pages
                 _tourTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
                 _tourTimer.Tick += (_, _) => TourTick();
             }
-            _tourTimer.Start();
+            if (LauncherIsActive) _tourTimer.Start();
             EnterTourStop();
             DebugLogger.Log("[Onboarding] tour started");
         }
@@ -158,7 +158,7 @@ namespace Scarlett.Pages
         /// <summary>Where the Command Center button is on this model, in words.</summary>
         private static string CommandCenterWhere() => AllyModel.Current?.BoardPrefix switch
         {
-            "RC73X" or "RC73Y" => "(the small button just right of the Xbox button)",
+            "RC73X" or "RC73Y" or AllyModel.XboxAllyX20Board => "(the small button just right of the Xbox button)",
             "RC72L" or "RC71L" => "(the lower small button left of the screen)",
             _ => "",
         };

@@ -22,6 +22,9 @@ Install games from multiple stores in one place, and switch between games withou
 
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, or uninstall games from any of the four stores.
+- **Launch options.** Open a title's **Game options → Launch options** to enter extra arguments for Steam games,
+  Windows executables and shortcuts, Xbox / Microsoft Store apps, or Epic games launched through Legendary.
+  For example, add `Battle.net.exe` to the library and enter `--exec="launch WoWF"` for World of Warcraft Forever.
 - **Built-in download manager.** Queue and install games from Steam, Epic Games Store and Xbox / Microsoft Store
   (including Game Pass) without bouncing between launchers. Track progress and reorder installs in **Library → Downloads**.
   Scarlett uses [Legendary](https://github.com/legendary-gl/legendary) for Epic games.
@@ -31,7 +34,8 @@ Install games from multiple stores in one place, and switch between games withou
   Scarlett freezes the game and trims its working set, so Windows can move memory pages to its disk-backed page file
   and reclaim RAM for the game you're playing next. The game process stays alive, so Quick Resume cannot restore it after a restart.
   You can also suspend games automatically when switching and show short gameplay clips on their Home cards.
-  Home offers a choice of background, clock format and where suspended games appear.
+  Home offers a choice of background, clock format and where suspended games appear. **Minimal UI** hides the
+  source pill and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the
   last game each friend played, with that game ready to play or open. Steam needs the account linked in Scarlett;
   Xbox friends are coming soon.

@@ -35,6 +35,7 @@ namespace Scarlett.Pages
         {
             if (ActiveSettings != null) return;
             var d = SettingsStore.Data;
+            var detectedDevice = DeviceProfile.Detected;
             void Save() { SettingsStore.Save(); ApplySettings(); }
             string OnOff(bool value) => value ? L10n.Get("On") : L10n.Get("Off");
             PadRow SourceToggle(string name) => new()
@@ -71,6 +72,10 @@ namespace Scarlett.Pages
                         Detail = L10n.Get("GameLogosDescription"),
                         Value = () => OnOff(!d.HideHomeGameLogos),
                         Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; Save(); _heroKey = null; BuildRecentRow(); } },
+                    new() { Label = L10n.Get("MinimalUi"), Glyph = "\uE8A9",
+                        Detail = L10n.Get("MinimalUiDescription"),
+                        Value = () => OnOff(d.MinimalHomeUi),
+                        Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; Save(); UpdateJumpLabel(); UpdateHero(); } },
                     new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "\uE734",
                         PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                         Value = () => OnOff(!d.HidePlayStats), Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Save(); _heroKey = null; UpdateHeroMeta(); } },
@@ -197,10 +202,13 @@ namespace Scarlett.Pages
                 }),
                 new(L10n.Get("Device"), "\uE772", new PadRow[]
                 {
-                    new() { Label = L10n.Get("HardwareDetected"), Glyph = "\uE7F4", Value = () => AllyModel.Current?.Name ?? L10n.Get("OtherWindowsPC") },
+                    new() { Label = L10n.Get("HardwareDetected"), Glyph = "\uE7F4",
+                        Value = () => detectedDevice?.Name ?? L10n.Get("OtherWindowsPC"),
+                        Preview = detectedDevice == null ? null : () => ControllerMapPreview.Create(detectedDevice) },
                     new() { Label = L10n.Get("DeviceProfile"), Glyph = "\uE7FC",
                         Detail = L10n.Get("DeviceProfileDescription"),
                         Value = () => DeviceProfile.Get(d.DeviceProfile).Name,
+                        Preview = () => ControllerMapPreview.Create(DeviceProfile.Get(d.DeviceProfile)),
                         Adjust = dir =>
                         {
                             int i = Array.IndexOf(DeviceProfile.All, DeviceProfile.Get(d.DeviceProfile));
