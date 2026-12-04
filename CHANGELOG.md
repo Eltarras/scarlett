@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- Reduce idle CPU/GPU work by pausing hidden launcher views, loading artwork on demand, deferring library work until it is visible, and checking running games in the background. Home animations retain their original Square and Portrait transitions.
+- New installs have gameplay clip recording turned off by default; existing clip settings are preserved.
+- Add ROG Xbox Ally X20 detection and firmware-compatible performance limits. The X20 appears in device setup, and existing X20 installs are moved to its profile unless they were set to Living-room PC.
 - Set per-game command-line arguments in **Game options → Launch options**. Scarlett saves them across library refreshes.
 - **Settings → Home → Minimal UI** hides the source pill and the standalone **Jump back in** heading.
 - Quick Resume restores Steam Input during the resume screen after sleep, before unpausing the game. It
