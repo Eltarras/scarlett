@@ -2162,4 +2162,31 @@
     <value>Scarlett 找不到 Steam，无法使用已保存的选项启动此游戏。</value>
     <comment>LibraryService.cs</comment>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="LanguageDescription" xml:space="preserve">
+    <value>Scarlett 菜单使用的语言。新的翻译加入后会显示在这里。</value>
+  </data>
+  <data name="WindowsDefaultLanguage" xml:space="preserve">
+    <value>Windows 默认</value>
+  </data>
+  <data name="WindowsDefaultLanguageDescription" xml:space="preserve">
+    <value>使用 Windows 首选语言中 Scarlett 支持的第一种语言。</value>
+  </data>
+  <data name="RestartToChangeLanguage" xml:space="preserve">
+    <value>重新启动 Scarlett 以使用新语言。</value>
+  </data>
+  <data name="RestartNow" xml:space="preserve">
+    <value>立即重新启动</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>稍后</value>
+  </data>
+  <data name="LanguageChangesOnNextStart" xml:space="preserve">
+    <value>Scarlett 将在下次启动时切换语言。</value>
+  </data>
+  <data name="LanguageNotChanged" xml:space="preserve">
+    <value>无法更改语言。</value>
+  </data>
 </root>

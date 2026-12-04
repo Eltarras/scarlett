@@ -2162,4 +2162,40 @@
     <value>Scarlett could not find Steam to launch this game with its saved options.</value>
     <comment>LibraryService.cs</comment>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageDescription" xml:space="preserve">
+    <value>The language of Scarlett's menus. New translations appear here as they're added.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsDefaultLanguage" xml:space="preserve">
+    <value>Windows default</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsDefaultLanguageDescription" xml:space="preserve">
+    <value>Use the first of your Windows preferred languages that Scarlett supports.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RestartToChangeLanguage" xml:space="preserve">
+    <value>Restart Scarlett to use the new language.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RestartNow" xml:space="preserve">
+    <value>Restart now</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Later</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageChangesOnNextStart" xml:space="preserve">
+    <value>Scarlett switches language the next time it starts.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageNotChanged" xml:space="preserve">
+    <value>Couldn't change the language.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
 </root>

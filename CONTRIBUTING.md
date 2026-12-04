@@ -45,8 +45,8 @@ include the Windows build and hardware you tested on, or say where device verifi
 2. Translate the `<value>` entries. Keep the resource names, comments, and numbered placeholders such as
    `{0}` and `{1:0.0}`. Move placeholders within the sentence as needed. Untranslated entries can be left
    out of your language file and Scarlett will show the English text for them.
-3. Run `python3 scripts/check-translations.py`, build Scarlett, and restart it with your language first in
-   **Windows Settings → Time & language → Language & region → Preferred languages**. Check longer labels,
+3. Run `python3 scripts/check-translations.py` and build Scarlett. Your language appears in
+   **Settings → System → Language** automatically; pick it there and restart Scarlett. Check longer labels,
    artwork dialogs, and controller navigation on the handheld before opening a pull request.
 
 The launcher uses `x:Uid` in XAML with keys like `ShellPageOptions.Text`. In C#, use `L10n.Get` for plain
