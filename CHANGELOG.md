@@ -9,6 +9,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Scarlett sets per-game power limits in place of Legion Space and uses Legion L for the Library and Legion R
   for the in-game menu. Setup and Settings → Controller show a drawing of the device. Not yet confirmed on a
   Legion Go: Legion Space stays in charge unless you choose Scarlett control.
+- Setup's device list and Settings → Device offer all three Legion Go models, so a Legion Go that isn't
+  recognized can still be picked.
 - Experimental recognition of ONEXPLAYER and MSI Claw models is removed until those devices get real support.
   They use the "Another handheld" setup, as before.
 

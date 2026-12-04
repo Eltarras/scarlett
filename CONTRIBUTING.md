@@ -94,7 +94,8 @@ Start with the first three. The rest are optional, and each is useful on its own
    downloads them on the user's device at runtime.
    **Don't commit manufacturer photos or renders to the repo**: we have no license to redistribute them. Link to
    the manufacturer's own image server, as the Ally entries do, or contribute a drawing you made yourself, as
-   the Legion Go models have (`Scarlett/Controls/LegionDrawing.cs`).
+   the Legion Go models have (`Scarlett/Controls/LegionDrawing.cs`, drawn with the shared pen in
+   `Scarlett/Controls/LineDrawing.cs`).
 3. **Guided tour pointers.** The tour points at the physical Menu, View and Command Center (or equivalent)
    buttons when the device is recognized and Scarlett is on its built-in screen. These positions come from the
    same `photo-highlights.json` entry. Also add the device's wording for where its Command Center-style button is

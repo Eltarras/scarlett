@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using Scarlett.Services.Power;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Scarlett.Services
@@ -14,6 +15,9 @@ namespace Scarlett.Services
         // The Legion Go models come from LegionModel, which also drives their power control and extra buttons.
         private static readonly ExperimentalHandheld[] Legion =
             LegionModel.Models.Select(model => new ExperimentalHandheld(model.Id, model.Name, model.ProductIds)).ToArray();
+
+        /// <summary>Every model, for a list to pick from.</summary>
+        internal static IReadOnlyList<ExperimentalHandheld> All => Legion;
 
         private static readonly Lazy<ExperimentalHandheld?> Detected = new(Detect);
         internal static ExperimentalHandheld? Current => Detected.Value;

@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using System.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -13,6 +14,12 @@ namespace Scarlett.Tests
         public void RecognizesSupportedHardware(string maker, string boardMaker, string product, string id)
         {
             Assert.Equal(id, ExperimentalHandheld.Match(maker, boardMaker, product)?.Id);
+        }
+
+        [Fact]
+        public void ListsEveryModelToPickFrom()
+        {
+            Assert.Equal(new[] { "legion-go", "legion-go-2", "legion-go-s" }, ExperimentalHandheld.All.Select(model => model.Id));
         }
 
         [Theory]

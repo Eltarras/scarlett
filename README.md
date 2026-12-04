@@ -6,7 +6,7 @@
 
 <p align="center">
   A console-style home screen for Windows handhelds in Xbox mode.<br>
-  Built for the ROG Ally family. Free and open source (MIT).
+  Built for the ROG Ally family, with experimental Lenovo Legion Go support. Free and open source (MIT).
 </p>
 
 ---
@@ -15,7 +15,8 @@ Scarlett is a controller-first home app for Windows 11's **Xbox mode** (the full
 Install games from multiple stores in one place, and switch between games without starting them over.
 [Visit the Scarlett website for ROG Ally setup and compatibility](https://eltarras.github.io/scarlett/).
 
-> Scarlett is in early preview and has been tested on the ROG Xbox Ally X.
+> Scarlett is in early preview and has been tested on the ROG Xbox Ally X. Support for the Lenovo Legion Go,
+> Legion Go 2 and Legion Go S is experimental and not yet confirmed on a device.
 > See the [changelog](CHANGELOG.md) for released and upcoming changes.
 
 ## Features
@@ -90,11 +91,14 @@ Controller settings. These are the devices Scarlett is developed and tested on.
 > Legion Go support was written without a Legion Go. It follows the firmware interface that open-source tools
 > already use on these devices, and **none of it has been confirmed on real hardware yet**. Legion Space stays
 > in charge unless you choose Scarlett control, and you can switch back at any time in
-> **Settings → Performance**. If you own one, [your test results are wanted](CONTRIBUTING.md#lenovo-legion-go-owners-what-we-need).
+> **Settings → Performance**. If you own one, [your test results are wanted](CONTRIBUTING.md#lenovo-legion-go-owners-what-we-need):
+> reply on the [call for Legion Go testers](https://github.com/Eltarras/scarlett/issues/11).
 
 What is there, untested:
 
-- **Recognition.** Setup names the model and marks it experimental.
+- **Recognition.** Setup names the model and marks it experimental. All three models are also in setup's
+  device list and under **Settings → Device**, so you can pick yours if it isn't recognized. Picking a model
+  only changes what Scarlett shows: power limits and the Legion buttons need the device to be recognized.
 - **Per-game power limits**, with separate limits on battery and plugged in, from 7 W up to 30 W (Legion Go,
   Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control, which stops Legion Space's background
   service and apps and asks for administrator approval when you switch.
@@ -122,7 +126,7 @@ What is missing:
 
 Every other Windows handheld, including MSI Claw and ONEXPLAYER models, uses the generic **Another handheld**
 setup: Scarlett works as a launcher with standard gamepad input, and power and extra buttons stay with the
-device's own software.
+device's own software. Their own setups are planned for a future update.
 
 ## Install
 

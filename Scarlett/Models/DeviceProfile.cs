@@ -11,9 +11,9 @@ namespace Scarlett.Models
         internal const string DesktopId = "desktop";
         internal static readonly DeviceProfile OtherHandheld = new("handheld", "Another handheld", "Built-in screen and controls");
 
-        private static readonly DeviceProfile? Experimental = ExperimentalHandheld.Current is { } handheld
-            ? new DeviceProfile(handheld.Id, handheld.Name, "", IsExperimental: true)
-            : null;
+        // Every model is offered, whether or not this PC is one: setup's list is where an unrecognized handheld is picked.
+        private static readonly DeviceProfile[] ExperimentalProfiles = ExperimentalHandheld.All
+            .Select(handheld => new DeviceProfile(handheld.Id, handheld.Name, "", IsExperimental: true)).ToArray();
 
         private static readonly DeviceProfile[] AllyProfiles = AllyModel.Models.Select(model => new DeviceProfile(
             model.BoardPrefix, model.Name,
@@ -27,13 +27,14 @@ namespace Scarlett.Models
             }, model)).ToArray();
 
         internal static readonly DeviceProfile[] All =
-            (Experimental is { } profile ? AllyProfiles.Append(profile) : AllyProfiles).Concat(new[]
+            AllyProfiles.Concat(ExperimentalProfiles).Concat(new[]
             {
                 OtherHandheld,
                 new DeviceProfile(DesktopId, "Living-room PC", "Windows PC with a controller"),
             }).ToArray();
 
-        internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current) ?? Experimental;
+        internal static DeviceProfile? Detected => Array.Find(AllyProfiles, profile => profile.Ally == AllyModel.Current)
+            ?? Array.Find(ExperimentalProfiles, profile => profile.Id == ExperimentalHandheld.Current?.Id);
         internal static DeviceProfile Get(string? id) => Array.Find(All, profile => profile.Id == id) ?? Detected ?? OtherHandheld;
         internal string DisplayName => IsExperimental ? L10n.Format("ExperimentalDeviceName", Name) : Name;
 
