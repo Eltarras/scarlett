@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.1.8 (2026-12-04)
+
+- Fix ROG Xbox Ally X20 performance control. Scarlett now recognizes the X20 and any later revision, including
+  when Windows reports the maker only on the motherboard. X20 power limits now apply exactly as set, like on
+  the Xbox Ally X: 0.1.7 kept the boost limits at 13 W and 19 W or higher, so lower settings had little effect.
+- A newer ROG Ally that Scarlett doesn't know yet (any ASUS `RC7x` model) gets performance control with safe
+  limits, up to 20 W, until it's added with its full range.
+- Armoury Crate plans with slightly different names are found when switching performance modes.
+- Scarlett no longer turns off Armoury Crate's power control on a device where it can't set power limits itself.
+  The setting explains why it's unavailable: the device isn't a recognized ROG Ally, or ASUS's system driver is missing.
+
 ## 0.1.7 (2026-12-04)
 
 - Reduce idle CPU/GPU work by pausing hidden launcher views, loading artwork on demand, deferring library work until it is visible, and checking running games in the background. Home animations retain their original Square and Portrait transitions.
