@@ -66,7 +66,7 @@ namespace Scarlett
             Services.Library.PlayStats.Start(DispatcherQueue);
 
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
-            SetupPageControl.LivingRoomRequested += (_, _) => ShowShell();
+            SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
             ShellPageControl.ExitToDesktopRequested += (_, _) => LeaveToDesktop();
             OnboardingPageControl.Completed += FinishOnboarding;
             AppWindow.Closing += (_, _) => ShutDown();
@@ -138,6 +138,7 @@ namespace Scarlett
             App.StartTab = null;
             ShellPageControl.ApplyOnboardingPreferences(OnboardingPageControl.EpicLinked);
             ShowShell("home");
+            ShellPageControl.HandPowerBackForLivingRoom();
         }
 
         private void PrepareFullScreen()

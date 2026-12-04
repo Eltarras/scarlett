@@ -1,4 +1,5 @@
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
@@ -18,6 +19,7 @@ namespace Scarlett.Pages
     {
         private SettingsView? ActiveSettings => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
         private StartupTask? _livingRoomStartup;
+        private DispatcherQueueTimer? _powerHandBack;
         private bool _changingStartup;
 
         private async void ToggleLivingRoomStartup()
@@ -42,6 +44,23 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>
+        /// Wait until the device profile stops changing before handing power back, so stepping past
+        /// Living-room PC in the profile list doesn't raise an admin prompt.
+        /// </summary>
+        private void ScheduleLivingRoomPowerHandBack()
+        {
+            if (_powerHandBack == null)
+            {
+                _powerHandBack = DispatcherQueue.CreateTimer();
+                _powerHandBack.Interval = TimeSpan.FromSeconds(1.5);
+                _powerHandBack.IsRepeating = false;
+                _powerHandBack.Tick += (_, _) => HandPowerBackForLivingRoom();
+            }
+            _powerHandBack.Stop();
+            if (DeviceProfile.IsLivingRoom && PowerService.ScarlettControl) _powerHandBack.Start();
+        }
+
         private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false)
         {
             if (ActiveSettings is { } settings)
@@ -64,12 +83,14 @@ namespace Scarlett.Pages
             var detectedDevice = DeviceProfile.Detected;
             void Save() { SettingsStore.Save(); ApplySettings(); }
             string OnOff(bool value) => value ? L10n.Get("On") : L10n.Get("Off");
-            bool ShowDeviceControl() => !DeviceProfile.IsLivingRoom && PowerService.Model != null;
+            // On a living-room PC the row only stays while Scarlett still holds an Ally's power, so it can be handed back.
+            bool ShowDeviceControl() => PowerService.Model != null && (!DeviceProfile.IsLivingRoom || PowerService.ScarlettControl);
             PadRow[] PerformanceRows() => ShowDeviceControl()
                 ? new PadRow[]
                 {
                     new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
-                        Detail = PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
+                        Detail = DeviceProfile.IsLivingRoom ? L10n.Get("PerformanceControlLivingRoom")
+                            : PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
                         // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
                         Enabled = PowerService.Supported || PowerService.ScarlettControl,
                         Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
@@ -268,6 +289,7 @@ namespace Scarlett.Pages
                             ActiveSettings?.ReplaceCategoryRows(L10n.Get("System"), SystemRows());
                             ActiveSettings?.ReplaceCategoryRows(L10n.Get("Performance"), PerformanceRows());
                             ActiveSettings?.ReplaceCategoryRows(L10n.Get("InGame"), InGameRows());
+                            ScheduleLivingRoomPowerHandBack();
                         } },
                 }),
                 new(L10n.Get("Controller"), "\uE7FC", ControllerSettingsRows()),

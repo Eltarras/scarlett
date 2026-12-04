@@ -445,6 +445,12 @@ namespace Scarlett.Pages
 
         private bool _switchingControl;
 
+        /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate.</summary>
+        internal void HandPowerBackForLivingRoom()
+        {
+            if (DeviceProfile.IsLivingRoom && PowerService.ScarlettControl) TogglePowerControl();
+        }
+
         private async void TogglePowerControl()
         {
             if (_switchingControl) return;
@@ -452,7 +458,8 @@ namespace Scarlett.Pages
             bool toScarlett = !PowerService.ScarlettControl;
             if (toScarlett && !PowerService.Supported)
             {
-                ShowToast(PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
+                ShowToast(DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomPowerManagedByWindows")
+                    : PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
                 _switchingControl = false;
                 return;
             }

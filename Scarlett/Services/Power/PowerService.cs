@@ -125,7 +125,8 @@ namespace Scarlett.Services.Power
             await ControlChange.WaitAsync();
             try
             {
-                if (DeviceProfile.IsLivingRoom) return false;
+                // A living-room PC leaves power to Windows: taking control is blocked, handing it back is not.
+                if (scarlett && DeviceProfile.IsLivingRoom) return false;
                 if (scarlett == ScarlettControl) return true;
                 // Taking over would switch Armoury Crate off with nothing in its place. Handing back is always allowed.
                 if (scarlett && !Supported)

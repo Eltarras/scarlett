@@ -129,9 +129,11 @@ namespace Scarlett.Services
                     break;
                 }
                 case "scarlettControl":
-                    if (!DeviceProfile.IsLivingRoom) _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true);
+                    _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true); // refuses to take control on a living-room PC
                     break;
                 case "display":
+                    // Living-room PCs change the game's display only through the in-game menu, which reverts unconfirmed modes.
+                    if (DeviceProfile.IsLivingRoom) { _lastError = "Change the display from Scarlett's in-game menu"; break; }
                     _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
                     break;
                 case "brightness":
@@ -284,6 +286,9 @@ namespace Scarlett.Services
                     var m = Metrics.Latest();
                     var (w, h, hz, modes, rates) = Display.Current(displayWindow);
                     bool livingRoom = DeviceProfile.IsLivingRoom;
+                    // The widget can't confirm a display mode, so on a living-room PC it only shows the current one.
+                    bool displayLocked = livingRoom && displayWindow == IntPtr.Zero;
+                    if (displayLocked) { modes = new(); rates = new(); }
                     if (!livingRoom && (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30)))
                     {
                         _brightness = Brightness.Get() ?? _brightness;
@@ -302,7 +307,7 @@ namespace Scarlett.Services
                         ["m"] = m,
                         ["disp"] = new JsonObject
                         {
-                            ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = livingRoom ? null : _brightness,
+                            ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = livingRoom ? null : _brightness, ["locked"] = displayLocked,
                             ["modes"] = new JsonArray(modes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                             ["rates"] = new JsonArray(rates.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                         },
@@ -462,11 +467,10 @@ namespace Scarlett.Services
             /// <summary>Change resolution and/or refresh rate (0 keeps the current value). Returns an error or null.</summary>
             public static string? Set(int w, int h, int hz)
             {
-                string? device = DeviceName(IntPtr.Zero);
-                if (DeviceProfile.IsLivingRoom && device == null) return "The game’s display is unavailable";
+                // Handhelds only: a living-room PC goes through Preview so an unconfirmed mode reverts.
                 var dm = NewMode();
-                if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
-                int result = ChangeMode(device, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
+                if (!EnumDisplaySettings(null, -1, ref dm)) return "Couldn’t read the current display mode";
+                int result = ChangeMode(null, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
                 return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
             }
 
