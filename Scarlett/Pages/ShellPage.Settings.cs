@@ -314,12 +314,12 @@ namespace Scarlett.Pages
 
             try
             {
-                try
-                {
-                    _livingRoomStartup = await StartupTask.GetAsync("ScarlettStartup");
-                    if (ActiveSettings == settings) settings.ReplaceCategoryRows(L10n.Get("System"), SystemRows());
-                }
-                catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
+                _livingRoomStartup = await StartupTask.GetAsync("ScarlettStartup");
+                if (ActiveSettings == settings) settings.ReplaceCategoryRows(L10n.Get("System"), SystemRows());
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
+            try
+            {
                 _epicSignedIn = await Legendary.IsSignedInAsync();
                 if (ActiveSettings == settings) settings.Refresh();
             }

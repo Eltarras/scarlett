@@ -88,8 +88,8 @@ Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **
 - Choose **Living-room PC** in setup or under **Settings → Device → Device profile**. Scarlett opens directly in full screen when started from the Windows desktop.
 - Enable **Settings → System → Start Scarlett at sign-in** to open Scarlett automatically.
 - In a game from your library, hold **View + Menu** on an Xbox-compatible controller to open the in-game menu. Hold the shortcut again or press **B** in the menu to resume.
-- The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Set the TV as your main display in Windows to make it the default on a multi-monitor setup.
-- Pick a **Windows power plan** for each game from **Game options** or the in-game **Performance** tab. Scarlett applies it while the game is in the foreground.
+- The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Unconfirmed changes revert after 15 seconds. Set the TV as your main display in Windows to make it the launcher’s default.
+- Pick a **Windows power plan** for each game from **Game options** or the in-game **Performance** tab. Scarlett applies it while the game is in the foreground and restores your previous plan when you switch away.
 
 On first launch, setup walks through device selection, power control, Quick Resume, the Home theme and
 layout, optional pages, automatic updates, artwork and account sign-in. Then a short guided tour shows you around the launcher (hold B to skip it). Installed games appear automatically. Linking Steam adds public profile activity, signing in

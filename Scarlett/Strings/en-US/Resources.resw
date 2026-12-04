@@ -2183,4 +2183,13 @@
   <data name="UnavailableWindowsPowerPlan" xml:space="preserve">
     <value>Plan unavailable</value>
   </data>
+  <data name="ConfirmDisplayMode" xml:space="preserve">
+    <value>Keep this display mode? It reverts after 15 seconds.</value>
+  </data>
+  <data name="KeepDisplayMode" xml:space="preserve">
+    <value>Keep display mode</value>
+  </data>
+  <data name="RevertDisplayMode" xml:space="preserve">
+    <value>Revert to previous mode</value>
+  </data>
 </root>

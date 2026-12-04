@@ -2,6 +2,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Power;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -38,6 +39,7 @@ namespace Scarlett
 
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
+            DesktopPowerPlans.Recover();
             XboxMode.Watch();
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");

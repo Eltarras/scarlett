@@ -101,7 +101,7 @@ namespace Scarlett.Services
             _ = Task.Run(WriteState);
         }
 
-        private static void Execute(JsonObject c, IntPtr displayWindow = default)
+        private static void Execute(JsonObject c)
         {
             string type = (string?)c["t"] ?? "";
             DebugLogger.Log($"[Widget] {c.ToJsonString()}");
@@ -131,7 +131,7 @@ namespace Scarlett.Services
                     _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true);
                     break;
                 case "display":
-                    _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0, displayWindow);
+                    _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
                     break;
                 case "brightness":
                     if (DeviceProfile.IsLivingRoom || _brightness == null) break;
@@ -222,13 +222,16 @@ namespace Scarlett.Services
         private static readonly object WriteGate = new();
 
         /// <summary>Run a Command Center command from inside Scarlett (the in-game menu uses the same commands as the widget).</summary>
-        public static string? Run(JsonObject cmd, IntPtr displayWindow = default)
+        public static string? Run(JsonObject cmd)
         {
-            try { Execute(cmd, displayWindow); }
+            try { Execute(cmd); }
             catch (Exception ex) { _lastError = ex.Message; DebugLogger.Log($"[Widget] command failed: {ex.Message}"); }
             _ = Task.Run(WriteState);
             return _lastError;
         }
+
+        internal static string? PreviewDisplayMode(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish) =>
+            Display.Preview(window, w, h, hz, out finish);
 
         /// <summary>The same state the widget sees (metrics, power, display, system, overlay).</summary>
         public static JsonObject Snapshot(IntPtr displayWindow = default)
@@ -456,29 +459,67 @@ namespace Scarlett.Services
             }
 
             /// <summary>Change resolution and/or refresh rate (0 keeps the current value). Returns an error or null.</summary>
-            public static string? Set(int w, int h, int hz, IntPtr window)
+            public static string? Set(int w, int h, int hz)
             {
-                string? device = DeviceName(window);
+                string? device = DeviceName(IntPtr.Zero);
                 if (DeviceProfile.IsLivingRoom && device == null) return "The game’s display is unavailable";
                 var dm = NewMode();
                 if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
+                int result = ChangeMode(device, ref dm, w, h, hz, 0x01 /* CDS_UPDATEREGISTRY */);
+                return result == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
+            }
+
+            public static string? Preview(IntPtr window, int w, int h, int hz, out Func<bool, string?>? finish)
+            {
+                finish = null;
+                string? device = DeviceName(window);
+                if (device == null) return "The game’s display is unavailable";
+                var previous = NewMode();
+                if (!EnumDisplaySettings(device, -1, ref previous)) return "Couldn’t read the current display mode";
+                previous.dmFields = 0x80000 | 0x100000 | 0x400000;
+                var mode = previous;
+                int result = ChangeMode(device, ref mode, w, h, hz, 0); // temporary until the player confirms
+                if (result != 0) return $"The display didn't accept {w}x{h} @ {hz} Hz ({result})";
+                var actual = NewMode();
+                if (!EnumDisplaySettings(device, -1, ref actual))
+                {
+                    ApplyMode(device, ref previous, 0);
+                    return "Couldn’t read the new display mode";
+                }
+                actual.dmFields = previous.dmFields;
+                finish = keep =>
+                {
+                    var current = NewMode();
+                    if (!EnumDisplaySettings(device, -1, ref current)
+                        || current.dmPelsWidth != actual.dmPelsWidth || current.dmPelsHeight != actual.dmPelsHeight
+                        || current.dmDisplayFrequency != actual.dmDisplayFrequency) return null;
+                    if (keep && ApplyMode(device, ref actual, 0x01 /* CDS_UPDATEREGISTRY */) == 0) return null;
+                    int restore = ApplyMode(device, ref previous, 0);
+                    if (restore != 0) return $"Couldn’t restore the previous display mode ({restore})";
+                    return keep ? "The display mode could not be saved" : null;
+                };
+                return null;
+            }
+
+            private static int ChangeMode(string? device, ref DEVMODE dm, int w, int h, int hz, uint flags)
+            {
                 if (w > 0 && h > 0) { dm.dmPelsWidth = w; dm.dmPelsHeight = h; }
                 if (hz > 0) dm.dmDisplayFrequency = hz;
                 dm.dmFields = 0x80000 | 0x100000 | 0x400000; // width, height, frequency
-                int r = ApplyMode(device, ref dm);
+                int r = ApplyMode(device, ref dm, flags);
                 if (r != 0 && hz > 0 && w > 0)
                 {
                     // That rate isn't available at the new resolution: keep the resolution, let Windows pick the rate.
                     dm.dmFields = 0x80000 | 0x100000;
-                    r = ApplyMode(device, ref dm);
+                    r = ApplyMode(device, ref dm, flags);
                 }
-                return r == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({r})";
+                return r;
             }
 
-            private static int ApplyMode(string? device, ref DEVMODE mode)
+            private static int ApplyMode(string? device, ref DEVMODE mode, uint flags)
             {
                 int result = ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, 0x02 /* CDS_TEST */, IntPtr.Zero);
-                return result == 0 ? ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, 0x01 /* CDS_UPDATEREGISTRY */, IntPtr.Zero) : result;
+                return result == 0 ? ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, (int)flags, IntPtr.Zero) : result;
             }
 
             private static string? DeviceName(IntPtr window)

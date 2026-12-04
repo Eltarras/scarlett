@@ -648,7 +648,7 @@ namespace Scarlett.Pages
             var (pct, charging) = BatteryState();
             var status = pct is int p ? $"{p}%{(charging ? " · charging" : "")}" : "Plugged in";
             var panel = new PadPanel(PanelSide.Left, ClockString(), status, 380);
-            panel.List.SetRows(new[]
+            var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Power")),
                 new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
@@ -656,19 +656,29 @@ namespace Scarlett.Pages
                 new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
                 new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
                 PadRow.Section(L10n.Get("Performance")),
-                DefaultPowerRow(PowerSource.Battery),
-                DefaultPowerRow(PowerSource.Plugged),
-                new PadRow
+            };
+            if (DesktopPowerPlans.Available)
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("WindowsPowerPlan"), Glyph = "\uE945", Enabled = false,
+                    Value = () => DesktopPowerPlans.Name(PowerService.ActivePlan()),
+                });
+            else
+            {
+                rows.Add(DefaultPowerRow(PowerSource.Battery));
+                rows.Add(DefaultPowerRow(PowerSource.Plugged));
+                rows.Add(new PadRow
                 {
                     Label = L10n.Get("PowerDrawNow"),
                     Detail = L10n.Get("PowerDrawNowDescription"),
                     Glyph = "\uE83E",
                     Enabled = false,
                     Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "—",
-                },
-                PadRow.Section("Scarlett"),
-                new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings },
-            });
+                });
+            }
+            rows.Add(PadRow.Section("Scarlett"));
+            rows.Add(new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings });
+            panel.List.SetRows(rows);
             panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
             Push(panel);
         }

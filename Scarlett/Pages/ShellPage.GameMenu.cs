@@ -79,15 +79,17 @@ namespace Scarlett.Pages
         private int _pickerIndex;
         private Border? _pickerEl;
         private StackPanel? _pickerList;
+        private Action? _pickerDismissed;
 
-        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options)
+        private void OpenPicker(string title, List<(string Label, bool Current, Action Pick)> options, Action? dismissed = null)
         {
             if (options.Count == 0) return;
             _picker = options;
+            _pickerDismissed = dismissed;
             _pickerIndex = Math.Max(0, options.FindIndex(o => o.Current));
             _pickerList = new StackPanel { Spacing = 4 };
             var panel = new StackPanel { Spacing = 14 };
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold });
+            panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
             panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = 560, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Right, Children = {
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } },
@@ -125,10 +127,13 @@ namespace Scarlett.Pages
             }
         }
 
-        private void ClosePicker()
+        private void ClosePicker(bool dismissed = true)
         {
             if (_pickerEl != null) GameMenuOverlay.Children.Remove(_pickerEl);
             _picker = null; _pickerEl = null; _pickerList = null;
+            var onDismiss = _pickerDismissed;
+            _pickerDismissed = null;
+            if (dismissed) onDismiss?.Invoke();
         }
 
         private void PickerInput(PadButton b)
@@ -138,7 +143,7 @@ namespace Scarlett.Pages
             {
                 case PadButton.Up when _pickerIndex > 0: _pickerIndex--; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
                 case PadButton.Down when _pickerIndex < _picker.Count - 1: _pickerIndex++; DrawPicker(); UiSound.Play(ElementSoundKind.Focus); break;
-                case PadButton.A: { var pick = _picker[_pickerIndex].Pick; ClosePicker(); pick(); UiSound.Play(ElementSoundKind.Invoke); break; }
+                case PadButton.A: { var pick = _picker[_pickerIndex].Pick; ClosePicker(dismissed: false); pick(); UiSound.Play(ElementSoundKind.Invoke); break; }
                 case PadButton.B: ClosePicker(); UiSound.Play(ElementSoundKind.GoBack); break;
             }
         }
@@ -802,10 +807,44 @@ namespace Scarlett.Pages
         private static string? Str(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
         private static JsonObject? Obj(JsonObject? o, string key) => o?[key] as JsonObject;
 
-        private void Cmd(JsonObject c)
+        private async void ChangeMenuDisplay(int w, int h, int hz)
         {
-            if (CommandCenterBridge.Run(c, _menuHwnd) is { } error) ShowToast(error);
-            RefreshMenuState();
+            if (!DeviceProfile.IsLivingRoom)
+            {
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "display", ["w"] = w, ["h"] = h, ["hz"] = hz }) is { } failed)
+                    ShowToast(failed);
+                RefreshMenuState();
+                return;
+            }
+            if (CommandCenterBridge.PreviewDisplayMode(_menuHwnd, w, h, hz, out var finish) is { } error)
+            {
+                ShowToast(error);
+                return;
+            }
+
+            void Finish(bool keep)
+            {
+                if (finish?.Invoke(keep) is { } failure) ShowToast(failure);
+                finish = null;
+                if (_menuOpen) ResizeMenuAfterDisplayChange();
+                RefreshMenuState();
+            }
+
+            ResizeMenuAfterDisplayChange();
+            OpenPicker(L10n.Get("ConfirmDisplayMode"), new()
+            {
+                (L10n.Get("RevertDisplayMode"), false, () => Finish(false)),
+                (L10n.Get("KeepDisplayMode"), false, () => Finish(true)),
+            }, () => Finish(false));
+            await Task.Delay(TimeSpan.FromSeconds(15));
+            if (finish != null) ClosePicker();
+        }
+
+        private void ResizeMenuAfterDisplayChange()
+        {
+            if (_menuInShell || _menuWindow == null || !MenuOwnsFocus) return;
+            try { _menuWindow.ShowOver(_menuHwnd); }
+            catch (Exception ex) { DebugLogger.Log($"[GameMenu] could not resize for display mode: {ex.Message}"); }
         }
 
         private string MenuSource(JsonObject st) => Str(st, "src") ?? "battery";
@@ -1508,7 +1547,7 @@ namespace Scarlett.Pages
                         OpenPicker("Resolution", modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 && !DeviceProfile.IsLivingRoom ? "  (native)" : ""), m == Cur(st), (Action)(() =>
                         {
                             var p = m.Split('x');
-                            Cmd(new JsonObject { ["t"] = "display", ["w"] = int.Parse(p[0]), ["h"] = int.Parse(p[1]), ["hz"] = (int)(Num(Obj(st, "disp"), "hz") ?? 0) });
+                            ChangeMenuDisplay(int.Parse(p[0]), int.Parse(p[1]), (int)(Num(Obj(st, "disp"), "hz") ?? 0));
                         }))).ToList());
                     }, null, "Lower resolutions run faster and use less power", dropdown: true);
                     Row(body, "Refresh rate", st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
@@ -1517,7 +1556,7 @@ namespace Scarlett.Pages
                         int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
                         OpenPicker("Refresh rate", Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
                         {
-                            Cmd(new JsonObject { ["t"] = "display", ["hz"] = r });
+                            ChangeMenuDisplay(0, 0, r);
                         }))).ToList());
                     }, null, dropdown: true);
                     if (!DeviceProfile.IsLivingRoom)

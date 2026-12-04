@@ -131,6 +131,7 @@ namespace ScarlettWidget
 
             var game = s?.Obj("game");
             string key = s == null ? "none" : (s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
+            if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
             if (key != _layoutKey)
             {
                 _layoutKey = key;
@@ -714,10 +715,13 @@ namespace ScarlettWidget
         private FrameworkElement SystemCard()
         {
             var card = Card("System", out var panel, 6);
-            panel.Children.Add(Slider_("", "Brightness", "brightness", st => st.Obj("disp")?.Int("bright"), 10, v => v + "%",
-                v => Bridge.Send(Bridge.Cmd("brightness").With("v", v))));
+            if (_state?.Obj("disp")?.Int("bright") != null)
+                panel.Children.Add(Slider_("", "Brightness", "brightness", st => st.Obj("disp")?.Int("bright"), 10, v => v + "%",
+                    v => Bridge.Send(Bridge.Cmd("brightness").With("v", v))));
             panel.Children.Add(Slider_("", "Volume", "volume", st => st.Obj("sys")?.Int("vol"), 5, v => v.ToString(),
                 v => Bridge.Send(Bridge.Cmd("volume").With("v", v))));
+
+            if (_state?.Bool("supported") != true) return card;
 
             // Charge limit: a row that opens its sheet
             var row = new Grid { ColumnSpacing = 12 };

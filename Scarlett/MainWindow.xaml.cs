@@ -29,8 +29,7 @@ namespace Scarlett
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
         private readonly DispatcherQueueTimer _menuShortcut;
-        private long? _menuHeldSince;
-        private bool _menuShortcutFired;
+        private readonly ControllerMenuShortcut _menuHold = new();
         private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
@@ -116,15 +115,11 @@ namespace Scarlett
             bool enabled = !_shuttingDown && DeviceProfile.IsLivingRoom
                 && SettingsStore.Data.OnboardingCompleted && SettingsStore.Data.InGameMenu;
             if (enabled == _menuShortcut.IsRunning) return;
-            if (enabled)
-            {
-                _menuShortcutFired = true; // ignore a chord already held when the shortcut is enabled
-                _menuShortcut.Start();
-            }
+            _menuHold.Reset();
+            if (enabled) _menuShortcut.Start();
             else
             {
                 _menuShortcut.Stop();
-                _menuHeldSince = null;
                 BackgroundGamepad.SetShortcutActive(false);
             }
         }
@@ -135,21 +130,11 @@ namespace Scarlett
             BackgroundGamepad.SetShortcutActive(inGame);
             if (!inGame)
             {
-                _menuHeldSince = null;
+                _menuHold.Reset();
                 return;
             }
-            if (!ControllerInput.IsMenuChordDown())
-            {
-                _menuHeldSince = null;
-                _menuShortcutFired = false;
-                return;
-            }
-            if (_menuShortcutFired) return;
-            long now = Environment.TickCount64;
-            _menuHeldSince ??= now;
-            if (now - _menuHeldSince.Value < 500) return;
-            _menuShortcutFired = true;
-            HandleMenuRequest(openWidgetInLauncher: false);
+            if (_menuHold.Poll(ControllerInput.IsMenuChordDown(), Environment.TickCount64))
+                HandleMenuRequest(openWidgetInLauncher: false);
         }
 
         private void FinishOnboarding()
