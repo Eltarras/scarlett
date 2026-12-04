@@ -456,9 +456,9 @@ namespace Scarlett.Pages
                 _switchingControl = false;
                 return;
             }
-            ShowToast(toScarlett ? "Approve the admin prompt to turn off Armoury Crate's power control…" : "Approve the admin prompt to turn Armoury Crate back on…", spinner: true, ms: 60000);
+            ShowToast(PowerService.Oem(toScarlett ? "Approve the admin prompt to turn off Armoury Crate's power control…" : "Approve the admin prompt to turn Armoury Crate back on…"), spinner: true, ms: 60000);
             bool ok = await PowerService.SetScarlettControlAsync(toScarlett);
-            ShowToast(ok ? (toScarlett ? "Scarlett now controls performance" : "Armoury Crate controls performance again") : "Not changed (the admin prompt was declined or failed)");
+            ShowToast(ok ? (toScarlett ? "Scarlett now controls performance" : PowerService.Oem("Armoury Crate controls performance again")) : "Not changed (the admin prompt was declined or failed)");
             _switchingControl = false;
             if (ActiveSettings is { } settings) settings.Refresh();
             else if (_panels.Count > 0) _panels[^1].List.RefreshValues();
@@ -474,21 +474,21 @@ namespace Scarlett.Pages
         {
             if (_armouryCrateAsked || _switchingControl || !PowerService.Supported || !PowerService.ScarlettControl
                 || !SettingsStore.Data.OnboardingCompleted) return;
-            string? reason = await Task.Run(ArmouryCrateServices.TakenBackReason);
+            string? reason = await Task.Run(() => PowerService.Backend?.TakenBackReason());
             if (reason == null || _armouryCrateAsked || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
             _armouryCrateAsked = true;
-            DebugLogger.Log($"[Power] Armoury Crate is back on: {reason}");
+            DebugLogger.Log($"[Power] {PowerService.OemSoftware} is back on: {reason}");
 
-            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), L10n.Get("ArmouryCrateIsBackOn"), 480);
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), PowerService.Oem(L10n.Get("ArmouryCrateIsBackOn")), 480);
             p.List.SetRows(new[]
             {
-                new PadRow { Label = L10n.Get("AnotherAppTurnedArmouryCrateBackOn"), Enabled = false,
-                    Detail = L10n.Get("AnotherAppTurnedArmouryCrateBackOnDescription") },
-                new PadRow { Label = L10n.Get("TurnArmouryCrateOffAgain"), Glyph = "\uE945",
-                    Detail = L10n.Get("TurnArmouryCrateOffAgainDescription"),
+                new PadRow { Label = PowerService.Oem(L10n.Get("AnotherAppTurnedArmouryCrateBackOn")), Enabled = false,
+                    Detail = PowerService.Oem(L10n.Get("AnotherAppTurnedArmouryCrateBackOnDescription")) },
+                new PadRow { Label = PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgain")), Glyph = "\uE945",
+                    Detail = PowerService.Oem(L10n.Get("TurnArmouryCrateOffAgainDescription")),
                     Invoke = () => { Pop(); RetakeArmouryCrate(); } },
-                new PadRow { Label = L10n.Get("LetArmouryCrateControlPerformance"), Glyph = "\uE7E8",
-                    Detail = L10n.Get("LetArmouryCrateControlPerformanceDescription"),
+                new PadRow { Label = PowerService.Oem(L10n.Get("LetArmouryCrateControlPerformance")), Glyph = "\uE7E8",
+                    Detail = PowerService.Oem(L10n.Get("LetArmouryCrateControlPerformanceDescription")),
                     Invoke = () => { Pop(); TogglePowerControl(); } },
                 new PadRow { Label = L10n.Get("NotNow"), Glyph = "\uE711", Detail = L10n.Get("AskAgainTheNextTimeScarlettStarts"), Invoke = Pop },
             }, 1);
@@ -500,9 +500,9 @@ namespace Scarlett.Pages
         {
             if (_switchingControl) return;
             _switchingControl = true;
-            ShowToast(L10n.Get("ApproveAdminPromptTurnOffArmoury"), spinner: true, ms: 60000);
+            ShowToast(PowerService.Oem(L10n.Get("ApproveAdminPromptTurnOffArmoury")), spinner: true, ms: 60000);
             bool ok = await PowerService.RetakeControlAsync();
-            ShowToast(ok ? "Armoury Crate is off again. Scarlett controls performance" : "Not changed (the admin prompt was declined or failed)");
+            ShowToast(ok ? PowerService.Oem("Armoury Crate is off again. Scarlett controls performance") : "Not changed (the admin prompt was declined or failed)");
             _switchingControl = false;
         }
 
@@ -536,10 +536,10 @@ namespace Scarlett.Pages
                 var ac = new PadPanel(PanelSide.Right, L10n.Get("Performance"), g.Name, 440);
                 ac.List.SetRows(new[]
                 {
-                    new PadRow { Label = L10n.Get("ArmouryCrateIsControllingPerformance"), Enabled = false,
-                        Detail = L10n.Get("ArmouryCrateIsControllingPerformanceDescription") },
+                    new PadRow { Label = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformance")), Enabled = false,
+                        Detail = PowerService.Oem(L10n.Get("ArmouryCrateIsControllingPerformanceDescription")) },
                     new PadRow { Label = L10n.Get("UseScarlettPerformanceControl"), Glyph = "\uE945",
-                        Detail = L10n.Get("UseScarlettPerformanceControlDescription"),
+                        Detail = PowerService.Oem(L10n.Get("UseScarlettPerformanceControlDescription")),
                         Invoke = () => { Pop(); TogglePowerControl(); } },
                     new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "— (plugged in)" },
                 }, 1);
@@ -553,7 +553,7 @@ namespace Scarlett.Pages
                 Row(PowerSource.Battery),
                 Row(PowerSource.Plugged),
                 PadRow.Section(L10n.Get("HowItWorks")),
-                new PadRow { Label = L10n.Get("ScarlettSetsTheseExactLimitsWhile"), Enabled = false },
+                new PadRow { Label = PowerService.Oem(L10n.Get("ScarlettSetsTheseExactLimitsWhile")), Enabled = false },
                 new PadRow { Label = L10n.Get("PowerDrawNow"), Enabled = false, Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "— (plugged in)" },
             }, PowerService.Source == PowerSource.Battery ? 0 : 1);
             p.SetHints(("←", "→"), ("A", L10n.Get("UseDefault")), ("B", L10n.Get("Back")));
