@@ -19,6 +19,7 @@ namespace Scarlett
         public static int Main(string[] args)
         {
             WinRT.ComWrappersSupport.InitializeComWrappers();
+            AppLanguage.Capture();
             DevPreview.Load();
 
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();

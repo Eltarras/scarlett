@@ -142,6 +142,18 @@ namespace Scarlett
             Environment.Exit(0);
         }
 
+        /// <summary>Close Scarlett and start it again, e.g. to show a newly picked language.</summary>
+        public static void RestartApp()
+        {
+            DebugLogger.Log("[App] restart");
+            try { _window?.ShutDown(); } catch { }
+            XboxMode.StopWatching();
+            // Only returns if Windows couldn't restart Scarlett; quit then, as switching to desktop does.
+            var failure = Microsoft.Windows.AppLifecycle.AppInstance.Restart("");
+            DebugLogger.Log($"[App] restart failed: {failure}");
+            Environment.Exit(0);
+        }
+
         private static void OnUi(Action<MainWindow> action) =>
             _ui?.TryEnqueue(() => { if (_window != null) action(_window); });
 
