@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.Windows.AppLifecycle;
+using Scarlett.Models;
 using Scarlett.Services;
 using System;
 using System.Threading;
@@ -21,6 +22,7 @@ namespace Scarlett
             WinRT.ComWrappersSupport.InitializeComWrappers();
 
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
+            if (activation.Kind == ExtendedActivationKind.StartupTask && !DeviceProfile.IsLivingRoom) return 0;
             var request = Request.From(activation);
             DebugLogger.Log($"=== Start: {activation.Kind}, tab={request.Tab ?? "-"}, link={request.FromLink} ===");
 

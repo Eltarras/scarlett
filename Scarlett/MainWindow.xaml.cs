@@ -1,5 +1,7 @@
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
@@ -26,6 +28,10 @@ namespace Scarlett
 
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
+        private readonly DispatcherQueueTimer _menuShortcut;
+        private long? _menuHeldSince;
+        private bool _menuShortcutFired;
+        private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
 
@@ -52,6 +58,10 @@ namespace Scarlett
             ForegroundMonitor.Start(DispatcherQueue);
             ForegroundMonitor.Changed += UpdateLauncherForeground;
             Activated += (_, _) => UpdateLauncherForeground();
+            _menuShortcut = DispatcherQueue.CreateTimer();
+            _menuShortcut.Interval = TimeSpan.FromMilliseconds(50);
+            _menuShortcut.Tick += (_, _) => PollMenuShortcut();
+            SettingsStore.Changed += OnSettingsChanged;
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
@@ -62,7 +72,7 @@ namespace Scarlett
             AppWindow.Closing += (_, _) => ShutDown();
 
             AllyButtons.Pressed += OnAllyButton;
-            CommandCenterBridge.MenuRequested += () => AllyButtons.Simulate(AllyButtons.CommandCenterPress);
+            CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
             AllyButtons.Start();
         }
 
@@ -85,9 +95,62 @@ namespace Scarlett
             ShellPageControl.Activate();
             if (tab != null) ShellPageControl.GoTo(tab);
             UpdateLauncherForeground();
+            UpdateMenuShortcut();
         }
 
-        private void UpdateLauncherForeground() => ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
+        private void UpdateLauncherForeground()
+        {
+            ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
+            if (!_shuttingDown) DesktopPowerPlans.Update();
+        }
+
+        private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_shuttingDown) return;
+            UpdateMenuShortcut();
+            DesktopPowerPlans.Update();
+        });
+
+        private void UpdateMenuShortcut()
+        {
+            bool enabled = !_shuttingDown && DeviceProfile.IsLivingRoom
+                && SettingsStore.Data.OnboardingCompleted && SettingsStore.Data.InGameMenu;
+            if (enabled == _menuShortcut.IsRunning) return;
+            if (enabled)
+            {
+                _menuShortcutFired = true; // ignore a chord already held when the shortcut is enabled
+                _menuShortcut.Start();
+            }
+            else
+            {
+                _menuShortcut.Stop();
+                _menuHeldSince = null;
+                BackgroundGamepad.SetShortcutActive(false);
+            }
+        }
+
+        private void PollMenuShortcut()
+        {
+            bool inGame = !GameSession.IsForeground(_hwnd) || ShellPageControl.GameMenuOpen;
+            BackgroundGamepad.SetShortcutActive(inGame);
+            if (!inGame)
+            {
+                _menuHeldSince = null;
+                return;
+            }
+            if (!ControllerInput.IsMenuChordDown())
+            {
+                _menuHeldSince = null;
+                _menuShortcutFired = false;
+                return;
+            }
+            if (_menuShortcutFired) return;
+            long now = Environment.TickCount64;
+            _menuHeldSince ??= now;
+            if (now - _menuHeldSince.Value < 500) return;
+            _menuShortcutFired = true;
+            HandleMenuRequest(openWidgetInLauncher: false);
+        }
 
         private void FinishOnboarding()
         {
@@ -116,7 +179,7 @@ namespace Scarlett
         /// <summary>Windows relaunched the home app, or Game Bar's Home / Library was pressed, while we're running.</summary>
         public void Reactivate(string? tab = null)
         {
-            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn
+            if (SettingsStore.Data.OnboardingCompleted && !XboxMode.IsOn && !DeviceProfile.IsLivingRoom
                 && XboxMode.Problem() is var problem && problem != XboxModeProblem.None)
             {
                 ShowSetup(problem);
@@ -128,6 +191,14 @@ namespace Scarlett
         /// <summary>Stop everything that polls or owns windows; called before the process exits.</summary>
         public void ShutDown()
         {
+            if (_shuttingDown) return;
+            _shuttingDown = true;
+            SettingsStore.Changed -= OnSettingsChanged;
+            AllyButtons.Pressed -= OnAllyButton;
+            CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
+            _menuShortcut.Stop();
+            BackgroundGamepad.SetShortcutActive(false);
+            DesktopPowerPlans.Restore();
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();
@@ -176,20 +247,7 @@ namespace Scarlett
             // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home).
             if (code == AllyButtons.CommandCenterPress && PowerService.ScarlettControl)
             {
-                // While a game is running it opens Scarlett's full-screen in-game menu instead (pressed again: resume).
-                if (SettingsStore.Data.InGameMenu)
-                {
-                    DispatcherQueue.TryEnqueue(() =>
-                    {
-                        if (GameSession.IsForeground(App.MainHwnd) && ShellPageControl.TryOpenTourMenu()) return;
-                        if (ShellPageControl.GameMenuOpen) { ShellPageControl.ResumeFromMenu(); return; }
-                        if (ShellPageControl.GameStarting) return;
-                        if (PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId) is { } game) { OpenGameMenu(game); return; }
-                        OpenWidget();
-                    });
-                    return;
-                }
-                OpenWidget();
+                DispatcherQueue.TryEnqueue(() => HandleMenuRequest(openWidgetInLauncher: true));
                 return;
             }
 
@@ -198,6 +256,27 @@ namespace Scarlett
             if (code != AllyButtons.LibraryPress && code != AllyButtons.LegacyAcPress) return;
             App.ShowTabFromRedirect("library");
             _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect("library"));
+        }
+
+        private void OnWidgetMenuRequested()
+        {
+            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(openWidgetInLauncher: false);
+            else OnAllyButton(AllyButtons.CommandCenterPress);
+        }
+
+        private void HandleMenuRequest(bool openWidgetInLauncher)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            if (SettingsStore.Data.InGameMenu)
+            {
+                if (GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;
+                if (ShellPageControl.GameMenuOpen) { ShellPageControl.ResumeFromMenu(); return; }
+                if (ShellPageControl.GameStarting) return;
+                var target = LaunchMonitor.Foreground;
+                var game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
+                if (game != null && target == LaunchMonitor.Foreground) { OpenGameMenu(game, target); return; }
+            }
+            if (openWidgetInLauncher) OpenWidget();
         }
 
         private static void OpenWidget()
@@ -209,11 +288,10 @@ namespace Scarlett
             catch (Exception ex) { DebugLogger.Log($"[AllyButtons] widget launch failed: {ex.Message}"); App.ShowTabFromRedirect("system"); }
         }
 
-        private async void OpenGameMenu(Models.Game game)
+        private async void OpenGameMenu(Game game, IntPtr hwnd)
         {
             if (_menuOpening) return;
             _menuOpening = true;
-            var hwnd = LaunchMonitor.Foreground;
             bool paused = false;
             bool allowFreeze = false;
             try

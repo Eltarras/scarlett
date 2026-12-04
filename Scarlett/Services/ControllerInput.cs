@@ -140,6 +140,14 @@ namespace Scarlett.Services
         private static bool IsDirection(PadButton b) =>
             b is PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right;
 
+        internal static bool IsMenuChordDown()
+        {
+            const ushort viewAndMenu = 0x0030;
+            for (uint slot = 0; slot < 4; slot++)
+                if (XInputGetState(slot, out var state) == 0 && (state.Buttons & viewAndMenu) == viewAndMenu) return true;
+            return BackgroundGamepad.IsMenuChordDown;
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct XInputState
         {

@@ -5,13 +5,14 @@
 <h1 align="center">Scarlett</h1>
 
 <p align="center">
-  A console-style home screen for Windows handhelds in Xbox mode.<br>
+  A console-style launcher for Windows handhelds and living-room PCs.<br>
   Built for the ROG Ally family. Free and open source (MIT).
 </p>
 
 ---
 
-Scarlett is a controller-first home app for Windows 11's **Xbox mode** (the full screen experience).
+Scarlett is a controller-first launcher for Windows 11. Use it as your **Xbox mode** home app or run it
+full-screen on a living-room PC.
 Install games from multiple stores in one place, and switch between games without starting them over.
 [Visit the Scarlett website for ROG Ally setup and compatibility](https://eltarras.github.io/scarlett/).
 
@@ -58,7 +59,7 @@ Install games from multiple stores in one place, and switch between games withou
 ## Requirements
 
 - **Windows 11** build 26100.7019 or later, with an Xbox-compatible controller or built-in controls.
-- **Handheld Xbox mode** with the **Choose home app** option in Windows Settings → Gaming → Xbox mode.
+- To use Scarlett as the Xbox mode home app, enable **Choose home app** in Windows Settings → Gaming → Xbox mode.
   The ROG Xbox Ally and ROG Xbox Ally X ship with this option. See [Microsoft's Xbox mode guide](https://support.microsoft.com/en-us/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience).
   On a PC with standard Xbox mode, you can enable the handheld experience with the
   [Xbox Full Screen Experience Tool](https://github.com/8bit2qubit/XboxFullScreenExperienceTool).
@@ -78,9 +79,17 @@ Scarlett supports Ally-specific controls on the **ROG Ally**, **ROG Ally X**, **
 2. Run the installer and choose **Install**. Setup installs Scarlett, the Scarlett Command Center widget
    and any missing runtime dependencies. Windows may ask for administrator approval to trust Scarlett's
    package signing certificate. If SmartScreen shows **Windows protected your PC**, choose **More info → Run anyway**.
-3. In Windows Settings, go to **Gaming → Xbox mode → Choose home app** and select **Scarlett**.
-4. Open Scarlett to enter Xbox mode. If Xbox mode needs configuring, Scarlett shows what to fix.
+3. Open Scarlett and choose your device during setup. For a TV setup, choose **Living-room PC**.
+4. To use Scarlett as your Xbox mode home app, select **Scarlett** in Windows Settings → **Gaming → Xbox mode → Choose home app**.
 5. To keep the widget handy, open Game Bar and pin **Scarlett Command Center** from the widget menu.
+
+### Living-room PC
+
+- Choose **Living-room PC** in setup or under **Settings → Device → Device profile**. Scarlett opens directly in full screen when started from the Windows desktop.
+- Enable **Settings → System → Start Scarlett at sign-in** to open Scarlett automatically.
+- In a game from your library, hold **View + Menu** on an Xbox-compatible controller to open the in-game menu. Hold the shortcut again or press **B** in the menu to resume.
+- The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Set the TV as your main display in Windows to make it the default on a multi-monitor setup.
+- Pick a **Windows power plan** for each game from **Game options** or the in-game **Performance** tab. Scarlett applies it while the game is in the foreground.
 
 On first launch, setup walks through device selection, power control, Quick Resume, the Home theme and
 layout, optional pages, automatic updates, artwork and account sign-in. Then a short guided tour shows you around the launcher (hold B to skip it). Installed games appear automatically. Linking Steam adds public profile activity, signing in

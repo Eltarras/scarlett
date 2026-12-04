@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Scarlett.Models;
 using Scarlett.Services;
 using System;
 using System.IO;
@@ -53,7 +54,8 @@ namespace Scarlett
             }
 
             // Started from the desktop: Scarlett lives in Xbox mode, so switch to it and let Windows relaunch us there.
-            if (!inXboxMode && !_openedFromLink && !devSkip)
+            bool livingRoom = DeviceProfile.IsLivingRoom;
+            if (!inXboxMode && !_openedFromLink && !devSkip && !livingRoom)
             {
                 var problem = XboxMode.Problem();
                 if (problem != XboxModeProblem.None)
@@ -75,7 +77,7 @@ namespace Scarlett
 
             var window = CreateWindow();
             window.ShowShell();
-            if (_openedFromLink) TakeForeground(window);
+            if (_openedFromLink || livingRoom) TakeForeground(window);
             SignalSetupShown();
         }
 

@@ -4,8 +4,9 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:uap4="http://schemas.microsoft.com/appx/manifest/uap/windows10/4"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 uap4 rescap">
+  IgnorableNamespaces="uap uap3 uap4 desktop rescap">
 
   <Identity Name="Scarlett" Publisher="CN=ScarlettDev" Version="0.1.8.0" />
 
@@ -28,7 +29,7 @@
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
       <uap:VisualElements
         DisplayName="Scarlett"
-        Description="A console-style home screen for Windows handhelds in Xbox mode."
+        Description="A console-style launcher for Windows handhelds and living-room PCs."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
@@ -37,6 +38,9 @@
       </uap:VisualElements>
 
       <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Scarlett.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="ScarlettStartup" Enabled="false" DisplayName="Scarlett" />
+        </desktop:Extension>
         <!-- Offered as a home app under Settings → Gaming → Xbox mode. -->
         <uap3:Extension Category="windows.appExtension">
           <uap3:AppExtension Name="windows.gamingApp" Id="App" PublicFolder="Public"

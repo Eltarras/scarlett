@@ -9,12 +9,37 @@ using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
 using System.Diagnostics;
+using Windows.ApplicationModel;
 
 namespace Scarlett.Pages
 {
     public sealed partial class ShellPage
     {
         private SettingsView? ActiveSettings => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
+        private StartupTask? _livingRoomStartup;
+        private bool _changingStartup;
+
+        private async void ToggleLivingRoomStartup()
+        {
+            if (_livingRoomStartup is not { } task || _changingStartup) return;
+            _changingStartup = true;
+            try
+            {
+                if (task.State == StartupTaskState.Enabled) task.Disable();
+                else if (await task.RequestEnableAsync() != StartupTaskState.Enabled)
+                    ShowToast(L10n.Get("EnableScarlettInStartupApps"));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Startup] {ex.Message}");
+                ShowToast(L10n.Get("EnableScarlettInStartupApps"));
+            }
+            finally
+            {
+                _changingStartup = false;
+                ActiveSettings?.Refresh();
+            }
+        }
 
         private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false)
         {
@@ -38,6 +63,47 @@ namespace Scarlett.Pages
             var detectedDevice = DeviceProfile.Detected;
             void Save() { SettingsStore.Save(); ApplySettings(); }
             string OnOff(bool value) => value ? L10n.Get("On") : L10n.Get("Off");
+            PadRow[] PerformanceRows() => DesktopPowerPlans.Available
+                ? new PadRow[]
+                {
+                    new() { Label = L10n.Get("WindowsPowerPlan"), Glyph = "\uE945",
+                        Detail = L10n.Get("WindowsPowerPlanInGameOptions"), Value = () => DesktopPowerPlans.Name(PowerService.ActivePlan()) },
+                }
+                : new PadRow[]
+                {
+                    new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
+                        Detail = PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
+                        // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
+                        Enabled = PowerService.Supported || PowerService.ScarlettControl,
+                        Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
+                        Invoke = TogglePowerControl,
+                        Adjust = _ => TogglePowerControl() },
+                };
+            PadRow[] InGameRows() => new PadRow[]
+            {
+                new() { Label = L10n.Get("InGameMenu"), Glyph = "\uE7FC",
+                    Detail = DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomGameMenuShortcut") : L10n.Get("InGameMenuDescription"),
+                    Value = () => OnOff(d.InGameMenu), Adjust = _ => { d.InGameMenu = !d.InGameMenu; Save(); } },
+                new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "\uE769",
+                    Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
+                    Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
+            };
+            PadRow[] SystemRows() => new PadRow[]
+            {
+                new() { Label = L10n.Get("NavigationSounds"), Glyph = "\uE767", Detail = L10n.Get("NavigationSoundsDescription"),
+                    Value = () => OnOff(d.Sounds), Adjust = _ => { d.Sounds = !d.Sounds; Save(); } },
+                DeviceProfile.IsLivingRoom
+                    ? new() { Label = L10n.Get("StartScarlettAtSignIn"), Glyph = "\uE7FC",
+                        Detail = L10n.Get("StartScarlettAtSignInDescription"), Enabled = _livingRoomStartup != null,
+                        Value = () => OnOff(_livingRoomStartup?.State is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy),
+                        Invoke = ToggleLivingRoomStartup, Adjust = _ => ToggleLivingRoomStartup() }
+                    : new() { Label = L10n.Get("StartInXboxModeAtSignIn"), Glyph = "\uE7FC", Detail = L10n.Get("WindowsFullScreenExperienceSetting"),
+                        Value = () => OnOff(StartupToXboxMode), Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
+                new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "\uE80F", Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
+                    Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
+                new() { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("LeaveXboxModeAndCloseScarlett2"),
+                    Invoke = () => Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
+            };
             PadRow SourceToggle(string name) => new()
             {
                 Label = name,
@@ -132,25 +198,8 @@ namespace Scarlett.Pages
                         Value = () => d.Clock24h ? L10n.Get("Text24Hour") : L10n.Get("Text12Hour"),
                         Adjust = _ => { d.Clock24h = !d.Clock24h; Save(); } },
                 }),
-                new(L10n.Get("Performance"), "\uE945", new PadRow[]
-                {
-                    new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
-                        Detail = PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
-                        // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
-                        Enabled = PowerService.Supported || PowerService.ScarlettControl,
-                        Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
-                        Invoke = TogglePowerControl,
-                        Adjust = _ => TogglePowerControl() },
-                }),
-                new(L10n.Get("InGame"), "\uE7FC", new PadRow[]
-                {
-                    new() { Label = L10n.Get("InGameMenu"), Glyph = "\uE7FC",
-                        Detail = L10n.Get("InGameMenuDescription"),
-                        Value = () => OnOff(d.InGameMenu), Adjust = _ => { d.InGameMenu = !d.InGameMenu; Save(); } },
-                    new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "\uE769",
-                        Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
-                        Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
-                }),
+                new(L10n.Get("Performance"), "\uE945", PerformanceRows()),
+                new(L10n.Get("InGame"), "\uE7FC", InGameRows()),
                 new(L10n.Get("Overlay"), "", OverlaySettingsRows()),
                 new(L10n.Get("Graphics"), "", GraphicsSettingsRows()),
                 new(L10n.Get("Library"), "\uE8F1", new PadRow[]
@@ -217,21 +266,14 @@ namespace Scarlett.Pages
                             d.DeviceProfile = DeviceProfile.All[(i + dir + DeviceProfile.All.Length) % DeviceProfile.All.Length].Id;
                             _controllerPreview = PreviewMode.Auto;
                             Save();
-                            ActiveSettings?.ReplaceCategoryRows("Controller", ControllerSettingsRows());
+                            ActiveSettings?.ReplaceCategoryRows(L10n.Get("Controller"), ControllerSettingsRows());
+                            ActiveSettings?.ReplaceCategoryRows(L10n.Get("System"), SystemRows());
+                            ActiveSettings?.ReplaceCategoryRows(L10n.Get("Performance"), PerformanceRows());
+                            ActiveSettings?.ReplaceCategoryRows(L10n.Get("InGame"), InGameRows());
                         } },
                 }),
                 new(L10n.Get("Controller"), "\uE7FC", ControllerSettingsRows()),
-                new(L10n.Get("System"), "\uE713", new PadRow[]
-                {
-                    new() { Label = L10n.Get("NavigationSounds"), Glyph = "\uE767", Detail = L10n.Get("NavigationSoundsDescription"),
-                        Value = () => OnOff(d.Sounds), Adjust = _ => { d.Sounds = !d.Sounds; Save(); } },
-                    new() { Label = L10n.Get("StartInXboxModeAtSignIn"), Glyph = "\uE7FC", Detail = L10n.Get("WindowsFullScreenExperienceSetting"),
-                        Value = () => OnOff(StartupToXboxMode), Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
-                    new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "\uE80F", Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
-                        Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
-                    new() { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("LeaveXboxModeAndCloseScarlett2"),
-                        Invoke = () => Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
-                }),
+                new(L10n.Get("System"), "\uE713", SystemRows()),
                 new(L10n.Get("Updates"), "\uE895", new PadRow[]
                 {
                     new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
@@ -272,6 +314,12 @@ namespace Scarlett.Pages
 
             try
             {
+                try
+                {
+                    _livingRoomStartup = await StartupTask.GetAsync("ScarlettStartup");
+                    if (ActiveSettings == settings) settings.ReplaceCategoryRows(L10n.Get("System"), SystemRows());
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
                 _epicSignedIn = await Legendary.IsSignedInAsync();
                 if (ActiveSettings == settings) settings.Refresh();
             }

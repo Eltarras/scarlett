@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
 using System.Linq;
@@ -8,6 +9,7 @@ namespace Scarlett.Models
     internal sealed record DeviceProfile(string Id, string Name, string Detail, AllyModel? Ally = null)
     {
         internal const string DesktopId = "desktop";
+        internal static bool IsLivingRoom => SettingsStore.Data.DeviceProfile == DesktopId;
         internal static readonly DeviceProfile OtherHandheld = new("handheld", "Another handheld", "Built-in screen and controls");
 
         internal static readonly DeviceProfile[] All = AllyModel.Models.Select(model => new DeviceProfile(
@@ -22,7 +24,7 @@ namespace Scarlett.Models
             }, model)).Concat(new[]
             {
                 OtherHandheld,
-                new DeviceProfile(DesktopId, "Living-room PC", "Windows PC with a controller"),
+                new DeviceProfile(DesktopId, "Living-room PC", "Full-screen on a TV with a controller"),
             }).ToArray();
 
         internal static DeviceProfile? Detected => Array.Find(All, profile => profile.Ally != null && profile.Ally == AllyModel.Current);

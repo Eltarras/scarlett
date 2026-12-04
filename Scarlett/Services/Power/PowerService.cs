@@ -413,13 +413,15 @@ namespace Scarlett.Services.Power
             return null;
         }
 
-        private static Guid? ActivePlan()
+        internal static Guid? ActivePlan()
         {
             if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) != 0) return null;
             var g = Marshal.PtrToStructure<Guid>(ptr);
             LocalFree(ptr);
             return g;
         }
+
+        internal static uint SetActivePlan(Guid plan) => PowerSetActiveScheme(IntPtr.Zero, ref plan);
 
         /// <summary>Re-activating the current power plan makes Armoury Crate re-apply its own mode limits.</summary>
         private static void ReassertArmouryCratePlan()

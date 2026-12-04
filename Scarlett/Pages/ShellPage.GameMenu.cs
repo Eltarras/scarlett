@@ -614,8 +614,8 @@ namespace Scarlett.Pages
             }
             switch (b)
             {
-                case PadButton.LT: StepPowerMode(-1); return;
-                case PadButton.RT: StepPowerMode(+1); return;
+                case PadButton.LT: if (PowerService.Supported) StepPowerMode(-1); return;
+                case PadButton.RT: if (PowerService.Supported) StepPowerMode(+1); return;
                 case PadButton.B: ResumeFromMenu(); return;
                 case PadButton.LB: SetMenuTab((_menuTab + MenuTabs.Length - 1) % MenuTabs.Length); return;
                 case PadButton.RB: SetMenuTab((_menuTab + 1) % MenuTabs.Length); return;
@@ -749,14 +749,16 @@ namespace Scarlett.Pages
         {
             if (!_menuOpen) return;
             var started = DateTime.UtcNow;
+            var visuals = _menuVisuals;
+            var displayWindow = _menuHwnd;
             _ = Task.Run(() =>
             {
                 JsonObject st;
-                try { st = CommandCenterBridge.Snapshot(); }
+                try { st = CommandCenterBridge.Snapshot(displayWindow); }
                 catch (Exception ex) { DebugLogger.Log("[GameMenu] state failed: " + ex.Message); return; }
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (!_menuOpen) return;
+                    if (!_menuOpen || _menuVisuals != visuals) return;
                     if (started < _menuLocalAt.AddMilliseconds(300)) return; // older than a change just made here
                     _menuState = st;
                     ApplyMenuState();
@@ -802,7 +804,7 @@ namespace Scarlett.Pages
 
         private void Cmd(JsonObject c)
         {
-            CommandCenterBridge.Run(c);
+            if (CommandCenterBridge.Run(c, _menuHwnd) is { } error) ShowToast(error);
             RefreshMenuState();
         }
 
@@ -1054,7 +1056,11 @@ namespace Scarlett.Pages
 
             // Footer: button hints bottom right, like Home
             var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 40, 0) };
-            foreach (var (k, l) in new[] { ("A", L10n.Get("Select")), ("LT / RT", "Power mode"), ("Y", L10n.Get("CloseSuspendedGame")), ("B", L10n.Get("Resume")) })
+            var prompts = new List<(string, string)> { ("A", L10n.Get("Select")) };
+            if (PowerService.Supported) prompts.Add(("LT / RT", "Power mode"));
+            prompts.Add(("Y", L10n.Get("CloseSuspendedGame")));
+            prompts.Add(("B", L10n.Get("Resume")));
+            foreach (var (k, l) in prompts)
                 hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { HintGlyph(k), new TextBlock { Text = l, FontSize = 14.5, VerticalAlignment = VerticalAlignment.Center } } });
             Grid.SetRow(hints, 2);
             layout.Children.Add(hints);
@@ -1150,7 +1156,7 @@ namespace Scarlett.Pages
                     Children = { new TextBlock { Text = "·", FontSize = 15.5, Foreground = Brush(0xFF, 0xD4, 0xD9, 0xD6), VerticalAlignment = VerticalAlignment.Center },
                         SmallGlyph("LT"), modeText, SmallGlyph("RT") } },
             };
-            statusLine.Children.Add(_menuModeChip);
+            if (PowerService.Supported) statusLine.Children.Add(_menuModeChip);
             hero.Children.Add(statusLine);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 6, 0, 0) };
@@ -1411,7 +1417,22 @@ namespace Scarlett.Pages
 
             if (tab == 1)
             {
-                AddCard("Power · " + (PowerService.Source == PowerSource.Plugged ? "plugged in" : "on battery"), body =>
+                if (DesktopPowerPlans.Available && _menuGame is { } game)
+                    AddCard(L10n.Get("WindowsPowerPlan"), body =>
+                    {
+                        Row(body, game.Name, _ => DesktopPowerPlans.Name(DesktopPowerPlans.For(game)), () =>
+                        {
+                            var selected = DesktopPowerPlans.For(game);
+                            OpenPicker(L10n.Get("WindowsPowerPlan"), DesktopPowerPlans.Options().Select(plan =>
+                                (plan.Name, plan.Id == selected, (Action)(() =>
+                                {
+                                    DesktopPowerPlans.Set(game, plan.Id);
+                                    ApplyMenuState();
+                                }))).ToList());
+                        }, null, L10n.Get("WindowsPowerPlanDescription"), dropdown: true);
+                    });
+                if (PowerService.Supported)
+                    AddCard("Power · " + (PowerService.Source == PowerSource.Plugged ? "plugged in" : "on battery"), body =>
                 {
                     var st0 = St();
                     bool hasGame = st0 == null || Obj(st0, "game") != null;
@@ -1470,7 +1491,8 @@ namespace Scarlett.Pages
                         body.Children.Add(new TextBlock { FontSize = 13, Foreground = Brush(0xFF, 0xF5, 0x9E, 0x0B), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 4, 0, 0),
                             Text = FpsService.Status == "signin" ? "Frame counter set up: sign out and back in to turn it on." : "The frame counter needs a one-time setup: Command Center widget → Performance overlay." });
                 });
-                AddCard("Coming soon", body => { Soon(body, "Frame rate limit"); Soon(body, "Fan mode"); Soon(body, "CPU boost"); });
+                if (PowerService.Supported)
+                    AddCard("Coming soon", body => { Soon(body, "Frame rate limit"); Soon(body, "Fan mode"); Soon(body, "CPU boost"); });
             }
             else if (tab == 2)
             {
@@ -1483,10 +1505,9 @@ namespace Scarlett.Pages
                     {
                         var st = St(); if (st == null) return;
                         var modes = Modes(st);
-                        OpenPicker("Resolution", modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 ? "  (native)" : ""), m == Cur(st), (Action)(() =>
+                        OpenPicker("Resolution", modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 && !DeviceProfile.IsLivingRoom ? "  (native)" : ""), m == Cur(st), (Action)(() =>
                         {
                             var p = m.Split('x');
-                            Local(s2 => { var d = Sub(s2, "disp"); d["w"] = int.Parse(p[0]); d["h"] = int.Parse(p[1]); });
                             Cmd(new JsonObject { ["t"] = "display", ["w"] = int.Parse(p[0]), ["h"] = int.Parse(p[1]), ["hz"] = (int)(Num(Obj(st, "disp"), "hz") ?? 0) });
                         }))).ToList());
                     }, null, "Lower resolutions run faster and use less power", dropdown: true);
@@ -1496,17 +1517,17 @@ namespace Scarlett.Pages
                         int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
                         OpenPicker("Refresh rate", Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
                         {
-                            Local(s2 => Sub(s2, "disp")["hz"] = r);
                             Cmd(new JsonObject { ["t"] = "display", ["hz"] = r });
                         }))).ToList());
                     }, null, dropdown: true);
-                    Row(body, "Brightness", st => Num(Obj(st, "disp"), "bright") is double b ? $"{b:0}%" : "—", null, dir =>
+                    if (!DeviceProfile.IsLivingRoom)
+                        Row(body, "Brightness", st => Num(Obj(st, "disp"), "bright") is double b ? $"{b:0}%" : "—", null, dir =>
                     {
                         var st = St(); if (st == null) return;
                         int b = Math.Clamp((int)(Num(Obj(st, "disp"), "bright") ?? 50) + dir * 5, 0, 100);
                         Local(s2 => Sub(s2, "disp")["bright"] = b);
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "brightness", ["v"] = b });
-                    }, fraction: st => Num(Obj(st, "disp"), "bright") / 100);
+                    }, enabled: st => Num(Obj(st, "disp"), "bright") != null, fraction: st => Num(Obj(st, "disp"), "bright") / 100);
                 });
                 AddCard("AMD", body => { Soon(body, "FSR 4.1 upscaling"); Soon(body, "Fluid Motion Frames"); Soon(body, "Radeon Super Resolution"); });
             }
@@ -1560,7 +1581,8 @@ namespace Scarlett.Pages
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "mute", ["on"] = on });
                     });
                 });
-                AddCard("Battery", body =>
+                if (PowerService.Supported)
+                    AddCard("Battery", body =>
                 {
                     Row(body, "Charge limit", st => $"{Num(Obj(st, "sys"), "charge") ?? 100:0}%", null, dir =>
                     {
@@ -1573,7 +1595,7 @@ namespace Scarlett.Pages
                 AddCard("Power", body =>
                 {
                     Row(body, "Sleep", _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }, null,
-                        "The game stays paused while the Ally sleeps");
+                        "The game stays paused while the PC sleeps");
                     Row(body, "Task Manager", _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null);
                 });
             }

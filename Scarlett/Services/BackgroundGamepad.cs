@@ -25,11 +25,26 @@ namespace Scarlett.Services
         private static WndProc? _proc;
         private static IntPtr _window;
         private static volatile bool _active;
+        private static volatile bool _menuInput;
+        private static bool _shortcutInput;
         private static bool _registered;
         private static int _logged;
 
         internal static void SetActive(bool active)
         {
+            _menuInput = active;
+            UpdateActive();
+        }
+
+        internal static void SetShortcutActive(bool active)
+        {
+            _shortcutInput = active;
+            UpdateActive();
+        }
+
+        private static void UpdateActive()
+        {
+            bool active = _menuInput || _shortcutInput;
             if (_active == active) return;
             _active = active;
             if (!active) lock (Lock) Readings.Clear();
@@ -39,6 +54,20 @@ namespace Scarlett.Services
             _thread = new Thread(Run) { IsBackground = true, Name = "BackgroundGamepad" };
             _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
+        }
+
+        internal static bool IsMenuChordDown
+        {
+            get
+            {
+                const GamepadButtons chord = GamepadButtons.Menu | GamepadButtons.View;
+                lock (Lock)
+                {
+                    foreach (var reading in Readings.Values)
+                        if ((reading.Buttons & chord) == chord) return true;
+                    return false;
+                }
+            }
         }
 
         /// <summary>Every listened-to controller's latest state, combined.</summary>
@@ -89,6 +118,14 @@ namespace Scarlett.Services
         private static IntPtr WindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
         {
             if (msg == UpdateRegistration) { UpdateDevices(hwnd); return IntPtr.Zero; }
+            if (msg == 0x00FE /* WM_INPUT_DEVICE_CHANGE */ && wParam.ToInt64() == 2 /* GIDC_REMOVAL */)
+            {
+                lock (Lock)
+                {
+                    Readings.Remove(lParam);
+                    if (Devices.Remove(lParam, out var device)) device?.Release();
+                }
+            }
             if (_active && msg == 0x00FF /* WM_INPUT */)
             {
                 try { Read(lParam); }
@@ -102,13 +139,24 @@ namespace Scarlett.Services
             bool active = _active;
             if (active == _registered) return;
             var target = active ? hwnd : IntPtr.Zero;
-            uint flags = active ? RidevInputSink : 0x00000001 /* RIDEV_REMOVE */;
+            uint flags = active ? RidevInputSink | 0x00002000 /* RIDEV_DEVNOTIFY */ : 0x00000001 /* RIDEV_REMOVE */;
             var devices = new[]
             {
                 new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x05, dwFlags = flags, hwndTarget = target },
                 new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x04, dwFlags = flags, hwndTarget = target },
             };
-            if (RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>())) _registered = active;
+            if (RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>()))
+            {
+                _registered = active;
+                if (!active)
+                {
+                    lock (Lock)
+                    {
+                        foreach (var device in Devices.Values) device?.Release();
+                        Devices.Clear();
+                    }
+                }
+            }
             else DebugLogger.Log($"[Pad] background controller registration failed ({Marshal.GetLastWin32Error()})");
         }
 
@@ -131,7 +179,7 @@ namespace Scarlett.Services
                 var report = new byte[sizeHid];
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
-                var reading = device.Decode(report);
+                var reading = device.Decode(report, _menuInput);
                 lock (Lock) if (_active) Readings[head.hDevice] = reading;
             }
             finally { Marshal.FreeHGlobal(buffer); }
@@ -157,6 +205,8 @@ namespace Scarlett.Services
 
             private Device(IntPtr preparsed) => _preparsed = preparsed;
 
+            public void Release() => Marshal.FreeHGlobal(_preparsed);
+
             public static Device? Open(IntPtr handle)
             {
                 uint length = 0;
@@ -174,7 +224,7 @@ namespace Scarlett.Services
                 uint size = 0;
                 GetRawInputDeviceInfo(handle, RidiPreparsedData, IntPtr.Zero, ref size);
                 if (size == 0) return null;
-                var preparsed = Marshal.AllocHGlobal((int)size); // kept for the life of the app (a few hundred bytes per pad)
+                var preparsed = Marshal.AllocHGlobal((int)size);
                 if (GetRawInputDeviceInfo(handle, RidiPreparsedData, preparsed, ref size) != size) { Marshal.FreeHGlobal(preparsed); return null; }
 
                 var device = new Device(preparsed);
@@ -212,7 +262,7 @@ namespace Scarlett.Services
             private int _logged;
             private bool _wasMoved;
 
-            public Reading Decode(byte[] report)
+            public Reading Decode(byte[] report, bool full)
             {
                 _report = report;
                 GamepadButtons buttons = 0;
@@ -237,6 +287,8 @@ namespace Scarlett.Services
                         };
                     }
                 }
+
+                if (!full) return new Reading(buttons, 0, 0, 0, 0);
 
                 // D-pad: a hat switch, 0 = up, going clockwise in eighths; anything outside the range = centered.
                 if (Value(0x39) is (int hat, var (min, max)) && hat >= min && hat <= max)

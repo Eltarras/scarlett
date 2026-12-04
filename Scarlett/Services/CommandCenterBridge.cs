@@ -101,7 +101,7 @@ namespace Scarlett.Services
             _ = Task.Run(WriteState);
         }
 
-        private static void Execute(JsonObject c)
+        private static void Execute(JsonObject c, IntPtr displayWindow = default)
         {
             string type = (string?)c["t"] ?? "";
             DebugLogger.Log($"[Widget] {c.ToJsonString()}");
@@ -131,9 +131,10 @@ namespace Scarlett.Services
                     _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true);
                     break;
                 case "display":
-                    _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
+                    _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0, displayWindow);
                     break;
                 case "brightness":
+                    if (DeviceProfile.IsLivingRoom || _brightness == null) break;
                     _brightness = Math.Clamp((int?)c["v"] ?? 50, 0, 100);
                     _ = Task.Run(() => Brightness.Set(_brightness.Value));
                     break;
@@ -145,6 +146,7 @@ namespace Scarlett.Services
                     break;
                 case "charge":
                 {
+                    if (!PowerService.Supported) break;
                     int v = (int?)c["v"] ?? 100;
                     if (AsusAcpi.Set(0x00120057, v)) { _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
                     else _lastError = "Couldn't set the charge limit";
@@ -220,19 +222,20 @@ namespace Scarlett.Services
         private static readonly object WriteGate = new();
 
         /// <summary>Run a Command Center command from inside Scarlett (the in-game menu uses the same commands as the widget).</summary>
-        public static void Run(JsonObject cmd)
+        public static string? Run(JsonObject cmd, IntPtr displayWindow = default)
         {
-            try { Execute(cmd); }
+            try { Execute(cmd, displayWindow); }
             catch (Exception ex) { _lastError = ex.Message; DebugLogger.Log($"[Widget] command failed: {ex.Message}"); }
             _ = Task.Run(WriteState);
+            return _lastError;
         }
 
         /// <summary>The same state the widget sees (metrics, power, display, system, overlay).</summary>
-        public static JsonObject Snapshot()
+        public static JsonObject Snapshot(IntPtr displayWindow = default)
         {
             // Round-trip through text: values built in memory (JsonValue<int>) can't be read back as double,
             // parsed ones can be read as any number type (the widget always got parsed JSON).
-            lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState().ToJsonString())!;
+            lock (WriteGate) return (JsonObject)JsonNode.Parse(BuildState(displayWindow).ToJsonString())!;
         }
 
         private static void WriteState()
@@ -254,7 +257,7 @@ namespace Scarlett.Services
             }
         }
 
-        private static JsonObject BuildState()
+        private static JsonObject BuildState(IntPtr displayWindow = default)
         {
                     var game = PowerService.ForegroundGame;
                     var watts = new JsonObject
@@ -275,8 +278,9 @@ namespace Scarlett.Services
                     };
 
                     var m = Metrics.Latest();
-                    var (w, h, hz, modes, rates) = Display.Current();
-                    if (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30))
+                    var (w, h, hz, modes, rates) = Display.Current(displayWindow);
+                    bool livingRoom = DeviceProfile.IsLivingRoom;
+                    if (!livingRoom && (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30)))
                     {
                         _brightness = Brightness.Get() ?? _brightness;
                         _brightnessRead = DateTime.UtcNow;
@@ -294,14 +298,14 @@ namespace Scarlett.Services
                         ["m"] = m,
                         ["disp"] = new JsonObject
                         {
-                            ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = _brightness,
+                            ["w"] = w, ["h"] = h, ["hz"] = hz, ["bright"] = livingRoom ? null : _brightness,
                             ["modes"] = new JsonArray(modes.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                             ["rates"] = new JsonArray(rates.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
                         },
                         ["sys"] = new JsonObject
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
-                            ["charge"] = _chargeLimit, ["boost"] = CpuBoost.Get(),
+                            ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = CpuBoost.Get(),
                         },
                         ["ov"] = new JsonObject
                         {
@@ -429,15 +433,17 @@ namespace Scarlett.Services
 
         private static class Display
         {
-            public static (int W, int H, int Hz, List<string> Modes, List<int> Rates) Current()
+            public static (int W, int H, int Hz, List<string> Modes, List<int> Rates) Current(IntPtr window)
             {
+                string? device = DeviceName(window);
                 var dm = NewMode();
-                EnumDisplaySettings(null, -1 /* ENUM_CURRENT_SETTINGS */, ref dm);
+                if (!EnumDisplaySettings(device, -1 /* ENUM_CURRENT_SETTINGS */, ref dm) || dm.dmPelsHeight <= 0)
+                    return (0, 0, 0, new(), new());
                 var all = new List<DEVMODE>();
                 for (int i = 0; ; i++)
                 {
                     var m = NewMode();
-                    if (!EnumDisplaySettings(null, i, ref m)) break;
+                    if (!EnumDisplaySettings(device, i, ref m)) break;
                     if (m.dmBitsPerPel == 32) all.Add(m);
                 }
                 var modes = all.Where(m => m.dmPelsWidth >= 800)
@@ -450,24 +456,49 @@ namespace Scarlett.Services
             }
 
             /// <summary>Change resolution and/or refresh rate (0 keeps the current value). Returns an error or null.</summary>
-            public static string? Set(int w, int h, int hz)
+            public static string? Set(int w, int h, int hz, IntPtr window)
             {
+                string? device = DeviceName(window);
+                if (DeviceProfile.IsLivingRoom && device == null) return "The game’s display is unavailable";
                 var dm = NewMode();
-                EnumDisplaySettings(null, -1, ref dm);
+                if (!EnumDisplaySettings(device, -1, ref dm)) return "Couldn’t read the current display mode";
                 if (w > 0 && h > 0) { dm.dmPelsWidth = w; dm.dmPelsHeight = h; }
                 if (hz > 0) dm.dmDisplayFrequency = hz;
                 dm.dmFields = 0x80000 | 0x100000 | 0x400000; // width, height, frequency
-                int r = ChangeDisplaySettingsEx(null, ref dm, IntPtr.Zero, 0x01 /* CDS_UPDATEREGISTRY */, IntPtr.Zero);
+                int r = ApplyMode(device, ref dm);
                 if (r != 0 && hz > 0 && w > 0)
                 {
                     // That rate isn't available at the new resolution: keep the resolution, let Windows pick the rate.
                     dm.dmFields = 0x80000 | 0x100000;
-                    r = ChangeDisplaySettingsEx(null, ref dm, IntPtr.Zero, 0x01, IntPtr.Zero);
+                    r = ApplyMode(device, ref dm);
                 }
                 return r == 0 ? null : $"The display didn't accept {w}x{h} @ {hz} Hz ({r})";
             }
 
+            private static int ApplyMode(string? device, ref DEVMODE mode)
+            {
+                int result = ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, 0x02 /* CDS_TEST */, IntPtr.Zero);
+                return result == 0 ? ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, 0x01 /* CDS_UPDATEREGISTRY */, IntPtr.Zero) : result;
+            }
+
+            private static string? DeviceName(IntPtr window)
+            {
+                if (!DeviceProfile.IsLivingRoom) return null;
+                if (window == IntPtr.Zero) window = App.MainHwnd;
+                if (window == IntPtr.Zero || !IsWindow(window)) return null;
+                var monitor = MonitorFromWindow(window, 2 /* MONITOR_DEFAULTTONEAREST */);
+                var info = new MONITORINFOEX { Size = Marshal.SizeOf<MONITORINFOEX>() };
+                return monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info) ? info.DeviceName : null;
+            }
+
             private static DEVMODE NewMode() => new() { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
+
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            private struct MONITORINFOEX
+            {
+                public int Size, Left, Top, Right, Bottom, WorkLeft, WorkTop, WorkRight, WorkBottom, Flags;
+                [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+            }
 
             [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
             private struct DEVMODE
@@ -483,6 +514,9 @@ namespace Scarlett.Services
             }
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplaySettings(string? device, int mode, ref DEVMODE dm);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int ChangeDisplaySettingsEx(string? device, ref DEVMODE dm, IntPtr hwnd, int flags, IntPtr param);
+            [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
+            [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
         }
 
         // ── Brightness (WMI) ────────────────────────────────────────────

@@ -2153,4 +2153,34 @@
     <value>Scarlett could not find Steam to launch this game with its saved options.</value>
     <comment>LibraryService.cs</comment>
   </data>
+  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
+    <value>Hold View and Menu together while playing to open Scarlett’s in-game menu.</value>
+  </data>
+  <data name="PreviewInGameMenu" xml:space="preserve">
+    <value>Preview the menu</value>
+  </data>
+  <data name="StartScarlettAtSignIn" xml:space="preserve">
+    <value>Start Scarlett at sign-in</value>
+  </data>
+  <data name="StartScarlettAtSignInDescription" xml:space="preserve">
+    <value>Open the full-screen launcher automatically when you sign in to Windows.</value>
+  </data>
+  <data name="EnableScarlettInStartupApps" xml:space="preserve">
+    <value>To start Scarlett at sign-in, enable it in Windows Settings → Apps → Startup.</value>
+  </data>
+  <data name="WindowsPowerPlan" xml:space="preserve">
+    <value>Windows power plan</value>
+  </data>
+  <data name="WindowsPowerPlanDescription" xml:space="preserve">
+    <value>Use an installed Windows power plan while this game is in the foreground.</value>
+  </data>
+  <data name="WindowsPowerPlanInGameOptions" xml:space="preserve">
+    <value>Choose a power plan for each game in Game options or the in-game menu.</value>
+  </data>
+  <data name="KeepCurrentWindowsPowerPlan" xml:space="preserve">
+    <value>Keep current plan</value>
+  </data>
+  <data name="UnavailableWindowsPowerPlan" xml:space="preserve">
+    <value>Plan unavailable</value>
+  </data>
 </root>
