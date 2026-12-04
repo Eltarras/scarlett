@@ -116,14 +116,6 @@ namespace Scarlett.Pages
                         Value = () => PowerService.Summary(g),
                         Invoke = () => OpenGamePower(g),
                     });
-                else if (DesktopPowerPlans.Available && !g.IsApp)
-                    rows.Add(new PadRow
-                    {
-                        Label = L10n.Get("WindowsPowerPlan"), Glyph = "\uE945",
-                        Detail = L10n.Get("WindowsPowerPlanDescription"),
-                        Value = () => DesktopPowerPlans.Name(DesktopPowerPlans.For(g)),
-                        Invoke = () => OpenDesktopPowerPlans(g),
-                    });
                 if (!g.IsApp) // apps get no game art
                     rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
                 if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)
@@ -655,16 +647,10 @@ namespace Scarlett.Pages
                 new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
                 new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
                 new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
-                PadRow.Section(L10n.Get("Performance")),
             };
-            if (DesktopPowerPlans.Available)
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("WindowsPowerPlan"), Glyph = "\uE945", Enabled = false,
-                    Value = () => DesktopPowerPlans.Name(PowerService.ActivePlan()),
-                });
-            else
+            if (PowerService.Supported)
             {
+                rows.Add(PadRow.Section(L10n.Get("Performance")));
                 rows.Add(DefaultPowerRow(PowerSource.Battery));
                 rows.Add(DefaultPowerRow(PowerSource.Plugged));
                 rows.Add(new PadRow
@@ -830,23 +816,6 @@ namespace Scarlett.Pages
         }
 
         // ── Text entry ──────────────────────────────────────────────────
-
-        private void OpenDesktopPowerPlans(Game game)
-        {
-            var selected = DesktopPowerPlans.For(game);
-            var picker = new PadPanel(PanelSide.Right, L10n.Get("WindowsPowerPlan"), game.Name);
-            picker.List.SetRows(DesktopPowerPlans.Options().Select(plan => new PadRow
-            {
-                Label = plan.Name, Glyph = plan.Id == selected ? "\uE73E" : "\uE945",
-                Invoke = () =>
-                {
-                    DesktopPowerPlans.Set(game, plan.Id);
-                    picker.Back?.Invoke();
-                    if (_panels.Count > 0) _panels[^1].List.RefreshValues();
-                },
-            }).ToArray());
-            Push(picker);
-        }
 
         private void EditLaunchOptions(Game game)
         {

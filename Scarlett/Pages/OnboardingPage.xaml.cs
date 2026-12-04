@@ -81,9 +81,7 @@ namespace Scarlett.Pages
             _showStore = !settings.HideStore;
             _showFriends = !settings.HideFriends;
             _showPlayStats = !settings.HidePlayStats;
-            _steps = PowerService.Supported
-                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts }
-                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts };
+            SetSteps();
             _stage = 0;
             _accountPage = AccountPage.List;
             DevicePhotos.Prefetch(_detected?.Ally?.BoardPrefix); // every view of this device, for Controller settings later
@@ -519,8 +517,16 @@ namespace Scarlett.Pages
         {
             _error = null;
             _requestedDeviceControl = null;
+            if (_stage == 0) SetSteps();
             _stage++;
             Render();
+        }
+
+        private void SetSteps()
+        {
+            _steps = PowerService.HardwareSupported && _device.Id != DeviceProfile.DesktopId
+                ? new[] { Step.Device, Step.DeviceControl, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts }
+                : new[] { Step.Device, Step.QuickResume, Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts };
         }
 
         private void Back()

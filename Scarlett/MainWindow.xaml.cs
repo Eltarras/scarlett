@@ -98,17 +98,12 @@ namespace Scarlett
             UpdateMenuShortcut();
         }
 
-        private void UpdateLauncherForeground()
-        {
-            ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
-            if (!_shuttingDown) DesktopPowerPlans.Update();
-        }
+        private void UpdateLauncherForeground() => ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
 
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
         {
             if (_shuttingDown) return;
             UpdateMenuShortcut();
-            DesktopPowerPlans.Update();
         });
 
         private void UpdateMenuShortcut()
@@ -184,7 +179,6 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             BackgroundGamepad.SetShortcutActive(false);
-            DesktopPowerPlans.Restore();
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();
@@ -231,7 +225,7 @@ namespace Scarlett
             if (!SettingsStore.Data.OnboardingCompleted) return;
             // With Scarlett in charge of performance, the Command Center button opens Scarlett's Command Center
             // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home).
-            if (code == AllyButtons.CommandCenterPress && PowerService.ScarlettControl)
+            if (code == AllyButtons.CommandCenterPress && !DeviceProfile.IsLivingRoom && PowerService.ScarlettControl)
             {
                 DispatcherQueue.TryEnqueue(() => HandleMenuRequest(openWidgetInLauncher: true));
                 return;

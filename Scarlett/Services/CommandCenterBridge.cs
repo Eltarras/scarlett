@@ -110,6 +110,7 @@ namespace Scarlett.Services
             {
                 case "watts":
                 {
+                    if (!PowerService.Supported) break;
                     var src = (string?)c["src"] == "plugged" ? PowerSource.Plugged : PowerSource.Battery;
                     int w = (int?)c["w"] ?? 0;
                     bool? manual = c["manual"] is JsonValue mv && mv.TryGetValue<bool>(out var mb) ? mb : null;
@@ -128,7 +129,7 @@ namespace Scarlett.Services
                     break;
                 }
                 case "scarlettControl":
-                    _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true);
+                    if (!DeviceProfile.IsLivingRoom) _ = PowerService.SetScarlettControlAsync((bool?)c["on"] ?? true);
                     break;
                 case "display":
                     _lastError = Display.Set((int?)c["w"] ?? 0, (int?)c["h"] ?? 0, (int?)c["hz"] ?? 0);
@@ -153,7 +154,7 @@ namespace Scarlett.Services
                     break;
                 }
                 case "boost":
-                    _lastError = CpuBoost.Set((bool?)c["on"] ?? true);
+                    if (PowerService.Supported) _lastError = CpuBoost.Set((bool?)c["on"] ?? true);
                     break;
                 case "action":
                     RunAction((string?)c["name"] ?? "");
@@ -308,7 +309,7 @@ namespace Scarlett.Services
                         ["sys"] = new JsonObject
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
-                            ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = CpuBoost.Get(),
+                            ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
                         },
                         ["ov"] = new JsonObject
                         {

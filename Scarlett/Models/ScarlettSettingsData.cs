@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -72,7 +71,6 @@ namespace Scarlett.Models
         /// <summary>Per-game limits (W) per power source. 0 = Armoury Crate; missing = use the default.</summary>
         public Dictionary<string, int> GameWattsBattery { get; set; } = new();
         public Dictionary<string, int> GameWattsPlugged { get; set; } = new();
-        public Dictionary<string, Guid> DesktopGamePowerPlans { get; set; } = new();
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>

@@ -136,7 +136,9 @@ namespace Scarlett.Pages
                     DeviceProfile.IsLivingRoom ? new[] { ("A", L10n.Get("PreviewInGameMenu")) }
                         : new[] { ("⊞", "Command Center"), ("A", L10n.Get("AlsoWorksHere")) }),
                 TourStop.GameMenuPreview => ("This is what you’ll see in a game",
-                    "Resume where you left off, suspend to free up the device, or change power and display settings without leaving the game.",
+                    PowerService.Supported
+                        ? "Resume where you left off, suspend to free up the device, or change power and display settings without leaving the game."
+                        : "Resume where you left off, suspend the game, or change display settings without leaving the game.",
                     new[] { ("A", L10n.Get("Next")) }),
                 _ => ("You’re all set",
                     "That’s everything. You can take this tour again from Settings → About. Have fun!",

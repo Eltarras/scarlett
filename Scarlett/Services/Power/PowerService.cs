@@ -50,7 +50,8 @@ namespace Scarlett.Services.Power
         private static Dictionary<string, Guid>? _plans;
         private static readonly SemaphoreSlim ControlChange = new(1, 1);
 
-        public static bool Supported { get; private set; }
+        internal static bool HardwareSupported { get; private set; }
+        public static bool Supported => HardwareSupported && !DeviceProfile.IsLivingRoom;
         /// <summary>Why power control is off on this device (shown in place of the setting), or null when it's supported.</summary>
         public static string? UnavailableReason { get; private set; }
         /// <summary>The game currently running (the most recently played one if several), if any.</summary>
@@ -69,14 +70,14 @@ namespace Scarlett.Services.Power
         {
             // Only on ROG Ally models (known ones, or a newer one with safe limits): other ASUS machines
             // expose the same interface with different safe ranges.
-            Supported = Model != null && AsusAcpi.Available;
+            HardwareSupported = Model != null && AsusAcpi.Available;
             // ASUS's ATKACPI driver ships with every Ally; it's only missing when ASUS's software was removed.
-            UnavailableReason = Supported ? null
+            UnavailableReason = HardwareSupported ? null
                 : Model == null ? L10n.Get("PowerUnavailableNotAnAlly")
                 : L10n.Get("PowerUnavailableNoAsusDriver");
             DebugLogger.Log($"[Power] model: {Model?.Name ?? "not an Ally"}, power limits supported: {Supported}, max {MaxWatts} W");
             MigrateOldSettings();
-            if (!Supported || _timer != null) return;
+            if (!HardwareSupported || _timer != null) return;
             _timer = dispatcher.CreateTimer();
             _gameDispatcher = dispatcher;
             _timer.Interval = TimeSpan.FromSeconds(2);
@@ -124,6 +125,7 @@ namespace Scarlett.Services.Power
             await ControlChange.WaitAsync();
             try
             {
+                if (DeviceProfile.IsLivingRoom) return false;
                 if (scarlett == ScarlettControl) return true;
                 // Taking over would switch Armoury Crate off with nothing in its place. Handing back is always allowed.
                 if (scarlett && !Supported)
@@ -151,6 +153,7 @@ namespace Scarlett.Services.Power
             await ControlChange.WaitAsync();
             try
             {
+                if (!Supported) return false;
                 if (!ScarlettControl) return true;
                 if (!await ArmouryCrateServices.SetEnabledAsync(false)) return false;
                 Reapply();
@@ -272,7 +275,13 @@ namespace Scarlett.Services.Power
 
         private static void Tick()
         {
-            if (!Supported || _switchingPlan) return;
+            if (_switchingPlan) return;
+            if (!Supported)
+            {
+                if (_planBeforeScarlett != null) RestorePlan();
+                _applied = -1;
+                return;
+            }
             var source = Source;
             if (!ScarlettControl)
             {
@@ -312,7 +321,7 @@ namespace Scarlett.Services.Power
 
         private static void WriteLimits(int watts)
         {
-            if (Model is not { } model) return;
+            if (!Supported || Model is not { } model) return;
             // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
             var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts);
             AsusAcpi.Set(AsusAcpi.SustainedLimit, sustained);
@@ -413,7 +422,7 @@ namespace Scarlett.Services.Power
             return null;
         }
 
-        internal static Guid? ActivePlan()
+        private static Guid? ActivePlan()
         {
             if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) != 0) return null;
             var g = Marshal.PtrToStructure<Guid>(ptr);
@@ -421,7 +430,24 @@ namespace Scarlett.Services.Power
             return g;
         }
 
-        internal static uint SetActivePlan(Guid plan) => PowerSetActiveScheme(IntPtr.Zero, ref plan);
+        /// <summary>Restores a temporary Windows plan left by a previous living-room preview.</summary>
+        internal static void RestoreDesktopPreviewPlan()
+        {
+            const string key = "DesktopPowerPlanRestore";
+            try
+            {
+                var values = Windows.Storage.ApplicationData.Current.LocalSettings.Values;
+                if (!values.TryGetValue(key, out var saved) || saved is not string text) return;
+                var ids = text.Split('/');
+                if (ids.Length == 2 && Guid.TryParse(ids[0], out var previous) && Guid.TryParse(ids[1], out var applied))
+                {
+                    if (ActivePlan() is not Guid current) return;
+                    if (current == applied && PowerSetActiveScheme(IntPtr.Zero, ref previous) != 0) return;
+                }
+                values.Remove(key);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Power] Desktop preview plan recovery failed: {ex.Message}"); }
+        }
 
         /// <summary>Re-activating the current power plan makes Armoury Crate re-apply its own mode limits.</summary>
         private static void ReassertArmouryCratePlan()

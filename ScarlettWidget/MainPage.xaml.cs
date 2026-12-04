@@ -343,7 +343,7 @@ namespace ScarlettWidget
 
             _tileSheets.Clear();
             Body.Children.Add(GameRow(s));
-            Body.Children.Add(ModeCard(s));
+            if (s.Bool("supported") == true) Body.Children.Add(ModeCard(s));
             Body.Children.Add(QuickCard(s));
             Body.Children.Add(SystemCard());
             Body.Children.Add(Actions());
@@ -458,11 +458,6 @@ namespace ScarlettWidget
         private FrameworkElement ModeCard(JsonObject s)
         {
             var card = Card("Operating mode", out var panel);
-            if (s.Bool("supported") == false)
-            {
-                panel.Children.Add(Note("This device doesn't support Scarlett's power control."));
-                return card;
-            }
             if (s.Bool("scarlett") != true)
             {
                 panel.Children.Add(Note("Armoury Crate is in control, so modes and game profiles can't be set from here."));

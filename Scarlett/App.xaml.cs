@@ -39,7 +39,7 @@ namespace Scarlett
 
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
-            DesktopPowerPlans.Recover();
+            PowerService.RestoreDesktopPreviewPlan();
             XboxMode.Watch();
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");

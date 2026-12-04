@@ -9,6 +9,7 @@ using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
 using System.Diagnostics;
+using System.Linq;
 using Windows.ApplicationModel;
 
 namespace Scarlett.Pages
@@ -63,13 +64,9 @@ namespace Scarlett.Pages
             var detectedDevice = DeviceProfile.Detected;
             void Save() { SettingsStore.Save(); ApplySettings(); }
             string OnOff(bool value) => value ? L10n.Get("On") : L10n.Get("Off");
-            PadRow[] PerformanceRows() => DesktopPowerPlans.Available
+            bool ShowDeviceControl() => !DeviceProfile.IsLivingRoom && PowerService.Model != null;
+            PadRow[] PerformanceRows() => ShowDeviceControl()
                 ? new PadRow[]
-                {
-                    new() { Label = L10n.Get("WindowsPowerPlan"), Glyph = "\uE945",
-                        Detail = L10n.Get("WindowsPowerPlanInGameOptions"), Value = () => DesktopPowerPlans.Name(PowerService.ActivePlan()) },
-                }
-                : new PadRow[]
                 {
                     new() { Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
                         Detail = PowerService.UnavailableReason ?? L10n.Get("PerformanceControlDescription"),
@@ -78,7 +75,8 @@ namespace Scarlett.Pages
                         Value = () => PowerService.ScarlettControl ? "Scarlett" : "Armoury Crate",
                         Invoke = TogglePowerControl,
                         Adjust = _ => TogglePowerControl() },
-                };
+                }
+                : Array.Empty<PadRow>();
             PadRow[] InGameRows() => new PadRow[]
             {
                 new() { Label = L10n.Get("InGameMenu"), Glyph = "\uE7FC",
@@ -306,7 +304,7 @@ namespace Scarlett.Pages
                 Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
                 Padding = new Thickness(30, 24, 30, 20),
             };
-            var settings = new SettingsView(panel, categories);
+            var settings = new SettingsView(panel, categories.Where(category => category.Rows.Count != 0).ToArray());
             panel.SetBody(settings);
             panel.ExtraInput = settings.Handle;
             Push(panel);

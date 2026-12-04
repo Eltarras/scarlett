@@ -1456,20 +1456,6 @@ namespace Scarlett.Pages
 
             if (tab == 1)
             {
-                if (DesktopPowerPlans.Available && _menuGame is { } game)
-                    AddCard(L10n.Get("WindowsPowerPlan"), body =>
-                    {
-                        Row(body, game.Name, _ => DesktopPowerPlans.Name(DesktopPowerPlans.For(game)), () =>
-                        {
-                            var selected = DesktopPowerPlans.For(game);
-                            OpenPicker(L10n.Get("WindowsPowerPlan"), DesktopPowerPlans.Options().Select(plan =>
-                                (plan.Name, plan.Id == selected, (Action)(() =>
-                                {
-                                    DesktopPowerPlans.Set(game, plan.Id);
-                                    ApplyMenuState();
-                                }))).ToList());
-                        }, null, L10n.Get("WindowsPowerPlanDescription"), dropdown: true);
-                    });
                 if (PowerService.Supported)
                     AddCard("Power · " + (PowerService.Source == PowerSource.Plugged ? "plugged in" : "on battery"), body =>
                 {
