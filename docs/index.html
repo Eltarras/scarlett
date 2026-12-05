@@ -93,6 +93,27 @@ section.hero{border-top:0}
 .stats b{font-size:2.3rem;font-weight:750;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
 .stats i{align-self:center;font-style:normal;color:var(--dim);font-size:.95rem}
 .stats small{flex-basis:100%;color:var(--dim);font-size:.85rem}
+.stats .btn{margin-top:.3rem}
+button.btn{font:inherit;font-weight:650;background:none;cursor:pointer}
+button.btn.small{font-size:.9rem}
+.calc{width:min(44rem,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;padding:clamp(1.3rem,3.5vw,2.4rem);border:1px solid #2f3644;border-radius:1.2rem;background:var(--panel);color:var(--text)}
+.calc::backdrop{background:#05070bd9;backdrop-filter:blur(4px)}
+.calc h2{font-size:clamp(1.6rem,3vw,2.1rem);margin-top:.6rem}
+.calc h3{font-size:1.08rem;font-weight:700;margin-top:1.7rem}
+.calc p{color:var(--dim);margin-top:.7rem}
+.calc p.label{color:var(--rose);margin-top:0}
+.calc .cnote{font-size:.92rem;margin-top:.3rem}
+.calc ul{margin:.6rem 0 0;padding-left:1.15rem;color:var(--dim)}
+.calc li+li{margin-top:.35rem}
+.calc .x{position:absolute;top:.9rem;right:.9rem;width:2.4rem;height:2.4rem;border-radius:50%;border:1px solid #ffffff3a;background:none;color:var(--text);font:400 1.4rem/1 var(--font);cursor:pointer}
+.calc .x:hover{background:#ffffff14}
+.ct{min-width:0;margin-top:.7rem;font-variant-numeric:tabular-nums}
+.ct th,.ct td{padding:.6rem .4rem;font-size:.97rem}
+.ct tbody th{font-weight:500;font-size:.97rem}
+.ct tbody th small{font-size:.84rem}
+.ct td{text-align:right;white-space:nowrap}
+.ct thead th,.ct thead td{font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);border-bottom-color:#3a4252;white-space:normal}
+.ct .sum th,.ct .sum td{font-weight:750;color:var(--text);border-bottom:0;border-top:1px solid #3a4252}
 .swap{animation:swap .3s ease-out}
 @keyframes swap{from{opacity:.2;transform:translateY(6px)}}
 .visuals{display:grid;container-type:inline-size}
@@ -253,6 +274,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
         <h2 id="f-h">A home screen <em>built for a controller.</em></h2>
         <p id="f-sub">Your suspended games, what you played last, and everything installed, on one screen. Pick up the controller and press A.</p>
         <div class="stats" id="f-stats" hidden></div>
+        <template id="stats-qr"><span><b>3</b>AAA games</span><i>or</i><span><b>13</b>small indie games</span><small>Conservative estimates for a ROG Xbox Ally X, on top of the game you’re playing. There is no hard limit: Scarlett keeps suspending games until memory runs short.</small><button type="button" class="btn small" data-open="calc">View the calculations</button></template>
       </div>
       <div class="visuals">
         <div class="visual on"><img src="screenshots/home-demoplayer.webp" alt="Scarlett Home: a suspended game ready to resume above the Quick Resume shelf" width="1600" height="900"></div>
@@ -293,12 +315,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
         <span class="vh h">A home screen <em>built for a controller.</em></span>
         <span class="vh s">Your suspended games, what you played last, and everything installed, on one screen. Pick up the controller and press A.</span>
       </button>
-      <button class="card" role="tab" aria-selected="false" aria-controls="panel" aria-label="Quick Resume" tabindex="-1" style="--h:150">
+      <button class="card" role="tab" aria-selected="false" aria-controls="panel" aria-label="Quick Resume" tabindex="-1" data-stats="stats-qr" style="--h:150">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
         <span class="name">Quick Resume</span>
         <span class="vh h">Switch games without <em>starting over.</em></span>
         <span class="vh s">Scarlett freezes the game and hands its memory to Windows, which moves it to the SSD. A suspended game uses no CPU and next to no RAM, so it doesn’t slow down what you play next. Suspended games survive sleep, but not a Windows restart.</span>
-        <span class="vh st"><span><b>3</b>AAA games</span><i>or</i><span><b>15</b>small indie games</span><small>Up to this many suspended at once on a ROG Xbox Ally X, depending on the games and free disk space.</small></span>
       </button>
       <button class="card" role="tab" aria-selected="false" aria-controls="panel" aria-label="One download queue" tabindex="-1" style="--h:190">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
@@ -402,6 +423,48 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
 </main>
 <footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
 
+<dialog id="calc" class="calc" aria-labelledby="calc-title">
+  <form method="dialog"><button class="x" aria-label="Close">×</button></form>
+  <p class="label">Quick Resume</p>
+  <h2 id="calc-title">How many games fit</h2>
+  <p>There is no fixed limit. A suspended game keeps its memory reserved, and Scarlett always keeps 10 GB free for the game you play next. When one more suspended game would cut into that, Scarlett closes the oldest one. It is asked to quit, so it can save.</p>
+
+  <h3>The memory budget</h3>
+  <p class="cnote">Measured on a ROG Xbox Ally X with 24 GB of memory, 10 GB of it reserved for graphics, running Scarlett 0.1.9.</p>
+  <table class="ct">
+    <tbody>
+      <tr><th scope="row">Memory Windows can use</th><td>13.6 GB</td></tr>
+      <tr><th scope="row">Page file Windows can grow to on the SSD<small>3 × the memory Windows can use</small></th><td>+ 40.9 GB</td></tr>
+      <tr><th scope="row">Windows, Scarlett and store launchers<small>Five readings, from 13.6 to 15.2 GB</small></th><td>− 14 GB</td></tr>
+      <tr><th scope="row">Kept free for the game you play next</th><td>− 10 GB</td></tr>
+      <tr class="sum"><th scope="row">Left for suspended games</th><td>about 30 GB</td></tr>
+    </tbody>
+  </table>
+
+  <h3>What fits in 30 GB</h3>
+  <table class="ct">
+    <thead><tr><th scope="col">Game measured</th><td>Memory it reserves</td><td>Suspended at once</td></tr></thead>
+    <tbody>
+      <tr><th scope="row">Forza Horizon 6</th><td>9.8 GB</td><td>3</td></tr>
+      <tr><th scope="row">Haste</th><td>6.3 GB</td><td>4</td></tr>
+      <tr><th scope="row">Minecraft for Windows</th><td>2.3 GB</td><td>13</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Why these are conservative</h3>
+  <ul>
+    <li>Every count is rounded down.</li>
+    <li>They come on top of the game you are playing, which uses the 10 GB kept free.</li>
+    <li>This Ally reserves 10 GB for graphics. Reserving less gives Windows more memory, and each GB returned adds about 4 GB of room for suspended games.</li>
+  </ul>
+  <h3>What changes them</h3>
+  <ul>
+    <li>The games: one that reserves more memory than Forza Horizon 6 leaves room for fewer.</li>
+    <li>Free space on the SSD: the page file can only grow, to about 41 GB here, while there is room for it.</li>
+    <li>Whatever else is running in Windows.</li>
+  </ul>
+</dialog>
+
 <script>
 (()=>{
   const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -416,7 +479,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
     label.textContent=c.querySelector('.name').textContent;
     head.innerHTML=c.querySelector('.h').innerHTML;
     sub.textContent=c.querySelector('.s').textContent;
-    const st=c.querySelector('.st');stats.innerHTML=st?st.innerHTML:'';stats.hidden=!st;
+    const st=c.dataset.stats&&document.getElementById(c.dataset.stats);stats.innerHTML=st?st.innerHTML:'';stats.hidden=!st;
     [label,head,sub,stats].forEach(e=>{e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')});
     shelf.scrollTo({left:c.offsetLeft-(shelf.clientWidth-c.offsetWidth)/2,behavior:calm?'auto':'smooth'});
     if(focus)c.focus({preventScroll:true});
@@ -428,6 +491,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
       if(t===undefined)return;
       e.preventDefault();select(t,true);
     });
+  });
+
+  // "View the calculations" opens the dialog; a click on the backdrop closes it.
+  const calc=$('#calc');
+  stats.addEventListener('click',e=>{if(e.target.closest('[data-open="calc"]'))calc.showModal()});
+  calc.addEventListener('click',e=>{
+    const r=calc.getBoundingClientRect();
+    if(e.target===calc&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))calc.close();
   });
 
   // Tab bar: highlight the section in view; LB / RB (or Q / E) step between sections.
@@ -456,7 +527,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   $('#lb').addEventListener('click',()=>step(-1));
   $('#rb').addEventListener('click',()=>step(1));
   addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    if(calc.open||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
     const k=e.key.toLowerCase();
     if(k==='q')step(-1);else if(k==='e')step(1);
   });
