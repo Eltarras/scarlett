@@ -58,7 +58,7 @@ namespace Scarlett.Services.Library
         private static string Format(long seconds)
         {
             long minutes = seconds / 60;
-            if (minutes < 1) return "Less than a minute";
+            if (minutes < 1) return global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? "Menos de um minuto" : "Less than a minute";
             if (minutes < 60) return $"{minutes} min";
             long h = minutes / 60, m = minutes % 60;
             return h >= 10 || m == 0 ? $"{h} h" : $"{h} h {m} min";
