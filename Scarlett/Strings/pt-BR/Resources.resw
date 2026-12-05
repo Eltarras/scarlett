@@ -2399,4 +2399,49 @@
   <data name="Continue" xml:space="preserve">
     <value>Continuar</value>
   </data>
+  <data name="Installed" xml:space="preserve">
+    <value>Instalados</value>
+  </data>
+  <data name="AllApps" xml:space="preserve">
+    <value>Todos os aplicativos</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Games" xml:space="preserve">
+    <value>Jogos</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>Aplicativos</value>
+  </data>
+  <data name="Manage" xml:space="preserve">
+    <value>Gerenciar</value>
+  </data>
+  <data name="WeRecognizedYourHandheld" xml:space="preserve">
+    <value>Reconhecemos seu portátil</value>
+  </data>
+  <data name="ThatsMyDevice" xml:space="preserve">
+    <value>Este é meu dispositivo</value>
+  </data>
+  <data name="PickAnotherDevice" xml:space="preserve">
+    <value>Escolher outro dispositivo</value>
+  </data>
+  <data name="ChooseWhatManagesPowerOnDevice" xml:space="preserve">
+    <value>Escolha o que controla a energia do seu {0}.</value>
+  </data>
+  <data name="InGameMenu" xml:space="preserve">
+    <value>Menu durante o jogo</value>
+  </data>
+  <data name="PressCommandCenterToResume" xml:space="preserve">
+    <value>Pressione o Command Center para retomar, suspender ou ajustar as configurações.</value>
+  </data>
+  <data name="SetSeparateWattLimits" xml:space="preserve">
+    <value>Defina limites de potência separados para jogar na bateria e conectado à tomada.</value>
+  </data>
+  <data name="SavePowerWhenYouSuspend" xml:space="preserve">
+    <value>Economizar energia ao suspender</value>
+  </data>
+  <data name="LowerPowerLimitWhenSuspended" xml:space="preserve">
+    <value>Reduzir o limite de energia quando os jogos estiverem suspensos e nenhum estiver ativo.</value>
+  </data>
 </root>
