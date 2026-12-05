@@ -90,6 +90,14 @@ namespace ScarlettSetup
             ["Windows couldn’t trust Scarlett’s signing certificate."] = "O Windows não conseguiu confiar no certificado de assinatura do Scarlett.",
             ["Setup couldn’t turn on Developer Mode, which Windows needs while Scarlett installs. "] = "A instalação não conseguiu ativar o Modo de Desenvolvedor, necessário enquanto o Scarlett é instalado. ",
             ["Turn it on in Settings › System › For developers, run setup again, and turn it off afterwards if you like."] = "Ative-o em Configurações › Sistema › Para desenvolvedores, execute a instalação novamente e, se quiser, desative-o depois.",
+            ["Windows 11, version 24H2 (build 26100.7019) or later"] = "Windows 11, versão 24H2 (compilação 26100.7019) ou posterior",
+            ["Xbox mode, handheld edition"] = "Modo Xbox para dispositivos portáteis",
+            ["This PC has the limited edition, which doesn't allow a custom home screen. Scarlett still installs; the README explains how to switch."] = "Este PC tem a edição limitada, que não permite uma tela inicial personalizada. O Scarlett ainda será instalado; o README explica como mudar isso.",
+            ["Not found on this PC. Scarlett still installs and works as a launcher from the desktop."] = "Não encontrado neste PC. O Scarlett ainda será instalado e funcionará como launcher na área de trabalho.",
+            ["Developer Mode, just while installing"] = "Modo de Desenvolvedor, somente durante a instalação",
+            ["Windows needs it to let Scarlett be an Xbox mode home app. Setup turns it on for a moment and back off right after"] = "O Windows precisa desse modo para permitir que o Scarlett seja o aplicativo inicial do modo Xbox. A instalação o ativa temporariamente e o desativa logo depois.",
+            ["Trusted during install, so Windows can verify Scarlett’s packages"] = "Confiável durante a instalação para que o Windows possa verificar os pacotes do Scarlett.",
+            ["The log shows which steps finished."] = "O registro mostra quais etapas foram concluídas.",
         };
 
         internal static bool IsBrazilianPortuguese => CultureInfo.CurrentUICulture.Name.StartsWith("pt-BR", true, CultureInfo.InvariantCulture);
