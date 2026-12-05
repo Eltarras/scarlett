@@ -306,7 +306,9 @@ namespace Scarlett.Pages
                 else if (!launcher) { _tourTimer.Stop(); _tourSkipSince = null; }
             }
 
-            bool loadingOverGame = _loadingPageIndex >= 0 && GameSession.IsForeground(_loadingWindow);
+            // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
+            // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
+            bool loadingOverGame = _loadingPageIndex >= 0 && !GameSession.IsForeground(_loadingWindow);
             bool menuOverGame = _menuOpen && !_menuInShell && MenuOwnsFocus;
             _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
             if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
