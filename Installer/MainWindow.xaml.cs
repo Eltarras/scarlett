@@ -157,7 +157,7 @@ namespace ScarlettSetup
                 string details = (ex as SetupException)?.Details;
                 ErrorText.Text = (ex is SetupException ? T(ex.Message) : T("Something went wrong: ") + ex.Message)
                                + (string.IsNullOrWhiteSpace(details) ? "" : "\n\n" + Shorten(details))
-                               + "\n\nThe log shows which steps finished.";
+                               + "\n\n" + T("The log shows which steps finished.");
                 ErrorText.Visibility = Visibility.Visible;
                 InstallButtons.Visibility = Visibility.Visible;
                 RenderInstall();
@@ -195,7 +195,7 @@ namespace ScarlettSetup
             {
                 ReadyBody.Text = _homeIsScarlett
                     ? T("Scarlett is your Xbox mode home screen. On first launch it asks a few quick questions about your device and how you like to play.")
-                    : "Scarlett is installed. Open it from the Start menu.";
+                    : T("Scarlett is installed. Open it from the Start menu.");
                 ReadyPrimary.Content = T("Open Scarlett");
                 ReadySecondary.Visibility = Visibility.Collapsed;
             }
