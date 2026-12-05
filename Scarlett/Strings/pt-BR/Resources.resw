@@ -2391,6 +2391,21 @@
   <data name="Continue" xml:space="preserve">
     <value>Continuar</value>
   </data>
+  <data name="Installed" xml:space="preserve">
+    <value>Instalados</value>
+  </data>
+  <data name="NotInstalled" xml:space="preserve">
+    <value>Não instalado</value>
+  </data>
+  <data name="AllStores" xml:space="preserve">
+    <value>Todas as lojas</value>
+  </data>
+  <data name="RecommendedForYou" xml:space="preserve">
+    <value>Recomendados para você</value>
+  </data>
+  <data name="BecauseYouPlayed0" xml:space="preserve">
+    <value>Porque você jogou {0}</value>
+  </data>
   <data name="AllApps" xml:space="preserve">
     <value>Todos os aplicativos</value>
   </data>
