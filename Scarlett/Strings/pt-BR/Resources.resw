@@ -441,10 +441,6 @@
     <value>No jogo</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="InGameMenu" xml:space="preserve">
-    <value>Menu durante o jogo</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="InGameMenuDescription" xml:space="preserve">
     <value>O botão Command Center abre o menu em tela cheia do Scarlett enquanto um jogo está em execução. Fora de um jogo, ele abre o widget da Game Bar.</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -460,10 +456,6 @@
   <data name="InstallUpdatesAutomatically" xml:space="preserve">
     <value>Instalar atualizações automaticamente</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Installed" xml:space="preserve">
-    <value>Instalado</value>
-    <comment>ShellPage.GamePage.cs</comment>
   </data>
   <data name="InstalledPrograms" xml:space="preserve">
     <value>Programas instalados</value>
@@ -2399,9 +2391,6 @@
   <data name="Continue" xml:space="preserve">
     <value>Continuar</value>
   </data>
-  <data name="Installed" xml:space="preserve">
-    <value>Instalados</value>
-  </data>
   <data name="AllApps" xml:space="preserve">
     <value>Todos os aplicativos</value>
   </data>
@@ -2428,9 +2417,6 @@
   </data>
   <data name="ChooseWhatManagesPowerOnDevice" xml:space="preserve">
     <value>Escolha o que controla a energia do seu {0}.</value>
-  </data>
-  <data name="InGameMenu" xml:space="preserve">
-    <value>Menu durante o jogo</value>
   </data>
   <data name="PressCommandCenterToResume" xml:space="preserve">
     <value>Pressione o Command Center para retomar, suspender ou ajustar as configurações.</value>
