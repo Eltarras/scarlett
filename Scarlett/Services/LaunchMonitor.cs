@@ -130,17 +130,17 @@ namespace Scarlett.Services
                 }
                 _windowSeenAt ??= DateTime.UtcNow;
                 if (DateTime.UtcNow - _windowSeenAt > TimeSpan.FromMilliseconds(700))
-                    return new LaunchStage("Ready", 1, gameWindow, null);
+                    return new LaunchStage(L10n.Get("Ready"), 1, gameWindow, null);
                 OtherWindows = OtherWindows.Append(gameWindow).ToArray();
-                return new LaunchStage($"Starting {_game.Name}…", 0.94, IntPtr.Zero, prompt);
+                return new LaunchStage(L10n.Format("Starting0", _game.Name), 0.94, IntPtr.Zero, prompt);
             }
             _windowSeenAt = null;
 
             // An Xbox game being updated before it starts: progress from Windows' install queue, and its errors.
             var update = XboxUpdate();
             if (update is { Error: int error })
-                return new LaunchStage("Update failed", 0, IntPtr.Zero, null,
-                    Failure: $"{_game.Name} couldn't update. {Scarlett.Services.Downloads.XboxInstaller.StoreError(error)}");
+                return new LaunchStage(L10n.Get("UpdateFailed"), 0, IntPtr.Zero, null,
+                    Failure: L10n.Format("0CouldnTUpdate1", _game.Name, Scarlett.Services.Downloads.XboxInstaller.StoreError(error)));
             bool updating = update != null;
 
             // The game (or Xbox's launch screen) ran and closed without the game's window appearing: it crashed,
@@ -150,7 +150,8 @@ namespace Scarlett.Services
             {
                 _gameGoneAt ??= DateTime.UtcNow;
                 if (DateTime.UtcNow - _gameGoneAt > GoneFor)
-                    return new LaunchStage($"{_game.Name} closed", 0, IntPtr.Zero, null, Failure: $"{_game.Name} closed before it finished starting");
+                    return new LaunchStage(L10n.Format("0Closed", _game.Name), 0, IntPtr.Zero, null,
+                        Failure: L10n.Format("0ClosedBeforeItFinishedStarting", _game.Name));
             }
             else _gameGoneAt = null;
 
@@ -158,12 +159,12 @@ namespace Scarlett.Services
                 return new LaunchStage($"{pd.Owner}: {pd.Text}" + (pd.Fraction is double f ? $" · {f:P0}" : ""),
                     0.2 + 0.5 * (pd.Fraction ?? 0), IntPtr.Zero, prompt);
             if (update is { } u)
-                return new LaunchStage($"Updating {_game.Name}…" + (u.Percent > 0 ? $" {u.Percent / 100:P0}" : ""),
+                return new LaunchStage(L10n.Format("Updating0", _game.Name) + (u.Percent > 0 ? $" {u.Percent / 100:P0}" : ""),
                     0.15 + 0.6 * u.Percent / 100, IntPtr.Zero, prompt);
 
             var ac = AntiCheats.FirstOrDefault(a => Process.GetProcessesByName(a.Process).Length > 0);
-            if (gamePids.Count > 0 && ac.Name != null) return new LaunchStage($"Starting {ac.Name}…", 0.65, IntPtr.Zero, prompt);
-            if (gamePids.Count > 0) return new LaunchStage($"Loading {_game.Name}…", 0.8, IntPtr.Zero, prompt);
+            if (gamePids.Count > 0 && ac.Name != null) return new LaunchStage(L10n.Format("Starting0", ac.Name), 0.65, IntPtr.Zero, prompt);
+            if (gamePids.Count > 0) return new LaunchStage(L10n.Format("Loading0", _game.Name), 0.8, IntPtr.Zero, prompt);
 
             // An intermediate launcher (not the store client we started from) means we're one hop further.
             var storeClient = _game.Source switch { GameSource.Steam => "Steam", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG Galaxy", GameSource.Xbox => "Xbox", _ => "" };
@@ -171,24 +172,24 @@ namespace Scarlett.Services
             if (hop != null)
             {
                 _lastLauncher = hop;
-                return new LaunchStage($"Waiting for {hop}…", 0.5, IntPtr.Zero, prompt);
+                return new LaunchStage(L10n.Format("WaitingFor0", hop), 0.5, IntPtr.Zero, prompt);
             }
 
             switch (_game.Source)
             {
                 case GameSource.Steam:
-                    if (Process.GetProcessesByName("steam").Length == 0) return new LaunchStage("Starting Steam…", 0.12, IntPtr.Zero, prompt);
-                    if (SteamRunningAppId() != _game.SourceId) return new LaunchStage("Steam is getting the game ready…", 0.3, IntPtr.Zero, prompt);
-                    if (ac.Name != null) return new LaunchStage($"Starting {ac.Name}…", 0.5, IntPtr.Zero, prompt);
-                    return new LaunchStage("Starting the game…", 0.45, IntPtr.Zero, prompt);
+                    if (Process.GetProcessesByName("steam").Length == 0) return new LaunchStage(L10n.Get("StartingSteam"), 0.12, IntPtr.Zero, prompt);
+                    if (SteamRunningAppId() != _game.SourceId) return new LaunchStage(L10n.Get("SteamIsGettingTheGameReady"), 0.3, IntPtr.Zero, prompt);
+                    if (ac.Name != null) return new LaunchStage(L10n.Format("Starting0", ac.Name), 0.5, IntPtr.Zero, prompt);
+                    return new LaunchStage(L10n.Get("StartingTheGame"), 0.45, IntPtr.Zero, prompt);
                 case GameSource.Epic:
-                    if (Process.GetProcessesByName("legendary").Length > 0) return new LaunchStage("Signing in to Epic Games…", 0.3, IntPtr.Zero, prompt);
-                    if (Process.GetProcessesByName("EpicGamesLauncher").Length > 0) return new LaunchStage("Epic Games is getting the game ready…", 0.35, IntPtr.Zero, prompt);
-                    return new LaunchStage("Starting the game…", 0.4, IntPtr.Zero, prompt);
+                    if (Process.GetProcessesByName("legendary").Length > 0) return new LaunchStage(L10n.Get("SigningInToEpicGames"), 0.3, IntPtr.Zero, prompt);
+                    if (Process.GetProcessesByName("EpicGamesLauncher").Length > 0) return new LaunchStage(L10n.Get("EpicGamesIsGettingTheGameReady"), 0.35, IntPtr.Zero, prompt);
+                    return new LaunchStage(L10n.Get("StartingTheGame"), 0.4, IntPtr.Zero, prompt);
                 case GameSource.Xbox:
-                    return new LaunchStage(_xboxScreen ? $"Xbox is getting {_game.Name} ready…" : "Starting the game…", 0.35, IntPtr.Zero, prompt);
+                    return new LaunchStage(_xboxScreen ? L10n.Format("XboxIsGetting0Ready", _game.Name) : L10n.Get("StartingTheGame"), 0.35, IntPtr.Zero, prompt);
                 default:
-                    return new LaunchStage(_lastLauncher.Length > 0 ? $"Waiting for {_lastLauncher}…" : "Starting…", 0.3, IntPtr.Zero, prompt);
+                    return new LaunchStage(_lastLauncher.Length > 0 ? L10n.Format("WaitingFor0", _lastLauncher) : L10n.Get("Starting"), 0.3, IntPtr.Zero, prompt);
             }
         }
 
@@ -259,7 +260,7 @@ namespace Scarlett.Services
                     if (!IsHidden(hwnd))
                     {
                         _xboxScreen = true;
-                        offer ??= new LaunchPrompt(hwnd, "Xbox", WindowText(hwnd), "", new List<PromptButton>(), Hint: "Xbox is getting the game ready  ·  press Y to see its screen");
+                        offer ??= new LaunchPrompt(hwnd, "Xbox", WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Get("XboxIsGettingTheGameReadyPressYToSeeItsScreen"));
                     }
                     return true;
                 }
@@ -276,7 +277,7 @@ namespace Scarlett.Services
                     {
                         // A dialog with a progress bar (e.g. "Minecraft Updater"): a loading step, not a question.
                         _progressDialog ??= (owner, FirstLine(text) is { Length: > 0 } line ? line : WindowText(hwnd), fraction);
-                        offer ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), "", new List<PromptButton>(), Hint: $"{owner} is working  ·  press Y to see it");
+                        offer ??= new LaunchPrompt(hwnd, owner, WindowText(hwnd), "", new List<PromptButton>(), Hint: L10n.Format("0IsWorkingPressYToSeeIt", owner));
                         others.Add(hwnd);
                         return true;
                     }

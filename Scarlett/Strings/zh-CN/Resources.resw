@@ -1667,7 +1667,7 @@
   </data>
   <data name="Starting" xml:space="preserve">
     <value>正在启动…</value>
-    <comment>ShellPage.GamePage.cs</comment>
+    <comment>ShellPage.GamePage.cs, LaunchMonitor.cs</comment>
   </data>
   <data name="Status" xml:space="preserve">
     <value>状态</value>
@@ -2897,7 +2897,7 @@
   </data>
   <data name="0Closed" xml:space="preserve">
     <value>已关闭 {0}</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <comment>ShellPage.GameMenu.cs, LaunchMonitor.cs</comment>
   </data>
   <data name="0WasClosed" xml:space="preserve">
     <value>已关闭 {0}</value>
@@ -4722,5 +4722,65 @@
   <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
     <value>没有找到图片，换个游戏名再搜一次；在设置里填入 SteamGridDB API key 可以获得更多结果。</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>已就绪</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>更新失败</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="0CouldnTUpdate1" xml:space="preserve">
+    <value>{0} 更新失败。{1}</value>
+    <comment>LaunchMonitor.cs — {1} is the store’s own error message</comment>
+  </data>
+  <data name="0ClosedBeforeItFinishedStarting" xml:space="preserve">
+    <value>{0} 还没启动完就关闭了</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="Updating0" xml:space="preserve">
+    <value>正在更新 {0}…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="Loading0" xml:space="preserve">
+    <value>正在载入 {0}…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="WaitingFor0" xml:space="preserve">
+    <value>正在等待 {0}…</value>
+    <comment>LaunchMonitor.cs — {0} is a launcher’s name, e.g. "Rockstar Games Launcher"</comment>
+  </data>
+  <data name="StartingSteam" xml:space="preserve">
+    <value>正在启动 Steam…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SteamIsGettingTheGameReady" xml:space="preserve">
+    <value>Steam 正在准备游戏…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="StartingTheGame" xml:space="preserve">
+    <value>正在启动游戏…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SigningInToEpicGames" xml:space="preserve">
+    <value>正在登录 Epic Games…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="EpicGamesIsGettingTheGameReady" xml:space="preserve">
+    <value>Epic Games 正在准备游戏…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="XboxIsGetting0Ready" xml:space="preserve">
+    <value>Xbox 正在准备 {0}…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
+    <value>Xbox 正在准备游戏  ·  按 Y 查看它的画面</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
+    <value>{0} 正在处理  ·  按 Y 查看</value>
+    <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
 </root>

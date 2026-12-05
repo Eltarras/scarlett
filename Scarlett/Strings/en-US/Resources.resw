@@ -1671,7 +1671,7 @@
   </data>
   <data name="Starting" xml:space="preserve">
     <value>Starting…</value>
-    <comment>ShellPage.GamePage.cs</comment>
+    <comment>ShellPage.GamePage.cs, LaunchMonitor.cs</comment>
   </data>
   <data name="Status" xml:space="preserve">
     <value>Status</value>
@@ -2898,7 +2898,7 @@
   </data>
   <data name="0Closed" xml:space="preserve">
     <value>{0} closed</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <comment>ShellPage.GameMenu.cs, LaunchMonitor.cs</comment>
   </data>
   <data name="0WasClosed" xml:space="preserve">
     <value>{0} was closed</value>
@@ -4723,5 +4723,65 @@
   <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
     <value>No artwork found. Try searching by another game name, or add a SteamGridDB API key in Settings for more results.</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>Update failed</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="0CouldnTUpdate1" xml:space="preserve">
+    <value>{0} couldn’t update. {1}</value>
+    <comment>LaunchMonitor.cs — {1} is the store’s own error message</comment>
+  </data>
+  <data name="0ClosedBeforeItFinishedStarting" xml:space="preserve">
+    <value>{0} closed before it finished starting</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="Updating0" xml:space="preserve">
+    <value>Updating {0}…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="Loading0" xml:space="preserve">
+    <value>Loading {0}…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="WaitingFor0" xml:space="preserve">
+    <value>Waiting for {0}…</value>
+    <comment>LaunchMonitor.cs — {0} is a launcher’s name, e.g. "Rockstar Games Launcher"</comment>
+  </data>
+  <data name="StartingSteam" xml:space="preserve">
+    <value>Starting Steam…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SteamIsGettingTheGameReady" xml:space="preserve">
+    <value>Steam is getting the game ready…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="StartingTheGame" xml:space="preserve">
+    <value>Starting the game…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="SigningInToEpicGames" xml:space="preserve">
+    <value>Signing in to Epic Games…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="EpicGamesIsGettingTheGameReady" xml:space="preserve">
+    <value>Epic Games is getting the game ready…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="XboxIsGetting0Ready" xml:space="preserve">
+    <value>Xbox is getting {0} ready…</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="XboxIsGettingTheGameReadyPressYToSeeItsScreen" xml:space="preserve">
+    <value>Xbox is getting the game ready  ·  press Y to see its screen</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>
+  <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
+    <value>{0} is working  ·  press Y to see it</value>
+    <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
 </root>
