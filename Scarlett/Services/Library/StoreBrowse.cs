@@ -28,7 +28,7 @@ namespace Scarlett.Services.Library
 
         public static async Task<List<Shelf>> SteamAsync()
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l={global::Scarlett.Services.AppLanguage.SteamLanguage}"));
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l={(global::Scarlett.Services.AppLanguage.SteamLanguage)}"));
             var shelves = new List<Shelf>();
             foreach (var (key, title) in new[] { ("top_sellers", "Top sellers"), ("specials", "Specials"), ("new_releases", "New releases"), ("coming_soon", "Coming soon") })
             {
