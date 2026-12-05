@@ -30,9 +30,9 @@ namespace Scarlett.Pages
             var page = Heading(L10n.Get("BringInYourGames"), L10n.Get("SignAddMoreGamesActivityInstalled"));
             bool steamLinked = SettingsStore.Data.LinkedSteamId != null;
             page.Children.Add(DetailRow("Steam", L10n.Get("LinkPublicSteamProfileFriendsActivity"), "\uE77B",
-                steamLinked ? Text(L10n.Get("Linked"), 14, Muted) : MakeButton("Sign in to Steam", () => ShowAccount(AccountPage.Steam))));
+                steamLinked ? Text(L10n.Get("Linked"), 14, Muted) : MakeButton(L10n.Get("SignInToSteam"), () => ShowAccount(AccountPage.Steam))));
 
-            var epic = MakeButton("Sign in to Epic", () => ShowAccount(AccountPage.Epic));
+            var epic = MakeButton(L10n.Get("SignInToEpicGames"), () => ShowAccount(AccountPage.Epic));
             epic.Visibility = _epicLinked ? Visibility.Collapsed : Visibility.Visible;
             var epicStatus = Text(L10n.Get("Linked"), 14, Muted);
             epicStatus.Visibility = _epicLinked ? Visibility.Visible : Visibility.Collapsed;
@@ -42,7 +42,7 @@ namespace Scarlett.Pages
 
             page.Children.Add(DetailRow(L10n.Get("XboxAndGamePass"), L10n.Get("UsesTheAccountSignedInToTheXboxApp"), "\uE713",
                 Text(DetectXboxApp() ? "Xbox app detected" : "Xbox app not detected", 14, Muted)));
-            AddAction("Go to Home", Finish, primary: true);
+            AddAction(L10n.Get("GoToHome"), Finish, primary: true);
             AddBack();
             return page;
         }
@@ -87,7 +87,7 @@ namespace Scarlett.Pages
             });
             web.Height = 435;
             page.Children.Add(web);
-            AddAction("Back to accounts", Back);
+            AddAction(L10n.Get("BackToAccounts"), Back);
             Hint.Text = L10n.Get("UseTouchMouseKeyboardSignOn");
             return page;
         }
@@ -115,7 +115,7 @@ namespace Scarlett.Pages
             page.Children.Add(options);
             _initialFocus = recommended;
 
-            AddAction("Back to accounts", Back);
+            AddAction(L10n.Get("BackToAccounts"), Back);
             Hint.Text = launcher ? "Epic Games Launcher sign-in found on this device." : "";
             return page;
         }
@@ -133,8 +133,8 @@ namespace Scarlett.Pages
             });
             web.Height = 435;
             page.Children.Add(web);
-            AddAction("Back", Back);
-            AddAction("Use a browser instead", () => ShowAccount(AccountPage.EpicCode));
+            AddAction(L10n.Get("Back"), Back);
+            AddAction(L10n.Get("UseBrowserInstead"), () => ShowAccount(AccountPage.EpicCode));
             Hint.Text = L10n.Get("UseTouchMouseKeyboardSignOn2");
             return page;
         }
@@ -152,7 +152,7 @@ namespace Scarlett.Pages
             };
             codeBox.Unloaded += (_, _) => codeBox.Password = "";
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(MakeButton("Open Epic sign-in in browser", async () =>
+            buttons.Children.Add(MakeButton(L10n.Get("OpenEpicSignIn"), async () =>
             {
                 try { if (await Windows.System.Launcher.LaunchUriAsync(new Uri(Legendary.LoginUrl))) return; }
                 catch { }
@@ -160,13 +160,13 @@ namespace Scarlett.Pages
             }));
             page.Children.Add(buttons);
             page.Children.Add(codeBox);
-            AddAction("Paste code and sign in", () => LinkEpicAsync(async () =>
+            AddAction(L10n.Get("PasteCodeAndSignIn"), () => LinkEpicAsync(async () =>
             {
                 var code = await AccountSignIn.ReadEpicCodeAsync(codeBox.Password);
                 codeBox.Password = "";
                 return await Legendary.SignInWithCodeAsync(code);
             }, "Epic couldn’t accept the code. Open Epic sign-in to get a new one.", from: AccountPage.EpicCode), primary: true);
-            AddAction("Back", Back);
+            AddAction(L10n.Get("Back"), Back);
             return page;
         }
 
