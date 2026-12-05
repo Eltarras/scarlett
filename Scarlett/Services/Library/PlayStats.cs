@@ -211,11 +211,13 @@ namespace Scarlett.Services.Library
             var mine = Path.Combine(steam, "appcache", "stats", $"UserGameStats_{account}_{app}.bin");
             if (!File.Exists(schema)) return null;
             var stamp = new[] { File.GetLastWriteTimeUtc(schema), File.Exists(mine) ? File.GetLastWriteTimeUtc(mine) : default }.Max();
-            if (_achievementCache.TryGetValue(app, out var hit) && hit.Stamp == stamp) return hit.List;
+            string language = global::Scarlett.Services.AppLanguage.SteamLanguage;
+            string cacheKey = app + ":" + language;
+            if (_achievementCache.TryGetValue(cacheKey, out var hit) && hit.Stamp == stamp) return hit.List;
             List<Achievement>? list = null;
-            try { list = ReadSteamAchievements(app, schema, mine); }
+            try { list = ReadSteamAchievements(app, schema, mine, language); }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {app}: {ex.Message}"); }
-            _achievementCache[app] = (stamp, list);
+            _achievementCache[cacheKey] = (stamp, list);
             return list;
         }
 
@@ -223,7 +225,7 @@ namespace Scarlett.Services.Library
         public static string? AchievementSummary(Game g) =>
             Achievements(g) is { Count: > 0 } a ? $"{a.Count(x => x.Unlocked)} of {a.Count}" : null;
 
-        private static List<Achievement>? ReadSteamAchievements(string app, string schemaFile, string userFile)
+        private static List<Achievement>? ReadSteamAchievements(string app, string schemaFile, string userFile, string language)
         {
             var schema = BinaryKv.Parse(File.ReadAllBytes(schemaFile));
             var stats = (schema.Values.FirstOrDefault() as Dictionary<string, object>)?.GetValueOrDefault("stats") as Dictionary<string, object>;
@@ -240,8 +242,8 @@ namespace Scarlett.Services.Library
                 {
                     if (bitObj is not Dictionary<string, object> bit || !int.TryParse(bitId, out var index)) continue;
                     var display = bit.GetValueOrDefault("display") as Dictionary<string, object>;
-                    string name = Localized(display?.GetValueOrDefault("name")) ?? bit.GetValueOrDefault("name") as string ?? "Achievement";
-                    string desc = Localized(display?.GetValueOrDefault("desc")) ?? "";
+                    string name = Localized(display?.GetValueOrDefault("name"), language) ?? bit.GetValueOrDefault("name") as string ?? "Achievement";
+                    string desc = Localized(display?.GetValueOrDefault("desc"), language) ?? "";
                     bool hidden = display?.GetValueOrDefault("hidden") is int h && h != 0 || display?.GetValueOrDefault("hidden") is "1";
                     bool unlocked = (data >> index & 1) == 1;
                     DateTimeOffset? at = unlocked && times?.GetValueOrDefault(bitId) is int t && t > 0 ? DateTimeOffset.FromUnixTimeSeconds((uint)t) : null;
@@ -250,10 +252,10 @@ namespace Scarlett.Services.Library
             }
             return list.Count > 0 ? list : null;
 
-            static string? Localized(object? node) => node switch
+            static string? Localized(object? node, string language) => node switch
             {
                 string s => s,
-                Dictionary<string, object> langs => langs.GetValueOrDefault("english") as string ?? langs.Values.OfType<string>().FirstOrDefault(),
+                Dictionary<string, object> langs => langs.GetValueOrDefault(language) as string ?? langs.GetValueOrDefault("english") as string ?? langs.Values.OfType<string>().FirstOrDefault(),
                 _ => null,
             };
         }
