@@ -49,7 +49,8 @@ namespace Scarlett.Services.Library
                 var token = await WebApiTokenAsync(userId);
                 if (token == null) { DebugLogger.Log("[Steam] owned games: no Web API token from the signed-in session"); return null; }
                 var url = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?include_appinfo=true&include_played_free_games=true"
-                          + $"&steamid={userId}&access_token={Uri.EscapeDataString(token)}&language={global::Scarlett.Services.AppLanguage.SteamLanguage}";
+                          + $"&steamid={userId}&access_token={Uri.EscapeDataString(token)}"
+                          + (global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? "&language=pt-BR" : "");
                 using var doc = System.Text.Json.JsonDocument.Parse(await Http.GetStringAsync(url));
                 if (!doc.RootElement.TryGetProperty("response", out var response) || !response.TryGetProperty("games", out var games))
                 {
