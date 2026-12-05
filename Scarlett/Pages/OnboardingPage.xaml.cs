@@ -248,7 +248,7 @@ namespace Scarlett.Pages
         private UIElement RenderDeviceControl()
         {
             var details = Heading(L10n.Get("DeviceControl"),
-                $L10n.Format("ChooseWhatManagesPowerOnDevice", _detected?.Name ?? "dispositivo"));
+                L10n.Format("ChooseWhatManagesPowerOnDevice", _detected?.Name ?? "dispositivo"));
             details.Children.Add(Benefit(L10n.Get("InGameMenu"), LegionModel.Current != null
                 ? "Press Legion R to resume, suspend, or adjust settings."
                 : L10n.Get("PressCommandCenterToResume")));
