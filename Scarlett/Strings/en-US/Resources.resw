@@ -2380,4 +2380,31 @@
   <data name="DontTellMeDescription" xml:space="preserve">
     <value>No messages and no automatic installs. You can still check for updates in Settings → Updates.</value>
   </data>
+  <data name="QuickResumeLocationPanel" xml:space="preserve">
+    <value>in the panel on the right</value>
+  </data>
+  <data name="QuickResumeLocationRow" xml:space="preserve">
+    <value>at the start of the row</value>
+  </data>
+  <data name="QuickResumeLocationStrip" xml:space="preserve">
+    <value>in the strip above your recent games</value>
+  </data>
+  <data name="TourQuickResumeAutoBody" xml:space="preserve">
+    <value>When you switch games, Scarlett suspends the one you were playing and keeps it {0}. Pick it to carry on exactly where you left off.</value>
+  </data>
+  <data name="TourQuickResumeManualBody" xml:space="preserve">
+    <value>Suspend a game from its in-game menu and it waits {0}. Pick it to carry on exactly where you left off.</value>
+  </data>
+  <data name="GoToHome" xml:space="preserve">
+    <value>Go to Home</value>
+  </data>
+  <data name="BackToAccounts" xml:space="preserve">
+    <value>Back to accounts</value>
+  </data>
+  <data name="UseBrowserInstead" xml:space="preserve">
+    <value>Use a browser instead</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
 </root>
