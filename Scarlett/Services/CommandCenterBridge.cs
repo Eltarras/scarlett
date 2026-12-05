@@ -207,10 +207,13 @@ namespace Scarlett.Services
             return new JsonObject { ["fsr"] = F(g.Fsr), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening) };
         }
 
-        private static void RunAction(string name)
+        /// <summary>A system action by name: the widget's buttons, the in-game menu and the Ally's hold shortcuts run these.</summary>
+        internal static void RunAction(string name)
         {
             switch (name)
             {
+                case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
+                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 case "taskmgr": Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); break;

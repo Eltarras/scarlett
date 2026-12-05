@@ -29,6 +29,12 @@ namespace Scarlett.Services.Power
             new("ROG Ally", "RC71L", 30),
         };
 
+        /// <summary>
+        /// The original Ally and the Ally X have no Xbox button (the Xbox Allys do), so nothing on them opens Game Bar
+        /// or Task View the way Windows does on that button.
+        /// </summary>
+        public bool HasXboxButton => BoardPrefix is not ("RC71L" or "RC72L");
+
         private static readonly Lazy<(AllyModel? Known, AllyModel? Unrecognized)> Detected = new(Detect);
 
         /// <summary>This device, or null when it isn't a known ROG Ally.</summary>
