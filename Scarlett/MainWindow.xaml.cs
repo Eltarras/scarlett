@@ -103,6 +103,22 @@ namespace Scarlett
             if (tab != null) ShellPageControl.GoTo(tab);
             UpdateLauncherForeground();
             UpdateMenuShortcut();
+            // Windows can hand Scarlett the foreground a moment after it asks (or report no window in front while it
+            // switches), so look again once that has settled.
+            _foregroundRecheck ??= CreateForegroundRecheck();
+            _foregroundRecheck.Stop();
+            _foregroundRecheck.Start();
+        }
+
+        private DispatcherQueueTimer? _foregroundRecheck;
+
+        private DispatcherQueueTimer CreateForegroundRecheck()
+        {
+            var timer = DispatcherQueue.CreateTimer();
+            timer.Interval = TimeSpan.FromSeconds(1);
+            timer.IsRepeating = false;
+            timer.Tick += (_, _) => { if (!_shuttingDown) UpdateLauncherForeground(); };
+            return timer;
         }
 
         private void UpdateLauncherForeground() => ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
