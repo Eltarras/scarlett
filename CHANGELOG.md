@@ -3,6 +3,12 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
+  as it appears, instead of leaving Scarlett's loading screen in front. Reported by
+  [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).
+
 ## 0.1.9 (2026-12-05)
 
 - **Living-room PCs.** Scarlett runs full-screen on a TV or monitor with an Xbox-compatible controller or a
