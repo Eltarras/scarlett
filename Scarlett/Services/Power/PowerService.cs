@@ -280,6 +280,72 @@ namespace Scarlett.Services.Power
             Tick();
         }
 
+        private static int? _overrideWatts, _overrideRejected;
+        // What was last said about the override's writes: logged again only when the firmware's answer changes.
+        private static string? _overrideReported;
+        private static volatile Sleep.LimitWrite? _lastLimitWrite;
+
+        /// <summary>The override in force (UI thread), and the lower one the firmware rejected before it, if any.</summary>
+        internal static int? OverrideWatts => _overrideWatts;
+        internal static int? OverrideRejectedWatts => _overrideRejected;
+        /// <summary>The backend's last write of the limits and the firmware's answers (Ally only; any thread).</summary>
+        internal static Sleep.LimitWrite? LastLimitWrite => _lastLimitWrite;
+
+        /// <summary>
+        /// A limit that wins over every other while set (per-game and default limits, battery or plugged in, the idle
+        /// limit with suspended games, the periodic re-write): Enhanced sleep's download mode holds the device low with the
+        /// screen off. Only this override may go below <see cref="MinWatts"/>, and only on a backend with
+        /// <see cref="IPowerBackend.LowerDarkLimit"/>; elsewhere it is raised to <see cref="MinWatts"/>. Null goes back to
+        /// normal. Only applies under Scarlett control.
+        /// </summary>
+        internal static void SetOverrideWatts(int? watts)
+        {
+            if (watts is int low && low < MinWatts)
+                watts = Backend?.LowerDarkLimit == true ? Math.Max(low, Sleep.DarkLimit.Lowest) : MinWatts;
+            if (_overrideWatts == watts) return;
+            _overrideWatts = watts;
+            _overrideRejected = null;
+            _overrideReported = null;
+            DebugLogger.Log($"[Power] override: {(watts is int w ? w + " W" : "off")}");
+            Reapply();
+        }
+
+        /// <summary>
+        /// The backend wrote the limits (its write thread). While the override is set: say once what the firmware answered
+        /// to it, call out a rejection, and fall back to <see cref="MinWatts"/> for the rest of the override when a value
+        /// below it is rejected (the periodic re-write would otherwise keep asking for it).
+        /// </summary>
+        internal static void LimitWritten(Sleep.LimitWrite write)
+        {
+            _lastLimitWrite = write;
+            if (_overrideWatts == null || _gameDispatcher is not { } ui) return;
+            ui.TryEnqueue(() =>
+            {
+                try { OnOverrideWritten(write); }
+                catch (Exception ex) { DebugLogger.Log($"[Power] handling a limit write failed: {ex.Message}"); }
+            });
+        }
+
+        private static void OnOverrideWritten(Sleep.LimitWrite write)
+        {
+            if (_overrideWatts is not int asked || write.Asked != asked) return;
+            if (write.Accepted || asked >= MinWatts)
+            {
+                string said = write.Describe();
+                if (_overrideReported == said) return;
+                _overrideReported = said;
+                DebugLogger.Log(write.Accepted
+                    ? $"[Sleep] power: asked {asked} W, {said} (no read-back: the firmware's answer is all there is)"
+                    : $"[Sleep] power: the firmware rejected {asked} W ({said})");
+                return;
+            }
+            DebugLogger.Log($"[Sleep] power: the firmware rejected {asked} W ({write.Describe()}); using {MinWatts} W until download mode ends");
+            _overrideWatts = MinWatts;
+            _overrideReported = null;
+            _overrideRejected = asked;
+            Reapply();
+        }
+
         private static void Tick()
         {
             if (Backend is not { Busy: false } backend) return;
@@ -304,10 +370,13 @@ namespace Scarlett.Services.Power
             // Scarlett is in front, and go back to the normal profile when another app takes the screen.
             if (ForegroundGame == null && GameSession.IsForeground(App.MainHwnd) && QuickResume.HasSuspendedGames)
                 target = MinWatts;
+            // Only the override may go below MinWatts (SetOverrideWatts allows that only where the backend can).
+            int floor = MinWatts;
+            if (_overrideWatts is int forced) { target = forced; floor = Math.Min(forced, MinWatts); }
             bool changed = target != _applied || source != _appliedSource;
             if (!changed && (target <= 0 || DateTime.UtcNow - _lastApply < backend.Enforce)) return;
 
-            if (target > 0) backend.Apply(target, source, changed);
+            if (target > 0) backend.Apply(target, source, changed, floor);
             else if (_applied > 0)
             {
                 DebugLogger.Log($"[Power] back to {backend.OemSoftware}");

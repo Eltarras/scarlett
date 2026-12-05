@@ -5,6 +5,19 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Enhanced sleep on the ROG Ally.** Turn on **Settings → Home → Enhanced sleep** and the power button goes
+  through Scarlett: it suspends your games, shows "Going to sleep", then sleeps the device. Scarlett changes the
+  Windows power button setting while it runs and puts it back when it closes; if Scarlett stops answering, the
+  button still puts the device to sleep. Off by default.
+- **Download mode.** With Enhanced sleep on, pressing the power button while downloads are running shows the
+  download queue for a few seconds, then turns the screen and the controls off and holds the device at 7 W until
+  the downloads finish, and then sleeps. Press the power button again to come back, or press it while the queue is
+  showing to pause the downloads and sleep right away; **B** cancels.
+- **Sleep animations.** **Settings → Home → Sleep animation** chooses what plays when the device goes to sleep or
+  enters download mode: Lights out (the default), Breathe, Sundown, From the button or Moon, with a preview of each.
+- **Steam downloads start right away.** Scarlett now asks the running Steam client to install a game, so a
+  download no longer waits for the game you're playing, or one held in Quick Resume, to close. When that isn't
+  possible it waits as before and says which game it is waiting for.
 - **Hold shortcuts on the ROG Ally handhelds.** On the Xbox Allys, while Scarlett controls performance, holding the
   **Library** button opens Task View and holding the **Command Center** button opens Game Bar. On the Ally and
   Ally X, which have no Xbox button, holding the **Armoury Crate** button opens Task View. A short rumble tells you
@@ -12,6 +25,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Task View, Game Bar, a screenshot, a recording of what just happened, the on-screen keyboard, Task Manager or
   nothing. Suggested by Oye.5ive on Discord.
 - **Game Bar and Task View in the in-game menu.** **More** in the in-game menu opens either one on any device.
+- A download that fails because the drive is full now says so, with how much space is needed and how much is
+  free when the store reports it, instead of "couldn't be installed".
+- Fixed a crash that could close Scarlett without a trace when a button press made it wait, such as starting an
+  install while a store was slow to answer.
+- Fixed a thin white border that could stay around Scarlett after the display changed (a monitor connected or
+  removed, a game changing the display mode) until Scarlett was restarted.
 - Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
   as it appears, instead of leaving Scarlett's loading screen in front. Reported by
   [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).
