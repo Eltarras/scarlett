@@ -286,6 +286,7 @@ namespace Scarlett.Pages
 
         internal void SetLauncherForeground(bool foreground)
         {
+            if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");
             _launcherForeground = foreground;
             RefreshPresentation();
         }
