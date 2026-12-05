@@ -63,7 +63,7 @@ namespace ScarlettSetup
 
             Nav.Children.Clear();
             for (int i = 0; i < NavTitles.Length; i++)
-                Nav.Children.Add(NavRow(i, NavTitles[i], i < page ? StepState.Done : i == page ? StepState.Working : StepState.Waiting));
+                Nav.Children.Add(NavRow(i, T(NavTitles[i]), i < page ? StepState.Done : i == page ? StepState.Working : StepState.Waiting));
         }
 
         private UIElement NavRow(int index, string title, StepState state)
@@ -274,8 +274,8 @@ namespace ScarlettSetup
                      : warn ? WarnBadge() : Badge(state, 30);
             grid.Children.Add(icon);
             var text = new StackPanel { Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = title, FontSize = 15.5, FontWeight = FontWeights.Bold });
-            text.Children.Add(new TextBlock { Text = detail, FontSize = 13.5, Foreground = Brush("#A3ABA6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+            text.Children.Add(new TextBlock { Text = T(title), FontSize = 15.5, FontWeight = FontWeights.Bold });
+            text.Children.Add(new TextBlock { Text = T(detail), FontSize = 13.5, Foreground = Brush("#A3ABA6"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
             return new Border { Child = grid, Background = Brush("#0FFFFFFF"), CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 14, 20, 14), Margin = new Thickness(0, 0, 0, 8) };
@@ -288,11 +288,11 @@ namespace ScarlettSetup
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.Children.Add(Badge(step.State, 26));
-            var title = new TextBlock { Text = step.Title, FontSize = 15.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center,
+            var title = new TextBlock { Text = T(step.Title), FontSize = 15.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center,
                 Foreground = step.State == StepState.Waiting ? Brush("#8F9892") : Brush("#ECEEED") };
             Grid.SetColumn(title, 1);
             grid.Children.Add(title);
-            var detail = new TextBlock { Text = step.Detail, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center,
+            var detail = new TextBlock { Text = T(step.Detail), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center,
                 Foreground = step.State == StepState.Failed ? Brush("#FF6B6B") : Brush("#A3ABA6") };
             Grid.SetColumn(detail, 2);
             grid.Children.Add(detail);
