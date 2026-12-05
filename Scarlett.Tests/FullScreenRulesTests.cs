@@ -14,36 +14,49 @@ namespace Scarlett.Tests
 
         [Fact]
         public void FullScreenOnItsDisplayFits() =>
-            Assert.Equal(FullScreenVerdict.Fits, R.Check(true, true, Panel, Panel, false, true));
+            Assert.Equal(FullScreenVerdict.Fits, R.Check(true, true, false, Panel, Panel, false, true));
 
         [Fact]
         public void NothingWhenFullScreenIsntWanted() =>
-            Assert.Equal(FullScreenVerdict.NotWanted, R.Check(false, false, Framed, Panel, false, true));
+            Assert.Equal(FullScreenVerdict.NotWanted, R.Check(false, false, true, Framed, Panel, false, true));
 
         [Fact]
         public void OutOfFullScreenIsRepaired() =>
-            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, false, Framed, Panel, false, true));
+            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, false, true, Framed, Panel, false, true));
 
         [Fact]
         public void OverlappedAtTheRightSizeStillNeedsRepair() =>
             // Overlapped at exactly the display's bounds is still not the full-screen presenter.
-            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, false, Panel, Panel, false, true));
+            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, false, true, Panel, Panel, false, true));
 
         [Fact]
         public void FullScreenAtTheVirtualDisplaysSizeIsRepaired() =>
-            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, true, new ScreenBox(0, 0, 2560, 1440), Panel, false, true));
+            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, true, false, new ScreenBox(0, 0, 2560, 1440), Panel, false, true));
 
         [Fact]
         public void WaitsWhileTheDisplayIsChanging() =>
-            Assert.Equal(FullScreenVerdict.WaitForDisplay, R.Check(true, false, Framed, Panel, true, true));
+            Assert.Equal(FullScreenVerdict.WaitForDisplay, R.Check(true, false, true, Framed, Panel, true, true));
 
         [Fact]
         public void WaitsWhileAGameIsInFront() =>
-            Assert.Equal(FullScreenVerdict.WaitForFront, R.Check(true, false, Framed, Panel, false, false));
+            Assert.Equal(FullScreenVerdict.WaitForFront, R.Check(true, false, true, Framed, Panel, false, false));
 
         [Fact]
         public void AFittingWindowNeedsNothingEvenMidChange() =>
-            Assert.Equal(FullScreenVerdict.Fits, R.Check(true, true, Panel, Panel, true, false));
+            Assert.Equal(FullScreenVerdict.Fits, R.Check(true, true, false, Panel, Panel, true, false));
+
+        [Fact]
+        public void AFrameOnAFullScreenWindowIsRepaired() =>
+            // AppWindow still says full screen at the display's size, but the window's styles gave it a frame again.
+            Assert.Equal(FullScreenVerdict.Repair, R.Check(true, true, true, Panel, Panel, false, true));
+
+        [Fact]
+        public void AFrameOnAFullScreenWindowWaitsForAGameInFront() =>
+            Assert.Equal(FullScreenVerdict.WaitForFront, R.Check(true, true, true, Panel, Panel, false, false));
+
+        [Fact]
+        public void AFrameOnAFullScreenWindowWaitsWhileTheDisplayIsChanging() =>
+            Assert.Equal(FullScreenVerdict.WaitForDisplay, R.Check(true, true, true, Panel, Panel, true, true));
 
         [Fact]
         public void RepairsAreCappedThenComeBackAfterQuiet()

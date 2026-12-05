@@ -24,8 +24,27 @@ namespace Scarlett
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hwnd, int command);
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out NativeRect rect);
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out NativeRect rect);
+        [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
+        [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+        private delegate IntPtr SubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
+        [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(IntPtr hwnd, SubclassProc proc, UIntPtr id, UIntPtr data);
+        [DllImport("comctl32.dll")] private static extern bool RemoveWindowSubclass(IntPtr hwnd, SubclassProc proc, UIntPtr id);
+        [DllImport("comctl32.dll")] private static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
         private const int DwmCornerPreference = 33, DwmSquareCorners = 1;
         private const int DwmTransitionsForceDisabled = 3;
+        private const int DwmBorderColor = 34, DwmColorNone = unchecked((int)0xFFFFFFFE);
+        private const int GwlStyle = -16, GwlExStyle = -20;
+        private const int FrameStyles = 0x00C00000 /* WS_CAPTION */ | 0x00040000 /* WS_THICKFRAME */;
+        private const int FrameExStyles = 0x00000001 /* WS_EX_DLGMODALFRAME */ | 0x00000100 /* WS_EX_WINDOWEDGE */
+            | 0x00000200 /* WS_EX_CLIENTEDGE */ | 0x00020000 /* WS_EX_STATICEDGE */;
 
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
@@ -46,6 +65,7 @@ namespace Scarlett
         private bool _fullScreenShown, _repairWhenInFront, _repairsGivenUp;
         private int _ownPresenterSwitch;
         private FullScreenVerdict _lastFullScreenVerdict = FullScreenVerdict.Fits;
+        private readonly SubclassProc _frameWatch; // kept alive while the window is subclassed
 
         public MainWindow()
         {
@@ -69,6 +89,13 @@ namespace Scarlett
             // No open / restore animation: Scarlett appears in place (the in-game menu does its own fade).
             int noTransitions = 1;
             DwmSetWindowAttribute(_hwnd, DwmTransitionsForceDisabled, ref noTransitions, sizeof(int));
+            // No Windows 11 border line either: DWM draws one round a restored borderless window, which the full-screen
+            // repair passes through (see UseBorderlessOverlapped). Fails harmlessly where the attribute doesn't exist.
+            int noBorder = DwmColorNone;
+            DwmSetWindowAttribute(_hwnd, DwmBorderColor, ref noBorder, sizeof(int));
+            _frameWatch = WatchForFrame;
+            if (!SetWindowSubclass(_hwnd, _frameWatch, UIntPtr.Zero, UIntPtr.Zero))
+                DebugLogger.Log("[Display] could not watch the window's styles; frames are still caught by the full-screen checks");
 
             ForegroundMonitor.Start(DispatcherQueue);
             ForegroundMonitor.Changed += UpdateLauncherForeground;
@@ -124,7 +151,7 @@ namespace Scarlett
             // Cheap: only a repair put off for a game, or a presenter that isn't full screen, is worth a look.
             try
             {
-                if (inFront && FullScreenWanted && (_repairWhenInFront || AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen))
+                if (inFront && FullScreenWanted && (_repairWhenInFront || AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen || HasFrame()))
                     CheckFullScreenSoon("Scarlett came to the front", FrontCheckDelay);
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check on coming to the front failed: {ex.Message}"); }
@@ -205,9 +232,7 @@ namespace Scarlett
                     AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
                     overlapped = (OverlappedPresenter)AppWindow.Presenter;
                 }
-                overlapped.SetBorderAndTitleBar(false, false);
-                int noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE: no Windows 11 border line around the demo area
-                DwmSetWindowAttribute(_hwnd, 34 /* DWMWA_BORDER_COLOR */, ref noBorder, sizeof(int));
+                overlapped.SetBorderAndTitleBar(false, false); // the constructor already took the Windows 11 border line off
                 AppWindow.MoveAndResize(demo);
                 Activate();
                 return;
@@ -255,7 +280,10 @@ namespace Scarlett
         // Windows can take a full-screen window out of full screen by itself: the display it was on disappearing and
         // coming back (download mode's panel switch), sleep and wake, a game changing the display mode, the Xbox full
         // screen experience shell. AppWindow then drops to the overlapped presenter, and the window stays an ordinary
-        // maximized window with a dialog frame (a 2 px grey and 1 px white edge all round) until it is put back.
+        // maximized window with a dialog frame (a 2 px grey and 1 px white edge all round) until it is put back. The frame
+        // is taken off at once (see TakeFrameOffNow); the move back to full screen waits for the checks below. A frame can
+        // also come back while AppWindow still reports full screen at the display's size, when the window's styles change
+        // under it: WatchForFrame and HasFrame catch that, since the presenter and the bounds look right.
 
         /// <summary>Every state in which <see cref="PrepareFullScreen"/> uses the full-screen presenter, outside Scarlett's own presenter switches.</summary>
         private bool FullScreenWanted =>
@@ -309,8 +337,63 @@ namespace Scarlett
                 if (_ownPresenterSwitch > 0 || !FullScreenWanted) return;
                 if (!args.DidPresenterChange && !args.DidSizeChange && !args.DidPositionChange) return;
                 CheckFullScreenSoon(args.DidPresenterChange ? $"the presenter changed to {sender.Presenter?.Kind}" : "the window moved or resized");
+                if (args.DidPresenterChange && sender.Presenter is OverlappedPresenter dropped) TakeFrameOffNow(dropped);
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] window change check failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// Windows dropped the window out of full screen onto a fresh overlapped presenter, which has a frame. Take the frame
+        /// off now, so none shows while the move back to full screen waits (the debounce, a game in front, the display
+        /// settling, or repairs given up). The window stays where Windows put it; the repair moves it.
+        /// </summary>
+        private void TakeFrameOffNow(OverlappedPresenter overlapped)
+        {
+            _ownPresenterSwitch++;
+            try { overlapped.SetBorderAndTitleBar(false, false); }
+            catch (Exception ex) { DebugLogger.Log($"[Display] taking the frame off failed: {ex.Message}"); }
+            finally { _ownPresenterSwitch--; }
+        }
+
+        /// <summary>The window draws a frame: its client area is smaller than the window. Cheap; never throws.</summary>
+        private bool HasFrame()
+        {
+            if (!GetWindowRect(_hwnd, out var outer) || !GetClientRect(_hwnd, out var inner)) return false;
+            return inner.Right - inner.Left < outer.Right - outer.Left || inner.Bottom - inner.Top < outer.Bottom - outer.Top;
+        }
+
+        /// <summary>
+        /// Style changes made outside Scarlett's own switches that give the window a frame: look at the window soon.
+        /// AppWindow.Changed doesn't report these, and the presenter and bounds can still look full screen.
+        /// </summary>
+        private IntPtr WatchForFrame(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
+        {
+            if (message == 0x007D /* WM_STYLECHANGED */)
+            {
+                try
+                {
+                    int which = unchecked((int)wParam.ToInt64());
+                    int frameBits = which == GwlStyle ? FrameStyles : which == GwlExStyle ? FrameExStyles : 0;
+                    // STYLESTRUCT: the old style, then the new one.
+                    int added = Marshal.ReadInt32(lParam, 4) & ~Marshal.ReadInt32(lParam, 0) & frameBits;
+                    if (added != 0 && _ownPresenterSwitch == 0 && FullScreenWanted)
+                        CheckFullScreenSoon($"the window's {(which == GwlStyle ? "style" : "extended style")} gained frame bits 0x{added:X}");
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Display] style change check failed: {ex.Message}"); }
+            }
+            return DefSubclassProc(hwnd, message, wParam, lParam);
+        }
+
+        /// <summary>
+        /// Last resort after a repair that left a frame: clear the frame styles directly and have Windows redraw the
+        /// non-client area, which then has nothing to draw.
+        /// </summary>
+        private void StripFrameStyles()
+        {
+            SetWindowLong(_hwnd, GwlStyle, GetWindowLong(_hwnd, GwlStyle) & ~FrameStyles);
+            SetWindowLong(_hwnd, GwlExStyle, GetWindowLong(_hwnd, GwlExStyle) & ~FrameExStyles);
+            SetWindowPos(_hwnd, IntPtr.Zero, 0, 0, 0, 0,
+                0x0001 /* SWP_NOSIZE */ | 0x0002 /* SWP_NOMOVE */ | 0x0004 /* SWP_NOZORDER */ | 0x0010 /* SWP_NOACTIVATE */ | 0x0020 /* SWP_FRAMECHANGED */);
         }
 
         /// <summary>
@@ -334,11 +417,12 @@ namespace Scarlett
             // going off or coming back: nothing can be seen, and the end of the sleep flow looks again.
             bool flowHolds = sleep is Services.Sleep.SleepFlowState.DownloadDark or Services.Sleep.SleepFlowState.Asleep;
             bool switchGrace = !settled && Services.Sleep.PanelOff.IgnoringDisplayNotices;
-            var verdict = FullScreenRules.Check(true, AppWindow.Presenter?.Kind == AppWindowPresenterKind.FullScreen,
+            bool framed = HasFrame();
+            var verdict = FullScreenRules.Check(true, AppWindow.Presenter?.Kind == AppWindowPresenterKind.FullScreen, framed,
                 window, wanted, flowHolds || switchGrace, GameSession.IsForeground(_hwnd));
             var previous = _lastFullScreenVerdict;
             _lastFullScreenVerdict = verdict;
-            string found = $"presenter {DescribePresenter()}, window {window}, display {wanted}";
+            string found = $"presenter {DescribePresenter()}, {DescribeFrame()}, window {window}, display {wanted}";
             switch (verdict)
             {
                 case FullScreenVerdict.Fits:
@@ -393,12 +477,20 @@ namespace Scarlett
                 // Never leave a frame, whatever happened above.
                 try { if (AppWindow.Presenter is OverlappedPresenter overlapped) overlapped.SetBorderAndTitleBar(false, false); }
                 catch (Exception ex) { failure ??= ex.Message; }
+                bool stripped = false;
+                try { if (HasFrame()) { StripFrameStyles(); stripped = true; } }
+                catch (Exception ex) { failure ??= ex.Message; }
+                if (stripped) failure = (failure != null ? failure + "; " : "") + $"a frame was left, styles cleared directly: now {DescribeFrame()}";
                 _ownPresenterSwitch--;
             }
             var (nowAt, nowSize) = (AppWindow.Position, AppWindow.Size);
-            DebugLogger.Log($"[Display] Scarlett was out of full screen ({why}): {found}; put back in full screen: now presenter {DescribePresenter()}, window {new ScreenBox(nowAt.X, nowAt.Y, nowSize.Width, nowSize.Height)}"
-                + (failure != null ? $" (failed: {failure})" : ""));
+            DebugLogger.Log($"[Display] Scarlett was out of full screen ({why}): {found}; put back in full screen: now presenter {DescribePresenter()}, {DescribeFrame()}, window {new ScreenBox(nowAt.X, nowAt.Y, nowSize.Width, nowSize.Height)}"
+                + (failure != null ? $" ({failure})" : ""));
         }
+
+        private string DescribeFrame() => HasFrame()
+            ? $"framed (style 0x{GetWindowLong(_hwnd, GwlStyle):X8}, extended 0x{GetWindowLong(_hwnd, GwlExStyle):X8})"
+            : "no frame";
 
         /// <summary>
         /// The display Scarlett's window belongs on: the living-room display picked in Settings (as in
@@ -471,6 +563,7 @@ namespace Scarlett
             _menuShortcut.Stop();
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
+            RemoveWindowSubclass(_hwnd, _frameWatch, UIntPtr.Zero);
             _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);
             ApplyWindowsShortcuts(takeOver: false);
