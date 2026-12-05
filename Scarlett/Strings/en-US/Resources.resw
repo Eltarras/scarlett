@@ -2432,7 +2432,7 @@
     <value>PickAnotherDevice</value>
   </data>
   <data name="ChooseWhatManagesPowerOnDevice" xml:space="preserve">
-    <value>ChooseWhatManagesPowerOnDevice</value>
+    <value>Choose what manages power on your {0}.</value>
   </data>
   <data name="PressCommandCenterToResume" xml:space="preserve">
     <value>PressCommandCenterToResume</value>
