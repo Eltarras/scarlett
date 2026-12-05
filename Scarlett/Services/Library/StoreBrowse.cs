@@ -51,7 +51,7 @@ namespace Scarlett.Services.Library
 
         public static async Task<List<StoreItem>> SteamSearchAsync(string query)
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(query)}&cc={Country}&l=english"));
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(query)}&cc={Country}&l={(global::Scarlett.Services.AppLanguage.SteamLanguage)}"));
             var list = new List<StoreItem>();
             foreach (var i in doc.RootElement.GetProperty("items").EnumerateArray())
             {
@@ -89,7 +89,7 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={item.Id}&cc={Country}&l=english"));
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={item.Id}&cc={Country}&l={(global::Scarlett.Services.AppLanguage.SteamLanguage)}"));
                 var root = doc.RootElement.GetProperty(item.Id);
                 if (!root.GetProperty("success").GetBoolean()) return;
                 var data = root.GetProperty("data");
