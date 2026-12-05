@@ -641,6 +641,58 @@
     <value>Hidden</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
+  <data name="HoldActionGameBar" xml:space="preserve">
+    <value>Game Bar</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionKeyboard" xml:space="preserve">
+    <value>On-screen keyboard</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionNothing" xml:space="preserve">
+    <value>Nothing</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionRecord" xml:space="preserve">
+    <value>Record what happened</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionScreenshot" xml:space="preserve">
+    <value>Screenshot</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionTaskManager" xml:space="preserve">
+    <value>Task Manager</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionTaskView" xml:space="preserve">
+    <value>Task View</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldArmouryCrate" xml:space="preserve">
+    <value>Hold Armoury Crate</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldArmouryCrateDescription" xml:space="preserve">
+    <value>What holding the Armoury Crate button for a second does. A short press still opens the Library.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldCommandCenter" xml:space="preserve">
+    <value>Hold Command Center</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldCommandCenterDescription" xml:space="preserve">
+    <value>What holding the Command Center button for a second does. A short press works as before.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldLibrary" xml:space="preserve">
+    <value>Hold Library</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldLibraryDescription" xml:space="preserve">
+    <value>What holding the Library button for a second does. A short press still opens the Library.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
   <data name="Home" xml:space="preserve">
     <value>Home</value>
     <comment>ShellPage.Friends.cs</comment>
