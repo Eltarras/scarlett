@@ -550,12 +550,18 @@ namespace Scarlett.Pages
             RefreshGamePage();
             var hwnd = App.MainHwnd;
             KeepLoadingWindowOnTop(hwnd);
+            if (g.IsApp) LaunchMonitor.LockForeground(false); // the app must be free to come to the front
             int launchId = ++_launchId;
             bool handedOver = false;
             string? failure = null;
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
             LaunchMonitor? monitor = null;
+            // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
+            // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
+            bool app = g.IsApp;
+            var limit = app ? TimeSpan.FromSeconds(30) : TimeSpan.FromMinutes(10);
+            IntPtr otherFront = IntPtr.Zero;
             try
             {
                 UiSound.Play(ElementSoundKind.Invoke);
@@ -564,7 +570,7 @@ namespace Scarlett.Pages
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && _launching && _pageOpen && _launchGame?.Key == g.Key;
-                while (Still() && monitor.Elapsed < TimeSpan.FromMinutes(10))
+                while (Still() && monitor.Elapsed < limit)
                 {
                     await Task.Delay(350);
                     var stage = await Task.Run(monitor.Poll);
@@ -591,6 +597,23 @@ namespace Scarlett.Pages
                         ReturnHomeWhenClosed(monitor, g, launchId);
                         await Task.Delay(300);
                         break;
+                    }
+
+                    if (app)
+                    {
+                        // Another window in front for two polls in a row (the app, under a process we couldn't match, or one
+                        // the player picked in the app switcher): hand over to it. It can't be watched, so no return to Home.
+                        var front = LaunchMonitor.Foreground;
+                        bool other = front != hwnd && front != (_loadingSurface?.Handle ?? IntPtr.Zero) && LaunchMonitor.IsOtherAppWindow(front);
+                        if (other && front == otherFront)
+                        {
+                            handedOver = true;
+                            ReleaseLoadingWindow();
+                            DebugLogger.Log($"[Launch] {g.Name}: another window came to the front; handing over");
+                            break;
+                        }
+                        otherFront = other ? front : IntPtr.Zero;
+                        continue;
                     }
 
                     // Back in Scarlett while a window is shown (app switcher, Xbox button, or the window closed): put the
