@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services.Power
@@ -41,8 +42,21 @@ namespace Scarlett.Services.Power
         public void Apply(int watts, PowerSource source, bool changed)
         {
             if (changed) _ = SwitchModeThenApplyAsync(watts, source);
-            else WriteLimits(watts); // enforce exact limits
+            else QueueWriteLimits(watts); // enforce exact limits
         }
+
+        private Task _writes = Task.CompletedTask;
+
+        /// <summary>
+        /// The driver calls take a few milliseconds and the limits are re-applied every few seconds: write them in order
+        /// on a pool thread, so the UI thread doesn't drop frames each time.
+        /// </summary>
+        private Task QueueWriteLimits(int watts) =>
+            _writes = _writes.ContinueWith(_ =>
+            {
+                try { WriteLimits(watts); }
+                catch (Exception ex) { DebugLogger.Log($"[Power] writing limits failed: {ex.Message}"); }
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
         public void ControlChanged() => _planBeforeScarlett = null;
 
@@ -82,12 +96,14 @@ namespace Scarlett.Services.Power
                 finally { _switchingPlan = false; }
             }
             // Write the exact limits on top of that mode's headroom.
-            WriteLimits(watts);
+            await QueueWriteLimits(watts);
             PowerService.MarkApplied();
         }
 
         public void Restore()
         {
+            // A limit write still queued must not land after the plan that hands power back (rare, and a few ms at most).
+            try { _writes.Wait(250); } catch { }
             if (_planBeforeScarlett is Guid g)
             {
                 PowerSetActiveScheme(IntPtr.Zero, ref g);
