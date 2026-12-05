@@ -36,6 +36,8 @@ namespace Scarlett.Controls
         private bool _active = true, _artworkQueued;
         private int _row, _col;
         private bool _ringVisible = true;
+        private Border? _ringed;
+        private static readonly SolidColorBrush RingBrush = new(Colors.White), NoRing = new(Colors.Transparent);
 
         public event Action<StoreItem>? Activated;
         public StoreItem? Current => _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col].Item : null;
@@ -57,6 +59,7 @@ namespace Scarlett.Controls
             HideArtwork();
             _rows.Children.Clear();
             _data.Clear();
+            _ringed = null;
             foreach (var shelf in shelves)
             {
                 if (shelf.Items.Count == 0) continue;
@@ -95,12 +98,17 @@ namespace Scarlett.Controls
             QueueArtwork();
         }
 
-        internal void SetActive(bool active)
+        /// <param name="keepArtwork">Inactive but likely back soon: keep the decoded art (see CoverGrid.SetActive).</param>
+        internal void SetActive(bool active, bool keepArtwork = false)
         {
-            if (_active == active) return;
+            if (_active == active)
+            {
+                if (!active && !keepArtwork) HideArtwork();
+                return;
+            }
             _active = active;
             if (active) QueueArtwork();
-            else HideArtwork();
+            else if (!keepArtwork) HideArtwork();
         }
 
         private void HideArtwork()
@@ -184,7 +192,7 @@ namespace Scarlett.Controls
             var tile = new Border
             {
                 Width = TileW + 6, Height = TileH + 6, Padding = new Thickness(3), CornerRadius = new CornerRadius(11),
-                BorderThickness = new Thickness(3), BorderBrush = new SolidColorBrush(Colors.Transparent), Child = inner,
+                BorderThickness = new Thickness(3), BorderBrush = NoRing, Child = inner,
             };
             var url = item.WideUrl ?? item.CoverUrl;
             var cacheKey = $"store_{item.Source}_{item.Id}_wide";
@@ -210,9 +218,15 @@ namespace Scarlett.Controls
 
         private void UpdateRing(bool animate)
         {
-            for (int r = 0; r < _data.Count; r++)
-                for (int c = 0; c < _data[r].Tiles.Count; c++)
-                    _data[r].Tiles[c].Border.BorderBrush = new SolidColorBrush(_ringVisible && r == _row && c == _col ? Colors.White : Colors.Transparent);
+            // Only the tile that had the ring and the one getting it change: re-brushing every tile on every move made
+            // the whole page re-render.
+            var ringed = _ringVisible && _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col].Border : null;
+            if (_ringed != ringed)
+            {
+                if (_ringed != null) _ringed.BorderBrush = NoRing;
+                if (ringed != null) ringed.BorderBrush = RingBrush;
+                _ringed = ringed;
+            }
             if (_row < _data.Count && _col < _data[_row].Tiles.Count)
             {
                 var tile = _data[_row].Tiles[_col].Border;

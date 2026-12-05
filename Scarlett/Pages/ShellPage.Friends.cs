@@ -226,9 +226,16 @@ namespace Scarlett.Pages
         private void ShowFriendsPage()
         {
             if (!_friendsLoaded) _nextFriendsRefresh = DateTimeOffset.MinValue;
-            BuildFriendsPage();
+            // Rebuilding the page (rows, avatars) on every visit cost 100+ ms at low power: only when what it shows changed.
+            if (_frBuiltKey != FriendsPageKey() || FriendsView.Children.Count == 0) BuildFriendsPage();
             _ = RefreshFriendsAsync();
         }
+
+        private string? _frBuiltKey;
+
+        /// <summary>Everything the page shows, to the minute (it says "5 minutes ago").</summary>
+        private string FriendsPageKey() =>
+            $"{_frFilter}|{DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute}|{_people.Count}|{string.Join("\n", _people)}";
 
         private IEnumerable<Person> FilteredPeople => _frFilter is FriendService s ? _people.Where(p => p.Service == s) : _people;
 
@@ -286,6 +293,7 @@ namespace Scarlett.Pages
             _frIndex = kept >= 0 ? kept : Math.Clamp(_frIndex, 0, Math.Max(0, _frList.Count - 1));
             ShowSpotlight();
             RefreshFriendsFocus();
+            _frBuiltKey = FriendsPageKey();
         }
 
         private Border FriendRow(Person p)
