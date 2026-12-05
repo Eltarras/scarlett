@@ -31,6 +31,7 @@ namespace ScarlettSetup
             ShowPage(0);
             Loaded += (s, e) =>
             {
+                TranslateVisualTree(this);
                 if (!update)
                 {
                     InstallButton.Focus();
@@ -113,7 +114,7 @@ namespace ScarlettSetup
                 "Trusted during install, so Windows can verify Scarlett’s packages", info: true));
 
             CheckNext.IsEnabled = windowsOk;
-            CheckHint.Text = windowsOk ? "Everything Scarlett needs is here" : "Scarlett can’t be installed on this version of Windows";
+            CheckHint.Text = windowsOk ? T("Everything Scarlett needs is here") : T("Scarlett can’t be installed on this version of Windows");
             ShowPage(1);
             if (windowsOk) CheckNext.Focus();
         }
@@ -153,7 +154,7 @@ namespace ScarlettSetup
                 _setup.Fail(T("Failed"));
                 InstallTitle.Text = T("Scarlett couldn’t be installed");
                 string details = (ex as SetupException)?.Details;
-                ErrorText.Text = (ex is SetupException ? ex.Message : T("Something went wrong: ") + ex.Message)
+                ErrorText.Text = (ex is SetupException ? T(ex.Message) : T("Something went wrong: ") + ex.Message)
                                + (string.IsNullOrWhiteSpace(details) ? "" : "\n\n" + Shorten(details))
                                + "\n\nThe log shows which steps finished.";
                 ErrorText.Visibility = Visibility.Visible;
