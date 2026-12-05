@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
+using Scarlett.Services.Sleep;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,8 +19,10 @@ namespace Scarlett.Controls
     /// <summary>
     /// What the power button shows before the screen goes off: "Going to sleep", or download mode (a very dark
     /// screen with the current download and the queue). Only draws; the sleep flow decides what happens and when.
+    /// How the two are animated is the user's choice (<see cref="SleepAnimation"/>): the animations themselves are in
+    /// SleepScreen.Styles.cs.
     /// </summary>
-    internal sealed class SleepScreen : Grid
+    internal sealed partial class SleepScreen : Grid
     {
         /// <summary>How long "Going to sleep" plays before the screen should turn off.</summary>
         public static readonly TimeSpan SleepTime = TimeSpan.FromMilliseconds(1600);
@@ -32,6 +35,9 @@ namespace Scarlett.Controls
 
         /// <summary>How long <see cref="GoDark"/> takes to reach black.</summary>
         public static readonly TimeSpan DarkTime = TimeSpan.FromMilliseconds(450);
+
+        /// <summary>When, in "Entering download mode", the download screen starts to appear.</summary>
+        private const int DetailsAt = 1120;
 
         private const int QueueRows = 3;
 
@@ -47,12 +53,20 @@ namespace Scarlett.Controls
         private ScaleTransform? _press;
         private Ellipse? _pressGlow;
         private StackPanel? _queue, _upNext;
+        // The download bar and the heading's icon: some animations end on them.
+        private FrameworkElement? _bar, _headingIcon;
         private double _shownProgress;
         // The black is already up (one screen following another), so the next one doesn't fade it in from the game.
         private bool _covered;
+        // Counts the screens shown, so work put off until layout isn't done for a screen that has been replaced.
+        private int _flow;
+        private readonly SleepAnimation _animation;
 
-        public SleepScreen()
+        public SleepScreen() : this(SleepAnimations.FromId(SettingsStore.Data.SleepAnimation)) { }
+
+        public SleepScreen(SleepAnimation animation)
         {
+            _animation = animation;
             RequestedTheme = ElementTheme.Dark;
             Children.Add(_veil);
             Children.Add(_content);
@@ -62,130 +76,57 @@ namespace Scarlett.Controls
         /// <param name="downloadsPaused">Download mode was skipped with a second press: say the downloads are paused.</param>
         public void ShowGoingToSleep(bool downloadsPaused = false)
         {
-            var motion = Begin();
-
-            // A pale disc that a shadow slides across until a crescent is left, with a few stars coming out.
-            var disc = new Ellipse { Width = 84, Height = 84, Fill = Solid(0xFF, 0xDD, 0xE4, 0xDF) };
-            var halo = new Ellipse
+            var motion = Begin(out bool covered);
+            Action<Motion>? late = null;
+            switch (_animation)
             {
-                Width = 220, Height = 220, Opacity = 0,
-                Fill = new RadialGradientBrush
-                {
-                    GradientStops =
-                    {
-                        new GradientStop { Color = Color.FromArgb(0x30, 0xDD, 0xE4, 0xDF), Offset = 0.25 },
-                        new GradientStop { Color = Color.FromArgb(0x00, 0xDD, 0xE4, 0xDF), Offset = 1 },
-                    },
-                },
-            };
-            var shadowAt = new TranslateTransform { X = 96, Y = -96 };
-            var shadow = new Ellipse { Width = 84, Height = 84, Fill = new SolidColorBrush(Colors.Black), RenderTransform = shadowAt, Opacity = 0 };
-            // The glow goes over the shadow, or the shadow would show as a dark bite out of it.
-            var moon = new Grid { Width = 220, Height = 220, Children = { disc, shadow, halo } };
-
-            var stars = new[] { Star(62, -58, 5), Star(88, -8, 3.5), Star(-74, -44, 3) };
-            foreach (var star in stars) moon.Children.Add(star);
-
-            var label = new TextBlock
-            {
-                Text = L10n.Get("GoingToSleep"), FontSize = 24, FontWeight = FontWeights.SemiBold,
-                Foreground = Solid(0xFF, 0xD5, 0xDB, 0xD7), HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0,
-            };
-            var rise = new TranslateTransform { Y = 14 };
-            var scale = new ScaleTransform { CenterX = 110, CenterY = 150 };
-            var group = new StackPanel
-            {
-                Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Opacity = 0, RenderTransform = new TransformGroup { Children = { scale, rise } },
-                Children = { moon, label },
-            };
-            if (downloadsPaused)
-                group.Children.Add(new TextBlock
-                {
-                    Text = L10n.Get("DownloadsPaused"), FontSize = 15, Foreground = Solid(0xFF, 0x74, 0x7F, 0x78),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                });
-            _content.Children.Add(group);
-
-            motion.Add(group, "Opacity", 0, 1, 60, 280);
-            motion.Add(rise, "Y", 14, 0, 60, 420, easeOut: true);
-            motion.Add(halo, "Opacity", 0, 1, 200, 500);
-            motion.Add(label, "Opacity", 0, 1, 180, 300);
-            // The shadow only shows once the black behind it is solid, so it is never seen as a disc of its own.
-            motion.Add(shadow, "Opacity", 0, 1, 250, 1);
-            motion.Add(shadowAt, "X", 96, 26, 260, 620, easeOut: true);
-            motion.Add(shadowAt, "Y", -96, -18, 260, 620, easeOut: true);
-            for (int i = 0; i < stars.Length; i++) motion.Add(stars[i], "Opacity", 0, 0.9, 560 + i * 110, 260);
-            // Everything settles and dims away, leaving black for the screen to turn off on.
-            motion.Add(group, "Opacity", 1, 0, 1140, 380);
-            motion.Add(scale, "ScaleX", 1, 0.94, 1140, 380);
-            motion.Add(scale, "ScaleY", 1, 0.94, 1140, 380);
+                case SleepAnimation.Breathe: SleepBreathe(motion, downloadsPaused); break;
+                case SleepAnimation.Sundown: SleepSundown(motion, downloadsPaused); break;
+                case SleepAnimation.Button: late = SleepButton(motion, covered, downloadsPaused); break;
+                case SleepAnimation.Moon: SleepMoon(motion, downloadsPaused); break;
+                default: SleepLightsOut(motion, covered, downloadsPaused); break;
+            }
             Run(motion.Story);
-
-            Ellipse Star(double x, double y, double size) => new()
-            {
-                Width = size, Height = size, Opacity = 0, Fill = Solid(0xFF, 0xDD, 0xE4, 0xDF),
-                RenderTransform = new TranslateTransform { X = x, Y = y },
-            };
+            if (late != null) WhenLaidOut(late);
         }
 
         /// <summary>Play "Entering download mode", then settle on the download screen.</summary>
         public void ShowDownloadMode(IReadOnlyList<DownloadJob> jobs)
         {
-            var motion = Begin();
-
-            // Intro: an arrow dropping into a tray, twice, over the label.
-            var drop = new TranslateTransform { Y = -16 };
-            var arrow = new Grid
-            {
-                Width = 56, Height = 56, RenderTransform = drop, Opacity = 0,
-                Children =
-                {
-                    new Line { X1 = 28, Y1 = 6, X2 = 28, Y2 = 34, Stroke = Solid(0xFF, 0x84, 0xE0, 0x8C), StrokeThickness = 4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round },
-                    Outline(Solid(0xFF, 0x84, 0xE0, 0x8C), (16, 23), (28, 35), (40, 23)),
-                },
-            };
-            var tray = Outline(Solid(0xFF, 0xD5, 0xDB, 0xD7), (8, 38), (8, 50), (48, 50), (48, 38));
-            var icon = new Grid { Width = 56, Height = 56, HorizontalAlignment = HorizontalAlignment.Center, Children = { tray, arrow } };
-            var intro = new StackPanel
-            {
-                Spacing = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0,
-                Children =
-                {
-                    icon,
-                    new TextBlock
-                    {
-                        Text = L10n.Get("EnteringDownloadMode"), FontSize = 24, FontWeight = FontWeights.SemiBold,
-                        Foreground = Solid(0xFF, 0xD5, 0xDB, 0xD7), HorizontalAlignment = HorizontalAlignment.Center,
-                    },
-                },
-            };
-            _content.Children.Add(intro);
-            motion.Add(intro, "Opacity", 0, 1, 60, 260);
-            for (int i = 0; i < 2; i++)
-            {
-                int at = 160 + i * 420;
-                motion.Add(arrow, "Opacity", 0, 1, at, 140);
-                motion.Add(drop, "Y", -16, 0, at, 320, easeOut: true);
-                if (i == 0) motion.Add(arrow, "Opacity", 1, 0, at + 330, 80);
-            }
-            motion.Add(intro, "Opacity", 1, 0, 1000, 240);
+            var motion = Begin(out bool covered);
+            int until = (int)(DownloadIntroTime + DownloadScreenTime).TotalMilliseconds;
 
             // The download screen itself: kept very dark, since it is on its way to a black screen.
             var details = BuildDownloads(out var remaining);
             var settle = new TranslateTransform { Y = 12 };
             details.RenderTransform = settle;
             details.Opacity = 0;
+
+            // The intro goes under the download screen it gives way to.
+            Action<Motion>? late = null;
+            bool hintIsOut = false;
+            switch (_animation)
+            {
+                case SleepAnimation.Breathe: late = IntroBreathe(motion, settle, until); break;
+                case SleepAnimation.Sundown: IntroSundown(motion); break;
+                case SleepAnimation.Button: late = IntroButton(motion, covered, until); hintIsOut = true; break;
+                case SleepAnimation.Moon: IntroTray(motion, 60); break;
+                // The line it leaves is the download bar, so the screen appears around it and doesn't move.
+                default: late = IntroLightsOut(motion, covered); settle.Y = 0; break;
+            }
+
             _content.Children.Add(details);
-            motion.Add(details, "Opacity", 0, 1, 1120, 280);
-            motion.Add(settle, "Y", 12, 0, 1120, 360, easeOut: true);
+            motion.Add(details, "Opacity", 0, 1, DetailsAt, 280);
+            if (settle.Y != 0) motion.Add(settle, "Y", settle.Y, 0, DetailsAt, 360, easeOut: true);
             // The countdown line empties as the ten seconds run out.
             motion.Add(remaining, "ScaleX", 1, 0, (int)DownloadIntroTime.TotalMilliseconds, (int)DownloadScreenTime.TotalMilliseconds);
             // Until then a second press sleeps right away: point at the button.
-            _content.Children.Add(BuildPowerButtonHint(motion, 1120, (int)(DownloadIntroTime + DownloadScreenTime).TotalMilliseconds));
+            if (!hintIsOut) _content.Children.Add(BuildPowerButtonHint(motion, DetailsAt, until, out _));
             Run(motion.Story);
 
             UpdateDownloads(jobs, DownloadScreenTime);
+            // After the queue is filled in: what is measured depends on how tall the download screen is.
+            if (late != null) WhenLaidOut(late);
         }
 
         /// <summary>Refresh the download bar, the queue and the countdown to the screen turning off.</summary>
@@ -242,12 +183,14 @@ namespace Scarlett.Controls
 
         private FrameworkElement BuildDownloads(out ScaleTransform remaining)
         {
+            var headingIcon = new FontIcon { Glyph = "\uE896", FontSize = 14, Foreground = Solid(0xFF, 0x4E, 0x9F, 0x5A), VerticalAlignment = VerticalAlignment.Center };
+            _headingIcon = headingIcon;
             var heading = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 10,
                 Children =
                 {
-                    new FontIcon { Glyph = "", FontSize = 14, Foreground = Solid(0xFF, 0x4E, 0x9F, 0x5A), VerticalAlignment = VerticalAlignment.Center },
+                    headingIcon,
                     new TextBlock { Text = L10n.Get("DownloadModeHeading"), FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 100, Foreground = Solid(0xFF, 0x4E, 0x9F, 0x5A), VerticalAlignment = VerticalAlignment.Center },
                 },
             };
@@ -267,6 +210,7 @@ namespace Scarlett.Controls
                     new Rectangle { RadiusX = 3, RadiusY = 3, Fill = Solid(0xFF, 0x3C, 0x9A, 0x4A), RenderTransform = _fill },
                 },
             };
+            _bar = bar;
 
             _queue = new StackPanel { Spacing = 10 };
             _more = new TextBlock { FontSize = 13, Foreground = Solid(0xFF, 0x55, 0x5F, 0x58), Margin = new Thickness(0, 10, 0, 0) };
@@ -364,7 +308,10 @@ namespace Scarlett.Controls
         /// gently now and then. Its animation goes into <paramref name="motion"/>, from <paramref name="fromMs"/>
         /// until <paramref name="untilMs"/>.
         /// </summary>
-        private FrameworkElement BuildPowerButtonHint(Motion motion, int fromMs, int untilMs)
+        /// <param name="pop">The bulge's own scale, for an animation that goes on to do more with it.</param>
+        /// <param name="pressedOut">The bulge is the press itself: it jumps out further and faster, as the button goes down.</param>
+        /// <param name="labelFromMs">When the words appear, if later than the bulge; a negative time leaves them out.</param>
+        private FrameworkElement BuildPowerButtonHint(Motion motion, int fromMs, int untilMs, out ScaleTransform pop, bool pressedOut = false, int? labelFromMs = null)
         {
             const double BulgeWidth = 136, BulgeDepth = 15;
 
@@ -380,7 +327,7 @@ namespace Scarlett.Controls
             shape.Figures.Add(dip);
 
             // Two scales from the edge: one for popping out and swelling, one for the button being held.
-            var pop = new ScaleTransform { ScaleY = 0 };
+            pop = new ScaleTransform { ScaleY = 0 };
             _press = new ScaleTransform();
             var bulge = new Path
             {
@@ -430,32 +377,61 @@ namespace Scarlett.Controls
                 },
             };
 
-            // Two columns put the bulge's centre the right share of the width in from the edge, whatever the screen's size.
-            double inset = PowerButtonInset;
-            var hint = new Grid { VerticalAlignment = VerticalAlignment.Top, Opacity = 0, IsHitTestVisible = false };
-            hint.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - 2 * inset, GridUnitType.Star) });
-            hint.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2 * inset, GridUnitType.Star) });
+            var hint = UnderPowerButton();
+            hint.VerticalAlignment = VerticalAlignment.Top;
+            hint.Opacity = 0;
             foreach (var part in new FrameworkElement[] { glow, _pressGlow, bulge })
             {
                 Grid.SetColumn(part, 1);
                 hint.Children.Add(part);
             }
-            Grid.SetColumnSpan(label, 2);
-            hint.Children.Add(label);
+            int labelFrom = labelFromMs ?? fromMs;
+            if (labelFrom >= 0)
+            {
+                Grid.SetColumnSpan(label, 2);
+                hint.Children.Add(label);
+                if (labelFrom != fromMs)
+                {
+                    label.Opacity = 0;
+                    motion.Add(label, "Opacity", 0, 1, labelFrom, 200);
+                }
+            }
 
-            // Pops out of the button, a touch too far, and settles.
-            motion.Add(hint, "Opacity", 0, 1, fromMs, 200);
-            motion.Add(pop, "ScaleY", 0, 1.22, fromMs + 80, 300, easeOut: true);
-            motion.Add(pop, "ScaleY", 1.22, 1, fromMs + 380, 260);
+            if (pressedOut)
+            {
+                motion.Add(hint, "Opacity", 0, 1, fromMs, 60);
+                motion.Add(pop, "ScaleY", 0, 1.6, fromMs, 110, easeOut: true);
+                motion.Add(pop, "ScaleY", 1.6, 1, fromMs + 220, 260);
+            }
+            else
+            {
+                // Pops out of the button, a touch too far, and settles.
+                motion.Add(hint, "Opacity", 0, 1, fromMs, 200);
+                motion.Add(pop, "ScaleY", 0, 1.22, fromMs + 80, 300, easeOut: true);
+                motion.Add(pop, "ScaleY", 1.22, 1, fromMs + 380, 260);
+            }
             motion.Add(glow, "Opacity", 0, 1, fromMs + 80, 500);
             // Then swells gently every few seconds, so the eye finds it.
             const int Every = 2400;
-            for (int at = fromMs + 1500; at + 1000 <= untilMs; at += Every)
+            for (int at = Math.Max(fromMs, labelFrom) + 1500; at + 1000 <= untilMs; at += Every)
             {
                 motion.Add(pop, "ScaleY", 1, 1.2, at, 380, easeOut: true);
                 motion.Add(pop, "ScaleY", 1.2, 1, at + 380, 560);
             }
             return hint;
+        }
+
+        /// <summary>
+        /// A grid whose second column is centred under the power button: two columns put that centre the right share of
+        /// the width in from the edge, whatever the screen's size.
+        /// </summary>
+        private static Grid UnderPowerButton()
+        {
+            double inset = PowerButtonInset;
+            var grid = new Grid { IsHitTestVisible = false };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - 2 * inset, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2 * inset, GridUnitType.Star) });
+            return grid;
         }
 
         private static FrameworkElement QueueRow(DownloadJob job)
@@ -486,15 +462,44 @@ namespace Scarlett.Controls
         /// Start a new screen: empty it, and bring the black up, fading it in over the game unless a screen before
         /// this one already did. Returns the storyboard builder to put the rest of the screen's animation in.
         /// </summary>
-        private Motion Begin()
+        /// <param name="covered">The black was already up. When it wasn't, the animations that cover the game themselves
+        /// (see <see cref="CoversTheGame"/>) are left to: they make the black solid once they have.</param>
+        private Motion Begin(out bool covered)
         {
-            bool covered = _covered;
+            covered = _covered;
             Reset();
             var motion = new Motion();
             if (covered) _veil.Opacity = 1;
-            else motion.Add(_veil, "Opacity", 0, 1, 0, 240);
+            else if (!CoversTheGame) motion.Add(_veil, "Opacity", 0, 1, 0, 240);
             _covered = true;
             return motion;
+        }
+
+        /// <summary>
+        /// Build and start more animation once this screen has its size and its parts their places, for the steps
+        /// that need measuring. Not done when another screen has been shown by then.
+        /// </summary>
+        private void WhenLaidOut(Action<Motion> build)
+        {
+            int flow = _flow;
+            if (IsLoaded) { Go(); return; }
+            RoutedEventHandler? loaded = null;
+            loaded = (_, _) =>
+            {
+                Loaded -= loaded;
+                Go();
+            };
+            Loaded += loaded;
+
+            void Go()
+            {
+                if (flow != _flow) return;
+                UpdateLayout();
+                var motion = new Motion();
+                build(motion);
+                _running.Add(motion.Story);
+                motion.Story.Begin();
+            }
         }
 
         /// <summary>Back to an empty, fully visible screen, whatever the last flow left running.</summary>
@@ -503,10 +508,12 @@ namespace Scarlett.Controls
             // A finished animation still holds its last value; stop them all so the values set here apply.
             foreach (var story in _running) story.Stop();
             _running.Clear();
+            _flow++;
             _content.Children.Clear();
             _content.Opacity = 1;
             _veil.Opacity = 0;
             Opacity = 1;
+            _bar = _headingIcon = null;
             _title = _status = _countdown = _more = null;
             _queue = _upNext = null;
             _fill = null;
@@ -556,6 +563,13 @@ namespace Scarlett.Controls
                     KeyTime = At(beginMs + durationMs), Value = to,
                     EasingFunction = easeOut ? new CubicEase { EasingMode = EasingMode.EaseOut } : null,
                 });
+            }
+
+            /// <summary>The same step on both of a scale's axes.</summary>
+            public void Scale(ScaleTransform scale, double? from, double to, int beginMs, int durationMs, bool easeOut = false)
+            {
+                Add(scale, "ScaleX", from, to, beginMs, durationMs, easeOut);
+                Add(scale, "ScaleY", from, to, beginMs, durationMs, easeOut);
             }
 
             private static KeyTime At(int ms) => KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms));

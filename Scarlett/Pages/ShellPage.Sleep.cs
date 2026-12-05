@@ -20,6 +20,11 @@ namespace Scarlett.Pages
                     Detail = L10n.Get("EnhancedSleepDescription"),
                     Value = () => d.EnhancedSleep ? L10n.Get("On") : L10n.Get("Off"),
                     Adjust = _ => { d.EnhancedSleep = !d.EnhancedSleep; SettingsStore.Save(); PowerButtonService.Apply(); } },
+                new() { Label = L10n.Get("SleepAnimation"), Glyph = "\uE708",
+                    PreviewDetail = L10n.Get("SleepAnimationDescription"),
+                    Value = () => L10n.Get(SleepAnimations.FromId(d.SleepAnimation).NameKey()),
+                    Preview = () => SleepScreen.Preview(SleepAnimations.FromId(d.SleepAnimation)),
+                    Adjust = dir => { d.SleepAnimation = SleepAnimations.Step(SleepAnimations.FromId(d.SleepAnimation), dir).Id(); SettingsStore.Save(); } },
             };
         }
     }

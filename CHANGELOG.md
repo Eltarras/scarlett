@@ -13,6 +13,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   download queue for a few seconds, then turns the screen and the controls off and holds the device at 7 W until
   the downloads finish, and then sleeps. Press the power button again to come back, or press it while the queue is
   showing to pause the downloads and sleep right away; **B** cancels.
+- **Sleep animations.** **Settings → Home → Sleep animation** chooses what plays when the device goes to sleep or
+  enters download mode: Lights out (the default), Breathe, Sundown, From the button or Moon, with a preview of each.
 - **Steam downloads start right away.** Scarlett now asks the running Steam client to install a game, so a
   download no longer waits for the game you're playing, or one held in Quick Resume, to close. When that isn't
   possible it waits as before and says which game it is waiting for.

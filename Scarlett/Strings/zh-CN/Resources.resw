@@ -2225,6 +2225,27 @@
   <data name="EnhancedSleepDescription" xml:space="preserve">
     <value>按电源键时先暂停你的游戏再进入睡眠，并在关闭屏幕的情况下继续下载。Scarlett 运行期间会更改 Windows 的电源按钮设置，关闭时会恢复原样。</value>
   </data>
+  <data name="SleepAnimation" xml:space="preserve">
+    <value>睡眠动画</value>
+  </data>
+  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>按下电源键进入睡眠或下载模式时播放的动画。需开启增强睡眠。</value>
+  </data>
+  <data name="SleepAnimationLightsOut" xml:space="preserve">
+    <value>熄灯</value>
+  </data>
+  <data name="SleepAnimationBreathe" xml:space="preserve">
+    <value>呼吸</value>
+  </data>
+  <data name="SleepAnimationSundown" xml:space="preserve">
+    <value>日落</value>
+  </data>
+  <data name="SleepAnimationButton" xml:space="preserve">
+    <value>从电源键扩散</value>
+  </data>
+  <data name="SleepAnimationMoon" xml:space="preserve">
+    <value>月亮</value>
+  </data>
   <data name="PowerButtonFeaturesOff" xml:space="preserve">
     <value>Scarlett 的电源键功能已关闭。电源键已恢复为 Windows 的正常睡眠。</value>
   </data>

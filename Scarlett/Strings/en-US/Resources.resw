@@ -2320,6 +2320,34 @@
     <value>The power button suspends your games before sleeping, and keeps downloads going with the screen off. Scarlett changes the Windows power button setting while it runs and puts it back when it closes.</value>
     <comment>ShellPage.Sleep.cs</comment>
   </data>
+  <data name="SleepAnimation" xml:space="preserve">
+    <value>Sleep animation</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>What plays when the power button puts the device to sleep or starts download mode. Used with Enhanced sleep.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationLightsOut" xml:space="preserve">
+    <value>Lights out</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationBreathe" xml:space="preserve">
+    <value>Breathe</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationSundown" xml:space="preserve">
+    <value>Sundown</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationButton" xml:space="preserve">
+    <value>From the button</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationMoon" xml:space="preserve">
+    <value>Moon</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
   <data name="PowerButtonFeaturesOff" xml:space="preserve">
     <value>Scarlett's power button features are off. The power button is back to normal Windows sleep.</value>
     <comment>PowerButtonNotice.cs</comment>
