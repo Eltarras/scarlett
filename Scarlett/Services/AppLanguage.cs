@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using Windows.Globalization;
 
 namespace Scarlett.Services
@@ -13,6 +14,12 @@ namespace Scarlett.Services
     {
         /// <summary>The language this run started with ("" follows Windows).</summary>
         internal static string Started { get; private set; } = "";
+
+        /// <summary>Steam uses its own language names; keep its requests aligned with Scarlett, without changing Steam itself.</summary>
+        internal static bool IsBrazilianPortuguese =>
+            (Started.Length > 0 ? Started : CultureInfo.CurrentUICulture.Name).StartsWith("pt-BR", StringComparison.OrdinalIgnoreCase);
+
+        internal static string SteamLanguage => IsBrazilianPortuguese ? "brazilian" : "english";
 
         /// <summary>The picked language tag, or "" to follow Windows.</summary>
         internal static string Override
