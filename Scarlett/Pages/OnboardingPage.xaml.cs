@@ -326,9 +326,9 @@ namespace Scarlett.Pages
             var choices = new StackPanel { Spacing = 10, Margin = new Thickness(0, 8, 0, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
             foreach (var (id, title, description) in new[]
             {
-                ("auto", "Install updates automatically", "Scarlett updates itself when you're on Home and no game is running. Windows may ask you to approve it."),
-                ("notify", "Tell me when there's an update", "You get a message and a dot on the Settings icon, then install it from Settings → Updates."),
-                ("off", "Don't tell me", "No messages and no automatic installs. You can still check for updates in Settings → Updates."),
+                ("auto", L10n.Get("InstallUpdatesAutomatically"), L10n.Get("InstallUpdatesAutomaticallyDescription")),
+                ("notify", L10n.Get("TellMeWhenTheresAnUpdate"), L10n.Get("TellMeWhenTheresAnUpdateDescription")),
+                ("off", L10n.Get("DontTellMe"), L10n.Get("DontTellMeDescription")),
             })
             {
                 var choice = Choice(title, description, _updates == id, () => { _updates = id; Next(); });
