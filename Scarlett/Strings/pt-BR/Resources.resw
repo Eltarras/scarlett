@@ -2264,4 +2264,112 @@
   <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
     <value>Usar como PC para sala de estar</value>
   </data>
+  <data name="TourWelcomeTitle" xml:space="preserve">
+    <value>Boas-vindas ao Scarlett</value>
+  </data>
+  <data name="TourWelcomeBody" xml:space="preserve">
+    <value>Vamos fazer um tour rápido para você conhecer o Scarlett. Leva cerca de um minuto e você vai experimentar cada botão durante o percurso.</value>
+  </data>
+  <data name="TourHomeTitle" xml:space="preserve">
+    <value>Esta é a tela Inicial</value>
+  </data>
+  <data name="TourHomeBody" xml:space="preserve">
+    <value>Seus jogos mais recentes aparecem aqui. Mova para a esquerda ou direita para escolher um; a arte e os botões acima acompanham a seleção. O último bloco abre sua biblioteca completa.</value>
+  </data>
+  <data name="TourHomeBodyEmpty" xml:space="preserve">
+    <value>Seus jogos recentes aparecerão aqui quando você jogar. Mova para a esquerda ou direita pela linha; o último bloco abre sua biblioteca completa.</value>
+  </data>
+  <data name="TourGameOptionsTitle" xml:space="preserve">
+    <value>Opções do jogo</value>
+  </data>
+  <data name="TourGameOptionsBody" xml:space="preserve">
+    <value>Cada jogo tem suas próprias opções: limites de energia na bateria e conectado à tomada, artes, pasta de instalação e muito mais.</value>
+  </data>
+  <data name="TourGameOptionsBodyBasic" xml:space="preserve">
+    <value>Cada jogo tem suas próprias opções, incluindo artes e pasta de instalação.</value>
+  </data>
+  <data name="TourOptionsPanelTitle" xml:space="preserve">
+    <value>Este é o painel de opções</value>
+  </data>
+  <data name="TourOptionsPanelBody" xml:space="preserve">
+    <value>Navegue para cima e para baixo para explorar. O botão B sempre volta uma etapa, em qualquer lugar do Scarlett.</value>
+  </data>
+  <data name="TourSystemPanelTitle" xml:space="preserve">
+    <value>Painel do sistema</value>
+  </data>
+  <data name="TourSystemPanelBody" xml:space="preserve">
+    <value>O botão View abre o Sistema de qualquer lugar: amigos, suspensão, reinicialização e desligamento, desempenho e Configurações do Scarlett.</value>
+  </data>
+  <data name="TourPowerSettingsTitle" xml:space="preserve">
+    <value>Energia e Configurações ficam aqui</value>
+  </data>
+  <data name="TourPowerSettingsBody" xml:space="preserve">
+    <value>As Configurações ficam no fim desta lista. Navegue para cima e para baixo para explorar e feche o painel quando terminar.</value>
+  </data>
+  <data name="TourSwitchPagesTitle" xml:space="preserve">
+    <value>Alterne entre as páginas pelos botões superiores</value>
+  </data>
+  <data name="TourSwitchPagesBody" xml:space="preserve">
+    <value>LB e RB alternam entre Início, Biblioteca e as outras páginas na parte superior.</value>
+  </data>
+  <data name="TourSwitchPagesBodyBasic" xml:space="preserve">
+    <value>LB e RB alternam entre Início e Biblioteca na parte superior.</value>
+  </data>
+  <data name="TourYourLibraryTitle" xml:space="preserve">
+    <value>Sua biblioteca completa</value>
+  </data>
+  <data name="TourYourLibraryBody" xml:space="preserve">
+    <value>Todos os seus jogos da Steam, Epic, Xbox e Game Pass em um só lugar, instalados ou não. A lista à esquerda filtra os jogos; navegue para explorar.</value>
+  </data>
+  <data name="TourQuickResumeTitle" xml:space="preserve">
+    <value>Retomar Rápido</value>
+  </data>
+  <data name="TourGameMenuTitle" xml:space="preserve">
+    <value>Menu durante o jogo</value>
+  </data>
+  <data name="TourGameMenuBody" xml:space="preserve">
+    <value>Durante o jogo, o botão {0} {1} abre o menu do Scarlett sobre a partida: continuar, suspender, energia e tela. Experimente aqui.</value>
+  </data>
+  <data name="TourGameMenuPreviewTitle" xml:space="preserve">
+    <value>É assim que o menu aparece durante um jogo</value>
+  </data>
+  <data name="TourGameMenuPreviewBody" xml:space="preserve">
+    <value>Continue de onde parou, suspenda o jogo para liberar recursos do dispositivo ou altere as configurações de energia e tela sem sair da partida.</value>
+  </data>
+  <data name="TourGameMenuPreviewBodyBasic" xml:space="preserve">
+    <value>Continue de onde parou, suspenda o jogo ou altere as configurações de tela sem sair da partida.</value>
+  </data>
+  <data name="TourDoneTitle" xml:space="preserve">
+    <value>Tudo pronto</value>
+  </data>
+  <data name="TourDoneBody" xml:space="preserve">
+    <value>É isso! Você pode fazer este tour novamente em Configurações → Sobre. Bom jogo!</value>
+  </data>
+  <data name="TourProgress" xml:space="preserve">
+    <value>TOUR · {0} DE {1}</value>
+  </data>
+  <data name="ShowInLibrary" xml:space="preserve">
+    <value>Mostrar na biblioteca</value>
+  </data>
+  <data name="Hide" xml:space="preserve">
+    <value>Ocultar</value>
+  </data>
+  <data name="ShowInLibraryDescription" xml:space="preserve">
+    <value>Volta a aparecer na tela Inicial e na Biblioteca</value>
+  </data>
+  <data name="HideDescription" xml:space="preserve">
+    <value>Oculta o jogo da tela Inicial e da Biblioteca. Ele continuará em Biblioteca → Ocultos.</value>
+  </data>
+  <data name="TellMeWhenTheresAnUpdate" xml:space="preserve">
+    <value>Avisar quando houver uma atualização</value>
+  </data>
+  <data name="TellMeWhenTheresAnUpdateDescription" xml:space="preserve">
+    <value>Você receberá uma notificação e verá um ponto no ícone Configurações. Depois, instale a atualização em Configurações → Atualizações.</value>
+  </data>
+  <data name="DontTellMe" xml:space="preserve">
+    <value>Não avisar</value>
+  </data>
+  <data name="DontTellMeDescription" xml:space="preserve">
+    <value>Sem notificações e sem instalações automáticas. Você ainda poderá verificar atualizações em Configurações → Atualizações.</value>
+  </data>
 </root>
