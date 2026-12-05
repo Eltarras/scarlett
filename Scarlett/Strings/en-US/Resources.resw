@@ -2407,4 +2407,49 @@
   <data name="Continue" xml:space="preserve">
     <value>Continue</value>
   </data>
+  <data name="AllApps" xml:space="preserve">
+    <value>AllApps</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="Games" xml:space="preserve">
+    <value>Games</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Manage" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="WeRecognizedYourHandheld" xml:space="preserve">
+    <value>WeRecognizedYourHandheld</value>
+  </data>
+  <data name="ThatsMyDevice" xml:space="preserve">
+    <value>ThatsMyDevice</value>
+  </data>
+  <data name="PickAnotherDevice" xml:space="preserve">
+    <value>PickAnotherDevice</value>
+  </data>
+  <data name="ChooseWhatManagesPowerOnDevice" xml:space="preserve">
+    <value>ChooseWhatManagesPowerOnDevice</value>
+  </data>
+  <data name="PressCommandCenterToResume" xml:space="preserve">
+    <value>PressCommandCenterToResume</value>
+  </data>
+  <data name="SetSeparateWattLimits" xml:space="preserve">
+    <value>SetSeparateWattLimits</value>
+  </data>
+  <data name="SavePowerWhenYouSuspend" xml:space="preserve">
+    <value>SavePowerWhenYouSuspend</value>
+  </data>
+  <data name="LowerPowerLimitWhenSuspended" xml:space="preserve">
+    <value>LowerPowerLimitWhenSuspended</value>
+  </data>
+  <data name="HiddenAchievement" xml:space="preserve">
+    <value>HiddenAchievement</value>
+  </data>
+  <data name="RevealedWhenYouUnlockIt" xml:space="preserve">
+    <value>RevealedWhenYouUnlockIt</value>
+  </data>
 </root>
