@@ -170,10 +170,8 @@ namespace Scarlett.Pages
 
         private string QuickResumeExplainer()
         {
-            string where = DockLayout ? "in the panel on the right" : RowLayout ? "at the start of the row" : "in the strip above your recent games";
-            return SettingsStore.Data.AutoSuspendOnSwitch
-                ? $"When you switch games, Scarlett suspends the one you were playing and keeps it {where}. Pick it to carry on exactly where you left off."
-                : $"Suspend a game from its in-game menu and it waits {where}. Pick it to carry on exactly where you left off.";
+            string where = L10n.Get(DockLayout ? "QuickResumeLocationPanel" : RowLayout ? "QuickResumeLocationRow" : "QuickResumeLocationStrip");
+            return L10n.Format(SettingsStore.Data.AutoSuspendOnSwitch ? "TourQuickResumeAutoBody" : "TourQuickResumeManualBody", where);
         }
 
         /// <summary>The part of the screen the current stop is about (null: dim everything).</summary>
