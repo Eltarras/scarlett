@@ -31,6 +31,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   install while a store was slow to answer.
 - Fixed a thin white border that could stay around Scarlett after the display changed (a monitor connected or
   removed, a game changing the display mode) until Scarlett was restarted.
+- Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
+  as it appears, instead of leaving Scarlett's loading screen in front. Reported by
+  [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).
 
 ## 0.1.9 (2026-12-05)
 
