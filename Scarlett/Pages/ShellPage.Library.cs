@@ -184,7 +184,7 @@ namespace Scarlett.Pages
                 {
                     var item = new CoverItem
                     {
-                        Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : "Not installed",
+                        Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
                         StoreIcons = e.Sources.Where(StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
                         Artwork = e.Primary is Game game ? () => CoverArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
                             ? () => ArtworkService.StoreArtAsync(owned.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover") : null,
@@ -194,7 +194,7 @@ namespace Scarlett.Pages
                 if (query.Length == 0 && _storeFilter is (null or GameSource.Manual))
                     items.Add(new CoverItem { Title = L10n.Get("AddAGame"), Icon = "\uE710", Tag = "add:game" });
                 count = shown.Count;
-                var filter = _storeFilter is GameSource sf ? StoreName(sf) : "All stores";
+                var filter = _storeFilter is GameSource sf ? StoreName(sf) : L10n.Get("AllStores");
                 LibCountText.Text = (count == 1 ? "1 game" : $"{count} games") + "  ·  " + filter;
             }
             LibGrid.SetItems(items, query.Length > 0 ? $"No matches for “{query}”" :
@@ -593,12 +593,12 @@ namespace Scarlett.Pages
                          .Where(x => x.score > 0).OrderByDescending(x => x.score).ThenBy(x => Rank(x.i)).Select(x => x.i).Take(30).ToList()
                 : new();
             if (recommended.Count < 10) recommended = recommended.Concat(popular.Concat(List("Recently added")).Where(i => !installed.Contains(i.Id))).Distinct().Take(30).ToList();
-            shelves.Add(("Recommended for you", recommended));
+            shelves.Add((L10n.Get("RecommendedForYou"), recommended));
             if (recentGp?.Categories is { Count: > 0 } rc)
             {
                 var played = LibraryService.Games.OrderByDescending(g => g.LastPlayed).First(g => UnifiedStore.Key(g.MatchName) == UnifiedStore.Key(recentGp.Title) || g.StoreId == recentGp.Id);
                 var similar = notMine.Where(i => i.Id != recentGp.Id && i.Categories != null && i.Categories.Intersect(rc).Any()).OrderBy(Rank).Take(30).ToList();
-                if (similar.Count >= 4) shelves.Add(($"Because you played {played.Name}", similar));
+                if (similar.Count >= 4) shelves.Add((L10n.Format("BecauseYouPlayed0", played.Name), similar));
             }
             foreach (var (title, _) in StoreCatalog.GamePassLists)
                 if (List(title) is { Count: > 0 } l) shelves.Add((title, l));
@@ -608,7 +608,7 @@ namespace Scarlett.Pages
                                            .Where(g => g.Count() >= 6).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(8))
                 shelves.Add((genre, _gamePass.Where(i => i.Categories?.FirstOrDefault()?.Equals(genre, StringComparison.OrdinalIgnoreCase) == true).OrderBy(Rank).ThenBy(i => i.Title).ToList()));
 
-            shelves.Add(("All games", _gamePass));
+            shelves.Add((L10n.Get("AllGames"), _gamePass));
             _gpShelves = shelves;
 
             var view = new List<Shelf>();
@@ -627,7 +627,7 @@ namespace Scarlett.Pages
         {
             if (s.Id.StartsWith("gpall:")) return null;
             if (DownloadManager.Find(s) is DownloadJob j && j.Active) return j.Badge;
-            if (InstalledStoreIds().Contains(s.Id)) return "Installed";
+            if (InstalledStoreIds().Contains(s.Id)) return L10n.Get("Installed");
             if (_gpLists.TryGetValue("Coming soon", out var soon) && soon.Contains(s.Id)) return "Coming soon";
             if (_gpLists.TryGetValue("Leaving soon", out var leaving) && leaving.Contains(s.Id)) return "Leaving soon";
             return null;
