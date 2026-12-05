@@ -4716,4 +4716,12 @@
     <value>{0} downloads</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
+  <data name="NoArtworkFoundTryAnotherName" xml:space="preserve">
+    <value>No artwork found. Try searching by another game name.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="NoArtworkFoundTryAnotherNameOrAddAKey" xml:space="preserve">
+    <value>No artwork found. Try searching by another game name, or add a SteamGridDB API key in Settings for more results.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
 </root>

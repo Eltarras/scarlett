@@ -396,9 +396,9 @@ namespace Scarlett.Pages
                         };
                         items.Add(item);
                     }
-                    string empty = "No artwork found. Try searching by another game name.";
-                    if (ArtworkService.ApiKey == null) empty += " Add a SteamGridDB API key in Settings for more results.";
-                    grid.SetItems(items, empty);
+                    grid.SetItems(items, L10n.Get(ArtworkService.ApiKey == null
+                        ? "NoArtworkFoundTryAnotherNameOrAddAKey"
+                        : "NoArtworkFoundTryAnotherName"));
                 }
                 catch (Exception ex)
                 {
