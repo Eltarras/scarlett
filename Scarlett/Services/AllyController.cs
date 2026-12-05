@@ -109,33 +109,52 @@ namespace Scarlett.Services
         {
             lock (_lock)
             {
-                using (var h = OpenConfig())
-                {
-                    if (h == null) return false;
-                    if (!HidD_SetFeature(h, Switch(off: true), ReportLength))
-                    {
-                        DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
-                        return false;
-                    }
-                }
+                if (!Switch(off: true)) return false;
                 System.Threading.Thread.Sleep(500);
-                var sw = System.Diagnostics.Stopwatch.StartNew();
-                while (true)
+                return Switch(off: false);
+            }
+        }
+
+        /// <summary>
+        /// Switch the built-in controller off or on, the switch <see cref="Reconnect"/> uses (Enhanced sleep's download
+        /// mode turns the controls off while the screen is dark). Switching on retries for up to 10 s while the chip
+        /// re-enumerates, and forgets what was written, so write the mapping again afterwards (GameControllerMapping.Rewrite).
+        /// Blocks the caller. Returns false if the controller wasn't found or didn't switch.
+        /// </summary>
+        public static bool SetEnabled(bool enabled)
+        {
+            lock (_lock) return Switch(off: !enabled);
+        }
+
+        private static bool Switch(bool off)
+        {
+            if (off)
+            {
+                using var h = OpenConfig();
+                if (h == null) return false;
+                if (!HidD_SetFeature(h, SwitchReport(off: true), ReportLength))
                 {
-                    using (var h = OpenConfig())
-                        if (h != null && HidD_SetFeature(h, Switch(off: false), ReportLength)) break;
-                    if (sw.ElapsedMilliseconds > 10000)
-                    {
-                        DebugLogger.Log($"[Ally] the controller didn't come back on: {Marshal.GetLastWin32Error()}");
-                        return false;
-                    }
-                    System.Threading.Thread.Sleep(100);
+                    DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
+                    return false;
                 }
-                _written.Clear(); _writtenTriggers = null;
                 return true;
             }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                using (var h = OpenConfig())
+                    if (h != null && HidD_SetFeature(h, SwitchReport(off: false), ReportLength)) break;
+                if (sw.ElapsedMilliseconds > 10000)
+                {
+                    DebugLogger.Log($"[Ally] the controller didn't come back on: {Marshal.GetLastWin32Error()}");
+                    return false;
+                }
+                System.Threading.Thread.Sleep(100);
+            }
+            _written.Clear(); _writtenTriggers = null;
+            return true;
 
-            static byte[] Switch(bool off)
+            static byte[] SwitchReport(bool off)
             {
                 var buf = new byte[ReportLength];
                 buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdControllerDisabled; buf[3] = 1; buf[4] = off ? (byte)2 : (byte)1;

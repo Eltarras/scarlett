@@ -69,7 +69,7 @@ namespace Scarlett.Controls
         public void ShowOver(IntPtr targetWindow)
         {
             var display = DisplayArea.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(targetWindow), DisplayAreaFallback.Nearest);
-            RectInt32 bounds = display.OuterBounds;
+            RectInt32 bounds = Services.DevPreview.DemoBounds ?? display.OuterBounds;
             // Prepare the native and XAML bounds while hidden. Showing changes only z-order and visibility.
             SetWindowPos(_hwnd, TopmostWindow, bounds.X, bounds.Y, bounds.Width, bounds.Height, NoActivateFlag);
             _source.SiteBridge.MoveAndResize(new RectInt32(0, 0, bounds.Width, bounds.Height));

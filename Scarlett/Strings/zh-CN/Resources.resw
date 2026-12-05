@@ -2241,4 +2241,67 @@
   <data name="LanguageNotChanged" xml:space="preserve">
     <value>无法更改语言。</value>
   </data>
+  <data name="GoingToSleep" xml:space="preserve">
+    <value>正在进入睡眠</value>
+  </data>
+  <data name="EnteringDownloadMode" xml:space="preserve">
+    <value>正在进入下载模式</value>
+  </data>
+  <data name="DownloadModeHeading" xml:space="preserve">
+    <value>下载模式</value>
+  </data>
+  <data name="DownloadModeScreenOffIn" xml:space="preserve">
+    <value>屏幕将在 {0} 秒后关闭</value>
+  </data>
+  <data name="DownloadModeExplain" xml:space="preserve">
+    <value>屏幕关闭后下载仍会继续，全部完成后设备将进入睡眠。</value>
+  </data>
+  <data name="DownloadModeSleepNowHint" xml:space="preserve">
+    <value>再按一次，暂停下载并立即睡眠</value>
+  </data>
+  <data name="DownloadModeCancelWithB" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="DownloadsPaused" xml:space="preserve">
+    <value>下载已暂停</value>
+  </data>
+  <data name="DownloadModeUpNext" xml:space="preserve">
+    <value>接下来</value>
+  </data>
+  <data name="DownloadModeMore" xml:space="preserve">
+    <value>还有 {0} 个</value>
+  </data>
+  <data name="EnhancedSleep" xml:space="preserve">
+    <value>增强睡眠</value>
+  </data>
+  <data name="EnhancedSleepDescription" xml:space="preserve">
+    <value>按电源键时先暂停你的游戏再进入睡眠，并在关闭屏幕的情况下继续下载。Scarlett 运行期间会更改 Windows 的电源按钮设置，关闭时会恢复原样。</value>
+  </data>
+  <data name="SleepAnimation" xml:space="preserve">
+    <value>睡眠动画</value>
+  </data>
+  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>按下电源键进入睡眠或下载模式时播放的动画。需开启增强睡眠。</value>
+  </data>
+  <data name="SleepAnimationLightsOut" xml:space="preserve">
+    <value>熄灯</value>
+  </data>
+  <data name="SleepAnimationBreathe" xml:space="preserve">
+    <value>呼吸</value>
+  </data>
+  <data name="SleepAnimationSundown" xml:space="preserve">
+    <value>日落</value>
+  </data>
+  <data name="SleepAnimationButton" xml:space="preserve">
+    <value>从电源键扩散</value>
+  </data>
+  <data name="SleepAnimationMoon" xml:space="preserve">
+    <value>月亮</value>
+  </data>
+  <data name="PowerButtonFeaturesOff" xml:space="preserve">
+    <value>Scarlett 的电源键功能已关闭。电源键已恢复为 Windows 的正常睡眠。</value>
+  </data>
+  <data name="DownloadFailedDiskSpace" xml:space="preserve">
+    <value>磁盘空间不足，无法安装 {0}</value>
+  </data>
 </root>
