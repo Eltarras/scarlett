@@ -159,7 +159,7 @@ namespace Scarlett.Services.Library
 
         private static async Task<Dictionary<string, List<StoreGame>>> SteamFeaturedAsync()
         {
-            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l={global::Scarlett.Services.AppLanguage.SteamLanguage}"));
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/featuredcategories?cc={Country}&l={(global::Scarlett.Services.AppLanguage.SteamLanguage)}"));
             var result = new Dictionary<string, List<StoreGame>>();
             foreach (var key in new[] { "top_sellers", "specials", "new_releases" })
             {
