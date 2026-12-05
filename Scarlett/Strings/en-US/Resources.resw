@@ -737,6 +737,22 @@
     <value>Install new versions without asking, once you're back on Home with no game running. Scarlett closes for a moment while setup runs, and Windows asks for approval.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="NotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AllStores" xml:space="preserve">
+    <value>All stores</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="RecommendedForYou" xml:space="preserve">
+    <value>Recommended for you</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="BecauseYouPlayed0" xml:space="preserve">
+    <value>Because you played {0}</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
   <data name="Installed" xml:space="preserve">
     <value>Installed</value>
     <comment>ShellPage.GamePage.cs</comment>
