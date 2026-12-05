@@ -218,7 +218,7 @@ namespace Scarlett.Pages
             if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
                 GpChips.Children.Insert(0, Chip(L10n.Format("OnSaleOn0", StoreName(co.Source)), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
             if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is string earned)
-                GpChips.Children.Add(Chip("Achievements · " + earned, ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+                GpChips.Children.Add(Chip((global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? "Conquistas · " : "Achievements · ") + earned.Replace(" of ", global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? " de " : " of "), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
                 GpChips.Children.Add(Chip(PowerService.ScarlettControl
                         ? "Performance · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
@@ -230,8 +230,8 @@ namespace Scarlett.Pages
                 : c?.State switch
                 {
                     CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => "Suspended with Quick Resume · picks up right where you left off",
-                    CopyState.Installed => (c.Game!.LastPlayed > 0 ? "Last played " + Ago(c.Game.LastPlayed) : "Installed · not played yet")
-                                           + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? "  ·  " + played + " played" : ""),
+                    CopyState.Installed => (c.Game!.LastPlayed > 0 ? (global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? "Jogado pela última vez " : "Last played ") + Ago(c.Game.LastPlayed) : (global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? "Instalado · ainda não jogado" : "Installed · not played yet"))
+                                           + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? "  ·  " + played + (global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese ? " jogados" : " played") : ""),
                     CopyState.Owned => "In your library · not installed",
                     CopyState.GamePass => "Included with your Game Pass membership",
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
