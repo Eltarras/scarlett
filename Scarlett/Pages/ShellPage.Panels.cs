@@ -148,7 +148,7 @@ namespace Scarlett.Pages
                     rows.Add(new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
                 if (g.InstallDir != null && Directory.Exists(g.InstallDir))
                     rows.Add(new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
-                if (g.Source == GameSource.Manual)
+                if (g.Source is GameSource.Manual or GameSource.Emulated)
                     rows.Add(new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "", Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); ShowToast(L10n.Format("Removed0", g.Name)); }) });
                 if (Uninstaller.CanUninstall(g))
                     rows.Add(new PadRow
@@ -174,6 +174,11 @@ namespace Scarlett.Pages
                     });
                 rows.Add(PadRow.Section(L10n.Get("Details")));
                 rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true });
+                if (g.Source == GameSource.Emulated)
+                {
+                    rows.Add(new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name });
+                    rows.Add(new PadRow { Label = L10n.Get("Emulator"), Value = () => Emulators.Describe(g.Emulator), Detail = g.SourceId, PreviewDetail = g.SourceId });
+                }
                 rows.Add(new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : L10n.Get("Never") });
                 if (!g.IsApp) rows.Add(new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") });
             }
@@ -299,7 +304,7 @@ namespace Scarlett.Pages
             name = name?.Trim();
             var before = copies[0].Name;
             LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
-            foreach (var c in copies.Where(c => c.Source == GameSource.Manual)) ArtworkService.Forget(c); // its art follows its name
+            foreach (var c in copies.Where(c => c.Source is GameSource.Manual or GameSource.Emulated)) ArtworkService.Forget(c); // its art follows its name
             CloseAllPanels();
             _heroKey = null;
             _heroPath = null;
@@ -655,7 +660,7 @@ namespace Scarlett.Pages
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Power")),
-                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
+                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); } },
                 new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
                 new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
                 new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
@@ -689,6 +694,13 @@ namespace Scarlett.Pages
         private bool _epicSignedIn;
 
         private async void OpenEpicSignIn(Action? after)
+        {
+            // async void: an error escaping here would end the app. Log it and stay up.
+            try { await OpenEpicSignInAsync(after); }
+            catch (Exception ex) { DebugLogger.Log($"[CRASH] Epic sign-in: {ex}"); }
+        }
+
+        private async Task OpenEpicSignInAsync(Action? after)
         {
             var settings = ActiveSettings;
             var origin = settings?.ActivePage;

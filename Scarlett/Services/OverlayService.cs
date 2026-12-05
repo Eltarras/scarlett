@@ -114,8 +114,9 @@ namespace Scarlett.Services
                         var setting = Marshal.PtrToStructure<POWERBROADCAST_SETTING>(l);
                         if (setting.PowerSetting == ConsoleDisplayState && setting.Data != 2 /*dimmed*/)
                         {
-                            DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}");
+                            DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}{(Sleep.PanelOff.IgnoringDisplayNotices ? " (during a display switch)" : "")}");
                             QuickResume.OnDisplay(setting.Data == 1);
+                            Sleep.SleepCoordinator.OnDisplay(setting.Data == 1);
                         }
                         return (IntPtr)1;
                     }

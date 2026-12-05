@@ -139,7 +139,7 @@ namespace Scarlett.Services
                 case "brightness":
                     if (DeviceProfile.IsLivingRoom || _brightness == null) break;
                     _brightness = Math.Clamp((int?)c["v"] ?? 50, 0, 100);
-                    _ = Task.Run(() => Brightness.Set(_brightness.Value));
+                    _ = Task.Run(() => ScreenBrightness.Set(_brightness.Value));
                     break;
                 case "volume":
                     Audio.SetVolume(Math.Clamp((int?)c["v"] ?? 50, 0, 100) / 100f);
@@ -207,15 +207,18 @@ namespace Scarlett.Services
             return new JsonObject { ["fsr"] = F(g.Fsr), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening) };
         }
 
-        private static void RunAction(string name)
+        /// <summary>A system action by name: the widget's buttons, the in-game menu and the Ally's hold shortcuts run these.</summary>
+        internal static void RunAction(string name)
         {
             switch (name)
             {
+                case "gamebar": Keys.Send(Keys.Win, 0x47 /* G */); break;
+                case "taskview": Keys.Send(Keys.Win, 0x09 /* Tab */); break;
                 case "screenshot": Keys.Send(Keys.Win, Keys.Alt, Keys.PrintScreen); break;
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 case "taskmgr": Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); break;
                 case "keyboard": OnScreenKeyboard.Toggle(); break;
-                case "sleep": PowerActions.Sleep(); break;
+                case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
             }
         }
@@ -291,7 +294,7 @@ namespace Scarlett.Services
                     if (displayLocked) { modes = new(); rates = new(); }
                     if (!livingRoom && (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30)))
                     {
-                        _brightness = Brightness.Get() ?? _brightness;
+                        _brightness = ScreenBrightness.Get() ?? _brightness;
                         _brightnessRead = DateTime.UtcNow;
                     }
                     var state = new JsonObject
@@ -563,32 +566,6 @@ namespace Scarlett.Services
             [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
             [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
-        }
-
-        // ── Brightness (WMI) ────────────────────────────────────────────
-
-        private static class Brightness
-        {
-            public static int? Get()
-            {
-                try
-                {
-                    using var s = new System.Management.ManagementObjectSearcher(@"root\WMI", "SELECT CurrentBrightness FROM WmiMonitorBrightness");
-                    foreach (System.Management.ManagementObject o in s.Get()) return Convert.ToInt32(o["CurrentBrightness"]);
-                }
-                catch { }
-                return null;
-            }
-
-            public static void Set(int percent)
-            {
-                try
-                {
-                    using var s = new System.Management.ManagementObjectSearcher(@"root\WMI", "SELECT * FROM WmiMonitorBrightnessMethods");
-                    foreach (System.Management.ManagementObject o in s.Get()) o.InvokeMethod("WmiSetBrightness", new object[] { 1u, (byte)percent });
-                }
-                catch (Exception ex) { DebugLogger.Log($"[Widget] brightness failed: {ex.Message}"); }
-            }
         }
 
         // ── CPU boost (power plan setting) ──────────────────────────────

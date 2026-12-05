@@ -3,7 +3,6 @@ using Scarlett.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -82,6 +81,8 @@ namespace Scarlett.Services
 
         private readonly Game _game;
         private readonly string? _dir;
+        /// <summary>Package family of a packaged game or app (Xbox games, apps added from "Store apps").</summary>
+        private readonly string? _family;
         private readonly HashSet<uint> _baseline = new();   // launcher processes already running before the launch
         private readonly DateTime _started = DateTime.UtcNow;
         private DateTime? _windowSeenAt;
@@ -102,8 +103,9 @@ namespace Scarlett.Services
         public LaunchMonitor(Game game)
         {
             _game = game;
-            var dir = game.InstallDir ?? (game.LaunchKind == LaunchKind.Exe ? Path.GetDirectoryName(game.LaunchTarget) : null);
-            _dir = string.IsNullOrEmpty(dir) || dir.TrimEnd('\\').Length <= 3 ? null : dir.TrimEnd('\\') + "\\";
+            _dir = LaunchIdentity.InstallDir(game, ShortcutTarget.Resolve);
+            _family = LaunchIdentity.PackageFamily(game);
+            if (game.IsApp) DebugLogger.Log($"[Launch] {game.Name} is an app: folder {_dir ?? "unknown"}, package {_family ?? "none"}");
             foreach (var p in Snapshot()) if (p.Launcher != null) _baseline.Add(p.Pid);
         }
 
@@ -112,7 +114,8 @@ namespace Scarlett.Services
         public LaunchStage Poll()
         {
             var all = Snapshot();
-            var gamePids = all.Where(p => p.IsGame && p.Launcher == null && !NotTheGame.Any(n => p.Name.Contains(n, StringComparison.OrdinalIgnoreCase)))
+            // An app is whatever it runs; the not-the-game list is for helpers in a game's folder.
+            var gamePids = all.Where(p => p.IsGame && p.Launcher == null && (_game.IsApp || !NotTheGame.Any(n => p.Name.Contains(n, StringComparison.OrdinalIgnoreCase))))
                               .Select(p => p.Pid).ToHashSet();
             var launcherPids = all.Where(p => p.Launcher != null).ToDictionary(p => p.Pid, p => p.Launcher!);
             // Launchers started by this launch (not ones that were already running), minus background helpers.
@@ -214,12 +217,14 @@ namespace Scarlett.Services
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
                 var (path, family) = Describe(pid);
                 bool isGame = (_dir != null && path != null && path.StartsWith(_dir, StringComparison.OrdinalIgnoreCase))
-                              || (_game.Source == GameSource.Xbox && family != null && family.Equals(_game.SourceId, StringComparison.OrdinalIgnoreCase));
+                              || (_family != null && family != null && family.Equals(_family, StringComparison.OrdinalIgnoreCase));
                 string? launcher = null;
-                foreach (var l in Launchers)
-                    if (name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
-                        && (l.PathHint == null || (path?.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase) ?? false)))
-                    { launcher = l.Name; break; }
+                // An app that is itself a launcher (the Xbox app, Steam, the EA app...) is what was asked for, not a hop on the way.
+                if (!(isGame && _game.IsApp))
+                    foreach (var l in Launchers)
+                        if (name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
+                            && (l.PathHint == null || (path?.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase) ?? false)))
+                        { launcher = l.Name; break; }
                 if (isGame || launcher != null) result.Add(new Proc(pid, name, path, isGame, launcher));
             }
             return result;
@@ -243,6 +248,7 @@ namespace Scarlett.Services
             {
                 if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
                 GetWindowThreadProcessId(hwnd, out uint pid);
+                if (!gamePids.Contains(pid) && HostedAppProcess(hwnd) is uint hosted) pid = hosted;
                 bool fromGame = gamePids.Contains(pid);
                 bool fromLauncher = launcherPids.TryGetValue(pid, out var launcherName);
                 if (!fromGame && !fromLauncher && _game.Source != GameSource.Xbox) return true;
@@ -291,7 +297,9 @@ namespace Scarlett.Services
 
                 bool owned = GetWindow(hwnd, 4 /* GW_OWNER */) != IntPtr.Zero;
                 bool large = w >= screenW * 0.7 && h >= screenH * 0.7;
-                bool settledWindowed = w >= 960 && h >= 540 && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(8);
+                // An app's main window is the app (no splash screens or launchers to wait out), at any reasonable size.
+                bool settledWindowed = _game.IsApp ? w >= 480 && h >= 300
+                    : w >= 960 && h >= 540 && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(8);
                 if (fromGame && !owned && (large || settledWindowed))
                 {
                     if (game == IntPtr.Zero || large) game = hwnd;
@@ -321,6 +329,36 @@ namespace Scarlett.Services
         }
 
         private string _gameName() => _game.Name;
+
+        /// <summary>
+        /// Store (UWP) apps draw inside a frame owned by ApplicationFrameHost; the app's own process owns the CoreWindow in it.
+        /// Returns that process, or null for any other window.
+        /// </summary>
+        private static uint? HostedAppProcess(IntPtr hwnd)
+        {
+            if (!ClassName(hwnd).Equals("ApplicationFrameWindow", StringComparison.Ordinal)) return null;
+            var core = FindWindowEx(hwnd, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
+            if (core == IntPtr.Zero) return null;
+            GetWindowThreadProcessId(core, out uint pid);
+            return pid == 0 ? null : pid;
+        }
+
+        /// <summary>
+        /// A window the player could be using instead of Scarlett: visible, not ours, and not part of the Windows shell.
+        /// Used to let an app's loading screen go when the app comes to the front in a way it can't recognise.
+        /// </summary>
+        public static bool IsOtherAppWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            if (pid == 0 || pid == Environment.ProcessId) return false;
+            try
+            {
+                using var owner = Process.GetProcessById((int)pid);
+                return !SystemSurfaces.Contains(owner.ProcessName);
+            }
+            catch (ArgumentException) { return false; } // already closed
+        }
 
         /// <summary>Note a window seen during the launch (logged once, so a stuck launch can be understood from the log).</summary>
         private void Track(IntPtr hwnd, string owner, string className, int w, int h)
@@ -540,6 +578,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT point);
         [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? className, string? title);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();

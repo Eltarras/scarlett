@@ -14,9 +14,14 @@ namespace Scarlett.Services
         internal static string Format(string key, params object?[] values) =>
             string.Format(CultureInfo.CurrentCulture, Get(key), values);
 
-        /// <summary>A game's store name for people. Steam and Xbox read the same everywhere; "Added by you" does not.
+        /// <summary>A game's store name for people. Steam and Xbox read the same everywhere; "Added by you" and "Emulated" do not.
         /// Lives here rather than on <see cref="Game"/> because the tests compile that model without WinUI.</summary>
         internal static string SourceLabel(Game game) =>
-            game.Source == GameSource.Manual ? Get(game.IsApp ? "App" : "AddedByYou") : game.SourceLabel;
+            game.Source switch
+            {
+                GameSource.Manual => Get(game.IsApp ? "App" : "AddedByYou"),
+                GameSource.Emulated => Get("Emulated"),
+                _ => game.SourceLabel,
+            };
     }
 }

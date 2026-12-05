@@ -34,7 +34,19 @@ namespace Scarlett.Controls
         internal int DecodeWidth { get; init; } = 300;
 
         public string Title { get; init; } = "";
-        public Stretch ArtStretch { get; init; } = Stretch.UniformToFill;
+        private readonly Stretch _artStretch = Stretch.UniformToFill;
+        public Stretch ArtStretch { get => Shaped ? Stretch.Uniform : _artStretch; init => _artStretch = value; }
+        /// <summary>
+        /// Set for an emulated game shown as its cartridge or case: the art is the tile, an image with its own outline,
+        /// shown whole on a clear background, with a focus ring that follows the outline.
+        /// </summary>
+        internal Scarlett.Services.Library.CartridgeTemplate? Cartridge { get; init; }
+        private bool Shaped => Cartridge != null;
+        private static readonly Brush TileSurface = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2A, 0x2E, 0x31));
+        private static readonly Brush NoSurface = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        /// <summary>The tile's own rectangle, which a shaped tile drops once its art is in.</summary>
+        public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
+        public Visibility TitleVisibility => Shaped && _art != null ? Visibility.Collapsed : Visibility.Visible;
         private string _badge = "";
         public string Badge
         {
@@ -64,7 +76,15 @@ namespace Scarlett.Controls
         public ImageSource? Art
         {
             get => _art;
-            set { _art = value; PropertyChanged?.Invoke(this, new(nameof(Art))); }
+            set
+            {
+                bool shown = _art != null;
+                _art = value;
+                PropertyChanged?.Invoke(this, new(nameof(Art)));
+                if (!Shaped || shown == (value != null)) return;
+                PropertyChanged?.Invoke(this, new(nameof(Surface)));
+                PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
+            }
         }
 
         internal void ShowArtwork()
@@ -93,6 +113,7 @@ namespace Scarlett.Controls
         private bool _animating, _snap = true;
         private Rect _ring;
         private double _artAspectRatio;
+        private readonly CartridgeRing _shapeRing = new();
 
         public int Columns { get; set; } = 6;
         public int Index { get; private set; }
@@ -116,12 +137,14 @@ namespace Scarlett.Controls
             Repeater.ElementClearing += (_, e) =>
             {
                 if (_realized.Remove(e.Element, out var item)) item.HideArtwork();
-                if (item == Current) Ring.Opacity = 0;
+                if (item == Current) HideRing();
             };
             Loaded += (_, _) => Resume();
             Unloaded += (_, _) => Suspend();
             Repeater.SizeChanged += (_, _) => Kick();
             Ring.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
+            _shapeRing.Element.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
+            Overlay.Children.Add(_shapeRing.Element);
             SizeChanged += (_, e) =>
             {
                 if (_artAspectRatio > 0) SizeAspectColumns(e.NewSize.Width);
@@ -133,12 +156,25 @@ namespace Scarlett.Controls
 
         private bool _ringVisible = true;
 
-        internal void SetActive(bool active)
+        /// <param name="keepArtwork">
+        /// Inactive but likely back soon (another tab while Scarlett is in front): keep the decoded covers, so coming back
+        /// doesn't decode them all again in one go. They're released once it's called without this.
+        /// </param>
+        internal void SetActive(bool active, bool keepArtwork = false)
         {
-            if (_active == active) return;
+            if (_active == active)
+            {
+                if (!active && !keepArtwork) HideRealizedArtwork();
+                return;
+            }
             _active = active;
             if (active && IsLoaded) Resume();
-            else Suspend();
+            else Suspend(keepArtwork);
+        }
+
+        private void HideRealizedArtwork()
+        {
+            foreach (var item in _realized.Values) item.HideArtwork();
         }
 
         private void Resume()
@@ -149,9 +185,9 @@ namespace Scarlett.Controls
             Kick();
         }
 
-        private void Suspend()
+        private void Suspend(bool keepArtwork = false)
         {
-            foreach (var item in _realized.Values) item.HideArtwork();
+            if (!keepArtwork) HideRealizedArtwork();
             StopRendering();
             _snap = true;
         }
@@ -169,7 +205,7 @@ namespace Scarlett.Controls
             if (_ringVisible == visible) return;
             _ringVisible = visible;
             if (visible) Kick();
-            else { Ring.Opacity = 0; StopRendering(); _snap = true; }
+            else { HideRing(); StopRendering(); _snap = true; }
         }
 
         public void SetColumns(int columns, double minWidth, double minHeight)
@@ -213,7 +249,7 @@ namespace Scarlett.Controls
             Index = focus;
             EmptyText.Text = emptyText;
             EmptyText.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            Ring.Opacity = 0;
+            HideRing();
             _snap = true;
             Repeater.ItemsSource = _items;
             _bringPending = true;
@@ -289,6 +325,12 @@ namespace Scarlett.Controls
             _animating = false;
         }
 
+        private void HideRing()
+        {
+            Ring.Opacity = 0;
+            _shapeRing.Element.Opacity = 0;
+        }
+
         private static bool Approach(ref double v, double t, double k)
         {
             double d = t - v;
@@ -302,12 +344,30 @@ namespace Scarlett.Controls
             if (Index >= _items.Count) return false;
             if (Repeater.TryGetElement(Index) is not FrameworkElement el || el.ActualWidth == 0)
             {
-                Ring.Opacity = 0;
+                HideRing();
                 return false;
             }
             Point p;
             try { p = el.TransformToVisual(Overlay).TransformPoint(new Point(0, 0)); }
             catch { return false; } // not in the visual tree yet
+            if (_items[Index].Cartridge is { } cartridge)
+            {
+                // A cartridge or case: the ring follows its outline. It sits where the image is, inside the tile's margin.
+                double boxW = el.ActualWidth - CardInsets, boxH = el.ActualHeight - CardInsets;
+                double scale = Math.Min(boxW / cartridge.Width, boxH / cartridge.Height);
+                double rw = cartridge.Width * scale, rh = cartridge.Height * scale;
+                _ring = new Rect(p.X, p.Y, el.ActualWidth, el.ActualHeight);
+                _snap = false;
+                _shapeRing.Show(cartridge, rw);
+                Canvas.SetLeft(_shapeRing.Element, p.X + (el.ActualWidth - rw) / 2);
+                Canvas.SetTop(_shapeRing.Element, p.Y + (el.ActualHeight - rh) / 2);
+                _shapeRing.Element.Width = rw;
+                _shapeRing.Element.Height = rh;
+                _shapeRing.Element.Opacity = 1;
+                Ring.Opacity = 0;
+                return false;
+            }
+            _shapeRing.Element.Opacity = 0;
             double k = _snap ? 1 : 1 - Math.Exp(-RingSpeed * dt);
             _snap = false;
             double x = _ring.X, y = _ring.Y, w = _ring.Width, h = _ring.Height;

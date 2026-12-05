@@ -641,6 +641,58 @@
     <value>Hidden</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
+  <data name="HoldActionGameBar" xml:space="preserve">
+    <value>Game Bar</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionKeyboard" xml:space="preserve">
+    <value>On-screen keyboard</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionNothing" xml:space="preserve">
+    <value>Nothing</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionRecord" xml:space="preserve">
+    <value>Record what happened</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionScreenshot" xml:space="preserve">
+    <value>Screenshot</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionTaskManager" xml:space="preserve">
+    <value>Task Manager</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionTaskView" xml:space="preserve">
+    <value>Task View</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldArmouryCrate" xml:space="preserve">
+    <value>Hold Armoury Crate</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldArmouryCrateDescription" xml:space="preserve">
+    <value>What holding the Armoury Crate button for a second does. A short press still opens the Library.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldCommandCenter" xml:space="preserve">
+    <value>Hold Command Center</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldCommandCenterDescription" xml:space="preserve">
+    <value>What holding the Command Center button for a second does. A short press works as before.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldLibrary" xml:space="preserve">
+    <value>Hold Library</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldLibraryDescription" xml:space="preserve">
+    <value>What holding the Library button for a second does. A short press still opens the Library.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
   <data name="Home" xml:space="preserve">
     <value>Home</value>
     <comment>ShellPage.Friends.cs</comment>
@@ -2272,6 +2324,208 @@
     <value>Couldn't change the language.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="GoingToSleep" xml:space="preserve">
+    <value>Going to sleep</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="EnteringDownloadMode" xml:space="preserve">
+    <value>Entering download mode</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeHeading" xml:space="preserve">
+    <value>DOWNLOAD MODE</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeScreenOffIn" xml:space="preserve">
+    <value>Screen off in {0} s</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeExplain" xml:space="preserve">
+    <value>Downloads continue with the screen off. Your device goes to sleep when they finish.</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeSleepNowHint" xml:space="preserve">
+    <value>Press again to pause downloads and sleep now</value>
+    <comment>SleepScreen.cs: shown next to the power button during the download mode countdown</comment>
+  </data>
+  <data name="DownloadModeCancelWithB" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>SleepScreen.cs: label next to a drawn B button</comment>
+  </data>
+  <data name="DownloadsPaused" xml:space="preserve">
+    <value>Downloads paused</value>
+    <comment>SleepScreen.cs: under "Going to sleep" when download mode was skipped</comment>
+  </data>
+  <data name="DownloadModeUpNext" xml:space="preserve">
+    <value>UP NEXT</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeMore" xml:space="preserve">
+    <value>+{0} more</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="EnhancedSleep" xml:space="preserve">
+    <value>Enhanced sleep</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="EnhancedSleepDescription" xml:space="preserve">
+    <value>The power button suspends your games before sleeping, and keeps downloads going with the screen off. Scarlett changes the Windows power button setting while it runs and puts it back when it closes.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimation" xml:space="preserve">
+    <value>Sleep animation</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>What plays when the power button puts the device to sleep or starts download mode. Used with Enhanced sleep.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationLightsOut" xml:space="preserve">
+    <value>Lights out</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationBreathe" xml:space="preserve">
+    <value>Breathe</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationSundown" xml:space="preserve">
+    <value>Sundown</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationButton" xml:space="preserve">
+    <value>From the button</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="SleepAnimationMoon" xml:space="preserve">
+    <value>Moon</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonFeaturesOff" xml:space="preserve">
+    <value>Scarlett's power button features are off. The power button is back to normal Windows sleep.</value>
+    <comment>PowerButtonNotice.cs</comment>
+  </data>
+  <data name="DownloadFailedDiskSpace" xml:space="preserve">
+    <value>Not enough disk space to install {0}</value>
+    <comment>ShellPage.xaml.cs. {0} is the game's name</comment>
+  </data>
+  <data name="Emulated" xml:space="preserve">
+    <value>Emulated</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AddEmulatedGames" xml:space="preserve">
+    <value>Add emulated games</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddEmulatedGames2" xml:space="preserve">
+    <value>Add emulated games…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddEmulatedGames2Description" xml:space="preserve">
+    <value>Games found on this device for EmuDeck, RetroArch, Dolphin and other emulators</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ChooseAPlatform" xml:space="preserve">
+    <value>Choose a platform</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="LookingForEmulatedGames" xml:space="preserve">
+    <value>Looking for emulators and their games…</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedSearchFailed" xml:space="preserve">
+    <value>Couldn't finish the search. Search again</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatorsFound" xml:space="preserve">
+    <value>No emulators found</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatedGamesFound" xml:space="preserve">
+    <value>No games found for your emulators</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedSearchPlaces" xml:space="preserve">
+    <value>Scarlett looks in EmuDeck's ROM folders, RetroArch's playlists, and the game folders set in Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx and xemu.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAllEmulatedGames" xml:space="preserve">
+    <value>Add all {0} games</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAllEmulatedGamesDescription" xml:space="preserve">
+    <value>Every game found that has an emulator to start it</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Platforms" xml:space="preserve">
+    <value>Platforms</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="StartsWithEmulator" xml:space="preserve">
+    <value>starts with {0}</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatorFor" xml:space="preserve">
+    <value>no emulator found (needs {0})</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedFoundCount" xml:space="preserve">
+    <value>{0} found, {1} in your library</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Emulators" xml:space="preserve">
+    <value>Emulators</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="SearchAgain" xml:space="preserve">
+    <value>Search again</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FoundEmulators" xml:space="preserve">
+    <value>Found: {0}</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToLibrary" xml:space="preserve">
+    <value>Add</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedGamesFound" xml:space="preserve">
+    <value>Games found ({0})</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AlreadyInYourLibrary" xml:space="preserve">
+    <value>Already in your library</value>
+    <comment>ShellPage.Emulation.cs, ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AddedToEmulated" xml:space="preserve">
+    <value>Added {0} to Emulated</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddedCountToEmulated" xml:space="preserve">
+    <value>Added {0} games to Emulated</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Platform" xml:space="preserve">
+    <value>Platform</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Emulator" xml:space="preserve">
+    <value>Emulator</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="EmulatorMissing" xml:space="preserve">
+    <value>{0} isn't where it was. Open Add emulated games and search again.</value>
+    <comment>EmulatedLibrary.cs</comment>
+  </data>
+  <data name="RomMissing" xml:space="preserve">
+    <value>The game's file is missing: {0}</value>
+    <comment>EmulatedLibrary.cs</comment>
+  </data>
+  <data name="EmulatedCartridges" xml:space="preserve">
+    <value>Cartridges and cases</value>
+  </data>
+  <data name="EmulatedCartridgesDescription" xml:space="preserve">
+    <value>Show emulated games as their platform's cartridge or disc case. Off shows their cover art, like any other game.</value>
+  </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>Which device is this?</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -3608,10 +3862,6 @@
     <value>Choose a program</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
-  <data name="AlreadyInYourLibrary" xml:space="preserve">
-    <value>Already in your library</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="SteamShortcutStartsWithSteamInput" xml:space="preserve">
     <value>Steam shortcut · starts through Steam, with your Steam Input setup</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -4783,5 +5033,29 @@
   <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
     <value>{0} is working  ·  press Y to see it</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
+  </data>
+  <data name="WaitingToStart" xml:space="preserve">
+    <value>Waiting to start</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="QueuedInSteam" xml:space="preserve">
+    <value>Queued in Steam</value>
+    <comment>SteamInstaller.cs</comment>
+  </data>
+  <data name="DiskSpaceForAWindowsComponent" xml:space="preserve">
+    <value>Not enough disk space for a Windows component it needs ({0})</value>
+    <comment>XboxInstaller.cs — {0} is the component’s package name</comment>
+  </data>
+  <data name="NotEnoughDiskSpace" xml:space="preserve">
+    <value>Not enough disk space</value>
+    <comment>XboxInstaller.cs</comment>
+  </data>
+  <data name="AskingSteamToStartTheDownload" xml:space="preserve">
+    <value>Asking Steam to start the download…</value>
+    <comment>SteamInstaller.cs</comment>
+  </data>
+  <data name="SteamAcceptedTheDownloadButDidnTStartIt" xml:space="preserve">
+    <value>Steam accepted the download but didn’t start it</value>
+    <comment>SteamInstaller.cs</comment>
   </data>
 </root>

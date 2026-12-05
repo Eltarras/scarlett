@@ -34,8 +34,10 @@ namespace Scarlett.Pages
 
         private async void EnsureStoreLoaded(bool force = false)
         {
+            // Coming back to a loaded Store: the shelves are the same, only badges (installed, owned, prices) can have
+            // changed. Rebuilding hundreds of tiles on every visit cost 100+ ms at low power.
+            if (_storeLoaded && !force) { StoreShelves.UpdateBadges(StoreBadge); return; }
             ShowStore();
-            if (_storeLoaded && !force) return;
             _storeLoaded = true;
             StoreInfoText.Text = L10n.Get("LoadingTheStore");
             try

@@ -21,7 +21,7 @@ namespace Scarlett.Pages
     // Library, Game Pass and Store tabs.
     public sealed partial class ShellPage
     {
-        private enum RailKind { Installed, AllGames, Apps, Downloads, Hidden }
+        private enum RailKind { Installed, AllGames, Emulated, Apps, Downloads, Hidden }
 
         private List<LibraryEntry>? _entries;
         private List<LibraryEntry> Entries => _entries ??= BuildEntries();
@@ -65,7 +65,8 @@ namespace Scarlett.Pages
 
         private static string StoreName(GameSource s) => s switch
         {
-            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG", _ => L10n.Get("AddedByYou"),
+            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG",
+            GameSource.Emulated => L10n.Get("Emulated"), _ => L10n.Get("AddedByYou"),
         };
 
         /// <summary>A Library rail entry: a games filter (by source), Apps, or Downloads.</summary>
@@ -99,7 +100,8 @@ namespace Scarlett.Pages
             {
                 if (item.Tag is LibraryEntry e) OpenLaunchEntry(e);
                 else if (item.Tag is Game g) OpenLaunch(g);
-                else if (item.Tag is string s && s.StartsWith("add:")) OpenAddPicker(isApp: s == "add:app");
+                else if (item.Tag is string s && s == "add:emulated") OpenAddEmulated();
+                else if (item.Tag is string s2 && s2.StartsWith("add:")) OpenAddPicker(isApp: s2 == "add:app");
             };
             GpShelves.Activated += OnGpActivated;
             GpSearchResults.Activated += item => { if (item.Tag is StoreItem game) OpenGamePassItem(game); };
@@ -131,6 +133,7 @@ namespace Scarlett.Pages
             _libRail.Clear();
             _libRail.Add(new RailEntry("Installed", RailKind.Installed, null));
             _libRail.Add(new RailEntry("AllGames", RailKind.AllGames, null));
+            _libRail.Add(new RailEntry("Emulated", RailKind.Emulated, null));
             _libRail.Add(new RailEntry("AllApps", RailKind.Apps, null));
             _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
             if (LibraryService.Hidden.Count > 0) _libRail.Add(new RailEntry("Hidden", RailKind.Hidden, null));
@@ -156,12 +159,20 @@ namespace Scarlett.Pages
             var items = new List<CoverItem>();
             int count;
             string query = LibrarySearch.Query;
+            // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
+            bool squareCells = entry.Kind == RailKind.Emulated && !SettingsStore.Data.HideEmulatedCartridges;
+            if (squareCells != _libSquareCells)
+            {
+                _libSquareCells = squareCells;
+                if (squareCells) LibGrid.SetAspectColumns(5, 1);
+                else LibGrid.SetColumns(6, 150, 232);
+            }
             if (entry.Kind == RailKind.Hidden)
             {
                 var hidden = LibraryService.Hidden.Where(g => LibraryCatalog.MatchesSearch(g.Name, query)).ToList();
                 foreach (var g in hidden)
                 {
-                    var item = new CoverItem { Title = g.Name, Tag = g, Badge = L10n.Get("Hidden"), Opacity = 0.7, Artwork = () => CoverArtAsync(g) };
+                    var item = new CoverItem { Title = g.Name, Tag = g, Badge = L10n.Get("Hidden"), Opacity = 0.7, Cartridge = CartridgeFor(g), Artwork = () => TileArtAsync(g) };
                     items.Add(item);
                 }
                 count = hidden.Count;
@@ -180,6 +191,16 @@ namespace Scarlett.Pages
                 count = apps.Count;
                 LibCountText.Text = L10n.Format(count == 1 ? "OneApp" : "AppCount", count);
             }
+            else if (entry.Kind == RailKind.Emulated)
+            {
+                var shown = LibraryCatalog.FilterAndSort(
+                    Entries.Where(e => IsEmulated(e.Primary)), query, false, null, _sort, PlayStats.SecondsPlayed).ToList();
+                foreach (var e in shown)
+                    items.Add(new CoverItem { Title = e.Name, Tag = e, Cartridge = CartridgeFor(e.Primary), DecodeWidth = 360, Artwork = () => TileArtAsync(e.Primary!) });
+                if (query.Length == 0) items.Add(new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "\uE710", Tag = "add:emulated" });
+                count = shown.Count;
+                LibCountText.Text = L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Emulated");
+            }
             else
             {
                 var shown = LibraryCatalog.FilterAndSort(
@@ -189,8 +210,9 @@ namespace Scarlett.Pages
                     var item = new CoverItem
                     {
                         Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
+                        Cartridge = CartridgeFor(e.Primary),
                         StoreIcons = e.Sources.Where(StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
-                        Artwork = e.Primary is Game game ? () => CoverArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
+                        Artwork = e.Primary is Game game ? () => TileArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
                             ? () => ArtworkService.StoreArtAsync(owned.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover") : null,
                     };
                     items.Add(item);
@@ -205,8 +227,23 @@ namespace Scarlett.Pages
                 entry.Kind == RailKind.Apps ? L10n.Get("NoAppsYet") : entry.Kind == RailKind.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
             bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden);
             SortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
-            SortText.Text = SortName(_sort) + (_storeFilter is GameSource sfx ? "  ·  " + StoreName(sfx) : "");
+            SortText.Text = SortName(_sort) + (_storeFilter is GameSource sfx && entry.Kind != RailKind.Emulated ? "  ·  " + StoreName(sfx) : "");
         }
+
+        private bool _libSquareCells;
+
+        private static bool IsEmulated(Game? game) => game?.Source == GameSource.Emulated;
+
+        /// <summary>
+        /// The cartridge or case an emulated game is shown as, or null for any other game and when cartridges are turned
+        /// off in Settings (emulated games then look like every other game).
+        /// </summary>
+        private static CartridgeTemplate? CartridgeFor(Game? game) =>
+            IsEmulated(game) && !SettingsStore.Data.HideEmulatedCartridges ? CartridgeTemplates.For(EmuPlatforms.Get(game!.Platform)) : null;
+
+        /// <summary>A library tile's art: the cover, or for an emulated game its cartridge or case.</summary>
+        private static Task<string?> TileArtAsync(Game game) =>
+            CartridgeFor(game) != null ? ArtworkService.CartridgeAsync(game) : CoverArtAsync(game);
 
         private static async Task<string?> CoverArtAsync(Game game) =>
             await ArtworkService.GetAsync(game, ArtKind.Cover) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
@@ -224,6 +261,7 @@ namespace Scarlett.Pages
                     RailKind.Hidden => LibraryService.Hidden.Count,
                     RailKind.Downloads => DownloadManager.Jobs.Count,
                     RailKind.Installed => Entries.Count(e => e.Installed),
+                    RailKind.Emulated => Entries.Count(e => IsEmulated(e.Primary)),
                     _ => Entries.Count,
                 };
                 rows.Add((r.Label, r.Kind == RailKind.Downloads && count == 0 ? null : count.ToString(), false));

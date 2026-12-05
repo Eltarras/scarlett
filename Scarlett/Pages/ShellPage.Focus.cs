@@ -59,7 +59,7 @@ namespace Scarlett.Pages
             GamePassSearch.Selected = onSearch && _tab == Tab.GamePass;
             StoreSearchFrame.BorderBrush = onSearch && _tab == Tab.Store ? RingBrush : NoRing;
             bool content = _zone == Zone.Content && !onSearch;
-            RowRing.Opacity = content ? 1 : 0;
+            UpdateRowRing();
             LibGrid.SetRingVisible(content);
             GpShelves.SetRingVisible(content);
             GpSearchResults.SetRingVisible(content);

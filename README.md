@@ -33,6 +33,10 @@ Install games from multiple stores in one place, and switch between games withou
 
 - **Library.** Browse installed games from Steam, Epic Games Store, Xbox / Microsoft Store (including Game Pass),
   and GOG. Add other games and apps manually, or uninstall games from any of the four stores.
+- **Emulated games.** **Library → Emulated → Add emulated games** finds the emulators on the device (EmuDeck,
+  RetroArch, Dolphin, PCSX2, DuckStation and others) and their games, and adds them with one press. Each one is
+  drawn as its platform's cartridge or disc case and starts full-screen in its emulator. Scarlett doesn't
+  include emulators or games.
 - **Launch options.** Open a title's **Game options → Launch options** to enter extra arguments for Steam games,
   Windows executables and shortcuts, Xbox / Microsoft Store apps, or Epic games launched through Legendary.
   For example, add `Battle.net.exe` to the library and enter `--exec="launch WoWF"` for World of Warcraft Forever.

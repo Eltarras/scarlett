@@ -11,7 +11,7 @@ namespace Scarlett.Services.Downloads
     /// <summary>Uninstalls games without opening their store app.</summary>
     public static class Uninstaller
     {
-        public static bool CanUninstall(Game g) => !g.IsApp && g.Source != GameSource.Manual;
+        public static bool CanUninstall(Game g) => !g.IsApp && g.Source is not (GameSource.Manual or GameSource.Emulated);
 
         public static async Task UninstallAsync(Game g)
         {

@@ -166,6 +166,7 @@ namespace Scarlett.Services
         /// <summary>Drop entries whose processes are gone (Scarlett restarted after a reboot, game killed…).</summary>
         public static void Prune()
         {
+            if (DevPreview.FrozenHome) return; // demo recording: the suspended games aren't running on this PC
             var list = SettingsStore.Data.Suspended;
             int before = list.Count;
             var seen = new HashSet<string>();
@@ -203,7 +204,17 @@ namespace Scarlett.Services
         }
 
         /// <summary>Freeze the game and page it out. Returns an error, or null on success.</summary>
-        public static string? Suspend(Game g, bool paused)
+        public static string? Suspend(Game g, bool paused) => Suspend(g, paused, forSleep: false, inFront: true);
+
+        /// <summary>
+        /// Freeze a game because the device is going to sleep (Enhanced sleep). Like <see cref="Suspend(Game, bool)"/>, but
+        /// its memory stays in RAM: paging 8–10 GB out on every sleep wastes battery and makes waking slow. The entry is
+        /// marked <see cref="SuspendedGame.FrozenForSleep"/> and shows in Quick Resume like any other. Only the game in
+        /// front gets a clip, since the recorder only has frames of the game in front.
+        /// </summary>
+        public static string? FreezeForSleep(Game g, bool inFront) => Suspend(g, paused: false, forSleep: true, inFront);
+
+        private static string? Suspend(Game g, bool paused, bool forSleep, bool inFront)
         {
             if (Blocker(g) is string why) return why;
             if (IsSuspended(g.Key)) return null;
@@ -222,7 +233,7 @@ namespace Scarlett.Services
             }
 
             var sw = Stopwatch.StartNew();
-            var entry = new SuspendedGame { Key = g.Key, Name = g.Name, At = DateTime.Now, Paused = paused };
+            var entry = new SuspendedGame { Key = g.Key, Name = g.Name, At = DateTime.Now, Paused = paused, FrozenForSleep = forSleep };
             long before = 0, after = 0;
             foreach (var pid in pids)
             {
@@ -233,7 +244,7 @@ namespace Scarlett.Services
                     before += WorkingSet(h);
                     entry.CommitBytes += Commit(h);
                     if (NtSuspendProcess(h) != 0) continue;
-                    EmptyWorkingSet(h); // hand the pages to Windows' modified/standby lists → written to the page file
+                    if (!forSleep) EmptyWorkingSet(h); // hand the pages to Windows' modified/standby lists → written to the page file
                     after += WorkingSet(h);
                     entry.Pids.Add(pid);
                     entry.Starts.Add(StartTicks(pid));
@@ -243,11 +254,11 @@ namespace Scarlett.Services
             if (entry.Pids.Count == 0) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
             entry.FreedBytes = Math.Max(0, before - after);
             entry.Thumb = KeepFrame(g.Key, ClipRecorder.LatestFrame(pids));
-            entry.Clip = ClipRecorder.SaveClip(g.Key);
+            entry.Clip = inFront ? ClipRecorder.SaveClip(g.Key) : null;
             entry.HeroFrame = entry.Thumb != null ? BlurFrame(entry.Thumb) : null;
             SettingsStore.Data.Suspended.Add(entry);
             SettingsStore.Save();
-            DebugLogger.Log($"[QuickResume] suspended {g.Name}: {entry.Pids.Count} processes, working set {before / 1048576} MB → {after / 1048576} MB, commit {entry.CommitBytes / 1048576} MB, in {sw.ElapsedMilliseconds} ms");
+            DebugLogger.Log($"[QuickResume] {(forSleep ? "froze for sleep" : "suspended")} {g.Name}: {entry.Pids.Count} processes, working set {before / 1048576} MB → {after / 1048576} MB, commit {entry.CommitBytes / 1048576} MB, in {sw.ElapsedMilliseconds} ms");
             Changed?.Invoke();
             return null; // nothing to make room for yet: that happens when the next game launches
         }

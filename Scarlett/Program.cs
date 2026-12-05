@@ -19,6 +19,8 @@ namespace Scarlett
         [STAThread]
         public static int Main(string[] args)
         {
+            // The power button daemon is this executable with a flag: no WinUI, no single-instance key.
+            if (Services.Sleep.PowerButtonDaemon.IsDaemonLaunch(args)) return Services.Sleep.PowerButtonDaemon.Run(args);
             WinRT.ComWrappersSupport.InitializeComWrappers();
             AppLanguage.Capture();
             DevPreview.Load();
