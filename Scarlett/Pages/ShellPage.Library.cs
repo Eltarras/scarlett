@@ -125,10 +125,10 @@ namespace Scarlett.Pages
         private void BuildLibraryCore()
         {
             _libRail.Clear();
-            _libRail.Add(new RailEntry("Installed", RailKind.Installed, null));
-            _libRail.Add(new RailEntry("All games", RailKind.AllGames, null));
-            _libRail.Add(new RailEntry("All apps", RailKind.Apps, null));
-            _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
+            _libRail.Add(new RailEntry(L10n.Get("Installed"), RailKind.Installed, null));
+            _libRail.Add(new RailEntry(L10n.Get("AllGames"), RailKind.AllGames, null));
+            _libRail.Add(new RailEntry(L10n.Get("AllApps"), RailKind.Apps, null));
+            _libRail.Add(new RailEntry(L10n.Get("Downloads"), RailKind.Downloads, null));
             if (LibraryService.Hidden.Count > 0) _libRail.Add(new RailEntry("Hidden", RailKind.Hidden, null));
             if (_pendingLibraryRail is RailKind requested)
             {
@@ -209,11 +209,11 @@ namespace Scarlett.Pages
 
         private void BuildLibRail()
         {
-            var rows = new List<(string, string?, bool)> { ("Games", null, true) };
+            var rows = new List<(string, string?, bool)> { (L10n.Get("Games"), null, true) };
             foreach (var r in _libRail)
             {
-                if (r.Kind == RailKind.Apps) rows.Add(("Apps", null, true));
-                if (r.Kind == RailKind.Downloads) rows.Add(("Manage", null, true));
+                if (r.Kind == RailKind.Apps) rows.Add((L10n.Get("Apps"), null, true));
+                if (r.Kind == RailKind.Downloads) rows.Add((L10n.Get("Manage"), null, true));
                 int count = r.Kind switch
                 {
                     RailKind.Apps => LibraryService.Apps.Count(a => !LibraryService.IsHidden(a)),
