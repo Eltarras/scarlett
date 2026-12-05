@@ -1130,6 +1130,17 @@ namespace Scarlett.Pages
         private static string Ago(long unix)
         {
             var span = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(unix);
+            if (global::Scarlett.Services.AppLanguage.IsBrazilianPortuguese)
+            {
+                if (span.TotalMinutes < 2) return "agora mesmo";
+                if (span.TotalHours < 1) return $"há {(int)span.TotalMinutes} min";
+                if (span.TotalHours < 24) return (int)span.TotalHours == 1 ? "há 1 hora" : $"há {(int)span.TotalHours} horas";
+                if (span.TotalDays < 2) return "ontem";
+                if (span.TotalDays < 7) return $"há {(int)span.TotalDays} dias";
+                if (span.TotalDays < 14) return "na semana passada";
+                if (span.TotalDays < 60) return $"há {(int)(span.TotalDays / 7)} semanas";
+                return $"há {(int)(span.TotalDays / 30)} meses";
+            }
             if (span.TotalMinutes < 2) return "just now";
             if (span.TotalHours < 1) return $"{(int)span.TotalMinutes} minutes ago";
             if (span.TotalHours < 24) return (int)span.TotalHours == 1 ? "an hour ago" : $"{(int)span.TotalHours} hours ago";
