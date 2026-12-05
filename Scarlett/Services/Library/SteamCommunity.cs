@@ -30,7 +30,7 @@ namespace Scarlett.Services.Library
         {
             foreach (var cookie in cookies)
                 try { Cookies.Add(cookie); } catch (CookieException) { }
-            Cookies.Add(new Cookie("Steam_Language", global::Scarlett.Services.AppLanguage.SteamLanguage, "/", "steamcommunity.com"));
+            Cookies.Add(new Cookie("Steam_Language", "english", "/", "steamcommunity.com"));
             HasSession = Cookies.GetCookies(new Uri("https://steamcommunity.com/")).Any(c => c.Name == "steamLoginSecure");
         }
 
@@ -81,7 +81,7 @@ namespace Scarlett.Services.Library
                     return jwt;
                 }
 
-            var page = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{userId}/games/?tab=all&l={global::Scarlett.Services.AppLanguage.SteamLanguage}");
+            var page = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{userId}/games/?tab=all&l=english");
             if (WebApiToken.Match(page) is { Success: true } m) { DebugLogger.Log("[Steam] Web API token from the games page"); return m.Groups["token"].Value; }
 
             // The store hands it out too. Steam's sign-in cookie is the same for both sites, so offer it to the store.
@@ -107,7 +107,7 @@ namespace Scarlett.Services.Library
         /// </summary>
         public static async Task<(string Game, DateTimeOffset? When)?> RecentGameAsync(string friendId)
         {
-            var html = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{friendId}/?l={global::Scarlett.Services.AppLanguage.SteamLanguage}");
+            var html = await Http.GetStringAsync($"https://steamcommunity.com/profiles/{friendId}/?l=english");
             var match = RecentGame.Match(html);
             if (!match.Success) return null;
             string game = WebUtility.HtmlDecode(match.Groups["name"].Value).Trim();
