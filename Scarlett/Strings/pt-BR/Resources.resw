@@ -1376,4 +1376,892 @@
     <value>Permite definir a potência por jogo, tanto na bateria quanto conectado à tomada. Desativa o controle de energia do Armoury Crate.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+<data name="AMDRadeon" xml:space="preserve">
+    <value>AMD Radeon</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="APIKeys" xml:space="preserve">
+    <value>Chaves de API</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AnotherAppTurnedArmouryCrateBackOn" xml:space="preserve">
+    <value>Outro aplicativo reativou o Armoury Crate</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AnotherAppTurnedArmouryCrateBackOnDescription" xml:space="preserve">
+    <value>O Scarlett controla o desempenho, mas o Armoury Crate voltou a ser executado. Isso costuma acontecer após desinstalar outro aplicativo para dispositivos portáteis. Quando os dois estão ativos, eles disputam os limites de energia, e o botão da Central de Comando pode abrir o Armoury Crate.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptTurnOffArmoury" xml:space="preserve">
+    <value>Aprove a solicitação de administrador para desativar o controle de energia do Armoury Crate…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ArmouryCrateControlSwitchScarlettPerformance" xml:space="preserve">
+    <value>O Armoury Crate está no controle. Nas Configurações, mude para o controle de desempenho do Scarlett para definir modos e perfis por jogo.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="ArmouryCrateControlSwitchScarlettPerformance2" xml:space="preserve">
+    <value>O Armoury Crate está no controle. Nas Configurações, mude para o controle de desempenho do Scarlett para alterar os modos por aqui.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="ArmouryCrateIsBackOn" xml:space="preserve">
+    <value>O Armoury Crate foi reativado</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ArmouryCrateIsControllingPerformance" xml:space="preserve">
+    <value>O Armoury Crate está controlando o desempenho</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ArmouryCrateIsControllingPerformanceDescription" xml:space="preserve">
+    <value>Não é possível alterar esse controle por jogo externamente: ele ignora as mudanças feitas por outros aplicativos.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CloseSystem" xml:space="preserve">
+    <value>Fechar sistema</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="ConnectingEpicGames" xml:space="preserve">
+    <value>Conectando à Epic Games…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ConnectingToEpicGames" xml:space="preserve">
+    <value>Conectando à Epic Games…</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="CopyAPIKeyFromSteamGridDBThen" xml:space="preserve">
+    <value>Copie sua chave de API do SteamGridDB e tente novamente em Colar chave.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="CouldnOpenSteamGridDBVisitSteamgriddbCom" xml:space="preserve">
+    <value>Não foi possível abrir o SteamGridDB. Acesse steamgriddb.com e abra Preferências → API.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="CouldnReachMicrosoftSignCheckConnection" xml:space="preserve">
+    <value>Não foi possível acessar o login da Microsoft. Verifique a conexão e tente novamente.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
+    <value>Não foi possível iniciar a atualização. Selecione Atualizações para tentar novamente.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="CouldnTConnectEpicGamesTrySigningInAgain" xml:space="preserve">
+    <value>Não foi possível conectar à Epic Games. Tente entrar novamente.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CouldnTDownloadThatImage" xml:space="preserve">
+    <value>Não foi possível baixar essa imagem</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="EpicSignInPageOpenFailed" xml:space="preserve">
+    <value>Não foi possível abrir a página de login da Epic</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CouldnTRefreshXboxArtwork" xml:space="preserve">
+    <value>Não foi possível atualizar as artes do Xbox</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CouldnTUninstall01" xml:space="preserve">
+    <value>Não foi possível desinstalar {0}: {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CouldntConnectToEpicGamesTryAgain" xml:space="preserve">
+    <value>Não foi possível conectar à Epic Games. Tente novamente.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="CouldntOpenTheEpicSignInPage" xml:space="preserve">
+    <value>Não foi possível abrir a página de login da Epic.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="DeleteAllCachedArtworkAndDownloadItAgain" xml:space="preserve">
+    <value>Excluir todas as artes em cache e baixá-las novamente?</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="DeletesTheGameFromThisDevice" xml:space="preserve">
+    <value>Remove o jogo deste dispositivo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="DownloadingScarlett0" xml:space="preserve">
+    <value>Baixando o Scarlett {0}…</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
+  </data>
+  <data name="EpicAuthorizationCode" xml:space="preserve">
+    <value>Código de autorização da Epic</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="FSRRadeonSuperResolution" xml:space="preserve">
+    <value>FSR (Radeon Super Resolution)</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+    <value>Aumenta a resolução de jogos em tela cheia executados abaixo da resolução da tela, gerando mais quadros sem perder nitidez. Reduza a resolução do jogo ou use o bloco Resolução na Central de Comando.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FSRSharpness" xml:space="preserve">
+    <value>Nitidez do FSR</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">
+    <value>Buscar artes novamente (suas escolhas serão mantidas)</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="FixXboxArtwork" xml:space="preserve">
+    <value>Corrigir artes do Xbox</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="FixXboxTileArtwork" xml:space="preserve">
+    <value>Corrigir as artes dos blocos do Xbox?</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="FrameGenerationAFMF" xml:space="preserve">
+    <value>Geração de quadros (AFMF)</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameGenerationAFMFDescription" xml:space="preserve">
+    <value>O AMD Fluid Motion Frames adiciona quadros gerados aos jogos DirectX 11 e 12 para deixar os movimentos mais suaves. Isso aumenta um pouco a latência dos comandos.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrozenFrame" xml:space="preserve">
+    <value>Quadro congelado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GameClosesRightAwayAnythingSince" xml:space="preserve">
+    <value>O jogo será fechado imediatamente. Todo o progresso desde o último salvamento será perdido.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="GamesWithTheirOwnMap" xml:space="preserve">
+    <value>Jogos com mapeamento próprio</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="GetTheTool" xml:space="preserve">
+    <value>Obter a ferramenta</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="GettingASignInCode" xml:space="preserve">
+    <value>Obtendo um código de acesso…</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
+    <value>O quanto você precisa pressionar para que o gatilho seja considerado totalmente acionado. Instantâneo faz com que o menor toque conte como acionamento completo</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="HowGamesOnHomeLookCan" xml:space="preserve">
+    <value>Define a aparência dos jogos na tela Inicial. Você pode alterar isso depois em Configurações → Início.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ImageSharpening" xml:space="preserve">
+    <value>Nitidez da imagem</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ImageSharpeningDescription" xml:space="preserve">
+    <value>O Radeon Image Sharpening deixa a imagem dos jogos mais nítida, especialmente em resoluções mais baixas.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="IncludeGamesFrom0InYourLibrary" xml:space="preserve">
+    <value>Incluir jogos de {0} na sua biblioteca.</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InstallScarlett0ScarlettWillClose" xml:space="preserve">
+    <value>Instalar o Scarlett {0}? O aplicativo será fechado durante a instalação.</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
+  </data>
+  <data name="InstallTheXboxAppToSignIn" xml:space="preserve">
+    <value>Instale o aplicativo Xbox para entrar.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InstallUpdatesAutomaticallyDescription" xml:space="preserve">
+    <value>Instala novas versões sem pedir confirmação quando você voltar à tela Inicial e não houver nenhum jogo em execução. O Scarlett será fechado por alguns instantes durante a instalação, e o Windows solicitará sua autorização.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InstalledPrograms0" xml:space="preserve">
+    <value>Programas instalados ({0})</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="InstallsHereInScarlett" xml:space="preserve">
+    <value>Instala aqui no Scarlett</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="IsThereAnyDealAPIKey" xml:space="preserve">
+    <value>Chave de API do IsThereAnyDeal</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="KeepPlaceFreeMemoryGamePlay" xml:space="preserve">
+    <value>Guarde seu progresso e libere memória para o próximo jogo.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="LTPerformance17WRT" xml:space="preserve">
+    <value>LT  ·  Desempenho 17 W  ·  RT</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve">
+    <value>Sair do modo Xbox e fechar o Scarlett</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
+    <value>Sair do modo Xbox e fechar o Scarlett.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
+    <value>Permitir que o Armoury Crate controle o desempenho</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve">
+    <value>O Scarlett passa a usar os modos do Armoury Crate em vez de controlar a potência em watts.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LinkPublicSteamProfileFriendsActivity" xml:space="preserve">
+    <value>Vincule seu perfil público da Steam para ver amigos e atividades.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="LinkSteamAccount" xml:space="preserve">
+    <value>Vincular conta Steam</value>
+    <comment>ShellPage.SteamSignIn.cs</comment>
+  </data>
+  <data name="Locked0" xml:space="preserve">
+    <value>Bloqueado · {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LookUpEpicAndGOGPricesInYourCurrency" xml:space="preserve">
+    <value>Consultar os preços da Epic e da GOG na sua moeda.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LookingForInstalledPrograms" xml:space="preserve">
+    <value>Procurando programas instalados…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LookingForXboxArtworkThatFits" xml:space="preserve">
+    <value>Procurando artes do Xbox que se ajustem…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="MIT" xml:space="preserve">
+    <value>MIT</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Message0DidnOpenWindowCheckApp" xml:space="preserve">
+    <value>{0} não abriu uma janela. Verifique o alternador de aplicativos para ver se há alguma mensagem.</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="Message0UseTouchControllerYReturns" xml:space="preserve">
+    <value>{0}  ·  use a tela sensível ao toque ou o controle  ·  Y retorna à tela de carregamento</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve">
+    <value>Navegue pelas opções para visualizar onde os jogos suspensos aparecerão na tela Inicial.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="NewVersionsBringFixesFeaturesCan" xml:space="preserve">
+    <value>As novas versões trazem correções e recursos. Você pode alterar isso depois em Configurações → Atualizações.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
+    <value>Nenhum download em andamento. Escolha um jogo no Game Pass ou na Loja e pressione A para instalá-lo aqui.</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="OnSaleOn0" xml:space="preserve">
+    <value>Em oferta em {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="OpenAdd" xml:space="preserve">
+    <value>Abrir / adicionar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="OpenEpicSignIn" xml:space="preserve">
+    <value>Abrir login da Epic</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="OpenEpicSignInDescription" xml:space="preserve">
+    <value>Entre pelo navegador e copie o valor de authorizationCode exibido ao concluir o processo.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
+    <value>Abrir as notas da versão no GitHub.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpenXboxApp" xml:space="preserve">
+    <value>Abrir aplicativo Xbox</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpenXboxAppDescription" xml:space="preserve">
+    <value>Gerencie a conta Xbox usada pelos seus jogos do Xbox e do Game Pass.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpenXboxModeSettings" xml:space="preserve">
+    <value>Abrir configurações do modo Xbox</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="OpeningCheckoutOn0" xml:space="preserve">
+    <value>Abrindo a finalização da compra em {0}…</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="OtherWindowsPC" xml:space="preserve">
+    <value>Outro PC com Windows</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OverGameScarlettSeesOneTrigger" xml:space="preserve">
+    <value>Durante um jogo, o Scarlett detecta apenas um gatilho por vez: pressionar os dois simultaneamente faz com que nenhum seja detectado. Em Configurações → Controle, os dois são exibidos ao mesmo tempo.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="PasteAPIKeyFromSteamGridDBSelect" xml:space="preserve">
+    <value>Cole a chave de API do SteamGridDB ou selecione Pular por enquanto.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="PasteCodeAndSignIn" xml:space="preserve">
+    <value>Colar código e entrar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PasteTheCodeFromEpic" xml:space="preserve">
+    <value>Cole o código da Epic</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="PasteYourAPIKey" xml:space="preserve">
+    <value>Cole sua chave de API</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="Paused2" xml:space="preserve">
+    <value>· pausado</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="Performance17W" xml:space="preserve">
+    <value>Desempenho · 17 W</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="PickCoverTileBannerOrLogo" xml:space="preserve">
+    <value>Escolha uma capa, arte de bloco, faixa ou logotipo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PickingUpWhereYouLeftOff" xml:space="preserve">
+    <value>Continuar de onde você parou</value>
+    <comment>ShellPage.ResumeTransition.cs</comment>
+  </data>
+  <data name="PowerDrawNowDescription" xml:space="preserve">
+    <value>Dispositivo inteiro, medido pelo sensor da bateria (somente quando desconectado da tomada)</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PowerUnavailableNoAsusDriver" xml:space="preserve">
+    <value>Indisponível: o driver de sistema da ASUS está ausente. Reinstale o Armoury Crate para restaurá-lo.</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PowerUnavailableNoLenovoInterface" xml:space="preserve">
+    <value>Indisponível: a interface de energia da Lenovo não está disponível neste dispositivo. Geralmente, atualizar a BIOS e os drivers da Lenovo resolve o problema.</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
+    <value>Indisponível: o Scarlett ainda não controla a energia deste dispositivo (o recurso funciona nos modelos ROG Ally e Legion Go).</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PullTriggerBarShowsHowFar" xml:space="preserve">
+    <value>Pressione um gatilho: a barra mostra o quanto ele foi acionado, a linha indica o ponto de ativação e o número mostra o valor enviado aos jogos (100% na linha).</value>
+    <comment>TriggerMeter.cs</comment>
+  </data>
+  <data name="RefreshStoreLists" xml:space="preserve">
+    <value>Atualizar listas das lojas</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ReloadTheStoreAndGamePassListings" xml:space="preserve">
+    <value>Recarregar as listas da Loja e do Game Pass.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Removed0" xml:space="preserve">
+    <value>{0} removido</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="RemovesThisGameSOwnSettingForTheButton" xml:space="preserve">
+    <value>Remove a configuração específica deste jogo para o botão.</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="SETUP0OF1" xml:space="preserve">
+    <value>CONFIGURAÇÃO · {0} DE {1}</value>
+    <comment>Keep the numbered placeholders when translating.  OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SwitchToHeading" xml:space="preserve">
+    <value>MUDAR PARA</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="ScanYourSourcesForChanges" xml:space="preserve">
+    <value>Verificar se há alterações nas suas fontes.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Scarlett0IsAvailable" xml:space="preserve">
+    <value>O Scarlett {0} está disponível</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
+  </data>
+  <data name="ScarlettCanFetchArtworkFromStores" xml:space="preserve">
+    <value>O Scarlett pode buscar artes nas lojas sem precisar de uma chave do SteamGridDB.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ScarlettCanSuspendCurrentGameWhen" xml:space="preserve">
+    <value>O Scarlett pode suspender o jogo atual quando você alternar para outro e retomá-lo de onde parou.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ScarlettHomeScreenWindowsXboxMode" xml:space="preserve">
+    <value>O Scarlett é uma tela inicial para o modo Xbox do Windows (a experiência em tela cheia). Ative o modo Xbox com a Ferramenta de Experiência em Tela Cheia do Xbox e abra o Scarlett novamente.</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="ScarlettIsTheHomeApp" xml:space="preserve">
+    <value>O Scarlett é o aplicativo da tela Inicial</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ScarlettIsTheHomeAppDescription" xml:space="preserve">
+    <value>Mostra se o Windows usa o Scarlett como aplicativo da tela Inicial no modo Xbox.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ScarlettSetsTheseExactLimitsWhile" xml:space="preserve">
+    <value>O Scarlett define exatamente estes limites enquanto o jogo está em execução (o controle de energia do Armoury Crate fica desativado).</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ScarlettSetupIsOpenFinishTheUpdateThere" xml:space="preserve">
+    <value>O instalador do Scarlett está aberto. Conclua a atualização por lá.</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="ScarlettUsesModelShowRightControls" xml:space="preserve">
+    <value>O Scarlett usa o modelo do seu dispositivo para exibir os controles corretos e os limites de energia compatíveis.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
+    <value>O Scarlett usa seu login do Xbox apenas para exibir seus amigos do Xbox e os jogos que eles estão jogando. Esse login não é autorizado pela Microsoft e pode deixar de funcionar.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="SearchingFor0" xml:space="preserve">
+    <value>Pesquisando por "{0}"…</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Store.cs</comment>
+  </data>
+  <data name="SeeAndInstallTheGamesYouOwn" xml:space="preserve">
+    <value>Veja e instale os jogos que você possui.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SeeWhatSteamEpicXboxFriends" xml:space="preserve">
+    <value>Veja o que seus amigos da Steam, Epic e Xbox estão jogando</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SetupPageDesktopButton.Content" xml:space="preserve">
+    <value>Voltar para a área de trabalho</value>
+    <comment>SetupPage.xaml</comment>
+  </data>
+  <data name="SetupPageReturnToDesktop.Text" xml:space="preserve">
+    <value>Voltar para a área de trabalho</value>
+    <comment>SetupPage.xaml</comment>
+  </data>
+  <data name="SetupPageSelect.Text" xml:space="preserve">
+    <value>Selecionar</value>
+    <comment>SetupPage.xaml</comment>
+  </data>
+  <data name="SharpeningAmount" xml:space="preserve">
+    <value>Intensidade da nitidez</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ShowInstallFolder" xml:space="preserve">
+    <value>Mostrar pasta de instalação</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ShutDown" xml:space="preserve">
+    <value>Desligar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ShutDownTheDevice" xml:space="preserve">
+    <value>Desligar o dispositivo?</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignAddMoreGamesActivityInstalled" xml:space="preserve">
+    <value>Entre na sua conta para adicionar mais jogos e atividades. Os jogos instalados aparecem automaticamente.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignInOnEpicsWebsite" xml:space="preserve">
+    <value>Entrar pelo site da Epic</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignInOnEpicsWebsiteDescription" xml:space="preserve">
+    <value>Entre com seu e-mail e senha da Epic na página da empresa, dentro do Scarlett.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignInToEpicGames" xml:space="preserve">
+    <value>Entrar na Epic Games</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignInToSteam" xml:space="preserve">
+    <value>Entrar na Steam</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignInToXbox" xml:space="preserve">
+    <value>Entrar no Xbox</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="SignInWithABrowser" xml:space="preserve">
+    <value>Entrar pelo navegador</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignInWithABrowserCode" xml:space="preserve">
+    <value>Entrar com um código do navegador</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignInWithABrowserCodeDescription" xml:space="preserve">
+    <value>Para contas Google, Apple e outros métodos de login que a página da Epic não permite usar dentro do Scarlett.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignMethodsEpicPageWonAllow" xml:space="preserve">
+    <value>Para métodos de login que a página da Epic não permite usar aqui, como Google ou Apple. Entre pelo navegador, copie o authorizationCode exibido e cole-o abaixo.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignOnEpicPageBelowScarlett" xml:space="preserve">
+    <value>Entre na página da Epic abaixo. O Scarlett vinculará sua conta assim que você concluir.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignOnSteamPageBelowLink" xml:space="preserve">
+    <value>Entre na página da Steam abaixo para vincular seu perfil ao Scarlett.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignOutXboxXboxFriendsLeave" xml:space="preserve">
+    <value>Sair do Xbox? Seus amigos do Xbox deixarão de aparecer na página Amigos.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="SignSteamGridDBCreateAPIKeyPreferences" xml:space="preserve">
+    <value>Entre no SteamGridDB, crie uma chave de API em Preferências e cole-a aqui.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SignWithEpicEmailPasswordOn" xml:space="preserve">
+    <value>Entre com seu e-mail e senha da Epic na página da empresa, diretamente no Scarlett.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="SignedInToEpicGames" xml:space="preserve">
+    <value>Conectado à Epic Games</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignedInToEpicGamesSyncingYourLibrary" xml:space="preserve">
+    <value>Conectado à Epic Games. Sincronizando sua biblioteca…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SquareTilesOpenIntoWideArtworkWhenSelected" xml:space="preserve">
+    <value>Os blocos quadrados se expandem para exibir artes horizontais quando selecionados</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="StartInXboxModeAtSignIn" xml:space="preserve">
+    <value>Iniciar no modo Xbox ao entrar no Windows</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="StartTheTour" xml:space="preserve">
+    <value>Iniciar o tour</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="SteamAccount" xml:space="preserve">
+    <value>Conta Steam</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SteamAccountDescription" xml:space="preserve">
+    <value>Vincule seu perfil Steam ao Scarlett para exibir amigos e atividades públicas. A Steam continua responsável pela instalação e inicialização dos jogos.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SteamAccountLinked" xml:space="preserve">
+    <value>Conta Steam vinculada</value>
+    <comment>ShellPage.SteamSignIn.cs</comment>
+  </data>
+  <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
+    <value>A conta Steam não foi vinculada. Tente entrar novamente.</value>
+    <comment>ShellPage.SteamSignIn.cs</comment>
+  </data>
+  <data name="SteamDownloadsCanTBePausedFromScarlettYet" xml:space="preserve">
+    <value>Ainda não é possível pausar downloads da Steam pelo Scarlett</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="SteamGridDBAPIKey" xml:space="preserve">
+    <value>Chave de API do SteamGridDB</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SteamGridDBAPIKeyDescription" xml:space="preserve">
+    <value>Opcional. Adicione capas, faixas e logotipos feitos pela comunidade às artes disponibilizadas pelas lojas.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SteamGridDBAddsCommunityMadeCoversBanners" xml:space="preserve">
+    <value>O SteamGridDB adiciona capas, faixas e logotipos criados pela comunidade à sua biblioteca.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SteamStyleWideTilesGrowWhenSelected" xml:space="preserve">
+    <value>Os blocos horizontais no estilo Steam aumentam quando selecionados</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="StoreListsWillRefresh" xml:space="preserve">
+    <value>As listas das lojas serão atualizadas</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SuspendWhenSwitchingGames" xml:space="preserve">
+    <value>Suspender ao alternar entre jogos</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SuspendWhenSwitchingGamesDescription" xml:space="preserve">
+    <value>Suspende automaticamente o jogo atual ao iniciar ou retomar outro.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="SwitchGamesWithoutAutomaticallySuspendingThem" xml:space="preserve">
+    <value>Alternar entre jogos sem suspendê-los automaticamente. Você ainda pode suspendê-los manualmente.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SwitchTo" xml:space="preserve">
+    <value>Mudar para</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="SwitchToDesktop" xml:space="preserve">
+    <value>Ir para a área de trabalho</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SwitchToDesktopMode" xml:space="preserve">
+    <value>Mudar para o modo área de trabalho</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SwitchToDesktopMode2" xml:space="preserve">
+    <value>Mudar para o modo área de trabalho?</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TakeTheTourDescription" xml:space="preserve">
+    <value>Um tour guiado pelo Scarlett: conheça cada área e descubra a função dos botões.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="TapTheBoxToBringUpTheTouchKeyboard" xml:space="preserve">
+    <value>Toque no campo para abrir o teclado virtual</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Text000GBHeldBySuspendedGames" xml:space="preserve">
+    <value>{0:0.0} GB ocupados por jogos suspensos</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="Text01Games" xml:space="preserve">
+    <value>{0} · {1} jogos</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
+  </data>
+  <data name="Text01Of2" xml:space="preserve">
+    <value>{0} · {1} de {2}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Text0Games1Apps2Sources" xml:space="preserve">
+    <value>{0} jogos · {1} aplicativos · {2} fontes</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
+  </data>
+  <data name="Text0SBefore" xml:space="preserve">
+    <value>{0} s antes</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Text0WasUninstalled" xml:space="preserve">
+    <value>{0} foi desinstalado</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Text12Hour" xml:space="preserve">
+    <value>12 horas</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Text24Hour" xml:space="preserve">
+    <value>24 horas</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ThanksToOmniConsole" xml:space="preserve">
+    <value>Agradecimentos ao OmniConsole</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ThanksToOmniConsoleDescription" xml:space="preserve">
+    <value>O Scarlett começou como um fork do OmniConsole, criado por 8bit2qubit, e utiliza a Ferramenta de Experiência em Tela Cheia do Xbox desenvolvida por eles.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="TheSelectedTileGrowsAndStaysSquare" xml:space="preserve">
+    <value>O bloco selecionado aumenta de tamanho e permanece quadrado</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="ThisPCHasTheLimitedXboxMode" xml:space="preserve">
+    <value>Este PC está usando o modo Xbox limitado</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="ThisTrailerCanTBePlayed" xml:space="preserve">
+    <value>Não foi possível reproduzir este trailer</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="TitleOnHome" xml:space="preserve">
+    <value>Título na tela Inicial</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateOffAgain" xml:space="preserve">
+    <value>Desativar o Armoury Crate novamente</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateOffAgainDescription" xml:space="preserve">
+    <value>Recomendado. Mantém os limites de potência definidos para cada jogo. O Windows solicitará autorização de administrador.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
+    <value>Ative ou desative páginas opcionais e detalhes da tela Inicial. Use LB e RB para alternar entre as páginas mantidas.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="UnderEachGameOnHomeOn" xml:space="preserve">
+    <value>Abaixo de cada jogo na tela Inicial e na página dele, com informações da Steam, Epic e Scarlett</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="Unlocked0" xml:space="preserve">
+    <value>Desbloqueado · {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UpdateMessages" xml:space="preserve">
+    <value>Notificações de atualização</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="UpdateMessagesDescription" xml:space="preserve">
+    <value>Avise quando uma nova versão estiver disponível e mostre um ponto nas Configurações até que ela seja instalada.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="UpdatingScarlettTo0" xml:space="preserve">
+    <value>Atualizando o Scarlett para {0}…</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
+  </data>
+  <data name="UseOriginalGame" xml:space="preserve">
+    <value>Usar jogo original</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UseTheDefaultMapForThisButton" xml:space="preserve">
+    <value>Usar o mapeamento padrão para este botão</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="UseTheDefaultTriggers" xml:space="preserve">
+    <value>Usar os gatilhos padrão</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="UseTheDefaultTriggersDescription" xml:space="preserve">
+    <value>Este jogo voltará a usar os pontos de ativação do mapeamento padrão.</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="UseTheEpicGamesLauncher" xml:space="preserve">
+    <value>Usar o inicializador da Epic Games</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="UseTheEpicGamesLauncherRecommended" xml:space="preserve">
+    <value>Usar o inicializador da Epic Games (recomendado)</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UseTouchMouseKeyboardSignOn" xml:space="preserve">
+    <value>Use a tela sensível ao toque, um mouse ou um teclado para entrar na página da Steam.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="UseTouchMouseKeyboardSignOn2" xml:space="preserve">
+    <value>Use a tela sensível ao toque, um mouse ou um teclado para entrar na página da Epic.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="UsesTheAccountSignedInToTheXboxApp" xml:space="preserve">
+    <value>Usa a conta conectada ao aplicativo Xbox.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="ViewAll0" xml:space="preserve">
+    <value>Ver tudo ({0})</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
+  </data>
+  <data name="WhereShouldQuickResumeGo" xml:space="preserve">
+    <value>Onde o Retomar Rápido deve aparecer?</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="WindowsCouldnSaveKeyTryAgain" xml:space="preserve">
+    <value>O Windows não conseguiu salvar a chave. Tente novamente ou selecione Pular por enquanto.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="WindowsFullScreenExperienceSetting" xml:space="preserve">
+    <value>Configuração da experiência em tela cheia do Windows.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve">
+    <value>O Windows pode solicitar autorização de administrador. Altere isso depois em Configurações → Desempenho.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="WindowsOnlyLetsChangeHomeScreen" xml:space="preserve">
+    <value>O Windows só permite alterar a tela Inicial na edição completa para dispositivos portáteis do modo Xbox. Ative-a com a Ferramenta de Experiência em Tela Cheia do Xbox e abra o Scarlett novamente.</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="WindowsSettingsGoGamingXboxMode" xml:space="preserve">
+    <value>Nas Configurações do Windows, acesse Jogos → Modo Xbox e escolha Scarlett em "Escolher aplicativo da tela Inicial". Depois, abra o Scarlett novamente.</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="XboxAndGamePass" xml:space="preserve">
+    <value>Xbox e Game Pass</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="XboxArtworkNoReplacement" xml:space="preserve">
+    <value>Nenhuma arte do Xbox mais adequada foi encontrada</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="XboxArtworkThatUsedOldTile" xml:space="preserve">
+    <value>As artes do Xbox feitas para o formato antigo dos blocos não se ajustam mais aos novos blocos horizontais. O Scarlett preenche o bloco e pode cortar as bordas. A correção de artes procura imagens adequadas apenas para jogos do Xbox com artes incompatíveis. Suas escolhas pessoais são mantidas.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="XboxArtworkUpdatedCount" xml:space="preserve">
+    <value>Artes atualizadas para {0} jogos do Xbox</value>
+    <comment>{0} is the number of Xbox games whose tile artwork was updated. ShellPage.Panels.cs</comment>
+  </data>
+  <data name="XboxArtworkUpdatedSingle" xml:space="preserve">
+    <value>Artes atualizadas para um jogo do Xbox</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="XboxFriends" xml:space="preserve">
+    <value>Amigos do Xbox</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="XboxFriendsDescription" xml:space="preserve">
+    <value>Entre no Xbox para ver seus amigos e o que eles estão jogando na página Amigos. Esse login não é autorizado pela Microsoft e pode deixar de funcionar. Os jogos do Xbox continuam usando a conta do aplicativo Xbox.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="XboxModeIsnTTurnedOn" xml:space="preserve">
+    <value>O modo Xbox não está ativado</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="XboxSignInDidntFinishTryAgain" xml:space="preserve">
+    <value>O login do Xbox não foi concluído. Tente novamente.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="YouCanChangeThisLaterInSettingsAccounts" xml:space="preserve">
+    <value>Você pode alterar isso depois em Configurações → Contas.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="YourRecentGamesAndFullLibrary" xml:space="preserve">
+    <value>Seus jogos recentes e a biblioteca completa</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="YourSteamGridDBKeyIsAlreadySet" xml:space="preserve">
+    <value>Sua chave do SteamGridDB já está configurada.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="CouldNotStartGame" xml:space="preserve">
+    <value>Não foi possível iniciar {0}. {1}</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
+    <value>O Legendary não conseguiu iniciar este jogo com as opções salvas.</value>
+    <comment>LibraryService.cs</comment>
+  </data>
+  <data name="ExperimentalDeviceName" xml:space="preserve">
+    <value>{0} (experimental)</value>
+  </data>
+  <data name="ExperimentalDeviceSupport" xml:space="preserve">
+    <value>Suporte experimental</value>
+  </data>
+  <data name="ExperimentalLegionDescription" xml:space="preserve">
+    <value>O Scarlett pode gerenciar a energia e usar os botões Legion L e Legion R neste modelo. Esse suporte é novo e ainda não foi confirmado em todos os Legion Go; por isso, o Legion Space continuará no controle, a menos que você escolha usar o Scarlett.</value>
+  </data>
+  <data name="ExperimentalPowerControlNote" xml:space="preserve">
+    <value>O controle do Scarlett neste modelo é novo. Se algo não funcionar corretamente, volte para o Armoury Crate nas Configurações.</value>
+  </data>
+  <data name="ExperimentalDeviceDescription" xml:space="preserve">
+    <value>Use os controles padrão de gamepad no Scarlett. O software do próprio dispositivo continuará controlando a energia e os botões extras.</value>
+  </data>
+  <data name="SteamLaunchOptionsUnavailable" xml:space="preserve">
+    <value>O Scarlett não conseguiu localizar a Steam para iniciar este jogo com as opções salvas.</value>
+    <comment>LibraryService.cs</comment>
+  </data>
+  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
+    <value>Pressione {0} durante o jogo para abrir o menu do Scarlett.</value>
+    <comment>{0} is the menu button: "View + Menu" or "the Xbox button"</comment>
+  </data>
+  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
+    <value>Define o tamanho dos elementos exibidos pelo Scarlett. Em 100%, eles se ajustam à tela como em um dispositivo portátil, independentemente do formato, da resolução ou da escala do Windows.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonDescription" xml:space="preserve">
+    <value>Define o que abre o menu do Scarlett durante o jogo e leva você de volta à tela Inicial: pressionar View e Menu juntos ou o botão Xbox. Enquanto o Scarlett estiver em execução, o atalho do Windows desse botão será desativado: View + Menu como botão Guia nos aplicativos ou Game Bar no botão Xbox.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="EnableScarlettInStartupApps" xml:space="preserve">
+    <value>Para iniciar o Scarlett ao entrar no Windows, ative-o em Configurações do Windows → Aplicativos → Inicialização.</value>
+  </data>
+  <data name="ConfirmDisplayMode" xml:space="preserve">
+    <value>Manter este modo de exibição? Ele será revertido após 15 segundos.</value>
+  </data>
+  <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
+    <value>Usar como PC para sala de estar</value>
+  </data>
 </root>
