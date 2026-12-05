@@ -137,8 +137,8 @@ namespace Scarlett.Pages
                 bool isHidden = LibraryService.IsHidden(g);
                 rows.Add(new PadRow
                 {
-                    Label = isHidden ? "Show in library" : "Hide",
-                    Detail = isHidden ? "Back on Home and in the Library" : "Hides it from Home and the Library. It stays under Library → Hidden.",
+                    Label = L10n.Get(isHidden ? "ShowInLibrary" : "Hide"),
+                    Detail = L10n.Get(isHidden ? "ShowInLibraryDescription" : "HideDescription"),
                     Glyph = isHidden ? "\uE7B3" : "\uED1A",
                     Invoke = () => SetHidden(g, !isHidden),
                 });
