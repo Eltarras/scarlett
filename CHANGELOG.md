@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Hold shortcuts on the ROG Ally handhelds.** On the Xbox Allys, while Scarlett controls performance, holding the
+  **Library** button opens Task View and holding the **Command Center** button opens Game Bar. On the Ally and
+  Ally X, which have no Xbox button, holding the **Armoury Crate** button opens Task View. A short rumble tells you
+  the hold registered, and short presses work as before. Each hold can be changed under **Settings → In game** to
+  Task View, Game Bar, a screenshot, a recording of what just happened, the on-screen keyboard, Task Manager or
+  nothing. Suggested by Oye.5ive on Discord.
+- **Game Bar and Task View in the in-game menu.** **More** in the in-game menu opens either one on any device.
 - Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
   as it appears, instead of leaving Scarlett's loading screen in front. Reported by
   [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).

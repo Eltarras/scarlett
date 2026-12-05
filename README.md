@@ -5,8 +5,17 @@
 <h1 align="center">Scarlett</h1>
 
 <p align="center">
+  <a href="https://discord.gg/aXgXAAMtWu"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Scarlett Discord server"></a>
+</p>
+
+<p align="center">
   A console-style launcher for Windows handhelds and living-room PCs.<br>
   Built for the ROG Ally family, with experimental Lenovo Legion Go support. Free and open source (MIT).
+</p>
+
+<p align="center">
+  <a href="https://eltarras.github.io/scarlett/">Website</a> ·
+  <a href="https://github.com/Eltarras/scarlett/releases/latest">Download</a>
 </p>
 
 ---
@@ -224,11 +233,13 @@ import the release certificate first if you have it).
 - To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett.
 
 Found a bug? Please open an issue with the steps to reproduce it and your log.
+For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).
 
 ## Contributing
 
 Issues and pull requests are welcome. Scarlett is a hobby project with a single maintainer, so please
-open an issue to discuss larger changes before starting on them.
+open an issue to discuss larger changes before starting on them. For quick questions, join the
+[Scarlett Discord](https://discord.gg/aXgXAAMtWu).
 
 **Own a handheld other than a ROG Ally?** Scarlett needs people to add setup and onboarding for their devices.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for what that involves and other ways to help.

@@ -89,7 +89,8 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={item.Id}&cc={Country}&l=english"));
+                var language = GameDisplayName.StoreCode();
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={item.Id}&cc={Country}&l={language}"));
                 var root = doc.RootElement.GetProperty(item.Id);
                 if (!root.GetProperty("success").GetBoolean()) return;
                 var data = root.GetProperty("data");

@@ -1,0 +1,94 @@
+name: Discord release notes
+
+on:
+  release:
+    types: [published]
+  # Releases published with GITHUB_TOKEN don't trigger another workflow.
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+    secrets:
+      DISCORD_RELEASE_WEBHOOK:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DISCORD_RELEASE_WEBHOOK" ]]; then
+            echo "::error::Set the DISCORD_RELEASE_WEBHOOK repository secret."
+            exit 1
+          fi
+          export RELEASE_FILE="$GITHUB_EVENT_PATH"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            RELEASE_FILE="$RUNNER_TEMP/discord-release.json"
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$(jq -rn --arg tag "$RELEASE_TAG" '$tag|@uri')" > "$RELEASE_FILE"
+          fi
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+
+          try {
+            const event = JSON.parse(fs.readFileSync(process.env.RELEASE_FILE, 'utf8'));
+            const release = event.release ?? event;
+            if (release.draft || !release.published_at) throw new Error('Release is not published');
+
+            const endpoint = new URL(process.env.DISCORD_RELEASE_WEBHOOK);
+            if (endpoint.origin !== 'https://discord.com' ||
+                !/^\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(endpoint.pathname) ||
+                endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+              throw new Error('Invalid Discord webhook URL');
+            }
+            endpoint.searchParams.set('wait', 'true');
+
+            const title = (release.name?.trim() || release.tag_name).slice(0, 256);
+            const notes = release.body?.trim() || 'See GitHub for release details.';
+            const truncated = notes.length > 4096;
+            const description = truncated
+              ? notes.slice(0, 3900).trimEnd() + '\n\n… Full notes are attached and linked above.'
+              : notes;
+            const payload = {
+              allowed_mentions: { parse: [] },
+              embeds: [{
+                title, url: release.html_url, description,
+                color: 0x49bd77, footer: { text: release.prerelease ? 'Scarlett prerelease' : 'Scarlett release' }
+              }]
+            };
+            let options = {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000)
+            };
+            if (truncated) {
+              const form = new FormData();
+              payload.attachments = [{ id: 0, filename: 'release-notes.md' }];
+              form.set('payload_json', JSON.stringify(payload));
+              form.set('files[0]', new Blob([notes], { type: 'text/markdown' }), 'release-notes.md');
+              options.body = form;
+            } else {
+              options.headers = { 'Content-Type': 'application/json' };
+              options.body = JSON.stringify(payload);
+            }
+            const result = await fetch(endpoint, options);
+            if (!result.ok) {
+              console.error('Discord rejected the release post (HTTP ' + result.status + ').');
+              process.exitCode = 1;
+            } else {
+              console.log('Discord accepted the release post.');
+            }
+          } catch {
+            // Do not log exceptions that might contain the secret URL.
+            console.error('Could not send release notes. Check the release payload and webhook configuration.');
+            process.exitCode = 1;
+          }
+          JS

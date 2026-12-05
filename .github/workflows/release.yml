@@ -27,6 +27,9 @@ jobs:
   release:
     # windows-2022 still ships Visual Studio's UWP workload, which the widget (.NET Native) needs.
     runs-on: windows-2022
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+      tag: ${{ steps.publish.outputs.tag }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       HAS_SIGNING: ${{ secrets.SIGNING_PFX_BASE64 != '' }}
@@ -92,17 +95,35 @@ jobs:
           ($notes -join "`n").Trim() | Set-Content release-notes.md -Encoding utf8
 
       - name: Publish the release
+        id: publish
         if: env.HAS_SIGNING == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $exe = "dist\ScarlettSetup-$env:VERSION-x64.exe"
-          gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -eq 0) {
+          $wasDraft = gh release view $env:TAG --json isDraft --jq .isDraft 2>$null
+          $existed = $LASTEXITCODE -eq 0
+          if ($existed) {
             gh release upload $env:TAG $exe --clobber
             gh release edit $env:TAG --title "Scarlett $env:VERSION" --notes-file release-notes.md --draft=false --latest
           } else {
             gh release create $env:TAG $exe --title "Scarlett $env:VERSION" --notes-file release-notes.md --latest --verify-tag
           }
           if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed.' }
+
+          if (-not $existed -or $wasDraft -eq 'true') {
+            "published=true" >> $env:GITHUB_OUTPUT
+            "tag=$env:TAG" >> $env:GITHUB_OUTPUT
+          }
+
+  notify-discord:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/discord-release-notes.yml
+    with:
+      release_tag: ${{ needs.release.outputs.tag }}
+    secrets:
+      DISCORD_RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}

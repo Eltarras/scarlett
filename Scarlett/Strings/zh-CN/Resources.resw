@@ -641,6 +641,58 @@
     <value>已隐藏</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
+  <data name="HoldActionGameBar" xml:space="preserve">
+    <value>Game Bar</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionKeyboard" xml:space="preserve">
+    <value>屏幕键盘</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionNothing" xml:space="preserve">
+    <value>无操作</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionRecord" xml:space="preserve">
+    <value>录制刚刚发生的内容</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionScreenshot" xml:space="preserve">
+    <value>截图</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionTaskManager" xml:space="preserve">
+    <value>任务管理器</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldActionTaskView" xml:space="preserve">
+    <value>任务视图</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldArmouryCrate" xml:space="preserve">
+    <value>长按 Armoury Crate 按钮</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldArmouryCrateDescription" xml:space="preserve">
+    <value>长按 Armoury Crate 按钮一秒时执行的操作。短按仍会打开游戏库。</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldCommandCenter" xml:space="preserve">
+    <value>长按控制中心按钮</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldCommandCenterDescription" xml:space="preserve">
+    <value>长按控制中心按钮一秒时执行的操作。短按功能不变。</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldLibrary" xml:space="preserve">
+    <value>长按游戏库按钮</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HoldLibraryDescription" xml:space="preserve">
+    <value>长按游戏库按钮一秒时执行的操作。短按仍会打开游戏库。</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
   <data name="Home" xml:space="preserve">
     <value>主页</value>
     <comment>ShellPage.Friends.cs</comment>
