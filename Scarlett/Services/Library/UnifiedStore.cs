@@ -64,6 +64,51 @@ namespace Scarlett.Services.Library
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> BlockedUntil = new();
         private static readonly SemaphoreSlim CheapSharkGate = new(1, 1);
 
+        /// <summary>A shelf's title for people. Shelves are built with fixed English names (they double as lookups);
+        /// translate them where they are shown, and pass anything else (Xbox's own genre names) through.</summary>
+        public static string ShelfLabel(string title) => title switch
+        {
+            "Top sellers" => L10n.Get("ShelfTopSellers"),
+            "Deals" => L10n.Get("ShelfDeals"),
+            "Free games" => L10n.Get("ShelfFreeGames"),
+            "On sale" or "Specials" => L10n.Get("ShelfOnSale"),
+            "Included with Game Pass" => L10n.Get("IncludedWithGamePass"),
+            "New releases" => L10n.Get("ShelfNewReleases"),
+            "Free this week" => L10n.Get("ShelfFreeThisWeek"),
+            "Free next" => L10n.Get("ShelfFreeNext"),
+            "Most popular" => L10n.Get("ShelfMostPopular"),
+            "Recently added" => L10n.Get("ShelfRecentlyAdded"),
+            "Leaving soon" => L10n.Get("LeavingSoon"),
+            "Coming soon" => L10n.Get("ComingSoon"),
+            "Action & adventure" => L10n.Get("GenreActionAdventure"),
+            "Shooter" => L10n.Get("GenreShooter"),
+            "Role playing" => L10n.Get("GenreRolePlaying"),
+            "Strategy" => L10n.Get("GenreStrategy"),
+            "Racing & flying" => L10n.Get("GenreRacingFlying"),
+            "Sports" => L10n.Get("GenreSports"),
+            "Fighting" => L10n.Get("GenreFighting"),
+            "Puzzle & trivia" => L10n.Get("GenrePuzzleTrivia"),
+            "Platformer" => L10n.Get("GenrePlatformer"),
+            "Simulation" => L10n.Get("GenreSimulation"),
+            "Family & kids" => L10n.Get("GenreFamilyKids"),
+            "Music" => L10n.Get("GenreMusic"),
+            "Card & board" => L10n.Get("GenreCardBoard"),
+            "Educational" => L10n.Get("GenreEducational"),
+            "Tools" => L10n.Get("GenreTools"),
+            "Other" => L10n.Get("GenreOther"),
+            _ => title,
+        };
+
+        /// <summary>A price or status shown on a tile. "Free" and "Free now" are store sentinels, translated here.</summary>
+        public static string PriceLabel(string? text) => text switch
+        {
+            "Free" => L10n.Get("PriceFree"),
+            "Free now" => L10n.Get("PriceFreeNow"),
+            "Free soon" => L10n.Get("PriceFreeSoon"),
+            null => "",
+            _ => text,
+        };
+
         private static bool Blocked(string host) => BlockedUntil.TryGetValue(host, out var until) && DateTime.UtcNow < until;
 
         /// <summary>GET with rate-limit handling: on 429 the host is skipped for 10 minutes.</summary>

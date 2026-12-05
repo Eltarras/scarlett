@@ -60,15 +60,15 @@ namespace Scarlett.Pages
         {
             var shelves = new List<Shelf>();
             if (_search is (string query, List<StoreGame> results))
-                shelves.Add(new Shelf($"Results for \"{query}\"", results.Take(ShelfPreview).Select(Tile).Append(ViewAllTile(-1, results.Count)).ToList()));
+                shelves.Add(new Shelf(L10n.Format("ResultsFor0", query), results.Take(ShelfPreview).Select(Tile).Append(ViewAllTile(-1, results.Count)).ToList()));
             for (int i = 0; i < _shelves.Count; i++)
             {
                 var (title, games) = _shelves[i];
                 var tiles = games.Take(ShelfPreview).Select(Tile).ToList();
                 if (games.Count > ShelfPreview) tiles.Add(ViewAllTile(i, games.Count));
-                shelves.Add(new Shelf(title, tiles));
+                shelves.Add(new Shelf(UnifiedStore.ShelfLabel(title), tiles));
             }
-            StoreShelves.SetShelves(shelves, _storeLoaded ? "Couldn't load the store. Check your connection." : "Loading…", StoreBadge);
+            StoreShelves.SetShelves(shelves, _storeLoaded ? L10n.Get("CouldnTLoadTheStoreCheckConnection") : L10n.Get("Loading"), StoreBadge);
         }
 
         private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = $"viewall:{shelf}", Title = L10n.Format("ViewAll0", count) };
@@ -79,15 +79,15 @@ namespace Scarlett.Pages
             if (tile.Id.StartsWith("viewall:")) return null;
             if (!_storeGames.TryGetValue(tile.Id, out var g)) return null;
             var entry = EntryForTitle(g.Title);
-            if (entry?.Installed == true) return "Installed";
+            if (entry?.Installed == true) return L10n.Get("Installed");
             var job = g.Offers.Select(o => o.Item).Where(i => i != null).Select(i => DownloadManager.Find(i!)).FirstOrDefault(j => j is { Active: true });
             if (job != null) return job.Badge;
-            if (entry?.Owned.Count > 0) return "Owned";
+            if (entry?.Owned.Count > 0) return L10n.Get("Owned");
             var best = g.Cheapest;
             if (best == null) return null;
-            if (best.GamePass && best.Price == null) return "Game Pass";
-            var text = best.PriceText ?? "";
-            if (best.RegularText != null && best.RegularText != best.PriceText) text += "  (was " + best.RegularText + ")";
+            if (best.GamePass && best.Price == null) return L10n.Get("GamePass");
+            var text = UnifiedStore.PriceLabel(best.PriceText);
+            if (best.RegularText != null && best.RegularText != best.PriceText) text += L10n.Format("WasPrice", best.RegularText);
             return text.Length > 0 ? text : null;
         }
 
@@ -115,7 +115,7 @@ namespace Scarlett.Pages
             if (tile.Id.StartsWith("viewall:"))
             {
                 int i = int.Parse(tile.Id["viewall:".Length..]);
-                (string title, List<StoreGame> games) = i < 0 && _search is (string q, List<StoreGame> r) ? ($"Results for \"{q}\"", r) : _shelves[Math.Max(0, i)];
+                (string title, List<StoreGame> games) = i < 0 && _search is (string q, List<StoreGame> r) ? (L10n.Format("ResultsFor0", q), r) : _shelves[Math.Max(0, i)];
                 OpenViewAll(title, games);
                 return;
             }
@@ -199,7 +199,7 @@ namespace Scarlett.Pages
                 foreach (var g in results) _storeGames[g.Key] = g;
                 _search = (q, results);
                 ShowStore();
-                StoreInfoText.Text = results.Count == 0 ? $"Nothing found for \"{q}\"" : $"{results.Count} results for \"{q}\"";
+                StoreInfoText.Text = results.Count == 0 ? L10n.Format("NothingFoundFor0", q) : L10n.Format("0ResultsFor1", results.Count, q);
             }
             catch (TaskCanceledException) { }
             catch (Exception ex)

@@ -1,3 +1,4 @@
+using Scarlett.Services;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -151,6 +152,6 @@ namespace Scarlett.Models
         public static int Effective(int point) => System.Math.Max(InstantPoint, point);
 
         /// <summary>"Instant", "35%", "Full press".</summary>
-        public static string Describe(int point) => point <= 0 ? "Instant" : point >= 100 ? "Full press" : $"{point}%";
+        public static string Describe(int point) => point <= 0 ? L10n.Get("Instant") : point >= 100 ? L10n.Get("FullPress") : $"{point}%";
     }
 }

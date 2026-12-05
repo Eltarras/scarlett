@@ -218,8 +218,8 @@ namespace Scarlett.Pages
             if (!SettingsStore.Data.UpdateNotify || _updateAnnounced == release.Version) return;
             _updateAnnounced = release.Version;
             ShowToast(SettingsStore.Data.AutoUpdate
-                ? $"Scarlett {release.Version} is available · it installs next time you're on Home with no game running"
-                : $"Scarlett {release.Version} is available · Settings → Updates", ms: 6000);
+                ? L10n.Format("UpdateAvailableInstallsOnHome", release.Version)
+                : L10n.Format("UpdateAvailableInSettings", release.Version), ms: 6000);
         }
 
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
@@ -242,9 +242,9 @@ namespace Scarlett.Pages
                 {
                     ShowToast(result switch
                     {
-                        UpdateCheck.State.UpToDate => "Scarlett is up to date",
-                        UpdateCheck.State.MissingInstaller => "GitHub has no verified installer for this device yet",
-                        _ => "Couldn't check GitHub for updates",
+                        UpdateCheck.State.UpToDate => L10n.Get("ScarlettIsUpToDate"),
+                        UpdateCheck.State.MissingInstaller => L10n.Get("NoVerifiedInstallerForThisDevice"),
+                        _ => L10n.Get("CouldntCheckGitHubForUpdates"),
                     });
                     return;
                 }
@@ -500,9 +500,9 @@ namespace Scarlett.Pages
                 case Tab.Library:
                     hints.Add(("A", L10n.Get("Play")));
                     if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
-                    hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", LibrarySearch.Query.Length > 0 ? "Clear search" : "Home")); break;
+                    hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
                 case Tab.GamePass: hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
-                    hints.Add(("B", GamePassSearch.Query.Length > 0 ? "Clear search" : "Home")); break;
+                    hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
                 case Tab.Store: hints.Add(("A", L10n.Get("Open"))); hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get("Home"))); break;
                 case Tab.Friends: AddFriendsHints(hints); break;
             }
@@ -525,7 +525,7 @@ namespace Scarlett.Pages
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenSystem();
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
-        private void GpAllGames_Tapped(object sender, TappedRoutedEventArgs e) => OpenGamePassGrid("All games", _gamePass);
+        private void GpAllGames_Tapped(object sender, TappedRoutedEventArgs e) => OpenGamePassGrid(L10n.Get("AllGames"), _gamePass);
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); CloseLaunch(); ShowDownloads(); }
 
         // ── Data → UI ───────────────────────────────────────────────────
@@ -740,7 +740,7 @@ namespace Scarlett.Pages
             if (_heroKey == g.Key) return;
             _heroKey = g.Key;
             ShowHeroClip(null);
-            HeroSource.Text = g.SourceLabel;
+            HeroSource.Text = L10n.SourceLabel(g);
             HeroTitle.Text = g.Name;
             HeroTitle.Visibility = Visibility.Visible;
             HeroLogo.Opacity = 0;
@@ -759,7 +759,7 @@ namespace Scarlett.Pages
             };
             if (PowerService.Supported && PowerService.ScarlettControl)
             {
-                text += "  ·  Power: " + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
+                text += L10n.Get("PowerColon") + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
             }
             var activity = FriendActivity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
@@ -788,9 +788,9 @@ namespace Scarlett.Pages
                     CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 72.0 * got / all.Count,
                     Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFA, 0xCC, 0x15)),
                 });
-                var pill = StatPill("\uE734", $"{got} of {all.Count}", bar);
+                var pill = StatPill("\uE734", L10n.Format("AchievementsCount", got, all.Count), bar);
                 if (all.Where(a => a.Unlocked && a.UnlockedAt != null).MaxBy(a => a.UnlockedAt) is { } latest)
-                    ToolTipService.SetToolTip(pill, $"Latest: {latest.Name} · {Ago(latest.UnlockedAt!.Value.ToUnixTimeSeconds())}");
+                    ToolTipService.SetToolTip(pill, L10n.Format("LatestAchievement", latest.Name, Ago(latest.UnlockedAt!.Value.ToUnixTimeSeconds())));
                 HeroStats.Children.Add(pill);
             }
             HeroStats.Visibility = HeroStats.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1130,14 +1130,14 @@ namespace Scarlett.Pages
         private static string Ago(long unix)
         {
             var span = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(unix);
-            if (span.TotalMinutes < 2) return "just now";
-            if (span.TotalHours < 1) return $"{(int)span.TotalMinutes} minutes ago";
-            if (span.TotalHours < 24) return (int)span.TotalHours == 1 ? "an hour ago" : $"{(int)span.TotalHours} hours ago";
-            if (span.TotalDays < 2) return "yesterday";
-            if (span.TotalDays < 7) return $"{(int)span.TotalDays} days ago";
-            if (span.TotalDays < 14) return "last week";
-            if (span.TotalDays < 60) return $"{(int)(span.TotalDays / 7)} weeks ago";
-            return $"{(int)(span.TotalDays / 30)} months ago";
+            if (span.TotalMinutes < 2) return L10n.Get("JustNow");
+            if (span.TotalHours < 1) return L10n.Format("0MinutesAgo", (int)span.TotalMinutes);
+            if (span.TotalHours < 24) return (int)span.TotalHours == 1 ? L10n.Get("AnHourAgo") : L10n.Format("0HoursAgo", (int)span.TotalHours);
+            if (span.TotalDays < 2) return L10n.Get("Yesterday");
+            if (span.TotalDays < 7) return L10n.Format("0DaysAgo", (int)span.TotalDays);
+            if (span.TotalDays < 14) return L10n.Get("LastWeek");
+            if (span.TotalDays < 60) return L10n.Format("0WeeksAgo", (int)(span.TotalDays / 7));
+            return L10n.Format("0MonthsAgo", (int)(span.TotalDays / 30));
         }
     }
 }

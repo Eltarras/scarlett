@@ -187,7 +187,7 @@ namespace Scarlett.Services.Downloads
             if (code != 0)
             {
                 var last = output.Trim().Split('\n')[^1].Trim();
-                throw new InvalidOperationException(string.IsNullOrEmpty(last) ? $"Legendary exited with {code}" : last);
+                throw new InvalidOperationException(string.IsNullOrEmpty(last) ? L10n.Format("LegendaryExitedWith0", code) : last);
             }
             job.State = DownloadState.Installing;
             report();
@@ -210,7 +210,7 @@ namespace Scarlett.Services.Downloads
         {
             var list = new List<(string, string)>();
             var (code, output) = await RunAsync("list-games --json");
-            if (code != 0) throw new InvalidOperationException("Epic library could not be loaded.");
+            if (code != 0) throw new InvalidOperationException(L10n.Get("EpicLibraryCouldNotBeLoaded"));
             using var doc = JsonDocument.Parse(output);
             foreach (var g in doc.RootElement.EnumerateArray())
                 if (g.GetProperty("app_name").GetString() is { Length: > 0 } appName &&
@@ -267,11 +267,11 @@ namespace Scarlett.Services.Downloads
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
             job.State = DownloadState.Starting;
-            job.Message = "Preparing the Epic downloader…";
+            job.Message = L10n.Get("PreparingTheEpicDownloader");
             report();
             await Legendary.EnsureInstalledAsync();
             if (!await Legendary.IsSignedInAsync() && !await Legendary.TryImportLauncherLoginAsync())
-                throw new InvalidOperationException("Sign in to Epic Games in Scarlett Settings first");
+                throw new InvalidOperationException(L10n.Get("SignInToEpicGamesInScarlettSettings"));
 
             while (true)
             {

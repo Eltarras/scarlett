@@ -22,7 +22,7 @@ namespace Scarlett.Services.Downloads
 
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
-            var steam = GameSources.SteamPath() ?? throw new InvalidOperationException("Steam isn't installed");
+            var steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamIsnTInstalled"));
             var appId = job.Item.Id;
             var appsDir = PickLibrary();
             var manifest = Path.Combine(appsDir, $"appmanifest_{appId}.acf");
@@ -60,7 +60,7 @@ namespace Scarlett.Services.Downloads
             }
 
             job.State = DownloadState.Starting;
-            job.Message = "Starting Steam in the background…";
+            job.Message = L10n.Get("StartingSteamInTheBackground");
             report();
             await RestartSteamSilentlyAsync(steam, ct);
 
@@ -77,7 +77,7 @@ namespace Scarlett.Services.Downloads
             {
                 ct.ThrowIfCancellationRequested();
                 await Task.Delay(1500, ct);
-                if (!File.Exists(manifest)) throw new InvalidOperationException("Steam removed the install (do you own this game?)");
+                if (!File.Exists(manifest)) throw new InvalidOperationException(L10n.Get("SteamRemovedTheInstall"));
                 var st = VdfNode.Parse(File.ReadAllText(manifest)).Child("AppState");
                 int.TryParse(st?.Get("StateFlags"), out var flags);
                 if (flags == 4) return; // fully installed
@@ -101,7 +101,7 @@ namespace Scarlett.Services.Downloads
                 else
                 {
                     job.State = DownloadState.Starting;
-                    job.Message = "Waiting for Steam…";
+                    job.Message = L10n.Get("WaitingForSteam");
                     if (DateTime.UtcNow - started > TimeSpan.FromMinutes(2) && Process.GetProcessesByName("steam").Length == 0)
                     {
                         started = DateTime.UtcNow;
@@ -178,7 +178,7 @@ namespace Scarlett.Services.Downloads
         private static string PickLibrary()
         {
             var libs = GameSources.SteamAppsFolders();
-            if (libs.Count == 0) throw new InvalidOperationException("No Steam library found");
+            if (libs.Count == 0) throw new InvalidOperationException(L10n.Get("NoSteamLibraryFound"));
             return libs.OrderByDescending(d =>
             {
                 try { return new DriveInfo(Path.GetPathRoot(d)!).AvailableFreeSpace; } catch { return 0L; }

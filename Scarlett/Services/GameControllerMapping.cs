@@ -25,6 +25,23 @@ namespace Scarlett.Services
         // The current chip mapping protocol targets the Ally X controller interface (0B05:1B4C).
         internal static bool HardwareRemappingAvailable => AllyModel.Current?.BoardPrefix is "RC72L" or "RC73X" or "RC73Y";
 
+        /// <summary>
+        /// A button's name for people. The letters and letters-plus-number names (A, LB, LT) read the same everywhere;
+        /// the ones that are words go through the resources, so they can be translated.
+        /// </summary>
+        internal static string LabelOf(GamepadInputId id) => id switch
+        {
+            GamepadInputId.LS => L10n.Get("LeftStickClick"),
+            GamepadInputId.RS => L10n.Get("RightStickClick"),
+            GamepadInputId.DPadUp => L10n.Get("DPadUp"),
+            GamepadInputId.DPadDown => L10n.Get("DPadDown"),
+            GamepadInputId.DPadLeft => L10n.Get("DPadLeft"),
+            GamepadInputId.DPadRight => L10n.Get("DPadRight"),
+            GamepadInputId.BackLeft => L10n.Get("LeftBackButton"),
+            GamepadInputId.BackRight => L10n.Get("RightBackButton"),
+            _ => Buttons.First(b => b.Id == id).Label,
+        };
+
         /// <summary>The controller output a button produces in a map (game = null: the default map). Missing = itself.</summary>
         internal static GamepadInputId OutputOf(Game? game, GamepadInputId id, bool inherit = true)
         {

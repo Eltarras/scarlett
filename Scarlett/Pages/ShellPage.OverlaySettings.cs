@@ -33,8 +33,9 @@ namespace Scarlett.Pages
                     Adjust = dir => { d.OverlaySize = Step(OverlayService.Sizes, d.OverlaySize, dir); Changed(); } },
                 PadRow.Section(L10n.Get("WhatEachStyleShows")),
             };
-            foreach (var (id, label) in OverlayService.Styles.Where(s => s.Id != "off"))
+            foreach (var (id, key) in OverlayService.Styles.Where(s => s.Id != "off"))
             {
+                string label = L10n.Get(key);
                 rows.Add(new()
                 {
                     Label = label, Glyph = "", OpensPage = true,
@@ -46,9 +47,9 @@ namespace Scarlett.Pages
             return rows;
 
             static string Summary(List<string> items) =>
-                items.Count == 0 ? "Nothing" : items.Count <= 3
+                items.Count == 0 ? L10n.Get("Nothing") : items.Count <= 3
                     ? string.Join(", ", items.Select(i => OverlayService.Catalog.Label(i)))
-                    : $"{items.Count} items";
+                    : L10n.Format("0Items", items.Count);
         }
 
         private void OpenOverlayItemsPage(string style, string label)
@@ -56,18 +57,18 @@ namespace Scarlett.Pages
             var panel = new PadPanel(PanelSide.Full, L10n.Get("Overlay"), label, settingsRows: true);
             panel.List.SetRows(OverlayService.Catalog.Select(item => new PadRow
             {
-                Label = item.Label,
+                Label = L10n.Get(item.Key),
                 Glyph = "",
-                Detail = item.Id == "temp" ? "Adds temperatures next to CPU and GPU." : null,
-                Value = () => OverlayService.ItemsFor(style).Contains(item.Id) ? "On" : "Off",
+                Detail = item.Id == "temp" ? L10n.Get("AddsTemperaturesNextToCpuAndGpu") : null,
+                Value = () => L10n.Get(OverlayService.ItemsFor(style).Contains(item.Id) ? "On" : "Off"),
                 Adjust = _ => OverlayService.Toggle(style, item.Id),
             }).ToList());
-            PushSettingsPage(panel, label, $"What the {label.ToLowerInvariant()} overlay shows, in this order.");
+            PushSettingsPage(panel, label, L10n.Format("WhatThe0OverlayShowsInThisOrder", label.ToLowerInvariant()));
         }
 
         private IReadOnlyList<PadRow> GraphicsSettingsRows()
         {
-            string OnOff(AmdGraphics.Feature f) => !f.Supported ? "Not available" : f.On ? "On" : "Off";
+            string OnOff(AmdGraphics.Feature f) => !f.Supported ? L10n.Get("NotAvailable") : f.On ? L10n.Get("On") : L10n.Get("Off");
             string Amount(AmdGraphics.Feature f) => !f.Supported || !f.On || f.Max <= f.Min ? "—" : $"{100 * (f.Sharpness - f.Min) / (f.Max - f.Min)}%";
             int Nudge(AmdGraphics.Feature f, int dir) => Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max);
             void Report(string? error) { if (error != null) ShowToast(error); }

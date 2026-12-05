@@ -65,13 +65,15 @@ namespace Scarlett.Pages
 
         private static string StoreName(GameSource s) => s switch
         {
-            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG", _ => "Added by you",
+            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG", _ => L10n.Get("AddedByYou"),
         };
 
         /// <summary>A Library rail entry: a games filter (by source), Apps, or Downloads.</summary>
-        private sealed record RailEntry(string Label, RailKind Kind, GameSource? Source)
+        private sealed record RailEntry(string LabelKey, RailKind Kind, GameSource? Source)
         {
             public bool Apps => Kind == RailKind.Apps;
+            // Read at display time: the rail is built before the app is up, so the field holds a key, not a string.
+            public string Label => L10n.Get(LabelKey);
         }
 
         private const double RailRow = 42, RailGap = 6, RailHeader = 34;
@@ -102,6 +104,8 @@ namespace Scarlett.Pages
             GpShelves.Activated += OnGpActivated;
             GpSearchResults.Activated += item => { if (item.Tag is StoreItem game) OpenGamePassItem(game); };
             StoreShelves.Activated += OnShelfActivated;
+            LibrarySearch.Placeholder = L10n.Get("SearchLibrary");
+            GamePassSearch.Placeholder = L10n.Get("SearchPCGamePass");
             LibrarySearch.QueryChanged += BuildLibrary;
             GamePassSearch.QueryChanged += () => { if (GamePassSearch.Query.Length == 0) ShowGamePass(); else ShowGamePassResults(); };
             LibrarySearch.ExitRequested += up => LeaveSearch(up);
@@ -126,8 +130,8 @@ namespace Scarlett.Pages
         {
             _libRail.Clear();
             _libRail.Add(new RailEntry("Installed", RailKind.Installed, null));
-            _libRail.Add(new RailEntry("All games", RailKind.AllGames, null));
-            _libRail.Add(new RailEntry("All apps", RailKind.Apps, null));
+            _libRail.Add(new RailEntry("AllGames", RailKind.AllGames, null));
+            _libRail.Add(new RailEntry("AllApps", RailKind.Apps, null));
             _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
             if (LibraryService.Hidden.Count > 0) _libRail.Add(new RailEntry("Hidden", RailKind.Hidden, null));
             if (_pendingLibraryRail is RailKind requested)
@@ -161,7 +165,7 @@ namespace Scarlett.Pages
                     items.Add(item);
                 }
                 count = hidden.Count;
-                LibCountText.Text = (count == 1 ? "1 hidden" : $"{count} hidden") + "  ·  ≡ Options → Show in library";
+                LibCountText.Text = (count == 1 ? L10n.Format("OneHidden", count) : L10n.Format("HiddenCount", count)) + L10n.Get("ShowInLibraryHint");
             }
             else if (entry.Kind == RailKind.Apps)
             {
@@ -174,7 +178,7 @@ namespace Scarlett.Pages
                 }
                 if (query.Length == 0) items.Add(new CoverItem { Title = L10n.Get("AddAnApp"), Icon = "\uE710", Tag = "add:app" });
                 count = apps.Count;
-                LibCountText.Text = count == 1 ? "1 app" : $"{count} apps";
+                LibCountText.Text = L10n.Format(count == 1 ? "OneApp" : "AppCount", count);
             }
             else
             {
@@ -184,7 +188,7 @@ namespace Scarlett.Pages
                 {
                     var item = new CoverItem
                     {
-                        Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : "Not installed",
+                        Title = e.Name, Tag = e, Opacity = e.Installed ? 1 : 0.45, Badge = e.Installed ? "" : L10n.Get("NotInstalled"),
                         StoreIcons = e.Sources.Where(StoreIconUrls.ContainsKey).Select(MakeStoreIcon).ToList(),
                         Artwork = e.Primary is Game game ? () => CoverArtAsync(game) : e.Owned.FirstOrDefault() is StoreItem owned
                             ? () => ArtworkService.StoreArtAsync(owned.CoverUrl, e.MatchName, ArtKind.Cover, $"store_{owned.Source}_{owned.Id}_cover") : null,
@@ -194,10 +198,10 @@ namespace Scarlett.Pages
                 if (query.Length == 0 && _storeFilter is (null or GameSource.Manual))
                     items.Add(new CoverItem { Title = L10n.Get("AddAGame"), Icon = "\uE710", Tag = "add:game" });
                 count = shown.Count;
-                var filter = _storeFilter is GameSource sf ? StoreName(sf) : "All stores";
-                LibCountText.Text = (count == 1 ? "1 game" : $"{count} games") + "  ·  " + filter;
+                var filter = _storeFilter is GameSource sf ? StoreName(sf) : L10n.Get("AllStores");
+                LibCountText.Text = L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + filter;
             }
-            LibGrid.SetItems(items, query.Length > 0 ? $"No matches for “{query}”" :
+            LibGrid.SetItems(items, query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
                 entry.Kind == RailKind.Apps ? L10n.Get("NoAppsYet") : entry.Kind == RailKind.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
             bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden);
             SortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
@@ -209,11 +213,11 @@ namespace Scarlett.Pages
 
         private void BuildLibRail()
         {
-            var rows = new List<(string, string?, bool)> { ("Games", null, true) };
+            var rows = new List<(string, string?, bool)> { (L10n.Get("Games"), null, true) };
             foreach (var r in _libRail)
             {
-                if (r.Kind == RailKind.Apps) rows.Add(("Apps", null, true));
-                if (r.Kind == RailKind.Downloads) rows.Add(("Manage", null, true));
+                if (r.Kind == RailKind.Apps) rows.Add((L10n.Get("Apps"), null, true));
+                if (r.Kind == RailKind.Downloads) rows.Add((L10n.Get("Manage"), null, true));
                 int count = r.Kind switch
                 {
                     RailKind.Apps => LibraryService.Apps.Count(a => !LibraryService.IsHidden(a)),
@@ -270,10 +274,10 @@ namespace Scarlett.Pages
             DownloadsList.Children.Clear();
             _dlRows.Clear();
             int active = jobs.Count(j => j.Active);
-            LibCountText.Text = jobs.Count == 0 ? "" : active == 1 ? "1 download" : $"{active} downloads";
+            LibCountText.Text = jobs.Count == 0 ? "" : L10n.Format(active == 1 ? "OneDownload" : "DownloadCount", active);
 
-            _pauseAll = ActionButton("\uE769", "Pause all", out _pauseAllText, out _, () => { _dlRow = -1; _dlCol = 0; DownloadInput(PadButton.A); });
-            _cancelAll = ActionButton("\uE711", "Cancel all", out _, out _, () => { _dlRow = -1; _dlCol = 1; DownloadInput(PadButton.A); });
+            _pauseAll = ActionButton("\uE769", L10n.Get("PauseAll"), out _pauseAllText, out _, () => { _dlRow = -1; _dlCol = 0; DownloadInput(PadButton.A); });
+            _cancelAll = ActionButton("\uE711", L10n.Get("CancelAll"), out _, out _, () => { _dlRow = -1; _dlCol = 1; DownloadInput(PadButton.A); });
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 6), Children = { _pauseAll, _cancelAll } };
             DownloadsList.Children.Add(bar);
 
@@ -315,8 +319,8 @@ namespace Scarlett.Pages
                 info.Children.Add(progress);
 
                 int row = i;
-                var pause = ActionButton("\uE769", "Pause", out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = 0; DownloadInput(PadButton.A); });
-                var cancel = ActionButton("\uE711", "Cancel", out _, out _, () => { _dlRow = row; _dlCol = 1; DownloadInput(PadButton.A); });
+                var pause = ActionButton("\uE769", L10n.Get("Pause"), out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = 0; DownloadInput(PadButton.A); });
+                var cancel = ActionButton("\uE711", L10n.Get("Cancel"), out _, out _, () => { _dlRow = row; _dlCol = 1; DownloadInput(PadButton.A); });
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel } };
 
                 var grid = new Grid { ColumnSpacing = 20, Padding = new Thickness(10) };
@@ -521,7 +525,7 @@ namespace Scarlett.Pages
                 foreach (var store in stores)
                     rows.Add(new PadRow
                     {
-                        Label = store is GameSource s ? StoreName(s) : "All stores", Glyph = _storeFilter == store ? "\uE73E" : "",
+                        Label = store is GameSource s ? StoreName(s) : L10n.Get("AllStores"), Glyph = _storeFilter == store ? "\uE73E" : "",
                         Invoke = () => { int at = panel.List.Index; _storeFilter = store; BuildLibrary(); UpdateFooter(); Fill(at); },
                     });
                 panel.List.SetRows(rows, focus);
@@ -593,22 +597,22 @@ namespace Scarlett.Pages
                          .Where(x => x.score > 0).OrderByDescending(x => x.score).ThenBy(x => Rank(x.i)).Select(x => x.i).Take(30).ToList()
                 : new();
             if (recommended.Count < 10) recommended = recommended.Concat(popular.Concat(List("Recently added")).Where(i => !installed.Contains(i.Id))).Distinct().Take(30).ToList();
-            shelves.Add(("Recommended for you", recommended));
+            shelves.Add((L10n.Get("RecommendedForYou"), recommended));
             if (recentGp?.Categories is { Count: > 0 } rc)
             {
                 var played = LibraryService.Games.OrderByDescending(g => g.LastPlayed).First(g => UnifiedStore.Key(g.MatchName) == UnifiedStore.Key(recentGp.Title) || g.StoreId == recentGp.Id);
                 var similar = notMine.Where(i => i.Id != recentGp.Id && i.Categories != null && i.Categories.Intersect(rc).Any()).OrderBy(Rank).Take(30).ToList();
-                if (similar.Count >= 4) shelves.Add(($"Because you played {played.Name}", similar));
+                if (similar.Count >= 4) shelves.Add((L10n.Format("BecauseYouPlayed0", played.Name), similar));
             }
             foreach (var (title, _) in StoreCatalog.GamePassLists)
-                if (List(title) is { Count: > 0 } l) shelves.Add((title, l));
+                if (List(title) is { Count: > 0 } l) shelves.Add((UnifiedStore.ShelfLabel(title), l));
 
             // Genres, biggest first
             foreach (var genre in _gamePass.SelectMany(i => (i.Categories ?? new()).Take(1)).GroupBy(c => c, StringComparer.OrdinalIgnoreCase)
                                            .Where(g => g.Count() >= 6).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(8))
-                shelves.Add((genre, _gamePass.Where(i => i.Categories?.FirstOrDefault()?.Equals(genre, StringComparison.OrdinalIgnoreCase) == true).OrderBy(Rank).ThenBy(i => i.Title).ToList()));
+                shelves.Add((UnifiedStore.ShelfLabel(genre), _gamePass.Where(i => i.Categories?.FirstOrDefault()?.Equals(genre, StringComparison.OrdinalIgnoreCase) == true).OrderBy(Rank).ThenBy(i => i.Title).ToList()));
 
-            shelves.Add(("All games", _gamePass));
+            shelves.Add((L10n.Get("AllGames"), _gamePass));
             _gpShelves = shelves;
 
             var view = new List<Shelf>();
@@ -619,17 +623,17 @@ namespace Scarlett.Pages
                 if (items.Count > ShelfPreview) tiles.Add(new StoreItem { Id = $"gpall:{n}", Title = L10n.Format("ViewAll0", items.Count) });
                 view.Add(new Shelf(title, tiles));
             }
-            GpShelves.SetShelves(view, "Couldn't load the Game Pass catalog. Check your connection and press Y to retry.", GpBadge);
-            GpCountText.Text = _gamePass.Count == 0 ? "" : $"{_gamePass.Count} games";
+            GpShelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), GpBadge);
+            GpCountText.Text = _gamePass.Count == 0 ? "" : L10n.Format("GameCount", _gamePass.Count);
         }
 
         private string? GpBadge(StoreItem s)
         {
             if (s.Id.StartsWith("gpall:")) return null;
             if (DownloadManager.Find(s) is DownloadJob j && j.Active) return j.Badge;
-            if (InstalledStoreIds().Contains(s.Id)) return "Installed";
-            if (_gpLists.TryGetValue("Coming soon", out var soon) && soon.Contains(s.Id)) return "Coming soon";
-            if (_gpLists.TryGetValue("Leaving soon", out var leaving) && leaving.Contains(s.Id)) return "Leaving soon";
+            if (InstalledStoreIds().Contains(s.Id)) return L10n.Get("Installed");
+            if (_gpLists.TryGetValue("Coming soon", out var soon) && soon.Contains(s.Id)) return L10n.Get("ComingSoon");
+            if (_gpLists.TryGetValue("Leaving soon", out var leaving) && leaving.Contains(s.Id)) return L10n.Get("LeavingSoon");
             return null;
         }
 
@@ -687,7 +691,7 @@ namespace Scarlett.Pages
             switch (b)
             {
                 case PadButton.Y: BeginSearch(); break;
-                case PadButton.X: OpenGamePassGrid("All games", _gamePass); break;
+                case PadButton.X: OpenGamePassGrid(L10n.Get("AllGames"), _gamePass); break;
                 case PadButton.B when searching: GamePassSearch.Clear(); break;
                 case PadButton.B: ShowTab(Tab.Home); break;
                 default:
@@ -712,8 +716,8 @@ namespace Scarlett.Pages
             RefreshPresentation();
             GpSearchResults.SetColumns(6, 150, 232);
             GpSearchResults.SetItems(matches.Select(game => StoreCover(game, GpBadge(game) ?? "")).ToList(),
-                _gpReady ? $"No matches for “{query}”" : "Loading Game Pass…", GpSearchResults.Current?.Tag);
-            GpCountText.Text = matches.Count == 1 ? "1 result" : $"{matches.Count} results";
+                _gpReady ? L10n.Format("NoMatchesFor0", query) : L10n.Get("LoadingGamePass"), GpSearchResults.Current?.Tag);
+            GpCountText.Text = L10n.Format(matches.Count == 1 ? "OneResult" : "ResultCount", matches.Count);
             UpdateFooter();
         }
 
