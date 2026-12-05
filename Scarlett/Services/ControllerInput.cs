@@ -58,13 +58,36 @@ namespace Scarlett.Services
         internal void UseBackgroundController(bool enabled)
         {
             if (_background == enabled) return;
+            DebugLogger.Log($"[Input] background controller {(enabled ? "on" : "off")}");
             BackgroundGamepad.SetActive(enabled);
             _background = enabled;
             _priming = true;
             _held.Clear();
         }
 
+        private bool _polling;
+
+        /// <summary>
+        /// One poll at a time. A Pressed handler that waits on the UI thread lets this timer fire again inside it; the
+        /// inner poll then cleared the set the outer one was still walking ("Collection was modified"), which ended the
+        /// app with nothing in the log. An error in a handler is logged instead of ending the app, too.
+        /// </summary>
         private void Poll()
+        {
+            if (_polling) return;
+            _polling = true;
+            try { PollOnce(); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[CRASH] controller input: {ex}");
+                // Don't deliver the same press again on the next poll.
+                _prev.Clear();
+                _prev.UnionWith(_current);
+            }
+            finally { _polling = false; }
+        }
+
+        private void PollOnce()
         {
             var now = _current;
             now.Clear();

@@ -124,6 +124,17 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"));
         }
 
+        private static string HoldActionName(string action) => action switch
+        {
+            HoldShortcuts.TaskView => L10n.Get("HoldActionTaskView"),
+            HoldShortcuts.GameBar => L10n.Get("HoldActionGameBar"),
+            HoldShortcuts.Screenshot => L10n.Get("HoldActionScreenshot"),
+            HoldShortcuts.Record => L10n.Get("HoldActionRecord"),
+            HoldShortcuts.Keyboard => L10n.Get("HoldActionKeyboard"),
+            HoldShortcuts.TaskManager => L10n.Get("HoldActionTaskManager"),
+            _ => L10n.Get("HoldActionNothing"),
+        };
+
         private async void OpenSettings()
         {
             if (ActiveSettings != null) return;
@@ -157,6 +168,26 @@ namespace Scarlett.Pages
                         Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
                         Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
                 };
+                // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut): on the Allys without an Xbox button the
+                // Armoury Crate button's hold code (a Command Center hold hasn't been seen there, so no row for it); on the
+                // Xbox Allys the keys their chip types for a hold, which only count while Scarlett is in charge (Armoury
+                // Crate SE acts on them otherwise).
+                PadRow Hold(string slot, string label, string detail) => new()
+                {
+                    Label = label, Glyph = "\uE7FC", Detail = detail,
+                    Value = () => HoldActionName(HoldShortcuts.ActionFor(slot, d.HoldShortcuts)),
+                    Adjust = dir => { d.HoldShortcuts = HoldShortcuts.With(d.HoldShortcuts, slot, HoldShortcuts.Step(slot, d.HoldShortcuts, dir)); Save(); },
+                };
+                if (!DeviceProfile.IsLivingRoom && AllyModel.Current is { } ally)
+                {
+                    if (!ally.HasXboxButton)
+                        rows.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
+                    else if (PowerService.ScarlettControl)
+                    {
+                        rows.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription")));
+                        rows.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription")));
+                    }
+                }
                 // A living-room PC has one menu button, and Windows' own shortcut on it is off while Scarlett runs
                 // (MainWindow.ApplyWindowsShortcuts).
                 if (DeviceProfile.IsLivingRoom)
@@ -209,8 +240,8 @@ namespace Scarlett.Pages
 
             var categories = new SettingsView.Category[]
             {
-                new(L10n.Get("Home"), "\uE80F", new PadRow[]
-                {
+                new(L10n.Get("Home"), "\uE80F",
+                [
                     PadRow.Section(L10n.Get("Look")),
                     new() { Label = L10n.Get("Theme"), Glyph = "\uE790",
                         PreviewDetail = L10n.Get("ThemeDescription"),
@@ -279,6 +310,7 @@ namespace Scarlett.Pages
                             d.QuickResumeClipOffset = order[Math.Clamp(i + dir, 0, order.Length - 1)];
                             Save();
                         } },
+                    .. SleepSettingsRows(),
                     PadRow.Section(L10n.Get("JumpBackIn")),
                     new() { Label = L10n.Get("GamesShown"), Glyph = "\uE80F", Detail = L10n.Get("GamesShownDescription"),
                         Value = () => d.RecentCount.ToString(),
@@ -286,7 +318,7 @@ namespace Scarlett.Pages
                     new() { Label = L10n.Get("Clock"), Glyph = "\uE823", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                         Value = () => d.Clock24h ? L10n.Get("Text24Hour") : L10n.Get("Text12Hour"),
                         Adjust = _ => { d.Clock24h = !d.Clock24h; Save(); } },
-                }),
+                ]),
                 new(L10n.Get("Performance"), "\uE945", PerformanceRows()),
                 new(L10n.Get("InGame"), "\uE7FC", InGameRows()),
                 new(L10n.Get("Overlay"), "", OverlaySettingsRows()),

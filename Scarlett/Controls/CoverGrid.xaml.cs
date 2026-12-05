@@ -156,12 +156,25 @@ namespace Scarlett.Controls
 
         private bool _ringVisible = true;
 
-        internal void SetActive(bool active)
+        /// <param name="keepArtwork">
+        /// Inactive but likely back soon (another tab while Scarlett is in front): keep the decoded covers, so coming back
+        /// doesn't decode them all again in one go. They're released once it's called without this.
+        /// </param>
+        internal void SetActive(bool active, bool keepArtwork = false)
         {
-            if (_active == active) return;
+            if (_active == active)
+            {
+                if (!active && !keepArtwork) HideRealizedArtwork();
+                return;
+            }
             _active = active;
             if (active && IsLoaded) Resume();
-            else Suspend();
+            else Suspend(keepArtwork);
+        }
+
+        private void HideRealizedArtwork()
+        {
+            foreach (var item in _realized.Values) item.HideArtwork();
         }
 
         private void Resume()
@@ -172,9 +185,9 @@ namespace Scarlett.Controls
             Kick();
         }
 
-        private void Suspend()
+        private void Suspend(bool keepArtwork = false)
         {
-            foreach (var item in _realized.Values) item.HideArtwork();
+            if (!keepArtwork) HideRealizedArtwork();
             StopRendering();
             _snap = true;
         }

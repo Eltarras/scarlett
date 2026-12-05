@@ -655,7 +655,7 @@ namespace Scarlett.Pages
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("Power")),
-                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); PowerActions.Sleep(); } },
+                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); } },
                 new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
                 new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
                 new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
@@ -689,6 +689,13 @@ namespace Scarlett.Pages
         private bool _epicSignedIn;
 
         private async void OpenEpicSignIn(Action? after)
+        {
+            // async void: an error escaping here would end the app. Log it and stay up.
+            try { await OpenEpicSignInAsync(after); }
+            catch (Exception ex) { DebugLogger.Log($"[CRASH] Epic sign-in: {ex}"); }
+        }
+
+        private async Task OpenEpicSignInAsync(Action? after)
         {
             var settings = ActiveSettings;
             var origin = settings?.ActivePage;

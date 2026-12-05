@@ -461,6 +461,14 @@ namespace Scarlett.Pages
             if (ms == null) ShowToast("Couldn't bring " + g.Name + " back");
         }
 
+        /// <summary>Game Bar or Task View from the menu: the menu closes, the game stays paused, and Windows takes over.</summary>
+        private void MenuSystemAction(string action)
+        {
+            ResumeFromMenu(unpause: false);
+            // Once the game is back in front, so its window coming forward doesn't dismiss what just opened.
+            _ = Task.Delay(300).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
+        }
+
         private void MenuWidget()
         {
             ResumeFromMenu(unpause: false);
@@ -1219,7 +1227,7 @@ namespace Scarlett.Pages
                 ("\uE80F", "Home", MenuGoHome, false),
                 ("\uE769", "Suspend", MenuSuspend, false),
                 ("\uE711", "Close game", MenuAskClose, false),
-                ("\uE712", "More", () => OpenPicker("More", new List<(string, bool, Action)> { ("Screenshot", false, MenuScreenshot), ("Command Center widget", false, MenuWidget) }), false),
+                ("\uE712", "More", () => OpenPicker("More", new List<(string, bool, Action)> { ("Screenshot", false, MenuScreenshot), ("Game Bar", false, () => MenuSystemAction("gamebar")), ("Task View", false, () => MenuSystemAction("taskview")), ("Command Center widget", false, MenuWidget) }), false),
             };
             foreach (var d in defs)
             {

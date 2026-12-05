@@ -14,6 +14,10 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool X20DeviceProfileMigrated { get; set; }
         public bool AutoSuspendOnSwitch { get; set; } = true;
+        /// <summary>Scarlett takes over the power button on a ROG Ally: freeze games before sleeping, download mode.</summary>
+        public bool EnhancedSleep { get; set; }
+        /// <summary>What the sleep and download mode screens play: lights-out / breathe / sundown / button / moon (see SleepAnimations).</summary>
+        public string SleepAnimation { get; set; } = "lights-out";
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
         public bool HideFriends { get; set; }
@@ -93,6 +97,13 @@ namespace Scarlett.Models
         public bool InGameMenu { get; set; } = true;
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
+        /// <summary>
+        /// What holding the Ally's buttons does, per slot ("library", "commandCenter") → a hold action id (see
+        /// <see cref="Scarlett.Services.HoldShortcuts"/>). Only slots changed from their default are kept; null: all default.
+        /// Replaced, never changed in place: the button listener reads it on its own thread.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string>? HoldShortcuts { get; set; }
         /// <summary>Living-room PC: the Xbox button is the menu button instead of View + Menu.</summary>
         public bool XboxButtonMenu { get; set; }
         /// <summary>Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set).</summary>
