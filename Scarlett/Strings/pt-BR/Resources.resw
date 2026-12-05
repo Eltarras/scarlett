@@ -2444,4 +2444,10 @@
   <data name="LowerPowerLimitWhenSuspended" xml:space="preserve">
     <value>Reduzir o limite de energia quando os jogos estiverem suspensos e nenhum estiver ativo.</value>
   </data>
+  <data name="HiddenAchievement" xml:space="preserve">
+    <value>Conquista oculta</value>
+  </data>
+  <data name="RevealedWhenYouUnlockIt" xml:space="preserve">
+    <value>Será revelada quando você a desbloquear</value>
+  </data>
 </root>
