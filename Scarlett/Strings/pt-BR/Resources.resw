@@ -1,0 +1,1095 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="About" xml:space="preserve">
+    <value>Sobre</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Accounts" xml:space="preserve">
+    <value>Contas</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Achievements" xml:space="preserve">
+    <value>Conquistas</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ActuatesAt" xml:space="preserve">
+    <value>Ativa em </value>
+    <comment>TriggerMeter.cs</comment>
+  </data>
+  <data name="AddAGame" xml:space="preserve">
+    <value>Adicionar jogo</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AddAGame2" xml:space="preserve">
+    <value>Adicionar jogo…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddAGame2Description" xml:space="preserve">
+    <value>Escolha um programa instalado ou procure o executável de um jogo.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddAnApp" xml:space="preserve">
+    <value>Adicionar aplicativo</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AddAnApp2" xml:space="preserve">
+    <value>Adicionar aplicativo…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddAnApp2Description" xml:space="preserve">
+    <value>Escolha um programa instalado ou procure o executável de um aplicativo.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddAs" xml:space="preserve">
+    <value>Adicionar como "</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AddAs01" xml:space="preserve">
+    <value>Adicionar como "{0}"
+{1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AllGames" xml:space="preserve">
+    <value>Todos os jogos</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="AllYourGames" xml:space="preserve">
+    <value>Todos os seus jogos</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="AlwaysShown" xml:space="preserve">
+    <value>Sempre visível</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="AnotherButton" xml:space="preserve">
+    <value>Outro botão</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="Artwork" xml:space="preserve">
+    <value>Arte</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ArtworkSearch" xml:space="preserve">
+    <value>Buscar artes</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ArtworkUpdate" xml:space="preserve">
+    <value>Atualização de arte</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ArtworkUpdated" xml:space="preserve">
+    <value>Arte atualizada</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AskAgainTheNextTimeScarlettStarts" xml:space="preserve">
+    <value>Perguntar novamente na próxima vez que o Scarlett iniciar.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AutomaticallySuspend" xml:space="preserve">
+    <value>Suspender automaticamente</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Voltar</value>
+    <comment>PadPanel.cs</comment>
+  </data>
+  <data name="BackToGames" xml:space="preserve">
+    <value>Voltar aos jogos</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="BackToHome" xml:space="preserve">
+    <value>Voltar ao início</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Plano de fundo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="BackgroundDescription" xml:space="preserve">
+    <value>Mostrar uma captura desfocada do momento em que o jogo foi suspenso ou usar a arte dele.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Banner" xml:space="preserve">
+    <value>Banner</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="BringInYourGames" xml:space="preserve">
+    <value>Importe seus jogos</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="BrowseAndInstallGamePassGames" xml:space="preserve">
+    <value>Explore e instale jogos do Game Pass</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="BrowseDealsAndNewReleases" xml:space="preserve">
+    <value>Explore ofertas e lançamentos</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="BrowseForAProgram" xml:space="preserve">
+    <value>Procurar um programa…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="BrowseForAProgramDescription" xml:space="preserve">
+    <value>Abre o Explorador de Arquivos para escolher um programa ou atalho</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CanTOpenThisFolder" xml:space="preserve">
+    <value>Não foi possível abrir esta pasta</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="CancelAll" xml:space="preserve">
+    <value>Cancelar tudo</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="CancelAllDownloads" xml:space="preserve">
+    <value>Cancelar todos os downloads?</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="CancelDownload" xml:space="preserve">
+    <value>Cancelar download</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="CancelDownloading0" xml:space="preserve">
+    <value>Cancelar o download de {0}?</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="ChangeArtwork" xml:space="preserve">
+    <value>Alterar arte</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Verificar atualizações</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="CheckForUpdatesDescription" xml:space="preserve">
+    <value>Verificar se há uma nova versão no GitHub. Quando disponível, ela será baixada e instalada.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>Verificando atualizações…</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="CheckingYourEpicAccount" xml:space="preserve">
+    <value>Verificando sua conta Epic…</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Choose" xml:space="preserve">
+    <value>Escolher</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="ChooseA" xml:space="preserve">
+    <value>Escolha um(a) </value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ChooseHowToConnectYourEpicAccount" xml:space="preserve">
+    <value>Escolha como conectar sua conta Epic.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="ChooseStore" xml:space="preserve">
+    <value>Escolher loja</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="ChooseTheTimeFormatInTheLauncherHeader" xml:space="preserve">
+    <value>Escolha o formato de hora exibido no cabeçalho do launcher.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ChooseWhatScarlettShows" xml:space="preserve">
+    <value>Escolha o que o Scarlett exibe</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ChooseWhatThe0OverlayShows" xml:space="preserve">
+    <value>Escolha o que a sobreposição {0} exibe.</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Limpar</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="Clear0" xml:space="preserve">
+    <value>Limpar {0}?</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="ClearThisMap" xml:space="preserve">
+    <value>Limpar este mapeamento</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="ClearThisMapDescription" xml:space="preserve">
+    <value>Remove todas as alterações de teclas e botões do mapeamento em edição. O mapeamento do jogo volta a seguir o padrão; os botões de voltar mantêm a configuração do mapeamento padrão.</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="ClipStarts" xml:space="preserve">
+    <value>Início do clipe</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Clock" xml:space="preserve">
+    <value>Relógio</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Fechar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Close0" xml:space="preserve">
+    <value>Fechar {0}?</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="Close0ClosesRightAwayAnything" xml:space="preserve">
+    <value>Fechar {0}? Ele será fechado imediatamente; tudo o que não foi salvo desde o último salvamento será perdido.</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.HomeQuickResume.cs</comment>
+  </data>
+  <data name="CloseGame" xml:space="preserve">
+    <value>Fechar jogo</value>
+    <comment>ShellPage.HomeQuickResume.cs</comment>
+  </data>
+  <data name="CloseSettings" xml:space="preserve">
+    <value>Fechar configurações</value>
+    <comment>SettingsView.cs</comment>
+  </data>
+  <data name="CloseSuspendedGame" xml:space="preserve">
+    <value>Fechar jogo suspenso</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="CloseThePanel" xml:space="preserve">
+    <value>Fechar painel</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="ComingSoon" xml:space="preserve">
+    <value>Em breve</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="CommunityArtwork" xml:space="preserve">
+    <value>Arte da comunidade</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Controller" xml:space="preserve">
+    <value>Controle</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="ControllerButton" xml:space="preserve">
+    <value>Botão do controle</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="ControllerPreview" xml:space="preserve">
+    <value>Prévia do controle</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="Cover" xml:space="preserve">
+    <value>Capa</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>Detalhes</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>Dispositivo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="DeviceControl" xml:space="preserve">
+    <value>Controle do dispositivo</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="DeviceProfile" xml:space="preserve">
+    <value>Perfil do dispositivo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="DeviceProfileDescription" xml:space="preserve">
+    <value>Define o dispositivo exibido nas configurações do controle. Os limites de energia seguem o hardware detectado.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Concluído</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="DownloadAndInstall" xml:space="preserve">
+    <value>Baixar e instalar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="DownloadNow" xml:space="preserve">
+    <value>Baixar agora</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="Downloading0" xml:space="preserve">
+    <value>Baixando {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
+  </data>
+  <data name="DownloadingArtwork" xml:space="preserve">
+    <value>Baixando artes…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Editing" xml:space="preserve">
+    <value>Editando</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="EditingDescription" xml:space="preserve">
+    <value>O mapeamento padrão se aplica a todos os jogos. O mapeamento de um jogo altera apenas os botões configurados; os demais seguem o padrão.</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>Inserir</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="EpicGamesAccount" xml:space="preserve">
+    <value>Conta Epic Games</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="EpicGamesAccountDescription" xml:space="preserve">
+    <value>Entre para baixar e iniciar jogos da Epic pelo Scarlett.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="EpicGamesAccountLinked" xml:space="preserve">
+    <value>Conta Epic Games vinculada.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="EpicGamesSignIn" xml:space="preserve">
+    <value>Login da Epic Games</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="EpicInstallFolder" xml:space="preserve">
+    <value>Pasta de instalação da Epic</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Friends" xml:space="preserve">
+    <value>Amigos</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="FriendsPage" xml:space="preserve">
+    <value>Página de amigos</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="FullLibrary" xml:space="preserve">
+    <value>Biblioteca completa</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="GameArt" xml:space="preserve">
+    <value>Arte do jogo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GameName" xml:space="preserve">
+    <value>Nome do jogo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GamePass" xml:space="preserve">
+    <value>Game Pass</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="GamesShown" xml:space="preserve">
+    <value>Jogos exibidos</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GamesShownDescription" xml:space="preserve">
+    <value>Escolha quantos jogos recentes aparecem na seção Início.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GoToLibrary" xml:space="preserve">
+    <value>Ir para a biblioteca</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="Graphics" xml:space="preserve">
+    <value>Gráficos</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HardwareDetected" xml:space="preserve">
+    <value>Hardware detectado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Oculto</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Início</value>
+    <comment>ShellPage.Friends.cs</comment>
+  </data>
+  <data name="HomeAndLibrary" xml:space="preserve">
+    <value>Início e Biblioteca</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="HomeBackground" xml:space="preserve">
+    <value>Plano de fundo da tela inicial</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HomeOnly" xml:space="preserve">
+    <value>Somente Início</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HowItWorks" xml:space="preserve">
+    <value>Como funciona</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="HowShouldQuickResumeWork" xml:space="preserve">
+    <value>Como o Quick Resume deve funcionar?</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="HowShouldScarlettUpdate" xml:space="preserve">
+    <value>Como o Scarlett deve ser atualizado?</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="InGame" xml:space="preserve">
+    <value>No jogo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InGameMenu" xml:space="preserve">
+    <value>Menu durante o jogo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InGameMenuDescription" xml:space="preserve">
+    <value>O botão Command Center abre o menu em tela cheia do Scarlett enquanto um jogo está em execução. Fora de um jogo, ele abre o widget da Game Bar.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InYourLibraryNotInstalled" xml:space="preserve">
+    <value>Na sua biblioteca · não instalado</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="IncludedWithGamePass" xml:space="preserve">
+    <value>Incluído no Game Pass</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="InstallUpdatesAutomatically" xml:space="preserve">
+    <value>Instalar atualizações automaticamente</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Installed" xml:space="preserve">
+    <value>Instalado</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="InstalledPrograms" xml:space="preserve">
+    <value>Programas instalados</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="JumpBackIn" xml:space="preserve">
+    <value>Continuar de onde parou</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="KeepCurrent" xml:space="preserve">
+    <value>Manter atual</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="KeepCurrentArtwork" xml:space="preserve">
+    <value>Manter arte atual</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="KeyboardKey" xml:space="preserve">
+    <value>Tecla do teclado</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="LastPlayed" xml:space="preserve">
+    <value>Jogado por último</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LeaveGamesRunning" xml:space="preserve">
+    <value>Manter jogos em execução</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="Library" xml:space="preserve">
+    <value>Biblioteca</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="License" xml:space="preserve">
+    <value>Licença</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LicenseDescription" xml:space="preserve">
+    <value>Gratuito e de código aberto. Componentes de terceiros mantêm suas próprias licenças.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Linked" xml:space="preserve">
+    <value>Vinculado</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>
+  <data name="LoadingDetails" xml:space="preserve">
+    <value>Carregando detalhes…</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="LoadingTheStore" xml:space="preserve">
+    <value>Carregando a loja…</value>
+    <comment>ShellPage.Store.cs</comment>
+  </data>
+  <data name="Logo" xml:space="preserve">
+    <value>Logotipo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Look" xml:space="preserve">
+    <value>Aparência</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LowestPrice" xml:space="preserve">
+    <value>Menor preço</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="MakeAMapForAGame" xml:space="preserve">
+    <value>Criar um mapeamento para um jogo</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="MakeScarlettYourHomeScreen" xml:space="preserve">
+    <value>Definir o Scarlett como tela inicial</value>
+    <comment>SetupPage.xaml.cs</comment>
+  </data>
+  <data name="ManageLibrary" xml:space="preserve">
+    <value>Gerenciar biblioteca</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MostPlayed" xml:space="preserve">
+    <value>Mais jogados</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="MoveAlongTheRow" xml:space="preserve">
+    <value>Mover pela linha</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Mover para cima</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="NavigationSounds" xml:space="preserve">
+    <value>Sons de navegação</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="NavigationSoundsDescription" xml:space="preserve">
+    <value>Reproduzir sons ao navegar pelos menus e selecionar itens.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Avançar</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Não</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="NoAppsYet" xml:space="preserve">
+    <value>Ainda não há aplicativos.</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NoDescriptionAvailable" xml:space="preserve">
+    <value>Nenhuma descrição disponível.</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="NoGamesHereYet" xml:space="preserve">
+    <value>Ainda não há jogos aqui.</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NoneYet" xml:space="preserve">
+    <value>Nenhum por enquanto</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="NotLinked" xml:space="preserve">
+    <value>Não vinculado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Agora não</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="NotPlayedYet" xml:space="preserve">
+    <value>Ainda não jogado</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="NotSignedIn" xml:space="preserve">
+    <value>Não conectado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="NothingHere" xml:space="preserve">
+    <value>Nada aqui.</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NothingHidden" xml:space="preserve">
+    <value>Nada oculto.</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NothingToAddHere" xml:space="preserve">
+    <value>Não há nada para adicionar aqui</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>Desativado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>Ativado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Abrir</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="OpenCategory" xml:space="preserve">
+    <value>Abrir categoria</value>
+    <comment>SettingsView.cs</comment>
+  </data>
+  <data name="OpenLibrary" xml:space="preserve">
+    <value>Abrir biblioteca</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="OpenLogFolder" xml:space="preserve">
+    <value>Abrir pasta de logs</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpenLogFolderDescription" xml:space="preserve">
+    <value>Abre no Explorador de Arquivos os arquivos de diagnóstico locais do launcher.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OpenOptionsForThisGame" xml:space="preserve">
+    <value>Abrir opções deste jogo</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="OpenSystem" xml:space="preserve">
+    <value>Abrir Sistema</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Opções</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="Overlay" xml:space="preserve">
+    <value>Sobreposição</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="Panel" xml:space="preserve">
+    <value>Painel</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="PasteFromClipboard" xml:space="preserve">
+    <value>Colar da área de transferência</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pausar</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="PauseAll" xml:space="preserve">
+    <value>Pausar tudo</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="PauseResume" xml:space="preserve">
+    <value>Pausar / Retomar</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>Pausado</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="Performance" xml:space="preserve">
+    <value>Desempenho</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PerformanceControl" xml:space="preserve">
+    <value>Controle de desempenho</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Pick" xml:space="preserve">
+    <value>Selecionar</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="PickATheme" xml:space="preserve">
+    <value>Escolher um tema</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Jogar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PlayInstall" xml:space="preserve">
+    <value>Jogar / Instalar</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="Portrait" xml:space="preserve">
+    <value>Retrato</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Posição</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>Energia</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PowerDrawNow" xml:space="preserve">
+    <value>Consumo de energia atual</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PowerLimits" xml:space="preserve">
+    <value>Limites de energia</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Perfil</value>
+    <comment>ShellPage.Friends.cs</comment>
+  </data>
+  <data name="QuickResumeHeading" xml:space="preserve">
+    <value>QUICK RESUME</value>
+    <comment>ShellPage.ResumeTransition.cs</comment>
+  </data>
+  <data name="QuickResume" xml:space="preserve">
+    <value>Quick Resume</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="RecentlyPlayed" xml:space="preserve">
+    <value>Jogados recentemente</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="RefreshArtwork" xml:space="preserve">
+    <value>Atualizar arte</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="RefreshLibraryNow" xml:space="preserve">
+    <value>Atualizar biblioteca agora</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RefreshingLibrary" xml:space="preserve">
+    <value>Atualizando biblioteca…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remover</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Remove0" xml:space="preserve">
+    <value>Remover {0}?</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="RemoveFromLibrary" xml:space="preserve">
+    <value>Remover da biblioteca</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Renomear</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Redefinir</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="ResetAllToDefault" xml:space="preserve">
+    <value>Redefinir tudo para o padrão</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ResetToDefault" xml:space="preserve">
+    <value>Redefinir para o padrão</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Reiniciar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="RestartTheDevice" xml:space="preserve">
+    <value>Reiniciar o dispositivo?</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Retomar</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="ResumeAll" xml:space="preserve">
+    <value>Retomar tudo</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Tentar novamente</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="ReturnToGame" xml:space="preserve">
+    <value>Voltar ao jogo</value>
+    <comment>ShellPage.HomeQuickResume.cs</comment>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>Em execução</value>
+    <comment>ShellPage.HomeQuickResume.cs</comment>
+  </data>
+  <data name="RunningInTheBackground" xml:space="preserve">
+    <value>Em execução em segundo plano</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Salvar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Salvo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Pesquisar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SearchByGameName" xml:space="preserve">
+    <value>Pesquisar pelo nome do jogo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SearchFailedCheckYourConnection" xml:space="preserve">
+    <value>A pesquisa falhou. Verifique sua conexão.</value>
+    <comment>ShellPage.Store.cs</comment>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Selecionar</value>
+    <comment>PadPanel.cs</comment>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Configurações</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Entrar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Sair</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
+  <data name="SignedIn" xml:space="preserve">
+    <value>Conectado</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Tamanho</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="Sleep" xml:space="preserve">
+    <value>Suspender</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SortAndFilter" xml:space="preserve">
+    <value>Ordenar e filtrar</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="SortBy" xml:space="preserve">
+    <value>Ordenar por</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Origem</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Sources" xml:space="preserve">
+    <value>Origens</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Square" xml:space="preserve">
+    <value>Quadrado</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="StartPlaying" xml:space="preserve">
+    <value>Começar a jogar</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="Starting" xml:space="preserve">
+    <value>Iniciando…</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Store" xml:space="preserve">
+    <value>Loja</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="StorePage" xml:space="preserve">
+    <value>Página da loja</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Style" xml:space="preserve">
+    <value>Estilo</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>Sistema</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="TakeTheTour" xml:space="preserve">
+    <value>Fazer o tour</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Tema</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="TimePlayed" xml:space="preserve">
+    <value>Tempo de jogo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Triggers" xml:space="preserve">
+    <value>Gatilhos</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Tipo</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="TypeAName" xml:space="preserve">
+    <value>Digite um nome</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TypeATitle" xml:space="preserve">
+    <value>Digite um título</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TypeWithTheKeyboard" xml:space="preserve">
+    <value>Digite usando o teclado</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Uninstall" xml:space="preserve">
+    <value>Desinstalar</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Uninstall0" xml:space="preserve">
+    <value>Desinstalar {0}?</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Uninstalling0" xml:space="preserve">
+    <value>Desinstalando {0}…</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Unmapped" xml:space="preserve">
+    <value>Sem mapeamento</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Para cima</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UpNext" xml:space="preserve">
+    <value>A seguir</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="Updates" xml:space="preserve">
+    <value>Atualizações</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="UseDefault" xml:space="preserve">
+    <value>Usar padrão</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="UseThis" xml:space="preserve">
+    <value>Usar este</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="VisibleTabs" xml:space="preserve">
+    <value>Abas visíveis</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="WaitingForWindowsApproval" xml:space="preserve">
+    <value>Aguardando aprovação do Windows…</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="WhatSNew" xml:space="preserve">
+    <value>Novidades</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Wide" xml:space="preserve">
+    <value>Paisagem</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Sim</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="YourName" xml:space="preserve">
+    <value>Seu nome</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="YourNameDescription" xml:space="preserve">
+    <value>O nome exibido no topo da tela inicial. Apague-o para usar o nome da sua conta do Windows.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MinimalUi" xml:space="preserve">
+    <value>Interface minimalista</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MinimalUiDescription" xml:space="preserve">
+    <value>Ocultar o indicador da origem e o título independente de Continuar de onde parou na tela inicial.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSize" xml:space="preserve">
+    <value>Tamanho da interface</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeDescription" xml:space="preserve">
+    <value>Define o tamanho dos elementos das telas do Scarlett, além da escala de exibição do Windows.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButton" xml:space="preserve">
+    <value>Botão Menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonViewAndMenu" xml:space="preserve">
+    <value>View + Menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonXbox" xml:space="preserve">
+    <value>Botão Xbox</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="PreviewInGameMenu" xml:space="preserve">
+    <value>Visualizar o menu durante o jogo</value>
+  </data>
+  <data name="StartScarlettAtSignIn" xml:space="preserve">
+    <value>Iniciar o Scarlett ao entrar no Windows</value>
+  </data>
+  <data name="StartScarlettAtSignInDescription" xml:space="preserve">
+    <value>Abrir automaticamente o launcher em tela cheia quando você entrar no Windows.</value>
+  </data>
+  <data name="KeepDisplayMode" xml:space="preserve">
+    <value>Manter modo de exibição</value>
+  </data>
+  <data name="RevertDisplayMode" xml:space="preserve">
+    <value>Voltar ao modo anterior</value>
+  </data>
+  <data name="PerformanceControlLivingRoom" xml:space="preserve">
+    <value>PCs de sala deixam o controle de energia com o Windows. Devolva o controle ao Armoury Crate.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
+    <value>O Windows gerencia a energia em um PC de sala.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Idioma</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageDescription" xml:space="preserve">
+    <value>O idioma dos menus do Scarlett. Novas traduções aparecerão aqui à medida que forem adicionadas.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsDefaultLanguage" xml:space="preserve">
+    <value>Idioma padrão do Windows</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsDefaultLanguageDescription" xml:space="preserve">
+    <value>Usar o primeiro idioma preferido do Windows compatível com o Scarlett.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RestartToChangeLanguage" xml:space="preserve">
+    <value>Reinicie o Scarlett para usar o novo idioma.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="RestartNow" xml:space="preserve">
+    <value>Reiniciar agora</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Mais tarde</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageChangesOnNextStart" xml:space="preserve">
+    <value>O Scarlett mudará de idioma na próxima inicialização.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LanguageNotChanged" xml:space="preserve">
+    <value>Não foi possível alterar o idioma.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+</root>
