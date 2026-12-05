@@ -17,6 +17,8 @@ namespace Scarlett.Services
         private static readonly object Gate = new();
         private static Process? _proc;
         private static DateTime _retryAt;
+        private static volatile bool _sessionFailed;
+        private static Task _ending = Task.CompletedTask;
         private static readonly Dictionary<int, (string Name, Queue<(DateTime At, double Ms)> Frames)> _byPid = new();
 
         /// <summary>Why there is no frame rate (null when it works or hasn't been tried).</summary>
@@ -81,6 +83,7 @@ namespace Scarlett.Services
             {
                 if (!wanted || !Ready) { Stop(); return; }
                 if (_proc is { HasExited: false } || DateTime.UtcNow < _retryAt) return;
+                if (!_ending.IsCompleted) return; // the overlay asks again on its next tick
                 Start();
             }
         }
@@ -89,7 +92,7 @@ namespace Scarlett.Services
         {
             var exe = Path.Combine(AppContext.BaseDirectory, "Tools", "PresentMon", "PresentMon.exe");
             if (!File.Exists(exe)) { Problem = "PresentMon is missing"; _retryAt = DateTime.MaxValue; return; }
-            var args = "--output_stdout --no_console_stats --session_name ScarlettFps --stop_existing_session --no_track_input --no_track_gpu"
+            var args = "--output_stdout --no_console_stats --session_name " + SessionName + " --stop_existing_session --no_track_input --no_track_gpu"
                      + string.Concat(Ignore.Select(n => " --exclude " + n));
             try
             {
@@ -119,9 +122,30 @@ namespace Scarlett.Services
 
         private static void Stop()
         {
-            try { if (_proc is { HasExited: false }) _proc.Kill(); } catch { }
+            bool killed = false;
+            try { if (_proc is { HasExited: false }) { _proc.Kill(); killed = true; } } catch { }
             _proc = null;
             lock (_byPid) _byPid.Clear();
+            // Killing PresentMon leaves its trace session running, and the next start then failed to replace it
+            // ("failed to start trace session: error code 4201") and waited 30 s. End the session properly.
+            if (killed) _ending = Task.Run(EndSession);
+        }
+
+        private const string SessionName = "ScarlettFps";
+
+        private static void EndSession()
+        {
+            var exe = Path.Combine(AppContext.BaseDirectory, "Tools", "PresentMon", "PresentMon.exe");
+            if (!File.Exists(exe)) return;
+            try
+            {
+                using var p = Process.Start(new ProcessStartInfo(exe, $"--terminate_existing_session --session_name {SessionName}")
+                {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                });
+                p?.WaitForExit(5000);
+            }
+            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't end the trace session: " + ex.Message); }
         }
 
         private static void ReadOutput(Process p)
@@ -152,7 +176,8 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log("[FPS] read failed: " + ex.Message); }
             finally
             {
-                lock (Gate) { if (_proc == p) { _proc = null; _retryAt = DateTime.UtcNow.AddSeconds(30); } }
+                // A session that couldn't start (an old one still closing) is worth trying again soon.
+                lock (Gate) { if (_proc == p) { _proc = null; _retryAt = DateTime.UtcNow.AddSeconds(_sessionFailed ? 3 : 30); _sessionFailed = false; } }
             }
         }
 
@@ -165,6 +190,7 @@ namespace Scarlett.Services
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;
                     DebugLogger.Log("[FPS] " + line.Trim());
+                    if (line.Contains("failed to start trace session", StringComparison.OrdinalIgnoreCase)) _sessionFailed = true;
                     if (line.Contains("access", StringComparison.OrdinalIgnoreCase) || line.Contains("privilege", StringComparison.OrdinalIgnoreCase) || line.Contains("admin", StringComparison.OrdinalIgnoreCase))
                     {
                         Problem = "needs setup";
