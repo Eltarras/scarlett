@@ -326,7 +326,7 @@ namespace Scarlett.Services.Library
         private static async Task SteamDetailsAsync(StoreGame g)
         {
             if (g.SteamAppId == null) return;
-            var json = await GetAsync($"https://store.steampowered.com/api/appdetails?appids={g.SteamAppId}&cc={Country}&l=english");
+            var json = await GetAsync($"https://store.steampowered.com/api/appdetails?appids={g.SteamAppId}&cc={Country}&l={(global::Scarlett.Services.AppLanguage.SteamLanguage)}");
             if (json == null) return;
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement.GetProperty(g.SteamAppId);
