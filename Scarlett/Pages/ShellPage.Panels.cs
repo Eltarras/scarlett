@@ -235,8 +235,8 @@ namespace Scarlett.Pages
                 foreach (var a in locked)
                     rows.Add(new PadRow
                     {
-                        Label = a.Hidden ? "Hidden achievement" : a.Name,
-                        Detail = a.Hidden ? "Revealed when you unlock it" : a.Description.Length > 0 ? a.Description : null,
+                        Label = a.Hidden ? L10n.Get("HiddenAchievement") : a.Name,
+                        Detail = a.Hidden ? L10n.Get("RevealedWhenYouUnlockIt") : a.Description.Length > 0 ? a.Description : null,
                         Glyph = "\uE72E",
                     });
             }
