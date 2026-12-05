@@ -148,7 +148,7 @@ namespace Scarlett.Pages
                     rows.Add(new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
                 if (g.InstallDir != null && Directory.Exists(g.InstallDir))
                     rows.Add(new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
-                if (g.Source == GameSource.Manual)
+                if (g.Source is GameSource.Manual or GameSource.Emulated)
                     rows.Add(new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "", Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); ShowToast(L10n.Format("Removed0", g.Name)); }) });
                 if (Uninstaller.CanUninstall(g))
                     rows.Add(new PadRow
@@ -174,6 +174,11 @@ namespace Scarlett.Pages
                     });
                 rows.Add(PadRow.Section(L10n.Get("Details")));
                 rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => g.SourceLabel, Enabled = true });
+                if (g.Source == GameSource.Emulated)
+                {
+                    rows.Add(new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name });
+                    rows.Add(new PadRow { Label = L10n.Get("Emulator"), Value = () => Emulators.Describe(g.Emulator), Detail = g.SourceId, PreviewDetail = g.SourceId });
+                }
                 rows.Add(new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : "never" });
                 if (!g.IsApp) rows.Add(new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? "none recorded" });
             }
@@ -299,7 +304,7 @@ namespace Scarlett.Pages
             name = name?.Trim();
             var before = copies[0].Name;
             LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
-            foreach (var c in copies.Where(c => c.Source == GameSource.Manual)) ArtworkService.Forget(c); // its art follows its name
+            foreach (var c in copies.Where(c => c.Source is GameSource.Manual or GameSource.Emulated)) ArtworkService.Forget(c); // its art follows its name
             CloseAllPanels();
             _heroKey = null;
             _heroPath = null;

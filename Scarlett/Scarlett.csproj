@@ -64,6 +64,11 @@
     <EmbeddedResource Include="Assets\ControllerMapping\photo-highlights.json" LogicalName="Scarlett.AllyPhotoHighlights.json" />
   </ItemGroup>
 
+  <!-- Cartridge and case drawings for emulated games (drawn by scripts\cartridges.py). -->
+  <ItemGroup>
+    <Content Include="Assets\Cartridges\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- PresentMon (MIT, Intel) for the FPS counter. -->
   <ItemGroup>
     <Content Include="Tools\PresentMon\*.*" CopyToOutputDirectory="PreserveNewest" />

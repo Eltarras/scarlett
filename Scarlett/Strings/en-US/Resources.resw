@@ -2408,4 +2408,122 @@
     <value>Not enough disk space to install {0}</value>
     <comment>ShellPage.xaml.cs. {0} is the game's name</comment>
   </data>
+  <data name="Emulated" xml:space="preserve">
+    <value>Emulated</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AddEmulatedGames" xml:space="preserve">
+    <value>Add emulated games</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddEmulatedGames2" xml:space="preserve">
+    <value>Add emulated games…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddEmulatedGames2Description" xml:space="preserve">
+    <value>Games found on this device for EmuDeck, RetroArch, Dolphin and other emulators</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ChooseAPlatform" xml:space="preserve">
+    <value>Choose a platform</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="LookingForEmulatedGames" xml:space="preserve">
+    <value>Looking for emulators and their games…</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedSearchFailed" xml:space="preserve">
+    <value>Couldn't finish the search. Search again</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatorsFound" xml:space="preserve">
+    <value>No emulators found</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatedGamesFound" xml:space="preserve">
+    <value>No games found for your emulators</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedSearchPlaces" xml:space="preserve">
+    <value>Scarlett looks in EmuDeck's ROM folders, RetroArch's playlists, and the game folders set in Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx and xemu.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAllEmulatedGames" xml:space="preserve">
+    <value>Add all {0} games</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAllEmulatedGamesDescription" xml:space="preserve">
+    <value>Every game found that has an emulator to start it</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Platforms" xml:space="preserve">
+    <value>Platforms</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="StartsWithEmulator" xml:space="preserve">
+    <value>starts with {0}</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatorFor" xml:space="preserve">
+    <value>no emulator found (needs {0})</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedFoundCount" xml:space="preserve">
+    <value>{0} found, {1} in your library</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Emulators" xml:space="preserve">
+    <value>Emulators</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="SearchAgain" xml:space="preserve">
+    <value>Search again</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FoundEmulators" xml:space="preserve">
+    <value>Found: {0}</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToLibrary" xml:space="preserve">
+    <value>Add</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedGamesFound" xml:space="preserve">
+    <value>Games found ({0})</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AlreadyInYourLibrary" xml:space="preserve">
+    <value>Already in your library</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddedToEmulated" xml:space="preserve">
+    <value>Added {0} to Emulated</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddedCountToEmulated" xml:space="preserve">
+    <value>Added {0} games to Emulated</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Platform" xml:space="preserve">
+    <value>Platform</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Emulator" xml:space="preserve">
+    <value>Emulator</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="EmulatorMissing" xml:space="preserve">
+    <value>{0} isn't where it was. Open Add emulated games and search again.</value>
+    <comment>EmulatedLibrary.cs</comment>
+  </data>
+  <data name="RomMissing" xml:space="preserve">
+    <value>The game's file is missing: {0}</value>
+    <comment>EmulatedLibrary.cs</comment>
+  </data>
+  <data name="EmulatedCartridges" xml:space="preserve">
+    <value>Cartridges and cases</value>
+  </data>
+  <data name="EmulatedCartridgesDescription" xml:space="preserve">
+    <value>Show emulated games as their platform's cartridge or disc case. Off shows their cover art, like any other game.</value>
+  </data>
 </root>

@@ -25,6 +25,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Task View, Game Bar, a screenshot, a recording of what just happened, the on-screen keyboard, Task Manager or
   nothing. Suggested by Oye.5ive on Discord.
 - **Game Bar and Task View in the in-game menu.** **More** in the in-game menu opens either one on any device.
+- **Emulated games.** The Library has an **Emulated** section for games you play through an emulator.
+  **Add emulated games** there (also under **Settings → Library**) finds the emulators on the device and their
+  games: EmuDeck's folders, RetroArch playlists and cores, and the game folders set up in Dolphin, PCSX2,
+  DuckStation, PPSSPP, RPCS3, Cemu, xemu, Ryujinx and others. Games are listed by platform; press **A** on one
+  to add it, or add everything at once. An added game is drawn as its platform's cartridge or disc case with the
+  game's art, starts full-screen in its emulator, and shows up on Home, in search and in the in-game menu like any
+  other game. **Settings → Library → Cartridges and cases** switches them to ordinary cover art. Scarlett doesn't
+  install emulators or download games.
+  Suggested by [u/MusicianOutside810](https://www.reddit.com/user/MusicianOutside810) on Reddit.
 - A download that fails because the drive is full now says so, with how much space is needed and how much is
   free when the store reports it, instead of "couldn't be installed".
 - Fixed a crash that could close Scarlett without a trace when a button press made it wait, such as starting an

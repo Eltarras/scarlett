@@ -53,6 +53,14 @@ namespace Scarlett.Pages
             public double FocusAmount;
             /// <summary>Wide artwork that fades in as a square or portrait tile grows.</summary>
             public UIElement? Wide;
+            /// <summary>
+            /// Set for an emulated game shown as its cartridge or case: the tile is that drawing alone, sized by its own
+            /// shape. It grows when focused and keeps its art.
+            /// </summary>
+            public CartridgeTemplate? Cartridge;
+            /// <summary>The cartridge's focus ring, which follows its outline.</summary>
+            public CartridgeRing? Ring;
+            public (double Width, double Height) Compact, Expanded;
         }
         private readonly List<HomeTile> _tiles = new();
         private HomeTheme _homeTheme = HomeTheme.All[0];
@@ -596,6 +604,21 @@ namespace Scarlett.Pages
                     }
                 };
                 var tile = AddTile(root, game);
+                if (CartridgeFor(game) is { } cartridge)
+                {
+                    // The cartridge or case is the tile: no rectangle behind it, no change of art when focused.
+                    tile.Cartridge = cartridge;
+                    tile.Ring = new CartridgeRing();
+                    root.Background = null;
+                    root.CornerRadius = new CornerRadius(0);
+                    root.Children.Clear();
+                    var drawing = new Image { Stretch = Stretch.Uniform };
+                    root.Children.Add(tile.Ring.Element);
+                    root.Children.Add(drawing);
+                    _ = LoadCartridgeAsync(game, src => drawing.Source = src);
+                    if (gi < _qrInRow) root.Children.Add(RunBadge(game));
+                    continue;
+                }
                 if (_homeTheme.RestingArt == ArtKind.Square)
                 {
                     var square = new Grid();
@@ -979,18 +1002,50 @@ namespace Scarlett.Pages
             return (height * ratio, height);
         }
 
+        /// <summary>
+        /// A tile's size at rest or focused. A cartridge keeps its own shape: it fits the height of the tiles around it,
+        /// and may be somewhat wider than a square.
+        /// </summary>
+        private (double Width, double Height) TileSize(HomeTile tile, bool focused)
+        {
+            var size = focused ? _expandedTile : _compactTile;
+            if (tile.Cartridge == null) return size;
+            return focused
+                ? tile.Cartridge.Fit(_expandedTile.Height * 1.5, _expandedTile.Height - CartridgeLift * 2)
+                : tile.Cartridge.Fit(Math.Max(_compactTile.Width, _compactTile.Height * 1.25), _compactTile.Height);
+        }
+
+        /// <summary>How far a cartridge sits above the row's baseline, so its ring and shadow stay inside the row.</summary>
+        private const double CartridgeLift = 2;
+
+        private void UpdateRowRing()
+        {
+            bool cartridge = _homeIndex < _tiles.Count && _tiles[_homeIndex].Cartridge != null;
+            double opacity = _zone == Zone.Content && !CursorOnSearch && !cartridge ? 1 : 0;
+            if (RowRing.Opacity != opacity) RowRing.Opacity = opacity;
+        }
+
         private void LayoutHomeRow()
         {
             double viewport = RowViewport;
             if (!_homePresenting || _tiles.Count == 0 || viewport <= 0) return;
             _compactTile = TileSize(focused: false, viewport);
             _expandedTile = TileSize(focused: true, viewport);
+            UpdateRowRing();
 
             bool grouped = _qrInRow > 0;
-            double advance = _compactTile.Width + TileGap;
-            double focusLeft = _homeIndex * advance + (grouped && _homeIndex >= _qrInRow ? GroupGap : 0);
-            double focusWidth = _zone == Zone.Content ? _expandedTile.Width : _compactTile.Width;
-            double rowWidth = _tiles.Count * advance - TileGap + (focusWidth - _compactTile.Width) + (grouped ? GroupGap : 0);
+            double right = 0, focusLeft = 0, focusWidth = 0;
+            for (int i = 0; i < _tiles.Count; i++)
+            {
+                var tile = _tiles[i];
+                tile.Compact = TileSize(tile, focused: false);
+                tile.Expanded = TileSize(tile, focused: true);
+                if (grouped && i == _qrInRow) right += GroupGap;
+                double width = i == _homeIndex && _zone == Zone.Content ? tile.Expanded.Width : tile.Compact.Width;
+                if (i == _homeIndex) { focusLeft = right; focusWidth = width; }
+                right += width + TileGap;
+            }
+            double rowWidth = right - TileGap;
             _rowMaxScroll = Math.Max(0, rowWidth - viewport);
             if (!_touchScrolling)
                 _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
@@ -1054,10 +1109,22 @@ namespace Scarlett.Pages
                 bool selected = i == _homeIndex;
                 double previous = tile.FocusAmount;
                 moving |= Approach(ref tile.FocusAmount, selected && _zone == Zone.Content ? 1 : 0, tileEase, epsilon: 0.001);
-                double width = _compactTile.Width + (_expandedTile.Width - _compactTile.Width) * tile.FocusAmount;
-                double height = _compactTile.Height + (_expandedTile.Height - _compactTile.Height) * tile.FocusAmount;
+                double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * tile.FocusAmount;
+                double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * tile.FocusAmount;
                 double top = bottom - height;
-                tile.Motion.Place(new Rect(x, top, width, height));
+                if (tile.Cartridge == null) tile.Motion.Place(new Rect(x, top, width, height));
+                else
+                {
+                    // The drawing reaches past the cartridge's outline (shadow, ring): the outline is what lines up.
+                    top -= CartridgeLift;
+                    double over = tile.Cartridge.Overhang(width);
+                    tile.Motion.Place(new Rect(x - over, top - over, width + over * 2, height + over * 2));
+                    if (previous != tile.FocusAmount || tile.FocusAmount == 1)
+                    {
+                        tile.Ring!.Show(tile.Cartridge, width + over * 2);
+                        tile.Ring.Element.Opacity = tile.FocusAmount;
+                    }
+                }
                 // Match the crossfade to the same progress that changes the artwork's crop.
                 if (tile.Wide != null && previous != tile.FocusAmount) tile.Wide.Opacity = tile.FocusAmount;
                 if (selected) focus = new Rect(x - _scroll - RingPad, top - RingPad, width + RingPad * 2, height + RingPad * 2);
@@ -1135,6 +1202,17 @@ namespace Scarlett.Pages
             Toast.Opacity = 1;
             await Task.Delay(ms);
             if (token == _toastToken) { Toast.Opacity = 0; ToastSpinner.IsActive = false; }
+        }
+
+        private async Task LoadCartridgeAsync(Game g, Action<ImageSource> apply)
+        {
+            void Show(string path) => DispatcherQueue.TryEnqueue(() =>
+            {
+                try { apply(new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 600 }); }
+                catch (Exception ex) { DebugLogger.Log($"[Shell] cartridge load failed for {g.Key}: {ex.Message}"); }
+            });
+            // While the art downloads, the cartridge shows with the game's name on its label.
+            if (await ArtworkService.CartridgeAsync(g, early: Show) is string path) Show(path);
         }
 
         private async Task LoadArtAsync(Game g, ArtKind kind, int decodeWidth, Action<ImageSource> apply, ArtKind? fallback = null)

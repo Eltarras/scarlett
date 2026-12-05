@@ -29,8 +29,9 @@ namespace Scarlett.Services.Library
         /// <summary>Raised (on a background thread) after the library changes.</summary>
         public static event Action? Changed;
 
-        /// <summary>Every game: scanned from stores plus ones added by hand.</summary>
-        public static IReadOnlyList<Game> Games => Named(_games.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp)).ToList());
+        /// <summary>Every game: scanned from stores, plus ones added by hand and emulated games.</summary>
+        public static IReadOnlyList<Game> Games => Named(_games.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp))
+            .Concat(EmulatedLibrary.Entries).ToList());
 
         /// <summary>Apps (Library → Apps): software installed through Steam, plus apps added by hand.</summary>
         public static IReadOnlyList<Game> Apps => Named(_games.Where(g => g.IsApp).Concat(ManualLibrary.Entries.Where(e => e.IsApp)).ToList());
@@ -44,7 +45,7 @@ namespace Scarlett.Services.Library
         public static bool IsHidden(Game g) => SettingsStore.Data.HiddenGames.Contains(g.Key);
 
         /// <summary>Games and apps you hid, by name.</summary>
-        public static IReadOnlyList<Game> Hidden => Named(_games.Concat(ManualLibrary.Entries).Where(IsHidden).ToList())
+        public static IReadOnlyList<Game> Hidden => Named(_games.Concat(ManualLibrary.Entries).Concat(EmulatedLibrary.Entries).Where(IsHidden).ToList())
             .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         /// <summary>Hide games or apps from Home and the Library (or show them again).</summary>
@@ -80,9 +81,19 @@ namespace Scarlett.Services.Library
             return g;
         }
 
+        /// <summary>Add emulated games found on this device. Returns how many were new.</summary>
+        internal static int AddEmulated(IEnumerable<FoundRom> roms)
+        {
+            int added = EmulatedLibrary.Add(roms);
+            if (added > 0) Changed?.Invoke();
+            return added;
+        }
+
+        /// <summary>Take a game you added (by hand, or an emulated one) out of the library. Its files are left alone.</summary>
         public static void RemoveManual(Game g)
         {
             ManualLibrary.Remove(g.Key);
+            EmulatedLibrary.Remove(g.Key);
             if (SettingsStore.Data.GameLaunchOptions.Remove(g.Key)) SettingsStore.Save();
             Changed?.Invoke();
         }
@@ -103,7 +114,7 @@ namespace Scarlett.Services.Library
                 if (File.Exists(CachePath))
                     _games = JsonSerializer.Deserialize(File.ReadAllText(CachePath), ScarlettJsonContext.Default.ListGame) ?? new();
                 GameNames.Apply(_games);
-                foreach (var m in ManualLibrary.Entries)
+                foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries))
                     if (_played.TryGetValue(m.Key, out var t)) m.LastPlayed = t;
                 DebugLogger.Log($"[Library] cache loaded: {_games.Count} games");
             }
@@ -146,11 +157,17 @@ namespace Scarlett.Services.Library
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
                 throw new InvalidOperationException(L10n.Get("LaunchOptionsUnavailable"));
+            if (EmulatedLibrary.Problem(game) != null)
+            {
+                // The emulator may have moved, or an update may have renamed its program: look for it again first.
+                await EmulatedLibrary.FindAgainAsync(game);
+                if (EmulatedLibrary.Problem(game) is string problem) throw new InvalidOperationException(problem);
+            }
             QuickResume.MakeRoom(); // keep enough memory free for this game
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
             game.LastPlayed = now;
-            foreach (var m in ManualLibrary.Entries) if (m.Key == game.Key) m.LastPlayed = now;
+            foreach (var m in ManualLibrary.Entries.Concat(EmulatedLibrary.Entries)) if (m.Key == game.Key) m.LastPlayed = now;
             Save();
             DebugLogger.Log($"[Library] launch {game.Key} via {game.LaunchKind}: {game.LaunchTarget}");
             PlayStats.Started(game, viaLegendary: game.Source == GameSource.Epic && Downloads.Legendary.IsInstalled);

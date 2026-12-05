@@ -105,6 +105,51 @@ namespace Scarlett.Services.Library
             return await InFlight.GetOrAdd(file, f => new Lazy<Task<string?>>(() => Task.Run(() => FetchAsync(game, kind, f)))).Value;
         }
 
+        /// <summary>
+        /// An emulated game's tile: its platform's cartridge or case with the game's art on the label (see
+        /// <see cref="CartridgeArt"/>). Drawn once per game and art, then served from the cache.
+        /// </summary>
+        /// <param name="early">
+        /// Called with a tile that has the game's name on its label when the art still has to be downloaded, so there is
+        /// something to show meanwhile.
+        /// </param>
+        public static async Task<string?> CartridgeAsync(Game game, Action<string>? early = null)
+        {
+            var template = CartridgeTemplates.For(EmuPlatforms.Get(game.Platform));
+            var kinds = CartridgeArt.ArtOrder(template);
+            if (early != null && !kinds.Any(k => File.Exists(CachePath(game, k))) && await DrawCartridgeAsync(game, template, null) is string plain)
+                early(plain);
+
+            string? art = null;
+            foreach (var kind in kinds)
+                if ((art = await GetAsync(game, kind)) != null) break;
+            return await DrawCartridgeAsync(game, template, art);
+        }
+
+        private static async Task<string?> DrawCartridgeAsync(Game game, CartridgeTemplate template, string? art)
+        {
+            // Named for everything that's drawn, so new art, a new name or a changed drawing gets a new tile.
+            string drawn = $"{CartridgeArt.Version}|{template.Id}|{game.Name}|{art}|{(art == null ? 0 : File.GetLastWriteTimeUtc(art).Ticks)}";
+            string prefix = Safe(game.Key) + (art == null ? "_cartname_" : "_cart_");
+            string file = Path.Combine(CacheDir, prefix + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(drawn)), 0, 6) + ".png");
+            if (File.Exists(file)) return file;
+            return await InFlight.GetOrAdd(file, f => new Lazy<Task<string?>>(() => Task.Run(() =>
+            {
+                try
+                {
+                    foreach (var old in Directory.EnumerateFiles(CacheDir, prefix + "*")) TryDelete(old);
+                    CartridgeArt.Render(template, game.Name, art, f);
+                    return (string?)f;
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Art] cartridge for {game.Key} failed: {ex.Message}");
+                    return null;
+                }
+                finally { InFlight.TryRemove(f, out _); }
+            }))).Value;
+        }
+
         /// <summary>Official store and SteamGridDB choices for a game or an explicit artwork search.</summary>
         public static async Task<List<ArtChoice>> GetChoicesAsync(Game game, ArtKind kind, string? search = null)
         {
@@ -320,6 +365,9 @@ namespace Scarlett.Services.Library
                     bool landscape = kind == ArtKind.Landscape;
                     if (landscape && game.Source == GameSource.Steam && game.LocalLandscape is string header
                         && CopyLocal(header, file)) return file;
+                    // An emulated game's box art that ES-DE or RetroArch already scraped is the right edition of the game.
+                    if (kind == ArtKind.Cover && game.Source == GameSource.Emulated && game.LocalCover is string scraped
+                        && CopyLocal(scraped, file + "_local")) return file + "_local";
 
                     var miss = file + ".miss";
                     bool recentlyMissed = File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry;
@@ -331,6 +379,7 @@ namespace Scarlett.Services.Library
                         if (!landscape && game.Source == GameSource.Steam && LocalSource(game, kind) is string steamLocal
                             && CopyLocal(steamLocal, file)) return file;
                         if (await DownloadSteamOrCommunityArtAsync(game, kind, file)) return file;
+                        if (kind == ArtKind.Cover && game.Source == GameSource.Emulated && await DownloadLibretroBoxArtAsync(game, file)) return file;
                         File.WriteAllText(miss, "");
                     }
 
@@ -379,6 +428,26 @@ namespace Scarlett.Services.Library
             if (ApiKey != null)
                 foreach (var choice in (await SgdbListAsync(game, kind)).Take(landscape ? 3 : 1))
                     if (await DownloadAsync(choice.Url, file)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Box art from the libretro thumbnail set (the one RetroArch downloads from), found by the ROM's file name. It
+        /// needs no account, so emulated games get art even without a SteamGridDB key.
+        /// </summary>
+        private static async Task<bool> DownloadLibretroBoxArtAsync(Game game, string file)
+        {
+            if (EmuPlatforms.Get(game.Platform).Libretro is not string system) return false;
+            // The set is named after ROM files. A PS3 or Wii U game's file is a program inside its folder (EBOOT.BIN), so
+            // only its title can match.
+            string rom = game.SourceId.Split('#')[0];
+            bool namedFile = Path.GetExtension(rom).ToLowerInvariant() is not (".rpx" or ".xex")
+                             && !Path.GetFileName(rom).Equals("EBOOT.BIN", StringComparison.OrdinalIgnoreCase);
+            foreach (var name in new[] { namedFile ? Path.GetFileNameWithoutExtension(rom) : game.MatchName, game.MatchName }.Distinct())
+            {
+                var url = $"https://thumbnails.libretro.com/{Uri.EscapeDataString(system)}/Named_Boxarts/{Uri.EscapeDataString(RomNames.ThumbnailName(name))}.png";
+                if (await DownloadAsync(url, file)) return true;
+            }
             return false;
         }
 

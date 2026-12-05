@@ -503,8 +503,9 @@ namespace Scarlett.Services.Power
         private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory)[] catalog)
         {
             if (path == null && family == null) return Array.Empty<Game>();
-            return catalog.Where(entry => MatchesInstall(entry.Game, entry.Directory, path, family, exactManual: true))
-                .Select(entry => entry.Game).ToArray();
+            // Emulated games share their emulator: of those, only the one started last is the one running.
+            return Emulators.RunningOnly(catalog.Where(entry => MatchesInstall(entry.Game, entry.Directory, path, family, exactManual: true))
+                .Select(entry => entry.Game)).ToArray();
         }
 
         private static bool MatchesInstall(Game game, string? directory, string? path, string? family, bool exactManual = false) =>
@@ -585,8 +586,8 @@ namespace Scarlett.Services.Power
         {
             if (pid <= 4 || pid == Environment.ProcessId) return null;
             var (path, family) = DescribeProcess(pid);
-            return LibraryService.Games
-                .Where(game => !game.IsApp && !QuickResume.IsSuspended(game.Key))
+            return Emulators.RunningOnly(LibraryService.Games
+                .Where(game => !game.IsApp && !QuickResume.IsSuspended(game.Key)))
                 .Select(game => (game, directory: InstallDir(game)))
                 .Where(entry => family != null && entry.game.Source == GameSource.Xbox &&
                                     entry.game.SourceId.Equals(family, StringComparison.OrdinalIgnoreCase)
