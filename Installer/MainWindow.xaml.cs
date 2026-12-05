@@ -44,6 +44,15 @@ namespace ScarlettSetup
 
         // ── Pages ───────────────────────────────────────────────────────────────
 
+        private static void TranslateVisualTree(DependencyObject root)
+        {
+            if (root is TextBlock text) text.Text = InstallerText.Get(text.Text);
+            if (root is ContentControl content && content.Content is string label) content.Content = InstallerText.Get(label);
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) TranslateVisualTree(VisualTreeHelper.GetChild(root, i));
+        }
+
+        private static string T(string text) => InstallerText.Get(text);
+
         private void ShowPage(int page)
         {
             _page = page;
@@ -125,7 +134,7 @@ namespace ScarlettSetup
             _running = true;
             _setup = new Setup();
             _setup.Changed += () => Dispatcher.BeginInvoke(new Action(RenderInstall));
-            InstallTitle.Text = "Installing Scarlett";
+            InstallTitle.Text = T("Installing Scarlett");
             ErrorText.Visibility = Visibility.Collapsed;
             InstallButtons.Visibility = Visibility.Collapsed;
             ShowPage(2);
@@ -141,10 +150,10 @@ namespace ScarlettSetup
             {
                 _running = false;
                 Setup.Log("FAILED: " + ex);
-                _setup.Fail("Failed");
-                InstallTitle.Text = "Scarlett couldn’t be installed";
+                _setup.Fail(T("Failed"));
+                InstallTitle.Text = T("Scarlett couldn’t be installed");
                 string details = (ex as SetupException)?.Details;
-                ErrorText.Text = (ex is SetupException ? ex.Message : "Something went wrong: " + ex.Message)
+                ErrorText.Text = (ex is SetupException ? ex.Message : T("Something went wrong: ") + ex.Message)
                                + (string.IsNullOrWhiteSpace(details) ? "" : "\n\n" + Shorten(details))
                                + "\n\nThe log shows which steps finished.";
                 ErrorText.Visibility = Visibility.Visible;
@@ -159,7 +168,7 @@ namespace ScarlettSetup
             if (_setup == null) return;
             Bar.Width = Math.Max(0, (Bar.Parent as Grid).ActualWidth * _setup.Progress);
             int pct = (int)Math.Round(_setup.Progress * 100);
-            ProgressText.Text = _setup.Progress >= 1 ? "All done" : $"{pct}%";
+            ProgressText.Text = _setup.Progress >= 1 ? T("All done") : $"{pct}%";
             StepList.Children.Clear();
             foreach (var step in _setup.Steps)
                 StepList.Children.Add(InstallRow(step));
@@ -179,20 +188,20 @@ namespace ScarlettSetup
         {
             _homeIsScarlett = HomeAppIsScarlett();
             bool handheld = Setup.XboxModeAvailable && Setup.XboxModeHandheldEdition;
-            ReadyTitle.Text = _setup.WasUpdate ? "Scarlett is up to date" : "You’re all set";
+            ReadyTitle.Text = _setup.WasUpdate ? T("Scarlett is up to date") : T("You’re all set");
             if (_homeIsScarlett || !handheld)
             {
                 ReadyBody.Text = _homeIsScarlett
-                    ? "Scarlett is your Xbox mode home screen. On first launch it asks a few quick questions about your device and how you like to play."
+                    ? T("Scarlett is your Xbox mode home screen. On first launch it asks a few quick questions about your device and how you like to play.")
                     : "Scarlett is installed. Open it from the Start menu.";
-                ReadyPrimary.Content = "Open Scarlett";
+                ReadyPrimary.Content = T("Open Scarlett");
                 ReadySecondary.Visibility = Visibility.Collapsed;
             }
             else
             {
-                ReadyBody.Text = "One last step: in Xbox mode settings, set Choose home app to Scarlett. Then press the Xbox button, or restart, to land in Scarlett.";
-                ReadyPrimary.Content = "Choose Scarlett as home app";
-                ReadySecondary.Content = "Open Scarlett";
+                ReadyBody.Text = T("One last step: in Xbox mode settings, set Choose home app to Scarlett. Then press the Xbox button, or restart, to land in Scarlett.");
+                ReadyPrimary.Content = T("Choose Scarlett as home app");
+                ReadySecondary.Content = T("Open Scarlett");
                 ReadySecondary.Visibility = Visibility.Visible;
             }
             ShowPage(3);
@@ -220,7 +229,7 @@ namespace ScarlettSetup
             var buttons = new[] { ReadyPrimary, ReadySecondary, ReadyClose };
             foreach (var b in buttons) b.IsEnabled = false;
             OpeningSpinner.Child = Badge(StepState.Working, 20);
-            OpeningText.Text = "Opening Scarlett…";
+            OpeningText.Text = T("Opening Scarlett…");
             OpeningRow.Visibility = Visibility.Visible;
 
             bool shown = await Setup.LaunchScarlettAndWaitAsync(TimeSpan.FromSeconds(45));
@@ -235,7 +244,7 @@ namespace ScarlettSetup
             _opening = false;
             foreach (var b in buttons) b.IsEnabled = true;
             OpeningSpinner.Child = WarnBadge();
-            OpeningText.Text = "Scarlett is taking longer than usual to open. Try again, or open it from the Start menu.";
+            OpeningText.Text = T("Scarlett is taking longer than usual to open. Try again, or open it from the Start menu.");
             Activate();
             (ReadySecondary.Visibility == Visibility.Visible ? ReadySecondary : ReadyPrimary).Focus();
         }
