@@ -220,7 +220,7 @@ namespace Scarlett.Pages
             page.Children.Add(Benefit("Pages and options", "LB / RB · Q / E\nLT / RT · Page Up / Page Down\nX / Y · X / Y\nMenu · M    View · V"));
             page.Children.Add(Benefit("Get back to Scarlett",
                 "Press View + Menu together, or Ctrl + Shift + M. In a recognized game this opens the in-game menu. Ctrl + Shift + H goes straight to Home. Settings → In game → Menu button switches to the Xbox button."));
-            AddAction("Continue", Next, primary: true);
+            AddAction(L10n.Get("Continue"), Next, primary: true);
             AddAction("Start Scarlett at sign-in", EnableLivingRoomStartup);
             AddBack();
             return Split(page, ControllerMapPreview.Create(null));
@@ -444,7 +444,7 @@ namespace Scarlett.Pages
             preview.Children.Add(Text(L10n.Get("VisibleTabs"), 16, Muted, strong: true));
             preview.Children.Add(tabs);
             page.Children.Add(Split(rows, preview));
-            AddAction("Continue", Next, primary: true);
+            AddAction(L10n.Get("Continue"), Next, primary: true);
             AddBack();
             Hint.Text = L10n.Get("ATogglePageSettingsHome");
             return page;
@@ -484,7 +484,7 @@ namespace Scarlett.Pages
             if (ArtworkService.ApiKey != null)
             {
                 page.Children.Add(Text(L10n.Get("YourSteamGridDBKeyIsAlreadySet"), 17, Muted));
-                AddAction("Continue", Next, primary: true);
+                AddAction(L10n.Get("Continue"), Next, primary: true);
                 AddBack();
                 return Split(page, ShellPreview.Artwork());
             }
