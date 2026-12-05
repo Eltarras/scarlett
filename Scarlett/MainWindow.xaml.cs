@@ -38,6 +38,15 @@ namespace Scarlett
         private bool _leaving;
         private ulong? _displayApplied;
 
+        // Keeping the window full screen (see KeepFullScreen).
+        private static readonly TimeSpan FullScreenDebounce = TimeSpan.FromMilliseconds(400), FrontCheckDelay = TimeSpan.FromMilliseconds(150);
+        private readonly Services.Sleep.RestartBudget _fullScreenRepairs = new(FullScreenRules.RepairAttempts, FullScreenRules.RepairWindow);
+        private DispatcherQueueTimer? _fullScreenCheck;
+        private string _fullScreenWhy = "";
+        private bool _fullScreenShown, _repairWhenInFront, _repairsGivenUp;
+        private int _ownPresenterSwitch;
+        private FullScreenVerdict _lastFullScreenVerdict = FullScreenVerdict.Fits;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -64,6 +73,7 @@ namespace Scarlett
             ForegroundMonitor.Start(DispatcherQueue);
             ForegroundMonitor.Changed += UpdateLauncherForeground;
             Activated += (_, _) => UpdateLauncherForeground();
+            AppWindow.Changed += OnAppWindowChanged;
             _menuShortcut = DispatcherQueue.CreateTimer();
             _menuShortcut.Interval = TimeSpan.FromMilliseconds(50);
             _menuShortcut.Tick += (_, _) => PollMenuShortcut();
@@ -81,6 +91,8 @@ namespace Scarlett
             AllyButtons.Pressed += OnAllyButton;
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
             AllyButtons.Start();
+            Services.Sleep.SleepCoordinator.Init(DispatcherQueue);
+            Services.Sleep.PowerButtonService.Start(DispatcherQueue);
         }
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
@@ -105,7 +117,18 @@ namespace Scarlett
             UpdateMenuShortcut();
         }
 
-        private void UpdateLauncherForeground() => ShellPageControl.SetLauncherForeground(GameSession.IsForeground(_hwnd));
+        private void UpdateLauncherForeground()
+        {
+            bool inFront = GameSession.IsForeground(_hwnd);
+            ShellPageControl.SetLauncherForeground(inFront);
+            // Cheap: only a repair put off for a game, or a presenter that isn't full screen, is worth a look.
+            try
+            {
+                if (inFront && FullScreenWanted && (_repairWhenInFront || AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen))
+                    CheckFullScreenSoon("Scarlett came to the front", FrontCheckDelay);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check on coming to the front failed: {ex.Message}"); }
+        }
 
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(() =>
         {
@@ -174,9 +197,30 @@ namespace Scarlett
 
         private void PrepareFullScreen()
         {
+            if (Services.DevPreview.DemoBounds is { } demo)
+            {
+                // Development only: a borderless window of the demo size instead of full screen (see DevPreview).
+                if (AppWindow.Presenter is not OverlappedPresenter overlapped)
+                {
+                    AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
+                    overlapped = (OverlappedPresenter)AppWindow.Presenter;
+                }
+                overlapped.SetBorderAndTitleBar(false, false);
+                int noBorder = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE: no Windows 11 border line around the demo area
+                DwmSetWindowAttribute(_hwnd, 34 /* DWMWA_BORDER_COLOR */, ref noBorder, sizeof(int));
+                AppWindow.MoveAndResize(demo);
+                Activate();
+                return;
+            }
             ApplyLivingRoomDisplay();
-            if (AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen)
-                AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+            _fullScreenShown = true;
+            _ownPresenterSwitch++;
+            try
+            {
+                if (AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen)
+                    AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+            }
+            finally { _ownPresenterSwitch--; }
             Activate();
         }
 
@@ -191,15 +235,206 @@ namespace Scarlett
             _displayApplied = requested;
             if (DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)?.DisplayId.Value == display.DisplayId.Value) return;
             bool fullScreen = AppWindow.Presenter?.Kind == AppWindowPresenterKind.FullScreen;
+            _ownPresenterSwitch++;
             try
             {
-                if (fullScreen) AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
+                if (fullScreen) UseBorderlessOverlapped();
                 var bounds = display.WorkArea;
                 AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(bounds.X, bounds.Y,
                     Math.Min(bounds.Width, 1000), Math.Min(bounds.Height, 700)));
             }
             catch (Exception ex) { DebugLogger.Log($"[Display] could not move Scarlett: {ex.Message}"); }
-            finally { if (fullScreen) AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen); }
+            finally
+            {
+                try { if (fullScreen) AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen); }
+                finally { _ownPresenterSwitch--; }
+            }
+        }
+
+        // ── Staying full screen ───────────────────────────────────────────────
+        // Windows can take a full-screen window out of full screen by itself: the display it was on disappearing and
+        // coming back (download mode's panel switch), sleep and wake, a game changing the display mode, the Xbox full
+        // screen experience shell. AppWindow then drops to the overlapped presenter, and the window stays an ordinary
+        // maximized window with a dialog frame (a 2 px grey and 1 px white edge all round) until it is put back.
+
+        /// <summary>Every state in which <see cref="PrepareFullScreen"/> uses the full-screen presenter, outside Scarlett's own presenter switches.</summary>
+        private bool FullScreenWanted =>
+            _fullScreenShown && !_shuttingDown && Services.DevPreview.DemoBounds == null && _ownPresenterSwitch == 0;
+
+        /// <summary>
+        /// After the desktop went to the virtual display and back (download mode's panel switch), Windows moves this window
+        /// back by itself, but it can come back at the virtual display's size or out of full screen altogether. The layout
+        /// has settled by the time this runs (SleepCoordinator calls it a while after the switch), so the switch's notice
+        /// grace doesn't hold it up. The device profile and the interface scale don't depend on the display, so nothing
+        /// else needs redoing.
+        /// </summary>
+        public void RefitToDisplay()
+        {
+            try { KeepFullScreen("after the display switch", settled: true); }
+            catch (Exception ex) { DebugLogger.Log($"[Display] refitting Scarlett failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// Look at the window shortly: bursts (AppWindow.Changed fires for each move, resize and presenter change) end
+        /// in one check. Safe from any UI-thread path; never throws.
+        /// </summary>
+        public void CheckFullScreenSoon(string why, TimeSpan? delay = null)
+        {
+            try
+            {
+                if (_shuttingDown) return;
+                _fullScreenWhy = why;
+                if (_fullScreenCheck == null)
+                {
+                    _fullScreenCheck = DispatcherQueue.CreateTimer();
+                    _fullScreenCheck.IsRepeating = false;
+                    _fullScreenCheck.Tick += (_, _) =>
+                    {
+                        try { KeepFullScreen(_fullScreenWhy, settled: false); }
+                        catch (Exception ex) { DebugLogger.Log($"[Display] full-screen check failed: {ex.Message}"); }
+                    };
+                }
+                _fullScreenCheck.Stop();
+                _fullScreenCheck.Interval = delay ?? FullScreenDebounce;
+                _fullScreenCheck.Start();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Display] scheduling a full-screen check failed: {ex.Message}"); }
+        }
+
+        private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+        {
+            try
+            {
+                // Scarlett's own Overlapped → move → FullScreen sequences change all three on purpose.
+                if (_ownPresenterSwitch > 0 || !FullScreenWanted) return;
+                if (!args.DidPresenterChange && !args.DidSizeChange && !args.DidPositionChange) return;
+                CheckFullScreenSoon(args.DidPresenterChange ? $"the presenter changed to {sender.Presenter?.Kind}" : "the window moved or resized");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Display] window change check failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// Put the window back into full screen on the display it belongs on if Windows took it out, unless the display
+        /// layout is mid-change (looked at again once it settles) or a game is in front (repaired when Scarlett is next
+        /// in front, see <see cref="UpdateLauncherForeground"/>: switching presenters can bring the window forward, and
+        /// the frame can't be seen behind a game anyway). At most <see cref="FullScreenRules.RepairAttempts"/> repairs
+        /// close together, so a system that keeps forcing the window out never makes it flicker.
+        /// </summary>
+        private void KeepFullScreen(string why, bool settled)
+        {
+            if (!FullScreenWanted) return;
+            var display = HomeDisplay();
+            if (display == null) return;
+            var target = display.OuterBounds;
+            var (at, size) = (AppWindow.Position, AppWindow.Size);
+            var window = new ScreenBox(at.X, at.Y, size.Width, size.Height);
+            var wanted = new ScreenBox(target.X, target.Y, target.Width, target.Height);
+            var sleep = Services.Sleep.SleepCoordinator.Current;
+            // While download mode is dark the desktop may be on the virtual display, and while asleep the display is
+            // going off or coming back: nothing can be seen, and the end of the sleep flow looks again.
+            bool flowHolds = sleep is Services.Sleep.SleepFlowState.DownloadDark or Services.Sleep.SleepFlowState.Asleep;
+            bool switchGrace = !settled && Services.Sleep.PanelOff.IgnoringDisplayNotices;
+            var verdict = FullScreenRules.Check(true, AppWindow.Presenter?.Kind == AppWindowPresenterKind.FullScreen,
+                window, wanted, flowHolds || switchGrace, GameSession.IsForeground(_hwnd));
+            var previous = _lastFullScreenVerdict;
+            _lastFullScreenVerdict = verdict;
+            string found = $"presenter {DescribePresenter()}, window {window}, display {wanted}";
+            switch (verdict)
+            {
+                case FullScreenVerdict.Fits:
+                    if (previous is FullScreenVerdict.WaitForDisplay || _repairWhenInFront)
+                        DebugLogger.Log($"[Display] Scarlett is full screen again without a repair ({why}: {window})");
+                    _repairWhenInFront = false;
+                    _repairsGivenUp = false;
+                    if (settled) DebugLogger.Log($"[Display] {why}: Scarlett fits its display ({size.Width} × {size.Height})");
+                    return;
+                case FullScreenVerdict.WaitForDisplay:
+                    if (previous != verdict) DebugLogger.Log($"[Display] Scarlett is out of full screen ({why}: {found}); waiting for the display layout to settle");
+                    // The switch's grace ends on its own: look again then. A dark or sleeping flow looks again when it ends.
+                    if (switchGrace && !flowHolds)
+                        CheckFullScreenSoon(why, Services.Sleep.PanelOff.QuietLeft + TimeSpan.FromMilliseconds(300));
+                    return;
+                case FullScreenVerdict.WaitForFront:
+                    if (!_repairWhenInFront) DebugLogger.Log($"[Display] Scarlett is out of full screen ({why}: {found}); a game is in front, so repairing when Scarlett is next in front");
+                    _repairWhenInFront = true;
+                    return;
+                case FullScreenVerdict.Repair:
+                    break;
+                default:
+                    return;
+            }
+
+            if (!_fullScreenRepairs.TryConsume(DateTime.UtcNow))
+            {
+                if (!_repairsGivenUp)
+                    DebugLogger.Log($"[Display] Scarlett is out of full screen again ({why}: {found}) after {FullScreenRules.RepairAttempts} repairs in a row; giving up until the next trigger after {FullScreenRules.RepairWindow.TotalSeconds:0} s of quiet");
+                _repairsGivenUp = true;
+                return;
+            }
+            _repairsGivenUp = false;
+            _repairWhenInFront = false;
+            string? failure = null;
+            _ownPresenterSwitch++;
+            try
+            {
+                // Through a borderless, restored overlapped window: full screen then takes the display the window is on.
+                UseBorderlessOverlapped();
+                AppWindow.MoveAndResize(target);
+                AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+            }
+            catch (Exception ex) { failure = ex.Message; }
+            finally
+            {
+                try
+                {
+                    if (AppWindow.Presenter?.Kind != AppWindowPresenterKind.FullScreen) AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+                }
+                catch (Exception ex) { failure ??= ex.Message; }
+                // Never leave a frame, whatever happened above.
+                try { if (AppWindow.Presenter is OverlappedPresenter overlapped) overlapped.SetBorderAndTitleBar(false, false); }
+                catch (Exception ex) { failure ??= ex.Message; }
+                _ownPresenterSwitch--;
+            }
+            var (nowAt, nowSize) = (AppWindow.Position, AppWindow.Size);
+            DebugLogger.Log($"[Display] Scarlett was out of full screen ({why}): {found}; put back in full screen: now presenter {DescribePresenter()}, window {new ScreenBox(nowAt.X, nowAt.Y, nowSize.Width, nowSize.Height)}"
+                + (failure != null ? $" (failed: {failure})" : ""));
+        }
+
+        /// <summary>
+        /// The display Scarlett's window belongs on: the living-room display picked in Settings (as in
+        /// <see cref="ApplyLivingRoomDisplay"/>) when it is connected, otherwise the one the window is on.
+        /// </summary>
+        private DisplayArea? HomeDisplay()
+        {
+            if (DeviceProfile.IsLivingRoom)
+            {
+                ulong requested = SettingsStore.Data.LivingRoomDisplay;
+                var picked = requested == 0 ? DisplayArea.Primary
+                    : DisplayArea.FindAll().FirstOrDefault(area => area.DisplayId.Value == requested);
+                if (picked != null) return picked;
+            }
+            return DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+        }
+
+        private string DescribePresenter() => AppWindow.Presenter switch
+        {
+            OverlappedPresenter overlapped => $"Overlapped ({overlapped.State})",
+            { } presenter => presenter.Kind.ToString(),
+            null => "none",
+        };
+
+        /// <summary>
+        /// The overlapped presenter with no border or title bar, restored (not maximized): the way through for Scarlett's
+        /// own moves. A fresh overlapped presenter has a frame, so it is taken off every time, as the constructor does.
+        /// </summary>
+        private void UseBorderlessOverlapped()
+        {
+            if (AppWindow.Presenter is not OverlappedPresenter) AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
+            if (AppWindow.Presenter is not OverlappedPresenter overlapped) return;
+            overlapped.SetBorderAndTitleBar(false, false);
+            overlapped.IsResizable = false;
+            overlapped.IsMinimizable = false;
+            if (overlapped.State != OverlappedPresenterState.Restored) overlapped.Restore(false);
         }
 
         /// <summary>Explain what's missing before Scarlett can be the Xbox mode home screen.</summary>
@@ -234,6 +469,8 @@ namespace Scarlett
             AllyButtons.Pressed -= OnAllyButton;
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
+            _fullScreenCheck?.Stop();
+            AppWindow.Changed -= OnAppWindowChanged;
             _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);
             ApplyWindowsShortcuts(takeOver: false);
@@ -245,6 +482,8 @@ namespace Scarlett
             _controllerMapping.Dispose();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
+            Services.Sleep.SleepCoordinator.ShutDown();
+            Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
         }
 
         /// <summary>Leave Xbox mode if it's on (Windows asks the user to confirm), then quit.</summary>
@@ -280,6 +519,7 @@ namespace Scarlett
 
         private void OnAllyButton(byte code)
         {
+            if (Services.Sleep.SleepCoordinator.Active) return;
             if (!SettingsStore.Data.OnboardingCompleted) return;
             // On a Legion Go the two Legion buttons belong to Legion Space while it runs: it opens itself on them,
             // and Scarlett taking the screen right after would fight it. They are Scarlett's once it is in control.

@@ -22,5 +22,7 @@ namespace Scarlett.Models
         public string? HeroFrame { get; set; }
         /// <summary>Folder of numbered JPEGs: a few seconds of play from just before the game was left.</summary>
         public string? Clip { get; set; }
+        /// <summary>Frozen because the device went to sleep (Enhanced sleep): its memory was left in RAM, not paged out.</summary>
+        public bool FrozenForSleep { get; set; }
     }
 }

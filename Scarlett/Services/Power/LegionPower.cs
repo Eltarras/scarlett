@@ -76,7 +76,10 @@ namespace Scarlett.Services.Power
             return null;
         }
 
-        public void Apply(int watts, PowerSource source, bool changed)
+        /// <summary>Download mode stays at 7 W here: lower limits are untried on the Legion Go's firmware.</summary>
+        public bool LowerDarkLimit => false;
+
+        public void Apply(int watts, PowerSource source, bool changed, int floor)
         {
             watts = Math.Clamp(watts, LegionModel.MinWatts, _maxWatts);
             if (_preview) { if (changed) DebugLogger.Log($"[Lenovo] preview: would switch to Custom mode and write {watts} W"); }

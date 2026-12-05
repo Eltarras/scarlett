@@ -2272,4 +2272,60 @@
     <value>Couldn't change the language.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="GoingToSleep" xml:space="preserve">
+    <value>Going to sleep</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="EnteringDownloadMode" xml:space="preserve">
+    <value>Entering download mode</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeHeading" xml:space="preserve">
+    <value>DOWNLOAD MODE</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeScreenOffIn" xml:space="preserve">
+    <value>Screen off in {0} s</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeExplain" xml:space="preserve">
+    <value>Downloads continue with the screen off. Your device goes to sleep when they finish.</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeSleepNowHint" xml:space="preserve">
+    <value>Press again to pause downloads and sleep now</value>
+    <comment>SleepScreen.cs: shown next to the power button during the download mode countdown</comment>
+  </data>
+  <data name="DownloadModeCancelWithB" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>SleepScreen.cs: label next to a drawn B button</comment>
+  </data>
+  <data name="DownloadsPaused" xml:space="preserve">
+    <value>Downloads paused</value>
+    <comment>SleepScreen.cs: under "Going to sleep" when download mode was skipped</comment>
+  </data>
+  <data name="DownloadModeUpNext" xml:space="preserve">
+    <value>UP NEXT</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="DownloadModeMore" xml:space="preserve">
+    <value>+{0} more</value>
+    <comment>SleepScreen.cs</comment>
+  </data>
+  <data name="EnhancedSleep" xml:space="preserve">
+    <value>Enhanced sleep</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="EnhancedSleepDescription" xml:space="preserve">
+    <value>The power button suspends your games before sleeping, and keeps downloads going with the screen off. Scarlett changes the Windows power button setting while it runs and puts it back when it closes.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonFeaturesOff" xml:space="preserve">
+    <value>Scarlett's power button features are off. The power button is back to normal Windows sleep.</value>
+    <comment>PowerButtonNotice.cs</comment>
+  </data>
+  <data name="DownloadFailedDiskSpace" xml:space="preserve">
+    <value>Not enough disk space to install {0}</value>
+    <comment>ShellPage.xaml.cs. {0} is the game's name</comment>
+  </data>
 </root>

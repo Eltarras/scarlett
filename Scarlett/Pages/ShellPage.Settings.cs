@@ -209,8 +209,8 @@ namespace Scarlett.Pages
 
             var categories = new SettingsView.Category[]
             {
-                new(L10n.Get("Home"), "\uE80F", new PadRow[]
-                {
+                new(L10n.Get("Home"), "\uE80F",
+                [
                     PadRow.Section(L10n.Get("Look")),
                     new() { Label = L10n.Get("Theme"), Glyph = "\uE790",
                         PreviewDetail = L10n.Get("ThemeDescription"),
@@ -279,6 +279,7 @@ namespace Scarlett.Pages
                             d.QuickResumeClipOffset = order[Math.Clamp(i + dir, 0, order.Length - 1)];
                             Save();
                         } },
+                    .. SleepSettingsRows(),
                     PadRow.Section(L10n.Get("JumpBackIn")),
                     new() { Label = L10n.Get("GamesShown"), Glyph = "\uE80F", Detail = L10n.Get("GamesShownDescription"),
                         Value = () => d.RecentCount.ToString(),
@@ -286,7 +287,7 @@ namespace Scarlett.Pages
                     new() { Label = L10n.Get("Clock"), Glyph = "\uE823", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                         Value = () => d.Clock24h ? L10n.Get("Text24Hour") : L10n.Get("Text12Hour"),
                         Adjust = _ => { d.Clock24h = !d.Clock24h; Save(); } },
-                }),
+                ]),
                 new(L10n.Get("Performance"), "\uE945", PerformanceRows()),
                 new(L10n.Get("InGame"), "\uE7FC", InGameRows()),
                 new(L10n.Get("Overlay"), "", OverlaySettingsRows()),

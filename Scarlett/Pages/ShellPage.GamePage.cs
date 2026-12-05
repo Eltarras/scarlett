@@ -275,12 +275,14 @@ namespace Scarlett.Pages
             // Download panel
             if (downloading)
             {
-                GpDlTitle.Text = (job!.State == DownloadState.Paused ? "Paused · " : job.State == DownloadState.Installing ? "Installing · " : "Downloading · ") + $"{job.Progress:P0}";
+                // Waiting for a game to close isn't downloading: say so, and keep the bar still and empty.
+                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame ? "Waiting to start"
+                    : (job.State == DownloadState.Paused ? "Paused · " : job.State == DownloadState.Installing ? "Installing · " : "Downloading · ") + $"{job.Progress:P0}";
                 GpDlDetail.Text = job.State == DownloadState.Downloading
                     ? (job.BytesPerSecond > 0 ? DownloadJob.Size(job.BytesPerSecond) + "/s" : "") + (job.Remaining is TimeSpan left ? " · " + DownloadJob.Eta(left) : "")
                     : job.Status;
                 GpDlBar.Value = job.Progress;
-                GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing or DownloadState.WaitingForGame;
+                GpDlBar.IsIndeterminate = job.State is DownloadState.Starting or DownloadState.Installing;
                 GpDlPauseText.Text = job.State == DownloadState.Paused ? L10n.Get("Resume") : L10n.Get("Pause");
                 GpDlPause.Opacity = job.CanPause || job.State == DownloadState.Paused ? 1 : 0.4;
             }
@@ -429,6 +431,13 @@ namespace Scarlett.Pages
 
         /// <summary>A: Play (installed) · Install (owned / Game Pass, downloads right here) · Buy (store checkout).</summary>
         private async void PagePrimary()
+        {
+            // async void: an error escaping here would end the app. Log it and stay up.
+            try { await PagePrimaryAsync(); }
+            catch (Exception ex) { DebugLogger.Log($"[CRASH] game page action: {ex}"); }
+        }
+
+        private async Task PagePrimaryAsync()
         {
             var c = CurrentCopy;
             if (c == null) return;

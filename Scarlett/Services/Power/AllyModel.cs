@@ -40,10 +40,11 @@ namespace Scarlett.Services.Power
         /// </summary>
         public static AllyModel? Unrecognized => Detected.Value.Unrecognized;
 
-        internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts)
+        /// <param name="floor">Lowest limit written: <see cref="MinWatts"/>, lower only for download mode's dark override.</param>
+        internal (int Sustained, int SlowBoost, int FastBoost) PowerLimits(int watts, int floor = MinWatts)
         {
             // Boost limits match the sustained one, so the setting is what the handheld draws (on every model, the X20 too).
-            int sustained = Math.Clamp(watts, MinWatts, MaxWatts);
+            int sustained = Math.Clamp(watts, Math.Min(floor, MinWatts), MaxWatts);
             return (sustained, sustained, sustained);
         }
 

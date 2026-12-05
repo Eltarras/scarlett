@@ -14,6 +14,8 @@ namespace Scarlett.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool X20DeviceProfileMigrated { get; set; }
         public bool AutoSuspendOnSwitch { get; set; } = true;
+        /// <summary>Scarlett takes over the power button on a ROG Ally: freeze games before sleeping, download mode.</summary>
+        public bool EnhancedSleep { get; set; }
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
         public bool HideFriends { get; set; }

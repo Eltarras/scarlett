@@ -148,9 +148,14 @@ namespace Scarlett.Pages
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi);
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
+            SteamCommunity.RenewSession = RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
-            Services.Downloads.DownloadManager.Finished += job => ShowToast(
-                job.State == Services.Downloads.DownloadState.Done ? $"{job.Title} is ready to play" : $"{job.Title} couldn't be installed", ms: 4000);
+            Services.Downloads.DownloadManager.Finished += job =>
+            {
+                if (job.State == Services.Downloads.DownloadState.Done) ShowToast($"{job.Title} is ready to play", ms: 4000);
+                else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), ms: 6000);
+                else ShowToast($"{job.Title} couldn't be installed", ms: 4000);
+            };
             ApplySettings();
             LibraryService.Changed += () => DispatcherQueue.TryEnqueue(Rebuild);
             PlayStats.Changed += () => DispatcherQueue.TryEnqueue(() =>
@@ -347,6 +352,7 @@ namespace Scarlett.Pages
 
         private void OnPad(PadButton b)
         {
+            if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             if (HandleWelcomeTour(b)) return;
             if (_panels.Count > 0) { PanelInput(b); return; }
             if (_menuOpen) { GameMenuInput(b); return; }
