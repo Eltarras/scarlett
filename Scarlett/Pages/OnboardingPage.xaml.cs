@@ -200,13 +200,13 @@ namespace Scarlett.Pages
 
             var details = Heading(_detected.Name,
                 _detected.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : _detected.Detail,
-                "We recognized your handheld");
+                L10n.Get("WeRecognizedYourHandheld"));
             details.Children.Add(Text(LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
                 : _detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
                 : L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
-            buttons.Children.Add(MakeButton("That’s my device", Next, primary: true));
-            buttons.Children.Add(MakeButton("Pick another device", () => { _devicePicker = true; Render(); }));
+            buttons.Children.Add(MakeButton(L10n.Get("ThatsMyDevice"), Next, primary: true));
+            buttons.Children.Add(MakeButton(L10n.Get("PickAnotherDevice"), () => { _devicePicker = true; Render(); }));
             details.Children.Add(buttons);
             var bigIcon = new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted };
             var detectedPicture = DeviceImage(_detected, 300, bigIcon) ?? bigIcon;
@@ -248,12 +248,12 @@ namespace Scarlett.Pages
         private UIElement RenderDeviceControl()
         {
             var details = Heading(L10n.Get("DeviceControl"),
-                $"Choose what manages power on your {_detected?.Name}.");
-            details.Children.Add(Benefit("In-game menu", LegionModel.Current != null
+                $L10n.Format("ChooseWhatManagesPowerOnDevice", _detected?.Name ?? "dispositivo"));
+            details.Children.Add(Benefit(L10n.Get("InGameMenu"), LegionModel.Current != null
                 ? "Press Legion R to resume, suspend, or adjust settings."
-                : "Press Command Center to resume, suspend, or adjust settings."));
-            details.Children.Add(Benefit("Per-game TDP", "Set separate watt limits for battery and plugged-in play."));
-            details.Children.Add(Benefit("Save power when you suspend", "Lower the power limit when games are suspended and none are active."));
+                : L10n.Get("PressCommandCenterToResume")));
+            details.Children.Add(Benefit("Per-game TDP", L10n.Get("SetSeparateWattLimits")));
+            details.Children.Add(Benefit(L10n.Get("SavePowerWhenYouSuspend"), L10n.Get("LowerPowerLimitWhenSuspended")));
             if (_detected?.IsExperimental == true)
                 details.Children.Add(Text(PowerService.Oem(L10n.Get("ExperimentalPowerControlNote")), 14, Muted));
             if (string.IsNullOrEmpty(Hint.Text))
