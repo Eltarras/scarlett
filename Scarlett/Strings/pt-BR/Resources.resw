@@ -1092,4 +1092,288 @@
     <value>Não foi possível alterar o idioma.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="AConfirmBBack" xml:space="preserve">
+    <value>A  Confirmar   ·   B  Voltar</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="AResume" xml:space="preserve">
+    <value>Ⓐ  Retomar</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="ATogglePageSettingsHome" xml:space="preserve">
+    <value>A  Alternar página   ·   Configurações → Início</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="AZ" xml:space="preserve">
+    <value>A–Z</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AlsoWorks" xml:space="preserve">
+    <value>também funciona</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="AlsoWorksHere" xml:space="preserve">
+    <value>também funciona aqui</value>
+    <comment>ShellPage.Onboarding.cs</comment>
+  </data>
+  <data name="ByTimePlayedFromYourLaunchersAndScarlett" xml:space="preserve">
+    <value>Por tempo jogado, considerando seus launchers e o Scarlett</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="ClipStartsDescription" xml:space="preserve">
+    <value>Define quanto tempo antes de você sair do jogo o clipe termina. Um intervalo maior faz o clipe voltar mais no tempo, pulando o momento em que você pausou.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="FixedPortrait" xml:space="preserve">
+    <value>Retrato fixo</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="FixedSquare" xml:space="preserve">
+    <value>Quadrado fixo</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="GameLogos" xml:space="preserve">
+    <value>Logotipos dos jogos</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GameLogosDescription" xml:space="preserve">
+    <value>Exibir o logotipo do jogo como título na tela Início. Desative para mostrar o nome em texto simples.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GamePassPage" xml:space="preserve">
+    <value>Página do Game Pass</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GameplayClips" xml:space="preserve">
+    <value>Clipes de jogo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GameplayClipsDescription" xml:space="preserve">
+    <value>O cartão de um jogo suspenso reproduz 3 segundos do ponto em que você parou: na tela Início, no menu durante o jogo ou em ambos. Desativar interrompe a gravação em segundo plano, que consome um pouco de CPU e bateria enquanto você joga.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HomeAndMenu" xml:space="preserve">
+    <value>Início e menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve">
+    <value>Linha da tela Início nos temas Quadrado e Quadrado fixo</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="InGameMenuOnly" xml:space="preserve">
+    <value>Somente menu durante o jogo</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LastPlayed2" xml:space="preserve">
+    <value>Jogado pela última vez </value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="LibraryCoversGrowStayVerticalWhen" xml:space="preserve">
+    <value>As capas da biblioteca aumentam e permanecem na vertical quando selecionadas</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="LibraryCoversOpenIntoWideArtwork" xml:space="preserve">
+    <value>As capas da biblioteca se expandem para uma arte horizontal quando selecionadas</value>
+    <comment>HomeTheme.cs</comment>
+  </data>
+  <data name="LibraryGridAndHomePortraitTiles" xml:space="preserve">
+    <value>Grade da biblioteca e blocos verticais da tela Início</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="PauseWhenTheMenuOpens" xml:space="preserve">
+    <value>Pausar ao abrir o menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
+    <value>Manter a imagem atual do jogo enquanto o menu estiver aberto. Jogos que não podem ser congelados usam Esc para pausar.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="PositionDescription" xml:space="preserve">
+    <value>Onde os jogos suspensos aparecem. Linha coloca os jogos no início da prateleira. Faixa os posiciona acima de Continuar de onde parou. Painel os exibe ao lado da arte do jogo.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
+    <value>Continuar de onde parou acima dos jogos recentes</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ReDownload" xml:space="preserve">
+    <value>Baixar novamente</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ReDownloadAllArtwork" xml:space="preserve">
+    <value>Baixar novamente todas as artes</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ReDownloadAllArtworkDescription" xml:space="preserve">
+    <value>Limpar as capas, banners e logotipos em cache e baixá-los novamente.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="Row" xml:space="preserve">
+    <value>Linha</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="ShellPageABOUT.Text" xml:space="preserve">
+    <value>SOBRE</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageAllGames.Text" xml:space="preserve">
+    <value>Todos os jogos</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageGpLoadingText.Text" xml:space="preserve">
+    <value>Carregando Game Pass…</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageGpMediaLabel.Text" xml:space="preserve">
+    <value>MÍDIA</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageJumpLabel.Text" xml:space="preserve">
+    <value>Continuar de onde parou</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageLibLoadingText.Text" xml:space="preserve">
+    <value>Carregando sua biblioteca…</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPagePlayLabel.Text" xml:space="preserve">
+    <value>Jogar</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageQuickResume.Text" xml:space="preserve">
+    <value>Continuar de onde parou</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageQuickResumeStripHeading.Text" xml:space="preserve">
+    <value>CONTINUAR DE ONDE PAROU</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageSection.Text" xml:space="preserve">
+    <value>Seção</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageStore.Text" xml:space="preserve">
+    <value>Loja</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageStoreSearchBox.PlaceholderText" xml:space="preserve">
+    <value>Pesquisar na Steam, Xbox e Epic</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageOptions.Text" xml:space="preserve">
+    <value>Opções</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageCancel.Text" xml:space="preserve">
+    <value>Cancelar</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageClose.Text" xml:space="preserve">
+    <value>Fechar</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPagePreviousNext.Text" xml:space="preserve">
+    <value>Anterior / próximo</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageEmptyText.Text" xml:space="preserve">
+    <value>Procurando seus jogos…</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageHoldToSkipTheTour.Text" xml:space="preserve">
+    <value>Mantenha pressionado para pular o tour</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="ShellPageWelcomeTourSkip.Content" xml:space="preserve">
+    <value>Pular tour</value>
+    <comment>ShellPage.xaml</comment>
+  </data>
+  <data name="StyleDescription" xml:space="preserve">
+    <value>A sobreposição de desempenho exibida sobre os jogos. O bloco Sobreposição no Command Center percorre estes estilos.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="Suspended" xml:space="preserve">
+    <value>Suspenso</value>
+    <comment>ShellPage.HomeQuickResume.cs</comment>
+  </data>
+  <data name="SuspendedAndRecentGamesTogether" xml:space="preserve">
+    <value>Jogos suspensos e recentes juntos</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SuspendedGamesBesideTheSpotlight" xml:space="preserve">
+    <value>Jogos suspensos ao lado do destaque</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="SuspendedQuickResume" xml:space="preserve">
+    <value>Suspenso · Continuar de onde parou</value>
+    <comment>ShellPreview.cs</comment>
+  </data>
+  <data name="SuspendedResumesRightWhereYouLeftOff" xml:space="preserve">
+    <value>Suspenso · retoma exatamente de onde você parou</value>
+    <comment>ShellPage.xaml.cs</comment>
+  </data>
+  <data name="ThemeDescription" xml:space="preserve">
+    <value>Escolha blocos horizontais, quadrados ou verticais. Os temas fixos mantêm o formato quando selecionados.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="TimePlayedAndAchievements" xml:space="preserve">
+    <value>Tempo de jogo e conquistas</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
+    <value>Mostrar o tempo jogado e o progresso das conquistas abaixo do jogo selecionado na tela Início e nas páginas dos jogos. O tempo vem da Steam e da Epic quando elas o registram; o Scarlett contabiliza o restante. As conquistas vêm da Steam e da Epic.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WhatEachStyleShows" xml:space="preserve">
+    <value>O que cada estilo exibe</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="WideAndExpandedTilesOnHome" xml:space="preserve">
+    <value>Blocos horizontais e expandidos na tela Início</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SquareTile" xml:space="preserve">
+    <value>Bloco quadrado</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="RectangleTile" xml:space="preserve">
+    <value>Bloco retangular</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Strip" xml:space="preserve">
+    <value>Faixa</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>
+  <data name="LaunchOptions" xml:space="preserve">
+    <value>Opções de inicialização</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LaunchOptionsDescription" xml:space="preserve">
+    <value>Adicione argumentos de linha de comando usados quando o Scarlett inicia este jogo. Limpe o campo para usar as opções padrão de inicialização.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LaunchOptionsHint" xml:space="preserve">
+    <value>Insira os argumentos, usando aspas quando necessário</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LaunchOptionsUnavailable" xml:space="preserve">
+    <value>O launcher atual não consegue passar essas opções. Limpe-as nas opções do jogo para usar a inicialização padrão.</value>
+    <comment>GameLaunchOptions.cs, LibraryService.cs</comment>
+  </data>
+  <data name="PerformanceControlDescription" xml:space="preserve">
+    <value>O Armoury Crate usa seus próprios modos de desempenho. O Scarlett permite definir limites de potência personalizados por jogo e desativa o controle de energia do Armoury Crate.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="OnBatteryPluggedAppliedAutomaticallyWhile" xml:space="preserve">
+    <value>Na bateria e conectado à tomada; aplicado automaticamente enquanto este jogo estiver em execução</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UseScarlettPerformanceControl" xml:space="preserve">
+    <value>Usar o controle de desempenho do Scarlett</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UseScarlettPerformanceControlDescription" xml:space="preserve">
+    <value>Permite definir a potência por jogo, tanto na bateria quanto conectado à tomada. Desativa o controle de energia do Armoury Crate.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
 </root>
