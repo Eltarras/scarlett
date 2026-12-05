@@ -2372,4 +2372,31 @@
   <data name="DontTellMeDescription" xml:space="preserve">
     <value>Sem notificações e sem instalações automáticas. Você ainda poderá verificar atualizações em Configurações → Atualizações.</value>
   </data>
+  <data name="QuickResumeLocationPanel" xml:space="preserve">
+    <value>no painel à direita</value>
+  </data>
+  <data name="QuickResumeLocationRow" xml:space="preserve">
+    <value>no início da linha</value>
+  </data>
+  <data name="QuickResumeLocationStrip" xml:space="preserve">
+    <value>na faixa acima dos jogos recentes</value>
+  </data>
+  <data name="TourQuickResumeAutoBody" xml:space="preserve">
+    <value>Ao alternar entre jogos, o Scarlett suspende o jogo atual e o mantém {0}. Selecione-o para continuar exatamente de onde parou.</value>
+  </data>
+  <data name="TourQuickResumeManualBody" xml:space="preserve">
+    <value>Suspenda um jogo pelo menu durante a partida e ele ficará aguardando {0}. Selecione-o para continuar exatamente de onde parou.</value>
+  </data>
+  <data name="GoToHome" xml:space="preserve">
+    <value>Ir para Início</value>
+  </data>
+  <data name="BackToAccounts" xml:space="preserve">
+    <value>Voltar às contas</value>
+  </data>
+  <data name="UseBrowserInstead" xml:space="preserve">
+    <value>Usar o navegador</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
 </root>
