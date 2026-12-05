@@ -39,10 +39,16 @@ namespace Scarlett.Services.Power
         // ASUS's ATKACPI driver ships with every Ally; it's only missing when ASUS's software was removed.
         public string? Unavailable() => AsusAcpi.Available ? null : L10n.Get("PowerUnavailableNoAsusDriver");
 
-        public void Apply(int watts, PowerSource source, bool changed)
+        /// <summary>
+        /// Other tools write 5 W through the same interface on Ally handhelds; whether the firmware takes it shows in the
+        /// write's answer, and a rejection falls back to 7 W (<see cref="PowerService.LimitWritten"/>).
+        /// </summary>
+        public bool LowerDarkLimit => true;
+
+        public void Apply(int watts, PowerSource source, bool changed, int floor)
         {
-            if (changed) _ = SwitchModeThenApplyAsync(watts, source);
-            else QueueWriteLimits(watts); // enforce exact limits
+            if (changed) _ = SwitchModeThenApplyAsync(watts, source, floor);
+            else QueueWriteLimits(watts, floor); // enforce exact limits
         }
 
         private Task _writes = Task.CompletedTask;
@@ -51,10 +57,10 @@ namespace Scarlett.Services.Power
         /// The driver calls take a few milliseconds and the limits are re-applied every few seconds: write them in order
         /// on a pool thread, so the UI thread doesn't drop frames each time.
         /// </summary>
-        private Task QueueWriteLimits(int watts) =>
+        private Task QueueWriteLimits(int watts, int floor) =>
             _writes = _writes.ContinueWith(_ =>
             {
-                try { WriteLimits(watts); }
+                try { WriteLimits(watts, floor); }
                 catch (Exception ex) { DebugLogger.Log($"[Power] writing limits failed: {ex.Message}"); }
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
 
@@ -64,21 +70,22 @@ namespace Scarlett.Services.Power
 
         public string? TakenBackReason() => ArmouryCrateServices.TakenBackReason();
 
-        private void WriteLimits(int watts)
+        private void WriteLimits(int watts, int floor)
         {
             var model = _model;
             // Keep boost limits at the sustained target unless the firmware requires a higher minimum.
-            var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts);
-            AsusAcpi.Set(AsusAcpi.SustainedLimit, sustained);
-            AsusAcpi.Set(AsusAcpi.SlowBoostLimit, slowBoost);
-            AsusAcpi.Set(AsusAcpi.FastBoostLimit, fastBoost);
+            var (sustained, slowBoost, fastBoost) = model.PowerLimits(watts, floor);
+            var a = AsusAcpi.Write(AsusAcpi.SustainedLimit, sustained);
+            var b = AsusAcpi.Write(AsusAcpi.SlowBoostLimit, slowBoost);
+            var c = AsusAcpi.Write(AsusAcpi.FastBoostLimit, fastBoost);
+            PowerService.LimitWritten(new Sleep.LimitWrite(watts, sustained, slowBoost, fastBoost, a, b, c));
         }
 
         /// <summary>
         /// Low Armoury Crate modes cap power in firmware, so first pick the mode whose ceiling covers the target,
         /// give Armoury Crate a moment to apply it, then write our exact limits on top.
         /// </summary>
-        private async Task SwitchModeThenApplyAsync(int watts, PowerSource source)
+        private async Task SwitchModeThenApplyAsync(int watts, PowerSource source, int floor)
         {
             var mode = PowerService.ModeFor(watts);
             var found = PlanFor(mode, source);
@@ -96,7 +103,7 @@ namespace Scarlett.Services.Power
                 finally { _switchingPlan = false; }
             }
             // Write the exact limits on top of that mode's headroom.
-            await QueueWriteLimits(watts);
+            await QueueWriteLimits(watts, floor);
             PowerService.MarkApplied();
         }
 

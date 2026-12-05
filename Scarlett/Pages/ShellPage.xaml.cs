@@ -141,9 +141,14 @@ namespace Scarlett.Pages
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi);
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
+            SteamCommunity.RenewSession = RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
-            Services.Downloads.DownloadManager.Finished += job => ShowToast(
-                job.State == Services.Downloads.DownloadState.Done ? $"{job.Title} is ready to play" : $"{job.Title} couldn't be installed", ms: 4000);
+            Services.Downloads.DownloadManager.Finished += job =>
+            {
+                if (job.State == Services.Downloads.DownloadState.Done) ShowToast($"{job.Title} is ready to play", ms: 4000);
+                else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), ms: 6000);
+                else ShowToast($"{job.Title} couldn't be installed", ms: 4000);
+            };
             ApplySettings();
             LibraryService.Changed += () => DispatcherQueue.TryEnqueue(Rebuild);
             PlayStats.Changed += () => DispatcherQueue.TryEnqueue(() =>
@@ -279,6 +284,7 @@ namespace Scarlett.Pages
 
         internal void SetLauncherForeground(bool foreground)
         {
+            if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");
             _launcherForeground = foreground;
             RefreshPresentation();
         }
@@ -294,7 +300,9 @@ namespace Scarlett.Pages
                 else if (!launcher) { _tourTimer.Stop(); _tourSkipSince = null; }
             }
 
-            bool loadingOverGame = _loadingPageIndex >= 0 && GameSession.IsForeground(_loadingWindow);
+            // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
+            // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
+            bool loadingOverGame = _loadingPageIndex >= 0 && !GameSession.IsForeground(_loadingWindow);
             bool menuOverGame = _menuOpen && !_menuInShell && MenuOwnsFocus;
             _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
             if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
@@ -342,6 +350,7 @@ namespace Scarlett.Pages
 
         private void OnPad(PadButton b)
         {
+            if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             if (HandleWelcomeTour(b)) return;
             if (_panels.Count > 0) { PanelInput(b); return; }
             if (_menuOpen) { GameMenuInput(b); return; }
@@ -368,10 +377,13 @@ namespace Scarlett.Pages
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2)
+            if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2 or VirtualKey.F3 or VirtualKey.F4)
             {
-                // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button).
-                AllyButtons.Simulate(e.Key == VirtualKey.F1 ? AllyButtons.LibraryPress : AllyButtons.CommandCenterPress);
+                // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button); F3 holds the
+                // Library / Armoury Crate button, F4 the Command Center button.
+                if (e.Key == VirtualKey.F3) AllyButtons.Simulate(AllyButtons.LegacyAcPress, held: true);
+                else if (e.Key == VirtualKey.F4) AllyButtons.Simulate(AllyButtons.CommandCenterPress, held: true);
+                else AllyButtons.Simulate(e.Key == VirtualKey.F1 ? AllyButtons.LibraryPress : AllyButtons.CommandCenterPress);
                 e.Handled = true;
                 return;
             }

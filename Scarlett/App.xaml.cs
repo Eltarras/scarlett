@@ -26,6 +26,37 @@ namespace Scarlett
             UnhandledException += (_, e) => { DebugLogger.Log($"[CRASH] {e.Exception}"); e.Handled = true; };
             AppDomain.CurrentDomain.UnhandledException += (_, e) => DebugLogger.Log($"[CRASH/domain] {e.ExceptionObject}");
             TaskScheduler.UnobservedTaskException += (_, e) => { DebugLogger.Log($"[CRASH/task] {e.Exception}"); e.SetObserved(); };
+            // An error thrown inside a dispatcher callback or an async void method ends the app without reaching the
+            // handlers above and leaves nothing in the log. Note that kind (invalid-operation errors) where it is thrown,
+            // with the call stack, so the log names the place even when the app goes down right after.
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) => NoteFirstChance(e.Exception);
+        }
+
+        [ThreadStatic] private static bool _noting;
+        private static int _noted;
+        private static readonly System.Collections.Generic.Dictionary<string, int> _notedMessages = new();
+
+        private static void NoteFirstChance(Exception ex)
+        {
+            if (_noting || ex is not InvalidOperationException || ex is ObjectDisposedException) return;
+            // GPU counters for a process that just exited throw several times a second and are handled where they're read.
+            // (Told by the message: at this point the exception has no Source yet.)
+            if (ex.Message.Contains("does not exist in the specified Category", StringComparison.Ordinal)) return;
+            _noting = true;
+            try
+            {
+                // The same error twice is enough; rethrows up an async chain would otherwise use up the allowance.
+                lock (_notedMessages)
+                {
+                    _notedMessages.TryGetValue(ex.Message, out int seen);
+                    if (seen >= 2 || (seen == 0 && _notedMessages.Count >= 200)) return;
+                    _notedMessages[ex.Message] = seen + 1;
+                }
+                if (System.Threading.Interlocked.Increment(ref _noted) > 40) return; // enough to find it, never a flood
+                DebugLogger.Log($"[FirstChance] {ex.GetType().Name}: {ex.Message}\n{new System.Diagnostics.StackTrace(1, false)}");
+            }
+            catch { }
+            finally { _noting = false; }
         }
 
         /// <summary>The launcher window's handle (for keeping it on top while a game starts).</summary>
@@ -132,6 +163,12 @@ namespace Scarlett
             DebugLogger.Log($"[App] show tab {tab}");
             OnUi(w => { w.Reactivate(tab); TakeForeground(w); });
         }
+
+        /// <summary>The display layout changed under Scarlett (download mode's panel switch): fit the window to its display again.</summary>
+        public static void RefitMainWindow() => OnUi(w => w.RefitToDisplay());
+
+        /// <summary>Something that can take a window out of full screen happened (screen on, wake): check Scarlett's window soon. Any thread.</summary>
+        public static void CheckMainWindowFullScreen(string why) => OnUi(w => w.CheckFullScreenSoon(why));
 
         public static void ForceForeground()
         {

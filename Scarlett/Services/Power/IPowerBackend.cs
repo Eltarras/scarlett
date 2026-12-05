@@ -24,8 +24,18 @@ namespace Scarlett.Services.Power
         /// <summary>Why limits can't be written on this device (shown to the user), or null when they can. Asked once, at start.</summary>
         string? Unavailable();
 
-        /// <summary>Make the device run at this limit. <paramref name="changed"/> is false for the periodic re-check of the same limit.</summary>
-        void Apply(int watts, PowerSource source, bool changed);
+        /// <summary>
+        /// Whether download mode's dark override may go below <see cref="PowerService.MinWatts"/> here (down to
+        /// Sleep.DarkLimit.Lowest). Only where Scarlett writes the firmware's limits itself and lower values are known to be taken.
+        /// </summary>
+        bool LowerDarkLimit { get; }
+
+        /// <summary>
+        /// Make the device run at this limit. <paramref name="changed"/> is false for the periodic re-check of the same limit.
+        /// <paramref name="floor"/> is the lowest limit that may be written: <see cref="PowerService.MinWatts"/>, lower only
+        /// for the dark override on a backend with <see cref="LowerDarkLimit"/>.
+        /// </summary>
+        void Apply(int watts, PowerSource source, bool changed, int floor);
 
         /// <summary>Give the limits back to the firmware or the maker's software.</summary>
         void Restore();

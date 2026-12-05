@@ -24,6 +24,21 @@ namespace Scarlett.Services
             SendMessage(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, new IntPtr(2));
         }
 
+        /// <summary>
+        /// The same request, posted to one of Scarlett's own windows instead of broadcast to every window. A game frozen
+        /// by Quick Resume can't answer a broadcast: it would hold the broadcast up, and act on it (sleeping the device
+        /// again) the moment it is resumed.
+        /// </summary>
+        public static bool SleepFrom(IntPtr ownWindow)
+        {
+            if (ownWindow == IntPtr.Zero) return false;
+            DebugLogger.Log("[Power] sleep (own window)");
+            return PostMessage(ownWindow, WM_SYSCOMMAND, SC_MONITORPOWER, new IntPtr(2));
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
         public static void Restart() => Shutdown("/r /t 0");
 
         public static void ShutDown() => Shutdown("/s /hybrid /t 0");

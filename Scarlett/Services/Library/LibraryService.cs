@@ -115,6 +115,7 @@ namespace Scarlett.Services.Library
 
         public static async Task RefreshAsync()
         {
+            if (DevPreview.FrozenHome) return; // demo recording: keep the copied library
             if (!await _scanLock.WaitAsync(0)) return; // a scan is already running
             try
             {

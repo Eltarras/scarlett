@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Scarlett app mark: white pixel S on a black rounded tile (design/Final icon). -->
+<rect x="64" y="64" width="896" height="896" rx="208" fill="#000000"/><rect x="308" y="164" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="452" y="164" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="596" y="164" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="308" y="308" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="308" y="452" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="452" y="452" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="596" y="452" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="596" y="596" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="308" y="740" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="452" y="740" width="120" height="120" rx="30" fill="#ffffff"/>
+<rect x="596" y="740" width="120" height="120" rx="30" fill="#ffffff"/>
+</svg>
