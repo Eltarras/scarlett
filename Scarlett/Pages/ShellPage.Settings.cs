@@ -124,6 +124,17 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"));
         }
 
+        private static string HoldActionName(string action) => action switch
+        {
+            HoldShortcuts.TaskView => L10n.Get("HoldActionTaskView"),
+            HoldShortcuts.GameBar => L10n.Get("HoldActionGameBar"),
+            HoldShortcuts.Screenshot => L10n.Get("HoldActionScreenshot"),
+            HoldShortcuts.Record => L10n.Get("HoldActionRecord"),
+            HoldShortcuts.Keyboard => L10n.Get("HoldActionKeyboard"),
+            HoldShortcuts.TaskManager => L10n.Get("HoldActionTaskManager"),
+            _ => L10n.Get("HoldActionNothing"),
+        };
+
         private async void OpenSettings()
         {
             if (ActiveSettings != null) return;
@@ -157,6 +168,26 @@ namespace Scarlett.Pages
                         Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
                         Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
                 };
+                // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut): on the Allys without an Xbox button the
+                // Armoury Crate button's hold code (a Command Center hold hasn't been seen there, so no row for it); on the
+                // Xbox Allys the keys their chip types for a hold, which only count while Scarlett is in charge (Armoury
+                // Crate SE acts on them otherwise).
+                PadRow Hold(string slot, string label, string detail) => new()
+                {
+                    Label = label, Glyph = "\uE7FC", Detail = detail,
+                    Value = () => HoldActionName(HoldShortcuts.ActionFor(slot, d.HoldShortcuts)),
+                    Adjust = dir => { d.HoldShortcuts = HoldShortcuts.With(d.HoldShortcuts, slot, HoldShortcuts.Step(slot, d.HoldShortcuts, dir)); Save(); },
+                };
+                if (!DeviceProfile.IsLivingRoom && AllyModel.Current is { } ally)
+                {
+                    if (!ally.HasXboxButton)
+                        rows.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
+                    else if (PowerService.ScarlettControl)
+                    {
+                        rows.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription")));
+                        rows.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription")));
+                    }
+                }
                 // A living-room PC has one menu button, and Windows' own shortcut on it is off while Scarlett runs
                 // (MainWindow.ApplyWindowsShortcuts).
                 if (DeviceProfile.IsLivingRoom)

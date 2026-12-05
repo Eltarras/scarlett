@@ -79,6 +79,8 @@ namespace Scarlett
             AppWindow.Closing += (_, _) => ShutDown();
 
             AllyButtons.Pressed += OnAllyButton;
+            AllyButtons.Held += OnAllyButtonHeld;
+            AllyButtons.HasHold = HasHoldShortcut;
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
             AllyButtons.Start();
         }
@@ -232,6 +234,8 @@ namespace Scarlett
             _shuttingDown = true;
             SettingsStore.Changed -= OnSettingsChanged;
             AllyButtons.Pressed -= OnAllyButton;
+            AllyButtons.Held -= OnAllyButtonHeld;
+            AllyButtons.HasHold = null;
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
             _keyboardShortcuts.Dispose();
@@ -297,6 +301,41 @@ namespace Scarlett
             if (code != AllyButtons.LibraryPress && code != AllyButtons.LegacyAcPress) return;
             App.ShowTabFromRedirect("library");
             _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect("library"));
+        }
+
+        /// <summary>
+        /// What a hold runs, chosen per button under Settings → In game (HoldShortcuts): by default holding the Library
+        /// button (or the Armoury Crate button on the Allys without an Xbox button) opens Task View and holding Command
+        /// Center opens Game Bar. Holds act only on an Ally that isn't a living-room PC. The Armoury Crate button's hold
+        /// code (167, older Allys) counts whenever its slot has an action. The holds the chip's keyboard types (F22 =
+        /// Library, F21 = Command Center) count only while Scarlett is in charge, as for the Command Center click:
+        /// otherwise Armoury Crate SE runs and acts on those keys itself. Asked on the button listener's thread:
+        /// everything read here is a plain settings value (the saved holds are replaced, never changed in place).
+        /// </summary>
+        private static bool HasHoldShortcut(byte code) =>
+            AllyModel.Current != null && !DeviceProfile.IsLivingRoom
+            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl))
+            && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+
+        private void OnAllyButtonHeld(byte code)
+        {
+            if (HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) is not { } action) return;
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
+                // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
+                if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
+                {
+                    ShellPageControl.ResumeFromMenu();
+                    _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
+                    return;
+                }
+                // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
+                if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+                CommandCenterBridge.RunAction(action);
+            });
         }
 
         private void OnWidgetMenuRequested()

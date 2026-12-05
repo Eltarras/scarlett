@@ -373,10 +373,13 @@ namespace Scarlett.Pages
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2)
+            if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2 or VirtualKey.F3 or VirtualKey.F4)
             {
-                // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button).
-                AllyButtons.Simulate(e.Key == VirtualKey.F1 ? AllyButtons.LibraryPress : AllyButtons.CommandCenterPress);
+                // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button); F3 holds the
+                // Library / Armoury Crate button, F4 the Command Center button.
+                if (e.Key == VirtualKey.F3) AllyButtons.Simulate(AllyButtons.LegacyAcPress, held: true);
+                else if (e.Key == VirtualKey.F4) AllyButtons.Simulate(AllyButtons.CommandCenterPress, held: true);
+                else AllyButtons.Simulate(e.Key == VirtualKey.F1 ? AllyButtons.LibraryPress : AllyButtons.CommandCenterPress);
                 e.Handled = true;
                 return;
             }
