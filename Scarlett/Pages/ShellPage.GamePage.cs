@@ -753,6 +753,8 @@ namespace Scarlett.Pages
 
         private void LaunchingInput(PadButton b)
         {
+            // A launcher window shown above the loading screen gets the controller; only Y (back to the loading screen) is ours.
+            if (_surfaced != IntPtr.Zero && b != PadButton.Y) return;
             switch (b)
             {
                 case PadButton.Left when _relayed != null && _promptIndex > 0: _promptIndex--; UpdatePromptFocus(); break;

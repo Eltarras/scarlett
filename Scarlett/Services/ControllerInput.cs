@@ -58,6 +58,7 @@ namespace Scarlett.Services
         internal void UseBackgroundController(bool enabled)
         {
             if (_background == enabled) return;
+            DebugLogger.Log($"[Input] background controller {(enabled ? "on" : "off")}");
             BackgroundGamepad.SetActive(enabled);
             _background = enabled;
             _priming = true;
