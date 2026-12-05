@@ -244,14 +244,14 @@ namespace Scarlett.Controls
 
         private void UpdateHints()
         {
-            if (_editingValue) _host.SetHints(("←→", "Change value"), ("A / B", "Done"));
+            if (_editingValue) _host.SetHints(("←→", L10n.Get("ChangeValue")), ("A / B", L10n.Get("Done")));
             else if (!_onRail && ActivePage.SettingsHints is { } hints) _host.SetHints(hints);
-            else if (_onRail) _host.SetHints(("↑↓", "Move"), ("LB / RB", "Switch category"), ("A", L10n.Get("OpenCategory")), ("B", L10n.Get("CloseSettings")));
+            else if (_onRail) _host.SetHints(("↑↓", L10n.Get("Move")), ("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("OpenCategory")), ("B", L10n.Get("CloseSettings")));
             else if (_history.Count == 1)
-                _host.SetHints(("LB / RB", "Switch category"), ("A", CanEditValue ? "Edit value" : "Select"), ("← / B", "Back to categories"));
+                _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("A", CanEditValue ? L10n.Get("EditValue") : L10n.Get("Select")), ("← / B", L10n.Get("BackToCategories")));
             else if (ActivePage.List.Visibility == Visibility.Collapsed)
-                _host.SetHints(("LB / RB", "Switch category"), ("B", L10n.Get("Back")));
-            else _host.SetHints(("LB / RB", "Switch category"), ("A", L10n.Get("Select")), ("← / B", "Back"));
+                _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("B", L10n.Get("Back")));
+            else _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("Select")), ("← / B", L10n.Get("Back")));
         }
 
         private void UpdatePreview()

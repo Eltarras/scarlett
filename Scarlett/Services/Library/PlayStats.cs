@@ -58,10 +58,10 @@ namespace Scarlett.Services.Library
         private static string Format(long seconds)
         {
             long minutes = seconds / 60;
-            if (minutes < 1) return "Less than a minute";
-            if (minutes < 60) return $"{minutes} min";
+            if (minutes < 1) return L10n.Get("LessThanAMinute");
+            if (minutes < 60) return L10n.Format("PlaytimeMinutes", minutes);
             long h = minutes / 60, m = minutes % 60;
-            return h >= 10 || m == 0 ? $"{h} h" : $"{h} h {m} min";
+            return h >= 10 || m == 0 ? L10n.Format("PlaytimeHours", h) : L10n.Format("PlaytimeHoursMinutes", h, m);
         }
 
         /// <summary>Where a launcher keeps this game's total. Steam shortcuts added by hand use their Steam game's.</summary>
@@ -243,9 +243,9 @@ namespace Scarlett.Services.Library
             return list;
         }
 
-        /// <summary>"23 of 45" for a game, or null.</summary>
-        public static string? AchievementSummary(Game g) =>
-            Achievements(g) is { Count: > 0 } a ? $"{a.Count(x => x.Unlocked)} of {a.Count}" : null;
+        /// <summary>How many achievements are unlocked out of how many, or null.</summary>
+        public static (int Unlocked, int Total)? AchievementSummary(Game g) =>
+            Achievements(g) is { Count: > 0 } a ? (a.Count(x => x.Unlocked), a.Count) : null;
 
         private static List<Achievement>? ReadSteamAchievements(string app, string schemaFile, string userFile)
         {

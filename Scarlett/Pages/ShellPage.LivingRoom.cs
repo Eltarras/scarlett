@@ -25,45 +25,45 @@ namespace Scarlett.Pages
     public sealed partial class ShellPage
     {
         /// <summary>The living-room menu button as hints name it (Settings → In game → Menu button).</summary>
-        private static string MenuButtonName => SettingsStore.Data.XboxButtonMenu ? "the Xbox button" : "View + Menu";
+        private static string MenuButtonName => SettingsStore.Data.XboxButtonMenu ? L10n.Get("TheXboxButton") : L10n.Get("MenuButtonViewAndMenu");
 
         private void OpenRunningGames()
         {
-            var panel = new PadPanel(PanelSide.Left, "Running games", "Switch games or close one that is stuck.", 440);
+            var panel = new PadPanel(PanelSide.Left, L10n.Get("RunningGames"), L10n.Get("SwitchGamesOrCloseOneThatIsStuck"), 440);
             var games = PowerService.RunningGames();
-            panel.List.SetRows(games.Length == 0 ? new[] { PadRow.Section("No library games are running") }
+            panel.List.SetRows(games.Length == 0 ? new[] { PadRow.Section(L10n.Get("NoLibraryGamesAreRunning")) }
                 : games.Select(game => new PadRow { Label = game.Name, OpensPage = true, Invoke = () => OpenRunningGame(game) }));
-            PushSettingsPage(panel, "Running games");
+            PushSettingsPage(panel, L10n.Get("RunningGames"));
         }
 
         private void OpenRunningGame(Game game)
         {
-            var panel = new PadPanel(PanelSide.Left, "Running game", game.Name, 440);
+            var panel = new PadPanel(PanelSide.Left, L10n.Get("RunningGame"), game.Name, 440);
             panel.List.SetRows(new PadRow[]
             {
-                new() { Label = "Return to game", Invoke = () => { CloseAllPanels(); ReturnToRunning(game); } },
-                new() { Label = "Ask game to close", Invoke = () => { GameSession.RequestClose(game); ShowToast("Sent a close request"); } },
-                new() { Label = "Force close game", Invoke = () => Confirm(PanelSide.Left,
-                    $"Close {game.Name} immediately? Unsaved progress will be lost.", "Force close",
+                new() { Label = L10n.Get("ReturnToGame"), Invoke = () => { CloseAllPanels(); ReturnToRunning(game); } },
+                new() { Label = L10n.Get("AskGameToClose"), Invoke = () => { GameSession.RequestClose(game); ShowToast(L10n.Get("SentACloseRequest")); } },
+                new() { Label = L10n.Get("ForceCloseGame"), Invoke = () => Confirm(PanelSide.Left,
+                    L10n.Format("Close0ImmediatelyUnsavedProgressLost", game.Name), L10n.Get("ForceClose"),
                     () => { GameSession.ForceClose(game); CloseAllPanels(); }) },
             });
             PushSettingsPage(panel, game.Name);
         }
 
         private void RepairScarlett() => Confirm(PanelSide.Full,
-            "Download the latest verified Scarlett installer to repair this installation? Setup will ask before replacing files.",
-            "Download repair installer", async () =>
+            L10n.Get("DownloadTheLatestVerifiedScarlettInstall"),
+            L10n.Get("DownloadRepairInstaller"), async () =>
             {
                 if (_updating) return;
                 _updating = true;
                 UpdateCheck.Release? release = null;
                 try
                 {
-                    ShowToast("Checking for a repair installer…", spinner: true, ms: 15000);
+                    ShowToast(L10n.Get("CheckingForARepairInstaller"), spinner: true, ms: 15000);
                     release = await UpdateCheck.RepairReleaseAsync();
-                    if (release == null) ShowToast("There’s no verified repair installer for this version and architecture.");
+                    if (release == null) ShowToast(L10n.Get("NoVerifiedRepairInstaller"));
                 }
-                catch (Exception ex) { DebugLogger.Log($"[Update] repair check failed: {ex.Message}"); ShowToast("Couldn’t check for a repair installer."); }
+                catch (Exception ex) { DebugLogger.Log($"[Update] repair check failed: {ex.Message}"); ShowToast(L10n.Get("CouldnTCheckForARepairInstaller")); }
                 finally { _updating = false; }
                 if (release != null) InstallUpdate(release);
             });
@@ -72,23 +72,23 @@ namespace Scarlett.Pages
         {
             const string xboxStore = "ms-windows-store://pdp/?productid=9MV0B5HZVK9Z";
             const string gamingServices = "ms-windows-store://pdp/?productid=9MWPM2CQNLHN";
-            var panel = new PadPanel(PanelSide.Full, "Store setup", $"Press {MenuButtonName} or Ctrl + Shift + H to get back to Scarlett.", settingsRows: true);
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("StoreSetup"), L10n.Format("Press0OrCtrlShiftHToGetBackToScarlett", MenuButtonName), settingsRows: true);
             panel.List.SetRows(new PadRow[]
             {
-                new() { Label = "Steam", Detail = "Sign in to the Steam client. Use Steam’s phone sign-in when offered.",
+                new() { Label = L10n.Get("Steam"), Detail = L10n.Get("SignInToTheSteamClient"),
                     Invoke = () => _ = OpenUriAsync(GameSources.SteamAppsFolders().Count > 0
                         ? "steam://open/main" : "https://store.steampowered.com/about/") },
-                new() { Label = "Epic Games", Detail = "Link an account to see and install your games.", Invoke = () => OpenEpicSignIn(null) },
-                new() { Label = "Xbox and Game Pass", Detail = "Sign in to the Xbox app for game installs.",
+                new() { Label = L10n.Get("EpicGames"), Detail = L10n.Get("LinkAnAccountToSeeAndInstallYourGames"), Invoke = () => OpenEpicSignIn(null) },
+                new() { Label = L10n.Get("XboxAndGamePass"), Detail = L10n.Get("SignInToTheXboxAppForGameInstalls"),
                     Invoke = () => _ = OpenUriAsync(IsStorePackageInstalled("Microsoft.GamingApp") ? "xbox://" : xboxStore) },
-                new() { Label = "Gaming Services", Detail = "Open the Microsoft Store entry for installation or updates.",
-                    Value = () => IsStorePackageInstalled("Microsoft.GamingServices") ? "Installed" : "Missing",
+                new() { Label = L10n.Get("GamingServices"), Detail = L10n.Get("OpenTheMicrosoftStoreEntryForInstallation"),
+                    Value = () => L10n.Get(IsStorePackageInstalled("Microsoft.GamingServices") ? "Installed" : "Missing"),
                     Invoke = () => _ = OpenUriAsync(gamingServices) },
-                new() { Label = "GOG Galaxy", Detail = "Install or sign in to GOG Galaxy to manage GOG downloads.",
+                new() { Label = L10n.Get("GOGGalaxy"), Detail = L10n.Get("InstallOrSignInToGOGGalaxy"),
                     Invoke = () => _ = OpenUriAsync("https://www.gog.com/galaxy") },
-                new() { Label = "Refresh library", Invoke = async () => { await LibraryService.ForceRefreshAsync(); ShowToast("Library refreshed"); } },
+                new() { Label = L10n.Get("RefreshLibrary"), Invoke = async () => { await LibraryService.ForceRefreshAsync(); ShowToast(L10n.Get("LibraryRefreshed")); } },
             });
-            PushSettingsPage(panel, "Store setup");
+            PushSettingsPage(panel, L10n.Get("StoreSetup"));
         }
 
         private static bool IsStorePackageInstalled(string packageName)
@@ -113,23 +113,23 @@ namespace Scarlett.Pages
                 _ => null,
             };
             if (phone == null) { await OpenUriAsync(original.AbsoluteUri); return; }
-            var panel = new PadPanel(PanelSide.Right, "Open on your phone", phone.Host, 440);
+            var panel = new PadPanel(PanelSide.Right, L10n.Get("OpenOnYourPhone"), phone.Host, 440);
             var code = new Image { Width = 210, Height = 210, HorizontalAlignment = HorizontalAlignment.Center };
             panel.Extra = code;
             panel.List.SetRows(new PadRow[]
             {
-                new() { Label = "Refresh owned games", Detail = "Use this after completing checkout.", Invoke = async () =>
+                new() { Label = L10n.Get("RefreshOwnedGames"), Detail = L10n.Get("UseThisAfterCompletingCheckout"), Invoke = async () =>
                     {
                         await LoadOwnedAsync(force: true);
                         await LibraryService.ForceRefreshAsync();
                         panel.Back?.Invoke();
                         if (_pageOpen) RefreshGamePage();
                     } },
-                new() { Label = "Open on this PC", Detail = $"Press Ctrl + Shift + H or {MenuButtonName} to return.", Invoke = () => _ = OpenUriAsync(original.AbsoluteUri) },
+                new() { Label = L10n.Get("OpenOnThisPC"), Detail = L10n.Format("PressCtrlShiftHOr0ToReturn", MenuButtonName), Invoke = () => _ = OpenUriAsync(original.AbsoluteUri) },
             });
-            PushSettingsPage(panel, "Checkout");
+            PushSettingsPage(panel, L10n.Get("Checkout"));
             try { await ShowPhoneCodeAsync(code, phone); }
-            catch (Exception ex) { DebugLogger.Log($"[Store] QR code: {ex.GetType().Name}"); ShowToast("Couldn’t create a phone link."); }
+            catch (Exception ex) { DebugLogger.Log($"[Store] QR code: {ex.GetType().Name}"); ShowToast(L10n.Get("CouldnTCreateAPhoneLink")); }
         }
 
         private static async Task ShowPhoneCodeAsync(Image image, Uri uri)
@@ -150,36 +150,36 @@ namespace Scarlett.Pages
         {
             string[] lines;
             try { lines = DebugLogger.RecentLines(); }
-            catch (IOException) { ShowToast("Couldn’t read the latest log."); return; }
-            var panel = new PadPanel(PanelSide.Full, "Recent log", "Latest entries first", settingsRows: true);
+            catch (IOException) { ShowToast(L10n.Get("CouldnTReadTheLatestLog")); return; }
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("RecentLog"), L10n.Get("LatestEntriesFirst"), settingsRows: true);
             var rows = new List<PadRow>
             {
-                new() { Label = "Copy recent log", Enabled = lines.Length > 0, Invoke = () =>
+                new() { Label = L10n.Get("CopyRecentLog"), Enabled = lines.Length > 0, Invoke = () =>
                     {
                         var data = new DataPackage();
                         data.SetText(string.Join(Environment.NewLine, lines));
                         Clipboard.SetContent(data);
-                        ShowToast("Log copied");
+                        ShowToast(L10n.Get("LogCopied"));
                     } }
             };
-            if (lines.Length == 0) rows.Add(PadRow.Section("No log entries yet"));
+            if (lines.Length == 0) rows.Add(PadRow.Section(L10n.Get("NoLogEntriesYet")));
             rows.AddRange(lines.Reverse().Select(line => new PadRow { Label = line, PreviewDetail = line }));
             panel.List.SetRows(rows);
-            PushSettingsPage(panel, "Recent log", wide: true);
+            PushSettingsPage(panel, L10n.Get("RecentLog"), wide: true);
         }
 
         private void OpenLivingRoomQuickSettings()
         {
-            var panel = new PadPanel(PanelSide.Left, "Quick Settings", "Living-room PC", 440);
+            var panel = new PadPanel(PanelSide.Left, L10n.Get("QuickSettings"), L10n.Get("LivingRoomPC"), 440);
             panel.List.SetRows(new PadRow[]
             {
-                new() { Label = "Audio output", Detail = "Switch between the TV, speakers, and headphones.", Invoke = OpenAudioOutputs },
-                new() { Label = "Launcher display", Detail = "Choose which display Scarlett opens on.", Invoke = OpenLauncherDisplays },
-                new() { Label = "Wi-Fi", Value = NetworkStatus, Invoke = OpenWiFi },
-                new() { Label = "Bluetooth", Detail = "Pair a controller or headset.", Invoke = OpenBluetooth },
-                new() { Label = "Controllers", Detail = "Check that Windows sees your gamepads.", Invoke = OpenConnectedPads },
+                new() { Label = L10n.Get("AudioOutput"), Detail = L10n.Get("SwitchBetweenTheTvSpeakersAndHeadphones"), Invoke = OpenAudioOutputs },
+                new() { Label = L10n.Get("LauncherDisplay"), Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"), Invoke = OpenLauncherDisplays },
+                new() { Label = L10n.Get("WiFi"), Value = NetworkStatus, Invoke = OpenWiFi },
+                new() { Label = L10n.Get("Bluetooth"), Detail = L10n.Get("PairAControllerOrHeadset"), Invoke = OpenBluetooth },
+                new() { Label = L10n.Get("Controllers"), Detail = L10n.Get("CheckThatWindowsSeesYourGamepads"), Invoke = OpenConnectedPads },
             });
-            PushSettingsPage(panel, "Quick Settings");
+            PushSettingsPage(panel, L10n.Get("QuickSettings"));
         }
 
         private static string NetworkStatus()
@@ -188,17 +188,17 @@ namespace Scarlett.Pages
             {
                 var profile = NetworkInformation.GetInternetConnectionProfile();
                 return profile?.WlanConnectionProfileDetails?.GetConnectedSsid()
-                    ?? (profile == null ? "Offline" : "Connected");
+                    ?? (profile == null ? L10n.Get("Offline") : L10n.Get("Connected"));
             }
-            catch { return "Unavailable"; }
+            catch { return L10n.Get("Unavailable"); }
         }
 
         private void OpenLauncherDisplays()
         {
-            var panel = new PadPanel(PanelSide.Left, "Quick Settings", "Launcher display", 440);
+            var panel = new PadPanel(PanelSide.Left, L10n.Get("QuickSettings"), L10n.Get("LauncherDisplay"), 440);
             var rows = new List<PadRow>
             {
-                new() { Label = "Windows main display", Value = () => SettingsStore.Data.LivingRoomDisplay == 0 ? "Selected" : "",
+                new() { Label = L10n.Get("WindowsMainDisplay"), Value = () => SettingsStore.Data.LivingRoomDisplay == 0 ? L10n.Get("Selected") : "",
                     Invoke = () => SelectDisplay(0) },
             };
             foreach (var (display, index) in DisplayArea.FindAll().Select((area, index) => (area, index)))
@@ -207,14 +207,14 @@ namespace Scarlett.Pages
                 var size = display.OuterBounds;
                 rows.Add(new PadRow
                 {
-                    Label = $"Display {index + 1}",
-                    Detail = $"{size.Width} × {size.Height}" + (display.IsPrimary ? " · Main display" : ""),
-                    Value = () => SettingsStore.Data.LivingRoomDisplay == id ? "Selected" : "",
+                    Label = L10n.Format("Display0", index + 1),
+                    Detail = $"{size.Width} × {size.Height}" + (display.IsPrimary ? L10n.Get("MainDisplay") : ""),
+                    Value = () => SettingsStore.Data.LivingRoomDisplay == id ? L10n.Get("Selected") : "",
                     Invoke = () => SelectDisplay(id),
                 });
             }
             panel.List.SetRows(rows);
-            PushSettingsPage(panel, "Launcher display");
+            PushSettingsPage(panel, L10n.Get("LauncherDisplay"));
 
             void SelectDisplay(ulong id)
             {
@@ -226,7 +226,7 @@ namespace Scarlett.Pages
 
         private async void OpenAudioOutputs()
         {
-            var panel = ManagedPanel("Audio output");
+            var panel = ManagedPanel(L10n.Get("AudioOutput"));
             var rows = new List<PadRow>();
             try
             {
@@ -234,16 +234,16 @@ namespace Scarlett.Pages
                 rows.AddRange(outputs.Select(output => new PadRow
                 {
                     Label = output.Name,
-                    Value = () => CurrentOutput() == output.Id ? "Current output" : "",
+                    Value = () => CurrentOutput() == output.Id ? L10n.Get("CurrentOutput") : "",
                     Invoke = () =>
                     {
                         try { AudioOutput.Select(output.Id); panel.List.RefreshValues(); }
-                        catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); ShowToast("Couldn’t switch audio. Try Windows sound settings."); }
+                        catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings")); }
                     },
                 }));
             }
             catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); }
-            rows.Add(WindowsSettingsRow("Windows sound settings", "ms-settings:sound"));
+            rows.Add(WindowsSettingsRow(L10n.Get("WindowsSoundSettings"), "ms-settings:sound"));
             panel.List.SetRows(rows);
 
             static string? CurrentOutput()
@@ -255,14 +255,14 @@ namespace Scarlett.Pages
 
         private async void OpenWiFi()
         {
-            var panel = ManagedPanel("Wi-Fi");
+            var panel = ManagedPanel(L10n.Get("WiFi"));
             var rows = new List<PadRow>();
             try
             {
                 var adapters = await DeviceInformation.FindAllAsync(WiFiAdapter.GetDeviceSelector());
-                if (adapters.Count == 0) rows.Add(PadRow.Section("Windows has no Wi-Fi adapter"));
+                if (adapters.Count == 0) rows.Add(PadRow.Section(L10n.Get("WindowsHasNoWiFiAdapter")));
                 else if (await WiFiAdapter.RequestAccessAsync() != WiFiAccessStatus.Allowed)
-                    rows.Add(WindowsSettingsRow("Allow Wi-Fi scanning in location settings", "ms-settings:privacy-location"));
+                    rows.Add(WindowsSettingsRow(L10n.Get("AllowWiFiScanningInLocationSettings"), "ms-settings:privacy-location"));
                 else
                 {
                     var adapter = await WiFiAdapter.FromIdAsync(adapters[0].Id);
@@ -274,17 +274,17 @@ namespace Scarlett.Pages
                     {
                         rows.Add(new PadRow
                         {
-                            Label = network.Ssid, Detail = $"Signal {network.SignalBars}/5",
-                            Value = () => NetworkStatus() == network.Ssid ? "Connected" : "",
+                            Label = network.Ssid, Detail = L10n.Format("Signal0Of5", network.SignalBars),
+                            Value = () => NetworkStatus() == network.Ssid ? L10n.Get("Connected") : "",
                             Invoke = () => ConnectWiFi(panel, adapter, network),
                         });
                     }
-                    if (rows.Count == 0) rows.Add(PadRow.Section("No networks found"));
+                    if (rows.Count == 0) rows.Add(PadRow.Section(L10n.Get("NoNetworksFound")));
                 }
             }
-            catch (Exception ex) { DebugLogger.Log($"[WiFi] {ex.GetType().Name}"); rows.Add(PadRow.Section("Couldn’t scan for networks")); }
-            rows.Add(new PadRow { Label = "Scan again", Invoke = () => { panel.Back?.Invoke(); OpenWiFi(); } });
-            rows.Add(WindowsSettingsRow("Windows network settings", "ms-settings:network-wifi"));
+            catch (Exception ex) { DebugLogger.Log($"[WiFi] {ex.GetType().Name}"); rows.Add(PadRow.Section(L10n.Get("CouldnTScanForNetworks"))); }
+            rows.Add(new PadRow { Label = L10n.Get("ScanAgain"), Invoke = () => { panel.Back?.Invoke(); OpenWiFi(); } });
+            rows.Add(WindowsSettingsRow(L10n.Get("WindowsNetworkSettings"), "ms-settings:network-wifi"));
             panel.List.SetRows(rows);
         }
 
@@ -297,8 +297,8 @@ namespace Scarlett.Pages
                 return;
             }
 
-            var password = new PasswordBox { PlaceholderText = "Network password", Margin = new Thickness(12, 4, 12, 12) };
-            var panel = new PadPanel(PanelSide.Full, network.Ssid, "Wi-Fi password", settingsRows: true) { Extra = password };
+            var password = new PasswordBox { PlaceholderText = L10n.Get("NetworkPassword"), Margin = new Thickness(12, 4, 12, 12) };
+            var panel = new PadPanel(PanelSide.Full, network.Ssid, L10n.Get("WiFiPassword"), settingsRows: true) { Extra = password };
             void Submit()
             {
                 if (password.Password.Length == 0) return;
@@ -314,34 +314,34 @@ namespace Scarlett.Pages
             panel.Closed += OnScreenKeyboard.Hide;
             panel.List.SetRows(new PadRow[]
             {
-                new() { Label = "Enter password", Invoke = () => { password.Focus(FocusState.Programmatic); OnScreenKeyboard.Show(); } },
-                new() { Label = "Connect", Invoke = Submit },
+                new() { Label = L10n.Get("EnterPassword"), Invoke = () => { password.Focus(FocusState.Programmatic); OnScreenKeyboard.Show(); } },
+                new() { Label = L10n.Get("Connect"), Invoke = Submit },
             });
-            PushSettingsPage(panel, "Wi-Fi password");
+            PushSettingsPage(panel, L10n.Get("WiFiPassword"));
 
             async Task Connect(PasswordCredential? credential)
             {
                 try
                 {
-                    ShowToast($"Connecting to {network.Ssid}…", spinner: true);
+                    ShowToast(L10n.Format("ConnectingTo0", network.Ssid), spinner: true);
                     var result = credential == null
                         ? await adapter.ConnectAsync(network, WiFiReconnectionKind.Automatic)
                         : await adapter.ConnectAsync(network, WiFiReconnectionKind.Automatic, credential);
                     ShowToast(result.ConnectionStatus == WiFiConnectionStatus.Success
-                        ? $"Connected to {network.Ssid}" : "Couldn’t connect. Check the password or use Windows network settings.");
+                        ? L10n.Format("ConnectedTo0", network.Ssid) : L10n.Get("CouldnTConnectCheckPasswordOrWindowsSettings"));
                     list.List.RefreshValues();
                 }
-                catch (Exception ex) { DebugLogger.Log($"[WiFi] {ex.GetType().Name}"); ShowToast("Wi-Fi connection failed."); }
+                catch (Exception ex) { DebugLogger.Log($"[WiFi] {ex.GetType().Name}"); ShowToast(L10n.Get("WiFiConnectionFailed")); }
             }
         }
 
         private async void OpenBluetooth()
         {
-            var panel = ManagedPanel("Bluetooth", "Put your controller or headset in pairing mode.");
+            var panel = ManagedPanel(L10n.Get("Bluetooth"), L10n.Get("PutYourControllerOrHeadsetInPairingMode"));
             var rows = new List<PadRow>
             {
-                new() { Label = "Scan again", Invoke = () => { panel.Back?.Invoke(); OpenBluetooth(); } },
-                WindowsSettingsRow("Windows Bluetooth settings", "ms-settings:bluetooth"),
+                new() { Label = L10n.Get("ScanAgain"), Invoke = () => { panel.Back?.Invoke(); OpenBluetooth(); } },
+                WindowsSettingsRow(L10n.Get("WindowsBluetoothSettings"), "ms-settings:bluetooth"),
             };
             try
             {
@@ -353,7 +353,7 @@ namespace Scarlett.Pages
                     .Where(device => device.Pairing.CanPair && !string.IsNullOrWhiteSpace(device.Name))
                     .DistinctBy(device => device.Id).OrderBy(device => device.Name).Select(device => new PadRow
                     {
-                        Label = device.Name, Value = () => device.Pairing.IsPaired ? "Paired" : "",
+                        Label = device.Name, Value = () => device.Pairing.IsPaired ? L10n.Get("Paired") : "",
                         Invoke = async () =>
                         {
                             if (device.Pairing.IsPaired) return;
@@ -361,47 +361,47 @@ namespace Scarlett.Pages
                             {
                                 var result = await device.Pairing.PairAsync();
                                 ShowToast(result.Status is DevicePairingResultStatus.Paired or DevicePairingResultStatus.AlreadyPaired
-                                    ? $"{device.Name} is paired" : $"Pairing ended ({result.Status}). Try scanning again.");
+                                    ? L10n.Format("0IsPaired", device.Name) : L10n.Format("PairingEnded0TryScanningAgain", result.Status));
                                 panel.List.RefreshValues();
                             }
-                            catch (Exception ex) { DebugLogger.Log($"[Bluetooth] {ex.GetType().Name}"); ShowToast("Bluetooth pairing failed."); }
+                            catch (Exception ex) { DebugLogger.Log($"[Bluetooth] {ex.GetType().Name}"); ShowToast(L10n.Get("BluetoothPairingFailed")); }
                         },
                     }));
-                if (rows.Count == 2) rows.Insert(0, PadRow.Section("No devices in pairing mode"));
+                if (rows.Count == 2) rows.Insert(0, PadRow.Section(L10n.Get("NoDevicesInPairingMode")));
             }
-            catch (Exception ex) { DebugLogger.Log($"[Bluetooth] {ex.GetType().Name}"); rows.Insert(0, PadRow.Section("Bluetooth scanning unavailable")); }
+            catch (Exception ex) { DebugLogger.Log($"[Bluetooth] {ex.GetType().Name}"); rows.Insert(0, PadRow.Section(L10n.Get("BluetoothScanningUnavailable"))); }
             panel.List.SetRows(rows);
         }
 
         private void OpenConnectedPads()
         {
-            var panel = new PadPanel(PanelSide.Left, "Controllers",
-                "Turn your controller on to reconnect. Use Bluetooth to pair a new controller.", 440);
+            var panel = new PadPanel(PanelSide.Left, L10n.Get("Controllers"),
+                L10n.Get("TurnYourControllerOnToReconnectUseBluetooth"), 440);
             void Refresh()
             {
                 var pads = Windows.Gaming.Input.RawGameController.RawGameControllers
                     .Where(pad => Windows.Gaming.Input.Gamepad.FromGameController(pad) != null)
-                    .Select(pad => new PadRow { Label = pad.DisplayName, Value = () => "Connected", Enabled = false }).ToList();
-                if (pads.Count == 0) pads.Add(PadRow.Section("No compatible controller connected"));
-                pads.Add(new PadRow { Label = "Refresh", Invoke = Refresh });
-                pads.Add(new PadRow { Label = "Pair via Bluetooth", Invoke = OpenBluetooth });
+                    .Select(pad => new PadRow { Label = pad.DisplayName, Value = () => L10n.Get("Connected"), Enabled = false }).ToList();
+                if (pads.Count == 0) pads.Add(PadRow.Section(L10n.Get("NoCompatibleControllerConnected")));
+                pads.Add(new PadRow { Label = L10n.Get("Refresh"), Invoke = Refresh });
+                pads.Add(new PadRow { Label = L10n.Get("PairViaBluetooth"), Invoke = OpenBluetooth });
                 panel.List.SetRows(pads, Math.Max(0, panel.List.Index));
             }
             Refresh();
-            PushSettingsPage(panel, "Controllers");
+            PushSettingsPage(panel, L10n.Get("Controllers"));
         }
 
         private PadPanel ManagedPanel(string title, string? detail = null)
         {
             var panel = new PadPanel(PanelSide.Left, title, detail ?? "", 460);
-            panel.List.SetRows(new[] { PadRow.Section("Checking…") });
+            panel.List.SetRows(new[] { PadRow.Section(L10n.Get("Checking")) });
             PushSettingsPage(panel, title);
             return panel;
         }
 
         private PadRow WindowsSettingsRow(string label, string uri) => new()
         {
-            Label = label, Detail = $"Press {MenuButtonName} or Ctrl + Shift + H to return.",
+            Label = label, Detail = L10n.Format("Press0OrCtrlShiftHToReturn", MenuButtonName),
             Invoke = () => _ = OpenUriAsync(uri),
         };
     }

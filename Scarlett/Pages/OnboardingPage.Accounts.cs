@@ -29,20 +29,20 @@ namespace Scarlett.Pages
         {
             var page = Heading(L10n.Get("BringInYourGames"), L10n.Get("SignAddMoreGamesActivityInstalled"));
             bool steamLinked = SettingsStore.Data.LinkedSteamId != null;
-            page.Children.Add(DetailRow("Steam", L10n.Get("LinkPublicSteamProfileFriendsActivity"), "\uE77B",
-                steamLinked ? Text(L10n.Get("Linked"), 14, Muted) : MakeButton("Sign in to Steam", () => ShowAccount(AccountPage.Steam))));
+            page.Children.Add(DetailRow(L10n.Get("Steam"), L10n.Get("LinkPublicSteamProfileFriendsActivity"), "\uE77B",
+                steamLinked ? Text(L10n.Get("Linked"), 14, Muted) : MakeButton(L10n.Get("SignInToSteam"), () => ShowAccount(AccountPage.Steam))));
 
-            var epic = MakeButton("Sign in to Epic", () => ShowAccount(AccountPage.Epic));
+            var epic = MakeButton(L10n.Get("SignInToEpic"), () => ShowAccount(AccountPage.Epic));
             epic.Visibility = _epicLinked ? Visibility.Collapsed : Visibility.Visible;
             var epicStatus = Text(L10n.Get("Linked"), 14, Muted);
             epicStatus.Visibility = _epicLinked ? Visibility.Visible : Visibility.Collapsed;
             var epicAction = new Grid { Children = { epic, epicStatus } };
-            page.Children.Add(DetailRow("Epic Games", L10n.Get("SeeAndInstallTheGamesYouOwn"), "\uE7FC", epicAction));
+            page.Children.Add(DetailRow(L10n.Get("EpicGames"), L10n.Get("SeeAndInstallTheGamesYouOwn"), "\uE7FC", epicAction));
             if (!_epicLinked) _ = CheckEpicAccountAsync(epic, epicStatus);
 
             page.Children.Add(DetailRow(L10n.Get("XboxAndGamePass"), L10n.Get("UsesTheAccountSignedInToTheXboxApp"), "\uE713",
-                Text(DetectXboxApp() ? "Xbox app detected" : "Xbox app not detected", 14, Muted)));
-            AddAction("Go to Home", Finish, primary: true);
+                Text(DetectXboxApp() ? L10n.Get("XboxAppDetected") : L10n.Get("XboxAppNotDetected"), 14, Muted)));
+            AddAction(L10n.Get("GoToHome"), Finish, primary: true);
             AddBack();
             return page;
         }
@@ -83,11 +83,11 @@ namespace Scarlett.Pages
                     SettingsStore.Save();
                 }
                 ShowAccount(AccountPage.List);
-                Hint.Text = steamId == null ? "Steam sign-in couldn’t be verified. Select Sign in to Steam to try again." : "Steam account linked.";
+                Hint.Text = steamId == null ? L10n.Get("SteamSignInCouldntBeVerified") : L10n.Get("SteamAccountLinked");
             });
             web.Height = 435;
             page.Children.Add(web);
-            AddAction("Back to accounts", Back);
+            AddAction(L10n.Get("BackToAccounts"), Back);
             Hint.Text = L10n.Get("UseTouchMouseKeyboardSignOn");
             return page;
         }
@@ -102,12 +102,12 @@ namespace Scarlett.Pages
 
             var recommended = Choice(L10n.Get("UseTheEpicGamesLauncher"),
                 launcher
-                    ? "Easiest. You’re signed in to the Epic Games Launcher on this device, so there’s nothing to type. Scarlett takes over that sign-in, and the launcher signs out."
-                    : "Easiest. Sign in to the Epic Games Launcher on this device first, then come back and select this. Scarlett takes over that sign-in, and the launcher signs out.",
+                    ? L10n.Get("EpicLauncherSignedInDescription")
+                    : L10n.Get("EpicLauncherNotSignedInDescription"),
                 false,
                 () => LinkEpicAsync(Legendary.TryImportLauncherLoginAsync,
-                    "No Epic Games Launcher sign-in was found. Sign in to the launcher first, or sign in on Epic’s website."),
-                badge: "Recommended");
+                    L10n.Get("EpicLauncherSignInNotFoundUseWebsite")),
+                badge: L10n.Get("Recommended"));
             options.Children.Add(recommended);
             options.Children.Add(Choice(L10n.Get("SignInOnEpicsWebsite"),
                 L10n.Get("SignWithEpicEmailPasswordOn"),
@@ -115,8 +115,8 @@ namespace Scarlett.Pages
             page.Children.Add(options);
             _initialFocus = recommended;
 
-            AddAction("Back to accounts", Back);
-            Hint.Text = launcher ? "Epic Games Launcher sign-in found on this device." : "";
+            AddAction(L10n.Get("BackToAccounts"), Back);
+            Hint.Text = launcher ? L10n.Get("EpicLauncherSignInFound") : "";
             return page;
         }
 
@@ -128,13 +128,13 @@ namespace Scarlett.Pages
             {
                 if (!IsShowingAccount(AccountPage.EpicWeb)) return;
                 LinkEpicAsync(() => Legendary.SignInWithCodeAsync(code),
-                    "Epic didn’t accept the sign-in. Try again, or use the Epic Games Launcher.", from: AccountPage.EpicWeb,
+                    L10n.Get("EpicDidntAcceptTheSignIn"), from: AccountPage.EpicWeb,
                     failed: () => AccountSignIn.RestartEpicBrowser(web!));
             });
             web.Height = 435;
             page.Children.Add(web);
-            AddAction("Back", Back);
-            AddAction("Use a browser instead", () => ShowAccount(AccountPage.EpicCode));
+            AddAction(L10n.Get("Back"), Back);
+            AddAction(L10n.Get("UseABrowserInstead"), () => ShowAccount(AccountPage.EpicCode));
             Hint.Text = L10n.Get("UseTouchMouseKeyboardSignOn2");
             return page;
         }
@@ -144,7 +144,7 @@ namespace Scarlett.Pages
             var page = Heading(L10n.Get("SignInWithABrowser"), L10n.Get("SignMethodsEpicPageWonAllow"));
             var codeBox = new PasswordBox
             {
-                Header = "Epic authorization code",
+                Header = L10n.Get("EpicAuthorizationCode"),
                 PlaceholderText = L10n.Get("PasteTheCodeFromEpic"),
                 PasswordRevealMode = PasswordRevealMode.Hidden,
                 MaxWidth = 540,
@@ -152,7 +152,7 @@ namespace Scarlett.Pages
             };
             codeBox.Unloaded += (_, _) => codeBox.Password = "";
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(MakeButton("Open Epic sign-in in browser", async () =>
+            buttons.Children.Add(MakeButton(L10n.Get("OpenEpicSignInInBrowser"), async () =>
             {
                 try { if (await Windows.System.Launcher.LaunchUriAsync(new Uri(Legendary.LoginUrl))) return; }
                 catch { }
@@ -160,13 +160,13 @@ namespace Scarlett.Pages
             }));
             page.Children.Add(buttons);
             page.Children.Add(codeBox);
-            AddAction("Paste code and sign in", () => LinkEpicAsync(async () =>
+            AddAction(L10n.Get("PasteCodeAndSignIn"), () => LinkEpicAsync(async () =>
             {
                 var code = await AccountSignIn.ReadEpicCodeAsync(codeBox.Password);
                 codeBox.Password = "";
                 return await Legendary.SignInWithCodeAsync(code);
-            }, "Epic couldn’t accept the code. Open Epic sign-in to get a new one.", from: AccountPage.EpicCode), primary: true);
-            AddAction("Back", Back);
+            }, L10n.Get("EpicCouldntAcceptTheCode"), from: AccountPage.EpicCode), primary: true);
+            AddAction(L10n.Get("Back"), Back);
             return page;
         }
 

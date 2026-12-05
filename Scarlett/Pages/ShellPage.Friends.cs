@@ -276,11 +276,11 @@ namespace Scarlett.Pages
         {
             string key = UnifiedStore.Key(title);
             var current = _people.FirstOrDefault(p => p.Game != null && UnifiedStore.Key(p.Game) == key);
-            if (current != null) return $"{current.Name} is playing on {current.ServiceName}";
+            if (current != null) return L10n.Format("0IsPlayingOn1", current.Name, current.ServiceName);
             var cutoff = DateTimeOffset.UtcNow - FriendActivityWindow;
             var recent = _people.Where(p => p.LastGame != null && UnifiedStore.Key(p.LastGame) == key && p.LastSeen >= cutoff)
                 .OrderByDescending(p => p.LastSeen).FirstOrDefault();
-            return recent == null ? null : $"{recent.Name} played recently on {recent.ServiceName}";
+            return recent == null ? null : L10n.Format("0PlayedRecentlyOn1", recent.Name, recent.ServiceName);
         }
 
         // ── Page ────────────────────────────────────────────────────────
@@ -335,9 +335,9 @@ namespace Scarlett.Pages
                 });
                 foreach (var p in group) list.Children.Add(FriendRow(p));
             }
-            Section("Playing now", playing, green: true);
-            Section("Online", online);
-            Section("Offline", offline);
+            Section(L10n.Get("PlayingNow"), playing, green: true);
+            Section(L10n.Get("Online"), online);
+            Section(L10n.Get("Offline"), offline);
             _frScroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollMode = ScrollMode.Enabled };
             Grid.SetRow(_frScroll, 1);
             left.Children.Add(_frScroll);
@@ -389,10 +389,10 @@ namespace Scarlett.Pages
 
         private static string StatusLine(Person p)
         {
-            if (p.Game != null) return "Playing " + p.Game;
-            if (p.Online) return "Online";
-            if (p.LastGame != null) return p.LastSeen is DateTimeOffset s ? $"{p.LastGame} · {AgoLower(s)}" : "Last played " + p.LastGame;
-            return p.LastSeen is DateTimeOffset seen ? "Last online " + AgoLower(seen) : "Offline";
+            if (p.Game != null) return L10n.Format("Playing0", p.Game);
+            if (p.Online) return L10n.Get("Online");
+            if (p.LastGame != null) return p.LastSeen is DateTimeOffset s ? $"{p.LastGame} · {AgoLower(s)}" : L10n.Format("LastPlayed0", p.LastGame);
+            return p.LastSeen is DateTimeOffset seen ? L10n.Format("LastOnline0", AgoLower(seen)) : L10n.Get("Offline");
         }
 
         private void ShowSpotlight()
@@ -401,9 +401,9 @@ namespace Scarlett.Pages
             host.Children.Clear();
             if (_frList.Count == 0)
             {
-                string message = !_friendsLoaded ? "Checking your friends…"
-                    : _steamLinked || _epicLinked || _xboxLinked ? "No friends to show yet."
-                    : "Link Steam, Epic or Xbox in Settings → Accounts to see your friends here.";
+                string message = !_friendsLoaded ? L10n.Get("CheckingYourFriends")
+                    : _steamLinked || _epicLinked || _xboxLinked ? L10n.Get("NoFriendsToShowYet")
+                    : L10n.Get("LinkSteamEpicOrXboxInSettings");
                 host.Children.Add(new TextBlock
                 {
                     Text = message, FontSize = 16, Foreground = (Brush)Resources["Muted"], TextWrapping = TextWrapping.Wrap,
@@ -457,13 +457,13 @@ namespace Scarlett.Pages
                 var about = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
                 about.Children.Add(new TextBlock
                 {
-                    Text = p.Game != null ? "PLAYING NOW" : "LAST PLAYED", FontSize = 12, FontWeight = FontWeights.SemiBold, CharacterSpacing = 80,
+                    Text = L10n.Get(p.Game != null ? "PlayingNowUpper" : "LastPlayedUpper"), FontSize = 12, FontWeight = FontWeights.SemiBold, CharacterSpacing = 80,
                     Foreground = p.Game != null ? new SolidColorBrush(Color.FromArgb(255, 0x84, 0xE0, 0x8C)) : (Brush)Resources["Muted"],
                 });
                 about.Children.Add(new TextBlock { Text = shown, FontSize = 32, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis });
                 about.Children.Add(new TextBlock
                 {
-                    Text = entry == null ? "Not in your library" : entry.Installed ? "Installed" : "You own it",
+                    Text = entry == null ? L10n.Get("NotInYourLibrary") : entry.Installed ? L10n.Get("Installed") : L10n.Get("YouOwnIt"),
                     FontSize = 15, Foreground = (Brush)Resources["Muted"],
                 });
                 Grid.SetColumn(about, 1);
@@ -491,11 +491,11 @@ namespace Scarlett.Pages
 
         private static string SpotlightStatus(Person p)
         {
-            if (p.Game != null) return "Playing " + p.Game;
-            if (p.Online) return "Online";
+            if (p.Game != null) return L10n.Format("Playing0", p.Game);
+            if (p.Online) return L10n.Get("Online");
             string when = p.LastSeen is DateTimeOffset s ? AgoLower(s) : "";
-            if (p.LastGame != null) return when.Length > 0 ? $"Last played {p.LastGame}, {when}" : "Last played " + p.LastGame;
-            return when.Length > 0 ? "Last online " + when : "Offline";
+            if (p.LastGame != null) return when.Length > 0 ? L10n.Format("LastPlayed0On1", p.LastGame, when) : L10n.Format("LastPlayed0", p.LastGame);
+            return when.Length > 0 ? L10n.Format("LastOnline0", when) : L10n.Get("Offline");
         }
 
         private FrameworkElement FilterChips()
@@ -524,7 +524,7 @@ namespace Scarlett.Pages
 
         private List<(FriendService? Filter, string Label)> FilterOptions()
         {
-            var list = new List<(FriendService?, string)> { (null, $"All {_people.Count}") };
+            var list = new List<(FriendService?, string)> { (null, L10n.Format("All0", _people.Count)) };
             foreach (var s in Enum.GetValues<FriendService>())
             {
                 int n = _people.Count(p => p.Service == s);
@@ -588,17 +588,7 @@ namespace Scarlett.Pages
         /// <summary>Ago() for mid-sentence use: "3 h ago", "on 3 Mar".</summary>
         private static string AgoLower(DateTimeOffset when) { var a = Ago(when); return char.ToLowerInvariant(a[0]) + a[1..]; }
 
-        private static string Ago(DateTimeOffset when)
-        {
-            var span = DateTimeOffset.UtcNow - when;
-            if (span < TimeSpan.FromMinutes(2)) return "Just now";
-            if (span < TimeSpan.FromHours(1)) return $"{(int)span.TotalMinutes} min ago";
-            if (span < TimeSpan.FromHours(24)) return $"{(int)span.TotalHours} h ago";
-            if (span < TimeSpan.FromHours(48)) return "Yesterday";
-            if (span < TimeSpan.FromDays(60)) return $"{(int)span.TotalDays} days ago";
-            var local = when.ToLocalTime();
-            return local.Year == DateTime.Now.Year ? "On " + local.ToString("d MMM") : "On " + local.ToString("d MMM yyyy");
-        }
+        private static string Ago(DateTimeOffset when) => Ago(when.ToUnixTimeSeconds());
 
         // ── Focus and input ─────────────────────────────────────────────
 
@@ -659,10 +649,10 @@ namespace Scarlett.Pages
         {
             if (SelectedFriend is Person p)
             {
-                if (p.ShownGame is string game) hints.Add(("A", (EntryForTitle(game)?.Installed == true ? "Play " : "Open ") + game));
+                if (p.ShownGame is string game) hints.Add(("A", L10n.Get(EntryForTitle(game)?.Installed == true ? "Play" : "Open") + " " + game));
                 hints.Add(("Y", L10n.Get("Profile")));
             }
-            if (FilterOptions().Count > 1) hints.Add(("LT RT", "Filter"));
+            if (FilterOptions().Count > 1) hints.Add(("LT RT", L10n.Get("Filter")));
             hints.Add(("B", L10n.Get("Home")));
         }
     }

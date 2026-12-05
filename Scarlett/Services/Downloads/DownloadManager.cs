@@ -59,15 +59,15 @@ namespace Scarlett.Services.Downloads
         /// <summary>"Downloading · 45% · 12.3 MB/s", "Waiting for your game to close"…</summary>
         public string Status => State switch
         {
-            DownloadState.Queued => "Queued",
+            DownloadState.Queued => L10n.Get("Queued"),
             DownloadState.WaitingForGame => SteamWait.Status(WaitingFor, WaitingForSuspended),
-            DownloadState.Starting => Message ?? "Starting…",
-            DownloadState.Downloading => $"{Progress:P0}" + (BytesPerSecond > 0 ? $" · {Size(BytesPerSecond)}/s" : "") + (BytesTotal > 0 ? $" · {Size(BytesDone)} of {Size(BytesTotal)}" : ""),
-            DownloadState.Installing => "Installing…",
-            DownloadState.Paused => $"Paused · {Progress:P0}",
-            DownloadState.Done => "Installed",
-            DownloadState.Failed => "Failed" + (Message != null ? ": " + Message : ""),
-            DownloadState.Canceled => "Canceled",
+            DownloadState.Starting => Message ?? L10n.Get("StartingEllipsis"),
+            DownloadState.Downloading => $"{Progress:P0}" + (BytesPerSecond > 0 ? L10n.Format("PerSecond", Size(BytesPerSecond)) : "") + (BytesTotal > 0 ? L10n.Format("OfTotals", Size(BytesDone), Size(BytesTotal)) : ""),
+            DownloadState.Installing => L10n.Get("InstallingEllipsis"),
+            DownloadState.Paused => L10n.Format("PausedProgress", $"{Progress:P0}"),
+            DownloadState.Done => L10n.Get("Installed"),
+            DownloadState.Failed => L10n.Get("Failed") + (Message != null ? ": " + Message : ""),
+            DownloadState.Canceled => L10n.Get("Canceled"),
             _ => State.ToString(),
         };
 
@@ -75,7 +75,7 @@ namespace Scarlett.Services.Downloads
         {
             DownloadState.Downloading or DownloadState.Paused => $"{Progress:P0}",
             DownloadState.WaitingForGame => "Waiting",
-            DownloadState.Done => "Installed",
+            DownloadState.Done => L10n.Get("Installed"),
             DownloadState.Failed => "Failed",
             _ => State == DownloadState.Installing ? "Installing" : "Queued",
         };
@@ -231,11 +231,11 @@ namespace Scarlett.Services.Downloads
                 });
             if (job.State == DownloadState.Done)
             {
-                Notify($"{job.Title} is ready to play", "Installed and added to your library.");
+                Notify(L10n.Format("0IsReadyToPlay", job.Title), L10n.Get("InstalledAndAddedToYourLibrary"));
                 _ = LibraryService.ForceRefreshAsync();
             }
             else if (job.State == DownloadState.Failed)
-                Notify($"{job.Title} couldn't be installed", job.Message ?? "Something went wrong.");
+                Notify(L10n.Format("0CouldnTBeInstalled", job.Title), job.Message ?? L10n.Get("SomethingWentWrong"));
         }
 
         public static void Pause(DownloadJob job)

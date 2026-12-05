@@ -28,7 +28,7 @@ namespace Scarlett.Services.Downloads
 
         public async Task RunAsync(DownloadJob job, Action report, CancellationToken ct)
         {
-            var steam = GameSources.SteamPath() ?? throw new InvalidOperationException("Steam isn't installed");
+            var steam = GameSources.SteamPath() ?? throw new InvalidOperationException(L10n.Get("SteamIsnTInstalled"));
             var appId = job.Item.Id;
 
             if (SteamRunning() && await TryRemoteAsync(job, report, appId, ct) is string remoteManifest)
@@ -85,7 +85,7 @@ namespace Scarlett.Services.Downloads
             job.WaitingForSuspended = false;
 
             job.State = DownloadState.Starting;
-            job.Message = "Starting Steam in the background…";
+            job.Message = L10n.Get("StartingSteamInTheBackground");
             report();
             await RestartSteamSilentlyAsync(steam, ct);
             await MonitorAsync(job, report, steam, appId, manifest, ct);
@@ -109,7 +109,7 @@ namespace Scarlett.Services.Downloads
             {
                 ct.ThrowIfCancellationRequested();
                 await Task.Delay(1500, ct);
-                if (!File.Exists(manifest)) throw new InvalidOperationException("Steam removed the install (do you own this game?)");
+                if (!File.Exists(manifest)) throw new InvalidOperationException(L10n.Get("SteamRemovedTheInstall"));
                 var text = File.ReadAllText(manifest);
                 var st = VdfNode.Parse(text).Child("AppState");
                 int.TryParse(st?.Get("StateFlags"), out var flags);
@@ -165,7 +165,7 @@ namespace Scarlett.Services.Downloads
                 else
                 {
                     job.State = DownloadState.Starting;
-                    job.Message = remote.Last is { InSteamsQueue: true, NumDownloading: 0 } ? "Queued in Steam" : "Waiting for Steam…";
+                    job.Message = remote.Last is { InSteamsQueue: true, NumDownloading: 0 } ? L10n.Get("QueuedInSteam") : L10n.Get("WaitingForSteam");
                     if (DateTime.UtcNow - started > TimeSpan.FromMinutes(2) && Process.GetProcessesByName("steam").Length == 0)
                     {
                         started = DateTime.UtcNow;
@@ -282,7 +282,7 @@ namespace Scarlett.Services.Downloads
             if (user != null)
             {
                 job.State = DownloadState.Starting;
-                job.Message = "Asking Steam to start the download…";
+                job.Message = L10n.Get("AskingSteamToStartTheDownload");
                 report();
                 sessions = await SteamRemoteClient.SessionsAsync(user, ct);
                 if (sessions.Value != null) match = SteamRemoteData.MatchThisPc(sessions.Value, Environment.MachineName);
@@ -311,7 +311,7 @@ namespace Scarlett.Services.Downloads
             }
 
             DebugLogger.Log($"[SteamRemote] {appId}: Steam accepted the download on this PC");
-            job.Message = "Waiting for Steam…";
+            job.Message = L10n.Get("WaitingForSteam");
             report();
             var progress = new RemoteProgress(_remote, appId);
             var waited = Stopwatch.StartNew();
@@ -329,7 +329,7 @@ namespace Scarlett.Services.Downloads
                             DebugLogger.Log($"[SteamRemote] {appId}: Steam took it on after {waited.Elapsed.TotalSeconds:0} s ({path})");
                             return path;
                         }
-                        job.Message = "Queued in Steam"; // Steam knows it; its manifest follows
+                        job.Message = L10n.Get("QueuedInSteam"); // Steam knows it; its manifest follows
                         break;
                     case SteamRemoteWait.WaitLonger when !saidLonger:
                         saidLonger = true;
@@ -337,7 +337,7 @@ namespace Scarlett.Services.Downloads
                         break;
                     case SteamRemoteWait.Fail:
                         DebugLogger.Log($"[SteamRemote] {appId}: Steam never took it on; giving up");
-                        throw new InvalidOperationException("Steam accepted the download but didn't start it");
+                        throw new InvalidOperationException(L10n.Get("SteamAcceptedTheDownloadButDidnTStartIt"));
                 }
                 job.State = DownloadState.Starting;
                 report();
@@ -430,7 +430,7 @@ namespace Scarlett.Services.Downloads
         private static string PickLibrary()
         {
             var libs = GameSources.SteamAppsFolders();
-            if (libs.Count == 0) throw new InvalidOperationException("No Steam library found");
+            if (libs.Count == 0) throw new InvalidOperationException(L10n.Get("NoSteamLibraryFound"));
             return libs.OrderByDescending(d =>
             {
                 try { return new DriveInfo(Path.GetPathRoot(d)!).AvailableFreeSpace; } catch { return 0L; }

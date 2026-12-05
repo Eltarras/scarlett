@@ -44,11 +44,11 @@ namespace Scarlett.Services
 
         public static string StatusText => Status switch
         {
-            State.Available => $"{AvailableRelease?.Version} available",
-            State.MissingInstaller => "Installer unavailable",
-            State.UpToDate => "Up to date",
-            State.Failed => "Couldn't check",
-            _ => "Not checked yet",
+            State.Available => L10n.Format("0Available", AvailableRelease?.Version),
+            State.MissingInstaller => L10n.Get("InstallerUnavailable"),
+            State.UpToDate => L10n.Get("UpToDate"),
+            State.Failed => L10n.Get("CouldntCheck"),
+            _ => L10n.Get("NotCheckedYet"),
         };
 
         /// <summary>Returns the current status, asking GitHub first if the last check is old (or force is set).</summary>
@@ -144,7 +144,7 @@ namespace Scarlett.Services
                 using var installer = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
                 await VerifyAsync(release, installer, timeout.Token);
                 using var process = Process.Start(new ProcessStartInfo(path, "--update") { UseShellExecute = true })
-                    ?? throw new InvalidOperationException("Windows did not start Scarlett Setup.");
+                    ?? throw new InvalidOperationException(L10n.Get("WindowsDidNotStartScarlettSetup"));
             }
             catch
             {
@@ -164,7 +164,7 @@ namespace Scarlett.Services
             while ((count = await download.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
             {
                 total += count;
-                if (total > release.Size) throw new InvalidDataException("Scarlett Setup is larger than expected.");
+                if (total > release.Size) throw new InvalidDataException(L10n.Get("ScarlettSetupIsLargerThanExpected"));
                 await file.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
             }
         }
@@ -172,7 +172,7 @@ namespace Scarlett.Services
         internal static async Task VerifyAsync(Release release, Stream file, CancellationToken token)
         {
             if (file.Length != release.Size || !(await SHA256.HashDataAsync(file, token)).AsSpan().SequenceEqual(release.Sha256))
-                throw new InvalidDataException("The Scarlett Setup download could not be verified.");
+                throw new InvalidDataException(L10n.Get("SetupDownloadCouldNotBeVerified"));
         }
 
         private static HttpClient CreateClient()

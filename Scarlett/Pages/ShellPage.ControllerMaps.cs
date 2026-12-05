@@ -39,11 +39,11 @@ namespace Scarlett.Pages
                 new()
                 {
                     Label = L10n.Get("ControllerPreview"), Glyph = "",
-                    Detail = !MapDeviceHasPicture ? "Standard gamepad layout. Choose a handheld model in Device settings."
-                        : MapDevice.Ally != null ? "Auto shows a gamepad when one is connected. Choose Built-in to keep showing your Ally."
-                        : "Auto shows a gamepad when one is connected. Choose Built-in to keep showing your Legion Go.",
-                    Value = () => !MapDeviceHasPicture ? "Standard gamepad"
-                        : _controllerPreview == PreviewMode.BuiltIn ? "Built-in" : _controllerPreview.ToString(),
+                    Detail = !MapDeviceHasPicture ? L10n.Get("StandardGamepadLayoutChooseAHandheld")
+                        : L10n.Format("AutoShowsAGamepadWhenOneIsConnected", MapDevice.Ally != null ? "Ally" : "Legion Go"),
+                    Value = () => !MapDeviceHasPicture ? L10n.Get("StandardGamepad")
+                        : L10n.Get(_controllerPreview == PreviewMode.BuiltIn ? "BuiltIn"
+                            : _controllerPreview == PreviewMode.Gamepad ? "PreviewGamepad" : "PreviewAuto"),
                     Preview = () => ControllerMapPreview.Create(MapPhotoProfile()),
                     Adjust = !MapDeviceHasPicture ? null
                         : step => _controllerPreview = (PreviewMode)(((int)_controllerPreview + step + 3) % 3),
@@ -63,7 +63,7 @@ namespace Scarlett.Pages
             {
                 Label = L10n.Get("ClearThisMap"), Glyph = "",
                 Detail = L10n.Get("ClearThisMapDescription"),
-                Value = () => $"{CurrentMap()?.Count ?? 0} set",
+                Value = () => L10n.Format("0Set", CurrentMap()?.Count ?? 0),
                 Invoke = () => Confirm(PanelSide.Full, L10n.Format("Clear0", MapTitle(_mapGame)), L10n.Get("Clear"), () =>
                 {
                     var data = SettingsStore.Data;
@@ -95,10 +95,9 @@ namespace Scarlett.Pages
             foreach (var left in new[] { true, false })
                 yield return new PadRow
                 {
-                    Label = left ? "Left trigger actuation" : "Right trigger actuation",
+                    Label = L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"),
                     Glyph = "\uE7FC",
-                    PreviewDetail = L10n.Get("HowFarPullBeforeTriggerCounts")
-                                    + "press, like a mouse click; Full press is the trigger's normal, whole pull. ‹ › changes it.",
+                    PreviewDetail = L10n.Get("HowFarPullBeforeTriggerCounts"),
                     Value = () => TriggerValue(_mapGame, left),
                     Fraction = () => (left ? TriggerPoints(_mapGame).Left : TriggerPoints(_mapGame).Right) / 100.0,
                     Preview = () => new TriggerMeter(left, () => TriggerPoints(_mapGame)),
@@ -121,7 +120,7 @@ namespace Scarlett.Pages
         {
             var t = GameControllerMapping.TriggersOf(game) ?? new TriggerRange();
             bool inherited = game != null && GameControllerMapping.TriggersOf(game, inherit: false) == null;
-            return TriggerRange.Describe(left ? t.Left : t.Right) + (inherited ? "  ·  default" : "");
+            return TriggerRange.Describe(left ? t.Left : t.Right) + (inherited ? L10n.Get("DefaultSuffixMid") : "");
         }
 
         /// <summary>Move a trigger's actuation point 5% (game = null: the default map) and write it to the chip.</summary>
@@ -150,10 +149,10 @@ namespace Scarlett.Pages
                     yield return new PadRow
                     {
                         Label = ButtonName(id),
-                        PreviewDetail = back && !hardwareRemaps ? "Assign this button in your device’s controller software."
-                            : back ? "On the back of the grip. It can send a controller button or a keyboard key."
-                            : hardwareRemaps ? "Choose what this button sends in games."
-                            : "Choose a keyboard key to send when you press this button.",
+                        PreviewDetail = back && !hardwareRemaps ? L10n.Get("AssignThisButtonInYourDeviceControllerSoftware")
+                            : back ? L10n.Get("OnTheBackOfTheGripItCanSend")
+                            : hardwareRemaps ? L10n.Get("ChooseWhatThisButtonSendsInGames")
+                            : L10n.Get("ChooseAKeyboardKeyToSendWhenYouPress"),
                         Value = back && !hardwareRemaps ? null : () => Summary(id),
                         Preview = () => MapPreview(id, Binding(id).Key),
                         Invoke = back && !hardwareRemaps ? null : () => OpenButtonPage(id),
@@ -168,7 +167,7 @@ namespace Scarlett.Pages
                 .Where(b => (Binding(b).Key is int vk && vk != 0) || PadOutput(b) != Self(b)).ToHashSet();
             var parts = new List<string>();
             var output = PadOutput(id);
-            if (output != Self(id)) parts.Add(output == GamepadInputId.Nothing ? "Nothing" : OutputName(output));
+            if (output != Self(id)) parts.Add(output == GamepadInputId.Nothing ? L10n.Get("Nothing") : OutputName(output));
             if (key is int k && k != 0) parts.Add(KeyName(k));
             return ControllerMapPreview.Create(MapPhotoProfile(id), id, ButtonName(id),
                 parts.Count > 0 ? string.Join(" + ", parts) : null, mapped);
@@ -180,13 +179,13 @@ namespace Scarlett.Pages
             var parts = new List<string>();
             var output = PadOutput(id);
             bool back = AllyController.IsBackButton(id);
-            if (output != Self(id) || back) parts.Add(output == GamepadInputId.Nothing ? (back ? "" : "Nothing") : OutputName(output));
+            if (output != Self(id) || back) parts.Add(output == GamepadInputId.Nothing ? (back ? "" : L10n.Get("Nothing")) : OutputName(output));
             var (key, inherited) = Binding(id);
             if (key is int vk && vk != 0) parts.Add(KeyName(vk));
             parts.RemoveAll(string.IsNullOrEmpty);
             if (parts.Count == 0) return "—";
             bool fromDefault = _mapGame != null && inherited && !OwnPad(id).HasValue;
-            return string.Join(" + ", parts) + (fromDefault ? "  ·  default" : "");
+            return string.Join(" + ", parts) + (fromDefault ? L10n.Get("DefaultSuffixMid") : "");
         }
 
         private void OpenButtonPage(GamepadInputId id)
@@ -196,27 +195,29 @@ namespace Scarlett.Pages
             var panel = NewMappingPage(name);
             var rows = new List<PadRow>
             {
-                PadRow.Section(isGame ? $"In {_mapGame!.Name}" : "In every game"),
+                PadRow.Section(isGame ? L10n.Format("InGame0", _mapGame!.Name) : L10n.Get("InEveryGame")),
             };
             if (GameControllerMapping.HardwareRemappingAvailable)
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("ControllerButton"), OpensPage = remappable, Enabled = remappable,
                     Detail = remappable
-                        ? back ? "What the game sees when you press it." : "Send another controller button instead, or nothing."
-                        : "The triggers can't be changed on the Ally's controller. A keyboard key still works.",
-                    Value = () => PadOutput(id) == GamepadInputId.Nothing ? "Nothing" : PadOutput(id) == Self(id) ? OutputName(id) + " (itself)" : OutputName(PadOutput(id)),
+                        ? back ? L10n.Get("WhatTheGameSeesWhenYouPressIt") : L10n.Get("SendAnotherControllerButtonInstead")
+                        : L10n.Get("TheTriggersCantBeChangedOnTheAlly"),
+                    Value = () => PadOutput(id) == GamepadInputId.Nothing ? L10n.Get("Nothing")
+                        : PadOutput(id) == Self(id) ? OutputName(id) + L10n.Get("ItselfSuffix")
+                        : OutputName(PadOutput(id)),
                     Preview = () => MapPreview(id, Binding(id).Key),
                     Invoke = () => OpenOutputPicker(id),
                 });
             rows.Add(new PadRow
             {
                 Label = L10n.Get("KeyboardKey"), OpensPage = true,
-                Detail = back && PadOutput(id) == GamepadInputId.Nothing ? "The controller types this key itself."
+                Detail = back && PadOutput(id) == GamepadInputId.Nothing ? L10n.Get("TheControllerTypesThisKeyItself")
                     : GameControllerMapping.HardwareRemappingAvailable
-                        ? "Typed while the button is held. If it sends another controller button, both buttons type the key."
-                        : "Typed while the button is held.",
-                Value = () => Binding(id).Key is int vk && vk != 0 ? KeyName(vk) : "None",
+                        ? L10n.Get("TypedWhileTheButtonIsHeldBoth")
+                        : L10n.Get("TypedWhileTheButtonIsHeld"),
+                Value = () => Binding(id).Key is int vk && vk != 0 ? KeyName(vk) : L10n.Get("None"),
                 Preview = () => MapPreview(id, Binding(id).Key),
                 Invoke = () => OpenKeyPicker(id),
             });
@@ -233,22 +234,22 @@ namespace Scarlett.Pages
                     },
                 });
             panel.List.SetRows(rows, 1);
-            PushMappingPage(panel, name, back ? "A back button: any controller button or a keyboard key." : "What this button sends in games.");
+            PushMappingPage(panel, name, back ? L10n.Get("ABackButtonAnyControllerButtonOrAKey") : L10n.Get("WhatThisButtonSendsInGames"));
         }
 
         private void OpenOutputPicker(GamepadInputId id)
         {
             bool isGame = _mapGame != null, back = AllyController.IsBackButton(id);
-            var panel = NewMappingPage($"{ButtonName(id)} sends");
+            var panel = NewMappingPage(L10n.Format("0Sends", ButtonName(id)));
             var current = PadOutput(id);
             var rows = new List<PadRow> { PadRow.Section(L10n.Get("ControllerButton")) };
-            if (isGame) rows.Add(Choice($"Use default ({OutputName(GameControllerMapping.OutputOf(null, id))})", null));
-            if (!back) rows.Add(Choice(OutputName(id) + " (itself)", id));
-            rows.Add(Choice(back ? "Nothing (or just a keyboard key)" : "Nothing", GamepadInputId.Nothing));
+            if (isGame) rows.Add(Choice(L10n.Format("UseDefault0", OutputName(GameControllerMapping.OutputOf(null, id))), null));
+            if (!back) rows.Add(Choice(OutputName(id) + L10n.Get("ItselfSuffix"), id));
+            rows.Add(Choice(back ? L10n.Get("NothingOrJustAKeyboardKey") : L10n.Get("Nothing"), GamepadInputId.Nothing));
             rows.Add(PadRow.Section(L10n.Get("AnotherButton")));
             foreach (var o in AllyController.Outputs.Where(o => back || o != id)) rows.Add(Choice(OutputName(o), o));
             panel.List.SetRows(rows, Math.Max(0, rows.FindIndex(r => r.Glyph == "\uE73E")));
-            PushMappingPage(panel, $"{ButtonName(id)} sends", "The game sees this button instead.");
+            PushMappingPage(panel, L10n.Format("0Sends", ButtonName(id)), L10n.Get("TheGameSeesThisButtonInstead"));
 
             PadRow Choice(string label, GamepadInputId? value) => new()
             {
@@ -293,9 +294,9 @@ namespace Scarlett.Pages
 
         private static string OutputName(GamepadInputId id) => id switch
         {
-            GamepadInputId.Nothing => "Nothing",
+            GamepadInputId.Nothing => L10n.Get("Nothing"),
             GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => id.ToString(),
-            _ => GameControllerMapping.Buttons.First(b => b.Id == id).Label,
+            _ => GameControllerMapping.LabelOf(id),
         };
 
         /// <summary>In the in-game menu: the button list for a game (or the default map) on its own page.</summary>
@@ -313,13 +314,13 @@ namespace Scarlett.Pages
                 panel.List.Updated += UpdatePreview;
                 UpdatePreview();
             }
-            PushMappingPage(panel, title, "Keyboard keys sent alongside controller buttons.");
+            PushMappingPage(panel, title, L10n.Get("KeyboardKeysSentAlongsideControllerButtons"));
         }
 
         private void OpenMapChooser()
         {
             var settings = SettingsStore.Data;
-            var panel = NewMappingPage("Choose a map");
+            var panel = NewMappingPage(L10n.Get("ChooseAMap"));
             var rows = new List<PadRow>
             {
                 PadRow.Section(L10n.Get("AllGames")),
@@ -335,15 +336,15 @@ namespace Scarlett.Pages
             rows.AddRange(games.Except(custom).Select(MapRow));
             int focus = Math.Max(0, rows.FindIndex(row => row.Glyph == ""));
             panel.List.SetRows(rows, focus);
-            PushMappingPage(panel, "Choose a map", "Pick the default map or a game.");
+            PushMappingPage(panel, L10n.Get("ChooseAMap"), L10n.Get("PickTheDefaultMapOrAGame"));
 
             PadRow MapRow(Game? game) => new()
             {
-                Label = game?.Name ?? "Default map",
-                PreviewDetail = game == null ? "Used by every game without its own map." : game.SourceLabel,
+                Label = game?.Name ?? L10n.Get("DefaultMap"),
+                PreviewDetail = game == null ? L10n.Get("UsedByEveryGameWithoutItsOwnMap") : L10n.SourceLabel(game),
                 Glyph = game?.Key == _mapGame?.Key ? "" : null,
-                Value = () => game == null ? $"{settings.DefaultControllerMap.Count} set"
-                    : MapTitle(game).Contains("changed") ? MapTitle(game).Split("·").Last().Trim() : "",
+                Value = () => game == null ? L10n.Format("0Set", settings.DefaultControllerMap.Count)
+                    : MapChangeCount(game) > 0 ? L10n.Format("0Changed", MapChangeCount(game)) : "",
                 Invoke = () =>
                 {
                     _mapGame = game;
@@ -356,7 +357,7 @@ namespace Scarlett.Pages
         {
             bool isGame = _mapGame != null;
             string name = ButtonName(id);
-            var panel = NewMappingPage($"{name} sends");
+            var panel = NewMappingPage(L10n.Format("0Sends", name));
             var picker = new KeyPicker(() => Binding(id).Key is int vk && vk != 0 ? vk : null)
             {
                 Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top,
@@ -364,8 +365,8 @@ namespace Scarlett.Pages
             panel.SetBody(picker);
             panel.Preview = () => MapPreview(id, Binding(id).Key);
             panel.SettingsHints = isGame
-                ? new[] { ("✥", "Move"), ("A", L10n.Get("Pick")), ("X", L10n.Get("Unmapped")), ("Y", L10n.Get("UseDefault")), ("LT / RT", "More keys"), ("B", L10n.Get("Back")) }
-                : new[] { ("✥", "Move"), ("A", L10n.Get("Pick")), ("X", L10n.Get("Clear")), ("LT / RT", "More keys"), ("B", L10n.Get("Back")) };
+                ? new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("X", L10n.Get("Unmapped")), ("Y", L10n.Get("UseDefault")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) }
+                : new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("X", L10n.Get("Clear")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) };
             panel.SetHints(panel.SettingsHints);
 
             void Done(int? key)
@@ -383,8 +384,8 @@ namespace Scarlett.Pages
                 PadButton.B => false,
                 _ => picker.Handle(button),
             };
-            PushMappingPage(panel, $"{name} sends",
-                isGame ? $"Only for {_mapGame!.Name}. Y goes back to the default map's key." : "For every game without its own map.");
+            PushMappingPage(panel, L10n.Format("0Sends", name),
+                isGame ? L10n.Format("OnlyFor0YGoesBackToTheDefaultMap", _mapGame!.Name) : L10n.Get("ForEveryGameWithoutItsOwnMap"));
 
             static bool Run(Action action) { action(); return true; }
         }
@@ -421,31 +422,35 @@ namespace Scarlett.Pages
             SettingsStore.Save();
         }
 
+        /// <summary>How many keys and buttons this game's own map changes (0 for the default map).</summary>
+        private static int MapChangeCount(Game? game) => game == null ? 0
+            : (SettingsStore.Data.GameControllerMaps.TryGetValue(game.Key, out var map) ? map.Count : 0)
+            + (SettingsStore.Data.GamePadRemaps.TryGetValue(game.Key, out var pads) ? pads.Count : 0);
+
         private string MapTitle(Game? game)
         {
-            if (game == null) return "Default map";
-            int n = (SettingsStore.Data.GameControllerMaps.TryGetValue(game.Key, out var map) ? map.Count : 0)
-                + (SettingsStore.Data.GamePadRemaps.TryGetValue(game.Key, out var pads) ? pads.Count : 0);
-            return n > 0 ? $"{game.Name}  ·  {n} changed" : game.Name;
+            if (game == null) return L10n.Get("DefaultMap");
+            int n = MapChangeCount(game);
+            return n > 0 ? L10n.Format("0DotNChanged", game.Name, n) : game.Name;
         }
 
         private static string ButtonName(GamepadInputId id) => id switch
         {
-            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => $"{id} button",
-            _ => GameControllerMapping.Buttons.First(b => b.Id == id).Label,
+            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => L10n.Format("0Button", id),
+            _ => GameControllerMapping.LabelOf(id),
         };
 
         private static string ButtonGroup(GamepadInputId id) => id switch
         {
-            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => "Face buttons",
-            GamepadInputId.LB or GamepadInputId.RB or GamepadInputId.LT or GamepadInputId.RT => "Bumpers and triggers",
-            GamepadInputId.LS or GamepadInputId.RS => "Stick clicks",
-            GamepadInputId.BackLeft or GamepadInputId.BackRight => "Back buttons",
-            _ => "D-pad",
+            GamepadInputId.A or GamepadInputId.B or GamepadInputId.X or GamepadInputId.Y => L10n.Get("FaceButtons"),
+            GamepadInputId.LB or GamepadInputId.RB or GamepadInputId.LT or GamepadInputId.RT => L10n.Get("BumpersAndTriggers"),
+            GamepadInputId.LS or GamepadInputId.RS => L10n.Get("StickClicks"),
+            GamepadInputId.BackLeft or GamepadInputId.BackRight => L10n.Get("BackButtons"),
+            _ => L10n.Get("DPad"),
         };
 
         private static string KeyName(int vk) =>
-            KeyPicker.NameOf(vk) ?? $"Key 0x{vk:X2}";
+            KeyPicker.NameOf(vk) ?? L10n.Format("Key0", $"0x{vk:X2}");
 
         private static PadPanel NewMappingPage(string title)
         {

@@ -41,10 +41,15 @@ namespace Scarlett.Pages
             public SuspendedGame? Suspended;
         }
 
-        internal static readonly string[] MenuTabs = { "Game", "Performance", "Display", "System", "Controller" };
-        private static readonly (string Id, int Watts, string Label)[] MenuModes = { ("windows", 0, "Windows"), ("silent", 13, "Silent"), ("perf", 17, "Performance"), ("turbo", 25, "Turbo"), ("manual", -1, "Manual") };
-        private static readonly (string Id, string Label)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "Row"), ("compact", "Compact"), ("full", "Full") };
-        private static readonly (string Id, string Label)[] MenuOverlayPos = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
+        // Names live in resources, so they are read on first use: the type can be touched before the app's resources exist.
+        private static readonly Lazy<string[]> MenuTabsOnce = new(() => new[]
+        {
+            L10n.Get("Game"), L10n.Get("Performance"), L10n.Get("Display"), L10n.Get("System"), L10n.Get("Controller"),
+        });
+        internal static string[] MenuTabs => MenuTabsOnce.Value;
+        private static readonly (string Id, int Watts, string Key)[] MenuModes = { ("windows", 0, "Windows"), ("silent", 13, "Silent"), ("perf", 17, "Performance"), ("turbo", 25, "Turbo"), ("manual", -1, "Manual") };
+        private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
+        private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
         private bool _menuOpen;
         private Game? _menuGame;
@@ -259,7 +264,7 @@ namespace Scarlett.Pages
         private void RefreshMenuPauseStatus()
         {
             if (_menuPauseIcon != null) _menuPauseIcon.Glyph = MenuGamePaused ? "\uE769" : "\uE768";
-            if (_menuPauseLabel != null) _menuPauseLabel.Text = MenuGamePaused ? "Paused" : "Running";
+            if (_menuPauseLabel != null) _menuPauseLabel.Text = MenuGamePaused ? L10n.Get("Paused") : L10n.Get("Running");
             ApplyMenuState();
         }
 
@@ -420,12 +425,14 @@ namespace Scarlett.Pages
             var g = _menuGame;
             if (g == null) return;
             var error = SuspendMenuGame(g);
-            if (error != null) { ShowToast("Can't suspend: " + error, ms: 4500); return; }
+            if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), ms: 4500); return; }
             var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             ReturnHomeFromGameMenu();
             RefreshQuickResumeUi();
             FocusLastQuickResume();
-            ShowToast($"{g.Name} suspended" + (freed > 0 ? $" · {freed / 1073741824.0:0.0} GB of memory freed" : ""), ms: 3500);
+            ShowToast(freed > 0
+                ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
+                : L10n.Format("0Suspended", g.Name), ms: 3500);
         }
 
         /// <summary>Resume another game, following the user's automatic suspension preference.</summary>
@@ -437,7 +444,7 @@ namespace Scarlett.Pages
                 if (SettingsStore.Data.AutoSuspendOnSwitch)
                 {
                     var error = SuspendMenuGame(g);
-                    if (error != null) { ShowToast("Can't suspend " + g.Name + ": " + error, ms: 4500); return; }
+                    if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), ms: 4500); return; }
                 }
                 else if (_menuPaused) _pausedKey = g.Key;
             }
@@ -458,7 +465,7 @@ namespace Scarlett.Pages
             ShowResumeTransition(g);
             var ms = await QuickResume.ResumeAsync(g.Key, ResumeTransitionTime);
             HideResumeTransition(delayMs: ms == null ? 0 : 600);
-            if (ms == null) ShowToast("Couldn't bring " + g.Name + " back");
+            if (ms == null) ShowToast(L10n.Format("CouldntBring0Back", g.Name));
         }
 
         /// <summary>Game Bar or Task View from the menu: the menu closes, the game stays paused, and Windows takes over.</summary>
@@ -502,7 +509,7 @@ namespace Scarlett.Pages
                 var name = _menuGame.Name;
                 _menuClose = "";
                 ReturnHomeFromGameMenu();
-                ShowToast(name + " closed");
+                ShowToast(L10n.Format("0Closed", name));
                 return;
             }
             ShowMenuDialog();
@@ -515,7 +522,7 @@ namespace Scarlett.Pages
             GameSession.ForceClose(_menuGame);
             _menuClose = "";
             ReturnHomeFromGameMenu();
-            ShowToast(name + " closed");
+            ShowToast(L10n.Format("0Closed", name));
         }
 
         /// <summary>The game may be showing its own "quit?" question: show it.</summary>
@@ -527,18 +534,19 @@ namespace Scarlett.Pages
             _menuDialog = null;
             if (_menuClose == "") return;
             bool slow = _menuClose == "closing" && DateTime.UtcNow - _menuCloseAt > TimeSpan.FromSeconds(4);
-            string title = _menuClose == "ask" ? $"Close {_menuGame?.Name}?" : slow ? "Still closing…" : $"Closing {_menuGame?.Name}…";
+            string title = _menuClose == "ask" ? L10n.Format("Close0", _menuGame?.Name)
+                : slow ? L10n.Get("StillClosing") : L10n.Format("Closing0", _menuGame?.Name);
             string text = _menuClose == "ask"
-                ? "The game closes right away. Anything since your last save is lost, so save in the game first if you can."
-                : slow ? "The game hasn't exited yet. It may be saving, or waiting for you to confirm in its own menu (Show game). Force close ends it right away; unsaved progress is lost."
-                       : "Waiting for the game to save and exit.";
+                ? L10n.Get("TheGameClosesRightAwayAnythingSince")
+                : slow ? L10n.Get("TheGameHasntExitedYetItMayBeSaving")
+                       : L10n.Get("WaitingForTheGameToSaveAndExit");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", "Close game", true, Color.FromArgb(255, 0xEF, 0x44, 0x44))); buttons.Children.Add(DialogButton("B", "Cancel", false)); }
+            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get("CloseGame"), true, Color.FromArgb(255, 0xEF, 0x44, 0x44))); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
             else if (slow)
             {
-                buttons.Children.Add(DialogButton("Y", "Force close", true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
-                buttons.Children.Add(DialogButton("X", "Show game", false));
-                buttons.Children.Add(DialogButton("B", "Keep waiting", false));
+                buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
+                buttons.Children.Add(DialogButton("X", L10n.Get("ShowGame"), false));
+                buttons.Children.Add(DialogButton("B", L10n.Get("KeepWaiting"), false));
             }
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
@@ -566,8 +574,8 @@ namespace Scarlett.Pages
             _killDialog = null;
             if (_menuKill == null) return;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(DialogButton("A", "Close game", true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
-            buttons.Children.Add(DialogButton("B", "Cancel", false));
+            buttons.Children.Add(DialogButton("A", L10n.Get("CloseGame"), true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
+            buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = L10n.Format("Close0", _menuKill.Name), FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
             panel.Children.Add(new TextBlock { Text = L10n.Get("GameClosesRightAwayAnythingSince"), FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
@@ -608,7 +616,7 @@ namespace Scarlett.Pages
                 {
                     _menuKill = null;
                     QuickResume.ForceCloseSuspended(entry);
-                    ShowToast(entry.Name + " was closed");
+                    ShowToast(L10n.Format("0WasClosed", entry.Name));
                     FillMenuBody();
                 }
                 else if (b == PadButton.B) _menuKill = null;
@@ -919,7 +927,7 @@ namespace Scarlett.Pages
             if (Bool(st, "scarlett") == false) return PowerService.OemSoftware;
             int w = MenuWatts(st);
             string mode = MenuMode(st);
-            string name = mode == "manual" ? "Manual" : MenuModes.First(x => x.Id == mode).Label;
+            string name = L10n.Get(MenuModes.First(x => x.Id == mode).Key);
             return w > 0 ? $"{name}  ·  {w} W" : name;
         }
 
@@ -948,7 +956,9 @@ namespace Scarlett.Pages
             var st = _menuState;
             if (st == null) return;
             bool game = Obj(st, "game") != null && MenuProfileOn(st);
-            string where = (game ? "saved for " + (_menuGame?.Name ?? "this game") : "default") + (MenuSource(st) == "plugged" ? ", plugged in" : ", on battery");
+            string where = game
+                ? L10n.Format(MenuSource(st) == "plugged" ? "SavedFor0PluggedIn" : "SavedFor0OnBattery", _menuGame?.Name ?? L10n.Get("ThisGame"))
+                : L10n.Get(MenuSource(st) == "plugged" ? "DefaultWhilePluggedIn" : "DefaultWhileOnBattery");
             if (_menuHud == null)
             {
                 _menuHud = new Border
@@ -1111,7 +1121,7 @@ namespace Scarlett.Pages
             // Footer: button hints bottom right, like Home
             var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 40, 0) };
             var prompts = new List<(string, string)> { ("A", L10n.Get("Select")) };
-            if (PowerService.Supported) prompts.Add(("LT / RT", "Power mode"));
+            if (PowerService.Supported) prompts.Add(("LT / RT", L10n.Get("PowerMode")));
             prompts.Add(("Y", L10n.Get("CloseSuspendedGame")));
             prompts.Add(("B", L10n.Get("Resume")));
             foreach (var (k, l) in prompts)
@@ -1198,7 +1208,7 @@ namespace Scarlett.Pages
             hero.Children.Add(new Border
             {
                 CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 3, 9, 4), Background = Brush(0x8C, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new TextBlock { Text = g.SourceLabel, FontSize = 12.5, FontWeight = FontWeights.SemiBold },
+                Child = new TextBlock { Text = L10n.SourceLabel(g), FontSize = 12.5, FontWeight = FontWeights.SemiBold },
             });
             hero.Children.Add(new TextBlock { Text = g.Name, FontSize = shelf ? 38 : 44, FontWeight = FontWeights.ExtraBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
 
@@ -1223,11 +1233,11 @@ namespace Scarlett.Pages
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 6, 0, 0) };
             var defs = new (string Glyph, string Label, Action Act, bool Main)[]
             {
-                ("A", "Resume", () => ResumeFromMenu(), true),
-                ("\uE80F", "Home", MenuGoHome, false),
-                ("\uE769", "Suspend", MenuSuspend, false),
-                ("\uE711", "Close game", MenuAskClose, false),
-                ("\uE712", "More", () => OpenPicker("More", new List<(string, bool, Action)> { ("Screenshot", false, MenuScreenshot), ("Game Bar", false, () => MenuSystemAction("gamebar")), ("Task View", false, () => MenuSystemAction("taskview")), ("Command Center widget", false, MenuWidget) }), false),
+                ("A", L10n.Get("Resume"), () => ResumeFromMenu(), true),
+                ("\uE80F", L10n.Get("Home"), MenuGoHome, false),
+                ("\uE769", L10n.Get("Suspend"), MenuSuspend, false),
+                ("\uE711", L10n.Get("CloseGame"), MenuAskClose, false),
+                ("\uE712", L10n.Get("More"), () => OpenPicker(L10n.Get("More"), new List<(string, bool, Action)> { (L10n.Get("Screenshot"), false, MenuScreenshot), (L10n.Get("HoldActionGameBar"), false, () => MenuSystemAction("gamebar")), (L10n.Get("HoldActionTaskView"), false, () => MenuSystemAction("taskview")), (L10n.Get("CommandCenterWidget"), false, MenuWidget) }), false),
             };
             foreach (var d in defs)
             {
@@ -1268,7 +1278,7 @@ namespace Scarlett.Pages
                     var key = other.Key;
                     // The clip (first frame frozen, plays when highlighted); without one, the game's art.
                     string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
-                    var card = SwitchCard(art, other.Name, "Suspended " + Duration(DateTime.Now - other.At) + " ago", null);
+                    var card = SwitchCard(art, other.Name, L10n.Format("Suspended0Ago", Duration(DateTime.Now - other.At)), null);
                     if (art == null && game != null) _ = FillCardArtAsync(card, game);
                     if (SettingsStore.Data.ClipsInMenu && other.Clip != null)
                     {
@@ -1287,12 +1297,12 @@ namespace Scarlett.Pages
                     item.Suspended = other;
                     item.Close = () => { _menuKill = other; ShowKillDialog(); };
                 }
-                var home = SwitchCard(null, "Home", "Suspends " + g.Name, "");
+                var home = SwitchCard(null, L10n.Get("Home"), L10n.Format("Suspends0", g.Name), "");
                 row.Children.Add(home);
                 AddItem(home, 1, col, () =>
                 {
                     var error = SuspendMenuGame(g);
-                    if (error != null) { ShowToast("Can't suspend: " + error, ms: 4500); return; }
+                    if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), ms: 4500); return; }
                     ReturnHomeFromGameMenu();
                 });
                 var shelfPanel = new StackPanel { Spacing = 10, Children = { head, new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled } } };
@@ -1308,8 +1318,8 @@ namespace Scarlett.Pages
             }
             else _menuItems[0].Update = st =>
             {
-                var parts = new List<string> { MenuGamePaused ? "Paused" : "Running" };
-                if (Played() is { Length: > 0 } p) parts.Add("playing for " + p);
+                var parts = new List<string> { MenuGamePaused ? L10n.Get("Paused") : L10n.Get("Running") };
+                if (Played() is { Length: > 0 } p) parts.Add(L10n.Format("PlayingFor0", p));
                 if (FpsService.Current() is { } f) parts.Add(f.Fps + " FPS");
                 statusText.Text = string.Join("  ·  ", parts);
                 modeText.Text = MenuModeLabel(st);
@@ -1364,7 +1374,9 @@ namespace Scarlett.Pages
             return card;
         }
 
-        private static string Duration(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00}" : $"{Math.Max(1, t.Minutes)} min";
+        private static string Duration(TimeSpan t) => t.TotalHours >= 1
+            ? L10n.Format("DurationHoursMinutes", (int)t.TotalHours, t.Minutes)
+            : L10n.Format("DurationMinutes", Math.Max(1, t.Minutes));
 
         private static Border Card(string title, UIElement content) => new()
         {
@@ -1502,7 +1514,7 @@ namespace Scarlett.Pages
             if (tab == 1)
             {
                 if (PowerService.Supported)
-                    AddCard("Power · " + (PowerService.Source == PowerSource.Plugged ? "plugged in" : "on battery"), body =>
+                    AddCard(L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                 {
                     var st0 = St();
                     bool hasGame = st0 == null || Obj(st0, "game") != null;
@@ -1513,7 +1525,7 @@ namespace Scarlett.Pages
                         return;
                     }
                     if (hasGame)
-                        Row(body, "Game profile", st => MenuProfileOn(st) ? "On" : "Off", null, _ =>
+                        Row(body, L10n.Get("GameProfile"), st => MenuProfileOn(st) ? L10n.Get("On") : L10n.Get("Off"), null, _ =>
                         {
                             var st = St(); if (st == null) return;
                             bool on = !MenuProfileOn(st);
@@ -1522,11 +1534,11 @@ namespace Scarlett.Pages
                             foreach (var src in new[] { "battery", "plugged" })
                                 CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = "game", ["src"] = src, ["w"] = on ? (int)(Num(d, src) ?? 0) : -1, ["manual"] = on && Bool(dm, src) == true });
                             RefreshMenuState();
-                        }, "On: " + _menuGame?.Name + " keeps its own settings. Off: it uses your defaults.");
-                    Row(body, "Operating mode", st =>
+                        }, L10n.Format("On0KeepsItsOwnSettingsOffUsesYourDefaults", _menuGame?.Name ?? ""));
+                    Row(body, L10n.Get("OperatingMode"), st =>
                     {
                         int w = MenuWatts(st);
-                        return MenuMode(st) switch { "manual" => "Manual", "windows" => "Windows", var id => MenuModes.First(x => x.Id == id).Label } + (w > 0 ? $" · {w} W" : "");
+                        return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
                     }, null, dir =>
                     {
                         var st = St(); if (st == null) return;
@@ -1534,64 +1546,64 @@ namespace Scarlett.Pages
                         int w = MenuWatts(st);
                         if (next == "manual") MenuSetWatts(w > 0 ? w : 15, true);
                         else MenuSetWatts(MenuModes.First(x => x.Id == next).Watts, false);
-                    }, "Windows · Silent 13 W · Performance 17 W · Turbo 25 W · Manual");
-                    Row(body, "Manual power limit", st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
+                    }, L10n.Get("WindowsSilent13WPerformance17WTurbo25WManual"));
+                    Row(body, L10n.Get("ManualPowerLimit"), st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
                         dir => { var st = St(); if (st == null) return; int w = MenuWatts(st); MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, 7, 35), true); },
-                        "7–35 W (changing it switches to Manual)", st => MenuMode(st) == "manual",
+                        L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
                         fraction: st => MenuMode(st) == "manual" ? (MenuWatts(st) - 7) / 28.0 : 0);
                 });
-                AddCard("Performance overlay", body =>
+                AddCard(L10n.Get("PerformanceOverlay"), body =>
                 {
                     string Ov(JsonObject st, string k) => Str(Obj(st, "ov"), k) ?? "";
                     void SetOv(string k, string v) { Local(st => Sub(st, "ov")[k] = v); CommandCenterBridge.Run(new JsonObject { ["t"] = "overlay", [k] = v }); }
-                    Row(body, "Style", st => MenuOverlayStyles.FirstOrDefault(x => x.Id == Ov(st, "style")).Label ?? "Off", null,
+                    Row(body, L10n.Get("Style"), st => L10n.Get(MenuOverlayStyles.FirstOrDefault(x => x.Id == Ov(st, "style")).Key ?? "Off"), null,
                         dir => { var st = St(); if (st == null) return; SetOv("style", Step(MenuOverlayStyles.Select(x => x.Id).ToList(), Ov(st, "style") is { Length: > 0 } v ? v : "off", dir)); },
-                        "Off · Minimal · Row · Compact · Full");
-                    Row(body, "Position", st => MenuOverlayPos.FirstOrDefault(x => x.Id == Ov(st, "pos")).Label ?? "Top right", null, null,
+                        string.Join(" · ", MenuOverlayStyles.Select(x => L10n.Get(x.Key))));
+                    Row(body, L10n.Get("Position"), st => L10n.Get(MenuOverlayPos.FirstOrDefault(x => x.Id == Ov(st, "pos")).Key ?? "TopRight"), null, null,
                         enabled: st => Ov(st, "style") is not ("" or "off"), dropdown: true);
                     _menuItems[^1].Activate = () =>
                     {
                         var st = St(); if (st == null) return;
-                        OpenPicker("Overlay position", MenuOverlayPos.Select(x => (x.Label, Ov(st, "pos") == x.Id, (Action)(() => SetOv("pos", x.Id)))).ToList());
+                        OpenPicker(L10n.Get("OverlayPosition"), MenuOverlayPos.Select(x => (L10n.Get(x.Key), Ov(st, "pos") == x.Id, (Action)(() => SetOv("pos", x.Id)))).ToList());
                     };
-                    Row(body, "Size", st => Ov(st, "size") switch { "S" => "Small", "L" => "Large", _ => "Medium" }, null,
+                    Row(body, L10n.Get("Size"), st => L10n.Get(Ov(st, "size") switch { "S" => "Small", "L" => "Large", _ => "Medium" }), null,
                         dir => { var st = St(); if (st == null) return; SetOv("size", Step(new List<string> { "S", "M", "L" }, Ov(st, "size") is { Length: > 0 } sz ? sz : "M", dir)); },
                         enabled: st => Ov(st, "style") is not ("" or "off"));
                     if (FpsService.Status != "ok")
                         body.Children.Add(new TextBlock { FontSize = 13, Foreground = Brush(0xFF, 0xF5, 0x9E, 0x0B), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 4, 0, 0),
-                            Text = FpsService.Status == "signin" ? "Frame counter set up: sign out and back in to turn it on." : "The frame counter needs a one-time setup: Command Center widget → Performance overlay." });
+                            Text = L10n.Get(FpsService.Status == "signin" ? "FrameCounterSetUpSignOutAndBackIn" : "TheFrameCounterNeedsAOneTimeSetup") });
                 });
                 if (PowerService.Supported)
-                    AddCard("Coming soon", body => { Soon(body, "Frame rate limit"); Soon(body, "Fan mode"); Soon(body, "CPU boost"); });
+                    AddCard(L10n.Get("ComingSoon"), body => { Soon(body, L10n.Get("FrameRateLimit")); Soon(body, L10n.Get("FanMode")); Soon(body, L10n.Get("CpuBoost")); });
             }
             else if (tab == 2)
             {
-                AddCard("Screen", body =>
+                AddCard(L10n.Get("Screen"), body =>
                 {
                     List<string> Modes(JsonObject st) => (Obj(st, "disp")?["modes"] as JsonArray)?.Select(x => x?.GetValue<string>() ?? "").Where(x => x.Length > 0).ToList() ?? new();
                     List<int> Rates(JsonObject st) => (Obj(st, "disp")?["rates"] as JsonArray)?.Select(x => x?.GetValue<int>() ?? 0).Where(x => x > 0).ToList() ?? new();
                     string Cur(JsonObject st) => $"{Num(Obj(st, "disp"), "w"):0}x{Num(Obj(st, "disp"), "h"):0}";
-                    Row(body, "Resolution", st => Num(Obj(st, "disp"), "w") is double w ? $"{w:0} × {Num(Obj(st, "disp"), "h"):0}" : "—", () =>
+                    Row(body, L10n.Get("Resolution"), st => Num(Obj(st, "disp"), "w") is double w ? $"{w:0} × {Num(Obj(st, "disp"), "h"):0}" : "—", () =>
                     {
                         var st = St(); if (st == null) return;
                         var modes = Modes(st);
-                        OpenPicker("Resolution", modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 && !DeviceProfile.IsLivingRoom ? "  (native)" : ""), m == Cur(st), (Action)(() =>
+                        OpenPicker(L10n.Get("Resolution"), modes.Select((m, i) => (m.Replace("x", " × ") + (i == 0 && !DeviceProfile.IsLivingRoom ? L10n.Get("NativeSuffix") : ""), m == Cur(st), (Action)(() =>
                         {
                             var p = m.Split('x');
                             ChangeMenuDisplay(int.Parse(p[0]), int.Parse(p[1]), (int)(Num(Obj(st, "disp"), "hz") ?? 0));
                         }))).ToList());
-                    }, null, "Lower resolutions run faster and use less power", dropdown: true);
-                    Row(body, "Refresh rate", st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
+                    }, null, L10n.Get("LowerResolutionsRunFasterAndUseLessPower"), dropdown: true);
+                    Row(body, L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
                     {
                         var st = St(); if (st == null) return;
                         int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
-                        OpenPicker("Refresh rate", Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
+                        OpenPicker(L10n.Get("RefreshRate"), Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
                         {
                             ChangeMenuDisplay(0, 0, r);
                         }))).ToList());
                     }, null, dropdown: true);
                     if (!DeviceProfile.IsLivingRoom)
-                        Row(body, "Brightness", st => Num(Obj(st, "disp"), "bright") is double b ? $"{b:0}%" : "—", null, dir =>
+                        Row(body, L10n.Get("Brightness"), st => Num(Obj(st, "disp"), "bright") is double b ? $"{b:0}%" : "—", null, dir =>
                     {
                         var st = St(); if (st == null) return;
                         int b = Math.Clamp((int)(Num(Obj(st, "disp"), "bright") ?? 50) + dir * 5, 0, 100);
@@ -1601,20 +1613,20 @@ namespace Scarlett.Pages
                 });
                 // A living-room PC may have any graphics card.
                 if (!DeviceProfile.IsLivingRoom)
-                    AddCard("AMD", body => { Soon(body, "FSR 4.1 upscaling"); Soon(body, "Fluid Motion Frames"); Soon(body, "Radeon Super Resolution"); });
+                    AddCard("AMD", body => { Soon(body, L10n.Get("Fsr41Upscaling")); Soon(body, L10n.Get("FluidMotionFrames")); Soon(body, L10n.Get("RadeonSuperResolution")); });
             }
             else if (tab == 4)
             {
-                AddCard("Controller mapping", body =>
+                AddCard(L10n.Get("ControllerMapping"), body =>
                 {
                     if (_menuGame is { } game)
-                        Row(body, "This game", _ => SettingsStore.Data.GameControllerMaps.ContainsKey(game.Key) ? "Custom" : "Default",
+                        Row(body, L10n.Get("ThisGame"), _ => L10n.Get(SettingsStore.Data.GameControllerMaps.ContainsKey(game.Key) ? "Custom" : "Default"),
                             () => OpenControllerMap(game), null);
-                    Row(body, "Default game map", _ => "", () => OpenControllerMap(null), null,
-                        "Assign keyboard keys to controller buttons.");
+                    Row(body, L10n.Get("DefaultGameMap"), _ => "", () => OpenControllerMap(null), null,
+                        L10n.Get("AssignKeyboardKeysToControllerButtons"));
                 });
                 if (TriggersAdjustable)
-                    AddCard("Triggers" + (_menuGame is { } tg ? " · " + tg.Name : ""), body =>
+                    AddCard(_menuGame is { } tg ? L10n.Format("Triggers0", tg.Name) : L10n.Get("Triggers"), body =>
                     {
                         var tgame = _menuGame;
                         body.Children.Add(new TriggerMeter(null, () => TriggerPoints(tgame), height: 130, hint: false) { Margin = new Thickness(0, 4, 0, 4) });
@@ -1626,30 +1638,30 @@ namespace Scarlett.Pages
                             TextAlignment = TextAlignment.Center, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(0, 0, 0, 8),
                         });
                         foreach (var left in new[] { true, false })
-                            Row(body, left ? "Left trigger actuation" : "Right trigger actuation", _ => TriggerValue(tgame, left), null,
+                            Row(body, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => TriggerValue(tgame, left), null,
                                 dir => AdjustTrigger(tgame, left, dir),
-                                left ? "How far you pull before it counts as fully pressed. Pull the triggers to see where the line falls; it applies when you go back to the game." : null,
+                                left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
                                 fraction: _ => (left ? TriggerPoints(tgame).Left : TriggerPoints(tgame).Right) / 100.0);
                         if (tgame != null)
-                            Row(body, "Use the default triggers", _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? "In use" : "",
+                            Row(body, L10n.Get("UseTheDefaultTriggers"), _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? L10n.Get("InUse") : "",
                                 () => { SettingsStore.Data.GameTriggers.Remove(tgame.Key); SettingsStore.Save(); }, null);
                     });
             }
             else
             {
                 if (DeviceProfile.IsLivingRoom)
-                    AddCard("Quick Settings", body => Row(body, "Audio, display and connections",
+                    AddCard(L10n.Get("QuickSettings"), body => Row(body, L10n.Get("AudioDisplayAndConnections"),
                         _ => "", () => { MenuGoHome(); OpenLivingRoomQuickSettings(); }, null));
-                AddCard("Sound", body =>
+                AddCard(L10n.Get("Sound"), body =>
                 {
-                    Row(body, "Volume", st => Num(Obj(st, "sys"), "vol") is double v ? $"{v:0}" : "—", null, dir =>
+                    Row(body, L10n.Get("Volume"), st => Num(Obj(st, "sys"), "vol") is double v ? $"{v:0}" : "—", null, dir =>
                     {
                         var st = St(); if (st == null) return;
                         int v = Math.Clamp((int)(Num(Obj(st, "sys"), "vol") ?? 50) + dir * 5, 0, 100);
                         Local(s2 => Sub(s2, "sys")["vol"] = v);
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "volume", ["v"] = v });
                     }, fraction: st => Num(Obj(st, "sys"), "vol") / 100);
-                    Row(body, "Mute", st => Bool(Obj(st, "sys"), "mute") == true ? "On" : "Off", null, _ =>
+                    Row(body, L10n.Get("Mute"), st => Bool(Obj(st, "sys"), "mute") == true ? L10n.Get("On") : L10n.Get("Off"), null, _ =>
                     {
                         bool on = !(Bool(Obj(St(), "sys"), "mute") ?? false);
                         Local(s2 => Sub(s2, "sys")["mute"] = on);
@@ -1657,21 +1669,21 @@ namespace Scarlett.Pages
                     });
                 });
                 if (PowerService.Supported)
-                    AddCard("Battery", body =>
+                    AddCard(L10n.Get("Battery"), body =>
                 {
-                    Row(body, "Charge limit", st => $"{Num(Obj(st, "sys"), "charge") ?? 100:0}%", null, dir =>
+                    Row(body, L10n.Get("ChargeLimit"), st => $"{Num(Obj(st, "sys"), "charge") ?? 100:0}%", null, dir =>
                     {
                         var st = St(); if (st == null) return;
                         int next = Step(new List<int> { 60, 80, 100 }, (int)(Num(Obj(st, "sys"), "charge") ?? 100), dir);
                         Local(s2 => Sub(s2, "sys")["charge"] = next);
                         CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = next });
-                    }, "60% · 80% · 100% — lower is kinder to the battery when you play plugged in");
+                    }, L10n.Get("60Percent80Percent100PercentLowerIsKinder"));
                 });
-                AddCard("Power", body =>
+                AddCard(L10n.Get("PowerCard"), body =>
                 {
-                    Row(body, "Sleep", _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }, null,
-                        "The game stays paused while the PC sleeps");
-                    Row(body, "Task Manager", _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null);
+                    Row(body, L10n.Get("Sleep"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }, null,
+                        L10n.Get("TheGameStaysPausedWhileThePcSleeps"));
+                    Row(body, L10n.Get("TaskManager"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null);
                 });
             }
             _menuBody!.Children.Add(new ScrollViewer { Content = cols, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });

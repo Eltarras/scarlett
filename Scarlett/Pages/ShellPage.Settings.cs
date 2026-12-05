@@ -368,8 +368,8 @@ namespace Scarlett.Pages
                     new() { Label = L10n.Get("OpenXboxApp"), Glyph = "\uE77B",
                         Detail = L10n.Get("OpenXboxAppDescription"),
                         Invoke = OpenXboxApp },
-                    new() { Label = "Store setup", Glyph = "\uE719", OpensPage = true,
-                        Detail = "Sign in to store clients or check Xbox components.", Invoke = OpenStoreSetup },
+                    new() { Label = L10n.Get("StoreSetup"), Glyph = "\uE719", OpensPage = true,
+                        Detail = L10n.Get("StoreSetupDescription"), Invoke = OpenStoreSetup },
                     PadRow.Section(L10n.Get("APIKeys")),
                     new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "\uE8D7", OpensPage = true,
                         Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
@@ -410,7 +410,7 @@ namespace Scarlett.Pages
                     new() { Label = L10n.Get("CheckForUpdates"), Glyph = "\uE895", Value = () => UpdateCheck.StatusText,
                         Detail = L10n.Get("CheckForUpdatesDescription"),
                         Invoke = CheckForUpdate },
-                    new() { Label = "Repair Scarlett", Glyph = "\uE90F", Invoke = RepairScarlett },
+                    new() { Label = L10n.Get("RepairScarlett"), Glyph = "\uE90F", Invoke = RepairScarlett },
                     new() { Label = L10n.Get("UpdateMessages"), Glyph = "\uEA8F",
                         Detail = L10n.Get("UpdateMessagesDescription"),
                         Value = () => OnOff(d.UpdateNotify), Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; Save(); UpdateUpdateDot(); } },
@@ -427,7 +427,7 @@ namespace Scarlett.Pages
                         Invoke = RestartWelcomeTour },
                     new() { Label = L10n.Get("License"), Glyph = "\uE8A1", Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
                     new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "\uE734", Detail = L10n.Get("ThanksToOmniConsoleDescription") },
-                    new() { Label = "Recent log", Glyph = "\uE838", OpensPage = true, Invoke = OpenDiagnosticLog },
+                    new() { Label = L10n.Get("RecentLog"), Glyph = "\uE838", OpensPage = true, Invoke = OpenDiagnosticLog },
                 }),
             };
 

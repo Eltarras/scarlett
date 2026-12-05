@@ -26,14 +26,20 @@ namespace Scarlett.Services
         private const int WM_TIMER = 0x0113, WM_APP_REDRAW = 0x8001;
 
         /// <summary>The styles, in the order the Command Center tile steps through them.</summary>
-        public static readonly (string Id, string Label)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "Row"), ("compact", "Compact"), ("full", "Full") };
-        public static readonly (string Id, string Label)[] Positions = { ("top-left", "Top left"), ("top", "Top"), ("top-right", "Top right"), ("bottom-left", "Bottom left"), ("bottom-right", "Bottom right") };
-        public static readonly (string Id, string Label)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
+        // The second field is a resource key: read through Label() at display time, never in the initialiser.
+        public static readonly (string Id, string Key)[] Styles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
+        public static readonly (string Id, string Key)[] Positions = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
+        public static readonly (string Id, string Key)[] Sizes = { ("S", "Small"), ("M", "Medium"), ("L", "Large") };
         /// <summary>Everything an overlay can show. "temp" adds temperatures to CPU and GPU.</summary>
-        public static readonly (string Id, string Label)[] Catalog =
-            { ("fps", "FPS"), ("cpu", "CPU"), ("gpu", "GPU"), ("temp", "Temperatures"), ("apu", "APU power"), ("draw", "Total draw"), ("ram", "RAM"), ("bat", "Battery"), ("fan", "Fan") };
+        public static readonly (string Id, string Key)[] Catalog =
+            { ("fps", "Fps"), ("cpu", "Cpu"), ("gpu", "Gpu"), ("temp", "Temperatures"), ("apu", "ApuPower"), ("draw", "TotalDraw"), ("ram", "Ram"), ("bat", "Battery"), ("fan", "Fan") };
 
-        public static string Label(this (string Id, string Label)[] list, string id) => list.FirstOrDefault(x => x.Id == id).Label ?? id;
+        public static string Label(this (string Id, string Key)[] list, string id)
+        {
+            var hit = list.FirstOrDefault(x => x.Id == id);
+            string text = string.IsNullOrEmpty(hit.Key) ? "" : L10n.Get(hit.Key);
+            return text.Length > 0 ? text : id;
+        }
 
         /// <summary>What a style shows, in catalog order. First use seeds every style (row and compact from the older single list).</summary>
         public static List<string> ItemsFor(string style)
@@ -316,10 +322,10 @@ namespace Scarlett.Services
                         var shown = rows.Where(r => r.Show).Select(r => (r.K, r.V)).ToList();
                         if (shown.Count > 0) groups.Add((title, c, shown));
                     }
-                    Group("CPU", Blue, (Has("cpu"), "Load", Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, "Temp", Num(m, "cpuT", "0", " °C") ?? "—"));
-                    Group("GPU", Pink, (Has("gpu"), "Load", Num(m, "gpu", "0", "%") ?? "—"), (Has("gpu") && temps, "Temp", Num(m, "gpuT", "0", " °C") ?? "—"));
-                    Group("POWER", Yellow, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), "Total draw", Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), "Battery", Battery(m)));
-                    Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), (Has("fan"), "Fan", Num(m, "fan", "0", " RPM") ?? "—"));
+                    Group("CPU", Blue, (Has("cpu"), L10n.Get("Load"), Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, L10n.Get("Temp"), Num(m, "cpuT", "0", " °C") ?? "—"));
+                    Group("GPU", Pink, (Has("gpu"), L10n.Get("Load"), Num(m, "gpu", "0", "%") ?? "—"), (Has("gpu") && temps, L10n.Get("Temp"), Num(m, "gpuT", "0", " °C") ?? "—"));
+                    Group("POWER", Yellow, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
+                    Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), (Has("fan"), L10n.Get("Fan"), Num(m, "fan", "0", " RPM") ?? "—"));
                     w = 220 * scale;
                     var bigSize = apu == null ? SizeF.Empty : Measure(apu, big);
                     float y0 = apu == null ? pad : pad + bigSize.Height + 6 * scale;

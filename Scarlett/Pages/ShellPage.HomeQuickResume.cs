@@ -197,7 +197,7 @@ namespace Scarlett.Pages
             if (dock)
             {
                 long held = QuickResume.Games.Sum(x => x.CommitBytes);
-                QrDockInfo.Text = games.Count + (games.Count == 1 ? " game" : " games") + (held > 0 ? $" · {held / 1073741824.0:0.0} GB" : "");
+                QrDockInfo.Text = L10n.Format(games.Count == 1 ? "OneGame" : "GameCount", games.Count) + (held > 0 ? L10n.Format("0GB", (held / 1073741824.0).ToString("0.0")) : "");
             }
             foreach (var g in games)
             {
@@ -433,7 +433,7 @@ namespace Scarlett.Pages
             {
                 if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry) QuickResume.ForceCloseSuspended(entry);
                 else GameSession.ForceClose(g);
-                ShowToast(g.Name + " closed");
+                ShowToast(L10n.Format("0Closed", g.Name));
                 _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));
             });
         }
@@ -459,7 +459,7 @@ namespace Scarlett.Pages
         private void ReturnToRunning(Game g)
         {
             var hwnd = GameSession.MainWindow(g);
-            if (hwnd == IntPtr.Zero) { ShowToast("Couldn't find " + g.Name + "'s window"); return; }
+            if (hwnd == IntPtr.Zero) { ShowToast(L10n.Format("CouldnTFind0SWindow", g.Name)); return; }
             bool unpause = _pausedKey == g.Key;
             _pausedKey = null;
             LaunchMonitor.BringToFront(hwnd);

@@ -210,34 +210,34 @@ namespace Scarlett.Pages
             foreach (var copy in _copies.Where(x => x.State != CopyState.NotOwned))
                 GpChips.Children.Add(Chip((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
-                    CopyState.Installed => "installed",
-                    CopyState.Owned => "in your library",
-                    _ => "Game Pass",
+                    CopyState.Installed => L10n.Get("Installed"),
+                    CopyState.Owned => L10n.Get("InYourLibrary"),
+                    _ => L10n.Get("GamePass"),
                 }, StoreColor(copy.Source)));
             var cheapest = _copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
             if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
                 GpChips.Children.Insert(0, Chip(L10n.Format("OnSaleOn0", StoreName(co.Source)), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
-            if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is string earned)
-                GpChips.Children.Add(Chip("Achievements · " + earned, ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+            if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is { } earned)
+                GpChips.Children.Add(Chip(L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
                 GpChips.Children.Add(Chip(PowerService.ScarlettControl
-                        ? "Performance · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
-                        : "Performance · " + PowerService.OemSoftware,
+                        ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
+                        : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
                     ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
 
             // Status line
-            GpStatus.Text = downloading ? $"Installing from {StoreName(c!.Source)} · you can leave this page, the download keeps going"
+            GpStatus.Text = downloading ? L10n.Format("InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
                 : c?.State switch
                 {
-                    CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => "Suspended with Quick Resume · picks up right where you left off",
-                    CopyState.Installed => (c.Game!.LastPlayed > 0 ? "Last played " + Ago(c.Game.LastPlayed) : "Installed · not played yet")
-                                           + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? "  ·  " + played + " played" : ""),
-                    CopyState.Owned => "In your library · not installed",
-                    CopyState.GamePass => "Included with your Game Pass membership",
+                    CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => L10n.Get("SuspendedWithQuickResumePicksUpWhereYouLeft"),
+                    CopyState.Installed => (c.Game!.LastPlayed > 0 ? L10n.Get("LastPlayed2") + Ago(c.Game.LastPlayed) : L10n.Get("InstalledNotPlayedYet"))
+                                           + (!SettingsStore.Data.HidePlayStats && PlayStats.Describe(c.Game) is string played ? L10n.Format("0Played", played) : ""),
+                    CopyState.Owned => L10n.Get("InYourLibraryNotInstalled"),
+                    CopyState.GamePass => L10n.Get("IncludedWithYourGamePassMembership"),
                     CopyState.NotOwned => cheapest?.Offer is StoreOffer lo && lo.PriceText != null
-                        ? $"Lowest price {lo.PriceText} on {StoreName(lo.Source)}" + (lo.RegularText != null && lo.RegularText != lo.PriceText ? $" · was {lo.RegularText}" : "")
-                        : "Available on " + string.Join(", ", _copies.Select(x => StoreName(x.Source)).Distinct()),
-                    _ => "Not available on your stores",
+                        ? L10n.Format("LowestPrice0On1", lo.PriceText, StoreName(lo.Source)) + (lo.RegularText != null && lo.RegularText != lo.PriceText ? L10n.Format("Was0", lo.RegularText) : "")
+                        : L10n.Format("AvailableOn0", string.Join(", ", _copies.Select(x => StoreName(x.Source)).Distinct())),
+                    _ => L10n.Get("NotAvailableOnYourStores"),
                 };
 
             // Main button
@@ -252,18 +252,18 @@ namespace Scarlett.Pages
             {
                 CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => "Resume",
                 CopyState.Installed => c.Game!.IsApp ? L10n.Get("Open") : L10n.Get("Play"),
-                CopyState.Owned => "Install",
-                CopyState.GamePass => "Install with Game Pass",
-                CopyState.NotOwned => c.Offer?.Price == 0 ? "Get for free" : "Buy" + (c.Offer?.PriceText is string price ? " · " + price : ""),
-                _ => "Not available",
+                CopyState.Owned => L10n.Get("Install"),
+                CopyState.GamePass => L10n.Get("InstallWithGamePass"),
+                CopyState.NotOwned => c.Offer?.Price == 0 ? L10n.Get("GetForFree") : L10n.Get("Buy") + (c.Offer?.PriceText is string price ? " · " + price : ""),
+                _ => L10n.Get("NotAvailable"),
             };
 
             // Store picker (which copy)
             GpStore.Visibility = c != null ? Visibility.Visible : Visibility.Collapsed;
             if (c != null)
             {
-                GpStoreText.Text = StoreName(c.Source) + (c == cheapest && _copies.Count(x => x.State == CopyState.NotOwned) > 1 ? " · lowest" : "")
-                                   + (_copies.Count > 1 ? $"  ·  {_copies.Count} options" : "");
+                GpStoreText.Text = StoreName(c.Source) + (c == cheapest && _copies.Count(x => x.State == CopyState.NotOwned) > 1 ? L10n.Get("Lowest") : "")
+                                   + (_copies.Count > 1 ? L10n.Format("0Options", _copies.Count) : "");
                 GpStoreIcon.Source = null;
                 if (StoreIconUrls.TryGetValue(c.Source, out var url))
                     _ = ArtworkService.GetUrlAsync(url, $"storeicon_{c.Source}").ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
@@ -276,8 +276,8 @@ namespace Scarlett.Pages
             if (downloading)
             {
                 // Waiting for a game to close isn't downloading: say so, and keep the bar still and empty.
-                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame ? "Waiting to start"
-                    : (job.State == DownloadState.Paused ? "Paused · " : job.State == DownloadState.Installing ? "Installing · " : "Downloading · ") + $"{job.Progress:P0}";
+                GpDlTitle.Text = job!.State == DownloadState.WaitingForGame ? L10n.Get("WaitingToStart")
+                    : L10n.Get(job.State == DownloadState.Paused ? "PausedStatus" : job.State == DownloadState.Installing ? "InstallingStatus" : "DownloadingStatus") + $"{job.Progress:P0}";
                 GpDlDetail.Text = job.State == DownloadState.Downloading
                     ? (job.BytesPerSecond > 0 ? DownloadJob.Size(job.BytesPerSecond) + "/s" : "") + (job.Remaining is TimeSpan left ? " · " + DownloadJob.Eta(left) : "")
                     : job.Status;
@@ -494,7 +494,7 @@ namespace Scarlett.Pages
                 Glyph = "",
                 Invoke = () => { _copyIndex = i; Pop(); RefreshGamePage(); },
             }).ToList();
-            var p = new PadPanel(PanelSide.Right, buying ? "Buy from" : "Play or install from", GpTitle.Text, 440);
+            var p = new PadPanel(PanelSide.Right, L10n.Get(buying ? "BuyFrom" : "PlayOrInstallFrom"), GpTitle.Text, 440);
             p.List.SetRows(rows, _copyIndex);
             Push(p);
         }
@@ -877,7 +877,7 @@ namespace Scarlett.Pages
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
             if (_surfaced == IntPtr.Zero)
             {
-                GpHint.Text = p.Hint ?? $"{p.Owner} is open and may need you  ·  press Y to show it";
+                GpHint.Text = p.Hint ?? L10n.Format("0IsOpenAndMayNeedYouPressY", p.Owner);
                 GpHint.Visibility = Visibility.Visible;
             }
         }
@@ -886,15 +886,15 @@ namespace Scarlett.Pages
         {
             _relayed = p;
             _promptIndex = 0;
-            GpPromptOwner.Text = p.Native ? p.Owner + " · relayed by Scarlett" : p.Owner + " needs you";
+            GpPromptOwner.Text = p.Native ? L10n.Format("0RelayedByScarlett", p.Owner) : L10n.Format("0NeedsYou", p.Owner);
             GpPromptTitle.Text = p.Native ? (p.Title.Length > 0 ? p.Title : p.Owner)
-                : $"{(p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner)} opened a window";
+                : L10n.Format("0OpenedAWindow", p.Title.Length > 0 && p.Title != p.Owner ? p.Title : p.Owner);
             GpPromptText.Text = p.Native ? p.Text
-                : "It may be an error, a sign-in or a question. Scarlett can't read it from here: show it to see what it says.";
+                : L10n.Get("ItMayBeAnErrorSignInOrAQuestion");
             GpPromptText.Visibility = p.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             GpPromptButtons.Children.Clear();
             _promptButtons.Clear();
-            var labels = p.Native ? p.Buttons : new List<PromptButton> { new("Show it", IntPtr.Zero) };
+            var labels = p.Native ? p.Buttons : new List<PromptButton> { new(L10n.Get("ShowIt"), IntPtr.Zero) };
             foreach (var button in labels)
             {
                 var b = new Border

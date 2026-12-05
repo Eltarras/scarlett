@@ -185,7 +185,7 @@ namespace Scarlett.Services
         /// <summary>Why this game can't be suspended, or null if it can.</summary>
         public static string? Blocker(Game g)
         {
-            if (SettingsStore.Data.NoSuspend.Contains(g.Key)) return "You turned Quick Resume off for this game";
+            if (SettingsStore.Data.NoSuspend.Contains(g.Key)) return L10n.Get("YouTurnedQuickResumeOffForThisGame");
             var dir = g.InstallDir;
             if (dir != null && Directory.Exists(dir))
             {
@@ -195,7 +195,7 @@ namespace Scarlett.Services
                     {
                         var n = Path.GetFileName(d);
                         if (n.Contains("EasyAntiCheat", StringComparison.OrdinalIgnoreCase) || n.Contains("BattlEye", StringComparison.OrdinalIgnoreCase))
-                            return "It uses anti-cheat, which can treat a frozen game as tampering";
+                            return L10n.Get("ItUsesAntiCheatFrozenGameAsTampering");
                     }
                 }
                 catch { }
@@ -219,7 +219,7 @@ namespace Scarlett.Services
             if (Blocker(g) is string why) return why;
             if (IsSuspended(g.Key)) return null;
             var pids = PowerService.GameProcessIds(g);
-            if (pids.Count == 0) return "The game isn't running";
+            if (pids.Count == 0) return L10n.Get("TheGameIsNotRunning");
 
             Prune();
 
@@ -251,7 +251,7 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            if (entry.Pids.Count == 0) return "Windows didn't allow Scarlett to freeze the game";
+            if (entry.Pids.Count == 0) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
             entry.FreedBytes = Math.Max(0, before - after);
             entry.Thumb = KeepFrame(g.Key, ClipRecorder.LatestFrame(pids));
             entry.Clip = inFront ? ClipRecorder.SaveClip(g.Key) : null;
