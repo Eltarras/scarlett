@@ -28,7 +28,7 @@
   --pad:clamp(1.25rem,5vw,4rem);
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:5rem}
+html{scroll-padding-top:5rem}
 body{margin:0;background:var(--bg);color:var(--text);font:1.03rem/1.65 var(--font)}
 a{color:inherit;text-underline-offset:.22em}
 :focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:.3rem}
@@ -59,6 +59,10 @@ img{max-width:100%}
 .btn:hover{background:#ffffff14}
 .btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}.btn.primary:hover{background:#fff}
 .btn.small{min-height:2.4rem;padding:.3rem 1.05rem;font-size:.92rem}
+.dico{width:1.25em;height:1.25em;fill:currentColor;flex:none}
+.btn .dico{margin-right:.55em}
+.btn.dc{border-color:#5865f2;background:#5865f22e}.btn.dc:hover{background:#5865f255}
+.dlink{display:inline-flex;align-items:center;gap:.45em}
 
 /* ---------- Hero ---------- */
 .hero{background:radial-gradient(ellipse 50rem 34rem at 80% 45%,#17243880,transparent 70%)}
@@ -82,7 +86,13 @@ section.hero{border-top:0}
 .screen{border:1px solid #2c3341;border-radius:1.5rem;background:linear-gradient(180deg,#121620,#0c0f15);padding:clamp(1.1rem,3vw,2.6rem);box-shadow:0 2.5rem 5rem #0006}
 .panel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr);gap:clamp(1.4rem,4vw,3.5rem);align-items:center}
 .copy h2{font-size:clamp(1.9rem,3.3vw,2.9rem);margin-top:.8rem}
-.copy p:last-child{color:var(--dim);margin-top:1rem;max-width:30rem}
+.copy #f-sub{color:var(--dim);margin-top:1rem;max-width:30rem}
+[hidden]{display:none!important}
+.stats{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:1.3rem;padding-top:1.2rem;border-top:1px solid var(--line);max-width:30rem}
+.stats span{display:flex;flex-direction:column;gap:.3rem;color:var(--dim);font-size:.92rem}
+.stats b{font-size:2.3rem;font-weight:750;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
+.stats i{align-self:center;font-style:normal;color:var(--dim);font-size:.95rem}
+.stats small{flex-basis:100%;color:var(--dim);font-size:.85rem}
 .swap{animation:swap .3s ease-out}
 @keyframes swap{from{opacity:.2;transform:translateY(6px)}}
 .visuals{display:grid;container-type:inline-size}
@@ -112,10 +122,6 @@ section.hero{border-top:0}
 .igm .chips span,.igm .acts span{background:#11141be6;border-radius:.5em;padding:.4em .8em;font-weight:600}
 .igm .acts span:first-child{background:var(--ok);color:var(--bg)}
 .igm .acts{margin-bottom:auto}
-.tvv{display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 45%,#22344e,var(--panel) 70%)}
-.tvv .tv{width:78cqw;border:.45cqw solid #05060a;border-radius:.5cqw;box-shadow:0 0 8cqw #6f93c44d;overflow:hidden}
-.tvv .tv img{display:block;width:100%;height:auto}
-.tvv .stand{width:16cqw;height:1.1cqw;border-radius:0 0 .4cqw .4cqw;background:#2a303b}
 /* Shelf */
 .shelf-label{display:flex;align-items:center;gap:.6rem;font-weight:600;color:#ffffffd8;margin-top:clamp(1.4rem,3vw,2.4rem)}
 .dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--ok)}
@@ -132,9 +138,20 @@ section.hero{border-top:0}
 /* ---------- Sections ---------- */
 .sec h2{font-size:clamp(2rem,3.8vw,3.2rem);margin-top:.8rem;max-width:20ch}
 .lead{color:var(--dim);max-width:44rem;margin-top:1rem;font-size:1.08rem}
+/* Living-room PC */
+.pc-top{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(1.6rem,5vw,4.5rem);align-items:center}
+.tvset{container-type:inline-size;display:grid;justify-items:center}
+.tvset .tv{width:100%;border:.9cqw solid #05060a;border-radius:1cqw;box-shadow:0 0 0 1px #2f3644,0 0 16cqw #6f93c440;overflow:hidden}
+.tvset .tv img{display:block;width:100%;height:auto}
+.tvset .stand{width:20cqw;height:1.6cqw;border-radius:0 0 .6cqw .6cqw;background:linear-gradient(180deg,#1a1e25,#2c323e)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:clamp(2rem,4vw,3.2rem) 0 0;padding:0}
+.tiles li{list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1.35rem}
+.tiles h3{font-size:1.1rem;font-weight:700;line-height:1.3}
+.tiles p{color:var(--dim);font-size:.97rem;margin-top:.4rem}
+kbd{font:600 .82em/1 var(--font);border:1px solid #ffffff55;border-radius:.35rem;padding:.12em .4em;color:var(--text);white-space:nowrap}
 /* Device matrix */
 .scroll{overflow-x:auto;margin-top:2.2rem}
-table{border-collapse:collapse;width:100%;min-width:46rem}
+table{border-collapse:collapse;width:100%;min-width:44rem}
 th,td{text-align:left;padding:1.05rem .8rem;border-bottom:1px solid var(--line);vertical-align:middle}
 thead th{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);border-bottom-color:#3a4252}
 tbody th{font-weight:700;font-size:1.08rem;line-height:1.35}
@@ -159,7 +176,14 @@ td small{margin-left:.55rem;color:var(--dim);font-size:.88rem}
 details{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:1rem 1.3rem}
 summary{cursor:pointer;font-weight:700}
 details p{color:var(--dim);margin-top:.5rem;max-width:50rem}
-.help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.2rem;margin-top:2.6rem;padding-top:2rem;border-top:1px solid var(--line)}
+.discord{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1.2rem 1.5rem;align-items:center;margin-top:2.6rem;padding:clamp(1.2rem,2.5vw,1.8rem);
+  border:1px solid #5865f255;border-radius:1.2rem;background:linear-gradient(120deg,#5865f224,var(--panel) 55%)}
+.dmark{display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:25%;background:#5865f2}
+.dmark .dico{width:1.9rem;height:1.9rem;fill:#fff}
+.discord h3{font-size:1.35rem;font-weight:700;line-height:1.25}
+.discord p{color:var(--dim);margin-top:.25rem;max-width:40rem}
+.flinks{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}
+.help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.2rem;margin-top:2rem}
 .help h3{font-size:1.3rem;font-weight:700}
 .help p{color:var(--dim);max-width:40rem;margin-top:.3rem}
 .help .actions{margin-top:0}
@@ -172,6 +196,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   .visuals{order:-1}
   .copy{min-height:13.5rem}
   .steps{grid-template-columns:1fr}
+  .pc-top{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:46rem){
   .bar{flex-wrap:wrap;padding-top:.6rem}
@@ -179,22 +205,26 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   .bumper{display:none}
   .hero .wrap{grid-template-columns:1fr}
   .smark{--u:3rem}
+  .discord{grid-template-columns:auto minmax(0,1fr)}
+  .discord .btn{grid-column:1/-1}
+  .tiles{grid-template-columns:1fr}
   .hero .actions .btn{flex:1 1 12rem}
   html{scroll-padding-top:6.5rem}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.swap{animation:none}.visual,.card{transition:none}}
+@media(prefers-reduced-motion:reduce){.swap{animation:none}.visual,.card{transition:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-discord" viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></symbol></svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap bar">
   <a class="brand" href="#home"><img src="assets/scarlett-mark.svg" alt="" width="32" height="32">Scarlett</a>
   <nav class="tabs" aria-label="Main">
     <button class="bumper" id="lb" type="button" aria-label="Previous section" title="Previous section (Q)">LB</button>
-    <a href="#home" class="cur" aria-current="true">Home</a><a href="#features">Features</a><a href="#devices">Devices</a><a href="#setup">Setup</a><a href="#faq">Questions</a>
+    <a href="#home" class="cur" aria-current="true">Home</a><a href="#features">Features</a><a href="#pc">PC</a><a href="#devices">Handhelds</a><a href="#setup">Setup</a><a href="#faq">Questions</a>
     <button class="bumper" id="rb" type="button" aria-label="Next section" title="Next section (E)">RB</button>
   </nav>
-  <div class="right"><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
+  <div class="right"><a class="dlink" href="https://discord.gg/aXgXAAMtWu"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg>Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a class="btn primary small" href="https://github.com/Eltarras/scarlett/releases/latest">Download</a></div>
 </div></header>
 
 <main id="main">
@@ -203,7 +233,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
     <p class="label">Scarlett <span class="ver">0.1.9</span> · Free and open source</p>
     <h1 id="headline">Every game you own, on <em>one home screen.</em></h1>
     <p class="lede">Scarlett is a controller-first game launcher for Windows 11. It replaces the Xbox mode home screen on your ROG Ally, or runs full-screen on the PC under your TV. Steam, Epic, Xbox and GOG, in one place.</p>
-    <div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Download for Windows</a><a class="btn" href="#devices">Check your device</a></div>
+    <div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Download for Windows</a><a class="btn" href="#devices">Check your device</a><a class="btn dc" href="https://discord.gg/aXgXAAMtWu"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg>Join the Discord</a></div>
     <p class="fine">Early preview · Windows 11 x64 · MIT licensed</p>
   </div>
   <div class="smark" role="img" aria-label="The Scarlett S mark">
@@ -222,6 +252,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
         <p class="label" id="f-label">Home</p>
         <h2 id="f-h">A home screen <em>built for a controller.</em></h2>
         <p id="f-sub">Your suspended games, what you played last, and everything installed, on one screen. Pick up the controller and press A.</p>
+        <div class="stats" id="f-stats" hidden></div>
       </div>
       <div class="visuals">
         <div class="visual on"><img src="screenshots/home-demoplayer.webp" alt="Scarlett Home: a suspended game ready to resume above the Quick Resume shelf" width="1600" height="900"></div>
@@ -251,9 +282,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
             <div class="r"><i class="av">S</i><span class="who"><span class="t">Sam</span><span class="s">Last played Fablewood</span></span><span class="store">Steam</span></div>
           </div>
         </div>
-        <div class="visual tvv" role="img" aria-label="Scarlett Home shown full-screen on a TV">
-          <div class="tv"><img src="screenshots/home-demoplayer.webp" alt="" width="1600" height="900" loading="lazy"></div><i class="stand"></i>
-        </div>
       </div>
     </div>
 
@@ -269,7 +297,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
         <span class="name">Quick Resume</span>
         <span class="vh h">Switch games without <em>starting over.</em></span>
-        <span class="vh s">Scarlett suspends supported games and frees their memory for what you play next. Resume from Home or the in-game menu. Suspended games don’t survive a Windows restart.</span>
+        <span class="vh s">Scarlett freezes the game and hands its memory to Windows, which moves it to the SSD. A suspended game uses no CPU and next to no RAM, so it doesn’t slow down what you play next. Suspended games survive sleep, but not a Windows restart.</span>
+        <span class="vh st"><span><b>3</b>AAA games</span><i>or</i><span><b>15</b>small indie games</span><small>Up to this many suspended at once on a ROG Xbox Ally X, depending on the games and free disk space.</small></span>
       </button>
       <button class="card" role="tab" aria-selected="false" aria-controls="panel" aria-label="One download queue" tabindex="-1" style="--h:190">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
@@ -295,20 +324,35 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
         <span class="vh h">See who’s playing, <em>whatever the store.</em></span>
         <span class="vh s">Steam and Epic friends in one list: who’s online, what they’re playing, and that game ready to open. Xbox friends are coming soon.</span>
       </button>
-      <button class="card" role="tab" aria-selected="false" aria-controls="panel" aria-label="Living-room PC" tabindex="-1" style="--h:45">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>
-        <span class="name">Living-room PC</span>
-        <span class="vh h">On the TV <em>too.</em></span>
-        <span class="vh s">Choose Living-room PC in setup and Scarlett opens full-screen with a controller or a keyboard, sized to your display, ultrawide included.</span>
-      </button>
     </div>
   </div>
 </div></section>
 
+<section class="sec" id="pc" aria-labelledby="pc-title"><div class="wrap pad">
+  <div class="pc-top">
+    <div>
+      <p class="label">Living-room PC</p>
+      <h2 id="pc-title">Turn your PC <em>into a console.</em></h2>
+      <p class="lead">Put a PC under the TV and pick up a controller. Choose Living-room PC in setup and Scarlett runs full-screen, with the same library and download queue, and nothing that needs a mouse.</p>
+      <div class="actions"><a class="btn primary" href="https://github.com/Eltarras/scarlett/releases/latest">Download for Windows</a><a class="btn" href="https://github.com/Eltarras/scarlett#living-room-pc">Living-room setup notes</a></div>
+    </div>
+    <div class="tvset" role="img" aria-label="Scarlett Home shown full-screen on a TV"><div class="tv"><img src="screenshots/home-demoplayer.webp" alt="" width="1600" height="900" loading="lazy"></div><i class="stand"></i></div>
+  </div>
+  <ul class="tiles">
+    <li><h3>Starts with the PC</h3><p>Turn on Start Scarlett at sign-in and it opens full-screen as soon as you sign in to Windows.</p></li>
+    <li><h3>One shortcut back to Home</h3><p>Press <kbd>View</kbd> + <kbd>Menu</kbd> together, or set a tap of the Xbox button, to open the in-game menu or return Home from any window.</p></li>
+    <li><h3>Sized for your screen</h3><p>Scarlett fits its screens to your display, ultrawide included, whatever the resolution or Windows scaling. Interface size makes everything larger from the couch.</p></li>
+    <li><h3>Settings without a mouse</h3><p>Quick Settings chooses the audio output and display, joins Wi-Fi and pairs Bluetooth devices. Running games returns to a game or closes it.</p></li>
+    <li><h3>Resolution and refresh rate in game</h3><p>The in-game Display tab changes them on the screen the game is running on. A change you don’t confirm reverts after 15 seconds.</p></li>
+    <li><h3>A keyboard works too</h3><p>Arrow keys, Enter and Esc stand in for the controller. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> goes straight Home.</p></li>
+  </ul>
+  <p class="need">Runs on any PC with Windows 11 build <strong>26100.7019 or later</strong> and an Xbox-compatible controller or a keyboard. Windows keeps managing the PC’s power.</p>
+</div></section>
+
 <section class="sec" id="devices" aria-labelledby="devices-title"><div class="wrap pad">
-  <p class="label">Devices</p>
+  <p class="label">Handhelds</p>
   <h2 id="devices-title">Built on the Ally. <em>Runs on more.</em></h2>
-  <p class="lead">Scarlett works as a launcher on any Windows 11 PC that meets the requirements. Power limits and extra buttons depend on the device.</p>
+  <p class="lead">Scarlett works as a launcher on any Windows 11 handheld that meets the requirements. Power limits and extra buttons depend on the device.</p>
   <div class="scroll"><table>
     <thead><tr><th scope="col">Device</th><th scope="col">Launcher &amp; library</th><th scope="col">Per-game power limits</th><th scope="col">Menu &amp; Library buttons</th><th scope="col">Controller remapping</th></tr></thead>
     <tbody>
@@ -318,9 +362,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
       <tr><th scope="row">Lenovo Legion Go family<small>Legion Go, Go 2, Go S</small></th>
         <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m e" role="img" aria-label="Experimental"></i></td>
         <td><i class="m e" role="img" aria-label="Experimental"></i><small>Legion L, Legion R</small></td><td><i class="m n" role="img" aria-label="Not available"></i><small>Keyboard keys only</small></td></tr>
-      <tr><th scope="row">Living-room PC<small>TV or monitor, controller or keyboard</small></th>
-        <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m n" role="img" aria-label="Not available"></i><small>Windows manages power</small></td>
-        <td><i class="m y" role="img" aria-label="Supported"></i><small>View + Menu</small></td><td><i class="m n" role="img" aria-label="Not available"></i></td></tr>
       <tr><th scope="row">Other Windows handhelds<small>MSI Claw, ONEXPLAYER and more</small></th>
         <td><i class="m y" role="img" aria-label="Supported"></i></td><td><i class="m n" role="img" aria-label="Not available"></i></td>
         <td><i class="m n" role="img" aria-label="Not available"></i></td><td><i class="m n" role="img" aria-label="Not available"></i></td></tr>
@@ -348,13 +389,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
     <details><summary>Will it run on SteamOS or on a non-Ally handheld?</summary><p>Scarlett is a Windows app, not a SteamOS app. On other compatible Windows devices it works as a launcher, without the Ally-specific controls. See the <a href="https://github.com/Eltarras/scarlett#requirements">requirements</a> before installing.</p></details>
     <details><summary>Is it finished?</summary><p>Not yet. Scarlett is in early preview and has been tested on the ROG Xbox Ally X. Legion Go support has not been confirmed on a device.</p></details>
   </div>
+  <div class="discord">
+    <span class="dmark"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg></span>
+    <div><h3>Join the Scarlett Discord</h3><p>Ask for help with setup, share how Scarlett runs on your device, and follow what’s coming next.</p></div>
+    <a class="btn primary" href="https://discord.gg/aXgXAAMtWu"><svg class="dico" aria-hidden="true"><use href="#i-discord"/></svg>Join the Discord</a>
+  </div>
   <div class="help">
     <div><h3>Help improve the preview</h3><p>Found a bug? Share your device, Windows build, Scarlett version, and how to reproduce it. Contributions for new handhelds and languages are welcome.</p></div>
     <div class="actions"><a class="btn" href="https://github.com/Eltarras/scarlett/issues/new/choose">Report an issue</a><a class="btn" href="https://github.com/Eltarras/scarlett/blob/main/CONTRIBUTING.md">Contribute</a></div>
   </div>
 </div></section>
 </main>
-<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></div></footer>
+<footer><div class="wrap"><span>Scarlett is an independent project. Not affiliated with Microsoft, ASUS or Lenovo.</span><span class="flinks"><a href="https://discord.gg/aXgXAAMtWu">Discord</a><a href="https://github.com/Eltarras/scarlett">GitHub</a><a href="https://github.com/Eltarras/scarlett/blob/main/LICENSE">MIT License</a></span></div></footer>
 
 <script>
 (()=>{
@@ -362,7 +408,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // Feature shelf: the focused card drives the panel, like a game on Scarlett's Home.
-  const cards=$$('.card'),visuals=$$('.visual'),shelf=$('.cards'),label=$('#f-label'),head=$('#f-h'),sub=$('#f-sub');
+  const cards=$$('.card'),visuals=$$('.visual'),shelf=$('.cards'),label=$('#f-label'),head=$('#f-h'),sub=$('#f-sub'),stats=$('#f-stats');
   function select(i,focus){
     const c=cards[i];
     cards.forEach((x,j)=>{const on=j===i;x.classList.toggle('on',on);x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1});
@@ -370,7 +416,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
     label.textContent=c.querySelector('.name').textContent;
     head.innerHTML=c.querySelector('.h').innerHTML;
     sub.textContent=c.querySelector('.s').textContent;
-    [label,head,sub].forEach(e=>{e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')});
+    const st=c.querySelector('.st');stats.innerHTML=st?st.innerHTML:'';stats.hidden=!st;
+    [label,head,sub,stats].forEach(e=>{e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')});
     shelf.scrollTo({left:c.offsetLeft-(shelf.clientWidth-c.offsetWidth)/2,behavior:calm?'auto':'smooth'});
     if(focus)c.focus({preventScroll:true});
   }
@@ -390,7 +437,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
     cur=i;
     tabs.forEach((a,j)=>{a.classList.toggle('cur',j===i);j===i?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')});
     const t=tabs[i],bar=t.parentElement;
-    if(bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:t.offsetLeft-bar.clientWidth/2+t.offsetWidth/2,behavior:calm?'auto':'smooth'});
+    if(bar.scrollWidth>bar.clientWidth)bar.scrollLeft=t.offsetLeft-bar.clientWidth/2+t.offsetWidth/2;
   }
   function spy(){
     const y=scrollY+innerHeight*.35;let i=0;
@@ -399,15 +446,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;
     if(i!==cur)mark(i);
   }
   addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
+  tabs.forEach((a,i)=>a.addEventListener('click',()=>mark(i)));
   function step(d){
+    spy();
     const i=Math.max(0,Math.min(secs.length-1,cur+d));
     if(i===cur)return;
-    mark(i);secs[i].scrollIntoView({behavior:calm?'auto':'smooth'});
+    mark(i);secs[i].scrollIntoView();
   }
   $('#lb').addEventListener('click',()=>step(-1));
   $('#rb').addEventListener('click',()=>step(1));
   addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
     const k=e.key.toLowerCase();
     if(k==='q')step(-1);else if(k==='e')step(1);
   });
