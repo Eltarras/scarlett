@@ -114,6 +114,8 @@ namespace Scarlett.Models
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
         public string HomeTileStyle { get; set; } = "square";
         public bool HideHomeGameLogos { get; set; }
+        /// <summary>Show emulated games as ordinary covers instead of their platform's cartridge or case.</summary>
+        public bool HideEmulatedCartridges { get; set; }
         public bool MinimalHomeUi { get; set; }
         public bool XboxArtworkUpdateSeen { get; set; }
         /// <summary>Record the last seconds of play so Quick Resume cards can show a short clip.</summary>

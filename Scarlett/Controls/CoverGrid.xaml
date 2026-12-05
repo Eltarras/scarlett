@@ -8,9 +8,9 @@
     <UserControl.Resources>
         <DataTemplate x:Key="CoverTemplate" x:DataType="local:CoverItem">
             <Grid Tapped="{x:Bind OnTapped}" Background="Transparent">
-                <Grid Margin="6" CornerRadius="8" Background="#2A2E31" Opacity="{x:Bind Opacity}">
+                <Grid Margin="6" CornerRadius="8" Background="{x:Bind Surface, Mode=OneWay}" Opacity="{x:Bind Opacity}">
                     <FontIcon Glyph="{x:Bind Icon}" FontSize="30" Visibility="{x:Bind IconVisibility}" Margin="0,0,0,24"/>
-                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"
+                    <TextBlock Text="{x:Bind Title}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Visibility="{x:Bind TitleVisibility, Mode=OneWay}"
                                Margin="10" VerticalAlignment="Bottom" HorizontalAlignment="{x:Bind TitleAlignment}" Foreground="#E6E6E6"/>
                     <Image Source="{x:Bind Art, Mode=OneWay}" Stretch="{x:Bind ArtStretch}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <!-- Store icons (which stores you have this game on) -->

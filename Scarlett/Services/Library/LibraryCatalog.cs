@@ -38,11 +38,12 @@ namespace Scarlett.Services.Library
             }
 
             var hiddenKeys = hidden.Select(g => TitleKey(g.MatchName)).ToHashSet();
-            // Group by the store title so renamed copies still appear together.
+            // Group by the store title so renamed copies still appear together. An emulated game stays on its own: the
+            // same title on another system, or on a store, is a different game.
             foreach (var game in visibleGames)
             {
                 var title = game.MatchName;
-                var entry = GetOrAdd(title, TitleKey(title));
+                var entry = GetOrAdd(title, game.Source == GameSource.Emulated ? game.Key : TitleKey(title));
                 entry.Games.Add(game);
                 if (game.Name != title) entry.Name = game.Name;
             }
@@ -71,8 +72,13 @@ namespace Scarlett.Services.Library
         }
 
         public static LibraryEntry FindOrCreate(IEnumerable<LibraryEntry> entries, Game game) =>
-            entries.FirstOrDefault(e => e.Games.Contains(game)) ?? FindByTitle(entries, game.MatchName)
-            ?? new LibraryEntry { Key = TitleKey(game.MatchName), Name = game.Name, MatchName = game.MatchName, Games = { game } };
+            entries.FirstOrDefault(e => e.Games.Contains(game))
+            ?? (game.Source == GameSource.Emulated ? null : FindByTitle(entries, game.MatchName))
+            ?? new LibraryEntry
+            {
+                Key = game.Source == GameSource.Emulated ? game.Key : TitleKey(game.MatchName),
+                Name = game.Name, MatchName = game.MatchName, Games = { game },
+            };
 
         public static IEnumerable<LibraryEntry> FilterAndSort(
             IEnumerable<LibraryEntry> entries, string query, bool showAllGames, GameSource? source, LibrarySort sort,

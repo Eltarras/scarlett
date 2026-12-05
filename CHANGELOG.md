@@ -3,6 +3,18 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **Emulated games.** The Library has an **Emulated** section for games you play through an emulator.
+  **Add emulated games** there (also under **Settings → Library**) finds the emulators on the device and their
+  games: EmuDeck's folders, RetroArch playlists and cores, and the game folders set up in Dolphin, PCSX2,
+  DuckStation, PPSSPP, RPCS3, Cemu, xemu, Ryujinx and others. Games are listed by platform; press **A** on one
+  to add it, or add everything at once. An added game is drawn as its platform's cartridge or disc case with the
+  game's art, starts full-screen in its emulator, and shows up on Home, in search and in the in-game menu like any
+  other game. **Settings → Library → Cartridges and cases** switches them to ordinary cover art. Scarlett doesn't
+  install emulators or download games.
+  Suggested by [u/MusicianOutside810](https://www.reddit.com/user/MusicianOutside810) on Reddit.
+
 ## 0.1.9 (2026-12-05)
 
 - **Living-room PCs.** Scarlett runs full-screen on a TV or monitor with an Xbox-compatible controller or a

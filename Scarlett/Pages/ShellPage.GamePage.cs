@@ -208,7 +208,7 @@ namespace Scarlett.Pages
             // Chips: what you have, and where
             GpChips.Children.Clear();
             foreach (var copy in _copies.Where(x => x.State != CopyState.NotOwned))
-                GpChips.Children.Add(Chip(StoreName(copy.Source) + " · " + copy.State switch
+                GpChips.Children.Add(Chip((copy.Game is { Source: GameSource.Emulated } emulated ? EmuPlatforms.Get(emulated.Platform).Name : StoreName(copy.Source)) + " · " + copy.State switch
                 {
                     CopyState.Installed => "installed",
                     CopyState.Owned => "in your library",
