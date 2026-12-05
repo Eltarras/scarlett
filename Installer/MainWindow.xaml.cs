@@ -25,7 +25,8 @@ namespace ScarlettSetup
         public MainWindow(bool update)
         {
             InitializeComponent();
-            VersionText.Text = $"Version {_version}\nFree and open source (MIT)";
+            Title = T(Title);
+            VersionText.Text = $"{T("Version ")}{_version}\n{T("Free and open source (MIT)") }";
             SourceInitialized += (s, e) => UseDarkTitleBar();
             Closing += (s, e) => { if (_running) e.Cancel = true; };
             ShowPage(0);
