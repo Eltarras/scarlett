@@ -83,8 +83,7 @@ namespace Scarlett.Services.Library
             };
 
         /// <summary>
-        /// Whether a title is listed under Library → Installed. Emulated games have their own Emulated list and stay out
-        /// of this one; they still count as installed everywhere else (All games, Home, launching).
+        /// Whether a title is listed under Library → Installed. Emulated games have their own Library section.
         /// </summary>
         public static bool InInstalledView(LibraryEntry entry) => entry.Installed && !entry.Emulated;
 
