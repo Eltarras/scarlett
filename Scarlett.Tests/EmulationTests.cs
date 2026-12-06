@@ -443,6 +443,96 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ReadsThePlaylistsOfEveryRetroArch()
+        {
+            using var temp = new TempFolder();
+            // EmuDeck's RetroArch, found first, and one installed by hand that has the only NES core and the playlist.
+            string emuDeck = temp.File(Path.Combine("AppData", "EmuDeck", "Emulators", "RetroArch", "retroarch.exe"));
+            string snes9x = temp.File(Path.Combine("AppData", "EmuDeck", "Emulators", "RetroArch", "cores", "snes9x_libretro.dll"));
+            string own = temp.File(Path.Combine("Programs", "RetroArch", "retroarch.exe"));
+            string fceumm = temp.File(Path.Combine("Programs", "RetroArch", "cores", "fceumm_libretro.dll"));
+            string ownSnes9x = temp.File(Path.Combine("Programs", "RetroArch", "cores", "snes9x_libretro.dll"));
+            temp.File(Path.Combine("Programs", "RetroArch", "retroarch.cfg"), "playlist_directory = \":\\playlists\"\nlibretro_directory = \":\\cores\"\n");
+
+            string mario = temp.File(Path.Combine("Games", "NES", "Super Mario Bros. (World).nes"));
+            string metroid = temp.File(Path.Combine("Games", "SNES", "Super Metroid (USA).sfc"));
+            string zelda = temp.File(Path.Combine("Games", "NES", "Legend of Zelda, The (USA).nes"));
+            temp.File(Path.Combine("Programs", "RetroArch", "playlists", "Nintendo - Nintendo Entertainment System.lpl"),
+                "{ \"items\": [ { \"path\": " + Json(mario) + ", \"label\": \"Super Mario Bros. (World)\", \"core_path\": " + Json(fceumm) + ", \"db_name\": \"Nintendo - Nintendo Entertainment System.lpl\" }, " +
+                "{ \"path\": " + Json(zelda) + ", \"label\": \"Legend of Zelda, The (USA)\", \"core_path\": \"DETECT\" } ] }");
+            temp.File(Path.Combine("Programs", "RetroArch", "playlists", "Nintendo - Super Nintendo Entertainment System.lpl"),
+                "{ \"items\": [ { \"path\": " + Json(metroid) + ", \"label\": \"Super Metroid (USA)\", \"core_path\": \"DETECT\" } ] }");
+
+            var places = new EmulationPlaces { AppData = temp.Path("AppData"), Documents = temp.Path("Documents") };
+            places.EmulatorParents.Add(temp.Path("AppData", "EmuDeck", "Emulators"));
+            places.EmulatorParents.Add(temp.Path("Programs"));
+
+            var result = EmulationScan.Run(places);
+
+            // Listed once, as the copy found first.
+            Assert.Equal(emuDeck, Assert.Single(result.Emulators).Exe);
+            var games = result.Games.ToDictionary(g => g.Path, StringComparer.OrdinalIgnoreCase);
+            Assert.Equal(3, games.Count);
+            Assert.Equal(("Super Mario Bros.", "nes", "RetroArch", "retroarch:fceumm"),
+                (games[mario].Name, games[mario].Platform.Id, games[mario].Origin, games[mario].Emulator));
+            // Each starts with the RetroArch whose playlist it is in, and that copy's cores.
+            Assert.Equal(new EmulatorCommand(own, $"-L \"{fceumm}\" \"{mario}\" -f"), games[mario].Command);
+            Assert.Equal(new EmulatorCommand(own, $"-L \"{fceumm}\" \"{zelda}\" -f"), games[zelda].Command);
+            Assert.Equal(new EmulatorCommand(own, $"-L \"{ownSnes9x}\" \"{metroid}\" -f"), games[metroid].Command);
+            Assert.NotEqual(snes9x, ownSnes9x);
+        }
+
+        // ── Games and emulators added by hand ───────────────────────────
+
+        [Theory]
+        [InlineData(null, "{rom}")]
+        [InlineData("   ", "{rom}")]
+        [InlineData("-f \"{rom}\"", "-f {rom}")]
+        [InlineData(" --fullscreen {rom} ", "--fullscreen {rom}")]
+        public void LaunchOptionsDefaultToTheGameFile(string? typed, string kept) => Assert.Equal(kept, HandAdded.Arguments(typed));
+
+        [Fact]
+        public void AnEmulatorAddedByHandStartsAGameWithItsLaunchOptions()
+        {
+            Assert.Equal("custom-mesen", HandAdded.NewId(@"C:\Emu\Mesen.exe", Array.Empty<string>()));
+            Assert.Equal("custom-mesen-2", HandAdded.NewId(@"D:\Other\Mesen.exe", new[] { "custom-mesen" }));
+            Assert.True(HandAdded.IsCustom("custom-mesen"));
+            Assert.False(HandAdded.IsCustom("retroarch:mesen"));
+
+            var mesen = HandAdded.Emulator("custom-mesen", "Mesen", @"C:\Emu\Mesen.exe", "--fullscreen \"{rom}\"");
+            var command = Emulators.Command(mesen, @"D:\Games\Super Mario Bros. (World).nes");
+            Assert.Equal(new EmulatorCommand(@"C:\Emu\Mesen.exe", "--fullscreen \"D:\\Games\\Super Mario Bros. (World).nes\""), command);
+
+            var game = HandAdded.ToGame("Super Mario Bros.", EmuPlatforms.Get("nes"), @"D:\Games\Super Mario Bros. (World).nes", "custom-mesen", command, added: 5);
+            Assert.True(game.ByHand);
+            Assert.Equal((GameSource.Emulated, "nes", "custom-mesen", @"C:\Emu\Mesen.exe", command.Arguments, @"C:\Emu"),
+                (game.Source, game.Platform, game.Emulator, game.LaunchTarget, game.LaunchArgs, game.WorkingDir));
+            Assert.Equal(EmulationScan.KeyFor(@"D:\Games\Super Mario Bros. (World).nes"), game.Key);
+        }
+
+        [Theory]
+        [InlineData(@"D:\Games\Mario.nes", null, "nes")]              // a file type only one system has
+        [InlineData(@"D:\Games\Tetris.gb", null, "gb")]               // Game Boy and Game Boy Color share it: the first
+        [InlineData(@"D:\Games\Game.iso", null, "other")]             // shared by many systems
+        [InlineData(@"D:\roms\ps2\Game.iso", null, "ps2")]           // the folder says
+        [InlineData(@"D:\Games\Game.iso", "pcsx2", "ps2")]            // the emulator says
+        [InlineData(@"D:\Games\Game.wbfs", "dolphin", "wii")]         // of the systems the emulator runs, the one with this file type
+        [InlineData(@"D:\Games\Game.zip", "retroarch:snes9x", "snes")]
+        [InlineData(@"D:\Games\Mario.nes", "custom-mesen", "nes")]    // an emulator Scarlett doesn't know: the file type
+        public void GuessesAGameFilesSystem(string file, string? emulator, string platform) =>
+            Assert.Equal(platform, HandAdded.GuessPlatform(file, emulator).Id);
+
+        [Fact]
+        public void OffersACoreThatRunsTheGame()
+        {
+            var installed = new[] { "snes9x", "fceumm", "mgba" };
+            Assert.Equal("fceumm", HandAdded.GuessCore(@"D:\Games\Mario.nes", installed));
+            Assert.Equal("mgba", HandAdded.GuessCore(@"D:\Games\Tetris.gb", installed));
+            Assert.Equal("fceumm", HandAdded.GuessCore(@"D:\Games\Unknown.xyz", installed)); // nothing says: the first by name
+            Assert.Null(HandAdded.GuessCore(@"D:\Games\Mario.nes", Array.Empty<string>()));
+        }
+
+        [Fact]
         public void FindsStandaloneEmulatorsAndTheirOwnGameFolders()
         {
             using var temp = new TempFolder();

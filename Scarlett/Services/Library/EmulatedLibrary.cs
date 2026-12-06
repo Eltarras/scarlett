@@ -60,6 +60,82 @@ namespace Scarlett.Services.Library
             if (Entries.RemoveAll(e => e.Key == key) > 0) Save();
         }
 
+        // ── Games and emulators you add yourself ────────────────────────
+
+        /// <summary>Emulators you added, beyond the ones Scarlett knows.</summary>
+        public static List<CustomEmulator> CustomEmulators => SettingsStore.Data.CustomEmulators ??= new List<CustomEmulator>();
+
+        internal static InstalledEmulator Installed(CustomEmulator emulator) =>
+            HandAdded.Emulator(emulator.Id, emulator.Name, emulator.Exe, emulator.Arguments);
+
+        /// <summary>Add an emulator by its program, or return the one already added for that program.</summary>
+        public static CustomEmulator AddCustomEmulator(string exe)
+        {
+            if (CustomEmulators.FirstOrDefault(e => e.Exe.Equals(exe, StringComparison.OrdinalIgnoreCase)) is CustomEmulator known) return known;
+            string name = Path.GetFileNameWithoutExtension(exe);
+            try
+            {
+                if (FileVersionInfo.GetVersionInfo(exe).ProductName is { } product && !string.IsNullOrWhiteSpace(product)) name = product.Trim();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            var added = new CustomEmulator
+            {
+                Id = HandAdded.NewId(exe, CustomEmulators.Select(e => e.Id)), Name = name, Exe = exe, Arguments = HandAdded.DefaultArguments,
+            };
+            CustomEmulators.Add(added);
+            SettingsStore.Save();
+            DebugLogger.Log($"[Emulation] added emulator {added.Id}: {exe}");
+            return added;
+        }
+
+        /// <summary>Change what an emulator you added is started with; the games added with it follow.</summary>
+        public static void SetArguments(CustomEmulator emulator, string? arguments)
+        {
+            emulator.Arguments = HandAdded.Arguments(arguments);
+            SettingsStore.Save();
+            var installed = Installed(emulator);
+            bool changed = false;
+            foreach (var entry in Entries.Where(e => e.ByHand && string.Equals(e.Emulator, emulator.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                entry.LaunchArgs = Emulators.Command(installed, entry.SourceId).Arguments;
+                changed = true;
+            }
+            if (changed) Save();
+        }
+
+        /// <summary>Forget an emulator you added. Games added with it stay, and still start the same way.</summary>
+        public static void RemoveCustomEmulator(CustomEmulator emulator)
+        {
+            if (CustomEmulators.Remove(emulator)) SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// Add a game file to the library, started with this emulator. A game already there for the same file is
+        /// replaced, so this is also how its emulator is changed.
+        /// </summary>
+        internal static Game AddByHand(string name, EmuPlatform platform, string rom, string emulator, EmulatorCommand command)
+        {
+            var game = HandAdded.ToGame(name, platform, rom, emulator, command, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            if (Entries.FirstOrDefault(e => e.Key == game.Key) is Game old)
+            {
+                game.Added = old.Added;
+                game.LastPlayed = old.LastPlayed;
+                Entries.Remove(old);
+            }
+            Entries.Add(game);
+            Save();
+            DebugLogger.Log($"[Emulation] added by hand: {rom} with {emulator}");
+            return game;
+        }
+
+        /// <summary>How a game's emulator reads in the interface: "PCSX2", "RetroArch (snes9x)", or the name of one you added.</summary>
+        public static string Describe(Game game)
+        {
+            if (!HandAdded.IsCustom(game.Emulator)) return Emulators.Describe(game.Emulator);
+            return CustomEmulators.FirstOrDefault(e => e.Id.Equals(game.Emulator, StringComparison.OrdinalIgnoreCase))?.Name
+                   ?? Path.GetFileNameWithoutExtension(game.LaunchTarget);
+        }
+
         private static void Save()
         {
             try { File.WriteAllText(PathOnDisk, JsonSerializer.Serialize(Entries, ScarlettJsonContext.Default.ListGame)); }
@@ -97,12 +173,34 @@ namespace Scarlett.Services.Library
             var byPath = result.Games.ToDictionary(g => g.Path, StringComparer.OrdinalIgnoreCase);
             bool changed = false;
             foreach (var entry in Entries.ToList())
-                if (byPath.TryGetValue(entry.SourceId, out var rom) && EmulationScan.Update(entry, rom))
+                if (entry.ByHand ? Moved(entry, result) : byPath.TryGetValue(entry.SourceId, out var rom) && EmulationScan.Update(entry, rom))
                 {
                     DebugLogger.Log($"[Emulation] {entry.Name} now starts with {entry.LaunchTarget}");
                     changed = true;
                 }
             if (changed) Save();
+        }
+
+        /// <summary>
+        /// A game you added yourself keeps the emulator you picked. Only when that emulator's program is no longer where
+        /// it was, and the search found it somewhere else, does the game follow it there.
+        /// </summary>
+        private static bool Moved(Game entry, EmulationScanResult result)
+        {
+            if (File.Exists(entry.LaunchTarget) || string.IsNullOrEmpty(entry.Emulator) || HandAdded.IsCustom(entry.Emulator)) return false;
+            EmulatorCommand? command = null;
+            if (Emulators.CoreOf(entry.Emulator) is string core)
+            {
+                if (result.Cores.FirstOrDefault(c => c.Name.Equals(core, StringComparison.OrdinalIgnoreCase)) is FoundCore found)
+                    command = Emulators.Command(found.RetroArch, entry.SourceId, found.Path);
+            }
+            else if (result.Emulators.FirstOrDefault(e => e.Def.Id.Equals(entry.Emulator, StringComparison.OrdinalIgnoreCase)) is InstalledEmulator emulator)
+                command = Emulators.Command(emulator, entry.SourceId);
+            if (command == null) return false;
+            entry.LaunchTarget = command.Exe;
+            entry.LaunchArgs = command.Arguments;
+            entry.WorkingDir = Path.GetDirectoryName(command.Exe);
+            return true;
         }
 
         /// <summary>
@@ -125,7 +223,8 @@ namespace Scarlett.Services.Library
         {
             if (game.Source != GameSource.Emulated) return null;
             if (!File.Exists(game.LaunchTarget))
-                return L10n.Format("EmulatorMissing", Emulators.Get(Emulators.BaseId(game.Emulator ?? ""))?.Name ?? Path.GetFileName(game.LaunchTarget));
+                return L10n.Format(game.ByHand && HandAdded.IsCustom(game.Emulator) ? "CustomEmulatorMissing" : "EmulatorMissing",
+                    HandAdded.IsCustom(game.Emulator) ? Describe(game) : Emulators.Get(Emulators.BaseId(game.Emulator ?? ""))?.Name ?? Path.GetFileName(game.LaunchTarget));
             string rom = game.SourceId.Split('#')[0];
             return File.Exists(rom) ? null : L10n.Format("RomMissing", rom);
         }
