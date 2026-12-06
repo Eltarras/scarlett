@@ -10,7 +10,7 @@ namespace Scarlett.Services.Sleep
     /// The built-in controls while download mode is dark: the Ally's controller switched off through its controller chip
     /// (the switch AllyController.Reconnect uses), and back on afterwards with the mapping written again. A flag file
     /// next to the brightness one makes <see cref="TurnOn"/> work after a crash too. Both methods block: call them off
-    /// the UI thread. Lighting isn't touched: Scarlett has no code for the Ally's lights.
+    /// the UI thread. The stick lights are SleepCoordinator's to switch, around these (AllyLighting.SetDark).
     /// </summary>
     internal static class ControlsPower
     {

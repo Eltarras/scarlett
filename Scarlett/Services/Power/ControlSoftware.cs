@@ -13,8 +13,8 @@ namespace Scarlett.Services.Power
     /// </summary>
     internal readonly record struct ControlAppState(string Id, string Name, bool Installed, bool Running, bool Scripted, bool Maker = false);
 
-    /// <summary>What a device control app acts on.</summary>
-    [Flags] public enum ControlResource { None = 0, Power = 1, Controller = 2, Buttons = 4 }
+    /// <summary>What a device control app acts on. Lighting: the Ally's stick lights (see <see cref="ControlSoftware.LightingHeldBy"/>).</summary>
+    [Flags] public enum ControlResource { None = 0, Power = 1, Controller = 2, Buttons = 4, Lighting = 8 }
 
     /// <summary>Two or more running parties act on the same thing. Apps: their display names, "Scarlett" first when it is in control.</summary>
     internal readonly record struct ControlConflict(ControlResource Resource, IReadOnlyList<string> Apps);
@@ -95,19 +95,35 @@ namespace Scarlett.Services.Power
 
         /// <summary>
         /// What an app acts on while it runs. The maker's software and Handheld Companion take everything; G-Helper
-        /// sets power and the maker's buttons, and the controller unless its mode leaves it alone
+        /// sets power, the maker's buttons and the lighting, and the controller unless its mode leaves it alone
         /// (<paramref name="gHelperControllerMode"/>, null when unknown).
         /// </summary>
         public static ControlResource Claims(ControlAppState app, int? gHelperControllerMode) =>
             app.Id == GHelper
-                ? ControlResource.Power | ControlResource.Buttons
+                ? ControlResource.Power | ControlResource.Buttons | ControlResource.Lighting
                   | (GHelperScripts.ClaimsController(gHelperControllerMode) ? ControlResource.Controller : ControlResource.None)
                 : All;
 
-        /// <summary>Everything: what Scarlett acts on when it is in control.</summary>
-        public const ControlResource All = ControlResource.Power | ControlResource.Controller | ControlResource.Buttons;
+        /// <summary>Everything: what Scarlett acts on when it is in control (the lighting only once the user set it).</summary>
+        public const ControlResource All = ControlResource.Power | ControlResource.Controller | ControlResource.Buttons | ControlResource.Lighting;
 
+        // Lighting is never a conflict: Scarlett leaves the lights to any other app that sets them (LightingHeldBy)
+        // instead of writing beside it, so there is nothing to warn about.
         private static readonly ControlResource[] Resources = { ControlResource.Power, ControlResource.Controller, ControlResource.Buttons };
+
+        /// <summary>
+        /// The app that has the device's lighting, or null when Scarlett may set it: Scarlett is in control and no app
+        /// running beside it sets the lights too. Every control app does (G-Helper is often kept running for exactly
+        /// that), so Scarlett never writes the lights against another app: it leaves them, and says who has them.
+        /// Not in control: the app that has the device, running or not, since it is what sets them when it runs.
+        /// </summary>
+        public static ControlAppState? LightingHeldBy(ControlStatus status, int? gHelperControllerMode)
+        {
+            if (!status.Scarlett) return status.Owner;
+            foreach (var app in status.AlsoRunning)
+                if ((Claims(app, gHelperControllerMode) & ControlResource.Lighting) != 0) return app;
+            return null;
+        }
 
         /// <summary>
         /// Who is in control, what else runs, and where they overlap. The parties are Scarlett when it is in control and
@@ -141,6 +157,18 @@ namespace Scarlett.Services.Power
         {
             var found = apps.Where(app => app.Installed && app.Scripted).ToList();
             return found.Count > 0 ? found : apps.Where(app => app.Maker).Take(1).ToList();
+        }
+
+        /// <summary>
+        /// The apps first-run setup's Device control page offers beside Scarlett: the ones Settings lists
+        /// (<see cref="Choices"/>), then <paramref name="owner"/> (<see cref="Owner"/>) when it runs but isn't one of
+        /// them (Handheld Companion), so the app that has the device can always be kept.
+        /// </summary>
+        public static IReadOnlyList<ControlAppState> SetupChoices(IReadOnlyList<ControlAppState> apps, ControlAppState owner)
+        {
+            var choices = Choices(apps).ToList();
+            if (owner.Running && !choices.Any(app => app.Id == owner.Id)) choices.Add(owner);
+            return choices;
         }
 
         /// <summary>

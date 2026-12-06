@@ -202,6 +202,27 @@ namespace Scarlett.Services
             catch { }
         }
 
+        /// <summary>
+        /// Lossless Scaling presents its scaled (and generated) frames from its own window: never "the game", even though
+        /// it presents the most frames while it generates them. Its own rate is <see cref="LosslessFps"/>.
+        /// </summary>
+        private const string LosslessApp = "LosslessScaling.exe";
+
+        /// <summary>Frames per second Lossless Scaling put on screen over the last two seconds, or null when it isn't presenting.</summary>
+        public static int? LosslessFps()
+        {
+            lock (_byPid)
+            {
+                var now = DateTime.UtcNow;
+                var frames = _byPid.Values.Where(e => string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase))
+                    .Select(e => e.Frames.Where(x => now - x.At < TimeSpan.FromSeconds(2)).Select(x => x.Ms).ToList())
+                    .OrderByDescending(f => f.Count).FirstOrDefault();
+                if (frames == null || frames.Count < 5) return null;
+                var last = frames.Skip(Math.Max(0, frames.Count - 120)).ToList();
+                return (int)Math.Round(1000 / last.Average());
+            }
+        }
+
         /// <summary>FPS and 1% low of the busiest presenting process (the game), or null if nothing is presenting.</summary>
         public static (int Fps, int Low, double FrameMs, string App)? Current()
         {
@@ -209,6 +230,7 @@ namespace Scarlett.Services
             {
                 var now = DateTime.UtcNow;
                 var best = _byPid.Values
+                    .Where(e => !string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase))
                     .Select(e => (e.Name, Recent: e.Frames.Where(x => now - x.At < TimeSpan.FromSeconds(2)).ToList(), All: e.Frames))
                     .Where(e => e.Recent.Count >= 5)
                     .OrderByDescending(e => e.Recent.Count)

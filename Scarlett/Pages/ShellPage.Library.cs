@@ -25,7 +25,7 @@ namespace Scarlett.Pages
 
         private List<LibraryEntry>? _entries;
         private List<LibraryEntry> Entries => _entries ??= BuildEntries();
-        private IEnumerable<LibraryEntry> NonEmulatedEntries => Entries.Where(e => !IsEmulated(e.Primary));
+        private IEnumerable<LibraryEntry> NonEmulatedEntries => Entries.Where(e => !e.Emulated);
         private bool _libraryDirty = true;
         private RailKind? _pendingLibraryRail;
         private GameSource? _storeFilter;
@@ -195,7 +195,7 @@ namespace Scarlett.Pages
             else if (entry.Kind == RailKind.Emulated)
             {
                 var shown = LibraryCatalog.FilterAndSort(
-                    Entries.Where(e => IsEmulated(e.Primary)), query, false, null, _sort, PlayStats.SecondsPlayed).ToList();
+                    Entries.Where(e => e.Emulated), query, true, null, _sort, PlayStats.SecondsPlayed).ToList();
                 foreach (var e in shown)
                     items.Add(new CoverItem { Title = e.Name, Tag = e, Cartridge = CartridgeFor(e.Primary), DecodeWidth = 360, Artwork = () => TileArtAsync(e.Primary!) });
                 if (query.Length == 0) items.Add(new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "\uE710", Tag = "add:emulated" });
@@ -260,9 +260,9 @@ namespace Scarlett.Pages
                     RailKind.Apps => LibraryService.Apps.Count(a => !LibraryService.IsHidden(a)),
                     RailKind.Hidden => LibraryService.Hidden.Count,
                     RailKind.Downloads => DownloadManager.Jobs.Count,
-                    RailKind.Installed => NonEmulatedEntries.Count(e => e.Installed),
+                    RailKind.Installed => Entries.Count(LibraryCatalog.InInstalledView),
                     RailKind.AllGames => NonEmulatedEntries.Count(),
-                    RailKind.Emulated => Entries.Count(e => IsEmulated(e.Primary)),
+                    RailKind.Emulated => Entries.Count(e => e.Emulated),
                     _ => 0,
                 };
                 rows.Add((r.Label, r.Kind == RailKind.Downloads && count == 0 ? null : count.ToString(), false));

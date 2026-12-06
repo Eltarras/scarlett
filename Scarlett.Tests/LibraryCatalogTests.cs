@@ -96,6 +96,26 @@ namespace Scarlett.Tests
         }
 
         [Theory]
+        [InlineData("", false, "Hades II")]
+        [InlineData("", true, "Hades II|Super Mario World")]
+        [InlineData("mario", false, "Super Mario World")]
+        public void LeavesEmulatedGamesOutOfTheInstalledView(string query, bool showAllGames, string names)
+        {
+            var store = Installed("Hades II", GameSource.Steam, "123");
+            var rom = Installed("Super Mario World", GameSource.Emulated, @"C:\Roms\smw.sfc");
+            rom.Key = "emulated:smw";
+            var entries = Build(new[] { store, rom });
+
+            var matches = LibraryCatalog.FilterAndSort(entries, query, showAllGames, null, LibrarySort.Alphabetical, _ => null);
+
+            Assert.Equal(names, string.Join("|", matches.Select(e => e.Name)));
+            var emulated = Assert.Single(entries, e => e.Emulated);
+            Assert.True(emulated.Installed);
+            Assert.False(LibraryCatalog.InInstalledView(emulated));
+            Assert.True(LibraryCatalog.InInstalledView(Assert.Single(entries, e => !e.Emulated)));
+        }
+
+        [Theory]
         [InlineData((int)LibrarySort.Recent, "Zeta|Beta|Delta|Gamma|Alpha|Aardvark")]
         [InlineData((int)LibrarySort.Alphabetical, "Alpha|Beta|Delta|Gamma|Zeta|Aardvark")]
         [InlineData((int)LibrarySort.MostPlayed, "Delta|Gamma|Alpha|Beta|Zeta|Aardvark")]

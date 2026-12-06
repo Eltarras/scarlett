@@ -39,10 +39,12 @@ namespace Scarlett.Pages
             var panel = new PadPanel(PanelSide.Full, L10n.Get("Controller"), L10n.Get("ControllerMapping"), settingsRows: true);
             var editor = new ControllerMapEditor
             {
-                BottomTitle = TriggersAdjustable ? L10n.Get("TriggersAndReset") : L10n.Get("Reset"),
-                BottomValue = TriggersSummary,
+                BottomTitle = AdjustTitle(),
+                BottomValue = AdjustSummary,
                 Touched = panel.RequestFocus,
             };
+            // Gyro aiming: its own entry beside the triggers, where the device has a gyroscope (ShellPage.GyroAim.cs).
+            if (GyroAimService.SensorPresent) editor.ShowGyro(L10n.Get("GyroAimingExperimental"), GyroSummary, OpenGyroAim);
             editor.Refresh();
             panel.SetBody(editor);
             panel.ExtraInput = editor.Handle;
@@ -60,7 +62,7 @@ namespace Scarlett.Pages
         private static void PictureHints(PadPanel panel, ControllerMapEditor editor, bool inSettings)
         {
             var hints = new List<(string, string)>();
-            if (editor.OnBottom) hints.Add(("↑", L10n.Get("Move")));
+            if (editor.OnBottom) hints.Add((editor.HasGyro ? "↑←→" : "↑", L10n.Get("Move")));
             else hints.Add(("↑↓←→", L10n.Get("Move")));
             hints.Add(("A", L10n.Get(editor.OnBottom ? "Select" : "Change")));
             if (!editor.OnBottom) hints.Add(("X", L10n.Get("Reset")));
@@ -163,6 +165,8 @@ namespace Scarlett.Pages
                 rows.Add(PadRow.Section(L10n.Get("TriggersAndReset")));
                 rows.Add(TriggerRow(map, id == GamepadInputId.LT));
             }
+            // A stick click's menu opens the stick dead zones page on that stick (the same page as from the Adjust page).
+            if (id is GamepadInputId.LS or GamepadInputId.RS) rows.AddRange(StickRows(map, onlyLeft: id == GamepadInputId.LS));
             if (ControllerMap.SecondaryLayerAvailable && !paddle)
             {
                 rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
@@ -495,16 +499,19 @@ namespace Scarlett.Pages
             };
         }
 
-        /// <summary>Below the picture: trigger actuation (where the controller takes it) and Clear this map.</summary>
+        /// <summary>Below the picture: trigger actuation, stick dead zones and vibration (where the controller takes them) and Clear this map.</summary>
         private void OpenTriggersAndReset()
         {
-            string title = TriggersAdjustable ? L10n.Get("TriggersAndReset") : L10n.Get("Reset");
+            string title = AdjustTitle();
             var panel = NewMappingPage(title);
+            PreviewFeelWhileShown(panel);
             var shape = new List<string>();
             void Build()
             {
                 var map = ControllerMap.Editing;
                 var rows = TriggerRows(map).ToList();
+                rows.AddRange(StickRows(map));
+                rows.AddRange(VibrationRows(map));
                 rows.Add(PadRow.Section(L10n.Get("Reset")));
                 rows.Add(new PadRow
                 {

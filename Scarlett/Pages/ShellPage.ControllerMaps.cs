@@ -73,11 +73,14 @@ namespace Scarlett.Pages
             return panel;
         }
 
-        /// <summary>Into Settings (a sub-page with breadcrumb and preview pane), or onto the in-game menu when it is open.</summary>
-        private void PushMappingPage(PadPanel panel, string title, string? detail)
+        /// <summary>
+        /// Into Settings (a sub-page with breadcrumb and preview pane; wide: no preview pane), or onto the in-game menu
+        /// when it is open.
+        /// </summary>
+        private void PushMappingPage(PadPanel panel, string title, string? detail, bool wide = false)
         {
             if (_menuOpen) Push(panel, GameMenuOverlay);
-            else PushSettingsPage(panel, title, detail);
+            else PushSettingsPage(panel, title, detail, wide);
         }
     }
 }

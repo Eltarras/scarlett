@@ -220,8 +220,9 @@ namespace Scarlett.Services
             map == null ? SetPrimary(null, id, ButtonFunction.Default) : UsePrimaryDefault(map, id);
 
         /// <summary>
-        /// Clear a whole map: a game's own keys, buttons and triggers; for the default map its keys, triggers and front
-        /// buttons (the back paddles keep their setting, as on the old page). Secondary functions are global and stay.
+        /// Clear a whole map: a game's own keys, buttons, triggers, dead zones and vibration; for the default map its keys,
+        /// triggers, dead zones, vibration and front buttons (the back paddles keep their setting, as on the old page).
+        /// Secondary functions are global and stay.
         /// </summary>
         public static void ClearMap(Game? map)
         {
@@ -233,7 +234,20 @@ namespace Scarlett.Services
                 data.DefaultTriggers = new TriggerRange();
                 foreach (var id in data.DefaultPadRemap.Keys.Where(k => !AllyController.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
             }
+            ClearFeel(map);
             SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// A map's dead zones and vibration back to default. A game's map follows the default map again; the default map
+        /// gets the chip's own values written out rather than nothing, so the chip doesn't keep what was set. Does not save.
+        /// </summary>
+        public static void ClearFeel(Game? map)
+        {
+            var data = SettingsStore.Data;
+            if (map != null) { data.GameDeadZones.Remove(map.Key); data.GameVibration.Remove(map.Key); return; }
+            if (data.DefaultDeadZones != null) data.DefaultDeadZones = new StickDeadZones();
+            if (data.DefaultVibration != null) data.DefaultVibration = ControllerFeel.VibrationDefault;
         }
 
         // ------------------------------------------------------------------ secondary (global)

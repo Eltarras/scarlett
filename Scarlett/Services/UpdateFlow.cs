@@ -33,4 +33,15 @@ namespace Scarlett.Services
         /// <summary>Three parts, so 0.1.10.0 and 0.1.10 compare equal.</summary>
         private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
     }
+
+    /// <summary>
+    /// The ids of the new-feature steps (FeatureSteps.Catalogue). Each is saved in SeenUpdateSteps once offered, so an
+    /// id is never renamed or reused. Free of WinUI so the tests can hold them to that.
+    /// </summary>
+    internal static class FeatureStepIds
+    {
+        // 0.2.0
+        internal const string EnhancedSleep = "enhanced-sleep", SleepAnimation = "sleep-animation", HoldShortcuts = "hold-shortcuts",
+            EmulatedGames = "emulated-games", SettingsLayout = "settings-layout", Discord = "discord";
+    }
 }

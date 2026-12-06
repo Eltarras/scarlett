@@ -16,6 +16,8 @@ namespace Scarlett.Services.Library
         public List<Game> Games { get; } = new();
         public List<StoreItem> Owned { get; } = new();
         public bool Installed => Games.Count > 0;
+        /// <summary>An emulated game (a ROM): its own entry, never grouped with store copies.</summary>
+        public bool Emulated => Games.Count > 0 && Games.All(g => g.Source == GameSource.Emulated);
         public Game? Primary => Games.OrderByDescending(g => g.LastPlayed).FirstOrDefault();
         public long LastPlayed => Games.Count > 0 ? Games.Max(g => g.LastPlayed) : 0;
         public IEnumerable<GameSource> Sources => Games.Select(g => g.Source).Concat(Owned.Select(o => o.Source)).Distinct();
@@ -80,6 +82,11 @@ namespace Scarlett.Services.Library
                 Name = game.Name, MatchName = game.MatchName, Games = { game },
             };
 
+        /// <summary>
+        /// Whether a title is listed under Library → Installed. Emulated games have their own Library section.
+        /// </summary>
+        public static bool InInstalledView(LibraryEntry entry) => entry.Installed && !entry.Emulated;
+
         public static IEnumerable<LibraryEntry> FilterAndSort(
             IEnumerable<LibraryEntry> entries, string query, bool showAllGames, GameSource? source, LibrarySort sort,
             Func<Game, long?> secondsPlayed)
@@ -87,7 +94,7 @@ namespace Scarlett.Services.Library
             // Search includes owned games even when the Installed view is selected.
             var matches = entries.Where(e => query.Length > 0
                 ? MatchesSearch(e.Name, query) || MatchesSearch(e.MatchName, query)
-                : e.Installed || showAllGames);
+                : showAllGames || InInstalledView(e));
             if (source is GameSource filter) matches = matches.Where(e => e.Sources.Contains(filter));
 
             var installedFirst = matches.OrderByDescending(e => e.Installed);

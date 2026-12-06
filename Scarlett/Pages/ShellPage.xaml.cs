@@ -166,6 +166,7 @@ namespace Scarlett.Pages
             });
             LibraryService.LoadCache();
             PowerService.Start(DispatcherQueue);
+            LosslessScaling.Start(DispatcherQueue, () => _menuOpen);
             Rebuild();
             ShowTab(Tab.Home);
             _ = LibraryService.RefreshAsync();

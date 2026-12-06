@@ -6,16 +6,18 @@ namespace Scarlett.Services
     /// <summary>
     /// AMD driver graphics features through ADLX (amdadlx64.dll, installed with the Radeon driver):
     /// Radeon Super Resolution (the driver's FSR 1 upscaler, shown as "FSR"), AMD Fluid Motion Frames
-    /// (driver frame generation) and Radeon Image Sharpening. Calls go straight through the ADLX C vtables
-    /// (layout from the ADLX SDK headers). Everything is optional: on other GPUs, or older drivers, the
-    /// features report as unsupported.
+    /// (driver frame generation), Radeon Image Sharpening and Frame Rate Target Control (the driver's frame rate
+    /// limit). Calls go straight through the ADLX C vtables (layout from the ADLX SDK headers). Everything is
+    /// optional: on other GPUs, or older drivers, the features report as unsupported.
     /// </summary>
     public static unsafe class AmdGraphics
     {
         public sealed record Feature(bool Supported, bool On, int Sharpness = 0, int Min = 0, int Max = 0);
-        public sealed record Snapshot(Feature Fsr, Feature FrameGen, Feature Sharpening);
+        public sealed record FrameRate(bool Supported, bool On, int Fps = 0, int Min = 0, int Max = 0);
+        public sealed record Snapshot(Feature Fsr, Feature FrameGen, Feature Sharpening, FrameRate FrameLimit);
 
         private static readonly Feature None = new(false, false);
+        private static readonly FrameRate NoLimit = new(false, false);
         private static readonly object Gate = new();
         private static IntPtr _system;
         private static bool _tried;
@@ -35,23 +37,25 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_cached != null && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(5)) return _cached;
-                _cached = new Snapshot(Fsr(null, null), FrameGen(null), Sharpening(null, null));
+                _cached = new Snapshot(Fsr(null, null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null));
                 _cachedAt = DateTime.UtcNow;
                 return _cached;
             }
         }
 
-        public static string? SetFsr(bool? on, int? sharpness) => Change(() => Fsr(on, sharpness), "FSR");
-        public static string? SetFrameGen(bool on) => Change(() => FrameGen(on), "frame generation");
-        public static string? SetSharpening(bool? on, int? sharpness) => Change(() => Sharpening(on, sharpness), "image sharpening");
+        public static string? SetFsr(bool? on, int? sharpness) => Change(() => Fsr(on, sharpness).Supported, "FSR");
+        public static string? SetFrameGen(bool on) => Change(() => FrameGen(on).Supported, "frame generation");
+        public static string? SetSharpening(bool? on, int? sharpness) => Change(() => Sharpening(on, sharpness).Supported, "image sharpening");
+        /// <summary>Off (on = false) keeps the driver's last value for the next time it's turned on.</summary>
+        public static string? SetFrameLimit(bool? on, int? fps) => Change(() => FrameRateTarget(on, fps).Supported, "a frame rate limit");
 
-        private static string? Change(Func<Feature> apply, string name)
+        private static string? Change(Func<bool> apply, string name)
         {
             lock (Gate)
             {
-                var f = apply();
+                bool supported = apply();
                 _cached = null;
-                return f.Supported ? null : $"This device's graphics driver doesn't support {name}";
+                return supported ? null : $"This device's graphics driver doesn't support {name}";
             }
         }
 
@@ -171,6 +175,39 @@ namespace Scarlett.Services
             }
             catch (Exception ex) { DebugLogger.Log($"[AMD] image sharpening: {ex.Message}"); return None; }
             finally { Release(ris); Release(gpu); Release(list); Release(svc); }
+        }
+
+        /// <summary>
+        /// Frame Rate Target Control on the first GPU: services GetFrameRateTargetControl (9); IsSupported 3, IsEnabled 4,
+        /// range 5, get 6, SetEnabled 7, set 8. The limit is written before it's switched on, so turning it on never
+        /// applies the driver's previous value first.
+        /// </summary>
+        private static FrameRate FrameRateTarget(bool? on, int? fps)
+        {
+            IntPtr svc = Services(), list = IntPtr.Zero, gpu = IntPtr.Zero, frtc = IntPtr.Zero;
+            try
+            {
+                if (svc == IntPtr.Zero) return NoLimit;
+                if (!Ok(((delegate* unmanaged<IntPtr, IntPtr*, int>)Vtbl(_system)[1])(_system, &list)) || list == IntPtr.Zero) return NoLimit;
+                if (((delegate* unmanaged<IntPtr, uint>)Vtbl(list)[3])(list) == 0) return NoLimit;
+                if (!Ok(((delegate* unmanaged<IntPtr, uint, IntPtr*, int>)Vtbl(list)[11])(list, 0, &gpu)) || gpu == IntPtr.Zero) return NoLimit;
+                if (!Ok(((delegate* unmanaged<IntPtr, IntPtr, IntPtr*, int>)Vtbl(svc)[9])(svc, gpu, &frtc)) || frtc == IntPtr.Zero) return NoLimit;
+                var v = Vtbl(frtc);
+                byte supported = 0, enabled = 0;
+                ((delegate* unmanaged<IntPtr, byte*, int>)v[3])(frtc, &supported);
+                if (supported == 0) return NoLimit;
+                IntRange range;
+                ((delegate* unmanaged<IntPtr, IntRange*, int>)v[5])(frtc, &range);
+                if (fps is int f && f > 0)
+                    Log("frame rate limit", ((delegate* unmanaged<IntPtr, int, int>)v[8])(frtc, range.Max >= range.Min && range.Max > 0 ? Math.Clamp(f, range.Min, range.Max) : f));
+                if (on is bool o) Log("frame rate limit " + (o ? "on" : "off"), ((delegate* unmanaged<IntPtr, byte, int>)v[7])(frtc, (byte)(o ? 1 : 0)));
+                int current = 0;
+                ((delegate* unmanaged<IntPtr, byte*, int>)v[4])(frtc, &enabled);
+                ((delegate* unmanaged<IntPtr, int*, int>)v[6])(frtc, &current);
+                return new FrameRate(true, enabled != 0, current, range.Min, range.Max);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[AMD] frame rate limit: {ex.Message}"); return NoLimit; }
+            finally { Release(frtc); Release(gpu); Release(list); Release(svc); }
         }
 
         private static void Log(string what, int result) =>

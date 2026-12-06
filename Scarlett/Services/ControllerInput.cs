@@ -29,6 +29,8 @@ namespace Scarlett.Services
         private readonly HashSet<PadButton> _prev = new(), _current = new();
         private bool _priming = true;
         private bool _background;
+        /// <summary>The left stick moved the focus at the last poll (see <see cref="StickNavigation"/>).</summary>
+        private bool _sticksNavigated = true;
 
         public event Action<PadButton>? Pressed;
 
@@ -91,6 +93,10 @@ namespace Scarlett.Services
         {
             var now = _current;
             now.Clear();
+            // A page testing the sticks (the dead zones page) holds them off: then only the D-pad moves the focus.
+            bool sticks = StickNavigation.Active;
+            bool sticksBack = sticks && !_sticksNavigated;
+            _sticksNavigated = sticks;
             if (_background)
             {
                 for (uint slot = 0; slot < 4; slot++)
@@ -116,6 +122,7 @@ namespace Scarlett.Services
 
             void AddReading(GamepadButtons b, double x, double y, double lt, double rt)
             {
+                if (!sticks) x = y = 0;
                 if ((b & GamepadButtons.DPadUp) != 0 || y > StickThreshold) now.Add(PadButton.Up);
                 if ((b & GamepadButtons.DPadDown) != 0 || y < -StickThreshold) now.Add(PadButton.Down);
                 if ((b & GamepadButtons.DPadLeft) != 0 || x < -StickThreshold) now.Add(PadButton.Left);
@@ -140,6 +147,12 @@ namespace Scarlett.Services
                 return;
             }
 
+            // The sticks navigate again (the dead zones page was left): a stick still held from testing is not a press,
+            // and doesn't repeat, until it is let go.
+            if (sticksBack)
+                foreach (var btn in now)
+                    if (IsDirection(btn) && _prev.Add(btn)) _held[btn] = DateTime.MaxValue;
+
             var t = DateTime.UtcNow;
             foreach (var btn in now)
             {
@@ -147,12 +160,14 @@ namespace Scarlett.Services
                 {
                     _held[btn] = t + RepeatDelay;
                     _heldSince[btn] = t;
+                    PointerHider.ControllerUsed(); // controller first: no mouse pointer over Scarlett
                     Pressed?.Invoke(btn);
                 }
                 else if (IsDirection(btn) && _held.TryGetValue(btn, out var next) && t >= next)
                 {
                     bool fast = btn is PadButton.Left or PadButton.Right && _heldSince.TryGetValue(btn, out var since) && t - since > FastAfter;
                     _held[btn] = t + (fast ? RepeatRateFast : RepeatRate);
+                    PointerHider.ControllerUsed();
                     Pressed?.Invoke(btn);
                 }
             }
