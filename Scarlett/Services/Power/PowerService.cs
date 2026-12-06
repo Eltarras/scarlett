@@ -169,6 +169,63 @@ namespace Scarlett.Services.Power
             finally { ControlChange.Release(); }
         }
 
+        /// <summary>
+        /// The setting says Armoury Crate is in control, but it is switched off: a switch to Scarlett that didn't finish
+        /// (Scarlett closed while the admin prompt was up). Nothing controls performance then. Not on the UI thread.
+        /// </summary>
+        public static bool SwitchUnfinished()
+        {
+            if (!Supported) return false;
+            return UnfinishedSwitch.NothingInControl(ScarlettControl, Backend?.OemSoftwareSwitchedOff() == true);
+        }
+
+        /// <summary>
+        /// Finish a switch to Scarlett that didn't: Armoury Crate is already off, so only the setting changes (no admin
+        /// prompt). Refuses unless Armoury Crate is still switched off.
+        /// </summary>
+        public static async Task<bool> FinishScarlettControlAsync()
+        {
+            await ControlChange.WaitAsync();
+            try
+            {
+                if (ScarlettControl) return true;
+                if (!Supported || Backend is not { } backend || !await Task.Run(() => SwitchUnfinished()))
+                {
+                    DebugLogger.Log("[Power] not finishing the switch: " + (Supported ? $"{OemSoftware} is no longer off" : UnavailableReason ?? "living-room PC"));
+                    return false;
+                }
+                DebugLogger.Log($"[Power] finishing the switch: {OemSoftware} is already off, Scarlett takes control");
+                SettingsStore.Data.ScarlettPowerControl = true;
+                SettingsStore.Save();
+                backend.ControlChanged();
+                Reapply();
+                ControlChanged?.Invoke(true);
+                return true;
+            }
+            finally { ControlChange.Release(); }
+        }
+
+        /// <summary>
+        /// Switch Armoury Crate back on (admin prompt) after a switch that didn't finish. The setting already says it is
+        /// in control, so <see cref="SetScarlettControlAsync"/> would do nothing; this runs the hand-back anyway.
+        /// </summary>
+        public static async Task<bool> TurnOemSoftwareBackOnAsync()
+        {
+            await ControlChange.WaitAsync();
+            try
+            {
+                if (ScarlettControl) return false;
+                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true) ?? ArmouryCrateServices.SetEnabledAsync(true));
+                DebugLogger.Log($"[Power] turning {OemSoftware} back on after an unfinished switch: {(ok ? "done" : "failed")}");
+                if (!ok) return false;
+                Backend?.ControlChanged();
+                Reapply();
+                ControlChanged?.Invoke(false);
+                return true;
+            }
+            finally { ControlChange.Release(); }
+        }
+
         private static string ManualKey(Game? g, PowerSource s) => (g?.Key ?? "default") + "|" + (s == PowerSource.Plugged ? "plugged" : "battery");
 
         /// <summary>The profile is in Manual mode (watts chosen by hand, even if they match a preset).</summary>

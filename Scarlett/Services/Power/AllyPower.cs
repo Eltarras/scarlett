@@ -70,6 +70,8 @@ namespace Scarlett.Services.Power
 
         public string? TakenBackReason() => ArmouryCrateServices.TakenBackReason();
 
+        public bool OemSoftwareSwitchedOff() => ArmouryCrateServices.SwitchedOff();
+
         private void WriteLimits(int watts, int floor)
         {
             var model = _model;

@@ -40,6 +40,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   install while a store was slow to answer.
 - Fixed a thin white border that could stay around Scarlett after the display changed (a monitor connected or
   removed, a game changing the display mode) until Scarlett was restarted.
+- Fixed Scarlett closing when you approve the Windows PowerShell prompt after switching performance control with the
+  controller. A switch interrupted this way could leave Armoury Crate off while Scarlett wasn't in control, so
+  nothing managed performance and the **Command Center** button did nothing. If a switch was left half done,
+  Scarlett now notices when it opens and offers to finish it or to turn Armoury Crate back on. Reported by OFgeo
+  on Discord.
 - Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
   as it appears, instead of leaving Scarlett's loading screen in front. Reported by
   [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).

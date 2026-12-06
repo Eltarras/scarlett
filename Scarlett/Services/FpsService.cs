@@ -58,10 +58,11 @@ namespace Scarlett.Services
             DebugLogger.Log("[FPS] asking for admin to set up the frame counter");
             try
             {
-                using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -WindowStyle Hidden -Command \"{script}\"")
+                // Off the UI thread (the widget's command arrives there): Process.Start waits for the admin prompt.
+                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -WindowStyle Hidden -Command \"{script}\"")
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
-                });
+                }));
                 if (p == null) return false;
                 await p.WaitForExitAsync();
                 if (p.ExitCode != 0) return false;
