@@ -106,6 +106,7 @@ namespace Scarlett
             _menuShortcut.Tick += (_, _) => PollMenuShortcut();
             SettingsStore.Changed += OnSettingsChanged;
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            GameControllerMapping.ActionRequested += OnSecondaryAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
 
@@ -592,6 +593,7 @@ namespace Scarlett
             ShellPageControl.Deactivate();
             SetupPageControl.Hide();
             OnboardingPageControl.Hide();
+            GameControllerMapping.ActionRequested -= OnSecondaryAction;
             _controllerMapping.Dispose();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
@@ -671,20 +673,30 @@ namespace Scarlett
             if (HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) is not { } action) return;
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
             Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
-            DispatcherQueue.TryEnqueue(() =>
+            DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+        }
+
+        /// <summary>A secondary function's Windows action (paddle held + button): run as a hold shortcut's action runs.</summary>
+        private void OnSecondaryAction(string action)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            RunHoldAction(action);
+        }
+
+        /// <summary>Run a HoldShortcuts action on the UI thread, minding the in-game menu.</summary>
+        private void RunHoldAction(string action)
+        {
+            // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
+            // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
+            if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
             {
-                // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
-                // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
-                if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
-                {
-                    ShellPageControl.ResumeFromMenu();
-                    _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
-                    return;
-                }
-                // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
-                if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
-                CommandCenterBridge.RunAction(action);
-            });
+                ShellPageControl.ResumeFromMenu();
+                _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
+                return;
+            }
+            // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
+            if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+            CommandCenterBridge.RunAction(action);
         }
 
         private void OnWidgetMenuRequested()

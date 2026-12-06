@@ -28,6 +28,10 @@
     <Compile Include="../Scarlett/Services/ExperimentalHandheld.cs" Link="Services/ExperimentalHandheld.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
+    <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
+    <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
+    <Compile Include="../Scarlett/Models/GamepadMapping.cs" Link="Models/GamepadMapping.cs" />
+    <Compile Include="../Scarlett/Models/SecondaryFunction.cs" Link="Models/SecondaryFunction.cs" />
     <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />

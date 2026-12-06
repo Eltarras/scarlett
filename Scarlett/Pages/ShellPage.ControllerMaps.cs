@@ -12,8 +12,8 @@ namespace Scarlett.Pages
 {
     public sealed partial class ShellPage
     {
-        /// <summary>The map being edited: null = the default map, otherwise a game's own map.</summary>
-        private Game? _mapGame;
+        /// <summary>The map being edited: null = the default map, otherwise a game's own map (kept by ControllerMap).</summary>
+        private Game? _mapGame { get => ControllerMap.Editing; set => ControllerMap.Editing = value; }
         private enum PreviewMode { Auto, BuiltIn, Gamepad }
         private PreviewMode _controllerPreview;
 
@@ -365,8 +365,8 @@ namespace Scarlett.Pages
             panel.SetBody(picker);
             panel.Preview = () => MapPreview(id, Binding(id).Key);
             panel.SettingsHints = isGame
-                ? new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("X", L10n.Get("Unmapped")), ("Y", L10n.Get("UseDefault")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) }
-                : new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("X", L10n.Get("Clear")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) };
+                ? new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("≡", L10n.Get("Combine")), ("X", L10n.Get("Unmapped")), ("Y", L10n.Get("UseDefault")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) }
+                : new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("≡", L10n.Get("Combine")), ("X", L10n.Get("Clear")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) };
             panel.SetHints(panel.SettingsHints);
 
             void Done(int? key)
@@ -384,8 +384,10 @@ namespace Scarlett.Pages
                 PadButton.B => false,
                 _ => picker.Handle(button),
             };
+            // ≡ on Ctrl, Shift, Alt or Win holds it with the next key picked; A on a modifier alone still picks just that key.
             PushMappingPage(panel, L10n.Format("0Sends", name),
-                isGame ? L10n.Format("OnlyFor0YGoesBackToTheDefaultMap", _mapGame!.Name) : L10n.Get("ForEveryGameWithoutItsOwnMap"));
+                (isGame ? L10n.Format("OnlyFor0YGoesBackToTheDefaultMap", _mapGame!.Name) : L10n.Get("ForEveryGameWithoutItsOwnMap"))
+                + " " + L10n.Get("ForACombinationPressMenuOnAModifier"));
 
             static bool Run(Action action) { action(); return true; }
         }
@@ -449,8 +451,8 @@ namespace Scarlett.Pages
             _ => L10n.Get("DPad"),
         };
 
-        private static string KeyName(int vk) =>
-            KeyPicker.NameOf(vk) ?? L10n.Format("Key0", $"0x{vk:X2}");
+        /// <summary>"H", "Left Shift", "Ctrl + Shift + H" for a stored key value.</summary>
+        private static string KeyName(int value) => ControllerMap.KeyName(value);
 
         private static PadPanel NewMappingPage(string title)
         {

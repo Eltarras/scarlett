@@ -5230,4 +5230,100 @@
     <value>{0} of {1}</value>
     <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
   </data>
+  <data name="Combine" xml:space="preserve">
+    <value>Combine</value>
+    <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
+  </data>
+  <data name="ForACombinationPressMenuOnAModifier" xml:space="preserve">
+    <value>For a combination, press ≡ on Ctrl, Shift, Alt or Win, then A on the key.</value>
+    <comment>ShellPage.ControllerMaps.cs — key picker subtitle, after the map sentence</comment>
+  </data>
+  <data name="KeyboardTab" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>Controls/KeyPicker.cs — tab of the on-screen keyboard (the other tab is More keys)</comment>
+  </data>
+  <data name="ModifierCtrl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination, e.g. Ctrl + Shift + S</comment>
+  </data>
+  <data name="ModifierShift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>
+  <data name="ModifierAlt" xml:space="preserve">
+    <value>Alt</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>
+  <data name="ModifierWin" xml:space="preserve">
+    <value>Win</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination (the Windows key)</comment>
+  </data>
+  <data name="FunctionDefault0" xml:space="preserve">
+    <value>{0} (default)</value>
+    <comment>Services/ControllerMap.cs — an untouched button's primary function, e.g. "A (default)"</comment>
+  </data>
+  <data name="SecondaryFunction" xml:space="preserve">
+    <value>Secondary function</value>
+    <comment>Services/ControllerMap.cs — a back paddle's role: held, the other buttons perform their secondary function</comment>
+  </data>
+  <data name="ButtonNotOnThisDevice" xml:space="preserve">
+    <value>This device doesn’t have this button.</value>
+    <comment>Services/ControllerMap.cs — why a slot can't be edited</comment>
+  </data>
+  <data name="SecondaryNeedsChipRemapping" xml:space="preserve">
+    <value>Secondary functions need a controller Scarlett can remap: the ROG Ally X, ROG Xbox Ally or ROG Xbox Ally X.</value>
+    <comment>Services/ControllerMap.cs — why the secondary layer isn't available</comment>
+  </data>
+  <data name="PaddlesHaveNoSecondary" xml:space="preserve">
+    <value>Back paddles have no secondary function. Set one to Secondary function to switch the other buttons while you hold it.</value>
+    <comment>Services/ControllerMap.cs — why a back paddle has no secondary slot</comment>
+  </data>
+  <data name="SecondaryInactive" xml:space="preserve">
+    <value>Set a back paddle to Secondary function to use this.</value>
+    <comment>Services/ControllerMap.cs — secondary slots, greyed while no paddle has the role</comment>
+  </data>
+  <data name="SecondaryOwnPressStillReachesGame" xml:space="preserve">
+    <value>While the paddle is held, the button’s own press still reaches the game or app. Only its keyboard key is replaced.</value>
+    <comment>Services/ControllerMap.cs — the known limit of the secondary layer</comment>
+  </data>
+  <data name="SecondaryNeedsAPress" xml:space="preserve">
+    <value>This button sends nothing here, so Scarlett can’t see it pressed: its secondary function works only where it sends a controller button.</value>
+    <comment>Services/ControllerMap.cs — secondary of a button whose primary is Nothing</comment>
+  </data>
+  <data name="SecondaryControllerButtonUnavailable" xml:space="preserve">
+    <value>Not available yet: Scarlett can’t send another controller button as a secondary function.</value>
+    <comment>Services/ControllerMap.cs — Controller button as a secondary</comment>
+  </data>
+  <data name="SecondaryFunctionIsForPaddles" xml:space="preserve">
+    <value>Only a back paddle can be set to Secondary function.</value>
+    <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
+  </data>
+  <data name="SecondaryIsGlobal" xml:space="preserve">
+    <value>Secondary functions are the same in every game.</value>
+    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
+  </data>
+  <data name="NeedsChipRemapping" xml:space="preserve">
+    <value>Scarlett can’t remap this device’s controller. A keyboard key still works, typed in games.</value>
+    <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
+  </data>
+  <data name="WindowsActionsAreSecondaryOnly" xml:space="preserve">
+    <value>Windows actions can be secondary functions.</value>
+    <comment>Services/ControllerMap.cs — why a primary can't be a Windows action</comment>
+  </data>
+  <data name="UseDefaultIsForGameMaps" xml:space="preserve">
+    <value>Only a game’s map can follow the default map.</value>
+    <comment>Services/ControllerMap.cs — Use default in the default map</comment>
+  </data>
+  <data name="PaddleKeyNote" xml:space="preserve">
+    <value>The paddle sends only this key, in games and everywhere else. The controller types a single key itself; for a combination it types F13 or F14 and Scarlett sends the combination.</value>
+    <comment>Services/ControllerMap.cs — a back paddle's keyboard key, default map</comment>
+  </data>
+  <data name="PaddleKeyNoteEveryGameRole" xml:space="preserve">
+    <value>While this game is in front the paddle sends only this key. Secondary function, when chosen, applies to every game.</value>
+    <comment>Services/ControllerMap.cs — a back paddle's primary in a game's map</comment>
+  </data>
+  <data name="ButtonKeyNote" xml:space="preserve">
+    <value>Typed in games while the button is held. The button’s own press still reaches the game.</value>
+    <comment>Services/ControllerMap.cs — a front button's keyboard key</comment>
+  </data>
 </root>

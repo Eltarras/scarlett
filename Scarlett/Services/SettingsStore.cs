@@ -32,6 +32,15 @@ namespace Scarlett.Services
                 if (!hasSettings) _data.QuickResumeClipsWhere = "off";
                 MoveKeysToCredentialLocker(_data);
                 if (DeviceProfile.UpgradeX20Selection(_data, AllyModel.Current)) Write(_data);
+                // Back button shortcuts from an unreleased build become the secondary layer.
+                _data.SecondaryPaddles ??= new();
+                _data.SecondaryFunctions ??= new();
+                if (SecondaryLayer.Migrate(_data.BackButtonShortcuts, _data.SecondaryPaddles, _data.SecondaryFunctions))
+                {
+                    _data.BackButtonShortcuts = null;
+                    Write(_data);
+                    DebugLogger.Log("[Settings] moved back button shortcuts to secondary functions");
+                }
                 return _data;
             }
         }

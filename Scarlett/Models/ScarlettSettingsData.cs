@@ -39,6 +39,21 @@ namespace Scarlett.Models
         public Dictionary<string, TriggerRange> GameTriggers { get; set; } = new();
         /// <summary>The back buttons start as D-pad left / right, as Armoury Crate had them.</summary>
         public bool BackButtonsSeeded { get; set; }
+        /// <summary>
+        /// Back paddles set to "Secondary function" (BackLeft / BackRight): while one is held, the other buttons perform
+        /// their <see cref="SecondaryFunctions"/>. One layer for every game and outside games. A paddle in the role keeps
+        /// its own primary stored but paused. Empty: the secondary layer is off (secondaries are kept but do nothing).
+        /// </summary>
+        public List<GamepadInputId> SecondaryPaddles { get; set; } = new();
+        /// <summary>A button's secondary function (see <see cref="SecondaryFunction"/>), global. Buttons without one have no entry.</summary>
+        public Dictionary<GamepadInputId, SecondaryFunction> SecondaryFunctions { get; set; } = new();
+        /// <summary>
+        /// Read-only: back button shortcuts as an unreleased build saved them (back → other button → key value). Moved
+        /// into <see cref="SecondaryPaddles"/> / <see cref="SecondaryFunctions"/> on load (SecondaryLayer.Migrate) and
+        /// then dropped, so it is never written again.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<GamepadInputId, Dictionary<GamepadInputId, int>>? BackButtonShortcuts { get; set; }
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
         [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
