@@ -107,6 +107,8 @@ namespace Scarlett.Controls
         private readonly Grid _rightLabels = new() { RowSpacing = 8 };
         private readonly Viewbox _picture = new() { Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
         private readonly Canvas _lines = new() { IsHitTestVisible = false };
+        /// <summary>Lines to the buttons on the back: under the picture, so they disappear behind the device.</summary>
+        private readonly Canvas _backLines = new() { IsHitTestVisible = false };
         private ControllerMapArt? _art;
         private bool _linesDirty = true;
         private (double, double, double, double, bool) _linesDrawnFor;
@@ -189,6 +191,8 @@ namespace Scarlett.Controls
             _main.ColumnDefinitions.Add(_leftColumn);
             _main.ColumnDefinitions.Add(_pictureColumn);
             _main.ColumnDefinitions.Add(_rightColumn);
+            SetColumnSpan(_backLines, 3);
+            _main.Children.Add(_backLines);
             SetColumn(_picture, 1);
             _main.Children.Add(_picture);
             SetColumnSpan(_lines, 3);
@@ -404,7 +408,7 @@ namespace Scarlett.Controls
                 _wide = wide;
                 _pictureColumn.Width = wide ? new GridLength(1.8, GridUnitType.Star) : new GridLength(0);
                 _leftColumn.MaxWidth = _rightColumn.MaxWidth = wide ? 250 : double.PositiveInfinity;
-                _picture.Visibility = _lines.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
+                _picture.Visibility = _lines.Visibility = _backLines.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
             }
             _linesDirty = true;
         }
@@ -545,6 +549,7 @@ namespace Scarlett.Controls
         private void DrawLines()
         {
             _lines.Children.Clear();
+            _backLines.Children.Clear();
             if (!_wide || _art == null || _picture.ActualWidth <= 0) return;
             foreach (var card in _cards)
             {
@@ -565,11 +570,14 @@ namespace Scarlett.Controls
                 var brush = new SolidColorBrush(focused ? Accent : ColorHelper.FromArgb(0x50, 255, 255, 255));
                 double startX = label.Left ? box.Right : box.Left, y = box.Top + box.Height / 2;
                 double stubX = startX + (label.Left ? 14 : -14);
-                _lines.Children.Add(new Polyline
+                // A button on the back: the line goes under the picture and ends out of sight, with no dot.
+                bool behind = label.Buttons.All(ControllerMapArt.IsBehind);
+                (behind ? _backLines : _lines).Children.Add(new Polyline
                 {
                     Points = new PointCollection { new Point(startX, y), new Point(stubX, y), at },
                     Stroke = brush, StrokeThickness = focused ? 2 : 1.2, StrokeLineJoin = PenLineJoin.Round,
                 });
+                if (behind) continue;
                 double r = focused ? 4 : 2.5;
                 var dot = new Ellipse { Width = r * 2, Height = r * 2, Fill = brush };
                 Canvas.SetLeft(dot, at.X - r);

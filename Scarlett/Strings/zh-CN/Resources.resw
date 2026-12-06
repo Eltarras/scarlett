@@ -3604,11 +3604,11 @@
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="LeftBackButton" xml:space="preserve">
-    <value>左背键</value>
+    <value>M2</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="RightBackButton" xml:space="preserve">
-    <value>右背键</value>
+    <value>M1</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="ApproveAdminPromptTurnArmouryBackOn" xml:space="preserve">

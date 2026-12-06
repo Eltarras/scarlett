@@ -16,9 +16,10 @@ namespace Scarlett.Controls
     /// <summary>
     /// The device picture of the Controller panel, for the device profile in use: the front of the device (the ROG Ally
     /// photo once it has been downloaded, otherwise a line drawing: the Legion Go models, or the standard gamepad), with
-    /// Scarlett's own marks for what a front view can't show (the bumpers and triggers as tabs on the top edge, the back
-    /// paddles as dashed shapes on the grips). Buttons can be lit up (the focused label's), the ones that are changed are
-    /// a shade lighter, and <see cref="Anchors"/> says where every button is, for the labels' connector lines.
+    /// Scarlett's own marks for what a front view can't show (the bumpers and triggers as tabs on the top edge). The back
+    /// paddles are not drawn: they are behind the device. Buttons can be lit up (the focused label's), the ones that are
+    /// changed are a shade lighter, and <see cref="Anchors"/> says where every button is, for the labels' connector lines
+    /// (<see cref="IsBehind"/>: the button is on the back, so its line should pass under the picture).
     /// Everything is drawn in the 800 × 350 frame the photos and drawings share.
     /// </summary>
     internal sealed class ControllerMapArt
@@ -53,6 +54,9 @@ namespace Scarlett.Controls
 
         /// <summary>Where each button drawn is, in <see cref="Element"/>'s 800 × 350 frame.</summary>
         public IReadOnlyDictionary<GamepadInputId, Point> Anchors => _anchors;
+
+        /// <summary>The button is on the back of the device: its anchor is hidden by the picture.</summary>
+        public static bool IsBehind(GamepadInputId id) => id is GamepadInputId.BackLeft or GamepadInputId.BackRight;
 
         /// <param name="selected">Buttons to light up.</param>
         /// <param name="mapped">Buttons drawn a shade lighter (changed in the map).</param>
@@ -139,7 +143,7 @@ namespace Scarlett.Controls
             return new Marks(stickX + 15, 24, -6, new Point(paddleX, 250));
         }
 
-        /// <summary>Tabs for the triggers and bumpers on the top edge, dashed shapes for the back paddles; both sides.</summary>
+        /// <summary>Tabs for the triggers and bumpers on the top edge, and where the back paddles are; both sides.</summary>
         private void DrawMarks(Canvas overlay, Marks m, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles)
         {
             foreach (bool left in new[] { true, false })
@@ -151,27 +155,26 @@ namespace Scarlett.Controls
                 // The trigger sits behind and above the bumper, so it is drawn first.
                 var triggerAt = new Point(X(m.ShoulderX - 6), Math.Max(10, m.TopY - 19));
                 var bumperAt = new Point(X(m.ShoulderX + 8), m.TopY - 3);
-                Mark(overlay, LineDrawing.Pill(triggerAt.X, triggerAt.Y, 52, 17, tilt), trigger, selected, mapped, dashed: false);
-                Mark(overlay, LineDrawing.Pill(bumperAt.X, bumperAt.Y, 92, 12, tilt), bumper, selected, mapped, dashed: false);
+                Mark(overlay, LineDrawing.Pill(triggerAt.X, triggerAt.Y, 52, 17, tilt), trigger, selected, mapped);
+                Mark(overlay, LineDrawing.Pill(bumperAt.X, bumperAt.Y, 92, 12, tilt), bumper, selected, mapped);
                 _anchors[trigger] = triggerAt;
                 _anchors[bumper] = bumperAt;
                 if (!paddles) continue;
+                // The paddles are on the back of the grips, so nothing is drawn for them: the anchor is where a label's
+                // line ends, out of sight behind the device.
                 var paddle = left ? GamepadInputId.BackLeft : GamepadInputId.BackRight;
                 var paddleAt = new Point(X(m.Paddle.X), m.Paddle.Y);
-                // Dashed: it is on the back of the grip, seen through the device.
-                Mark(overlay, LineDrawing.Pill(paddleAt.X, paddleAt.Y, 46, 14, left ? 78 : 102), paddle, selected, mapped, dashed: true);
                 _anchors[paddle] = paddleAt;
             }
         }
 
-        private static void Mark(Canvas overlay, string data, GamepadInputId id, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool dashed)
+        private static void Mark(Canvas overlay, string data, GamepadInputId id, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped)
         {
             bool on = selected.Contains(id), isMapped = mapped.Contains(id);
             if (on) overlay.Children.Add(Shape(data, null, new SolidColorBrush(C(0x84, 0xE0, 0x8C, 0x59)), 9, round: true));
             var shape = Shape(data,
                 new SolidColorBrush(on ? Accent : isMapped ? LineDrawing.Mapped : C(LineDrawing.Idle.R, LineDrawing.Idle.G, LineDrawing.Idle.B, 0xE0)),
                 new SolidColorBrush(on ? Accent : isMapped ? LineDrawing.Bright : LineDrawing.Line), 1.6, round: true);
-            if (dashed && !on) shape.StrokeDashArray = new DoubleCollection { 3, 2 };
             overlay.Children.Add(shape);
         }
     }

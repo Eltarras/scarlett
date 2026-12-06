@@ -3807,11 +3807,11 @@
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="LeftBackButton" xml:space="preserve">
-    <value>Left back button</value>
+    <value>M2</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="RightBackButton" xml:space="preserve">
-    <value>Right back button</value>
+    <value>M1</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="ApproveAdminPromptTurnArmouryBackOn" xml:space="preserve">
@@ -5351,7 +5351,7 @@
     <comment>Controller panel header — {0} = the back button set to Secondary function</comment>
   </data>
   <data name="SecondaryFunctionHoldEither" xml:space="preserve">
-    <value>Secondary function: hold either back button</value>
+    <value>Secondary function: hold M1 or M2</value>
     <comment>Controller panel header — both back buttons are set to Secondary function</comment>
   </data>
   <data name="SetInYourDeviceSoftware" xml:space="preserve">
@@ -5399,11 +5399,11 @@
     <comment>Controller panel — a back button set to Secondary function keeps its own function, {0}</comment>
   </data>
   <data name="SetLeftPaddleToSecondaryFunction" xml:space="preserve">
-    <value>Set the left paddle to Secondary function</value>
+    <value>Set M2 to Secondary function</value>
     <comment>Controller panel — fix for greyed secondary functions</comment>
   </data>
   <data name="SetRightPaddleToSecondaryFunction" xml:space="preserve">
-    <value>Set the right paddle to Secondary function</value>
+    <value>Set M1 to Secondary function</value>
     <comment>Controller panel — fix for greyed secondary functions</comment>
   </data>
   <data name="GroupMenuDescription" xml:space="preserve">
