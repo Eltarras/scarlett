@@ -113,6 +113,12 @@ namespace Scarlett.Services.Power
         public string? TakenBackReason() => _preview ? null : LegionSpace.TakenBackReason(helperNeeded: !_direct);
 
         /// <summary>
+        /// Not detected here: finishing a switch without a prompt also needs Scarlett's power helper, and whether it is
+        /// registered can't always be read without admin rights (<see cref="LegionSpace.HelperInstalled"/> assumes it is).
+        /// </summary>
+        public bool OemSoftwareSwitchedOff() => false;
+
+        /// <summary>
         /// Firmware calls take a moment, so they run off the UI thread, one at a time and in order. A request that a
         /// newer one has already replaced is skipped.
         /// </summary>

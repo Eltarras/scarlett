@@ -28,6 +28,14 @@
     <value>Ⓐ  Resume</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="ASwitchDidNotFinish" xml:space="preserve">
+    <value>A switch didn't finish</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
+    <value>Armoury Crate is switched off, but Scarlett isn't set to control performance. A switch that didn't finish can leave it this way. Until you choose, nothing manages power and the Command Center button does nothing.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Toggle page   ·   Settings → Home</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -865,6 +873,14 @@
     <value>Scarlett switches to Armoury Crate's modes instead of its own watts.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LetScarlettControlPerformance" xml:space="preserve">
+    <value>Let Scarlett control performance</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LetScarlettControlPerformanceDescription" xml:space="preserve">
+    <value>Recommended. Finishes the switch and keeps your per-game watts. Armoury Crate is already off, so Windows won't ask again.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="Library" xml:space="preserve">
     <value>Library</value>
     <comment>ShellPage.Library.cs</comment>
@@ -1040,6 +1056,10 @@
   <data name="NothingHidden" xml:space="preserve">
     <value>Nothing hidden.</value>
     <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NothingIsControllingPerformance" xml:space="preserve">
+    <value>Nothing is controlling performance</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="NothingToAddHere" xml:space="preserve">
     <value>Nothing to add here</value>
@@ -1936,6 +1956,14 @@
   <data name="Triggers" xml:space="preserve">
     <value>Triggers</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Turn Armoury Crate back on</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateBackOnDescription" xml:space="preserve">
+    <value>Armoury Crate controls performance again. Windows asks whether Windows PowerShell can make changes: choose Yes.</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnArmouryCrateOffAgain" xml:space="preserve">
     <value>Turn Armoury Crate off again</value>

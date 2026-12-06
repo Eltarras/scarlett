@@ -456,24 +456,37 @@ namespace Scarlett.Pages
             if (DeviceProfile.IsLivingRoom && PowerService.ScarlettControl) TogglePowerControl();
         }
 
+        // async void: anything that escaped would end the app, and a switch that fails half way must not.
         private async void TogglePowerControl()
         {
             if (_switchingControl) return;
             _switchingControl = true;
-            bool toScarlett = !PowerService.ScarlettControl;
-            if (toScarlett && !PowerService.Supported)
+            try
             {
-                ShowToast(DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomPowerManagedByWindows")
-                    : PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
-                _switchingControl = false;
-                return;
+                bool toScarlett = !PowerService.ScarlettControl;
+                if (toScarlett && !PowerService.Supported)
+                {
+                    ShowToast(DeviceProfile.IsLivingRoom ? L10n.Get("LivingRoomPowerManagedByWindows")
+                        : PowerService.UnavailableReason ?? L10n.Get("PowerUnavailableNotAnAlly"));
+                    return;
+                }
+                ShowToast(PowerService.Oem(toScarlett ? L10n.Get("ApproveAdminPromptTurnOffArmoury") : L10n.Get("ApproveAdminPromptTurnArmouryBackOn")), spinner: true, ms: 60000);
+                bool ok = await PowerService.SetScarlettControlAsync(toScarlett);
+                ShowToast(ok
+                    ? toScarlett ? L10n.Get("ScarlettNowControlsPerformance") : PowerService.Oem(L10n.Get("ArmouryCrateControlsPerformanceAgain"))
+                    : L10n.Get("NotChangedAdminPromptDeclined"));
             }
-            ShowToast(PowerService.Oem(toScarlett ? L10n.Get("ApproveAdminPromptTurnOffArmoury") : L10n.Get("ApproveAdminPromptTurnArmouryBackOn")), spinner: true, ms: 60000);
-            bool ok = await PowerService.SetScarlettControlAsync(toScarlett);
-            ShowToast(ok
-                ? toScarlett ? L10n.Get("ScarlettNowControlsPerformance") : PowerService.Oem(L10n.Get("ArmouryCrateControlsPerformanceAgain"))
-                : L10n.Get("NotChangedAdminPromptDeclined"));
-            _switchingControl = false;
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] switching control failed: {ex.GetType().Name} {ex.Message}");
+                ShowToast(L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            finally { _switchingControl = false; }
+            RefreshPowerViews();
+        }
+
+        private void RefreshPowerViews()
+        {
             if (ActiveSettings is { } settings) settings.Refresh();
             else if (_panels.Count > 0) _panels[^1].List.RefreshValues();
         }
@@ -514,10 +527,89 @@ namespace Scarlett.Pages
         {
             if (_switchingControl) return;
             _switchingControl = true;
-            ShowToast(PowerService.Oem(L10n.Get("ApproveAdminPromptTurnOffArmoury")), spinner: true, ms: 60000);
-            bool ok = await PowerService.RetakeControlAsync();
-            ShowToast(ok ? PowerService.Oem(L10n.Get("ArmouryCrateIsOffAgainScarlettControlsPerformance")) : L10n.Get("NotChangedAdminPromptDeclined"));
-            _switchingControl = false;
+            try
+            {
+                ShowToast(PowerService.Oem(L10n.Get("ApproveAdminPromptTurnOffArmoury")), spinner: true, ms: 60000);
+                bool ok = await PowerService.RetakeControlAsync();
+                ShowToast(ok ? PowerService.Oem(L10n.Get("ArmouryCrateIsOffAgainScarlettControlsPerformance")) : L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] switching {PowerService.OemSoftware} off again failed: {ex.GetType().Name} {ex.Message}");
+                ShowToast(L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            finally { _switchingControl = false; }
+        }
+
+        /// <summary>
+        /// When Scarlett comes to the front: the mirror of <see cref="CheckArmouryCrateAsync"/>. The setting says Armoury
+        /// Crate controls performance, but Armoury Crate is switched off: a switch to Scarlett that didn't finish (Scarlett
+        /// closed while the admin prompt was up). Nothing manages power then, and the Command Center button does nothing.
+        /// Offer to finish the switch or turn Armoury Crate back on. Asked once per session, like the other check.
+        /// </summary>
+        private async Task CheckUnfinishedSwitchAsync()
+        {
+            if (_armouryCrateAsked || _switchingControl || !PowerService.Supported || PowerService.ScarlettControl
+                || !SettingsStore.Data.OnboardingCompleted) return;
+            bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
+            if (!unfinished || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
+                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+            _armouryCrateAsked = true;
+            DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
+
+            var p = new PadPanel(PanelSide.Right, L10n.Get("Performance"), L10n.Get("NothingIsControllingPerformance"), 480);
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = L10n.Get("ASwitchDidNotFinish"), Enabled = false,
+                    Detail = PowerService.Oem(L10n.Get("ASwitchDidNotFinishDescription")) },
+                new PadRow { Label = L10n.Get("LetScarlettControlPerformance"), Glyph = "\uE945",
+                    Detail = PowerService.Oem(L10n.Get("LetScarlettControlPerformanceDescription")),
+                    Invoke = () => { Pop(); FinishScarlettControl(); } },
+                new PadRow { Label = PowerService.Oem(L10n.Get("TurnArmouryCrateBackOn")), Glyph = "\uE7E8",
+                    Detail = PowerService.Oem(L10n.Get("TurnArmouryCrateBackOnDescription")),
+                    Invoke = () => { Pop(); TurnArmouryCrateBackOn(); } },
+                new PadRow { Label = L10n.Get("NotNow"), Glyph = "\uE711", Detail = L10n.Get("AskAgainTheNextTimeScarlettStarts"), Invoke = Pop },
+            }, 1);
+            p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("NotNow")));
+            Push(p);
+        }
+
+        /// <summary>Armoury Crate is already off: only the setting changes, so there is no admin prompt.</summary>
+        private async void FinishScarlettControl()
+        {
+            if (_switchingControl) return;
+            _switchingControl = true;
+            try
+            {
+                bool ok = await PowerService.FinishScarlettControlAsync();
+                ShowToast(ok ? L10n.Get("ScarlettNowControlsPerformance") : L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] finishing the switch failed: {ex.GetType().Name} {ex.Message}");
+                ShowToast(L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            finally { _switchingControl = false; }
+            RefreshPowerViews();
+        }
+
+        private async void TurnArmouryCrateBackOn()
+        {
+            if (_switchingControl) return;
+            _switchingControl = true;
+            try
+            {
+                ShowToast(PowerService.Oem(L10n.Get("ApproveAdminPromptTurnArmouryBackOn")), spinner: true, ms: 60000);
+                bool ok = await PowerService.TurnOemSoftwareBackOnAsync();
+                ShowToast(ok ? PowerService.Oem(L10n.Get("ArmouryCrateControlsPerformanceAgain")) : L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] turning {PowerService.OemSoftware} back on failed: {ex.GetType().Name} {ex.Message}");
+                ShowToast(L10n.Get("NotChangedAdminPromptDeclined"));
+            }
+            finally { _switchingControl = false; }
+            RefreshPowerViews();
         }
 
         private PadRow DefaultPowerRow(PowerSource source) => new()
