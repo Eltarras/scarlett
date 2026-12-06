@@ -72,13 +72,16 @@ namespace Scarlett.Pages
 
         internal const string EnhancedSleepId = FeatureStepIds.EnhancedSleep, SleepAnimationId = FeatureStepIds.SleepAnimation,
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
-            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord;
+            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate;
 
         internal static readonly Step[] Catalogue =
         {
             // 0.2.0
             new(EnhancedSleepId, steps => steps.SleepCanRun(steps._host.LivingRoom), _ => true,
                 steps => steps.RenderEnhancedSleep(), steps => steps.ApplyEnhancedSleep()),
+            // Enhanced sleep's Hibernate setting (experimental): comes with Enhanced sleep, where the PC can hibernate.
+            new(HibernateId, steps => steps.HibernateCanRun(steps._host.LivingRoom), steps => steps.WantsHibernate,
+                steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
             new(SleepAnimationId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsSleepAnimation,
                 steps => steps.RenderSleepAnimation(), steps => steps.ApplySleepAnimation()),
             new(HoldShortcutsId, steps => steps.HoldSlots().Length > 0, _ => true,
@@ -111,6 +114,8 @@ namespace Scarlett.Pages
         private bool? _sleepAnswer;
         private bool _asksEnhancedSleep;
         private SleepAnimation _sleepAnimation;
+        /// <summary>Off, standard or adaptive (HibernatePlanner).</summary>
+        private string _hibernate = HibernatePlanner.Off;
         private Dictionary<string, string>? _holds;
         private bool _findEmulated;
         private bool? _findEmulatedAnswer;
@@ -134,6 +139,7 @@ namespace Scarlett.Pages
             _sleepAnswer = null;
             _asksEnhancedSleep = asksEnhancedSleep;
             _sleepAnimation = SleepAnimations.FromId(settings.SleepAnimation);
+            _hibernate = HibernatePlanner.ModeFor(settings.Hibernate);
             _holds = settings.HoldShortcuts;
             _findEmulated = false;
             _findEmulatedAnswer = null;
@@ -207,6 +213,86 @@ namespace Scarlett.Pages
             settings.EnhancedSleep = _enhancedSleep;
             SettingsStore.Save();
             PowerButtonService.Apply();
+        }
+
+        // ── Hibernate ───────────────────────────────────────────────────
+
+        /// <summary>
+        /// Where the Hibernate setting can be used: Enhanced sleep can run and Windows can hibernate this PC. Setup's
+        /// dev preview of an Ally shows it too (a VM usually can't hibernate).
+        /// </summary>
+        internal bool HibernateCanRun(bool livingRoom) =>
+            SleepCanRun(livingRoom) && (PowerActions.CanHibernate || (_setup && AllyModel.PreviewBoard != null));
+
+        /// <summary>The Hibernate page comes and goes with Enhanced sleep's answer, like the animation page.</summary>
+        internal bool WantsHibernate => WantsSleepAnimation;
+
+        /// <summary>
+        /// Off, Standard and Adaptive, with the selected one spelled out on the right as beside the setting's own
+        /// choices. Starts on the current setting, which is Off.
+        /// </summary>
+        private UIElement RenderHibernate()
+        {
+            var page = Heading(L10n.Get("HibernateExperimental"), L10n.Get("HibernateDescription"));
+            var preview = new Border
+            {
+                Padding = new Thickness(28), CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Center,
+                BorderBrush = OnboardingPage.Outline, BorderThickness = new Thickness(1),
+            };
+            var list = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+            var browse = _host.Browse;
+            int previewed = -1;
+            void ShowPreview(string mode, int index)
+            {
+                _host.BrowseFocus = index;
+                if (previewed == index) return;
+                previewed = index;
+                for (int i = 0; i < browse.Count; i++)
+                    browse[i].Button.BorderBrush = i == index ? OnboardingPage.White : OnboardingPage.Outline;
+                // A paragraph of text, so it is swapped straight away (no ShowPreviewSoon).
+                preview.Child = ShellPage.HibernateInfo(mode);
+            }
+
+            foreach (var (mode, label) in new[]
+            {
+                (HibernatePlanner.Off, L10n.Get("Off")),
+                (HibernatePlanner.Standard, L10n.Get("HibernateStandard")),
+                (HibernatePlanner.Adaptive, L10n.Get("HibernateAdaptive")),
+            })
+            {
+                int index = browse.Count;
+                var button = _host.Choice(label, null, false, () =>
+                {
+                    _hibernate = mode;
+                    DebugLogger.Log($"{_log} Hibernate: {mode}");
+                    _host.Next();
+                });
+                void Browse()
+                {
+                    if (index < browse.Count && ReferenceEquals(browse[index].Button, button))
+                        ShowPreview(mode, index);
+                }
+                button.GotFocus += (_, _) => Browse();
+                button.PointerMoved += (_, _) => Browse();
+                browse.Add((button, Browse));
+                list.Children.Add(button);
+            }
+            page.Children.Add(list);
+            int start = Math.Max(0, Array.IndexOf(HibernatePlanner.Modes, _hibernate));
+            _host.InitialFocus = browse[start].Button;
+            ShowPreview(_hibernate, start);
+            _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Format("UpdateHibernateLater", SleepSettingsPlace()));
+            return OnboardingPage.Split(page, preview);
+        }
+
+        /// <summary>As the Hibernate row in Settings does it.</summary>
+        private void ApplyHibernate()
+        {
+            var settings = SettingsStore.Data;
+            if (HibernatePlanner.ModeFor(settings.Hibernate) == _hibernate) return;
+            settings.Hibernate = _hibernate;
+            SettingsStore.Save();
+            Hibernation.Apply();
         }
 
         // ── Sleep animation ─────────────────────────────────────────────

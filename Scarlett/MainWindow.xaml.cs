@@ -128,6 +128,7 @@ namespace Scarlett
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
             AllyButtons.Start();
             Services.Sleep.SleepCoordinator.Init(DispatcherQueue);
+            Services.Sleep.Hibernation.Init();
             Services.Sleep.PowerButtonService.Start(DispatcherQueue);
         }
 
@@ -630,6 +631,7 @@ namespace Scarlett
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
             Services.Sleep.SleepCoordinator.ShutDown();
+            Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
         }
 

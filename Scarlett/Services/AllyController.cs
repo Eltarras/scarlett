@@ -105,16 +105,19 @@ namespace Scarlett.Services
         /// Disconnect the built-in controller and connect it again (the chip's "controller disabled" switch, as G-Helper
         /// uses it). Everything that reads the controller sees it unplugged and plugged back in, like after sleep: a game
         /// that was frozen through a real reconnect (Quick Resume) gets one while it's running, which is what brings
-        /// Steam Input back in it. Takes about a second, blocks the caller. Returns false if the controller wasn't found.
-        /// The chip re-enumerates when switched, so the handle is reopened to switch it back on.
+        /// Steam Input back in it. Takes about a second, blocks the caller. Returns false if the controller wasn't found
+        /// or didn't come back on. The chip re-enumerates when switched, so the handle is reopened to switch it back on.
         /// </summary>
         public static bool Reconnect()
         {
             lock (_lock)
             {
-                if (!Switch(off: true)) return false;
+                if (SwitchOff() is not bool wentOff) return false;
+                // Switched on again whatever the off write said: see SwitchOff.
                 System.Threading.Thread.Sleep(500);
-                return Switch(off: false);
+                bool back = SwitchOn();
+                if (!wentOff) DebugLogger.Log(back ? "[Ally] switched the controller on again after the failed disconnect" : "[Ally] the controller may be left off after the failed disconnect");
+                return back;
             }
         }
 
@@ -122,26 +125,58 @@ namespace Scarlett.Services
         /// Switch the built-in controller off or on, the switch <see cref="Reconnect"/> uses (Enhanced sleep's download
         /// mode turns the controls off while the screen is dark). Switching on retries for up to 10 s while the chip
         /// re-enumerates, and forgets what was written, so write the mapping again afterwards (GameControllerMapping.Rewrite).
-        /// Blocks the caller. Returns false if the controller wasn't found or didn't switch.
+        /// Blocks the caller. Returns false if the controller wasn't found or didn't switch; after a switch-off that
+        /// failed, the controller has been switched on again, so it is never left off behind a "false".
         /// </summary>
         public static bool SetEnabled(bool enabled)
         {
-            lock (_lock) return Switch(off: !enabled);
+            lock (_lock)
+            {
+                if (enabled) return SwitchOn();
+                if (SwitchOff() is not bool wentOff) return false;
+                if (wentOff) return true;
+                if (!SwitchOn()) DebugLogger.Log("[Ally] the controller may be left off after the failed disconnect");
+                return false;
+            }
         }
 
-        private static bool Switch(bool off)
+        /// <summary>
+        /// The built-in gamepad is missing from Windows although the chip is there: something switched it off and never
+        /// back on (a switch that failed halfway, a crash). Only judged on the Ally X and the Xbox Allys, whose gamepad
+        /// is an interface of the same USB device as the chip.
+        /// </summary>
+        public static bool LeftOff()
         {
-            if (off)
+            lock (_lock)
             {
-                using var h = OpenConfig();
-                if (h == null) return false;
-                if (!HidD_SetFeature(h, SwitchReport(off: true), ReportLength))
+                bool chip = false, gamepad = false;
+                foreach (var path in DevicePaths())
                 {
-                    DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
-                    return false;
+                    if (!path.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase)) continue;
+                    chip = true;
+                    if (path.Contains("&ig_", StringComparison.OrdinalIgnoreCase)) gamepad = true;
                 }
-                return true;
+                return chip && !gamepad;
             }
+        }
+
+        /// <summary>
+        /// The off switch. Null: the controller wasn't found. False: the chip is there but the write reported a failure.
+        /// That doesn't mean the controller stayed on: the chip re-enumerates as it switches, and on the ROG Xbox Ally X
+        /// the write has failed (error 31) with the gamepad gone from Windows all the same. So every caller switches
+        /// the controller on again after a false.
+        /// </summary>
+        private static bool? SwitchOff()
+        {
+            using var h = OpenConfig();
+            if (h == null) return null;
+            if (HidD_SetFeature(h, SwitchReport(off: true), ReportLength)) return true;
+            DebugLogger.Log($"[Ally] disconnecting the controller failed: {Marshal.GetLastWin32Error()}");
+            return false;
+        }
+
+        private static bool SwitchOn()
+        {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             while (true)
             {
@@ -156,13 +191,13 @@ namespace Scarlett.Services
             }
             _written.Clear(); _writtenTriggers = null; ForgetFeel();
             return true;
+        }
 
-            static byte[] SwitchReport(bool off)
-            {
-                var buf = new byte[ReportLength];
-                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdControllerDisabled; buf[3] = 1; buf[4] = off ? (byte)2 : (byte)1;
-                return buf;
-            }
+        private static byte[] SwitchReport(bool off)
+        {
+            var buf = new byte[ReportLength];
+            buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdControllerDisabled; buf[3] = 1; buf[4] = off ? (byte)2 : (byte)1;
+            return buf;
         }
 
         /// <summary>

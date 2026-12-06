@@ -663,6 +663,7 @@ namespace Scarlett.Pages
             DeviceControl: PowerService.HardwareSupported,
             HoldShortcuts: ShellPage.HoldShortcutSlots(livingRoom, ControlForHolds).Length > 0,
             EnhancedSleep: _features.SleepCanRun(livingRoom),
+            Hibernate: _features.HibernateCanRun(livingRoom) && _features.WantsHibernate,
             SleepAnimation: _features.WantsSleepAnimation,
             EmulatedGames: _features.WantsEmulatedGames);
 
@@ -671,6 +672,7 @@ namespace Scarlett.Pages
         {
             Step.HoldShortcuts => FeatureSteps.HoldShortcutsId,
             Step.EnhancedSleep => FeatureSteps.EnhancedSleepId,
+            Step.Hibernate => FeatureSteps.HibernateId,
             Step.SleepAnimation => FeatureSteps.SleepAnimationId,
             Step.EmulatedGames => FeatureSteps.EmulatedGamesId,
             Step.SettingsLayout => FeatureSteps.SettingsLayoutId,

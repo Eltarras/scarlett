@@ -42,6 +42,6 @@ namespace Scarlett.Services
     {
         // 0.2.0
         internal const string EnhancedSleep = "enhanced-sleep", SleepAnimation = "sleep-animation", HoldShortcuts = "hold-shortcuts",
-            EmulatedGames = "emulated-games", SettingsLayout = "settings-layout", Discord = "discord";
+            EmulatedGames = "emulated-games", SettingsLayout = "settings-layout", Discord = "discord", Hibernate = "hibernate";
     }
 }

@@ -9,7 +9,7 @@ namespace Scarlett.Services
     {
         internal enum Step
         {
-            Device, DeviceControl, LivingRoom, HoldShortcuts, QuickResume, EnhancedSleep, SleepAnimation,
+            Device, DeviceControl, LivingRoom, HoldShortcuts, QuickResume, EnhancedSleep, Hibernate, SleepAnimation,
             Home, Theme, Pages, SettingsLayout, Updates, SteamGridDb, Accounts, EmulatedGames, Community,
         }
 
@@ -18,7 +18,7 @@ namespace Scarlett.Services
         /// running) is counted as coming, so the page count only ever shrinks as setup goes on.
         /// </summary>
         internal readonly record struct Facts(
-            bool LivingRoom, bool DeviceControl, bool HoldShortcuts, bool EnhancedSleep, bool SleepAnimation, bool EmulatedGames);
+            bool LivingRoom, bool DeviceControl, bool HoldShortcuts, bool EnhancedSleep, bool Hibernate, bool SleepAnimation, bool EmulatedGames);
 
         /// <summary>
         /// Every page in order. <paramref name="keep"/> (the page on screen) stays in even if its condition stopped
@@ -36,6 +36,7 @@ namespace Scarlett.Services
             Add(Step.HoldShortcuts, facts.HoldShortcuts);
             steps.Add(Step.QuickResume);
             Add(Step.EnhancedSleep, facts.EnhancedSleep);
+            Add(Step.Hibernate, facts.EnhancedSleep && facts.Hibernate);
             Add(Step.SleepAnimation, facts.EnhancedSleep && facts.SleepAnimation);
             // Settings layout: every device, after the other choices about how Scarlett looks.
             steps.AddRange(new[] { Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.Updates, Step.SteamGridDb, Step.Accounts });

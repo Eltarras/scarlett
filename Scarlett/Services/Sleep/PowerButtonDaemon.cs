@@ -194,8 +194,26 @@ namespace Scarlett.Services.Sleep
             PowerButtonLog.Log($"giving up: {why}");
             _quitting = true;
             RestoreOnce(why);
+            RestoreHibernateTimeout(why);
             PowerButtonNotice.ShowFeaturesOff(messageBoxFallback: true);
             PostQuitMessage(0);
+        }
+
+        /// <summary>
+        /// The hibernate timeout (the Hibernate setting) belongs to a running Scarlett, which puts it back itself when
+        /// it closes. Only when Scarlett is gone for good (it keeps crashing) does the daemon do it, so Windows isn't
+        /// left hibernating on a timeout nobody is looking after.
+        /// </summary>
+        private static void RestoreHibernateTimeout(string why)
+        {
+            try
+            {
+                var plans = new HibernateTimeoutPlans(
+                    new WindowsPowerPlans(HibernateTimeoutPlans.SleepSubgroup, HibernateTimeoutPlans.HibernateTimeout),
+                    new PlanMarkerFile(Path.Combine(_args.StateFolder, HibernateTimeoutPlans.MarkerFileName)));
+                if (plans.HasMarker) Task.Run(() => plans.Restore(why)).Wait(TimeSpan.FromSeconds(3));
+            }
+            catch (Exception ex) { PowerButtonLog.Log($"restoring the hibernate timeout failed: {ex.Message}"); }
         }
 
         // ── Window ────────────────────────────────────────────────────────

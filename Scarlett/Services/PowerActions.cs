@@ -39,6 +39,20 @@ namespace Scarlett.Services
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+        /// <summary>Whether this PC can hibernate at all (the hibernation file exists and the firmware supports it).</summary>
+        public static bool CanHibernate
+        {
+            get
+            {
+                try { return IsPwrHibernateAllowed(); }
+                catch { return false; }
+            }
+        }
+
+        [DllImport("powrprof.dll")]
+        [return: MarshalAs(UnmanagedType.U1)]
+        private static extern bool IsPwrHibernateAllowed();
+
         public static void Restart() => Shutdown("/r /t 0");
 
         public static void ShutDown() => Shutdown("/s /hybrid /t 0");

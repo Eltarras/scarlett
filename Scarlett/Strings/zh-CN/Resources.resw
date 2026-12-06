@@ -5449,6 +5449,42 @@
   <data name="EnhancedSleep" xml:space="preserve">
     <value>增强睡眠</value>
   </data>
+  <data name="HibernateExperimental" xml:space="preserve">
+    <value>休眠（实验性）</value>
+  </data>
+  <data name="HibernateDescription" xml:space="preserve">
+    <value>允许设备在进入睡眠时休眠：内存中的所有内容会保存到硬盘，并完全断电。已挂起的游戏在你回来时仍可继续，但从休眠启动需要稍长一点的时间。</value>
+  </data>
+  <data name="HibernateUnavailable" xml:space="preserve">
+    <value>此设备的 Windows 已关闭休眠功能</value>
+  </data>
+  <data name="HibernateStandard" xml:space="preserve">
+    <value>标准休眠</value>
+  </data>
+  <data name="HibernateAdaptive" xml:space="preserve">
+    <value>自适应休眠</value>
+  </data>
+  <data name="HibernateAdaptiveNow0" xml:space="preserve">
+    <value>当前：使用电池时待机 {0} 分钟后休眠</value>
+  </data>
+  <data name="HibernateOffWhat" xml:space="preserve">
+    <value>睡眠保持在现代待机：设备可立即唤醒，但睡眠期间电池会持续耗电。Scarlett 仍会记录设备何时睡眠以及睡眠多久（仅保存在此设备上），这样你以后选择自适应休眠时，它已经了解你的习惯。</value>
+  </data>
+  <data name="HibernateStandardWhat" xml:space="preserve">
+    <value>始终尽快休眠（先在现代待机中停留约一分钟，然后断电）。睡眠期间几乎不耗电。</value>
+  </data>
+  <data name="HibernateAdaptiveWhat" xml:space="preserve">
+    <value>根据设备何时睡眠以及睡眠多久，预测你是否可能很快回来。如果可能很快回来，设备会在现代待机中停留更久；如果不太可能很快回来，则在五分钟后休眠。每次睡眠在休眠前最多消耗所设定的电量预算，该预算按此设备待机的耗电速度估算。</value>
+  </data>
+  <data name="HibernateBudget" xml:space="preserve">
+    <value>待机电量预算</value>
+  </data>
+  <data name="HibernateBudgetDescription" xml:space="preserve">
+    <value>自适应休眠：设备每次睡眠时，待机在休眠前最多可消耗多少电量。Scarlett 会根据此设备待机的耗电速度把它换算成待机时间，因此预算越大，可立即唤醒的时间越长，每次睡眠消耗的电量也越多。设备睡眠时 Scarlett 无法查看电量，所以待机时间是在每次睡眠前算好的。</value>
+  </data>
+  <data name="UsedWith0" xml:space="preserve">
+    <value>选择{0}时使用</value>
+  </data>
   <data name="EnhancedSleepDescription" xml:space="preserve">
     <value>按电源键时先暂停你的游戏再进入睡眠，并在关闭屏幕的情况下继续下载。Scarlett 运行期间会更改 Windows 的电源按钮设置，关闭时会恢复原样。</value>
   </data>
@@ -5531,6 +5567,10 @@
   </data>
   <data name="UpdateSleepAnimationLater" xml:space="preserve">
     <value>您可以稍后在 {0} → 睡眠动画 中更改。</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateHibernateLater" xml:space="preserve">
+    <value>您可以稍后在 {0} → 休眠（实验性） 中更改。</value>
     <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
   </data>
   <data name="PowerButtonFeaturesOff" xml:space="preserve">

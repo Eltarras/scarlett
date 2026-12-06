@@ -2424,6 +2424,54 @@
     <value>Off</value>
     <comment>ShellPage.Sleep.cs — Download mode choice: never; the power button always sleeps</comment>
   </data>
+  <data name="HibernateExperimental" xml:space="preserve">
+    <value>Hibernate (experimental)</value>
+    <comment>ShellPage.Sleep.cs — the Hibernate setting under Enhanced sleep, marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="HibernateDescription" xml:space="preserve">
+    <value>Allow your device to hibernate when going to sleep, saving everything in memory to the drive and cutting off all power. This still keeps your suspended games ready to resume when you come back, but starting up from hibernation will take a little longer.</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs — what the Hibernate setting is, under its name in Settings, setup and the update screen</comment>
+  </data>
+  <data name="HibernateUnavailable" xml:space="preserve">
+    <value>Hibernation is switched off in Windows on this device</value>
+    <comment>ShellPage.Sleep.cs — why the Hibernate setting can't be used</comment>
+  </data>
+  <data name="HibernateStandard" xml:space="preserve">
+    <value>Standard hibernate</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: every sleep hibernates about a minute after standby begins</comment>
+  </data>
+  <data name="HibernateAdaptive" xml:space="preserve">
+    <value>Adaptive hibernate</value>
+    <comment>ShellPage.Sleep.cs — Hibernate choice: standby first, hibernate after a time Scarlett works out</comment>
+  </data>
+  <data name="HibernateAdaptiveNow0" xml:space="preserve">
+    <value>Right now: hibernates after {0} min of standby on battery</value>
+    <comment>ShellPage.Sleep.cs — note under Hibernate while Adaptive is chosen; {0} is a number of minutes</comment>
+  </data>
+  <data name="HibernateOffWhat" xml:space="preserve">
+    <value>Sleep stays in modern standby: the device wakes instantly, but the battery keeps draining while it sleeps. Scarlett still notes when and how long the device sleeps, on this device only, so Adaptive hibernate knows your habits if you choose it later.</value>
+    <comment>ShellPage.Sleep.cs — what the Off choice of Hibernate does</comment>
+  </data>
+  <data name="HibernateStandardWhat" xml:space="preserve">
+    <value>Always hibernate as soon as possible (sits in modern standby for about a minute before cutting power). This results in almost no battery drain during sleep.</value>
+    <comment>ShellPage.Sleep.cs — what Standard hibernate does</comment>
+  </data>
+  <data name="HibernateAdaptiveWhat" xml:space="preserve">
+    <value>Learns from when and how long your device sleeps to predict whether you're likely to come back soon or not. If you're likely to come back soon, the device stays in modern standby for longer, and if you're unlikely to come back soon, it hibernates after five minutes. This takes at most the set battery budget per sleep before hibernating, estimated from how fast standby drains your device.</value>
+    <comment>ShellPage.Sleep.cs — what Adaptive hibernate does</comment>
+  </data>
+  <data name="HibernateBudget" xml:space="preserve">
+    <value>Standby battery budget</value>
+    <comment>ShellPage.Sleep.cs — Adaptive hibernate: how much battery standby may use per sleep before the device hibernates; the choices are percentages</comment>
+  </data>
+  <data name="HibernateBudgetDescription" xml:space="preserve">
+    <value>Adaptive hibernate: the most battery standby may use each time the device sleeps before it hibernates. Scarlett turns this into a standby time from how fast standby drains this device, so a larger budget keeps the instant wake for longer and costs more battery per sleep. Scarlett can't check the battery while the device sleeps, so the time is worked out before each sleep.</value>
+    <comment>ShellPage.Sleep.cs — detail under Standby battery budget</comment>
+  </data>
+  <data name="UsedWith0" xml:space="preserve">
+    <value>Used with {0}</value>
+    <comment>Why a setting is blocked: it only matters with another setting's choice. {0} = that choice, e.g. "Adaptive hibernate"</comment>
+  </data>
   <data name="EnhancedSleepDescription" xml:space="preserve">
     <value>The power button suspends your games before sleeping, and keeps downloads going with the screen off. Scarlett changes the Windows power button setting while it runs and puts it back when it closes.</value>
     <comment>ShellPage.Sleep.cs</comment>
@@ -6348,6 +6396,10 @@
   </data>
   <data name="UpdateSleepAnimationLater" xml:space="preserve">
     <value>You can change this later in {0} → Sleep animation.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateHibernateLater" xml:space="preserve">
+    <value>You can change this later in {0} → Hibernate (experimental).</value>
     <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
   </data>
   <data name="UpdateHoldTitle" xml:space="preserve">

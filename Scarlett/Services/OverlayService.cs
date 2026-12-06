@@ -24,7 +24,12 @@ namespace Scarlett.Services
         private static bool _shown;
         private static bool _hiddenFromCapture;
 
-        private const int WM_TIMER = 0x0113, WM_APP_REDRAW = 0x8001;
+        private const int WM_TIMER = 0x0113, WM_APP_REDRAW = 0x8001, WM_APP_DISPLAY = 0x8002;
+        // The screen notices' registration, what the last notice said, and whether the next one answers AskDisplayState.
+        // The window's thread only.
+        private static IntPtr _displayNotice;
+        private static bool? _displayOn;
+        private static bool _displayAsked;
 
         /// <summary>The styles, in the order the Command Center tile steps through them.</summary>
         // The second field is a resource key: read through Label() at display time, never in the initialiser.
@@ -97,6 +102,23 @@ namespace Scarlett.Services
             if (_hwnd != IntPtr.Zero) PostMessage(_hwnd, WM_APP_REDRAW, IntPtr.Zero, IntPtr.Zero);
         }
 
+        /// <summary>
+        /// Ask Windows whether the screen is on right now. The answer comes like any screen notice, and is only
+        /// passed on when it differs from the last one: for a wake whose notice may not have come (the sleep flow,
+        /// after a hibernate). Any thread.
+        /// </summary>
+        public static void AskDisplayState()
+        {
+            if (_hwnd != IntPtr.Zero) PostMessage(_hwnd, WM_APP_DISPLAY, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        private static void RegisterForDisplayNotices()
+        {
+            if (_displayNotice != IntPtr.Zero) UnregisterPowerSettingNotification(_displayNotice);
+            var guid = ConsoleDisplayState;
+            _displayNotice = RegisterPowerSettingNotification(_hwnd, ref guid, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
+        }
+
         private static void Run()
         {
             try
@@ -104,6 +126,13 @@ namespace Scarlett.Services
                 _proc = (h, msg, w, l) =>
                 {
                     if (msg == WM_TIMER || msg == WM_APP_REDRAW) { Tick(); return IntPtr.Zero; }
+                    if (msg == WM_APP_DISPLAY)
+                    {
+                        // Registering again makes Windows say the current state straight away.
+                        _displayAsked = true;
+                        RegisterForDisplayNotices();
+                        return IntPtr.Zero;
+                    }
                     if (msg == 0x0219 /*WM_DEVICECHANGE*/ && w == (IntPtr)0x0007 /*DBT_DEVNODES_CHANGED*/) { QuickResume.OnDevicesChanged(); return (IntPtr)1; }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
@@ -115,11 +144,18 @@ namespace Scarlett.Services
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ && l != IntPtr.Zero)
                     {
                         var setting = Marshal.PtrToStructure<POWERBROADCAST_SETTING>(l);
+                        bool asked = setting.PowerSetting == ConsoleDisplayState && _displayAsked;
+                        if (asked) _displayAsked = false;
+                        // The answer to AskDisplayState only matters when it is news: a notice that never came.
+                        if (asked && setting.Data != 2 && _displayOn == (setting.Data == 1)) return (IntPtr)1;
                         if (setting.PowerSetting == ConsoleDisplayState && setting.Data != 2 /*dimmed*/)
                         {
+                            _displayOn = setting.Data == 1;
+                            if (asked) DebugLogger.Log("[Power] the screen's state changed without a notice");
                             DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}{(Sleep.PanelOff.IgnoringDisplayNotices ? " (during a display switch)" : "")}");
                             QuickResume.OnDisplay(setting.Data == 1);
                             Sleep.SleepCoordinator.OnDisplay(setting.Data == 1);
+                            if (!Sleep.PanelOff.IgnoringDisplayNotices) Sleep.Hibernation.OnDisplay(setting.Data == 1);
                         }
                         return (IntPtr)1;
                     }
@@ -138,8 +174,7 @@ namespace Scarlett.Services
                 _hwnd = CreateWindowEx(EX, "ScarlettOverlay", "Scarlett overlay", WS_POPUP, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
                 if (_hwnd == IntPtr.Zero) { DebugLogger.Log("[Overlay] window creation failed: " + Marshal.GetLastWin32Error()); return; }
                 SetTimer(_hwnd, (IntPtr)1, 1000, IntPtr.Zero);
-                var guid = ConsoleDisplayState;
-                RegisterPowerSettingNotification(_hwnd, ref guid, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
+                RegisterForDisplayNotices();
                 DebugLogger.Log("[Overlay] ready");
                 while (GetMessage(out var m, IntPtr.Zero, 0, 0) > 0)
                 {
@@ -456,6 +491,7 @@ namespace Scarlett.Services
         private static readonly Guid ConsoleDisplayState = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
         [StructLayout(LayoutKind.Sequential)] private struct POWERBROADCAST_SETTING { public Guid PowerSetting; public uint DataLength; public uint Data; }
         [DllImport("user32.dll")] private static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid setting, uint flags);
+        [DllImport("user32.dll")] private static extern bool UnregisterPowerSettingNotification(IntPtr handle);
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         private struct WNDCLASSEX
