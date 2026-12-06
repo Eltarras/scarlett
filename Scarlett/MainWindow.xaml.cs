@@ -167,6 +167,8 @@ namespace Scarlett
         {
             bool inFront = GameSession.IsForeground(_hwnd);
             ShellPageControl.SetLauncherForeground(inFront);
+            // An app run beside Scarlett may have taken the controller (G-Helper's mouse mode): take it back.
+            PowerService.LauncherInFront(inFront);
             // Cheap: only a repair put off for a game, or a presenter that isn't full screen, is worth a look.
             try
             {
@@ -658,16 +660,21 @@ namespace Scarlett
             // and Scarlett taking the screen right after would fight it. They are Scarlett's once it is in control.
             if (LegionModel.Current != null && !PowerService.ScarlettControl) return;
             // With Scarlett in charge of performance, the Command Center button opens Scarlett's Command Center
-            // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home).
-            if (code == AllyButtons.CommandCenterPress && !DeviceProfile.IsLivingRoom && PowerService.ScarlettControl)
+            // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home). The same while a
+            // third-party app has the device and Armoury Crate is off: the widget is still Scarlett's, and it says
+            // who is in control. With Armoury Crate running beside that app, the button is Armoury Crate's.
+            if (code == AllyButtons.CommandCenterPress && !DeviceProfile.IsLivingRoom
+                && (PowerService.ScarlettControl || (PowerService.ThirdPartyHasButtons && !ArmouryCrateServices.Running)))
             {
                 DispatcherQueue.TryEnqueue(() => HandleMenuRequest(openWidgetInLauncher: true));
                 return;
             }
 
             // The Ally's Library button opens Scarlett's Library. Other apps may react to the same press and
-            // grab the screen, so take the foreground back a moment later too.
+            // grab the screen, so take the foreground back a moment later too. Not while a third-party app has the
+            // device (G-Helper, Handheld Companion): it handles the button itself (PowerService.ThirdPartyHasButtons).
             if (code != AllyButtons.LibraryPress && code != AllyButtons.LegacyAcPress) return;
+            if (PowerService.ThirdPartyHasButtons) return;
             App.ShowTabFromRedirect("library");
             _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect("library"));
         }
@@ -684,9 +691,13 @@ namespace Scarlett
         private static bool HasHoldShortcut(byte code) =>
             ShortcutsApply(code) && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
 
-        /// <summary>Whether this button's hold and press shortcuts count now (see <see cref="HasHoldShortcut"/>). Asked on the listener's thread.</summary>
+        /// <summary>
+        /// Whether this button's hold and press shortcuts count now (see <see cref="HasHoldShortcut"/>). A third-party app
+        /// in control handles the Library button itself, so its shortcuts don't count then. Asked on the listener's thread.
+        /// </summary>
         private static bool ShortcutsApply(byte code) =>
             AllyModel.Current != null && !DeviceProfile.IsLivingRoom
+            && !(PowerService.ThirdPartyHasButtons && (code is AllyButtons.LibraryPress or AllyButtons.LegacyAcPress))
             && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl));
 
         private void OnAllyButtonHeld(byte code)

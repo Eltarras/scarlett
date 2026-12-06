@@ -66,7 +66,9 @@ namespace Scarlett.Services.Power
 
         public void ControlChanged() => _planBeforeScarlett = null;
 
-        public Task<bool> SetOemSoftwareEnabledAsync(bool enabled) => ArmouryCrateServices.SetEnabledAsync(enabled);
+        // Scarlett's widget stays in Game Bar's device slot unless Armoury Crate itself gets the device (ChangeScript).
+        public Task<bool> SetOemSoftwareEnabledAsync(bool enabled, bool scarlett, string others, Action<string>? onStep = null) =>
+            ArmouryCrateServices.SetEnabledAsync(enabled, scarlettWidget: !enabled, others, onStep);
 
         public string? TakenBackReason() => ArmouryCrateServices.TakenBackReason();
 

@@ -95,6 +95,20 @@ namespace Scarlett.Models
         /// true = Scarlett (custom watts; Armoury Crate's services are stopped so nothing fights it).
         /// </summary>
         public bool ScarlettPowerControl { get; set; }
+        /// <summary>
+        /// The device control app (a ControlSoftware id) Scarlett last handed the device to, or took it from: where
+        /// handing back goes. Null = the maker's own. An app that is running counts over this.
+        /// </summary>
+        public string? DeviceControlApp { get; set; }
+        /// <summary>
+        /// Ids of the control apps (ControlSoftware) the user keeps running beside whatever is in control, G-Helper for
+        /// fans or lighting say: switches leave them alone. Never the maker's own. Replaced, never changed in place.
+        /// </summary>
+        public List<string> DeviceControlKeep { get; set; } = new();
+        /// <summary>Where G-Helper was last seen running: it is a portable program, started again from here.</summary>
+        public string? GHelperPath { get; set; }
+        /// <summary>The player chose to keep G-Helper's Auto controller mode: don't point it out again.</summary>
+        public bool GHelperMouseModeNoticeDismissed { get; set; }
         /// <summary>Default limits (W) per power source. 0 = Armoury Crate.</summary>
         public int DefaultWattsBattery { get; set; }
         public int DefaultWattsPlugged { get; set; }
