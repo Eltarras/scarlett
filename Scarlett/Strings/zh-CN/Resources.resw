@@ -718,7 +718,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>扳机扣到什么程度才算完全触发。选择「即时」后，轻触扳机就算完全按下，如同鼠标点击；「全按」则是扳机的正常整段行程。用 ‹ › 调整。</value>
+    <value>需要把扳机按下多深</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">

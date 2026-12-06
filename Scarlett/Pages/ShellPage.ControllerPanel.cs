@@ -157,6 +157,12 @@ namespace Scarlett.Pages
                     Invoke = () => OpenAssignPage(id, MapSlot.Primary),
                 },
             };
+            // A trigger's own menu also holds its actuation point (the same row as on the Adjust triggers page).
+            if (TriggersAdjustable && id is GamepadInputId.LT or GamepadInputId.RT)
+            {
+                rows.Add(PadRow.Section(L10n.Get("TriggersAndReset")));
+                rows.Add(TriggerRow(map, id == GamepadInputId.LT));
+            }
             if (ControllerMap.SecondaryLayerAvailable && !paddle)
             {
                 rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
@@ -458,6 +464,16 @@ namespace Scarlett.Pages
             rows.AddRange(own.Select(MapRow));
             rows.Add(PadRow.Section(L10n.Get("MakeAMapForAGame")));
             rows.AddRange(maps.Where(entry => entry.Game != null && !entry.HasOwnMap).Select(MapRow));
+            // Clearing a map lives here too, next to the maps themselves.
+            var editing = ControllerMap.Editing;
+            rows.Add(PadRow.Section(L10n.Get("Reset")));
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("ClearThisMap"),
+                Detail = L10n.Get("ClearThisMapDescription"),
+                Value = () => L10n.Format("0Changed", ControllerMap.ChangeCount(editing)),
+                Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.MapTitle(editing)), L10n.Get("Clear"), () => ControllerMap.ClearMap(editing)),
+            });
             panel.List.SetRows(rows, Math.Max(0, rows.FindIndex(row => row.Glyph == "")));
             PushMappingPage(panel, L10n.Get("ChooseAMap"), L10n.Get("PickTheDefaultMapOrAGame"));
 

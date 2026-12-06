@@ -718,7 +718,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>How far you pull before the trigger counts as fully pressed. Instant makes the lightest touch a full press, like a mouse click; Full press is the trigger’s normal, whole pull. ‹ › changes it.</value>
+    <value>How far you need to press on the trigger</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
@@ -5363,7 +5363,7 @@
     <comment>Controller panel — a group label's one change, e.g. A: B</comment>
   </data>
   <data name="TriggersAndReset" xml:space="preserve">
-    <value>Triggers and reset</value>
+    <value>Adjust triggers</value>
     <comment>Controller panel — entry below the picture</comment>
   </data>
   <data name="TriggersSummary" xml:space="preserve">

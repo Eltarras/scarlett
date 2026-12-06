@@ -20,18 +20,7 @@ namespace Scarlett.Pages
         {
             if (!TriggersAdjustable) yield break;
             yield return PadRow.Section(L10n.Get("Triggers"));
-            foreach (var left in new[] { true, false })
-                yield return new PadRow
-                {
-                    Label = L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"),
-                    Glyph = "",
-                    PreviewDetail = L10n.Get("HowFarPullBeforeTriggerCounts"),
-                    Stepper = true,
-                    Value = () => TriggerValue(map, left),
-                    Fraction = () => (left ? TriggerPoints(map).Left : TriggerPoints(map).Right) / 100.0,
-                    Preview = () => new TriggerMeter(left, () => TriggerPoints(map)),
-                    Adjust = step => AdjustTrigger(map, left, step),
-                };
+            foreach (var left in new[] { true, false }) yield return TriggerRow(map, left);
             if (map is Game game && GameControllerMapping.TriggersOf(game, inherit: false) != null)
                 yield return new PadRow
                 {
@@ -40,6 +29,19 @@ namespace Scarlett.Pages
                     Invoke = () => { SettingsStore.Data.GameTriggers.Remove(game.Key); SettingsStore.Save(); },
                 };
         }
+
+        /// <summary>One trigger's actuation point as a stepper, with the live trigger meter as its preview.</summary>
+        private static PadRow TriggerRow(Game? map, bool left) => new PadRow
+        {
+            Label = L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"),
+            Glyph = "",
+            PreviewDetail = L10n.Get("HowFarPullBeforeTriggerCounts"),
+            Stepper = true,
+            Value = () => TriggerValue(map, left),
+            Fraction = () => (left ? TriggerPoints(map).Left : TriggerPoints(map).Right) / 100.0,
+            Preview = () => new TriggerMeter(left, () => TriggerPoints(map)),
+            Adjust = step => AdjustTrigger(map, left, step),
+        };
 
         internal static (int Left, int Right) TriggerPoints(Game? game) =>
             (GameControllerMapping.TriggersOf(game) ?? new TriggerRange()) is var t ? (t.Left, t.Right) : (100, 100);
