@@ -135,7 +135,38 @@ namespace Scarlett.Pages
             return ShellPreview.Home(layout, theme, gamePass: !d.HideGamePass, store: !d.HideStore, friends: !d.HideFriends);
         }
 
-        private static string HoldActionName(string action) => action switch
+        /// <summary>
+        /// The holds Settings → In game has a row for, where one can work (MainWindow.HasHoldShortcut), left button first.
+        /// The same two buttons have different names on the two generations. The Allys without an Xbox button have
+        /// Command Center on the left and Armoury Crate on the right; the Xbox Allys have Armoury Crate on the left
+        /// (where Command Center was) and Library on the right. The left one's hold opens Game Bar and the right one's
+        /// Task View until changed (HoldShortcuts.Default). The right button's hold code on the older Allys counts
+        /// always; every hold the chip types as a key (both on the Xbox Allys, and the left one on the older Allys if
+        /// their chip types it too, which hasn't been seen yet) only counts while Scarlett is in charge: Armoury Crate
+        /// acts on those keys otherwise. Also what the update screen and first-run setup offer (FeatureSteps).
+        /// </summary>
+        internal static (string Slot, string Label, string Detail)[] HoldShortcutSlots() =>
+            HoldShortcutSlots(DeviceProfile.IsLivingRoom, PowerService.ScarlettControl);
+
+        /// <summary>For choices not saved yet: first-run setup asks before it saves the device it was told about.</summary>
+        internal static (string Slot, string Label, string Detail)[] HoldShortcutSlots(bool livingRoom, bool scarlettControl)
+        {
+            if (livingRoom || AllyModel.Current is not { } ally) return [];
+            if (ally.HasXboxButton) return scarlettControl ? XboxAllyHoldSlots() : [];
+            var armouryCrate = (HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription"));
+            return scarlettControl
+                ? [(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription")), armouryCrate]
+                : [armouryCrate];
+        }
+
+        /// <summary>The Xbox Allys' two holds: Armoury Crate (their name for the left button) and Library.</summary>
+        internal static (string Slot, string Label, string Detail)[] XboxAllyHoldSlots() =>
+        [
+            (HoldShortcuts.CommandCenterSlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateLeftDescription")),
+            (HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription")),
+        ];
+
+        internal static string HoldActionName(string action) => action switch
         {
             HoldShortcuts.TaskView => L10n.Get("HoldActionTaskView"),
             HoldShortcuts.GameBar => L10n.Get("HoldActionGameBar"),

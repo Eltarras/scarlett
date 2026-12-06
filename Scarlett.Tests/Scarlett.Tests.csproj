@@ -23,6 +23,7 @@
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
+    <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
     <Compile Include="../Scarlett/Services/DebugLogger.cs" Link="Services/DebugLogger.cs" />
     <Compile Include="../Scarlett/Services/ExperimentalHandheld.cs" Link="Services/ExperimentalHandheld.cs" />
@@ -37,6 +38,7 @@
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
+    <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />
@@ -55,5 +57,8 @@
     <Compile Include="../Scarlett/Services/Sleep/DarkPower.cs" Link="Sleep/DarkPower.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryStatus.cs" Link="Downloads/LegendaryStatus.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
+    <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
+    <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
+    <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
   </ItemGroup>
 </Project>

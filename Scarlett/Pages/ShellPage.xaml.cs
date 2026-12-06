@@ -186,7 +186,9 @@ namespace Scarlett.Pages
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
+            // The checks need different states, and both share one ask per session: never two panels at once.
             _ = CheckArmouryCrateAsync();
+            _ = CheckUnfinishedSwitchAsync();
         }
 
         private Version? _updateAnnounced;

@@ -114,6 +114,7 @@ namespace Scarlett
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
             ShellPageControl.ExitToDesktopRequested += (_, _) => LeaveToDesktop();
             OnboardingPageControl.Completed += FinishOnboarding;
+            UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, _) => ShutDown();
 
             AllyButtons.Pressed += OnAllyButtonPressed;
@@ -136,10 +137,18 @@ namespace Scarlett
                 OnboardingPageControl.Show();
                 return;
             }
+            // The first start after an update: "Scarlett updated" takes the window as first-run setup does, once.
+            if (UpdatePageControl.TryShow())
+            {
+                ShellPageControl.Visibility = Visibility.Collapsed;
+                OnboardingPageControl.Hide();
+                return;
+            }
 
             tab ??= App.StartTab;
             App.StartTab = null;
             OnboardingPageControl.Hide();
+            UpdatePageControl.Hide();
             ShellPageControl.Visibility = Visibility.Visible;
             ShellPageControl.Activate();
             if (tab != null) ShellPageControl.GoTo(tab);
@@ -239,6 +248,14 @@ namespace Scarlett
             ShellPageControl.ApplyOnboardingPreferences(OnboardingPageControl.EpicLinked);
             ShowShell("home");
             ShellPageControl.HandPowerBackForLivingRoom();
+            if (OnboardingPageControl.OpenEmulatedGames) ShellPageControl.OpenAddEmulatedGamesAfterTour();
+        }
+
+        private void FinishUpdate()
+        {
+            App.StartTab = null;
+            ShowShell("home");
+            if (UpdatePageControl.OpenEmulatedGames) ShellPageControl.OpenAddEmulatedGames();
         }
 
         private void PrepareFullScreen()
@@ -554,6 +571,7 @@ namespace Scarlett
             ShellPageControl.Deactivate();
             ShellPageControl.Visibility = Visibility.Collapsed;
             OnboardingPageControl.Hide();
+            UpdatePageControl.Hide();
             PrepareFullScreen();
             SetupPageControl.Show(problem);
         }
@@ -594,6 +612,7 @@ namespace Scarlett
             SetupPageControl.Hide();
             OnboardingPageControl.Hide();
             GameControllerMapping.ActionRequested -= OnSecondaryAction;
+            UpdatePageControl.Hide();
             _controllerMapping.Dispose();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
@@ -653,7 +672,7 @@ namespace Scarlett
         private void OnAllyButton(byte code)
         {
             if (Services.Sleep.SleepCoordinator.Active) return;
-            if (!SettingsStore.Data.OnboardingCompleted) return;
+            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
             // On a Legion Go the two Legion buttons belong to Legion Space while it runs: it opens itself on them,
             // and Scarlett taking the screen right after would fight it. They are Scarlett's once it is in control.
             if (LegionModel.Current != null && !PowerService.ScarlettControl) return;
@@ -735,7 +754,7 @@ namespace Scarlett
 
         private void HandleMenuRequest(bool openWidgetInLauncher, bool keyboard = false)
         {
-            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
             if (SettingsStore.Data.InGameMenu)
             {
                 if (GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;

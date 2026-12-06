@@ -87,6 +87,40 @@ namespace Scarlett.Pages
             Search(again: false);
         }
 
+        /// <summary>
+        /// The update screen's (and setup's) "Look for emulated games", once Home is showing: the same panel as the
+        /// Library's entry. Not over the welcome tour, which starts on Home for anyone who hasn't finished it and expects
+        /// no panel open.
+        /// </summary>
+        internal void OpenAddEmulatedGames()
+        {
+            if (TourActive)
+            {
+                DebugLogger.Log("[Update] not opening Add emulated games over the welcome tour");
+                return;
+            }
+            OpenAddEmulated();
+        }
+
+        /// <summary>First-run setup asked for "Add emulated games" and the welcome tour comes next: open it after the tour.</summary>
+        private bool _addEmulatedAfterTour;
+
+        /// <summary>
+        /// First-run setup's "Look for emulated games": setup is followed by the welcome tour, so the panel opens when
+        /// the tour is finished or skipped (FinishWelcomeTour), or straight away if there is no tour. Kept for this run
+        /// only: closing Scarlett first drops it, and the panel is in Library → Emulated and Settings.
+        /// </summary>
+        internal void OpenAddEmulatedGamesAfterTour()
+        {
+            if (SettingsStore.Data.WelcomeTourCompleted)
+            {
+                OpenAddEmulatedGames();
+                return;
+            }
+            _addEmulatedAfterTour = true;
+            DebugLogger.Log("[Onboarding] Add emulated games opens when the welcome tour is over");
+        }
+
         /// <summary>One platform's games. A adds a game and stays in the list, so several can be added in a row.</summary>
         private void OpenAddEmulatedPlatform(EmuPlatform platform, List<FoundRom> games, Action changed)
         {

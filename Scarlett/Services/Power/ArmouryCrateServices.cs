@@ -62,6 +62,29 @@ namespace Scarlett.Services.Power
             return null;
         }
 
+        /// <summary>
+        /// The counterpart of <see cref="TakenBackReason"/>: true when both services are installed, disabled and stopped,
+        /// the way Scarlett's handoff leaves them. Read without admin rights; false when anything can't be read.
+        /// </summary>
+        public static bool SwitchedOff()
+        {
+            try
+            {
+                var states = Services.Select(name =>
+                {
+                    using var sc = new ServiceController(name);
+                    try { return new OemServiceState(name, true, sc.StartType == ServiceStartMode.Disabled, sc.Status == ServiceControllerStatus.Stopped); }
+                    catch (InvalidOperationException) { return new OemServiceState(name, false, false, false); } // not installed
+                }).ToArray();
+                return UnfinishedSwitch.OemSwitchedOff(states);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Power] Armoury Crate check failed: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <summary>True when Scarlett's Game Bar widget is installed for this user.</summary>
         private static bool WidgetInstalled
         {
@@ -169,12 +192,14 @@ namespace Scarlett.Services.Power
             string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
             try
             {
-                using var process = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
+                // Off the UI thread: Process.Start doesn't return until the admin prompt is answered, and pumps messages
+                // meanwhile, so the caller's handler (a controller press) would still be running under the prompt.
+                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 {
                     UseShellExecute = true,
                     Verb = "runas",
                     WindowStyle = ProcessWindowStyle.Hidden,
-                });
+                }));
                 if (process == null) return false;
                 await process.WaitForExitAsync();
                 DebugLogger.Log($"[Power] device control handoff exited with {process.ExitCode}");

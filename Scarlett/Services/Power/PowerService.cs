@@ -169,6 +169,63 @@ namespace Scarlett.Services.Power
             finally { ControlChange.Release(); }
         }
 
+        /// <summary>
+        /// The setting says Armoury Crate is in control, but it is switched off: a switch to Scarlett that didn't finish
+        /// (Scarlett closed while the admin prompt was up). Nothing controls performance then. Not on the UI thread.
+        /// </summary>
+        public static bool SwitchUnfinished()
+        {
+            if (!Supported) return false;
+            return UnfinishedSwitch.NothingInControl(ScarlettControl, Backend?.OemSoftwareSwitchedOff() == true);
+        }
+
+        /// <summary>
+        /// Finish a switch to Scarlett that didn't: Armoury Crate is already off, so only the setting changes (no admin
+        /// prompt). Refuses unless Armoury Crate is still switched off.
+        /// </summary>
+        public static async Task<bool> FinishScarlettControlAsync()
+        {
+            await ControlChange.WaitAsync();
+            try
+            {
+                if (ScarlettControl) return true;
+                if (!Supported || Backend is not { } backend || !await Task.Run(() => SwitchUnfinished()))
+                {
+                    DebugLogger.Log("[Power] not finishing the switch: " + (Supported ? $"{OemSoftware} is no longer off" : UnavailableReason ?? "living-room PC"));
+                    return false;
+                }
+                DebugLogger.Log($"[Power] finishing the switch: {OemSoftware} is already off, Scarlett takes control");
+                SettingsStore.Data.ScarlettPowerControl = true;
+                SettingsStore.Save();
+                backend.ControlChanged();
+                Reapply();
+                ControlChanged?.Invoke(true);
+                return true;
+            }
+            finally { ControlChange.Release(); }
+        }
+
+        /// <summary>
+        /// Switch Armoury Crate back on (admin prompt) after a switch that didn't finish. The setting already says it is
+        /// in control, so <see cref="SetScarlettControlAsync"/> would do nothing; this runs the hand-back anyway.
+        /// </summary>
+        public static async Task<bool> TurnOemSoftwareBackOnAsync()
+        {
+            await ControlChange.WaitAsync();
+            try
+            {
+                if (ScarlettControl) return false;
+                bool ok = await (Backend?.SetOemSoftwareEnabledAsync(true) ?? ArmouryCrateServices.SetEnabledAsync(true));
+                DebugLogger.Log($"[Power] turning {OemSoftware} back on after an unfinished switch: {(ok ? "done" : "failed")}");
+                if (!ok) return false;
+                Backend?.ControlChanged();
+                Reapply();
+                ControlChanged?.Invoke(false);
+                return true;
+            }
+            finally { ControlChange.Release(); }
+        }
+
         private static string ManualKey(Game? g, PowerSource s) => (g?.Key ?? "default") + "|" + (s == PowerSource.Plugged ? "plugged" : "battery");
 
         /// <summary>The profile is in Manual mode (watts chosen by hand, even if they match a preset).</summary>
@@ -415,7 +472,8 @@ namespace Scarlett.Services.Power
 
         private static DispatcherQueue? _gameDispatcher;
         private static DispatcherQueueTimer? _scanTimer;
-        private static (Game Game, string? Directory)[] _gameCatalog = Array.Empty<(Game, string?)>();
+        /// <summary>Every game with how its processes are recognised: its folder, and for games added by hand their exact programs.</summary>
+        private static (Game Game, string? Directory, IReadOnlyList<string> Programs)[] _gameCatalog = Array.Empty<(Game, string?, IReadOnlyList<string>)>();
         private static HashSet<string> _gameKeys = new();
         private static readonly Dictionary<int, (Process Process, Game[] Games)> Running = new();
         internal static Game[] RunningGames() => Running.Values.SelectMany(entry => entry.Games)
@@ -428,7 +486,7 @@ namespace Scarlett.Services.Power
 
         private static void RefreshGameCatalog()
         {
-            _gameCatalog = LibraryService.Games.Select(game => (game, InstallDir(game))).ToArray();
+            _gameCatalog = LibraryService.Games.Select(game => (game, GameIdentity.Folder(game), GameIdentity.Programs(game))).ToArray();
             _gameKeys = _gameCatalog.Select(entry => entry.Game.Key).ToHashSet();
             SelectRunningGame();
             ScanRunningGames();
@@ -500,21 +558,15 @@ namespace Scarlett.Services.Power
             catch (Exception ex) { DebugLogger.Log($"[Power] foreground lookup failed: {ex.Message}"); }
         }
 
-        private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory)[] catalog)
+        private static Game[] MatchGames(string? path, string? family, (Game Game, string? Directory, IReadOnlyList<string> Programs)[] catalog)
         {
             if (path == null && family == null) return Array.Empty<Game>();
             // Emulated games share their emulator: of those, only the one started last is the one running.
-            return Emulators.RunningOnly(catalog.Where(entry => MatchesInstall(entry.Game, entry.Directory, path, family, exactManual: true))
+            return Emulators.RunningOnly(catalog.Where(entry => LaunchIdentity.Matches(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
                 .Select(entry => entry.Game)).ToArray();
         }
 
-        private static bool MatchesInstall(Game game, string? directory, string? path, string? family, bool exactManual = false) =>
-            (family != null && game.Source == GameSource.Xbox && game.SourceId.Equals(family, StringComparison.OrdinalIgnoreCase)) ||
-            (path != null && (exactManual && game.Source == GameSource.Manual
-                ? game.LaunchKind == LaunchKind.Exe && path.Equals(game.LaunchTarget, StringComparison.OrdinalIgnoreCase)
-                : directory != null && path.StartsWith(directory, StringComparison.OrdinalIgnoreCase)));
-
-        private static void WatchGame(int pid, Game[] games, (Game Game, string? Directory)[] catalog)
+        private static void WatchGame(int pid, Game[] games, (Game Game, string? Directory, IReadOnlyList<string> Programs)[] catalog)
         {
             if (Running.TryGetValue(pid, out var existing))
             {
@@ -562,11 +614,15 @@ namespace Scarlett.Services.Power
             Tick();
         }
 
-        /// <summary>Processes that belong to this game (by install folder, or package family for Xbox games).</summary>
+        /// <summary>
+        /// Processes that belong to this game: by install folder, by package family for packaged games, and for a game
+        /// added by hand by the programs it runs as. <paramref name="exactManual"/>: only those programs, not its folder.
+        /// </summary>
         public static List<int> GameProcessIds(Game g, bool exactManual = false)
         {
             var ids = new List<int>();
-            var dir = InstallDir(g);
+            var dir = GameIdentity.Folder(g);
+            var programs = GameIdentity.Programs(g);
             foreach (var proc in Process.GetProcesses())
             {
                 using (proc)
@@ -574,9 +630,9 @@ namespace Scarlett.Services.Power
                     int pid = proc.Id;
                     if (pid <= 4 || pid == Environment.ProcessId) continue;
                     var (path, family) = DescribeCached(proc);
-                    if (!MatchesInstall(g, dir, path, family, exactManual)) continue;
+                    if (!LaunchIdentity.Matches(g, dir, programs, path, family, exactManual)) continue;
                     (path, family) = DescribeProcess(pid);
-                    if (MatchesInstall(g, dir, path, family, exactManual)) ids.Add(pid);
+                    if (LaunchIdentity.Matches(g, dir, programs, path, family, exactManual)) ids.Add(pid);
                 }
             }
             return ids;
@@ -586,24 +642,15 @@ namespace Scarlett.Services.Power
         {
             if (pid <= 4 || pid == Environment.ProcessId) return null;
             var (path, family) = DescribeProcess(pid);
+            if (path == null && family == null) return null;
+            // A game added by hand is the program it runs as (an exact match), which beats any folder it happens to sit in.
             return Emulators.RunningOnly(LibraryService.Games
                 .Where(game => !game.IsApp && !QuickResume.IsSuspended(game.Key)))
-                .Select(game => (game, directory: InstallDir(game)))
-                .Where(entry => family != null && entry.game.Source == GameSource.Xbox &&
-                                    entry.game.SourceId.Equals(family, StringComparison.OrdinalIgnoreCase)
-                    || (path != null && (entry.game.Source == GameSource.Manual
-                        ? entry.game.LaunchKind == LaunchKind.Exe && path.Equals(entry.game.LaunchTarget, StringComparison.OrdinalIgnoreCase)
-                        : entry.directory != null && path.StartsWith(entry.directory, StringComparison.OrdinalIgnoreCase))))
-                .OrderByDescending(entry => entry.directory?.Length ?? 0)
+                .Select(game => (game, directory: GameIdentity.Folder(game)))
+                .Where(entry => LaunchIdentity.Matches(entry.game, entry.directory, GameIdentity.Programs(entry.game), path, family, exactManual: true))
+                .OrderByDescending(entry => entry.game.Source == GameSource.Manual ? int.MaxValue : entry.directory?.Length ?? 0)
                 .Select(entry => entry.game)
                 .FirstOrDefault();
-        }
-
-        private static string? InstallDir(Game g)
-        {
-            var dir = g.InstallDir ?? (g.LaunchKind == LaunchKind.Exe ? Path.GetDirectoryName(g.LaunchTarget) : null);
-            // Ignore drive roots and other too-broad folders.
-            return string.IsNullOrEmpty(dir) || dir.TrimEnd('\\').Length <= 3 ? null : dir.TrimEnd('\\') + "\\";
         }
 
         private static (string? Path, string? Family) DescribeCached(Process process)

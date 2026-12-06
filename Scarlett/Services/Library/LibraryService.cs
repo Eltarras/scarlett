@@ -152,7 +152,11 @@ namespace Scarlett.Services.Library
             }
         }
 
-        public static async Task LaunchAsync(Game game)
+        /// <summary>
+        /// Start a game or app. Returns the process Windows started for it when there is one (a program, batch file or
+        /// shortcut started directly), so the loading screen can follow what that process starts.
+        /// </summary>
+        public static async Task<int?> LaunchAsync(Game game)
         {
             var options = GameLaunchOptions.Get(game);
             if (options != null && !GameLaunchOptions.Supports(game))
@@ -180,7 +184,7 @@ namespace Scarlett.Services.Library
                     var result = await Downloads.Legendary.RunAsync(GameLaunchOptions.LegendaryCommand(game, options));
                     if (result.Code != 0) throw new InvalidOperationException(L10n.Get("LegendaryLaunchOptionsFailed"));
                     Changed?.Invoke();
-                    return;
+                    return null;
                 }
                 _ = Downloads.Legendary.RunAsync($"launch {game.SourceId}").ContinueWith(t =>
                 {
@@ -192,9 +196,10 @@ namespace Scarlett.Services.Library
                     }
                 });
                 Changed?.Invoke();
-                return;
+                return null;
             }
 
+            int? started = null;
             switch (game.LaunchKind)
             {
                 case LaunchKind.Uri when options != null && GameLaunchOptions.SteamAppId(game) is uint appId:
@@ -211,11 +216,30 @@ namespace Scarlett.Services.Library
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
                     break;
                 case LaunchKind.Exe:
-                    Process.Start(GameLaunchOptions.Executable(game, options))?.Dispose();
+                    using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))
+                    {
+                        try { started = process?.Id; }
+                        catch (InvalidOperationException) { } // already gone
+                    }
                     break;
             }
             Changed?.Invoke();
+            return started;
         }
+
+        /// <summary>
+        /// Note the program a game or app added by hand turned out to run as (see <see cref="Game.RunsAs"/>), so it's
+        /// recognised from now on: for the in-game menu, time played, and closing it.
+        /// </summary>
+        public static void RememberProgram(Game game, string program)
+        {
+            if (game.Source != GameSource.Manual || string.Equals(game.RunsAs, program, StringComparison.OrdinalIgnoreCase)) return;
+            game.RunsAs = program;
+            ManualLibrary.SetRunsAs(game.Key, program);
+            DebugLogger.Log($"[Library] {game.Key} runs as {program}");
+            Changed?.Invoke();
+        }
+
 
         private static void Save()
         {
