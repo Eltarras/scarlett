@@ -35,11 +35,13 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush PanelFill = Brush(0x12, 0xFF, 0xFF, 0xFF), DateFill = Brush(0x1A, 0xFF, 0xFF, 0xFF);
         private static readonly SolidColorBrush Placeholder = Brush(0xFF, 0x2A, 0x2E, 0x31), ChipFill = Brush(0x99, 0, 0, 0);
 
-        private sealed class Target(Border ring, FrontCard card, Action<FrontCard> bind, bool viewAll = false, CardArtwork? artwork = null)
+        private sealed class Target(Border ring, FrontCard card, Action<FrontCard> bind, bool viewAll = false, CardArtwork? artwork = null,
+            CardGlow? glow = null)
         {
             internal Border Ring { get; } = ring;
             internal bool ViewAll { get; } = viewAll;
             internal CardArtwork? Artwork { get; } = artwork;
+            internal CardGlow? Glow { get; } = glow;
             internal FrontCard Card { get; private set; } = card;
 
             internal void Update(FrontCard next)
@@ -71,14 +73,19 @@ namespace Scarlett.Controls
         private readonly List<TextBlock?> _titles = new();
         private (FrontColumnKind Kind, int Count)[] _layout = Array.Empty<(FrontColumnKind, int)>();
         private FrontPosition _position;
-        private Border? _ringed;
+        private Target? _ringed, _artTarget;
+        private string? _artPath;
         private bool _visibleRing, _active;
 
         internal bool HasTargets => _targets.Count > 0;
         private Target Selected => _targets[_position.Column][_position.Index];
         internal StoreItem? Current => HasTargets && !Selected.ViewAll ? Selected.Card.Item : null;
+        /// <summary>Art file of the selected card; null on "View all", a date row, or while the lookup runs.</summary>
+        internal string? CurrentArtPath => HasTargets && !Selected.ViewAll && Selected.Card.Date == null ? Selected.Artwork?.Path : null;
         internal event Action<StoreItem>? Activated;
         internal event Action? SelectedWithPointer;
+        /// <summary>The selection moved, or the selected card's art just resolved.</summary>
+        internal event Action? CurrentArtChanged;
 
         internal void Update(FrontModel model)
         {
@@ -108,6 +115,7 @@ namespace Scarlett.Controls
                     _targets[c][i].Update(columns[c].Cards[i]);
             }
             if (_active) SetActive(true);
+            NotifyArt();
         }
 
         private void Build(List<Column> columns)
@@ -120,6 +128,7 @@ namespace Scarlett.Controls
             _titles.Clear();
             _ringed = null;
             _position = default;
+            var glows = new List<FrameworkElement>();
             _layout = columns.Select(c => (c.Kind, c.Cards.Count)).ToArray();
             Height = FrontNavigation.Height;
             ColumnSpacing = FrontNavigation.Gap;
@@ -139,14 +148,18 @@ namespace Scarlett.Controls
                     case FrontColumnKind.Feature:
                         targets.Add(MakePictureCard(column.Cards[0], feature: true));
                         view = targets[0].Ring;
+                        // The visible card sits inside the ring's 3 border and 3 padding.
+                        glows.Add(PlaceGlow(targets[0].Glow!.Element, c, VerticalAlignment.Stretch, double.NaN));
                         break;
                     case FrontColumnKind.Spots:
                         var spots = new StackPanel { Spacing = FrontNavigation.Gap };
                         foreach (var card in column.Cards)
                         {
                             var target = MakePictureCard(card, feature: false);
-                            target.Ring.Height = column.Cards.Count == 1 ? FrontNavigation.Height : FrontNavigation.SpotHeight;
+                            double height = column.Cards.Count == 1 ? FrontNavigation.Height : FrontNavigation.SpotHeight;
+                            target.Ring.Height = height;
                             spots.Children.Add(target.Ring);
+                            glows.Add(PlaceGlow(target.Glow!.Element, c, targets.Count == 0 ? VerticalAlignment.Top : VerticalAlignment.Bottom, height - 12));
                             targets.Add(target);
                         }
                         view = spots;
@@ -166,7 +179,18 @@ namespace Scarlett.Controls
                     targets[i].Ring.Tapped += (_, e) => { e.Handled = true; Tap(position); };
                 }
             }
+            // Glows go first so every glow sits behind every card; otherwise a neighbour's glow would tint a card's art.
+            for (int i = 0; i < glows.Count; i++) Children.Insert(i, glows[i]);
             SetRingVisible(_visibleRing);
+        }
+
+        private static FrameworkElement PlaceGlow(FrameworkElement glow, int column, VerticalAlignment alignment, double height)
+        {
+            glow.Margin = new Thickness(6);
+            glow.VerticalAlignment = alignment;
+            glow.Height = height;
+            SetColumn(glow, column);
+            return glow;
         }
 
         private void Tap(FrontPosition position)
@@ -175,6 +199,39 @@ namespace Scarlett.Controls
             _position = position;
             SelectedWithPointer?.Invoke();
             SetRingVisible(_visibleRing);
+        }
+
+        /// <summary>The centre of the selected card across <paramref name="relativeTo"/>, for lining the shelves up with it.</summary>
+        internal double? SelectedCenterX(UIElement relativeTo) =>
+            HasTargets && Span(Selected.Ring, relativeTo) is (double left, double right) ? (left + right) / 2 : null;
+
+        /// <summary>Coming up from the shelves: select the bottom card of the column above <paramref name="x"/>.</summary>
+        internal void EnterFromBelow(double x, UIElement relativeTo)
+        {
+            int column = -1;
+            double nearest = double.MaxValue;
+            for (int c = 0; c < _targets.Count; c++)
+            {
+                if (Span(_targets[c][^1].Ring, relativeTo) is not (double left, double right)) continue;
+                double distance = x < left ? left - x : x > right ? x - right : 0;
+                if (distance >= nearest) continue;
+                nearest = distance;
+                column = c;
+            }
+            if (column < 0) return;
+            _position = new(column, _targets[column].Count - 1);
+            SetRingVisible(_visibleRing);
+        }
+
+        private static (double Left, double Right)? Span(FrameworkElement element, UIElement relativeTo)
+        {
+            if (element.ActualWidth <= 0) return null;
+            try
+            {
+                double left = element.TransformToVisual(relativeTo).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+                return (left, left + element.ActualWidth);
+            }
+            catch { return null; }
         }
 
         internal FrontExit Handle(PadButton button)
@@ -199,11 +256,31 @@ namespace Scarlett.Controls
         internal void SetRingVisible(bool visible)
         {
             _visibleRing = visible;
-            var next = visible && HasTargets ? Selected.Ring : null;
+            NotifyArt();
+            var next = visible && HasTargets ? Selected : null;
             if (next == _ringed) return;
-            if (_ringed != null) _ringed.BorderBrush = Transparent;
-            if (next != null) next.BorderBrush = White;
+            if (_ringed != null)
+            {
+                _ringed.Ring.BorderBrush = Transparent;
+                _ringed.Glow?.SetFocused(false);
+            }
+            if (next != null)
+            {
+                next.Ring.BorderBrush = White;
+                next.Glow?.SetFocused(true);
+            }
             _ringed = next;
+        }
+
+        /// <summary>Raises CurrentArtChanged when the selected card or its art file differs from last time.</summary>
+        private void NotifyArt()
+        {
+            var target = HasTargets ? Selected : null;
+            var path = CurrentArtPath;
+            if (target == _artTarget && path == _artPath) return;
+            _artTarget = target;
+            _artPath = path;
+            CurrentArtChanged?.Invoke();
         }
 
         internal void SetActive(bool active, bool keepArtwork = false)
@@ -212,7 +289,11 @@ namespace Scarlett.Controls
             if (active)
                 foreach (var column in _targets)
                     foreach (var target in column)
-                        if (target.Card.Date == null) target.Artwork?.Show();
+                        if (target.Card.Date == null && target.Artwork != null)
+                        {
+                            target.Artwork.Show();
+                            target.Glow?.SetArt(target.Artwork.Path);
+                        }
             if (!active && !keepArtwork) HideArtwork();
         }
 
@@ -225,6 +306,13 @@ namespace Scarlett.Controls
         private Target MakePictureCard(FrontCard card, bool feature)
         {
             var (art, artwork) = MakeArt(card.Item, feature, feature ? 1280 : 552, feature ? "hero" : "wide");
+            var glow = new CardGlow();
+            Target? self = null;
+            artwork.Resolved += () =>
+            {
+                glow.SetArt(artwork.Path);
+                if (self != null && HasTargets && Selected == self) NotifyArt();
+            };
             var shade = new Border
             {
                 Background = new LinearGradientBrush
@@ -232,14 +320,17 @@ namespace Scarlett.Controls
                     StartPoint = new(0, 1), EndPoint = new(0, 0),
                     GradientStops =
                     {
-                        new GradientStop { Color = ColorHelper.FromArgb(0xEB, 0x0D, 0x0F, 0x0E), Offset = 0 },
+                        new GradientStop { Color = ColorHelper.FromArgb(feature ? (byte)0xF5 : (byte)0xEB, 0x0D, 0x0F, 0x0E), Offset = 0 },
                         new GradientStop { Color = Colors.Transparent, Offset = 1 },
                     },
                 },
             };
+            // The feature's label and title stay white on any art, so its scrim reaches higher and stays dark longer.
+            if (feature)
+                ((LinearGradientBrush)shade.Background).GradientStops.Insert(1, new GradientStop { Color = ColorHelper.FromArgb(0xB8, 0x0D, 0x0F, 0x0E), Offset = 0.55 });
             var scrim = new Grid();
-            scrim.RowDefinitions.Add(new RowDefinition { Height = new GridLength(38, GridUnitType.Star) });
-            scrim.RowDefinitions.Add(new RowDefinition { Height = new GridLength(62, GridUnitType.Star) });
+            scrim.RowDefinitions.Add(new RowDefinition { Height = new GridLength(feature ? 25 : 38, GridUnitType.Star) });
+            scrim.RowDefinitions.Add(new RowDefinition { Height = new GridLength(feature ? 75 : 62, GridUnitType.Star) });
             SetRow(shade, 1);
             scrim.Children.Add(shade);
 
@@ -280,7 +371,7 @@ namespace Scarlett.Controls
             var inner = new Grid { CornerRadius = new CornerRadius(10), Background = Placeholder, Children = { art, scrim, body } };
             var border = Ring(inner, feature ? 15 : 13);
             border.Padding = new Thickness(3);
-            return new Target(border, card, next =>
+            return self = new Target(border, card, next =>
             {
                 title.Text = next.Item.Title;
                 UpdateText(label, next.Label);
@@ -293,7 +384,7 @@ namespace Scarlett.Controls
                 Show(chips, next.Chips is { Count: > 0 });
                 for (int i = 0; i < chipViews.Length; i++)
                     chipViews[i].Update(next.Chips != null && i < next.Chips.Count ? next.Chips[i] : null);
-            }, artwork: artwork);
+            }, artwork: artwork, glow: glow);
         }
 
         private FrameworkElement MakePanel(Column column, List<Target> targets, out TextBlock title)
@@ -325,6 +416,8 @@ namespace Scarlett.Controls
         private Target MakeRow(FrontCard card)
         {
             var (art, artwork) = MakeArt(card.Item, false, 176, "wide");
+            Target? self = null;
+            artwork.Resolved += () => { if (self != null && HasTargets && Selected == self) NotifyArt(); };
             var wide = new Border
             {
                 Width = 88, Height = 50, CornerRadius = new CornerRadius(6), Background = Placeholder,
@@ -353,7 +446,7 @@ namespace Scarlett.Controls
             At(row, accent, 2);
             var border = Ring(row, 8);
             border.Height = FrontNavigation.RowHeight;
-            return new Target(border, card, next =>
+            return self = new Target(border, card, next =>
             {
                 title.Text = next.Item.Title;
                 UpdateText(detail, next.Detail);
@@ -378,8 +471,15 @@ namespace Scarlett.Controls
             var url = hero ? item.HeroUrl ?? item.WideUrl ?? item.CoverUrl : item.WideUrl ?? item.HeroUrl ?? item.CoverUrl;
             string key = $"{artworkPrefix ?? $"store_{item.Source}"}_{item.Id}_{suffix}";
             bool fallback = false;
-            var artwork = new CardArtwork(() => ArtworkService.StoreArtAsync(url, item.Title, hero ? ArtKind.Hero : ArtKind.Landscape, key, fallback),
-                decode, source => image.Source = source);
+            async System.Threading.Tasks.Task<string?> Lookup()
+            {
+                var path = await ArtworkService.StoreArtAsync(url, item.Title, hero ? ArtKind.Hero : ArtKind.Landscape, key, fallback);
+                // Steam's legacy hero path 404s for newer games and SteamGridDB can come back empty: wide art beats a blank tile.
+                if (path == null && hero && item.WideUrl is string wide && wide != url)
+                    path = await ArtworkService.GetUrlAsync(wide, key + "_wide");
+                return path;
+            }
+            var artwork = new CardArtwork(Lookup, decode, source => image.Source = source);
             image.ImageFailed += (_, _) =>
             {
                 if (fallback || image.Source == null) return;

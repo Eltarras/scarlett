@@ -86,6 +86,7 @@
             </Rectangle>
         </Grid>
         <Grid x:Name="PlainBackdrop" Background="#16181A" Opacity="0"/>
+        <controls:AmbientBackdrop x:Name="AmbientBackdrop" Opacity="0"/>
 
         <!-- ── Home ────────────────────────────────────────────────── -->
         <Grid x:Name="HomeView">

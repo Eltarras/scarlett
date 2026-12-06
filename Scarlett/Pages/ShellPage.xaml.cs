@@ -103,6 +103,7 @@ namespace Scarlett.Pages
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             HeroA.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(400) };
             HeroB.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(400) };
+            InitAmbient();
             foreach (var el in new UIElement[] { TabLine, LibRailIndicator, StoreRailIndicator })
                 el.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(180) };
 
@@ -471,6 +472,7 @@ namespace Scarlett.Pages
             }
             HomeBackdrop.Opacity = tab == Tab.Home ? 1 : 0;
             PlainBackdrop.Opacity = tab == Tab.Home ? 0 : 1;
+            UpdateAmbient();
             for (int i = 0; i < _tabLabels.Count; i++)
             {
                 _tabLabels[i].FontWeight = i == to ? FontWeights.Bold : FontWeights.Normal;

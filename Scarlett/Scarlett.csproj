@@ -71,6 +71,11 @@
     <Content Include="Assets\Cartridges\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The soft-edged shape of the glow behind game cards (Controls\CardGlow.cs): a blurred white square. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\CardGlow.png" LogicalName="Scarlett.CardGlow.png" />
+  </ItemGroup>
+
   <!-- PresentMon (MIT, Intel) for the FPS counter. -->
   <ItemGroup>
     <Content Include="Tools\PresentMon\*.*" CopyToOutputDirectory="PreserveNewest" />

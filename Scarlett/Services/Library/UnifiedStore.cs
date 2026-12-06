@@ -166,7 +166,17 @@ namespace Scarlett.Services.Library
             var epic = Task.Run(EpicFreeAsync);
             var featured = await Safe(steam, new Dictionary<string, List<StoreGame>>());
             if (featured.TryGetValue("top_sellers", out var top)) Add("Top sellers", top);
-            Add("Deals", await Safe(deals, new List<StoreGame>()));
+            var dealList = await Safe(deals, new List<StoreGame>());
+            // Deals only know the legacy Steam art path, which 404s for newer games: take the featured list's URL when it has the game.
+            var current = featured.Values.SelectMany(l => l).Where(g => g.SteamAppId != null && g.WideUrl != null)
+                .GroupBy(g => g.SteamAppId!).ToDictionary(g => g.Key, g => g.First().WideUrl!);
+            foreach (var g in dealList)
+                if (g.SteamAppId != null && current.TryGetValue(g.SteamAppId, out var wide))
+                {
+                    g.WideUrl = wide;
+                    if (g.Offers.FirstOrDefault(o => o.Source == GameSource.Steam)?.Item is StoreItem item) item.WideUrl = wide;
+                }
+            Add("Deals", dealList);
             Add("Free games", await Safe(epic, new List<StoreGame>()));
             if (featured.TryGetValue("specials", out var specials)) Add("On sale", specials);
             Add("Included with Game Pass", gamePass.Take(40).Select(FromGamePass));
@@ -180,12 +190,14 @@ namespace Scarlett.Services.Library
             catch (Exception ex) { DebugLogger.Log($"[Store] shelf failed: {ex.Message}"); return fallback; }
         }
 
-        private static StoreGame FromSteam(string appId, string name, decimal? price, string? priceText, string? regular, decimal? regularAmount = null)
+        private static StoreGame FromSteam(string appId, string name, decimal? price, string? priceText, string? regular, decimal? regularAmount = null,
+            string? wideUrl = null)
         {
             var g = new StoreGame
             {
                 Key = Key(name), Title = name, SteamAppId = appId, IsHardware = Hardware.IsMatch(name),
-                WideUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/header.jpg",
+                // The legacy header path 404s for newer games; the featured API hands out working ones.
+                WideUrl = wideUrl ?? $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/header.jpg",
                 HeroUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/library_hero.jpg",
                 CoverUrl = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/library_600x900.jpg",
             };
@@ -221,8 +233,9 @@ namespace Scarlett.Services.Library
                     var currency = i.TryGetProperty("currency", out var c) ? c.GetString() ?? "EUR" : "EUR";
                     int? final = i.TryGetProperty("final_price", out var fp) && fp.ValueKind == JsonValueKind.Number ? fp.GetInt32() : null;
                     int? orig = i.TryGetProperty("original_price", out var op) && op.ValueKind == JsonValueKind.Number ? op.GetInt32() : null;
+                    string? header = i.TryGetProperty("header_image", out var h) && h.ValueKind == JsonValueKind.String ? h.GetString() : null;
                     list.Add(FromSteam(id, name, final / 100m, final is int cents ? Money(cents, currency) : null,
-                        orig > final ? Money(orig!.Value, currency) : null, orig / 100m));
+                        orig > final ? Money(orig!.Value, currency) : null, orig / 100m, string.IsNullOrEmpty(header) ? null : header));
                 }
                 result[key] = list;
             }

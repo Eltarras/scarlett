@@ -20,6 +20,10 @@ namespace Scarlett.Controls
     {
         // Five wide cards and seven ranked covers fit at the reference width, with more games available by scrolling.
         private const double TileW = 230, TileH = 129, CoverW = 158, CoverH = 237, TileGap = 7;
+        // Card glows spill past the cards, so the scrollers reach past the page margin (Bleed) and above / below the
+        // rows (GlowTop / GlowBottom), with the same amount added back inside so the cards rest where they did.
+        // RowInset is where a row's first tile starts inside its scroller.
+        private const double Bleed = 32, GlowTop = 14, GlowBottom = 40, RowInset = Bleed + 4;
 
         private sealed class Row
         {
@@ -28,11 +32,15 @@ namespace Scarlett.Controls
             public readonly List<Tile> Tiles = new();
         }
 
-        private sealed record Tile(Border Border, StoreItem Item, TextBlock Badge, CardArtwork Artwork);
+        private sealed record Tile(Border Border, StoreItem Item, TextBlock Badge, CardArtwork Artwork, CardGlow Glow);
 
-        private readonly ScrollViewer _scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Disabled };
-        private readonly StackPanel _content = new();
-        private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(4, 0, 4, 24) };
+        private readonly ScrollViewer _scroll = new()
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Disabled,
+            Margin = new Thickness(-Bleed, -GlowTop, -Bleed, 0),
+        };
+        private readonly StackPanel _content = new() { Padding = new Thickness(0, GlowTop, 0, 0) };
+        private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(0, 0, 0, 24) };
         private readonly TextBlock _empty = new() { FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
         private readonly List<Row> _data = new();
         private HashSet<Tile> _visible = new();
@@ -40,7 +48,9 @@ namespace Scarlett.Controls
         private int _row, _col;
         private bool _ringVisible = true, _hasHeader, _inHeader;
         private FrontBlock? _header;
-        private Border? _ringed;
+        private Tile? _ringed;
+        private object? _artKey;
+        private string? _artPath;
         private static readonly SolidColorBrush RingBrush = new(Colors.White), NoRing = new(Colors.Transparent);
 
         public event Action<StoreItem>? Activated;
@@ -48,6 +58,12 @@ namespace Scarlett.Controls
         internal bool HeaderFocused => _inHeader;
         public StoreItem? Current => _inHeader ? _header?.Current
             : _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col].Item : null;
+        private Tile? FocusedTile => !_inHeader && _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col] : null;
+        /// <summary>Art file of the focused card (the header's while focus is there); null on "View all" or while the lookup runs.</summary>
+        internal string? CurrentArtPath => _inHeader ? _header?.CurrentArtPath
+            : FocusedTile is Tile tile && !tile.Item.Id.StartsWith("gpall:", StringComparison.Ordinal) ? tile.Artwork.Path : null;
+        /// <summary>Focus moved (header included), or the focused card's art just resolved.</summary>
+        internal event Action? CurrentArtChanged;
 
         public ShelfView()
         {
@@ -65,9 +81,10 @@ namespace Scarlett.Controls
         internal void SetHeader(FrontBlock header)
         {
             _header = header;
-            header.Margin = new Thickness(0, 0, 0, FrontNavigation.Gap);
+            header.Margin = new Thickness(Bleed, 0, Bleed, FrontNavigation.Gap);
             header.Visibility = Visibility.Collapsed;
             header.Activated += item => Activated?.Invoke(item);
+            header.CurrentArtChanged += () => { if (_inHeader) NotifyArt(force: true); };
             header.SelectedWithPointer += () =>
             {
                 _inHeader = true;
@@ -108,10 +125,15 @@ namespace Scarlett.Controls
             foreach (var shelf in shelves)
             {
                 if (shelf.Items.Count == 0) continue;
-                var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = new Thickness(0, 4, 0, 4) };
+                // The row runs edge to edge and reaches above / below its tiles so their glows aren't cut off; the padding
+                // puts the tiles back where they were. Glows get their own layer under all tiles so none tints a neighbour.
+                var padding = new Thickness(RowInset, 4 + GlowTop, RowInset, 4 + GlowBottom);
+                var tiles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
+                var glows = new StackPanel { Orientation = Orientation.Horizontal, Spacing = TileGap, Padding = padding };
                 var hs = new ScrollViewer
                 {
-                    Content = tiles, HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                    Content = new Grid { Children = { glows, tiles } }, Margin = new Thickness(0, -GlowTop, 0, -GlowBottom),
+                    HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
                     VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 };
                 hs.ViewChanged += (_, _) => QueueArtwork();
@@ -125,9 +147,14 @@ namespace Scarlett.Controls
                     int? rank = ranked && !item.Id.StartsWith("gpall:", StringComparison.Ordinal) ? i + 1 : null;
                     var tile = MakeTile(item, badge(item), ranked, rank);
                     int c = i;
+                    tile.Artwork.Resolved += () =>
+                    {
+                        tile.Glow.SetArt(tile.Artwork.Path);
+                        if (!_inHeader && _row == r && _col == c) NotifyArt();
+                    };
                     tile.Border.Tapped += (_, _) =>
                     {
-                        if (!_inHeader && _ringed == tile.Border) Activated?.Invoke(item);
+                        if (!_inHeader && ReferenceEquals(_ringed, tile)) Activated?.Invoke(item);
                         else
                         {
                             _inHeader = false;
@@ -136,10 +163,12 @@ namespace Scarlett.Controls
                             UpdateRing(true);
                         }
                     };
+                    glows.Children.Add(tile.Glow.Element);
                     tiles.Children.Add(tile.Border);
                     row.Tiles.Add(tile);
                 }
-                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 7, 0, 0) });
+                // Added after the previous row, so the title draws over that row's glow.
+                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(RowInset + 2, 7, RowInset, 0) });
                 _rows.Children.Add(hs);
                 _data.Add(row);
             }
@@ -203,15 +232,19 @@ namespace Scarlett.Controls
                 if (width <= 0 || row.Scroll.ActualHeight <= 0) continue;
                 double top = row.Scroll.TransformToVisual(_scroll).TransformPoint(new Point()).Y;
                 if (top >= height || top + row.Scroll.ActualHeight <= 0) continue;
-                double pitch = row.Pitch;
-                int first = Math.Max(0, (int)Math.Floor(row.Scroll.HorizontalOffset / pitch));
-                int end = Math.Min(row.Tiles.Count, (int)Math.Ceiling((row.Scroll.HorizontalOffset + width) / pitch));
+                double pitch = row.Pitch, start = row.Scroll.HorizontalOffset - RowInset;
+                int first = Math.Max(0, (int)Math.Floor(start / pitch));
+                int end = Math.Min(row.Tiles.Count, (int)Math.Ceiling((start + width) / pitch));
                 for (int i = first; i < end; i++) visible.Add(row.Tiles[i]);
             }
             foreach (var tile in _visible)
                 if (!visible.Contains(tile)) tile.Artwork.Hide();
             foreach (var tile in visible)
-                if (!_visible.Contains(tile)) tile.Artwork.Show();
+                if (!_visible.Contains(tile))
+                {
+                    tile.Artwork.Show();
+                    tile.Glow.SetArt(tile.Artwork.Path);   // already resolved earlier: Show doesn't look it up again
+                }
             _visible = visible;
         }
 
@@ -262,6 +295,11 @@ namespace Scarlett.Controls
                 Width = width + 6, Height = (ranked ? CoverH : TileH) + 6, Padding = new Thickness(3), CornerRadius = new CornerRadius(11),
                 BorderThickness = new Thickness(3), BorderBrush = NoRing, Child = inner,
             };
+            // Same slot as the tile, inset by its 3 border and 3 padding to the visible card.
+            var glow = new CardGlow();
+            glow.Element.Width = tile.Width - 12;
+            glow.Element.Height = tile.Height - 12;
+            glow.Element.Margin = new Thickness(6);
             var url = ranked ? item.CoverUrl : item.WideUrl ?? item.CoverUrl;
             string cacheKey = ranked ? $"store_{item.Source}_{item.Id}_cover" : $"store_{item.Source}_{item.Id}_wide";
             bool useFallback = false;
@@ -276,7 +314,7 @@ namespace Scarlett.Controls
                 useFallback = true;
                 artwork.Reload();
             };
-            return new Tile(tile, item, badgeText, artwork);
+            return new Tile(tile, item, badgeText, artwork, glow);
         }
 
         private static Border BadgeBox(TextBlock text, VerticalAlignment alignment) => new()
@@ -297,31 +335,56 @@ namespace Scarlett.Controls
             _header?.SetRingVisible(_ringVisible && _inHeader);
             // Only the tile that had the ring and the one getting it change: re-brushing every tile on every move made
             // the whole page re-render.
-            var ringed = _ringVisible && !_inHeader && _row < _data.Count && _col < _data[_row].Tiles.Count ? _data[_row].Tiles[_col].Border : null;
-            if (_ringed != ringed)
+            var ringed = _ringVisible ? FocusedTile : null;
+            if (!ReferenceEquals(_ringed, ringed))
             {
-                if (_ringed != null) _ringed.BorderBrush = NoRing;
-                if (ringed != null) ringed.BorderBrush = RingBrush;
+                if (_ringed != null)
+                {
+                    _ringed.Border.BorderBrush = NoRing;
+                    _ringed.Glow.SetFocused(false);
+                }
+                if (ringed != null)
+                {
+                    ringed.Border.BorderBrush = RingBrush;
+                    ringed.Glow.SetFocused(true);
+                }
                 _ringed = ringed;
             }
+            NotifyArt();
             if (scroll && !_inHeader && _row < _data.Count && _col < _data[_row].Tiles.Count)
             {
                 var tile = _data[_row].Tiles[_col].Border;
                 // Only scroll sideways when the tile is cut off, so landing on a row never shifts it.
+                // The row reaches past the page margin on both sides; "visible" still means inside the margins.
                 bool fullyVisible = false;
+                double ratio = 0.1;
                 try
                 {
                     var rs = _data[_row].Scroll;
                     double x = tile.TransformToVisual(rs).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-                    fullyVisible = tile.ActualWidth > 0 && x >= 0 && x + tile.ActualWidth <= rs.ActualWidth;
+                    fullyVisible = tile.ActualWidth > 0 && x >= RowInset && x + tile.ActualWidth <= rs.ActualWidth - RowInset;
+                    // Rest where a 0.1 ratio put it before the row went edge to edge: 10% into the space between the margins.
+                    double room = rs.ActualWidth - tile.ActualWidth;
+                    if (room > 2 * RowInset) ratio = (RowInset + 0.1 * (room - 2 * RowInset)) / room;
                 }
                 catch { }
                 tile.StartBringIntoView(new BringIntoViewOptions
                 {
                     AnimationDesired = animate, VerticalAlignmentRatio = 0.3,
-                    HorizontalAlignmentRatio = fullyVisible ? double.NaN : 0.1,
+                    HorizontalAlignmentRatio = fullyVisible ? double.NaN : ratio,
                 });
             }
+        }
+
+        /// <summary>Raises CurrentArtChanged when the focused card or its art file differs from last time.</summary>
+        private void NotifyArt(bool force = false)
+        {
+            object? key = _inHeader ? _header : FocusedTile;
+            var path = CurrentArtPath;
+            if (!force && ReferenceEquals(key, _artKey) && path == _artPath) return;
+            _artKey = key;
+            _artPath = path;
+            CurrentArtChanged?.Invoke();
         }
 
         /// <summary>Returns false when focus should leave the shelves (left edge / top).</summary>
@@ -333,8 +396,9 @@ namespace Scarlett.Controls
                 if (exit == FrontExit.Search) return false;
                 if (exit == FrontExit.Shelves && _data.Count > 0)
                 {
+                    double? from = FocusX();
                     _inHeader = false;
-                    EnterRow(0);
+                    EnterRow(0, from);
                     UiSound.Play(ElementSoundKind.Focus);
                     UpdateRing(true);
                 }
@@ -354,13 +418,15 @@ namespace Scarlett.Controls
                 case PadButton.Left when _col > 0: _col--; break;
                 case PadButton.Left: return false;
                 case PadButton.Right when _col < _data[_row].Tiles.Count - 1: _col++; break;
-                case PadButton.Up when _row > 0: EnterRow(_row - 1); break;
+                case PadButton.Up when _row > 0: EnterRow(_row - 1, FocusX()); break;
                 case PadButton.Up when _hasHeader:
+                    // Read the tile's place before the page scrolls back to the top; sideways it stays the same.
+                    if (FocusX() is double x) _header?.EnterFromBelow(x, _scroll);
                     _inHeader = true;
                     ScrollToHeader();
                     break;
                 case PadButton.Up: return false;
-                case PadButton.Down when _row < _data.Count - 1: EnterRow(_row + 1); break;
+                case PadButton.Down when _row < _data.Count - 1: EnterRow(_row + 1, FocusX()); break;
                 case PadButton.A when Current != null: Activated?.Invoke(Current); return true;
                 default: return true;
             }
@@ -369,20 +435,49 @@ namespace Scarlett.Controls
             return true;
         }
 
-        /// <summary>Moving to another row lands on its leftmost visible tile; the row stays scrolled where it was left.</summary>
-        private void EnterRow(int row)
+        /// <summary>Where the focused card's centre is across the page, so a vertical move can stay in line with it.</summary>
+        private double? FocusX()
+        {
+            if (_inHeader) return _header?.SelectedCenterX(_scroll);
+            if (_row >= _data.Count || _col >= _data[_row].Tiles.Count) return null;
+            return CenterX(_data[_row].Tiles[_col].Border);
+        }
+
+        private double? CenterX(FrameworkElement tile)
+        {
+            if (tile.ActualWidth <= 0) return null;
+            try { return tile.TransformToVisual(_scroll).TransformPoint(new Point(tile.ActualWidth / 2, 0)).X; }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// Moving to another row lands on the game nearest the one focus came from; the row stays scrolled where it
+        /// was left. Without a position to line up with, it lands on the row's leftmost visible tile.
+        /// </summary>
+        private void EnterRow(int row, double? from)
         {
             _row = row;
             _col = 0;
             var r = _data[row];
+            double nearest = double.MaxValue;
             for (int c = 0; c < r.Tiles.Count; c++)
             {
                 var tile = r.Tiles[c].Border;
                 if (tile.ActualWidth <= 0) break;
+                if (from is double target)
+                {
+                    if (CenterX(tile) is not double center) break;
+                    double distance = Math.Abs(center - target);
+                    // Tiles run left to right, so once they start getting further away the nearest has been found.
+                    if (distance >= nearest) break;
+                    nearest = distance;
+                    _col = c;
+                    continue;
+                }
                 try
                 {
                     double x = tile.TransformToVisual(r.Scroll).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-                    if (x >= -tile.ActualWidth / 2) { _col = c; break; }
+                    if (x - RowInset >= -tile.ActualWidth / 2) { _col = c; break; }
                 }
                 catch { break; }
             }
@@ -398,7 +493,8 @@ namespace Scarlett.Controls
             {
                 var inRow = tile.TransformToVisual(_data[row].Scroll).TransformPoint(new Windows.Foundation.Point(tile.ActualWidth / 2, 0));
                 var inPage = tile.TransformToVisual(_scroll).TransformPoint(new Windows.Foundation.Point(0, tile.ActualHeight / 2));
-                return inRow.X >= 0 && inRow.X <= _data[row].Scroll.ActualWidth && inPage.Y >= 0 && inPage.Y <= _scroll.ActualHeight;
+                // Both scrollers reach past what counts as on screen (see Bleed / GlowTop).
+                return inRow.X >= RowInset && inRow.X <= _data[row].Scroll.ActualWidth - RowInset && inPage.Y >= GlowTop && inPage.Y <= _scroll.ActualHeight;
             }
             catch { return true; }
         }
