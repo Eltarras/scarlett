@@ -674,7 +674,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldArmouryCrateDescription" xml:space="preserve">
-    <value>长按 Armoury Crate 按钮一秒时执行的操作。短按仍会打开游戏库。</value>
+    <value>长按 Armoury Crate 按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldCommandCenter" xml:space="preserve">
@@ -682,7 +682,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>长按控制中心按钮一秒时执行的操作。短按功能不变。</value>
+    <value>长按控制中心按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
@@ -690,7 +690,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldLibraryDescription" xml:space="preserve">
-    <value>长按游戏库按钮一秒时执行的操作。短按仍会打开游戏库。</value>
+    <value>长按游戏库按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">

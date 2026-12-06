@@ -674,7 +674,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldArmouryCrateDescription" xml:space="preserve">
-    <value>What holding the Armoury Crate button for a second does. A short press still opens the Library.</value>
+    <value>What holding the Armoury Crate button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldCommandCenter" xml:space="preserve">
@@ -682,7 +682,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>What holding the Command Center button for a second does. A short press works as before.</value>
+    <value>What holding the Command Center button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
@@ -690,7 +690,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldLibraryDescription" xml:space="preserve">
-    <value>What holding the Library button for a second does. A short press still opens the Library.</value>
+    <value>What holding the Library button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">
@@ -2354,7 +2354,7 @@
   </data>
   <data name="DownloadsPaused" xml:space="preserve">
     <value>Downloads paused</value>
-    <comment>SleepScreen.cs: under "Going to sleep" when download mode was skipped</comment>
+    <comment>SleepScreen.cs: under "Going to sleep" when download mode was skipped or not used and the downloads were paused</comment>
   </data>
   <data name="DownloadModeUpNext" xml:space="preserve">
     <value>UP NEXT</value>
@@ -2367,6 +2367,26 @@
   <data name="EnhancedSleep" xml:space="preserve">
     <value>Enhanced sleep</value>
     <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="DownloadMode" xml:space="preserve">
+    <value>Download mode</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep row under Enhanced sleep: whether working downloads keep going with the screen off</comment>
+  </data>
+  <data name="DownloadModeDescription" xml:space="preserve">
+    <value>With downloads working, the power button turns the screen off and keeps downloading instead of sleeping.</value>
+    <comment>ShellPage.Sleep.cs — detail under Download mode</comment>
+  </data>
+  <data name="DownloadModeOn" xml:space="preserve">
+    <value>On</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: always</comment>
+  </data>
+  <data name="DownloadModeOnlyOnCharger" xml:space="preserve">
+    <value>Only on charger</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: only when plugged in at the moment the power button is pressed</comment>
+  </data>
+  <data name="DownloadModeOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: never; the power button always sleeps</comment>
   </data>
   <data name="EnhancedSleepDescription" xml:space="preserve">
     <value>The power button suspends your games before sleeping, and keeps downloads going with the screen off. Scarlett changes the Windows power button setting while it runs and puts it back when it closes.</value>
@@ -5111,12 +5131,44 @@
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
   <data name="HoldShortcuts" xml:space="preserve">
-    <value>Hold shortcuts</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game section heading over the Hold … rows</comment>
+    <value>Button shortcuts</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game section heading over the Press … and Hold … rows</comment>
   </data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Needs Scarlett performance control</value>
-    <comment>ShellPage.SettingsRows.cs — why Hold Library / Hold Command Center can't be changed while Armoury Crate controls performance</comment>
+    <comment>ShellPage.SettingsRows.cs — why Press / Hold Library and Press / Hold Command Center can't be changed while Armoury Crate controls performance</comment>
+  </data>
+  <data name="PressArmouryCrate" xml:space="preserve">
+    <value>Press Armoury Crate</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Armoury Crate button does (ROG Ally / Ally X)</comment>
+  </data>
+  <data name="PressArmouryCrateDescription" xml:space="preserve">
+    <value>What a short press of the Armoury Crate button does.</value>
+    <comment>ShellPage.SettingsRows.cs — detail under Press Armoury Crate</comment>
+  </data>
+  <data name="PressLibrary" xml:space="preserve">
+    <value>Press Library</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Library button does (ROG Xbox Ally)</comment>
+  </data>
+  <data name="PressLibraryDescription" xml:space="preserve">
+    <value>What a short press of the Library button does.</value>
+    <comment>ShellPage.SettingsRows.cs — detail under Press Library</comment>
+  </data>
+  <data name="PressCommandCenter" xml:space="preserve">
+    <value>Press Command Center</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Command Center button does (ROG Xbox Ally)</comment>
+  </data>
+  <data name="PressCommandCenterDescription" xml:space="preserve">
+    <value>What a short press does; any other choice leaves no button for the in-game menu.</value>
+    <comment>ShellPage.SettingsRows.cs — detail under Press Command Center; that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="PressActionOpenLibrary" xml:space="preserve">
+    <value>Open Scarlett's Library</value>
+    <comment>ShellPage.SettingsRows.cs — Press Armoury Crate / Press Library choice: what the press does unless changed</comment>
+  </data>
+  <data name="PressActionMenuOrWidget" xml:space="preserve">
+    <value>In-game menu or widget</value>
+    <comment>ShellPage.SettingsRows.cs — Press Command Center choice, what the press does unless changed: the in-game menu over a game, otherwise the Command Center widget in Game Bar</comment>
   </data>
   <data name="FsrOn" xml:space="preserve">
     <value>FSR on</value>

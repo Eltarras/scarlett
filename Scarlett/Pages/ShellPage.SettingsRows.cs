@@ -177,15 +177,29 @@ namespace Scarlett.Pages
                 Selected = () => Array.IndexOf(HoldShortcuts.Actions, HoldShortcuts.ActionFor(slot, d.HoldShortcuts)),
                 Choose = i => { d.HoldShortcuts = HoldShortcuts.With(d.HoldShortcuts, slot, HoldShortcuts.Actions[i]); SaveAndApply(); },
             };
+            // Each button's press sits above its hold and counts where the hold does (MainWindow.ShortcutsApply). The
+            // first choice is what the press does now, named for it.
+            PadRow Press(string slot, string label, string detail, string today, Func<string?>? blocked = null) => new()
+            {
+                Label = label, Glyph = "", Detail = detail, Blocked = blocked,
+                Options = PressShortcuts.Actions.Select(a => a == PressShortcuts.Default ? today : HoldActionName(a)).ToArray(),
+                Selected = () => Array.IndexOf(PressShortcuts.Actions, PressShortcuts.ActionFor(slot, d.PressShortcuts)),
+                Choose = i => { d.PressShortcuts = PressShortcuts.With(d.PressShortcuts, slot, PressShortcuts.Actions[i]); SaveAndApply(); },
+            };
             var holds = new List<PadRow>();
             if (!DeviceProfile.IsLivingRoom && AllyModel.Current is { } ally)
             {
                 if (!ally.HasXboxButton)
+                {
+                    holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressArmouryCrate"), L10n.Get("PressArmouryCrateDescription"), L10n.Get("PressActionOpenLibrary")));
                     holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
+                }
                 else
                 {
                     static string? NeedsControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
+                    holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressLibrary"), L10n.Get("PressLibraryDescription"), L10n.Get("PressActionOpenLibrary"), NeedsControl));
                     holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription"), NeedsControl));
+                    holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressCommandCenter"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
                     holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription"), NeedsControl));
                 }
             }

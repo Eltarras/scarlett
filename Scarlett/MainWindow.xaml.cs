@@ -116,7 +116,7 @@ namespace Scarlett
             OnboardingPageControl.Completed += FinishOnboarding;
             AppWindow.Closing += (_, _) => ShutDown();
 
-            AllyButtons.Pressed += OnAllyButton;
+            AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
             AllyButtons.HasHold = HasHoldShortcut;
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
@@ -577,7 +577,7 @@ namespace Scarlett
             if (_shuttingDown) return;
             _shuttingDown = true;
             SettingsStore.Changed -= OnSettingsChanged;
-            AllyButtons.Pressed -= OnAllyButton;
+            AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;
             AllyButtons.HasHold = null;
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
@@ -632,6 +632,24 @@ namespace Scarlett
 
         // ── ROG Xbox Ally buttons ─────────────────────────────────────────────
 
+        /// <summary>
+        /// A press of one of the extra buttons. Where the press is changed under Settings → In game (PressShortcuts), it
+        /// runs that action as a hold runs it, or does nothing, instead of what <see cref="OnAllyButton"/> does with it. A
+        /// change counts only where a hold shortcut would (HasHoldShortcut): on an Ally that isn't a living-room PC, for
+        /// Library and Command Center only while Scarlett is in charge. Arrives on the button listener's thread.
+        /// </summary>
+        private void OnAllyButtonPressed(byte code)
+        {
+            if (!ShortcutsApply(code) || PressShortcuts.ActionForButton(code, SettingsStore.Data.PressShortcuts) is not { } action
+                || action == PressShortcuts.Default)
+            {
+                OnAllyButton(code);
+                return;
+            }
+            if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            if (action != HoldShortcuts.Nothing) DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+        }
+
         private void OnAllyButton(byte code)
         {
             if (Services.Sleep.SleepCoordinator.Active) return;
@@ -664,9 +682,12 @@ namespace Scarlett
         /// everything read here is a plain settings value (the saved holds are replaced, never changed in place).
         /// </summary>
         private static bool HasHoldShortcut(byte code) =>
+            ShortcutsApply(code) && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+
+        /// <summary>Whether this button's hold and press shortcuts count now (see <see cref="HasHoldShortcut"/>). Asked on the listener's thread.</summary>
+        private static bool ShortcutsApply(byte code) =>
             AllyModel.Current != null && !DeviceProfile.IsLivingRoom
-            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl))
-            && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl));
 
         private void OnAllyButtonHeld(byte code)
         {

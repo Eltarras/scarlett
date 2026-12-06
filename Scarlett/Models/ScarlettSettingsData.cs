@@ -21,6 +21,11 @@ namespace Scarlett.Models
         public bool EnhancedSleep { get; set; }
         /// <summary>What the sleep and download mode screens play: lights-out / breathe / sundown / button / moon (see SleepAnimations).</summary>
         public string SleepAnimation { get; set; } = "lights-out";
+        /// <summary>
+        /// Enhanced sleep: whether working downloads keep the device up with the screen off ("on"), only while plugged in
+        /// ("charger"), or never ("off"). Null or an unknown value counts as "on" (Sleep.SleepModeDecision.DownloadModeFor).
+        /// </summary>
+        public string? DownloadMode { get; set; } = "on";
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
         public bool HideFriends { get; set; }
@@ -122,6 +127,13 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? HoldShortcuts { get; set; }
+        /// <summary>
+        /// What a single press of those buttons does, per slot (as <see cref="HoldShortcuts"/>) → a hold action id or
+        /// "none" (see <see cref="Scarlett.Services.PressShortcuts"/>). Only slots changed from their default are kept; null:
+        /// all default. Replaced, never changed in place: the button listener reads it on its own thread.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, string>? PressShortcuts { get; set; }
         /// <summary>Living-room PC: the Xbox button is the menu button instead of View + Menu.</summary>
         public bool XboxButtonMenu { get; set; }
         /// <summary>Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set).</summary>

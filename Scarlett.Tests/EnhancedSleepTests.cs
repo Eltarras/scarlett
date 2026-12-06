@@ -392,6 +392,38 @@ namespace Scarlett.Tests
         }
 
         [Theory]
+        [InlineData(null, false, true)]
+        [InlineData(null, true, true)]
+        [InlineData("on", false, true)]
+        [InlineData("launch-rockets", false, true)]
+        [InlineData("", false, true)]
+        [InlineData("charger", true, true)]
+        [InlineData("charger", false, false)]
+        [InlineData("off", true, false)]
+        [InlineData("off", false, false)]
+        public void TheSettingDecidesDownloadModeWhileDownloadsWork(string? mode, bool onCharger, bool expected) =>
+            Assert.Equal(expected, SleepModeDecision.IsDownloadMode(new[] { "Downloading" }, mode, onCharger));
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("on")]
+        [InlineData("charger")]
+        public void NoWorkMeansSleepWhateverTheSetting(string? mode)
+        {
+            Assert.False(SleepModeDecision.IsDownloadMode(Array.Empty<string>(), mode, onCharger: true));
+            Assert.False(SleepModeDecision.IsDownloadMode(new[] { "Paused", "WaitingForGame" }, mode, onCharger: true));
+        }
+
+        [Fact]
+        public void AnUnknownSavedModeCountsAsOn()
+        {
+            Assert.Equal(SleepModeDecision.DownloadModeOn, SleepModeDecision.DownloadModeFor(null));
+            Assert.Equal(SleepModeDecision.DownloadModeOn, SleepModeDecision.DownloadModeFor("bogus"));
+            Assert.Equal(SleepModeDecision.DownloadModeOnCharger, SleepModeDecision.DownloadModeFor("charger"));
+            Assert.Equal(SleepModeDecision.DownloadModeOff, SleepModeDecision.DownloadModeFor("off"));
+        }
+
+        [Theory]
         [InlineData("Idle", false, false, "Start")]
         [InlineData("Idle", true, false, "Ignore")]
         [InlineData("SleepAnimating", false, false, "Ignore")]
