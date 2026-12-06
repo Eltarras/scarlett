@@ -79,8 +79,10 @@ namespace Scarlett.Controls
         public UIElement? Extra { get => _extra.Content as UIElement; set => _extra.Content = value; }
         public FrameworkElement? Body { get; private set; }
 
+        /// <summary>The panel's body instead of its list; a second call replaces the body set before.</summary>
         public void SetBody(FrameworkElement body)
         {
+            if (Body != null) Children.Remove(Body);
             Body = body;
             Children.Remove(List);
             SetRow(body, 2);
@@ -99,6 +101,9 @@ namespace Scarlett.Controls
             SetColumn(preview, 1);
             columns.Children.Add(preview);
         }
+
+        /// <summary>Leave the eyebrow and title out (a body that draws its own head, like Settings).</summary>
+        public void HideHead() => _head.Visibility = Visibility.Collapsed;
 
         public void Embed()
         {

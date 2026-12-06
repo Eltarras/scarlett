@@ -424,6 +424,12 @@ namespace Scarlett.Pages
                     Detail = DeviceProfile.IsLivingRoom ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
                     Value = () => $"{d.InterfaceSize}%", Stepper = true,
                     Adjust = dir => { d.InterfaceSize = InterfaceScale.Step(d.InterfaceSize, dir); SaveAndApply(); } },
+                new() { Label = L10n.Get("SettingsLayout"), Glyph = "", Detail = L10n.Get("SettingsLayoutDescription"),
+                    Options = new[] { L10n.Get("Sidebar"), L10n.Get("Tiles") },
+                    Selected = () => SettingsHubLayout ? 1 : 0,
+                    Preview = () => SettingsHub.Schematic(SettingsHubLayout),
+                    PreviewOption = i => SettingsHub.Schematic(i == 1),
+                    Choose = i => SetSettingsLayout(i == 1) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; SaveAndApply(); } },
                 DeviceProfile.IsLivingRoom

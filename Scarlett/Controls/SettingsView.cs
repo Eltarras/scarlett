@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
 using System;
@@ -10,6 +11,13 @@ using System.Linq;
 
 namespace Scarlett.Controls
 {
+    /// <summary>
+    /// The Settings screen, in one of two layouts. The sidebar ("rail"): the categories in a column on the left, the
+    /// focused category's rows in the middle, the preview on the right. The hub: a grid of category tiles
+    /// (<see cref="SettingsHub"/>); a tile opens a full-width page of that category's rows and the same preview, with a
+    /// Back chip, the breadcrumb and an LB / RB switcher in the head. Both share the pages, rows, choice lists, extra
+    /// actions, sub-pages and <see cref="Rebuild"/>; only the way to the categories differs.
+    /// </summary>
     internal sealed class SettingsView : Grid
     {
         /// <summary>
@@ -17,6 +25,12 @@ namespace Scarlett.Controls
         /// <paramref name="Summary"/>: a short line about its current state (under the rail entry; the hub's tile text).
         /// </summary>
         internal sealed record Category(string Id, string Name, string Glyph, IReadOnlyList<PadRow> Rows, Func<string>? Summary = null);
+
+        /// <summary>
+        /// Where a Settings screen is, to open the other layout at the same place: the category (<paramref name="Id"/>; on
+        /// the hub, the focused tile's), the focused row's label when inside a category, and every category's focused row.
+        /// </summary>
+        internal sealed record Position(string? Id, string? Row, bool InCategory, IReadOnlyDictionary<string, string> Rows);
 
         /// <summary>
         /// A page in the middle column. <paramref name="Choices"/>: the picker row whose choice list this page is.
@@ -29,8 +43,9 @@ namespace Scarlett.Controls
 
         private static readonly SolidColorBrush Surface = Brush(26, 29, 27);
         private static readonly SolidColorBrush Divider = Brush(44, 49, 45);
+        private static readonly SolidColorBrush Dim = new(ColorHelper.FromArgb(0x99, 255, 255, 255));
         private readonly PadList _rail = new() { DetailOnlyWhenFocused = true };
-        /// <summary>The rail entries' summary lines, by category index (null: the category has none).</summary>
+        /// <summary>The rail entries' (or tiles') summary lines, by category index (null: the category has none).</summary>
         private Func<string>?[] _summaries = Array.Empty<Func<string>?>();
         /// <summary>How the rail is laid out now (see <see cref="FitRail"/>): every summary, or only the selected one's.</summary>
         private (bool All, double Plain, double WithSummary) _railFit = (false, RailPlainRow, RailPlainRow);
@@ -53,6 +68,8 @@ namespace Scarlett.Controls
         private readonly TextBlock _extraLabel = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _previewPane;
         private readonly ColumnDefinition _previewColumn = new() { Width = new GridLength(0.9, GridUnitType.Star) };
+        /// <summary>Rail, rows and preview (the rail layout), or rows and preview (a hub page).</summary>
+        private readonly Grid _body = new() { ColumnSpacing = 18 };
         private readonly PadPanel _host;
         private readonly Func<IReadOnlyList<Category>> _build;
         private Page[] _categories;
@@ -62,55 +79,121 @@ namespace Scarlett.Controls
         private bool _onRail = true;
         private bool _editingValue;
         private bool _rebuilding;
+        /// <summary>Replaced by a view of the other layout: leaves the shared hints alone.</summary>
+        private bool _detached;
+
+        // ── Head ──
+        /// <summary>"Settings" with the layout switch (and on the hub the device) at the right.</summary>
+        private readonly Grid _topHead = new();
+        private readonly TextBlock _layoutLabel = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Border _deviceChip;
+        private readonly FontIcon _deviceGlyph = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _deviceName = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _deviceProfile = new() { FontSize = 13, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
+        private Func<(string Glyph, string Name, string? Profile)>? _device;
+
+        // ── Hub only ──
+        private readonly SettingsHub? _tiles;
+        /// <summary>The hub's page head: Back chip, breadcrumb, LB / RB switcher.</summary>
+        private readonly Grid _pageHead = new() { ColumnSpacing = 18 };
+        private readonly FontIcon _headGlyph = new() { FontSize = 22, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _headCrumb = new()
+        {
+            FontSize = 24, FontWeight = FontWeights.Bold, MaxLines = 1,
+            TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
+        };
+        private readonly TextBlock _prevName = new() { FontSize = 14, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _nextName = new() { FontSize = 14, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _position = new() { FontSize = 14, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center };
+        /// <summary>The hub's grid of tiles is showing (no category open).</summary>
+        private bool _hubShown;
 
         public PadPanel ActivePage => _history[^1].Panel;
+        /// <summary>This view presents the hub layout (tiles, then full-width pages); otherwise the rail.</summary>
+        public bool IsHub => _tiles != null;
+        /// <summary>Y on the hub and on the rail's top level (and the header chip): switch to the other layout.</summary>
+        public Action? ToggleLayout
+        {
+            get => _toggleLayout;
+            set { _toggleLayout = value; UpdateHints(); }
+        }
+        private Action? _toggleLayout;
+        /// <summary>The device shown in the hub's header: a glyph, the detected hardware, and the chosen profile when it differs.</summary>
+        public Func<(string Glyph, string Name, string? Profile)>? Device
+        {
+            get => _device;
+            set { _device = value; RefreshDevice(); }
+        }
+
+        private int CurrentIndex => Math.Max(0, Array.IndexOf(_categories, _history[0]));
         /// <summary>A stepper, or an older row with only <see cref="PadRow.Adjust"/>: A enters value editing (←/→ change it).</summary>
         private bool CanEditValue => ActivePage.List.Current is { Adjust: not null, Invoke: null, IsSwitch: false, IsPicker: false };
         /// <summary>The row whose extra action Y runs: on a choice list, the picker it belongs to.</summary>
-        private PadRow? ExtraRow => _onRail ? null : _history[^1].Choices ?? ActivePage.List.Current;
+        private PadRow? ExtraRow => _onRail || _hubShown ? null : _history[^1].Choices ?? ActivePage.List.Current;
         private string? ExtraLabel => ExtraRow?.ExtraAction != null ? ExtraRow.ExtraLabel?.Invoke() : null;
+        /// <summary>Where Y switches the layout: the hub itself, or the rail's top level (no row focused, so no row action).</summary>
+        private bool LayoutSwitchHere => ToggleLayout != null && (IsHub ? _hubShown : _onRail);
 
         /// <param name="build">Builds every category with its rows; called again by <see cref="Rebuild"/>. Empty categories are left out.</param>
-        public SettingsView(PadPanel host, Func<IReadOnlyList<Category>> build)
+        /// <param name="hub">Present the hub layout (tiles, then full-width pages) instead of the rail.</param>
+        /// <param name="start">Open at this place (from the other layout's <see cref="Where"/>); null: the first category, on the rail / the hub.</param>
+        public SettingsView(PadPanel host, Func<IReadOnlyList<Category>> build, bool hub = false, Position? start = null)
         {
             _host = host;
             _build = build;
-            _categories = BuildCategories(out var rail);
+            var categories = Adopt(_build());
+            int first = StartIndex(categories, start);
+            var rows = new Dictionary<string, string>(start?.Rows ?? new Dictionary<string, string>());
+            if (start?.Row is { } startRow && first < categories.Length) rows[categories[first].Id] = startRow;
+            _categories = categories.Select(category => NewPage(category, rows)).ToArray();
+            if (hub) _tiles = new SettingsHub();
 
-            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(236) });
-            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
-            ColumnDefinitions.Add(_previewColumn);
-            ColumnSpacing = 18;
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            var railBorder = new Border
+            // ── Head ──
+            var head = new Grid { Margin = new Thickness(0, 0, 0, hub ? 16 : 20) };
+            _deviceChip = BuildTopHead();
+            head.Children.Add(_topHead);
+            if (hub)
             {
-                BorderBrush = Divider,
-                BorderThickness = new Thickness(0, 0, 1, 0),
-                Padding = new Thickness(0, 0, 12, 0),
-                Child = _rail,
-            };
-            Children.Add(railBorder);
+                BuildPageHead();
+                head.Children.Add(_pageHead);
+            }
+            Children.Add(head);
+
+            // ── Body ──
+            SetRow(_body, 1);
+            Children.Add(_body);
+            if (!hub)
+            {
+                _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(236) });
+                _body.Children.Add(new Border
+                {
+                    BorderBrush = Divider,
+                    BorderThickness = new Thickness(0, 0, 1, 0),
+                    Padding = new Thickness(0, 0, 12, 0),
+                    Child = _rail,
+                });
+            }
+            _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+            _body.ColumnDefinitions.Add(_previewColumn);
+            int menuColumn = hub ? 0 : 1;
 
             var menu = new Grid();
             menu.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             menu.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            menu.Children.Add(_breadcrumb);
+            // On the hub the breadcrumb is in the page head.
+            if (!hub) menu.Children.Add(_breadcrumb);
             SetRow(_pages, 1);
             menu.Children.Add(_pages);
-            SetColumn(menu, 1);
-            Children.Add(menu);
+            SetColumn(menu, menuColumn);
+            _body.Children.Add(menu);
 
-            _extraButton = new Border
-            {
-                CornerRadius = new CornerRadius(16),
-                BorderThickness = new Thickness(1),
-                BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x60, 255, 255, 255)),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(0x14, 255, 255, 255)),
-                Padding = new Thickness(8, 5, 14, 5),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Visibility = Visibility.Collapsed,
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PadPanel.Glyph("Y"), _extraLabel } },
-            };
+            var extraContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PadPanel.Glyph("Y"), _extraLabel } };
+            _extraButton = Chip(extraContent);
+            _extraButton.HorizontalAlignment = HorizontalAlignment.Left;
+            _extraButton.Visibility = Visibility.Collapsed;
             _extraButton.Tapped += (_, e) =>
             {
                 e.Handled = true;
@@ -128,37 +211,102 @@ namespace Scarlett.Controls
                     HorizontalScrollMode = ScrollMode.Disabled,
                 },
             };
-            SetColumn(_previewPane, 2);
-            Children.Add(_previewPane);
+            SetColumn(_previewPane, menuColumn + 1);
+            _body.Children.Add(_previewPane);
 
-            ApplyRailFit(rail, 0);
-            _rail.SizeChanged += (_, _) => FitRail();
-            _rail.Updated += SelectCategory;
-            _rail.RowTapped += () =>
+            if (_tiles != null)
             {
-                if (_history.Count == 1) SetRailFocus(true);
-            };
-            ShowPage(_categories[0]);
+                SetRow(_tiles, 1);
+                Children.Add(_tiles);
+                SetTiles(first);
+                _tiles.TileInvoked += OpenTile;
+                _onRail = false;
+            }
+            else
+            {
+                ApplyRailFit(RailRows(categories), first);
+                _rail.SizeChanged += (_, _) => FitRail();
+                _rail.Updated += () => SelectCategory(_rail.Index);
+                _rail.RowTapped += () =>
+                {
+                    if (_history.Count == 1) SetRailFocus(true);
+                };
+            }
+            ShowPage(_categories[first]);
+
+            bool inCategory = start?.InCategory == true && ActivePage.List.Index >= 0;
+            if (_tiles != null) ShowHub(!inCategory, sound: false);
+            else if (inCategory) SetRailFocus(false);
+            UpdateLayoutLabel();
         }
 
-        private Page[] BuildCategories(out PadRow[] rail)
+        /// <summary>Where this screen is, for opening the other layout at the same place (see <see cref="Position"/>).</summary>
+        internal Position Where()
         {
-            var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
+            var rows = new Dictionary<string, string>();
+            foreach (var page in _categories)
+                if (page.Id != null && page.Panel.List.Current is { } row) rows[page.Id] = row.Label;
+            bool inCategory = IsHub ? !_hubShown : !_onRail;
+            var category = IsHub && _hubShown && _tiles!.Index >= 0 && _tiles.Index < _categories.Length ? _categories[_tiles.Index] : _history[0];
+            return new Position(category.Id, inCategory ? _history[0].Panel.List.Current?.Label : null, inCategory, rows);
+        }
+
+        /// <summary>This view was replaced (by the other layout): it no longer touches the shared panel.</summary>
+        internal void Detach()
+        {
+            _detached = true;
+            SetValueEditing(false);
+            HidePage(_history[^1]);
+        }
+
+        /// <summary>
+        /// The category to open first: the one holding <see cref="Position.Row"/> (preferring the same id), else the one
+        /// with the same id, else the first.
+        /// </summary>
+        private static int StartIndex(Category[] categories, Position? start)
+        {
+            if (start == null || categories.Length == 0) return 0;
+            static bool Holds(Category category, string row) => category.Rows.Any(r => r.Label == row && !r.Header);
+            if (start.Row is { } row)
+            {
+                int same = Array.FindIndex(categories, category => category.Id == start.Id && Holds(category, row));
+                if (same >= 0) return same;
+                int other = Array.FindIndex(categories, category => Holds(category, row));
+                if (other >= 0) return other;
+            }
+            return Math.Max(0, Array.FindIndex(categories, category => category.Id == start.Id));
+        }
+
+        private Category[] Adopt(IReadOnlyList<Category> built)
+        {
+            var categories = built.Where(category => category.Rows.Count != 0).ToArray();
             _lastBuilt = categories;
-            rail = RailRows(categories);
-            return categories.Select(category => new Page(category.Name, CategoryPanel(category.Rows), null, false, Id: category.Id)).ToArray();
+            _summaries = categories.Select(category => category.Summary).ToArray();
+            return categories;
         }
 
-        private PadRow[] RailRows(Category[] categories)
+        /// <summary>A category's page, focused on the row it last had (by label) when there is one.</summary>
+        private static Page NewPage(Category category, IReadOnlyDictionary<string, string> rows, int fallback = 0)
         {
-            _summaries = categories.Select(category => category.Summary).ToArray();
+            int focus = rows.TryGetValue(category.Id, out var label) ? RowIndex(category, label) : -1;
+            if (focus < 0) focus = fallback;
+            return new Page(category.Name, CategoryPanel(category.Rows, Math.Max(0, focus)), null, false, Id: category.Id);
+        }
+
+        private static int RowIndex(Category category, string label) =>
+            category.Rows.ToList().FindIndex(row => row.Label == label && !row.Header);
+
+        private PadRow[] RailRows(Category[] categories) =>
             // A category with a summary gets a description line (possibly empty for now), filled in by RefreshSummary.
-            return categories.Select(category => new PadRow
+            categories.Select(category => new PadRow
             {
                 Label = category.Name, Glyph = category.Glyph,
                 Detail = category.Summary == null ? null : Summary(category.Summary),
             }).ToArray();
-        }
+
+        private void SetTiles(int focus) =>
+            _tiles?.SetTiles(_lastBuilt.Select(category => (category.Name, category.Glyph,
+                category.Summary == null ? "" : Summary(category.Summary))).ToList(), focus);
 
         private static string Summary(Func<string> summary)
         {
@@ -166,11 +314,38 @@ namespace Scarlett.Controls
             catch (Exception ex) { DebugLogger.Log($"[Settings] summary failed: {ex.Message}"); return ""; }
         }
 
-        /// <summary>Re-read the summary line of one rail entry (-1: all of them).</summary>
+        /// <summary>Re-read the summary line of one rail entry or tile (-1: all of them).</summary>
         private void RefreshSummary(int index = -1)
         {
             for (int i = 0; i < _summaries.Length; i++)
-                if ((index < 0 || i == index) && _summaries[i] is { } summary) _rail.SetDetail(i, Summary(summary));
+            {
+                if ((index >= 0 && i != index) || _summaries[i] is not { } summary) continue;
+                if (_tiles != null) _tiles.SetSummary(i, Summary(summary));
+                else _rail.SetDetail(i, Summary(summary));
+            }
+        }
+
+        private void RefreshDevice()
+        {
+            if (_tiles == null || _device == null)
+            {
+                _deviceChip.Visibility = Visibility.Collapsed;
+                return;
+            }
+            try
+            {
+                var (glyph, name, profile) = _device();
+                _deviceGlyph.Glyph = glyph;
+                _deviceName.Text = name;
+                _deviceProfile.Text = profile == null ? "" : "·  " + profile;
+                _deviceProfile.Visibility = profile == null ? Visibility.Collapsed : Visibility.Visible;
+                _deviceChip.Visibility = Visibility.Visible;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Settings] device name failed: {ex.Message}");
+                _deviceChip.Visibility = Visibility.Collapsed;
+            }
         }
 
         /// <summary>
@@ -218,10 +393,15 @@ namespace Scarlett.Controls
 
         public bool Handle(PadButton button)
         {
+            if (_detached) return false;
+            if (_tiles != null && _hubShown) return HandleHub(_tiles, button);
+
             if (button is PadButton.LB or PadButton.RB)
             {
                 int step = button == PadButton.LB ? -1 : 1;
-                _rail.Select((_rail.Index + step + _categories.Length) % _categories.Length);
+                int next = (CurrentIndex + step + _categories.Length) % _categories.Length;
+                if (_tiles != null) SelectCategory(next);
+                else _rail.Select(next);
                 return true;
             }
 
@@ -235,15 +415,23 @@ namespace Scarlett.Controls
                 return true;
             }
 
+            // A focused row's own extra action wins over the layout switch (which only works where no row is focused).
             if (button == PadButton.Y && ExtraLabel != null)
             {
                 RunExtra();
+                return true;
+            }
+            if (button == PadButton.Y && LayoutSwitchHere)
+            {
+                SwitchLayout();
                 return true;
             }
 
             if (button == PadButton.B || (button == PadButton.Left && !_onRail))
             {
                 if (_history.Count > 1) ActivePage.Back?.Invoke();
+                // A hub page's first level: B goes back to the tiles; ← does nothing (there is no rail to go to).
+                else if (_tiles != null) { if (button == PadButton.B) ShowHub(true); }
                 else if (!_onRail) SetRailFocus(true);
                 else return false;
                 return true;
@@ -266,6 +454,75 @@ namespace Scarlett.Controls
                 return true;
             }
             return _rail.Handle(button);
+        }
+
+        /// <summary>The hub's tiles: D-pad moves, A opens, Y switches the layout, B closes Settings (not handled here).</summary>
+        private bool HandleHub(SettingsHub tiles, PadButton button)
+        {
+            switch (button)
+            {
+                case PadButton.A:
+                    OpenTile(tiles.Index);
+                    return true;
+                case PadButton.Y:
+                    if (LayoutSwitchHere) SwitchLayout();
+                    return true;
+                case PadButton.LB:
+                case PadButton.RB:
+                    return true;
+                case PadButton.B:
+                    return false;
+                default:
+                    return tiles.Handle(button);
+            }
+        }
+
+        private void SwitchLayout()
+        {
+            UiSound.Play(ElementSoundKind.Invoke);
+            ToggleLayout?.Invoke();
+        }
+
+        /// <summary>The hub: open a tile's page.</summary>
+        private void OpenTile(int index)
+        {
+            if (_detached || _tiles == null || index < 0 || index >= _categories.Length) return;
+            if (_history[0] != _categories[index]) SelectCategory(index);
+            ShowHub(false);
+            UiSound.Play(ElementSoundKind.Show);
+        }
+
+        /// <summary>The hub: show the tiles (focus on the open category's tile, summaries re-read) or the open category's page.</summary>
+        private void ShowHub(bool show, bool sound = true)
+        {
+            if (_tiles == null) return;
+            if (show)
+            {
+                SetValueEditing(false);
+                // Sub-pages are dropped on the way back (B only gets here from the first level, a rebuild may come from deeper).
+                if (_history.Count > 1)
+                {
+                    foreach (var closed in _history.Skip(1)) { HidePage(closed); closed.Panel.Hide(); }
+                    _history.RemoveRange(1, _history.Count - 1);
+                    DisplayPage(_history[0]);
+                }
+                _tiles.Focus(CurrentIndex, sound: false);
+                RefreshSummary();
+                RefreshDevice();
+                if (sound && !_hubShown) UiSound.Play(ElementSoundKind.Hide);
+            }
+            _hubShown = show;
+            _tiles.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            _body.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+            _topHead.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            _pageHead.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+            if (!show)
+            {
+                SetRailFocus(false);
+                UpdatePreview();
+            }
+            UpdateHead();
+            UpdateHints();
         }
 
         public void Push(PadPanel panel, string name, string? detail = null, bool wide = false) =>
@@ -299,19 +556,23 @@ namespace Scarlett.Controls
 
         /// <summary>
         /// Build every category again from the builder given at construction (rows that appear or vanish with the device
-        /// profile or power control, categories that become empty or not). The current category and its focused row stay
-        /// (matched by id and label), and so do any pages open on top of it; if the category is gone, the nearest one shows.
+        /// profile or power control, categories that become empty or not). The current category and every category's
+        /// focused row stay (matched by id and label), and so do any pages open on top of it; if the category is gone, the
+        /// nearest one shows (the hub goes back to its tiles).
         /// </summary>
         internal void Rebuild()
         {
+            if (_detached) return;
             var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
             if (categories.Length == 0) return;
-            _lastBuilt = categories;
+            Adopt(categories);
             SetValueEditing(false);
             var old = _history[0];
             int oldIndex = Math.Max(0, Array.IndexOf(_categories, old));
-            var oldRow = old.Panel.List.Current;
             int oldFocus = old.Panel.List.Index;
+            var rows = new Dictionary<string, string>();
+            foreach (var page in _categories)
+                if (page.Id != null && page.Panel.List.Current is { } row) rows[page.Id] = row.Label;
             bool showing = _history.Count == 1;
             if (showing) RememberPage();
 
@@ -320,16 +581,9 @@ namespace Scarlett.Controls
             if (!kept) index = Math.Min(oldIndex, categories.Length - 1);
             _categories = categories.Select((category, i) =>
             {
-                int focus = 0;
-                if (i == index && kept)
-                {
-                    int byLabel = oldRow == null ? -1 : category.Rows.ToList().FindIndex(row => row.Label == oldRow.Label && !row.Header);
-                    focus = byLabel >= 0 ? byLabel : oldFocus;
-                }
-                return new Page(category.Name, CategoryPanel(category.Rows, focus), null, false, Id: category.Id)
-                {
-                    ScrollOffset = i == index && kept ? old.ScrollOffset : 0,
-                };
+                if (i != index || !kept) return NewPage(category, rows);
+                // The open category keeps its row by label, else (its label changed) by position, and its scroll.
+                return NewPage(category, rows, oldFocus) with { ScrollOffset = old.ScrollOffset };
             }).ToArray();
 
             if (!kept)
@@ -343,21 +597,28 @@ namespace Scarlett.Controls
             else _history[0] = _categories[index];
 
             _rebuilding = true;
-            _railFit = RailFit(_rail.ActualHeight, categories.Length);
-            ApplyRailFit(RailRows(categories), index);
+            if (_tiles != null) SetTiles(index);
+            else
+            {
+                _railFit = RailFit(_rail.ActualHeight, categories.Length);
+                ApplyRailFit(RailRows(categories), index);
+            }
             _rebuilding = false;
             if (showing) DisplayPage(_history[^1]);
             else UpdatePreview();
+            // On the hub: back to the tiles when the open page's category is gone; the tiles show the new set either way.
+            if (_tiles != null && (_hubShown || !kept)) ShowHub(true, sound: false);
+            else UpdateHead();
         }
 
-        private void SelectCategory()
+        private void SelectCategory(int index)
         {
-            if (_rebuilding || _rail.Index < 0 || _history[0] == _categories[_rail.Index]) return;
+            if (_rebuilding || index < 0 || index >= _categories.Length || _history[0] == _categories[index]) return;
             SetValueEditing(false);
             RememberPage();
             foreach (var page in _history.Skip(1)) page.Panel.Hide();
             _history.Clear();
-            ShowPage(_categories[_rail.Index]);
+            ShowPage(_categories[index]);
         }
 
         /// <summary>
@@ -406,9 +667,7 @@ namespace Scarlett.Controls
 
         private void HidePage(Page page)
         {
-            page.Panel.List.Updated -= UpdatePreview;
-            page.Panel.List.RowTapped -= FocusMenu;
-            page.Panel.List.ChoicesRequested -= OpenChoices;
+            HidePageEvents(page);
             page.Panel.Visibility = Visibility.Collapsed;
             _pages.Children.Remove(page.Panel);
         }
@@ -423,15 +682,24 @@ namespace Scarlett.Controls
         {
             page.Panel.Visibility = Visibility.Visible;
             if (!_pages.Children.Contains(page.Panel)) _pages.Children.Add(page.Panel);
+            // Subscribed once: a page displayed again (hub rebuild) must not get its handlers twice.
+            HidePageEvents(page);
             page.Panel.List.Updated += UpdatePreview;
             page.Panel.List.RowTapped += FocusMenu;
             page.Panel.List.ChoicesRequested += OpenChoices;
-            _breadcrumb.Text = string.Join("  ›  ", _history.Select(p => p.Name));
+            UpdateHead();
             _previewColumn.Width = page.Wide ? new GridLength(0) : new GridLength(0.9, GridUnitType.Star);
             _previewPane.Visibility = page.Wide ? Visibility.Collapsed : Visibility.Visible;
             SetRailFocus(_onRail);
             page.Panel.List.RefreshValues();
             page.Panel.List.RestoreScroll(page.ScrollOffset);
+        }
+
+        private void HidePageEvents(Page page)
+        {
+            page.Panel.List.Updated -= UpdatePreview;
+            page.Panel.List.RowTapped -= FocusMenu;
+            page.Panel.List.ChoicesRequested -= OpenChoices;
         }
 
         private void FocusMenu()
@@ -451,9 +719,9 @@ namespace Scarlett.Controls
 
         private void SetRailFocus(bool value)
         {
-            _onRail = value;
-            _rail.SetHighlight(value, rail: true);
-            ActivePage.List.SetHighlight(!value);
+            _onRail = value && _tiles == null;
+            _rail.SetHighlight(_onRail, rail: true);
+            ActivePage.List.SetHighlight(!_onRail);
             UpdateHints();
         }
 
@@ -467,18 +735,36 @@ namespace Scarlett.Controls
             return CanEditValue ? L10n.Get("EditValue") : L10n.Get("Select");
         }
 
+        private string LayoutSwitchLabel => L10n.Get(IsHub ? "Sidebar" : "Tiles");
+
         private void UpdateHints()
         {
-            if (_editingValue) _host.SetHints(("←→", L10n.Get("ChangeValue")), ("A / B", L10n.Get("Done")));
+            if (_detached) return;
+            if (_tiles != null && _hubShown)
+            {
+                var hub = new List<(string, string)> { ("↑↓←→", L10n.Get("Move")), ("A", L10n.Get("Select")) };
+                if (ToggleLayout != null) hub.Add(("Y", LayoutSwitchLabel));
+                hub.Add(("B", L10n.Get("CloseSettings")));
+                _host.SetHints(hub.ToArray());
+            }
+            else if (_editingValue) _host.SetHints(("←→", L10n.Get("ChangeValue")), ("A / B", L10n.Get("Done")));
             else if (!_onRail && ActivePage.SettingsHints is { } hints) _host.SetHints(hints);
-            else if (_onRail) _host.SetHints(("↑↓", L10n.Get("Move")), ("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("OpenCategory")), ("B", L10n.Get("CloseSettings")));
+            else if (_onRail)
+            {
+                var rail = new List<(string, string)> { ("↑↓", L10n.Get("Move")), ("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("OpenCategory")) };
+                if (ToggleLayout != null) rail.Add(("Y", LayoutSwitchLabel));
+                rail.Add(("B", L10n.Get("CloseSettings")));
+                _host.SetHints(rail.ToArray());
+            }
             else if (ActivePage.List.Visibility == Visibility.Collapsed)
                 _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("B", L10n.Get("Back")));
             else
             {
                 var list = new List<(string, string)> { ("LB / RB", L10n.Get("SwitchCategory")), ("A", ActionHint()) };
                 if (ExtraLabel is { } extra) list.Add(("Y", extra));
-                list.Add(("← / B", L10n.Get(_history.Count == 1 ? "BackToCategories" : "Back")));
+                if (_history.Count > 1) list.Add(("← / B", L10n.Get("Back")));
+                else if (_tiles != null) list.Add(("B", L10n.Get("AllSettings")));
+                else list.Add(("← / B", L10n.Get("BackToCategories")));
                 _host.SetHints(list.ToArray());
             }
         }
@@ -507,6 +793,138 @@ namespace Scarlett.Controls
             _extraLabel.Text = extraLabel ?? "";
             _extraButton.Visibility = extraLabel == null ? Visibility.Collapsed : Visibility.Visible;
         }
+
+        // ── Head ────────────────────────────────────────────────────────
+
+        /// <summary>"Settings" on the left; on the right the layout switch (Y) and, on the hub, the device.</summary>
+        private Border BuildTopHead()
+        {
+            _topHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _topHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _topHead.Children.Add(new TextBlock
+            {
+                Text = L10n.Get("Settings"), FontSize = 24, FontWeight = FontWeights.Bold,
+                Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            });
+
+            var layoutChip = Chip(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PadPanel.Glyph("Y"), _layoutLabel } });
+            layoutChip.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                if (!_detached) SwitchLayout();
+            };
+            var deviceChip = new Border
+            {
+                CornerRadius = new CornerRadius(16),
+                Background = new SolidColorBrush(ColorHelper.FromArgb(0x14, 255, 255, 255)),
+                Padding = new Thickness(12, 6, 16, 6),
+                VerticalAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed,
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _deviceGlyph, _deviceName, _deviceProfile } },
+            };
+            var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { layoutChip, deviceChip } };
+            SetColumn(chips, 1);
+            _topHead.Children.Add(chips);
+            return deviceChip;
+        }
+
+        private void UpdateLayoutLabel() => _layoutLabel.Text = LayoutSwitchLabel;
+
+        /// <summary>The hub's page head: a Back chip, "Settings" over the category glyph and breadcrumb, the LB / RB switcher.</summary>
+        private void BuildPageHead()
+        {
+            _pageHead.Visibility = Visibility.Collapsed;
+            _pageHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _pageHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _pageHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var back = Chip(new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8,
+                Children =
+                {
+                    new FontIcon { Glyph = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = L10n.Get("Back"), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                    PadPanel.Glyph("B"),
+                },
+            });
+            back.Padding = new Thickness(14, 6, 8, 6);
+            back.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                Handle(PadButton.B);
+            };
+            _pageHead.Children.Add(back);
+
+            var title = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
+            title.Children.Add(new TextBlock { Text = L10n.Get("Settings"), FontSize = 13, Opacity = 0.65 });
+            title.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _headGlyph, _headCrumb } });
+            SetColumn(title, 1);
+            _pageHead.Children.Add(title);
+
+            var previous = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, Background = new SolidColorBrush(Colors.Transparent),
+                Children = { PadPanel.Glyph("LB"), new TextBlock { Text = "‹", FontSize = 14, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }, _prevName },
+            };
+            previous.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                Handle(PadButton.LB);
+            };
+            var next = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 8, Background = new SolidColorBrush(Colors.Transparent),
+                Children = { _nextName, new TextBlock { Text = "›", FontSize = 14, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }, PadPanel.Glyph("RB") },
+            };
+            next.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                Handle(PadButton.RB);
+            };
+            var switcher = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
+                Children = { previous, Dot(), _position, Dot(), next },
+            };
+            SetColumn(switcher, 2);
+            _pageHead.Children.Add(switcher);
+        }
+
+        private static TextBlock Dot() => new() { Text = "·", FontSize = 14, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center };
+
+        /// <summary>The breadcrumb (rail: above the rows; hub: in the page head, with the category's glyph and its neighbours).</summary>
+        private void UpdateHead()
+        {
+            _breadcrumb.Text = string.Join("  ›  ", _history.Select(p => p.Name));
+            UpdateLayoutLabel();
+            if (_tiles == null || _categories.Length == 0) return;
+            int index = CurrentIndex;
+            _headGlyph.Glyph = index < _lastBuilt.Length ? _lastBuilt[index].Glyph : "";
+            _headCrumb.Inlines.Clear();
+            for (int i = 0; i < _history.Count; i++)
+            {
+                if (i > 0) _headCrumb.Inlines.Add(new Run { Text = "  ›  ", Foreground = Dim });
+                var run = new Run { Text = _history[i].Name };
+                if (i < _history.Count - 1) run.Foreground = Dim;
+                _headCrumb.Inlines.Add(run);
+            }
+            int count = _categories.Length;
+            _prevName.Text = _categories[(index - 1 + count) % count].Name;
+            _nextName.Text = _categories[(index + 1) % count].Name;
+            _position.Text = L10n.Format("CategoryNOfM", index + 1, count);
+        }
+
+        private static Border Chip(UIElement content) => new()
+        {
+            CornerRadius = new CornerRadius(16),
+            BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x60, 255, 255, 255)),
+            Background = new SolidColorBrush(ColorHelper.FromArgb(0x14, 255, 255, 255)),
+            Padding = new Thickness(8, 5, 14, 5),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = content,
+        };
 
         private static TextBlock Text(string text, double size, bool dim = false, bool dark = false) => new()
         {

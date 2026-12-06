@@ -5202,4 +5202,32 @@
     <value>Scan with your phone</value>
     <comment>ShellPage.SettingsRows.cs — under the QR code of the Discord invite in the preview pane</comment>
   </data>
+  <data name="SettingsLayout" xml:space="preserve">
+    <value>Settings layout</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → System: row choosing how Settings shows its categories</comment>
+  </data>
+  <data name="SettingsLayoutDescription" xml:space="preserve">
+    <value>How Settings shows its categories: a sidebar beside the settings, or a page of tiles. Y switches it from the top of Settings too.</value>
+    <comment>ShellPage.SettingsRows.cs — description of Settings layout</comment>
+  </data>
+  <data name="Sidebar" xml:space="preserve">
+    <value>Sidebar</value>
+    <comment>ShellPage.SettingsRows.cs, Controls/SettingsView.cs — Settings layout option (categories in a column on the left); also the Y hint that switches to it</comment>
+  </data>
+  <data name="Tiles" xml:space="preserve">
+    <value>Tiles</value>
+    <comment>ShellPage.SettingsRows.cs, Controls/SettingsView.cs — Settings layout option (a grid of category tiles); also the Y hint that switches to it</comment>
+  </data>
+  <data name="AllSettings" xml:space="preserve">
+    <value>All settings</value>
+    <comment>Controls/SettingsView.cs — hint for B on a category page of the tile layout (goes back to the tiles)</comment>
+  </data>
+  <data name="DeviceProfile0" xml:space="preserve">
+    <value>{0} profile</value>
+    <comment>ShellPage.Settings.cs — Settings tile layout header, after the detected device when the chosen Device profile differs, e.g. "Living-room PC profile"</comment>
+  </data>
+  <data name="CategoryNOfM" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
+  </data>
 </root>

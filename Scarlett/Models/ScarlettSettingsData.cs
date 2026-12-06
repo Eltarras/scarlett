@@ -12,6 +12,8 @@ namespace Scarlett.Models
         public ulong LivingRoomDisplay { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
         public int InterfaceSize { get; set; } = 100;
+        /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>
+        public string SettingsLayout { get; set; } = "rail";
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool X20DeviceProfileMigrated { get; set; }
         public bool AutoSuspendOnSwitch { get; set; } = true;

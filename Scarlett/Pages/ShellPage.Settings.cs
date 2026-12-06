@@ -200,9 +200,9 @@ namespace Scarlett.Pages
                 Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
                 Padding = new Thickness(30, 24, 30, 20),
             };
-            var settings = new SettingsView(panel, RailCategories);
-            panel.SetBody(settings);
-            panel.ExtraInput = settings.Handle;
+            // SettingsView draws its own head ("Settings", the layout switch, the hub's device and page heads).
+            panel.HideHead();
+            ShowSettingsView(panel, null);
             Push(panel);
             Focus(FocusState.Programmatic);
 
@@ -211,15 +211,65 @@ namespace Scarlett.Pages
                 bool hadStartup = _livingRoomStartup != null;
                 _livingRoomStartup = await StartupTask.GetAsync("ScarlettStartup");
                 // The living-room Start at sign-in row can only be used once the startup task is known.
-                if (!hadStartup && DeviceProfile.IsLivingRoom && ActiveSettings == settings) settings.Rebuild();
+                // (ActiveSettings, not the view made above: the layout may have been switched meanwhile.)
+                if (!hadStartup && DeviceProfile.IsLivingRoom && _panels.Count > 0 && _panels[^1] == panel) ActiveSettings?.Rebuild();
             }
             catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
             try
             {
                 _epicSignedIn = await Legendary.IsSignedInAsync();
-                if (ActiveSettings == settings) settings.Refresh();
+                if (_panels.Count > 0 && _panels[^1] == panel) ActiveSettings?.Refresh();
             }
             catch (Exception ex) { DebugLogger.Log($"[Settings] Epic status check failed: {ex.Message}"); }
+        }
+
+        /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
+        private static bool SettingsHubLayout => SettingsStore.Data.SettingsLayout == "hub";
+
+        /// <summary>
+        /// Put a Settings view of the chosen layout into the Settings panel (replacing the one there), opened at
+        /// <paramref name="start"/> (the other layout's place) or at the top.
+        /// </summary>
+        private SettingsView ShowSettingsView(PadPanel panel, SettingsView.Position? start)
+        {
+            bool hub = SettingsHubLayout;
+            var view = new SettingsView(panel, hub ? HubCategories : RailCategories, hub, start)
+            {
+                ToggleLayout = () => SetSettingsLayout(!hub),
+                Device = SettingsDevice,
+            };
+            panel.SetBody(view);
+            panel.ExtraInput = view.Handle;
+            return view;
+        }
+
+        /// <summary>Save the layout choice and, when Settings is open in the other layout, switch it there.</summary>
+        private void SetSettingsLayout(bool hub)
+        {
+            SettingsStore.Data.SettingsLayout = hub ? "hub" : "rail";
+            SettingsStore.Save();
+            if (ActiveSettings is not { } old || old.IsHub == hub) return;
+            // After the press that asked for it has finished with the old view.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (ActiveSettings != old || old.IsHub == SettingsHubLayout) return;
+                var where = old.Where();
+                // Sleep is a tile of its own only on the hub; in the rail it is a section of Quick Resume.
+                if (!SettingsHubLayout && where.Id == SleepId) where = where with { Id = QuickResumeId };
+                old.Detach();
+                ShowSettingsView(_panels[^1], where);
+                Focus(FocusState.Programmatic);
+            });
+        }
+
+        /// <summary>The hub header's device: the detected hardware, and the chosen Device profile when it is another one.</summary>
+        private static (string Glyph, string Name, string? Profile) SettingsDevice()
+        {
+            var detected = DeviceProfile.Detected;
+            var chosen = DeviceProfile.Get(SettingsStore.Data.DeviceProfile);
+            string name = detected?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC");
+            string? profile = chosen == detected ? null : L10n.Format("DeviceProfile0", chosen.DisplayName);
+            return (DeviceProfile.IsLivingRoom ? "\uE7F4" : "\uE7FC", name, profile);
         }
 
         private async void OpenXboxApp()
