@@ -81,6 +81,14 @@ namespace Scarlett.Services.Library
             return g;
         }
 
+        /// <summary>Add a game file you picked, started with the emulator you picked.</summary>
+        internal static Game AddEmulatedByHand(string name, EmuPlatform platform, string rom, string emulator, EmulatorCommand command)
+        {
+            var game = EmulatedLibrary.AddByHand(name, platform, rom, emulator, command);
+            Changed?.Invoke();
+            return game;
+        }
+
         /// <summary>Add emulated games found on this device. Returns how many were new.</summary>
         internal static int AddEmulated(IEnumerable<FoundRom> roms)
         {

@@ -6524,4 +6524,60 @@
   <data name="GamePassCountInstalled" xml:space="preserve">
     <value>{0} games · {1} installed</value>
   </data>
+  <data name="AddAnotherEmulator" xml:space="preserve">
+    <value>Add another emulator</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAnotherEmulatorDescription" xml:space="preserve">
+    <value>Choose the program of an emulator Scarlett doesn't know. You can then add its games yourself.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="ChooseAnEmulatorProgram" xml:space="preserve">
+    <value>Choose the emulator's program</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAGameWith0" xml:space="preserve">
+    <value>Choose a game's file. It starts with {0}.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatorLaunchOptionsDescription" xml:space="preserve">
+    <value>What the emulator is started with. {rom} stands for the game's file. If the emulator has an option for full screen, add it here.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RemoveEmulator" xml:space="preserve">
+    <value>Remove emulator</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RemoveEmulatorDescription" xml:space="preserve">
+    <value>Games added with it stay in your library and start the same way.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="PlatformForArtDescription" xml:space="preserve">
+    <value>Decides the cartridge or case the game is shown in, and where its box art is looked for.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RetroArchCore" xml:space="preserve">
+    <value>RetroArch core</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RetroArchCoreDescription" xml:space="preserve">
+    <value>The core RetroArch runs this game with.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoRetroArchCores" xml:space="preserve">
+    <value>No cores installed</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToEmulated" xml:space="preserve">
+    <value>Add to Emulated</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToEmulatedDescription" xml:space="preserve">
+    <value>Adds it to Library → Emulated. It starts with {0}.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="CustomEmulatorMissing" xml:space="preserve">
+    <value>{0} isn't where it was. Open Add emulated games, add the emulator again and add this game with it.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
 </root>

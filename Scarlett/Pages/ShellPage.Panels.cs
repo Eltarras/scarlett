@@ -228,7 +228,7 @@ namespace Scarlett.Pages
                 if (g.Source == GameSource.Emulated)
                 {
                     rows.Add(new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name });
-                    rows.Add(new PadRow { Label = L10n.Get("Emulator"), Value = () => Emulators.Describe(g.Emulator), Detail = g.SourceId, PreviewDetail = g.SourceId });
+                    rows.Add(new PadRow { Label = L10n.Get("Emulator"), Value = () => EmulatedLibrary.Describe(g), Detail = g.SourceId, PreviewDetail = g.SourceId });
                 }
                 rows.Add(new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : L10n.Get("Never") });
                 if (!g.IsApp) rows.Add(new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") });

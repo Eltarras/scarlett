@@ -32,7 +32,8 @@ namespace Scarlett.Services.Library
             string? disc = DiscTag().Match(name) is { Success: true } m ? $"Disc {m.Groups[2].Value.ToUpperInvariant()}" : null;
             name = Tags().Replace(name, "");
             name = name.Replace('_', ' ');
-            name = Spaces().Replace(name, " ").Trim(' ', '-', '.');
+            // A full stop at the end is part of the name ("Super Mario Bros.").
+            name = Spaces().Replace(name, " ").TrimStart(' ', '-', '.').TrimEnd(' ', '-');
             var article = TrailingArticle().Match(name);
             if (article.Success)
                 name = article.Groups[2].Value + " " + article.Groups[1].Value + name[article.Length..];

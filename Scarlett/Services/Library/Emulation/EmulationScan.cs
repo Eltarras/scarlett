@@ -41,7 +41,10 @@ namespace Scarlett.Services.Library
         public string? AppData { get; set; }
     }
 
-    internal sealed record EmulationScanResult(List<InstalledEmulator> Emulators, List<FoundRom> Games);
+    /// <summary>A RetroArch core ("snes9x") and the copy of RetroArch it belongs to.</summary>
+    internal sealed record FoundCore(string Name, string Path, InstalledEmulator RetroArch);
+
+    internal sealed record EmulationScanResult(List<InstalledEmulator> Emulators, List<FoundRom> Games, List<FoundCore> Cores);
 
     /// <summary>
     /// Finds emulators and their games: EmuDeck's ROM folders, the game folders each emulator was set up with, and
@@ -55,7 +58,12 @@ namespace Scarlett.Services.Library
         private readonly EmulationPlaces _places;
         private readonly Dictionary<string, InstalledEmulator> _emulators = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, FoundRom> _games = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, string> _cores = new(StringComparer.OrdinalIgnoreCase); // name → path
+        /// <summary>A copy of RetroArch. Each has its own settings, cores and playlists.</summary>
+        private sealed record RetroArchCopy(InstalledEmulator Program, string Cfg, Dictionary<string, string> Cores);
+
+        private readonly List<RetroArchCopy> _retroArchs = new();
+        /// <summary>Every RetroArch core by name, with the copy it belongs to. The first copy that has a core wins.</summary>
+        private readonly Dictionary<string, (InstalledEmulator RetroArch, string Path)> _cores = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Dictionary<string, string>> _gamelists = new(StringComparer.OrdinalIgnoreCase);
 
         private EmulationScan(EmulationPlaces places) => _places = places;
@@ -64,8 +72,9 @@ namespace Scarlett.Services.Library
         {
             var scan = new EmulationScan(places);
             scan.ReadEmuDeck();
-            foreach (var e in Emulators.Find(places.EmulatorDirs, places.EmulatorParents)) scan._emulators[e.Def.Id] = e;
-            scan.ReadRetroArchCores();
+            var every = Emulators.FindEvery(places.EmulatorDirs, places.EmulatorParents);
+            foreach (var e in every) scan._emulators.TryAdd(e.Def.Id, e);
+            foreach (var copy in every.Where(e => e.Def.Id == Emulators.RetroArch)) scan.ReadRetroArch(copy);
             foreach (var root in places.RomRoots.Distinct(StringComparer.OrdinalIgnoreCase)) scan.Try(() => scan.ScanRomRoot(root));
             scan.Try(scan.ScanDolphin);
             scan.Try(() => scan.ScanGameList("pcsx2", "ps2", "PCSX2", "inis\\PCSX2.ini"));
@@ -78,7 +87,9 @@ namespace Scarlett.Services.Library
             scan.Try(scan.ScanRetroArchPlaylists);
             var games = scan._games.Values
                 .OrderBy(g => g.Platform.Name, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            return new EmulationScanResult(scan._emulators.Values.ToList(), games);
+            var cores = scan._cores.Select(c => new FoundCore(c.Key, c.Value.Path, c.Value.RetroArch))
+                .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            return new EmulationScanResult(scan._emulators.Values.ToList(), games, cores);
         }
 
         /// <summary>A stable library key for a ROM, so removing and adding a game again keeps its artwork and play time.</summary>
@@ -225,10 +236,10 @@ namespace Scarlett.Services.Library
             return false;
         }
 
-        private void Add(string name, EmuPlatform platform, string path, string origin, string? cover, string? core = null)
+        private void Add(string name, EmuPlatform platform, string path, string origin, string? cover, string? core = null, RetroArchCopy? playlistOf = null)
         {
             if (_games.ContainsKey(path)) return;
-            var (emulator, command) = Resolve(platform, path, core);
+            var (emulator, command) = Resolve(platform, path, core, playlistOf);
             _games[path] = new FoundRom(name, platform, path, origin, emulator, command, cover);
         }
 
@@ -236,43 +247,52 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// The emulator for a game: the RetroArch core its playlist names, else the platform's standalone emulator, else a
-        /// RetroArch core that runs the platform.
+        /// RetroArch core that runs the platform. A game from a playlist starts with the copy of RetroArch the playlist is
+        /// in when that copy can run it.
         /// </summary>
-        private (string? Emulator, EmulatorCommand? Command) Resolve(EmuPlatform platform, string rom, string? core)
+        private (string? Emulator, EmulatorCommand? Command) Resolve(EmuPlatform platform, string rom, string? core, RetroArchCopy? playlistOf)
         {
-            _emulators.TryGetValue(Emulators.RetroArch, out var retroArch);
-            if (core != null && retroArch != null && CorePath(core) is string chosen)
-                return ($"{Emulators.RetroArch}:{Emulators.CoreName(chosen)}", Emulators.Command(retroArch, rom, chosen));
+            if (core != null && playlistOf != null && PlaylistCore(core, playlistOf) is { } chosen)
+                return ($"{Emulators.RetroArch}:{Emulators.CoreName(chosen.Path)}", Emulators.Command(chosen.RetroArch, rom, chosen.Path));
             foreach (var id in platform.Emulators)
                 if (_emulators.TryGetValue(id, out var emulator))
                     return (id, Emulators.Command(emulator, rom));
-            if (retroArch != null)
-                foreach (var name in platform.Cores)
-                    if (_cores.TryGetValue(name, out var path))
-                        return ($"{Emulators.RetroArch}:{name}", Emulators.Command(retroArch, rom, path));
+            foreach (var name in platform.Cores)
+                if (playlistOf != null && playlistOf.Cores.TryGetValue(name, out var own))
+                    return ($"{Emulators.RetroArch}:{name}", Emulators.Command(playlistOf.Program, rom, own));
+            foreach (var name in platform.Cores)
+                if (_cores.TryGetValue(name, out var any))
+                    return ($"{Emulators.RetroArch}:{name}", Emulators.Command(any.RetroArch, rom, any.Path));
             return (null, null);
         }
 
-        /// <summary>A playlist's core as a file that exists: the path it gives, or the core of that name in RetroArch's cores folder.</summary>
-        private string? CorePath(string core)
+        /// <summary>
+        /// A playlist's core as a file that exists, and the RetroArch to start it with: the core of that name in the
+        /// playlist's own copy, else in another copy, else the path the playlist gives.
+        /// </summary>
+        private (InstalledEmulator RetroArch, string Path)? PlaylistCore(string core, RetroArchCopy playlistOf)
         {
-            if (_cores.TryGetValue(Emulators.CoreName(core), out var known)) return known;
-            return Path.IsPathFullyQualified(core) && File.Exists(core) ? core : null;
+            string name = Emulators.CoreName(core);
+            if (playlistOf.Cores.TryGetValue(name, out var own)) return (playlistOf.Program, own);
+            if (_cores.TryGetValue(name, out var other)) return other;
+            return Path.IsPathFullyQualified(core) && File.Exists(core) ? (playlistOf.Program, core) : null;
         }
 
-        private string? _retroArchCfg;
-
-        private void ReadRetroArchCores()
+        private void ReadRetroArch(InstalledEmulator ra)
         {
-            if (!_emulators.TryGetValue(Emulators.RetroArch, out var ra)) return;
-            _retroArchCfg = ReadText(Path.Combine(ra.Dir, "retroarch.cfg"), 2 * 1024 * 1024) ?? "";
-            var dir = EmulatorConfigs.RetroArchFolder(_retroArchCfg, "libretro_directory", ra.Dir) ?? Path.Combine(ra.Dir, "cores");
-            if (!Directory.Exists(dir)) return;
-            Try(() =>
-            {
-                foreach (var dll in Directory.EnumerateFiles(dir, "*_libretro.dll"))
-                    _cores.TryAdd(Emulators.CoreName(dll), dll);
-            });
+            string cfg = ReadText(Path.Combine(ra.Dir, "retroarch.cfg"), 2 * 1024 * 1024) ?? "";
+            var cores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var dir = EmulatorConfigs.RetroArchFolder(cfg, "libretro_directory", ra.Dir) ?? Path.Combine(ra.Dir, "cores");
+            if (Directory.Exists(dir))
+                Try(() =>
+                {
+                    foreach (var dll in Directory.EnumerateFiles(dir, "*_libretro.dll"))
+                    {
+                        cores.TryAdd(Emulators.CoreName(dll), dll);
+                        _cores.TryAdd(Emulators.CoreName(dll), (ra, dll));
+                    }
+                });
+            _retroArchs.Add(new RetroArchCopy(ra, cfg, cores));
         }
 
         // ── Emulators' own game folders ─────────────────────────────────
@@ -362,9 +382,14 @@ namespace Scarlett.Services.Library
 
         private void ScanRetroArchPlaylists()
         {
-            if (!_emulators.TryGetValue(Emulators.RetroArch, out var ra) || _retroArchCfg == null) return;
-            var playlists = EmulatorConfigs.RetroArchFolder(_retroArchCfg, "playlist_directory", ra.Dir) ?? Path.Combine(ra.Dir, "playlists");
-            var thumbnails = EmulatorConfigs.RetroArchFolder(_retroArchCfg, "thumbnails_directory", ra.Dir) ?? Path.Combine(ra.Dir, "thumbnails");
+            foreach (var copy in _retroArchs) Try(() => ScanRetroArchPlaylists(copy));
+        }
+
+        private void ScanRetroArchPlaylists(RetroArchCopy copy)
+        {
+            var ra = copy.Program;
+            var playlists = EmulatorConfigs.RetroArchFolder(copy.Cfg, "playlist_directory", ra.Dir) ?? Path.Combine(ra.Dir, "playlists");
+            var thumbnails = EmulatorConfigs.RetroArchFolder(copy.Cfg, "thumbnails_directory", ra.Dir) ?? Path.Combine(ra.Dir, "thumbnails");
             if (!Directory.Exists(playlists)) return;
             foreach (var file in Directory.EnumerateFiles(playlists, "*.lpl"))
             {
@@ -379,7 +404,7 @@ namespace Scarlett.Services.Library
                     var platform = EmuPlatforms.FromLibretro(item.Database) ?? EmuPlatforms.FromLibretro(playlist) ?? EmuPlatforms.Other;
                     string label = item.Label.Length > 0 ? item.Label : Path.GetFileNameWithoutExtension(onDisk);
                     string? cover = CoverTypes.Select(t => Path.Combine(thumbnails, playlist, "Named_Boxarts", RomNames.ThumbnailName(label) + t)).FirstOrDefault(File.Exists);
-                    Add(RomNames.Clean(label + ".x"), platform, item.Path, "RetroArch", cover, core: item.CorePath ?? defaultCore);
+                    Add(RomNames.Clean(label + ".x"), platform, item.Path, "RetroArch", cover, core: item.CorePath ?? defaultCore, playlistOf: copy);
                 }
             }
         }

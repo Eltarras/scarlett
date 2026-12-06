@@ -118,7 +118,7 @@ namespace Scarlett.Services.Library
             // Others
             new("arcade", "Arcade", "arcade",
                 new[] { "mame", "fbneo", "fba", "cps", "cps1", "cps2", "cps3" }, Zip, "MAME",
-                None, new[] { "mame", "fbneo", "mame2003_plus", "mame2010" }),
+                new[] { "mame" }, new[] { "mame", "fbneo", "mame2003_plus", "mame2010" }),
             new("neogeo", "Neo Geo", "arcade",
                 None, Zip, "SNK - Neo Geo",
                 None, new[] { "fbneo", "geolith", "mame" }),

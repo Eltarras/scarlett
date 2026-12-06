@@ -48,6 +48,11 @@ namespace Scarlett.Services.Library
             new("mgba", "mGBA", new[] { "mGBA.exe" }, new[] { "mgba" }, "-f {rom}"),
             new("azahar", "Azahar", new[] { "azahar.exe", "lime3ds.exe", "citra-qt.exe" }, new[] { "azahar", "lime3ds", "citra" }, "-f {rom}"),
             new("flycast", "Flycast", new[] { "flycast.exe" }, new[] { "flycast" }, "-config window:fullscreen=yes {rom}"),
+            // MAME takes a set's name, not a path, and looks for it in -rompath; it is full screen unless told -window.
+            new("mame", "MAME", new[] { "mame.exe" }, new[] { "mame" }, "-rompath {romdir} {romname}"),
+            // ares runs many systems and works out which from the file. No system's games go to it by themselves
+            // (see EmuPlatforms): it is here so "Add a game" starts it full screen.
+            new("ares", "ares", new[] { "ares.exe" }, new[] { "ares" }, "{rom} --fullscreen"),
         };
 
         public static EmulatorDef? Get(string? id) => All.FirstOrDefault(e => e.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -113,16 +118,23 @@ namespace Scarlett.Services.Library
         /// <paramref name="parentDirs"/> are folders whose subfolders may (Program Files, EmuDeck's Emulators folder). The
         /// first copy found of each emulator wins, so put the preferred places first.
         /// </summary>
-        public static List<InstalledEmulator> Find(IEnumerable<string> installDirs, IEnumerable<string> parentDirs)
+        public static List<InstalledEmulator> Find(IEnumerable<string> installDirs, IEnumerable<string> parentDirs) =>
+            FindEvery(installDirs, parentDirs).GroupBy(e => e.Def.Id).Select(copies => copies.First()).ToList();
+
+        /// <summary>
+        /// Like <see cref="Find"/>, but with every copy of an emulator, in the order found: a device can have two
+        /// RetroArchs (EmuDeck's and one installed by hand), each with its own cores and playlists.
+        /// </summary>
+        public static List<InstalledEmulator> FindEvery(IEnumerable<string> installDirs, IEnumerable<string> parentDirs)
         {
-            var found = new Dictionary<string, InstalledEmulator>();
+            var found = new List<InstalledEmulator>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             void Look(string dir, bool anyName)
             {
                 foreach (var def in All)
                 {
-                    if (found.ContainsKey(def.Id)) continue;
                     if (!anyName && !def.FolderHints.Any(h => Path.GetFileName(dir.TrimEnd('\\')).Contains(h, StringComparison.OrdinalIgnoreCase))) continue;
-                    if (FindExe(dir, def) is string exe) found[def.Id] = new InstalledEmulator(def, exe);
+                    if (FindExe(dir, def) is string exe && seen.Add(exe)) found.Add(new InstalledEmulator(def, exe));
                 }
             }
 
@@ -134,7 +146,7 @@ namespace Scarlett.Services.Library
                 catch (Exception) { continue; }
                 foreach (var child in children) Look(child, anyName: false);
             }
-            return All.Where(d => found.ContainsKey(d.Id)).Select(d => found[d.Id]).ToList();
+            return All.SelectMany(d => found.Where(e => e.Def == d)).ToList();
         }
 
         /// <summary>The emulator's program in an install folder: in the folder itself, or one level down (zip releases unpack into a subfolder).</summary>
