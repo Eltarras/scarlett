@@ -388,8 +388,8 @@ namespace Scarlett.Pages
 
         // ── Controller ──────────────────────────────────────────────────
 
-        /// <summary>The map being edited: "Default map", or "{game} · {n} changed" (the Editing row's value).</summary>
-        private string ControllerSummary() => MapTitle(_mapGame);
+        /// <summary>The map being edited: "Default map", or "{game} · {n} changed" (the picture page's header).</summary>
+        private static string ControllerSummary() => ControllerMap.MapTitle(ControllerMap.Editing);
 
         // ── System ──────────────────────────────────────────────────────
 
@@ -411,7 +411,6 @@ namespace Scarlett.Pages
                     Choose = i =>
                     {
                         d.DeviceProfile = DeviceProfile.All[i].Id;
-                        _controllerPreview = PreviewMode.Auto;
                         SaveAndApply();
                         // Categories and rows follow the profile (living-room rows, power, hold shortcuts, the controller).
                         ActiveSettings?.Rebuild();

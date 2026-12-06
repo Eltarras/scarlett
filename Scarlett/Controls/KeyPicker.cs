@@ -42,7 +42,9 @@ namespace Scarlett.Controls
         public string FocusedName => _layout[_row][_col].Name;
         public int FocusedVk => _layout[_row][_col].Vk;
 
-        public KeyPicker(Func<int?> current)
+        /// <param name="current">The key or combination the button sends now (opens on it, its modifiers held).</param>
+        /// <param name="start">Where to open when there is no current key (e.g. the last key picked); otherwise Esc.</param>
+        public KeyPicker(Func<int?> current, int? start = null)
         {
             _current = current;
             RowSpacing = 18;
@@ -61,6 +63,7 @@ namespace Scarlett.Controls
             if (current() is int value) _modifiers = KeyCombo.ModifiersOf(value);
             Show(Main);
             if (current() is int vk) FocusVk(KeyCombo.Key(vk));
+            else if (start is int key) FocusVk(KeyCombo.Key(key));
         }
 
         /// <summary>D-pad moves; A picks; Menu holds a modifier with the next key; LT/RT switch layouts. B is left to the page.</summary>

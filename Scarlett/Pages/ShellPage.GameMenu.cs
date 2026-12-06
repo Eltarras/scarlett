@@ -1620,7 +1620,7 @@ namespace Scarlett.Pages
                 AddCard(L10n.Get("ControllerMapping"), body =>
                 {
                     if (_menuGame is { } game)
-                        Row(body, L10n.Get("ThisGame"), _ => L10n.Get(SettingsStore.Data.GameControllerMaps.ContainsKey(game.Key) ? "Custom" : "Default"),
+                        Row(body, L10n.Get("ThisGame"), _ => L10n.Get(ControllerMap.HasOwnMap(game) ? "Custom" : "Default"),
                             () => OpenControllerMap(game), null);
                     Row(body, L10n.Get("DefaultGameMap"), _ => "", () => OpenControllerMap(null), null,
                         L10n.Get("AssignKeyboardKeysToControllerButtons"));

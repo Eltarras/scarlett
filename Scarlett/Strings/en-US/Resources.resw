@@ -5326,4 +5326,116 @@
     <value>Typed in games while the button is held. The button’s own press still reaches the game.</value>
     <comment>Services/ControllerMap.cs — a front button's keyboard key</comment>
   </data>
+  <data name="PrimaryFunction" xml:space="preserve">
+    <value>Primary function</value>
+    <comment>Controller panel — a button's own function</comment>
+  </data>
+  <data name="0PrimaryFunction" xml:space="preserve">
+    <value>{0} · Primary function</value>
+    <comment>Controller panel — assign page title, {0} = button</comment>
+  </data>
+  <data name="0SecondaryFunction" xml:space="preserve">
+    <value>{0} · Secondary function</value>
+    <comment>Controller panel — assign page title, {0} = button</comment>
+  </data>
+  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
+    <value>Secondary function · every game</value>
+    <comment>Controller panel — section above a button's secondary function</comment>
+  </data>
+  <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Set a back paddle to Secondary function to use it</value>
+    <comment>Controller panel header — the secondary layer is off</comment>
+  </data>
+  <data name="SecondaryFunctionHold0" xml:space="preserve">
+    <value>Secondary function: hold {0}</value>
+    <comment>Controller panel header — {0} = the back button set to Secondary function</comment>
+  </data>
+  <data name="SecondaryFunctionHoldEither" xml:space="preserve">
+    <value>Secondary function: hold either back button</value>
+    <comment>Controller panel header — both back buttons are set to Secondary function</comment>
+  </data>
+  <data name="SetInYourDeviceSoftware" xml:space="preserve">
+    <value>Set in your device’s software</value>
+    <comment>Controller panel — a back button Scarlett can't change on this device</comment>
+  </data>
+  <data name="Button0Does1" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Controller panel — a group label's one change, e.g. A: B</comment>
+  </data>
+  <data name="TriggersAndReset" xml:space="preserve">
+    <value>Triggers and reset</value>
+    <comment>Controller panel — entry below the picture</comment>
+  </data>
+  <data name="TriggersSummary" xml:space="preserve">
+    <value>LT {0} · RT {1}</value>
+    <comment>Controller panel — trigger actuation points, e.g. LT 35% · RT Full press</comment>
+  </data>
+  <data name="ChangeMap" xml:space="preserve">
+    <value>Change map</value>
+    <comment>Controller panel — hint for Y</comment>
+  </data>
+  <data name="Reset0" xml:space="preserve">
+    <value>Reset {0}?</value>
+    <comment>Controller panel — confirm resetting a group of buttons, {0} = A B X Y or D-pad</comment>
+  </data>
+  <data name="ResetThisButton" xml:space="preserve">
+    <value>Reset this button</value>
+    <comment>Controller panel — label menu</comment>
+  </data>
+  <data name="ResetThisButtonDescription" xml:space="preserve">
+    <value>Back to what it does by default. Its secondary function is cleared too.</value>
+    <comment>Controller panel — label menu, default map</comment>
+  </data>
+  <data name="ResetThisButtonInGameDescription" xml:space="preserve">
+    <value>This game follows the default map for this button again. Secondary functions are the same in every game and stay.</value>
+    <comment>Controller panel — label menu, a game's map</comment>
+  </data>
+  <data name="ResetTheseButtons" xml:space="preserve">
+    <value>Reset these buttons</value>
+    <comment>Controller panel — group menu</comment>
+  </data>
+  <data name="PausedFunction0" xml:space="preserve">
+    <value>Kept for later: {0}</value>
+    <comment>Controller panel — a back button set to Secondary function keeps its own function, {0}</comment>
+  </data>
+  <data name="SetLeftPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Set the left paddle to Secondary function</value>
+    <comment>Controller panel — fix for greyed secondary functions</comment>
+  </data>
+  <data name="SetRightPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Set the right paddle to Secondary function</value>
+    <comment>Controller panel — fix for greyed secondary functions</comment>
+  </data>
+  <data name="GroupMenuDescription" xml:space="preserve">
+    <value>Each button’s primary and secondary function. ←→ moves between the two.</value>
+    <comment>Controller panel — group menu (A B X Y, D-pad)</comment>
+  </data>
+  <data name="GroupMenuDescriptionPrimary" xml:space="preserve">
+    <value>What each button does.</value>
+    <comment>Controller panel — group menu on a device without secondary functions</comment>
+  </data>
+  <data name="UseDefaultDescription" xml:space="preserve">
+    <value>This game follows the default map for this button.</value>
+    <comment>Controller panel — assign page, a game's map</comment>
+  </data>
+  <data name="SecondaryFunctionPaddleDescription" xml:space="preserve">
+    <value>While you hold this paddle, the other buttons do their secondary function. Applies to every game.</value>
+    <comment>Controller panel — assign page, a back button's primary</comment>
+  </data>
+  <data name="ChooseByKind" xml:space="preserve">
+    <value>By kind</value>
+    <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
+  </data>
+  <data name="ControllerButtonDescription" xml:space="preserve">
+    <value>Send another controller button instead.</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
+  <data name="KeyboardKeyOrCombination" xml:space="preserve">
+    <value>Keyboard key or combination</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
+  <data name="WindowsAction" xml:space="preserve">
+    <value>Windows action</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
 </root>

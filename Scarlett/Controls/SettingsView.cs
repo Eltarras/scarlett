@@ -23,8 +23,16 @@ namespace Scarlett.Controls
         /// <summary>
         /// A category of settings. <paramref name="Id"/> is stable (not localized): rebuilds find the current category by it.
         /// <paramref name="Summary"/>: a short line about its current state (under the rail entry; the hub's tile text).
+        /// <paramref name="CustomPage"/>: instead of rows, a page with a body and input of its own (the Controller picture),
+        /// shown wide (no preview column). Its <see cref="PadPanel.ExtraInput"/> gets every button but LB / RB first; what it
+        /// leaves (B, ← at its left edge) works as on any category page. Built again on every rebuild.
         /// </summary>
-        internal sealed record Category(string Id, string Name, string Glyph, IReadOnlyList<PadRow> Rows, Func<string>? Summary = null);
+        internal sealed record Category(string Id, string Name, string Glyph, IReadOnlyList<PadRow> Rows, Func<string>? Summary = null,
+            Func<PadPanel>? CustomPage = null)
+        {
+            /// <summary>Has something to show: rows, or a page of its own.</summary>
+            public bool HasContent => Rows.Count != 0 || CustomPage != null;
+        }
 
         /// <summary>
         /// Where a Settings screen is, to open the other layout at the same place: the category (<paramref name="Id"/>; on
@@ -234,7 +242,7 @@ namespace Scarlett.Controls
             }
             ShowPage(_categories[first]);
 
-            bool inCategory = start?.InCategory == true && ActivePage.List.Index >= 0;
+            bool inCategory = start?.InCategory == true && Enterable(ActivePage);
             if (_tiles != null) ShowHub(!inCategory, sound: false);
             else if (inCategory) SetRailFocus(false);
             UpdateLayoutLabel();
@@ -279,7 +287,7 @@ namespace Scarlett.Controls
 
         private Category[] Adopt(IReadOnlyList<Category> built)
         {
-            var categories = built.Where(category => category.Rows.Count != 0).ToArray();
+            var categories = built.Where(category => category.HasContent).ToArray();
             _lastBuilt = categories;
             _summaries = categories.Select(category => category.Summary).ToArray();
             return categories;
@@ -288,10 +296,19 @@ namespace Scarlett.Controls
         /// <summary>A category's page, focused on the row it last had (by label) when there is one.</summary>
         private static Page NewPage(Category category, IReadOnlyDictionary<string, string> rows, int fallback = 0)
         {
+            if (category.CustomPage != null)
+            {
+                var custom = category.CustomPage();
+                custom.Embed();
+                return new Page(category.Name, custom, null, true, Id: category.Id);
+            }
             int focus = rows.TryGetValue(category.Id, out var label) ? RowIndex(category, label) : -1;
             if (focus < 0) focus = fallback;
             return new Page(category.Name, CategoryPanel(category.Rows, Math.Max(0, focus)), null, false, Id: category.Id);
         }
+
+        /// <summary>The focus can go into this category page: it has a row to focus, or a body of its own.</summary>
+        private static bool Enterable(PadPanel page) => page.List.Index >= 0 || page.Body != null;
 
         private static int RowIndex(Category category, string label) =>
             category.Rows.ToList().FindIndex(row => row.Label == label && !row.Header);
@@ -405,8 +422,8 @@ namespace Scarlett.Controls
                 return true;
             }
 
-            // pages with their own controls (like the key picker) get the D-pad first
-            if (!_onRail && !_editingValue && _history.Count > 1 && ActivePage.ExtraInput?.Invoke(button) == true) return true;
+            // pages with their own controls (like the key picker, or a category page with a body of its own) get the D-pad first
+            if (!_onRail && !_editingValue && (_history.Count > 1 || ActivePage.Body != null) && ActivePage.ExtraInput?.Invoke(button) == true) return true;
 
             if (_editingValue)
             {
@@ -450,7 +467,7 @@ namespace Scarlett.Controls
             if (button is PadButton.A or PadButton.Right)
             {
                 // A category whose rows can't be used now (all blocked or facts) keeps the focus on the rail.
-                if (ActivePage.List.Index >= 0) SetRailFocus(false);
+                if (Enterable(ActivePage)) SetRailFocus(false);
                 return true;
             }
             return _rail.Handle(button);
@@ -563,7 +580,7 @@ namespace Scarlett.Controls
         internal void Rebuild()
         {
             if (_detached) return;
-            var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
+            var categories = _build().Where(category => category.HasContent).ToArray();
             if (categories.Length == 0) return;
             Adopt(categories);
             SetValueEditing(false);
@@ -687,6 +704,7 @@ namespace Scarlett.Controls
             page.Panel.List.Updated += UpdatePreview;
             page.Panel.List.RowTapped += FocusMenu;
             page.Panel.List.ChoicesRequested += OpenChoices;
+            page.Panel.FocusRequested += FocusMenu;
             UpdateHead();
             _previewColumn.Width = page.Wide ? new GridLength(0) : new GridLength(0.9, GridUnitType.Star);
             _previewPane.Visibility = page.Wide ? Visibility.Collapsed : Visibility.Visible;
@@ -700,6 +718,7 @@ namespace Scarlett.Controls
             page.Panel.List.Updated -= UpdatePreview;
             page.Panel.List.RowTapped -= FocusMenu;
             page.Panel.List.ChoicesRequested -= OpenChoices;
+            page.Panel.FocusRequested -= FocusMenu;
         }
 
         private void FocusMenu()
@@ -722,6 +741,7 @@ namespace Scarlett.Controls
             _onRail = value && _tiles == null;
             _rail.SetHighlight(_onRail, rail: true);
             ActivePage.List.SetHighlight(!_onRail);
+            ActivePage.FocusChanged?.Invoke(!_onRail);
             UpdateHints();
         }
 

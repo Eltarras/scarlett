@@ -165,7 +165,7 @@ namespace Scarlett.Pages
             new(QuickResumeId, L10n.Get("QuickResume"), "\uE768", [.. QuickResumeRows(), .. SleepSettingsRows()], QuickResumeSummary),
             new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
             new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
-            new(ControllerId, L10n.Get("Controller"), "\uE7FC", ControllerSettingsRows(), ControllerSummary),
+            new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
             new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
             new(UpdatesId, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
         };
@@ -183,7 +183,7 @@ namespace Scarlett.Pages
             new(InGameId, L10n.Get("InGame"), "\uE7FC", InGameRows(), InGameSummary),
             new(OverlayId, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary),
             new(PerformanceId, L10n.Get("Performance"), "\uE945", PerformanceRows(), PerformanceSummary),
-            new(ControllerId, L10n.Get("Controller"), "\uE7FC", ControllerSettingsRows(), ControllerSummary),
+            new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
             new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
             new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
             new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
