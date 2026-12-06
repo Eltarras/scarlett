@@ -8,6 +8,13 @@ namespace Scarlett.Models
     {
         public bool OnboardingCompleted { get; set; }
         public bool WelcomeTourCompleted { get; set; }
+        /// <summary>
+        /// The version whose "Scarlett updated" screen was last finished, as "0.1.10" (UpdateFlow.Format); first-run setup
+        /// sets it too. Null in settings written by 0.1.9 or older, which counts as 0.1.9.
+        /// </summary>
+        public string? LastSeenVersion { get; set; }
+        /// <summary>The update screen's setup steps already offered on this install (FeatureSteps), so each is asked once.</summary>
+        public List<string> SeenUpdateSteps { get; set; } = new();
         public string? DeviceProfile { get; set; }
         public ulong LivingRoomDisplay { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>

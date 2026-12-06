@@ -43,8 +43,11 @@ namespace Scarlett.Services.Sleep
         private static string? _aumid, _stateFolder;
 
         /// <summary>Where the feature can work: a ROG Ally used as a handheld (the button was measured there).</summary>
-        public static bool CanRun =>
-            !DeviceProfile.IsLivingRoom && !DevPreview.Active && (AllyModel.Current ?? AllyModel.Unrecognized) != null;
+        public static bool CanRun => CanRunAs(DeviceProfile.IsLivingRoom);
+
+        /// <summary>As <see cref="CanRun"/>, for a device choice not saved yet (first-run setup asks before it saves).</summary>
+        public static bool CanRunAs(bool livingRoom) =>
+            !livingRoom && !DevPreview.Active && (AllyModel.Current ?? AllyModel.Unrecognized) != null;
 
         /// <summary>On, and not switched off for this run after the daemon kept stopping.</summary>
         public static bool Enabled => SettingsStore.Data.EnhancedSleep && CanRun && !_gaveUp;
