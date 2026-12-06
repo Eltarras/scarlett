@@ -9,28 +9,34 @@ namespace Scarlett.Pages
     /// <summary>Settings → Overlay and Settings → Graphics: the detailed options behind the Command Center tiles.</summary>
     public sealed partial class ShellPage
     {
-        private static string Step((string Id, string Label)[] list, string current, int dir)
-        {
-            int i = Math.Max(0, Array.FindIndex(list, x => x.Id == current));
-            return list[(i + (dir < 0 ? list.Length - 1 : 1)) % list.Length].Id;
-        }
+        /// <summary>Where an id sits in one of the overlay lists (the first entry when it isn't there).</summary>
+        private static int IndexOf((string Id, string Key)[] list, string current) =>
+            Math.Max(0, Array.FindIndex(list, x => x.Id == current));
+
+        private static string[] Labels((string Id, string Key)[] list) => list.Select(x => list.Label(x.Id)).ToArray();
 
         private IReadOnlyList<PadRow> OverlaySettingsRows()
         {
             var d = SettingsStore.Data;
             void Changed() { SettingsStore.Save(); OverlayService.Changed(); }
+            string? OverlayOff() => d.OverlayStyle == "off" ? L10n.Get("UsedWhenTheOverlayIsOn") : null;
             var rows = new List<PadRow>
             {
                 new() { Label = L10n.Get("Style"), Glyph = "",
                     Detail = L10n.Get("StyleDescription"),
-                    Value = () => OverlayService.Styles.Label(d.OverlayStyle),
-                    Adjust = dir => { d.OverlayStyle = Step(OverlayService.Styles, d.OverlayStyle, dir); Changed(); } },
+                    Options = Labels(OverlayService.Styles),
+                    Selected = () => IndexOf(OverlayService.Styles, d.OverlayStyle),
+                    Choose = i => { d.OverlayStyle = OverlayService.Styles[i].Id; Changed(); } },
                 new() { Label = L10n.Get("Position"), Glyph = "",
-                    Value = () => OverlayService.Positions.Label(d.OverlayPos),
-                    Adjust = dir => { d.OverlayPos = Step(OverlayService.Positions, d.OverlayPos, dir); Changed(); } },
+                    Indent = true, Note = OverlayOff,
+                    Options = Labels(OverlayService.Positions),
+                    Selected = () => IndexOf(OverlayService.Positions, d.OverlayPos),
+                    Choose = i => { d.OverlayPos = OverlayService.Positions[i].Id; Changed(); } },
                 new() { Label = L10n.Get("Size"), Glyph = "",
-                    Value = () => OverlayService.Sizes.Label(d.OverlaySize),
-                    Adjust = dir => { d.OverlaySize = Step(OverlayService.Sizes, d.OverlaySize, dir); Changed(); } },
+                    Indent = true, Note = OverlayOff,
+                    Options = Labels(OverlayService.Sizes),
+                    Selected = () => IndexOf(OverlayService.Sizes, d.OverlaySize),
+                    Choose = i => { d.OverlaySize = OverlayService.Sizes[i].Id; Changed(); } },
                 PadRow.Section(L10n.Get("WhatEachStyleShows")),
             };
             foreach (var (id, key) in OverlayService.Styles.Where(s => s.Id != "off"))
@@ -58,9 +64,8 @@ namespace Scarlett.Pages
             panel.List.SetRows(OverlayService.Catalog.Select(item => new PadRow
             {
                 Label = L10n.Get(item.Key),
-                Glyph = "",
                 Detail = item.Id == "temp" ? L10n.Get("AddsTemperaturesNextToCpuAndGpu") : null,
-                Value = () => L10n.Get(OverlayService.ItemsFor(style).Contains(item.Id) ? "On" : "Off"),
+                IsOn = () => OverlayService.ItemsFor(style).Contains(item.Id),
                 Adjust = _ => OverlayService.Toggle(style, item.Id),
             }).ToList());
             PushSettingsPage(panel, label, L10n.Format("WhatThe0OverlayShowsInThisOrder", label.ToLowerInvariant()));
@@ -68,7 +73,9 @@ namespace Scarlett.Pages
 
         private IReadOnlyList<PadRow> GraphicsSettingsRows()
         {
-            string OnOff(AmdGraphics.Feature f) => !f.Supported ? L10n.Get("NotAvailable") : f.On ? L10n.Get("On") : L10n.Get("Off");
+            // Without the AMD driver's support a row can't be used ("Not available" before, now with the reason).
+            string? Unsupported(AmdGraphics.Feature f) => f.Supported ? null : L10n.Get("NotAvailableWithThisGraphicsDriver");
+            string? Needs(AmdGraphics.Feature f, string parent) => Unsupported(f) ?? (f.On ? null : L10n.Format("Needs0", L10n.Get(parent)));
             string Amount(AmdGraphics.Feature f) => !f.Supported || !f.On || f.Max <= f.Min ? "—" : $"{100 * (f.Sharpness - f.Min) / (f.Max - f.Min)}%";
             int Nudge(AmdGraphics.Feature f, int dir) => Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max);
             void Report(string? error) { if (error != null) ShowToast(error); }
@@ -78,20 +85,22 @@ namespace Scarlett.Pages
                 PadRow.Section(L10n.Get("AMDRadeon")),
                 new() { Label = L10n.Get("FSRRadeonSuperResolution"), Glyph = "",
                     Detail = L10n.Get("FSRRadeonSuperResolutionDescription"),
-                    Value = () => OnOff(AmdGraphics.Read().Fsr),
+                    IsOn = () => AmdGraphics.Read().Fsr.On, Blocked = () => Unsupported(AmdGraphics.Read().Fsr),
                     Adjust = _ => Report(AmdGraphics.SetFsr(!AmdGraphics.Read().Fsr.On, null)) },
                 new() { Label = L10n.Get("FSRSharpness"), Glyph = "",
+                    Stepper = true, Indent = true, Blocked = () => Needs(AmdGraphics.Read().Fsr, "FSRRadeonSuperResolution"),
                     Value = () => Amount(AmdGraphics.Read().Fsr),
                     Adjust = dir => { var f = AmdGraphics.Read().Fsr; if (f.On) Report(AmdGraphics.SetFsr(null, Nudge(f, dir))); } },
                 new() { Label = L10n.Get("FrameGenerationAFMF"), Glyph = "",
                     Detail = L10n.Get("FrameGenerationAFMFDescription"),
-                    Value = () => OnOff(AmdGraphics.Read().FrameGen),
+                    IsOn = () => AmdGraphics.Read().FrameGen.On, Blocked = () => Unsupported(AmdGraphics.Read().FrameGen),
                     Adjust = _ => Report(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On)) },
                 new() { Label = L10n.Get("ImageSharpening"), Glyph = "",
                     Detail = L10n.Get("ImageSharpeningDescription"),
-                    Value = () => OnOff(AmdGraphics.Read().Sharpening),
+                    IsOn = () => AmdGraphics.Read().Sharpening.On, Blocked = () => Unsupported(AmdGraphics.Read().Sharpening),
                     Adjust = _ => Report(AmdGraphics.SetSharpening(!AmdGraphics.Read().Sharpening.On, null)) },
                 new() { Label = L10n.Get("SharpeningAmount"), Glyph = "",
+                    Stepper = true, Indent = true, Blocked = () => Needs(AmdGraphics.Read().Sharpening, "ImageSharpening"),
                     Value = () => Amount(AmdGraphics.Read().Sharpening),
                     Adjust = dir => { var f = AmdGraphics.Read().Sharpening; if (f.On) Report(AmdGraphics.SetSharpening(null, Nudge(f, dir))); } },
             };

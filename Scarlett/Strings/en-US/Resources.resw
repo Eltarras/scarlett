@@ -5058,4 +5058,32 @@
     <value>Steam accepted the download but didn’t start it</value>
     <comment>SteamInstaller.cs</comment>
   </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Turn on</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a switch that is off</comment>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a switch that is on</comment>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Change</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a two-option setting (flips it)</comment>
+  </data>
+  <data name="UsedWhen0IsOn" xml:space="preserve">
+    <value>Used when {0} is on</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Sleep.cs — note under a setting that depends on another; {0} is that setting’s name</comment>
+  </data>
+  <data name="UsedWhenTheOverlayIsOn" xml:space="preserve">
+    <value>Used when the overlay is on</value>
+    <comment>ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off</comment>
+  </data>
+  <data name="Needs0" xml:space="preserve">
+    <value>Needs {0}</value>
+    <comment>ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs</comment>
+  </data>
+  <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve">
+    <value>Not available with this graphics driver</value>
+    <comment>ShellPage.OverlaySettings.cs — why an AMD Radeon setting can’t be changed</comment>
+  </data>
 </root>

@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Sleep;
 using System;
+using System.Linq;
 
 namespace Scarlett.Pages
 {
@@ -18,14 +19,23 @@ namespace Scarlett.Pages
                 PadRow.Section(L10n.Get("Sleep")),
                 new() { Label = L10n.Get("EnhancedSleep"), Glyph = "",
                     Detail = L10n.Get("EnhancedSleepDescription"),
-                    Value = () => d.EnhancedSleep ? L10n.Get("On") : L10n.Get("Off"),
+                    IsOn = () => d.EnhancedSleep,
                     Adjust = _ => { d.EnhancedSleep = !d.EnhancedSleep; SettingsStore.Save(); PowerButtonService.Apply(); } },
-                new() { Label = L10n.Get("SleepAnimation"), Glyph = "\uE708",
+                new() { Label = L10n.Get("SleepAnimation"), Glyph = "", Indent = true,
                     PreviewDetail = L10n.Get("SleepAnimationDescription"),
-                    Value = () => L10n.Get(SleepAnimations.FromId(d.SleepAnimation).NameKey()),
+                    Note = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
+                    Options = SleepAnimations.All.Select(animation => L10n.Get(animation.NameKey())).ToArray(),
+                    Selected = () => IndexOf(SleepAnimations.FromId(d.SleepAnimation)),
+                    Choose = i => { d.SleepAnimation = SleepAnimations.All[i].Id(); SettingsStore.Save(); },
                     Preview = () => SleepScreen.Preview(SleepAnimations.FromId(d.SleepAnimation)),
-                    Adjust = dir => { d.SleepAnimation = SleepAnimations.Step(SleepAnimations.FromId(d.SleepAnimation), dir).Id(); SettingsStore.Save(); } },
+                    PreviewOption = i => SleepScreen.Preview(SleepAnimations.All[i]) },
             };
+
+            static int IndexOf(SleepAnimation animation)
+            {
+                for (int i = 0; i < SleepAnimations.All.Count; i++) if (SleepAnimations.All[i] == animation) return i;
+                return 0;
+            }
         }
     }
 }

@@ -14,7 +14,8 @@ namespace Scarlett.Controls
     {
         internal sealed record Category(string Name, string Glyph, IReadOnlyList<PadRow> Rows);
 
-        private sealed record Page(string Name, PadPanel Panel, string? Detail, bool Wide)
+        /// <summary>A page in the middle column. <paramref name="Choices"/>: the picker row whose choice list this page is.</summary>
+        private sealed record Page(string Name, PadPanel Panel, string? Detail, bool Wide, PadRow? Choices = null)
         {
             public double ScrollOffset { get; set; }
         }
@@ -32,42 +33,48 @@ namespace Scarlett.Controls
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(12, 0, 0, 12),
         };
-        private readonly StackPanel _preview = new() { Spacing = 12 };
+        /// <summary>The preview pane's text and picture; not hit-testable, like before.</summary>
+        private readonly StackPanel _preview = new() { Spacing = 12, IsHitTestVisible = false };
+        /// <summary>The focused row's extra action (Y) as a touch button, under the preview.</summary>
+        private readonly Border _extraButton;
+        private readonly TextBlock _extraLabel = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _previewPane;
         private readonly ColumnDefinition _previewColumn = new() { Width = new GridLength(0.9, GridUnitType.Star) };
         private readonly PadPanel _host;
-        private readonly Page[] _categories;
+        private readonly Func<IReadOnlyList<Category>> _build;
+        private Page[] _categories;
         private readonly List<Page> _history = new();
         private bool _onRail = true;
         private bool _editingValue;
+        private bool _rebuilding;
 
         public PadPanel ActivePage => _history[^1].Panel;
-        private bool CanEditValue => ActivePage.List.Current is { Adjust: not null, Invoke: null };
+        /// <summary>A stepper, or an older row with only <see cref="PadRow.Adjust"/>: A enters value editing (←/→ change it).</summary>
+        private bool CanEditValue => ActivePage.List.Current is { Adjust: not null, Invoke: null, IsSwitch: false, IsPicker: false };
+        /// <summary>The row whose extra action Y runs: on a choice list, the picker it belongs to.</summary>
+        private PadRow? ExtraRow => _onRail ? null : _history[^1].Choices ?? ActivePage.List.Current;
+        private string? ExtraLabel => ExtraRow?.ExtraAction != null ? ExtraRow.ExtraLabel?.Invoke() : null;
 
-        public SettingsView(PadPanel host, IReadOnlyList<Category> categories)
+        /// <param name="build">Builds every category with its rows; called again by <see cref="Rebuild"/>. Empty categories are left out.</param>
+        public SettingsView(PadPanel host, Func<IReadOnlyList<Category>> build)
         {
             _host = host;
-            _categories = categories.Select(category =>
-            {
-                var panel = new PadPanel(PanelSide.Full, "", category.Name, settingsRows: true);
-                panel.List.SetRows(category.Rows);
-                panel.Embed();
-                return new Page(category.Name, panel, null, false);
-            }).ToArray();
+            _build = build;
+            _categories = BuildCategories(out var rail);
 
             ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(198) });
             ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
             ColumnDefinitions.Add(_previewColumn);
             ColumnSpacing = 18;
 
-            var rail = new Border
+            var railBorder = new Border
             {
                 BorderBrush = Divider,
                 BorderThickness = new Thickness(0, 0, 1, 0),
                 Padding = new Thickness(0, 0, 12, 0),
                 Child = _rail,
             };
-            Children.Add(rail);
+            Children.Add(railBorder);
 
             var menu = new Grid();
             menu.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -78,15 +85,30 @@ namespace Scarlett.Controls
             SetColumn(menu, 1);
             Children.Add(menu);
 
+            _extraButton = new Border
+            {
+                CornerRadius = new CornerRadius(16),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x60, 255, 255, 255)),
+                Background = new SolidColorBrush(ColorHelper.FromArgb(0x14, 255, 255, 255)),
+                Padding = new Thickness(8, 5, 14, 5),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Visibility = Visibility.Collapsed,
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PadPanel.Glyph("Y"), _extraLabel } },
+            };
+            _extraButton.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                RunExtra();
+            };
             _previewPane = new Border
             {
                 Background = Surface,
                 Padding = new Thickness(20),
                 CornerRadius = new CornerRadius(10),
-                IsHitTestVisible = false,
                 Child = new ScrollViewer
                 {
-                    Content = _preview,
+                    Content = new StackPanel { Spacing = 12, Children = { _preview, _extraButton } },
                     VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                     HorizontalScrollMode = ScrollMode.Disabled,
                 },
@@ -94,13 +116,29 @@ namespace Scarlett.Controls
             SetColumn(_previewPane, 2);
             Children.Add(_previewPane);
 
-            _rail.SetRows(categories.Select(category => new PadRow { Label = category.Name, Glyph = category.Glyph }));
+            _rail.SetRows(rail);
             _rail.Updated += SelectCategory;
             _rail.RowTapped += () =>
             {
                 if (_history.Count == 1) SetRailFocus(true);
             };
             ShowPage(_categories[0]);
+        }
+
+        private Page[] BuildCategories(out PadRow[] rail)
+        {
+            var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
+            rail = categories.Select(category => new PadRow { Label = category.Name, Glyph = category.Glyph }).ToArray();
+            return categories.Select(category => new Page(category.Name, CategoryPanel(category.Rows), null, false)).ToArray();
+        }
+
+        private static PadPanel CategoryPanel(IReadOnlyList<PadRow> rows, int focus = 0)
+        {
+            var panel = new PadPanel(PanelSide.Full, "", "", settingsRows: true);
+            panel.List.ShowFocusedDetail = true;
+            panel.List.SetRows(rows, focus);
+            panel.Embed();
+            return panel;
         }
 
         public bool Handle(PadButton button)
@@ -119,6 +157,12 @@ namespace Scarlett.Controls
             {
                 if (button is PadButton.A or PadButton.B) SetValueEditing(false);
                 else if (button is PadButton.Left or PadButton.Right) ActivePage.Handle(button);
+                return true;
+            }
+
+            if (button == PadButton.Y && ExtraLabel != null)
+            {
+                RunExtra();
                 return true;
             }
 
@@ -142,17 +186,22 @@ namespace Scarlett.Controls
             }
             if (button is PadButton.A or PadButton.Right)
             {
-                SetRailFocus(false);
+                // A category whose rows can't be used now (all blocked or facts) keeps the focus on the rail.
+                if (ActivePage.List.Index >= 0) SetRailFocus(false);
                 return true;
             }
             return _rail.Handle(button);
         }
 
-        public void Push(PadPanel panel, string name, string? detail = null, bool wide = false)
+        public void Push(PadPanel panel, string name, string? detail = null, bool wide = false) =>
+            Push(new Page(name, panel, detail, wide));
+
+        private void Push(Page page)
         {
             RememberPage();
-            panel.Embed();
-            ShowPage(new Page(name, panel, detail, wide));
+            page.Panel.List.ShowFocusedDetail = true;
+            page.Panel.Embed();
+            ShowPage(page);
             UiSound.Play(ElementSoundKind.Show);
         }
 
@@ -175,14 +224,102 @@ namespace Scarlett.Controls
             list?.SetRows(rows, list.Index);
         }
 
+        /// <summary>
+        /// Build every category again from the builder given at construction (rows that appear or vanish with the device
+        /// profile or power control, categories that become empty or not). The current category and its focused row stay
+        /// (matched by name and label), and so do any pages open on top of it; if the category is gone, the nearest one shows.
+        /// </summary>
+        internal void Rebuild()
+        {
+            var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
+            if (categories.Length == 0) return;
+            SetValueEditing(false);
+            var old = _history[0];
+            int oldIndex = Math.Max(0, Array.IndexOf(_categories, old));
+            var oldRow = old.Panel.List.Current;
+            int oldFocus = old.Panel.List.Index;
+            bool showing = _history.Count == 1;
+            if (showing) RememberPage();
+
+            int index = Array.FindIndex(categories, category => category.Name == old.Name);
+            bool kept = index >= 0;
+            if (!kept) index = Math.Min(oldIndex, categories.Length - 1);
+            _categories = categories.Select((category, i) =>
+            {
+                int focus = 0;
+                if (i == index && kept)
+                {
+                    int byLabel = oldRow == null ? -1 : category.Rows.ToList().FindIndex(row => row.Label == oldRow.Label && !row.Header);
+                    focus = byLabel >= 0 ? byLabel : oldFocus;
+                }
+                return new Page(category.Name, CategoryPanel(category.Rows, focus), null, false)
+                {
+                    ScrollOffset = i == index && kept ? old.ScrollOffset : 0,
+                };
+            }).ToArray();
+
+            if (!kept)
+            {
+                // The open pages belonged to a category that no longer exists.
+                foreach (var page in _history.Skip(1)) { HidePage(page); page.Panel.Hide(); }
+                _history.Clear();
+                _history.Add(_categories[index]);
+                showing = true;
+            }
+            else _history[0] = _categories[index];
+
+            _rebuilding = true;
+            _rail.SetRows(categories.Select(category => new PadRow { Label = category.Name, Glyph = category.Glyph }), index);
+            _rebuilding = false;
+            if (showing) DisplayPage(_history[^1]);
+            else UpdatePreview();
+        }
+
         private void SelectCategory()
         {
-            if (_rail.Index < 0 || _history[0] == _categories[_rail.Index]) return;
+            if (_rebuilding || _rail.Index < 0 || _history[0] == _categories[_rail.Index]) return;
             SetValueEditing(false);
             RememberPage();
             foreach (var page in _history.Skip(1)) page.Panel.Hide();
             _history.Clear();
             ShowPage(_categories[_rail.Index]);
+        }
+
+        /// <summary>
+        /// A picker's options as a page of their own: the current one ticked and focused, the preview following the focus
+        /// (nothing is applied while browsing); A or a tap picks, applies and goes back, B or ← goes back unchanged.
+        /// </summary>
+        private void OpenChoices(PadRow row)
+        {
+            if (!row.IsPicker) return;
+            SetValueEditing(false);
+            var options = row.Options!;
+            int current = row.SelectedIndex;
+            var panel = new PadPanel(PanelSide.Full, "", row.Label, settingsRows: true);
+            panel.List.TapInvokes = true;
+            panel.List.SetRows(options.Select((label, i) => new PadRow
+            {
+                Label = label,
+                Value = () => i == current ? "✓" : "",
+                Preview = row.PreviewOption == null && row.Preview == null ? null
+                    : () => row.PreviewOption?.Invoke(i) ?? row.Preview?.Invoke() ?? Text(label, 16),
+                Invoke = () =>
+                {
+                    Back();
+                    if (i != row.SelectedIndex) row.Choose!(i);
+                    Refresh();
+                },
+            }), current);
+            panel.Back = Back;
+            Push(new Page(row.Label, panel, row.PreviewDetail ?? row.Detail, false, row));
+        }
+
+        private void RunExtra()
+        {
+            if (ExtraRow is not { ExtraAction: { } action } || ExtraLabel == null) return;
+            UiSound.Play(ElementSoundKind.Invoke);
+            action();
+            ActivePage.List.RefreshValues(); // redraws the preview and the hints
         }
 
         private void RememberPage()
@@ -196,6 +333,7 @@ namespace Scarlett.Controls
         {
             page.Panel.List.Updated -= UpdatePreview;
             page.Panel.List.RowTapped -= FocusMenu;
+            page.Panel.List.ChoicesRequested -= OpenChoices;
             page.Panel.Visibility = Visibility.Collapsed;
             _pages.Children.Remove(page.Panel);
         }
@@ -209,9 +347,10 @@ namespace Scarlett.Controls
         private void DisplayPage(Page page)
         {
             page.Panel.Visibility = Visibility.Visible;
-            _pages.Children.Add(page.Panel);
+            if (!_pages.Children.Contains(page.Panel)) _pages.Children.Add(page.Panel);
             page.Panel.List.Updated += UpdatePreview;
             page.Panel.List.RowTapped += FocusMenu;
+            page.Panel.List.ChoicesRequested += OpenChoices;
             _breadcrumb.Text = string.Join("  ›  ", _history.Select(p => p.Name));
             _previewColumn.Width = page.Wide ? new GridLength(0) : new GridLength(0.9, GridUnitType.Star);
             _previewPane.Visibility = page.Wide ? Visibility.Collapsed : Visibility.Visible;
@@ -232,6 +371,7 @@ namespace Scarlett.Controls
             _editingValue = editing;
             ActivePage.List.SetValueEditing(editing);
             ActivePage.List.SetHighlight(true);
+            UpdateHints();
         }
 
         private void SetRailFocus(bool value)
@@ -242,16 +382,30 @@ namespace Scarlett.Controls
             UpdateHints();
         }
 
+        /// <summary>What A does on the focused row, for the hints.</summary>
+        private string ActionHint()
+        {
+            var row = ActivePage.List.Current;
+            if (row == null || _history[^1].Choices != null) return L10n.Get("Select");
+            if (row.Invoke == null && row.IsSwitch) return L10n.Get(row.IsOn!() ? "TurnOff" : "TurnOn");
+            if (row.Invoke == null && row.IsPicker) return L10n.Get(row.Options!.Count == 2 ? "Change" : "Choose");
+            return CanEditValue ? L10n.Get("EditValue") : L10n.Get("Select");
+        }
+
         private void UpdateHints()
         {
             if (_editingValue) _host.SetHints(("←→", L10n.Get("ChangeValue")), ("A / B", L10n.Get("Done")));
             else if (!_onRail && ActivePage.SettingsHints is { } hints) _host.SetHints(hints);
             else if (_onRail) _host.SetHints(("↑↓", L10n.Get("Move")), ("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("OpenCategory")), ("B", L10n.Get("CloseSettings")));
-            else if (_history.Count == 1)
-                _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("A", CanEditValue ? L10n.Get("EditValue") : L10n.Get("Select")), ("← / B", L10n.Get("BackToCategories")));
             else if (ActivePage.List.Visibility == Visibility.Collapsed)
                 _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("B", L10n.Get("Back")));
-            else _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("Select")), ("← / B", L10n.Get("Back")));
+            else
+            {
+                var list = new List<(string, string)> { ("LB / RB", L10n.Get("SwitchCategory")), ("A", ActionHint()) };
+                if (ExtraLabel is { } extra) list.Add(("Y", extra));
+                list.Add(("← / B", L10n.Get(_history.Count == 1 ? "BackToCategories" : "Back")));
+                _host.SetHints(list.ToArray());
+            }
         }
 
         private void UpdatePreview()
@@ -266,10 +420,15 @@ namespace Scarlett.Controls
 
             var detail = row?.PreviewDetail ?? row?.Detail ?? page.Detail;
             if (!string.IsNullOrWhiteSpace(detail)) _preview.Children.Add(Text(detail, 16, dim: true));
+            if (row?.Note?.Invoke() is { } note) _preview.Children.Add(Text(note, 14, dim: true));
 
             if (row?.Preview != null) _preview.Children.Add(row.Preview());
             else if (page.Panel.Preview != null) _preview.Children.Add(page.Panel.Preview());
-            else if (row?.Value?.Invoke() is { Length: > 0 } value) _preview.Children.Add(Text(value, 16));
+            else if (page.Choices == null && row?.Value?.Invoke() is { Length: > 0 } value) _preview.Children.Add(Text(value, 16));
+
+            string? extraLabel = ExtraLabel;
+            _extraLabel.Text = extraLabel ?? "";
+            _extraButton.Visibility = extraLabel == null ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private static TextBlock Text(string text, double size, bool dim = false, bool dark = false) => new()
