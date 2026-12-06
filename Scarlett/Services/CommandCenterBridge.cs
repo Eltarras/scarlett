@@ -297,10 +297,14 @@ namespace Scarlett.Services
                         _brightness = ScreenBrightness.Get() ?? _brightness;
                         _brightnessRead = DateTime.UtcNow;
                     }
+                    var control = PowerService.ControlStatus;
                     var state = new JsonObject
                     {
                         ["v"] = 1,
                         ["scarlett"] = PowerService.ScarlettControl,
+                        ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
+                        // The other control apps that run (beside the one in control, or under Scarlett control).
+                        ["also"] = new JsonArray(control.AlsoRunning.Select(app => (JsonNode)JsonValue.Create(app.Name)!).ToArray()),
                         ["supported"] = PowerService.Supported,
                         ["maxW"] = PowerService.MaxWatts,
                         ["src"] = PowerService.Source == PowerSource.Plugged ? "plugged" : "battery",

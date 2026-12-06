@@ -44,20 +44,23 @@ namespace ScarlettWidget
         private string _sheet;
         private readonly Dictionary<Button, string> _tileSheets = new Dictionary<Button, string>();
 
-        private static readonly SolidColorBrush Muted = Rgba(0xFF, 0xA3, 0xAB, 0xA6);
-        private static readonly SolidColorBrush Soft = Rgba(0xFF, 0xC4, 0xCA, 0xC6);
-        private static readonly SolidColorBrush Caption = Rgba(0xFF, 0x8F, 0x98, 0x92);
-        private static readonly SolidColorBrush CardBack = Rgba(0x0F, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush TileBack = Rgba(0x12, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush ActionBack = Rgba(0x1F, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush ChipBack = Rgba(0x14, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush Track = Rgba(0x2E, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush Cover = Rgba(0xFF, 0x2A, 0x2E, 0x2C);
-        private static readonly SolidColorBrush Surface = Rgba(0xFF, 0x14, 0x17, 0x16);
-        private static readonly SolidColorBrush White = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush Text = Rgba(0xFF, 0xEC, 0xEE, 0xED);
-        private static readonly SolidColorBrush Ink = Rgba(0xFF, 0x11, 0x11, 0x11);
-        private static readonly SolidColorBrush Clear = Rgba(0, 0, 0, 0);
+        // Brushes are made fresh for each use: Game Bar opens the widget in a new view, on a new UI thread, each time,
+        // and a brush made on an earlier view's thread can't be used there (InvalidComObjectException, RPC_E_WRONG_THREAD).
+        // Static ones crashed the widget when it was opened a second time.
+        private static SolidColorBrush Muted => Rgba(0xFF, 0xA3, 0xAB, 0xA6);
+        private static SolidColorBrush Soft => Rgba(0xFF, 0xC4, 0xCA, 0xC6);
+        private static SolidColorBrush Caption => Rgba(0xFF, 0x8F, 0x98, 0x92);
+        private static SolidColorBrush CardBack => Rgba(0x0F, 0xFF, 0xFF, 0xFF);
+        private static SolidColorBrush TileBack => Rgba(0x12, 0xFF, 0xFF, 0xFF);
+        private static SolidColorBrush ActionBack => Rgba(0x1F, 0xFF, 0xFF, 0xFF);
+        private static SolidColorBrush ChipBack => Rgba(0x14, 0xFF, 0xFF, 0xFF);
+        private static SolidColorBrush Track => Rgba(0x2E, 0xFF, 0xFF, 0xFF);
+        private static SolidColorBrush Cover => Rgba(0xFF, 0x2A, 0x2E, 0x2C);
+        private static SolidColorBrush Surface => Rgba(0xFF, 0x14, 0x17, 0x16);
+        private static SolidColorBrush White => Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+        private static SolidColorBrush Text => Rgba(0xFF, 0xEC, 0xEE, 0xED);
+        private static SolidColorBrush Ink => Rgba(0xFF, 0x11, 0x11, 0x11);
+        private static SolidColorBrush Clear => Rgba(0, 0, 0, 0);
 
         public MainPage()
         {
@@ -131,6 +134,8 @@ namespace ScarlettWidget
 
             var game = s?.Obj("game");
             string key = s == null ? "none" : (s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
+            // Who is in control and who else runs are shown in the mode card: rebuild it when they change.
+            if (s != null) key += "|" + s.Str("owner") + "|" + string.Join(",", AlsoRunning(s));
             if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
             if (DisplayLocked(s)) key += "|displayLocked";
             if (key != _layoutKey)
@@ -459,17 +464,31 @@ namespace ScarlettWidget
 
         // ── Operating mode ──────────────────────────────────────────────
 
+        /// <summary>The other device control apps Scarlett reports running (G-Helper...); empty from an older Scarlett.</summary>
+        private static List<string> AlsoRunning(JsonObject s) =>
+            s?.Arr("also")?.Where(x => x.ValueType == JsonValueType.String).Select(x => x.GetString()).ToList() ?? new List<string>();
+
         private FrameworkElement ModeCard(JsonObject s)
         {
             var card = Card("Operating mode", out var panel);
             if (s.Bool("scarlett") != true)
             {
-                panel.Children.Add(Note("Armoury Crate is in control, so modes and game profiles can't be set from here."));
+                // Whatever has the device: Armoury Crate, or an app run in its place (G-Helper...).
+                string owner = s.Str("owner");
+                if (string.IsNullOrEmpty(owner)) owner = "Armoury Crate"; // an older Scarlett doesn't say
+                var others = AlsoRunning(s);
+                panel.Children.Add(Note(owner + " is in control, so modes and game profiles can't be set from here."
+                    + (others.Count > 0 ? " Also running: " + string.Join(", ", others) + "." : "")));
                 var b = Ring(new Button { Content = "Use Scarlett performance control", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10), Background = White, Foreground = Ink, FontWeight = FontWeights.SemiBold });
                 b.Click += (o, e) => Bridge.Send(Bridge.Cmd("scarlettControl").With("on", true));
                 panel.Children.Add(b);
                 return card;
             }
+
+            // Another control app running under Scarlett control can change power or the controls behind its back.
+            var alsoRunning = AlsoRunning(s);
+            if (alsoRunning.Count > 0)
+                panel.Children.Add(Note("Also running: " + string.Join(", ", alsoRunning) + "." + (alsoRunning.Count == 1 ? " It" : " They") + " can change what Scarlett sets."));
 
             // "Performance  17 W"
             var modeName = new TextBlock { FontSize = 26, FontWeight = FontWeights.ExtraBold, VerticalAlignment = VerticalAlignment.Bottom };

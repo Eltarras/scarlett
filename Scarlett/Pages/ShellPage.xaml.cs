@@ -186,8 +186,9 @@ namespace Scarlett.Pages
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
-            // The checks need different states, and both share one ask per session: never two panels at once.
+            // The checks need different states, and share one ask per session: never two panels at once.
             _ = CheckArmouryCrateAsync();
+            _ = CheckGHelperControllerModeAsync();
             _ = CheckUnfinishedSwitchAsync();
         }
 
@@ -361,6 +362,8 @@ namespace Scarlett.Pages
         private void OnPad(PadButton b)
         {
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
+            // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
+            if (_switchWindow != null) { _switchWindow.Handle(b); return; }
             if (HandleWelcomeTour(b)) return;
             if (_panels.Count > 0) { PanelInput(b); return; }
             if (_menuOpen) { GameMenuInput(b); return; }

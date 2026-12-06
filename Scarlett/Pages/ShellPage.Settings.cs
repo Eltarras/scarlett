@@ -234,6 +234,10 @@ namespace Scarlett.Pages
             // SettingsView draws its own head ("Settings", the layout switch, the hub's device and page heads).
             panel.HideHead();
             ShowSettingsView(panel, null);
+            // Control apps that start or stop while Settings is open show in the Performance control row.
+            PowerService.ControlStatusChanged -= OnControlStatusChanged;
+            PowerService.ControlStatusChanged += OnControlStatusChanged;
+            panel.Closed += () => PowerService.ControlStatusChanged -= OnControlStatusChanged;
             Push(panel);
             Focus(FocusState.Programmatic);
 

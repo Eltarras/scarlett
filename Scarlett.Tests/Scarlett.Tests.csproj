@@ -38,6 +38,9 @@
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
+    <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
+    <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
+    <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />

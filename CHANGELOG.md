@@ -5,6 +5,30 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Device control with G-Helper and other tools.** Scarlett now recognizes which software controls your handheld
+  instead of assuming Armoury Crate (or Legion Space): **G-Helper** on the ROG Allys, and **Handheld Companion**
+  while it runs. **Settings → Performance → Performance control** names what has the device and is now a list you
+  pick from: Scarlett and each control app installed. Picking one takes one Windows prompt however many apps there
+  are, never one for each app on the way, and switches the others off, so only one app sets power limits and the
+  built-in controls. A progress window shows each step of the switch as it happens, starting with the Windows
+  prompt, which names Windows PowerShell rather than Scarlett. Taking control from G-Helper also puts the controls
+  back in gamepad mode, and handing control back starts G-Helper again. Handheld Companion has to be closed by hand
+  before switching. If G-Helper's controller mode is **Auto**, which turns the Ally's controls into a mouse outside
+  games and so stops the gamepad from working in Scarlett, Scarlett says so and offers to take control. Scarlett
+  also recognizes when several control apps run at once, for example G-Helper started for its fans beside Armoury
+  Crate or beside Scarlett, names each of them and what they both act on (power limits, the controller, the hardware
+  buttons), and keeps its own widget in Game Bar's device slot unless Armoury Crate is the one in control. An app
+  such as G-Helper can be kept running beside Scarlett or Armoury Crate, from the "is back on" message or with
+  **Keep G-Helper running** under Performance control: Scarlett then stops asking about it and leaves it alone when
+  control is switched. While G-Helper or Handheld Companion is in control, Scarlett leaves the Library button and
+  the controller's button mapping to it, and the Command Center button still opens Scarlett's widget, which says
+  who is in control. Reported by fool on Discord.
+- **Switching performance control no longer waits on a service that doesn't answer.** Turning Armoury Crate off
+  could sit on that step for minutes when its service ignored the stop request. Scarlett now gives the service a
+  few seconds and then ends it, on the ROG Allys and the Legion Go alike, and the progress window says when a
+  step is taking longer than usual.
+- **The Command Center widget no longer closes when it is opened a second time.** Game Bar opens the widget on a
+  new thread each time, and the widget reused colours made for the first one.
 - **What's new after an update.** The first time Scarlett starts after an update, it shows what changed since
   the version you had, then offers to set up the new features that need a choice, such as Enhanced sleep and
   hold shortcuts. Each is asked once; everything stays changeable in Settings. First-run setup asks the same

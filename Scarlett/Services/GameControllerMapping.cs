@@ -109,7 +109,9 @@ namespace Scarlett.Services
             var triggers = !TriggerRangesAvailable ? null
                 : _rawTriggers > 0 ? new TriggerRange()
                 : (TriggersOf(inGame ? game : null) ?? new TriggerRange()).Copy();
-            if (!HardwareRemappingAvailable)
+            // A third-party app in control (G-Helper, Handheld Companion) writes its own button mapping: only the trigger
+            // ranges are Scarlett's then (PowerService.ThirdPartyHasButtons). Rewritten when that ends.
+            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons)
             {
                 if (triggers != null)
                     _ = System.Threading.Tasks.Task.Run(() =>
@@ -349,7 +351,7 @@ namespace Scarlett.Services
         /// </summary>
         private void RestoreChipForExit()
         {
-            if (!HardwareRemappingAvailable || !BackButtons.Any(b => UsesSentinel(null, b))) return;
+            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons || !BackButtons.Any(b => UsesSentinel(null, b))) return;
             var snapshot = AllyController.Remappable.Concat(BackButtons).Distinct().ToDictionary(id => id, id =>
             {
                 if (!AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);

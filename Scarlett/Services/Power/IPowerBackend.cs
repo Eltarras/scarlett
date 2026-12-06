@@ -43,8 +43,13 @@ namespace Scarlett.Services.Power
         /// <summary>Control just moved between Scarlett and the maker's software: forget what was remembered for the old owner.</summary>
         void ControlChanged();
 
-        /// <summary>Switch the maker's software off (Scarlett takes over) or back on. Shows one admin prompt.</summary>
-        Task<bool> SetOemSoftwareEnabledAsync(bool enabled);
+        /// <summary>
+        /// The handoff, one admin prompt: switch the maker's software off or back on. <paramref name="scarlett"/>: the
+        /// device goes to Scarlett; when both are false it goes to a third-party app. <paramref name="others"/> is the
+        /// PowerShell that switches the third-party apps (<see cref="ControlSoftware"/>), run in the same prompt.
+        /// <paramref name="onStep"/> gets the handoff's progress markers as they are written (ArmouryCrateServices.RunElevatedAsync).
+        /// </summary>
+        Task<bool> SetOemSoftwareEnabledAsync(bool enabled, bool scarlett, string others, Action<string>? onStep = null);
 
         /// <summary>With Scarlett in control: why the maker's software is no longer switched off, or null when it still is.</summary>
         string? TakenBackReason();

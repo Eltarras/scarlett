@@ -4926,4 +4926,184 @@
   <data name="DownloadFailedDiskSpace" xml:space="preserve">
     <value>磁盘空间不足，无法安装 {0}</value>
   </data>
+  <data name="CloseAppToSwitchDeviceControl" xml:space="preserve">
+    <value>请先关闭 {0}，然后再切换。Scarlett 无法自行将其关闭。</value>
+    <comment>ShellPage.Panels.cs. {0} = a device control app Scarlett can't switch off (Handheld Companion)</comment>
+  </data>
+  <data name="DeviceControlAppDescription" xml:space="preserve">
+    <value>由 {0} 管理功耗和控制器。Scarlett 不再干预，并关闭其他控制软件。</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control option. {0} = Armoury Crate, G-Helper…</comment>
+  </data>
+  <data name="DeviceControlScarlettDescription" xml:space="preserve">
+    <value>由 Scarlett 分别设置每款游戏在电池供电和接通电源时的功率，并关闭其他控制软件。</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control option</comment>
+  </data>
+  <data name="DeviceControlInControlNow" xml:space="preserve">
+    <value>当前正在控制</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control option that has the device now</comment>
+  </data>
+  <data name="GHelperMouseMode" xml:space="preserve">
+    <value>G-Helper 会将控制器切换为鼠标</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperMouseModeDescription" xml:space="preserve">
+    <value>G-Helper 的控制器模式为“自动”：在游戏之外，它会将内置控制器切换为鼠标模式，因此按键在 Scarlett 中会失效。请在 G-Helper 中将模式设为“手柄”，或让 Scarlett 控制性能。</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperLetScarlettControlDescription" xml:space="preserve">
+    <value>关闭 G-Helper，控制器将保持手柄模式，并可为每款游戏设置功率。Windows 会询问是否允许 Windows PowerShell 进行更改：请选择“是”。</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperKeep" xml:space="preserve">
+    <value>继续使用 G-Helper</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperKeepDescription" xml:space="preserve">
+    <value>不再显示此提示。</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SwitchingTo0" xml:space="preserve">
+    <value>正在切换到 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Scarlett, Armoury Crate, G-Helper…</comment>
+  </data>
+  <data name="App0ControlsPerformance" xml:space="preserve">
+    <value>{0} 现在控制性能</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. Result line. {0} = Armoury Crate, G-Helper…</comment>
+  </data>
+  <data name="SwitchStepApprove" xml:space="preserve">
+    <value>在 Windows 提示中批准</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepApproveHelp" xml:space="preserve">
+    <value>Windows 会询问是否允许 Windows PowerShell 对您的设备进行更改：请选择“是”。Scarlett 通过它完成切换。</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepTurnOff0" xml:space="preserve">
+    <value>正在关闭 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Armoury Crate, Legion Space</comment>
+  </data>
+  <data name="SwitchStepTurnOn0" xml:space="preserve">
+    <value>正在重新开启 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Armoury Crate, Legion Space</comment>
+  </data>
+  <data name="SwitchStepClose0" xml:space="preserve">
+    <value>正在退出 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = G-Helper</comment>
+  </data>
+  <data name="SwitchStepStart0" xml:space="preserve">
+    <value>正在启动 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = G-Helper</comment>
+  </data>
+  <data name="SwitchStepSlowHelp" xml:space="preserve">
+    <value>这一步比平时用时更长。Scarlett 仍在处理中。</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepWidget" xml:space="preserve">
+    <value>正在更新 Game Bar 小组件</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepControls" xml:space="preserve">
+    <value>正在将控制器恢复为手柄模式</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepFinish" xml:space="preserve">
+    <value>正在保存并应用</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="ControlAlsoRunning0" xml:space="preserve">
+    <value>同时运行：{0}。</value>
+    <comment>ShellPage.SettingsRows.cs, Performance control. {0} = G-Helper, or a list such as "G-Helper and Armoury Crate"</comment>
+  </data>
+  <data name="ControlBothActOn0" xml:space="preserve">
+    <value>两者都会控制{0}。</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of ControlResource* texts</comment>
+  </data>
+  <data name="ControlTwoActOn012" xml:space="preserve">
+    <value>{0}和{1}都会控制{2}。</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0}, {1} = app names; {2} = a list of ControlResource* texts</comment>
+  </data>
+  <data name="ControlAllActOn01" xml:space="preserve">
+    <value>{0}都会控制{1}。</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of three or more app names; {1} = a list of ControlResource* texts</comment>
+  </data>
+  <data name="ControlResourcePower" xml:space="preserve">
+    <value>功耗限制</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
+  </data>
+  <data name="ControlResourceController" xml:space="preserve">
+    <value>控制器（模式和按键映射）</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
+  </data>
+  <data name="ControlResourceButtons" xml:space="preserve">
+    <value>硬件按键</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
+  </data>
+  <data name="ListAnd01" xml:space="preserve">
+    <value>{0}和{1}</value>
+    <comment>Joins the last item of a list: "G-Helper and Armoury Crate"</comment>
+  </data>
+  <data name="ListMore01" xml:space="preserve">
+    <value>{0}、{1}</value>
+    <comment>Joins the other items of a list: "A, B" (then ListAnd01 adds " and C")</comment>
+  </data>
+  <data name="ControlAppsBackOn0" xml:space="preserve">
+    <value>{0} 又重新运行了</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Prompt title. {0} = a list of two or more app names</comment>
+  </data>
+  <data name="ControlRunningBesideScarlett0" xml:space="preserve">
+    <value>与 Scarlett 同时运行：{0}</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
+  </data>
+  <data name="DeviceControlOnlyOne" xml:space="preserve">
+    <value>同一时间只应由一个应用控制功耗和内置控制器</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running</comment>
+  </data>
+  <data name="TurnAppsOffAgain0" xml:space="preserve">
+    <value>再次关闭 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
+  </data>
+  <data name="CloseAppByHand0" xml:space="preserve">
+    <value>请手动关闭 {0}</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = an app Scarlett can't switch off (Handheld Companion)</comment>
+  </data>
+  <data name="CloseAppByHandDescription0" xml:space="preserve">
+    <value>Scarlett 无法自行关闭或开启 {0}。</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = Handheld Companion</comment>
+  </data>
+  <data name="AppsAreOffAgain0" xml:space="preserve">
+    <value>{0} 已再次关闭。Scarlett 控制性能</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Progress window result. {0} = a list of two or more app names</comment>
+  </data>
+  <data name="KeepAppRunning0" xml:space="preserve">
+    <value>保持 {0} 运行</value>
+    <comment>ShellPage.Panels.cs. Device control: keeping an app running. Prompt row and Settings switch. {0} = G-Helper, Handheld Companion…</comment>
+  </data>
+  <data name="KeepAppRunningPromptDescription0" xml:space="preserve">
+    <value>Scarlett 仍会设置功耗，并在回到前台时将控制器恢复为手柄模式。{0} 在此期间仍可更改这些设置。Scarlett 将不再询问。</value>
+    <comment>ShellPage.Panels.cs. Device control: keeping an app running</comment>
+  </data>
+  <data name="AppStaysOnBesideScarlett0" xml:space="preserve">
+    <value>{0} 将与 Scarlett 同时运行</value>
+    <comment>ShellPage.Panels.cs. Device control: keeping an app running. Toast</comment>
+  </data>
+  <data name="KeepAppRunningDescription0" xml:space="preserve">
+    <value>切换控制时不再关闭 {0}，Scarlett 也不再询问。功耗仍由当前控制的一方设置，Scarlett 回到前台时会将控制器恢复为手柄模式。</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. {0} = G-Helper</comment>
+  </data>
+  <data name="KeepAppRunningUnscriptedDescription0" xml:space="preserve">
+    <value>Scarlett 不再询问 {0}，它也不再阻止切换控制。Scarlett 无法自行关闭或开启 {0}。</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. {0} = Handheld Companion</comment>
+  </data>
+  <data name="AppKept0" xml:space="preserve">
+    <value>{0}（保留）</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. An app in the Also running list that the user keeps running</comment>
+  </data>
+  <data name="GHelperControllerAdvice" xml:space="preserve">
+    <value>请在 G-Helper 中将控制器模式按钮设为“Gamepad”，或设为“Skip”让它不再改动控制器。设为“Auto”时，它会在游戏之外将控制器切换为鼠标。</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. Gamepad, Skip and Auto are G-Helper's own labels, which G-Helper shows in English</comment>
+  </data>
+  <data name="ChooseAgainToTurnOff0" xml:space="preserve">
+    <value>再次选择它即可关闭 {0}。</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
 </root>

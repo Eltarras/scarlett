@@ -5522,6 +5522,186 @@
     <value>Windows action</value>
     <comment>Controller panel — assign page</comment>
   </data>
+  <data name="CloseAppToSwitchDeviceControl" xml:space="preserve">
+    <value>Close {0} first, then switch. Scarlett can't turn it off itself.</value>
+    <comment>ShellPage.Panels.cs. {0} = a device control app Scarlett can't switch off (Handheld Companion)</comment>
+  </data>
+  <data name="DeviceControlAppDescription" xml:space="preserve">
+    <value>{0} manages power and the controls. Scarlett leaves them alone and turns the others off.</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control option. {0} = Armoury Crate, G-Helper…</comment>
+  </data>
+  <data name="DeviceControlScarlettDescription" xml:space="preserve">
+    <value>Scarlett sets per-game watts on battery and plugged in, and turns the other control apps off.</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control option</comment>
+  </data>
+  <data name="DeviceControlInControlNow" xml:space="preserve">
+    <value>In control now</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control option that has the device now</comment>
+  </data>
+  <data name="GHelperMouseMode" xml:space="preserve">
+    <value>G-Helper turns the controls into a mouse</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperMouseModeDescription" xml:space="preserve">
+    <value>G-Helper's controller mode is Auto: outside games it puts the built-in controls in mouse mode, so the buttons stop working in Scarlett. Set the mode to Gamepad in G-Helper, or let Scarlett control performance.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperLetScarlettControlDescription" xml:space="preserve">
+    <value>Turns G-Helper off, so the controls stay a gamepad, and sets per-game watts. Windows asks whether Windows PowerShell can make changes: choose Yes.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperKeep" xml:space="preserve">
+    <value>Keep G-Helper</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GHelperKeepDescription" xml:space="preserve">
+    <value>Don't show this again.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="SwitchingTo0" xml:space="preserve">
+    <value>Switching to {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Scarlett, Armoury Crate, G-Helper…</comment>
+  </data>
+  <data name="App0ControlsPerformance" xml:space="preserve">
+    <value>{0} controls performance</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. Result line. {0} = Armoury Crate, G-Helper…</comment>
+  </data>
+  <data name="SwitchStepApprove" xml:space="preserve">
+    <value>Approve the Windows prompt</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepApproveHelp" xml:space="preserve">
+    <value>Windows asks whether Windows PowerShell can make changes to your device: choose Yes. Scarlett makes the switch through it.</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepTurnOff0" xml:space="preserve">
+    <value>Turning {0} off</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Armoury Crate, Legion Space</comment>
+  </data>
+  <data name="SwitchStepTurnOn0" xml:space="preserve">
+    <value>Turning {0} on</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Armoury Crate, Legion Space</comment>
+  </data>
+  <data name="SwitchStepClose0" xml:space="preserve">
+    <value>Closing {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = G-Helper</comment>
+  </data>
+  <data name="SwitchStepStart0" xml:space="preserve">
+    <value>Starting {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = G-Helper</comment>
+  </data>
+  <data name="SwitchStepSlowHelp" xml:space="preserve">
+    <value>This is taking longer than usual. Scarlett is still working on it.</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepWidget" xml:space="preserve">
+    <value>Updating the Game Bar widget</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepControls" xml:space="preserve">
+    <value>Putting the controls back in gamepad mode</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="SwitchStepFinish" xml:space="preserve">
+    <value>Saving and applying</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>
+  <data name="ControlAlsoRunning0" xml:space="preserve">
+    <value>Also running: {0}.</value>
+    <comment>ShellPage.SettingsRows.cs, Performance control. {0} = G-Helper, or a list such as "G-Helper and Armoury Crate"</comment>
+  </data>
+  <data name="ControlBothActOn0" xml:space="preserve">
+    <value>Both act on {0}.</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of ControlResource* texts</comment>
+  </data>
+  <data name="ControlTwoActOn012" xml:space="preserve">
+    <value>{0} and {1} both act on {2}.</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0}, {1} = app names; {2} = a list of ControlResource* texts</comment>
+  </data>
+  <data name="ControlAllActOn01" xml:space="preserve">
+    <value>{0} all act on {1}.</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of three or more app names; {1} = a list of ControlResource* texts</comment>
+  </data>
+  <data name="ControlResourcePower" xml:space="preserve">
+    <value>power limits</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
+  </data>
+  <data name="ControlResourceController" xml:space="preserve">
+    <value>the controller (mode and button mapping)</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
+  </data>
+  <data name="ControlResourceButtons" xml:space="preserve">
+    <value>the hardware buttons</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
+  </data>
+  <data name="ListAnd01" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>Joins the last item of a list: "G-Helper and Armoury Crate"</comment>
+  </data>
+  <data name="ListMore01" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Joins the other items of a list: "A, B" (then ListAnd01 adds " and C")</comment>
+  </data>
+  <data name="ControlAppsBackOn0" xml:space="preserve">
+    <value>{0} are back on</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Prompt title. {0} = a list of two or more app names</comment>
+  </data>
+  <data name="ControlRunningBesideScarlett0" xml:space="preserve">
+    <value>Running beside Scarlett: {0}</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
+  </data>
+  <data name="DeviceControlOnlyOne" xml:space="preserve">
+    <value>Only one app should control power and the built-in controls</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running</comment>
+  </data>
+  <data name="TurnAppsOffAgain0" xml:space="preserve">
+    <value>Turn {0} off again</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
+  </data>
+  <data name="CloseAppByHand0" xml:space="preserve">
+    <value>Close {0} yourself</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = an app Scarlett can't switch off (Handheld Companion)</comment>
+  </data>
+  <data name="CloseAppByHandDescription0" xml:space="preserve">
+    <value>Scarlett can't turn {0} off or on itself.</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = Handheld Companion</comment>
+  </data>
+  <data name="AppsAreOffAgain0" xml:space="preserve">
+    <value>{0} are off again. Scarlett controls performance</value>
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. Progress window result. {0} = a list of two or more app names</comment>
+  </data>
+  <data name="KeepAppRunning0" xml:space="preserve">
+    <value>Keep {0} running</value>
+    <comment>ShellPage.Panels.cs. Device control: keeping an app running. Prompt row and Settings switch. {0} = G-Helper, Handheld Companion…</comment>
+  </data>
+  <data name="KeepAppRunningPromptDescription0" xml:space="preserve">
+    <value>Scarlett keeps setting power and puts the controls back in gamepad mode when it comes to the front. {0} can still change them in between. Scarlett stops asking about it.</value>
+    <comment>ShellPage.Panels.cs. Device control: keeping an app running</comment>
+  </data>
+  <data name="AppStaysOnBesideScarlett0" xml:space="preserve">
+    <value>{0} stays on beside Scarlett</value>
+    <comment>ShellPage.Panels.cs. Device control: keeping an app running. Toast</comment>
+  </data>
+  <data name="KeepAppRunningDescription0" xml:space="preserve">
+    <value>Switching control no longer closes {0}, and Scarlett stops asking about it. Whoever is in control still sets power, and Scarlett puts the controls back in gamepad mode when it comes to the front.</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. {0} = G-Helper</comment>
+  </data>
+  <data name="KeepAppRunningUnscriptedDescription0" xml:space="preserve">
+    <value>Scarlett stops asking about {0}, and it no longer blocks switching control. Scarlett can't turn {0} off or on itself.</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. {0} = Handheld Companion</comment>
+  </data>
+  <data name="AppKept0" xml:space="preserve">
+    <value>{0} (kept)</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. An app in the Also running list that the user keeps running</comment>
+  </data>
+  <data name="GHelperControllerAdvice" xml:space="preserve">
+    <value>In G-Helper, set the controller mode button to Gamepad, or to Skip so it leaves the controls alone. On Auto it turns them into a mouse outside games.</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. Gamepad, Skip and Auto are G-Helper's own labels, which G-Helper shows in English</comment>
+  </data>
+  <data name="ChooseAgainToTurnOff0" xml:space="preserve">
+    <value>Choose it again to turn {0} off.</value>
+    <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
   <data name="UpdateProgress" xml:space="preserve">
     <value>UPDATE · {0} OF {1}</value>
     <comment>UpdatePage.xaml.cs — {0} is the page number, {1} the number of pages. Keep the numbered placeholders when translating.</comment>

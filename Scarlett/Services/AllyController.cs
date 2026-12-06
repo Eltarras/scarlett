@@ -20,6 +20,7 @@ namespace Scarlett.Services
         private const int ReportLength = 64;
         private const byte ReportId = 0x5A, CodePage = 0xD1, CmdSetMapping = 0x02, CmdCheckReady = 0x0A, CmdControllerDisabled = 0x0B;
         private const byte CmdSetTriggerRange = 0x05, CmdCheckUserCalSupport = 0x0E;
+        private const byte CmdSetMode = 0x01, ModeGamepad = 0x01;
         private const byte TypeNone = 0, TypePad = 1, TypeKeyboard = 2;
 
         /// <summary>Pairs as the chip groups them: (pair index, first button, second button). Left back = M2 (first).</summary>
@@ -159,6 +160,31 @@ namespace Scarlett.Services
                 var buf = new byte[ReportLength];
                 buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdControllerDisabled; buf[3] = 1; buf[4] = off ? (byte)2 : (byte)1;
                 return buf;
+            }
+        }
+
+        /// <summary>
+        /// Put the built-in controls in gamepad mode: command 0x01 with mode 1 (2 = WASD, 3 = mouse; the Linux hid-asus
+        /// Ally driver's xpad modes, and what G-Helper writes when it switches). G-Helper's Auto controller mode leaves
+        /// the chip in mouse mode outside games, and it stays there once G-Helper is ended. G-Helper writes its own button
+        /// mapping too, so write Scarlett's again afterwards (GameControllerMapping.Rewrite).
+        /// Takes a few milliseconds. Returns false if the controller wasn't found or didn't take it.
+        /// </summary>
+        public static bool SetGamepadMode()
+        {
+            lock (_lock)
+            {
+                using var h = OpenConfig();
+                if (h == null || !Ready(h)) return false;
+                var buf = new byte[ReportLength];
+                buf[0] = ReportId; buf[1] = CodePage; buf[2] = CmdSetMode; buf[3] = 1; buf[4] = ModeGamepad;
+                if (!HidD_SetFeature(h, buf, buf.Length))
+                {
+                    DebugLogger.Log($"[Ally] gamepad mode failed: {Marshal.GetLastWin32Error()}");
+                    return false;
+                }
+                _written.Clear(); _writtenTriggers = null;
+                return true;
             }
         }
 

@@ -89,18 +89,10 @@ namespace Scarlett.Pages
         {
             var rows = new List<PadRow>();
             if (ShowDeviceControl())
-                rows.Add(new()
-                {
-                    Label = L10n.Get("PerformanceControl"), Glyph = "",
-                    Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
-                        : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
-                    // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
-                    Enabled = PowerService.Supported || PowerService.ScarlettControl,
-                    Options = new[] { "Scarlett", PowerService.OemSoftware },
-                    Selected = () => PowerService.ScarlettControl ? 0 : 1,
-                    // TogglePowerControl rebuilds Settings once the change is through.
-                    Choose = _ => TogglePowerControl(),
-                });
+            {
+                rows.Add(PerformanceControlRow());
+                rows.AddRange(KeepAppRows());
+            }
             rows.AddRange(GraphicsSettingsRows());
             if (PowerService.Supported)
             {
@@ -111,6 +103,90 @@ namespace Scarlett.Pages
                 rows.Add(ChargeLimitRow());
             }
             return rows.ToArray();
+        }
+
+        /// <summary>
+        /// Who controls performance and the built-in controls: Scarlett, or one of the control apps found on the device
+        /// (the maker's first). Always a list to pick from, never a two-way switch stepped with ←/→: every switch is an
+        /// admin prompt, so getting to the app you want never goes through another one. While an app outside the list
+        /// has the device (Handheld Companion), its name shows as the value and no option is ticked. Other control apps
+        /// that run beside the one in control are named in a quiet line, with what they both act on.
+        /// </summary>
+        private PadRow PerformanceControlRow()
+        {
+            var choices = PowerService.ControlChoices;
+            _controlChoicesShown = ControlChoicesKey();
+            var options = new List<string> { "Scarlett" };
+            options.AddRange(choices.Select(app => app.Name));
+            int Current()
+            {
+                if (PowerService.ScarlettControl) return 0;
+                string owner = PowerService.ControlOwner.Id;
+                for (int i = 0; i < choices.Count; i++)
+                    if (choices[i].Id == owner) return i + 1;
+                return -1;
+            }
+            // The app in control, chosen again: the switch to it runs again and turns off the switchable apps running
+            // beside it that aren't kept (one approval). Nothing to turn off: nothing happens, as for any other picker.
+            List<string> ToTurnOff(int i)
+            {
+                if (i == 0 || i != Current()) return new List<string>();
+                var status = PowerService.ControlStatus;
+                return NotKept(status).Where(app => app.Scripted && app.Id != choices[i - 1].Id).Select(app => app.Name).ToList();
+            }
+            UIElement OptionPreview(int i)
+            {
+                string text = i == 0 ? L10n.Get("DeviceControlScarlettDescription")
+                    : L10n.Format("DeviceControlAppDescription", choices[i - 1].Name);
+                var preview = new StackPanel { Spacing = 10 };
+                preview.Children.Add(new TextBlock { Text = text, FontSize = 16, TextWrapping = TextWrapping.WrapWholeWords });
+                if (i == Current())
+                {
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = 14, Opacity = 0.7 });
+                    if (AlsoRunningNote(PowerService.ControlStatus) is { } also)
+                        preview.Children.Add(new TextBlock { Text = also, FontSize = 14, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
+                    if (ToTurnOff(i) is { Count: > 0 } off)
+                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = 14, TextWrapping = TextWrapping.WrapWholeWords });
+                }
+                return preview;
+            }
+            return new()
+            {
+                Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
+                Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
+                    : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
+                // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
+                Enabled = PowerService.Supported || PowerService.ScarlettControl,
+                ChoiceList = true,
+                Options = options,
+                Selected = Current,
+                Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
+                Note = () => AlsoRunningNote(PowerService.ControlStatus),
+                // SwitchControl rebuilds Settings once the change is through.
+                Choose = i => SwitchControl(i == 0 ? null : choices[i - 1].Id),
+                ChooseAgain = i => ToTurnOff(i).Count > 0,
+                PreviewOption = OptionPreview,
+            };
+        }
+
+        /// <summary>
+        /// Under Performance control, one switch per app that can run beside the one in control on purpose (G-Helper for
+        /// its fans or lighting): kept, it is left alone by every switch and Scarlett stops asking about it.
+        /// </summary>
+        private static IEnumerable<PadRow> KeepAppRows()
+        {
+            foreach (var app in PowerService.KeepChoices)
+            {
+                string id = app.Id;
+                yield return new PadRow
+                {
+                    Label = L10n.Format("KeepAppRunning0", app.Name), Glyph = "\uE718", Indent = true,
+                    Detail = L10n.Format(app.Scripted ? "KeepAppRunningDescription0" : "KeepAppRunningUnscriptedDescription0", app.Name),
+                    IsOn = () => PowerService.IsKept(id),
+                    // SetKept raises ControlStatusChanged, which refreshes Settings (OnControlStatusChanged).
+                    Adjust = _ => PowerService.SetKept(id, !PowerService.IsKept(id)),
+                };
+            }
         }
 
         private static readonly int[] ChargeLimits = { 60, 80, 100 };
@@ -130,11 +206,18 @@ namespace Scarlett.Pages
             };
         }
 
-        /// <summary>"Scarlett · FSR off": who controls performance (where that can change) and FSR (where the driver has it).</summary>
+        /// <summary>
+        /// "Scarlett · FSR off": who controls performance (where that can change), "G-Helper +1" while other control apps
+        /// run beside it, and FSR (where the driver has it).
+        /// </summary>
         private static string PerformanceSummary()
         {
             var parts = new List<string>();
-            if (ShowDeviceControl()) parts.Add(PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware);
+            if (ShowDeviceControl())
+            {
+                int others = PowerService.ControlStatus.AlsoRunning.Count;
+                parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware) + (others > 0 ? $" +{others}" : ""));
+            }
             var fsr = AmdGraphics.Read().Fsr;
             if (fsr.Supported) parts.Add(L10n.Get(fsr.On ? "FsrOn" : "FsrOff"));
             return string.Join(" · ", parts);

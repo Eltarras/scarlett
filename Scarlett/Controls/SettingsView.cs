@@ -659,7 +659,7 @@ namespace Scarlett.Controls
                 Invoke = () =>
                 {
                     Back();
-                    if (i != row.SelectedIndex) row.Choose!(i);
+                    if (i != row.SelectedIndex || row.ChooseAgain?.Invoke(i) == true) row.Choose!(i);
                     Refresh();
                 },
             }), current);
@@ -751,7 +751,7 @@ namespace Scarlett.Controls
             var row = ActivePage.List.Current;
             if (row == null || _history[^1].Choices != null) return L10n.Get("Select");
             if (row.Invoke == null && row.IsSwitch) return L10n.Get(row.IsOn!() ? "TurnOff" : "TurnOn");
-            if (row.Invoke == null && row.IsPicker) return L10n.Get(row.Options!.Count == 2 ? "Change" : "Choose");
+            if (row.Invoke == null && row.IsPicker) return L10n.Get(row.Options!.Count == 2 && !row.ChoiceList ? "Change" : "Choose");
             return CanEditValue ? L10n.Get("EditValue") : L10n.Get("Select");
         }
 

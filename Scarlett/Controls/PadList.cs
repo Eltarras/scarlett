@@ -50,10 +50,23 @@ namespace Scarlett.Controls
         public IReadOnlyList<string>? Options { get; init; }
         /// <summary>A picker: the index of the current option.</summary>
         public Func<int>? Selected { get; init; }
-        /// <summary>A picker: apply the option at this index (only called when it differs from the current one).</summary>
+        /// <summary>A picker: apply the option at this index (only called when it differs from the current one, or <see cref="ChooseAgain"/> says so).</summary>
         public Action<int>? Choose { get; init; }
         /// <summary>A picker: the preview of one option, built without applying it (null: fall back to <see cref="Preview"/>).</summary>
         public Func<int, UIElement?>? PreviewOption { get; init; }
+        /// <summary>
+        /// A picker that is always a choice list: never the two-way segment, A (or a tap) opens its options page, and
+        /// ←/→ never change it. For choices that are slow or costly to apply (each one an admin prompt), where stepping
+        /// through the options would apply every one on the way. <see cref="Selected"/> may be outside the options
+        /// (something not in the list is current): then none is ticked.
+        /// </summary>
+        public bool ChoiceList { get; init; }
+        /// <summary>
+        /// A picker: whether choosing the option that is already current still calls <see cref="Choose"/> (null: never).
+        /// For a choice that can be applied again to finish what it means (hand the device to the app that has it, and
+        /// so turn off the others running beside it).
+        /// </summary>
+        public Func<int, bool>? ChooseAgain { get; init; }
         /// <summary>A numeric range (<see cref="Value"/> + <see cref="Adjust"/>): drawn as ‹ value › with touch arrows; A edits it with ←/→.</summary>
         public bool Stepper { get; init; }
         /// <summary>Read-only information: never focused in a settings list, drawn as label and value without row chrome.</summary>
@@ -71,8 +84,17 @@ namespace Scarlett.Controls
 
         public bool IsSwitch => IsOn != null;
         public bool IsPicker => Options is { Count: > 0 } && Selected != null && Choose != null;
-        /// <summary>The current option of a picker, kept inside the list.</summary>
-        public int SelectedIndex => IsPicker ? Math.Clamp(Selected!(), 0, Options!.Count - 1) : -1;
+        /// <summary>The current option of a picker, kept inside the list (a <see cref="ChoiceList"/> may have none: -1).</summary>
+        public int SelectedIndex
+        {
+            get
+            {
+                if (!IsPicker) return -1;
+                int selected = Selected!();
+                if (ChoiceList && (selected < 0 || selected >= Options!.Count)) return -1;
+                return Math.Clamp(selected, 0, Options!.Count - 1);
+            }
+        }
 
         /// <summary>Whether focus can land on this row (settings lists also skip facts and blocked rows).</summary>
         internal bool Selectable(bool settingsList) =>
@@ -80,11 +102,11 @@ namespace Scarlett.Controls
 
         private Func<string>? DerivedValue() =>
             IsOn is { } on ? () => L10n.Get(on() ? "On" : "Off")
-            : IsPicker ? () => Options![SelectedIndex]
+            : IsPicker ? () => (SelectedIndex is var selected && selected >= 0 ? Options![selected] : "")
             : null;
 
         private Action<int>? DerivedAdjust() =>
-            IsPicker ? dir => Choose!((SelectedIndex + (dir < 0 ? Options!.Count - 1 : 1)) % Options!.Count) : null;
+            IsPicker && !ChoiceList ? dir => Choose!((SelectedIndex + (dir < 0 ? Options!.Count - 1 : 1)) % Options!.Count) : null;
 
         public static PadRow Section(string label) => new() { Label = label, Header = true };
     }
@@ -145,7 +167,7 @@ namespace Scarlett.Controls
         public double ScrollOffset => _scroll.VerticalOffset;
         public event Action? Updated;
         public event Action? RowTapped;
-        /// <summary>Settings lists: a picker with three or more options was chosen (A or a tap); the host opens its choice list.</summary>
+        /// <summary>Settings lists: a picker with three or more options (or a choice list) was chosen (A or a tap); the host opens its choice list.</summary>
         public event Action<PadRow>? ChoicesRequested;
         /// <summary>A tap on a row acts at once instead of selecting it first (choice lists).</summary>
         public bool TapInvokes { get; set; }
@@ -390,7 +412,7 @@ namespace Scarlett.Controls
                 };
                 OnControlTap(right, index, () => { UiSound.Play(ElementSoundKind.Invoke); r.Adjust?.Invoke(+1); RefreshValues(); });
             }
-            else if (r.IsPicker && r.Invoke == null && r.Options!.Count == 2)
+            else if (r.IsPicker && r.Invoke == null && r.Options!.Count == 2 && !r.ChoiceList)
             {
                 var segments = new StackPanel { Orientation = Orientation.Horizontal };
                 parts.Segments = new (Border, TextBlock)[2];
@@ -650,9 +672,9 @@ namespace Scarlett.Controls
             if (r == null || !Selectable(Index)) return;
             if (_settingsRows && r.Invoke == null)
             {
-                // Steppers change with ←/→ (or their arrows), and a long picker opens its choice list.
+                // Steppers change with ←/→ (or their arrows), and a long picker (or a choice list) opens its choice list.
                 if (r.Stepper) return;
-                if (r.IsPicker && r.Options!.Count > 2) { OpenChoices(r); return; }
+                if (r.IsPicker && (r.Options!.Count > 2 || r.ChoiceList)) { OpenChoices(r); return; }
             }
             UiSound.Play(ElementSoundKind.Invoke);
             if (r.Invoke != null) r.Invoke();
