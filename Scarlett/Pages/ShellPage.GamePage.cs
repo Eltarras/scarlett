@@ -81,7 +81,10 @@ namespace Scarlett.Pages
             GpArt.Source = null;
             GpDesc.Text = _product?.Description ?? L10n.Get("LoadingDetails");
             GpDescScroll.ChangeView(null, 0, null, true);
-            GpBackText.Text = _tab switch { Tab.Home => L10n.Get("Home"), Tab.GamePass => L10n.Get("GamePass"), Tab.Store => L10n.Get("Store"), Tab.Friends => L10n.Get("Friends"), _ => L10n.Get("Library") };
+            GpBackText.Text = L10n.Get(_catalogBehindGame != null ? "Back" : _tab switch
+            {
+                Tab.Home => "Home", Tab.GamePass => "GamePass", Tab.Store => "Store", Tab.Friends => "Friends", _ => "Library",
+            });
             GpActions.Visibility = Visibility.Visible;
             GpDetails.Visibility = Visibility.Visible;
             GpLaunch.Visibility = Visibility.Collapsed;
@@ -103,7 +106,7 @@ namespace Scarlett.Pages
                     BuildMedia();
                     BuildCopies(_launchGame);
                     RefreshGamePage();
-                    StoreShelves.UpdateBadges(StoreBadge);
+                    RefreshStorePrices();
                 }), TaskScheduler.Default);
             }
         }
@@ -390,7 +393,7 @@ namespace Scarlett.Pages
             if (_launching) { LaunchingInput(b); return; }
             switch (_pageZone, b)
             {
-                case (_, PadButton.B): CloseLaunch(); return;
+                case (_, PadButton.B): CloseLaunch(returnToCatalog: true); return;
                 case (_, PadButton.Menu): OpenOptions(); return;
                 case (_, PadButton.Y) when _copies.Count > 1: OpenCopyPicker(); return;
                 case (_, PadButton.X) when CurrentJob is DownloadJob xj: CancelPageDownload(xj); return;
@@ -422,7 +425,7 @@ namespace Scarlett.Pages
             else if (item == GpDlCancel && CurrentJob is DownloadJob j) CancelPageDownload(j);
         }
 
-        private void GpBack_Tapped(object sender, TappedRoutedEventArgs e) { if (_launching) LaunchingInput(PadButton.B); else CloseLaunch(); }
+        private void GpBack_Tapped(object sender, TappedRoutedEventArgs e) { if (_launching) LaunchingInput(PadButton.B); else CloseLaunch(returnToCatalog: true); }
         private void GpPrimary_Tapped(object sender, TappedRoutedEventArgs e) => PagePrimary();
         private void GpStore_Tapped(object sender, TappedRoutedEventArgs e) => OpenCopyPicker();
         private void GpMore_Tapped(object sender, TappedRoutedEventArgs e) => OpenOptions();
@@ -501,7 +504,7 @@ namespace Scarlett.Pages
 
         // ── Closing ─────────────────────────────────────────────────────
 
-        private void CloseLaunch()
+        private void CloseLaunch(bool returnToCatalog = false)
         {
             if (!_pageOpen) return;
             _pageOpen = false;
@@ -511,6 +514,7 @@ namespace Scarlett.Pages
             _product = null;
             GamePageOverlay.Opacity = 0;
             GamePageOverlay.IsHitTestVisible = false;
+            FinishCatalogGame(returnToCatalog);
             UiSound.Play(ElementSoundKind.Hide);
         }
 

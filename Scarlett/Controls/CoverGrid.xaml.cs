@@ -87,9 +87,20 @@ namespace Scarlett.Controls
             }
         }
 
+        /// <summary>The local art file once its lookup has finished; null before that or when there is none.</summary>
+        internal string? ArtPath => _artwork?.Path;
+        /// <summary>Raised on the UI thread each time the art lookup finishes.</summary>
+        internal event Action<CoverItem>? ArtResolved;
+
         internal void ShowArtwork()
         {
-            if (Artwork != null) (_artwork ??= new CardArtwork(Artwork, DecodeWidth, image => Art = image)).Show();
+            if (Artwork == null) return;
+            if (_artwork == null)
+            {
+                _artwork = new CardArtwork(Artwork, DecodeWidth, image => Art = image);
+                _artwork.Resolved += () => ArtResolved?.Invoke(this);
+            }
+            _artwork.Show();
         }
 
         internal void HideArtwork() => _artwork?.Hide();
@@ -114,6 +125,14 @@ namespace Scarlett.Controls
         private Rect _ring;
         private double _artAspectRatio;
         private readonly CartridgeRing _shapeRing = new();
+        // The scroller reaches this far past the control (its content pads back) so glows aren't cut at the covers' edge.
+        // Sideways the Library rail is 32 away and the window edge 32 in Game Pass; above, covers scroll under the header.
+        private const double SideBleed = 28, TopBleed = 12;
+        private readonly Dictionary<UIElement, CardGlow> _glows = new();
+        private readonly Stack<CardGlow> _glowPool = new();
+        private CardGlow? _focusedGlow;
+        private bool _placeQueued;
+        private int _placeRetries;
 
         public int Columns { get; set; } = 6;
         public int Index { get; private set; }
@@ -126,22 +145,45 @@ namespace Scarlett.Controls
         public CoverGrid()
         {
             InitializeComponent();
+            Scroll.Margin = new Thickness(-SideBleed, -TopBleed, -SideBleed, 0);
+            ScrollContent.Padding = new Thickness(SideBleed, TopBleed, SideBleed, 0);
             Repeater.ElementPrepared += (_, e) =>
             {
                 if ((uint)e.Index >= (uint)_items.Count) return;
                 var item = _items[e.Index];
+                if (_realized.TryGetValue(e.Element, out var previous)) previous.ArtResolved -= OnArtResolved;
                 _realized[e.Element] = item;
+                item.ArtResolved += OnArtResolved;
                 if (_active && IsLoaded) item.ShowArtwork();
+                if (_glows.TryGetValue(e.Element, out var glow)) glow.SetArt(null); // reused in place: hidden until placed again
+                else
+                {
+                    glow = _glowPool.Count > 0 ? _glowPool.Pop() : NewGlow();
+                    _glows[e.Element] = glow;
+                    if (e.Element is FrameworkElement fe) fe.SizeChanged += OnCoverSizeChanged;
+                }
+                if (e.Index == Index) FocusGlow(GlowFocused(item) ? glow : null);
+                else if (glow == _focusedGlow) FocusGlow(null);
                 if (e.Index == Index) Kick();
+                QueuePlaceGlows();
             };
             Repeater.ElementClearing += (_, e) =>
             {
-                if (_realized.Remove(e.Element, out var item)) item.HideArtwork();
+                if (_realized.Remove(e.Element, out var item))
+                {
+                    item.HideArtwork();
+                    item.ArtResolved -= OnArtResolved;
+                }
+                if (_glows.Remove(e.Element, out var glow))
+                {
+                    if (e.Element is FrameworkElement fe) fe.SizeChanged -= OnCoverSizeChanged;
+                    ReleaseGlow(glow);
+                }
                 if (item == Current) HideRing();
             };
             Loaded += (_, _) => Resume();
             Unloaded += (_, _) => Suspend();
-            Repeater.SizeChanged += (_, _) => Kick();
+            Repeater.SizeChanged += (_, _) => { Kick(); QueuePlaceGlows(); };
             Ring.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
             _shapeRing.Element.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
             Overlay.Children.Add(_shapeRing.Element);
@@ -150,6 +192,7 @@ namespace Scarlett.Controls
                 if (_artAspectRatio > 0) SizeAspectColumns(e.NewSize.Width);
                 _snap = true;
                 Kick();
+                QueuePlaceGlows();
             };
             Scroll.ViewChanged += (_, _) => Kick();
         }
@@ -183,6 +226,8 @@ namespace Scarlett.Controls
             foreach (var item in _realized.Values) item.ShowArtwork();
             if (_bringPending) QueueBringIntoView();
             Kick();
+            UpdateGlowFocus();
+            QueuePlaceGlows();
         }
 
         private void Suspend(bool keepArtwork = false)
@@ -206,6 +251,7 @@ namespace Scarlett.Controls
             _ringVisible = visible;
             if (visible) Kick();
             else { HideRing(); StopRendering(); _snap = true; }
+            UpdateGlowFocus();
         }
 
         public void SetColumns(int columns, double minWidth, double minHeight)
@@ -216,6 +262,7 @@ namespace Scarlett.Controls
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.Fill;
             Layout.MinItemWidth = minWidth;
             Layout.MinItemHeight = minHeight;
+            QueuePlaceGlows();
         }
 
         public void SetAspectColumns(int columns, double aspectRatio)
@@ -225,6 +272,7 @@ namespace Scarlett.Controls
             Layout.MaximumRowsOrColumns = columns;
             Layout.ItemsStretch = UniformGridLayoutItemsStretch.None;
             SizeAspectColumns(ActualWidth);
+            QueuePlaceGlows();
         }
 
         private void SizeAspectColumns(double width)
@@ -237,8 +285,18 @@ namespace Scarlett.Controls
 
         public void SetItems(IEnumerable<CoverItem> items, string emptyText, object? focusTag = null)
         {
-            foreach (var old in _realized.Values) old.HideArtwork();
+            foreach (var old in _realized.Values)
+            {
+                old.HideArtwork();
+                old.ArtResolved -= OnArtResolved;
+            }
             _realized.Clear();
+            foreach (var (element, glow) in _glows)
+            {
+                if (element is FrameworkElement fe) fe.SizeChanged -= OnCoverSizeChanged;
+                ReleaseGlow(glow);
+            }
+            _glows.Clear();
             _items = items.ToList();
             int focus = 0;
             for (int i = 0; i < _items.Count; i++)
@@ -254,6 +312,8 @@ namespace Scarlett.Controls
             Repeater.ItemsSource = _items;
             _bringPending = true;
             if (_active && IsLoaded) QueueBringIntoView();
+            UpdateGlowFocus();
+            QueuePlaceGlows();
         }
 
         private void OnTileTapped(CoverItem item)
@@ -281,6 +341,7 @@ namespace Scarlett.Controls
             if (i < 0 || i >= _items.Count || i == Index) return false;
             Index = i;
             UiSound.Play(ElementSoundKind.Focus);
+            UpdateGlowFocus();
             BringIntoView(true);
             return true;
         }
@@ -292,13 +353,95 @@ namespace Scarlett.Controls
             {
                 // Prefer the realized tile; creating one can fail while the repeater is mid-refresh.
                 var el = Repeater.TryGetElement(Index) ?? Repeater.GetOrCreateElement(Index);
-                el.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate, VerticalAlignmentRatio = 0.35 });
+                // 35% down the visible grid; the viewport also covers the glow's strip above it, so aim past that.
+                double h = el is FrameworkElement { ActualHeight: > 0 } fe ? fe.ActualHeight : Layout.MinItemHeight;
+                double room = Scroll.ViewportHeight - h;
+                double ratio = room > TopBleed ? (TopBleed + 0.35 * (room - TopBleed)) / room : 0.35;
+                el.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = animate, VerticalAlignmentRatio = ratio });
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Cover] bring into view skipped: {ex.Message}");
             }
             Kick();
+        }
+
+        // ── Glows (one per realized cover, in a layer beneath all of them) ──
+
+        private CardGlow NewGlow()
+        {
+            var glow = new CardGlow();
+            Glows.Children.Add(glow.Element);
+            return glow;
+        }
+
+        private void ReleaseGlow(CardGlow glow)
+        {
+            if (glow == _focusedGlow) FocusGlow(null);
+            glow.SetArt(null);
+            _glowPool.Push(glow);
+        }
+
+        // Icon tiles and cartridges (drawn on a clear background) get none.
+        private static string? GlowArt(CoverItem item) =>
+            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null ? item.ArtPath : null;
+
+        // Games that aren't installed keep their glow at rest.
+        private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;
+
+        private void FocusGlow(CardGlow? glow)
+        {
+            if (glow == _focusedGlow) return;
+            _focusedGlow?.SetFocused(false);
+            _focusedGlow = glow;
+            glow?.SetFocused(true);
+        }
+
+        private void UpdateGlowFocus()
+        {
+            CardGlow? glow = null;
+            if (Current is { } item && GlowFocused(item) && Repeater.TryGetElement(Index) is { } el) _glows.TryGetValue(el, out glow);
+            FocusGlow(glow);
+        }
+
+        private void OnArtResolved(CoverItem item) => QueuePlaceGlows();
+
+        private void OnCoverSizeChanged(object sender, SizeChangedEventArgs e) => QueuePlaceGlows();
+
+        private void QueuePlaceGlows()
+        {
+            _placeRetries = 0;
+            QueuePlacement();
+        }
+
+        private void QueuePlacement()
+        {
+            if (_placeQueued || _glows.Count == 0) return;
+            _placeQueued = DispatcherQueue.TryEnqueue(PlaceGlows);
+        }
+
+        /// <summary>Puts each glow on its cover's card (positions are only known after layout) and gives it the art's colour.</summary>
+        private void PlaceGlows()
+        {
+            _placeQueued = false;
+            bool unplaced = false;
+            foreach (var (element, glow) in _glows)
+            {
+                if (!_realized.TryGetValue(element, out var item) || element is not FrameworkElement el) continue;
+                double w = el.ActualWidth - CardInsets, h = el.ActualHeight - CardInsets;
+                if (w <= 0 || h <= 0) { unplaced = true; continue; }
+                Point p;
+                try { p = el.TransformToVisual(Glows).TransformPoint(new Point(CardInsets / 2, CardInsets / 2)); }
+                catch { unplaced = true; continue; } // not in the visual tree yet
+                var g = glow.Element;
+                Canvas.SetLeft(g, p.X);
+                Canvas.SetTop(g, p.Y);
+                g.Width = w;
+                g.Height = h;
+                glow.SetArt(GlowArt(item));
+            }
+            // Covers realized but not yet arranged: look again shortly, a few times at most (a hidden grid never arranges).
+            if (unplaced && _placeRetries++ < 4) QueuePlacement();
         }
 
         // ── Ring animation (runs only while moving) ─────────────────────

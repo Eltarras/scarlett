@@ -37,7 +37,9 @@
 
     <Grid>
         <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled">
-            <Grid>
+            <Grid x:Name="ScrollContent">
+                <!-- Glows behind every cover, so one card's glow never tints its neighbour's art -->
+                <Canvas x:Name="Glows" IsHitTestVisible="False"/>
                 <ItemsRepeater x:Name="Repeater" ItemTemplate="{StaticResource CoverTemplate}">
                     <ItemsRepeater.Layout>
                         <UniformGridLayout x:Name="Layout" MinItemWidth="150" MinItemHeight="232" MinRowSpacing="4" MinColumnSpacing="4"
