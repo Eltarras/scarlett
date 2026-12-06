@@ -132,7 +132,7 @@ namespace Scarlett.Pages
             catch (Exception ex) { DebugLogger.Log($"[Store] QR code: {ex.GetType().Name}"); ShowToast(L10n.Get("CouldnTCreateAPhoneLink")); }
         }
 
-        private static async Task ShowPhoneCodeAsync(Image image, Uri uri)
+        internal static async Task ShowPhoneCodeAsync(Image image, Uri uri)
         {
             byte[] png = PngByteQRCodeHelper.GetQRCode(uri.AbsoluteUri, QRCodeGenerator.ECCLevel.M, 6);
             using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
@@ -144,6 +144,24 @@ namespace Scarlett.Pages
             var picture = new BitmapImage();
             await picture.SetSourceAsync(stream);
             image.Source = picture;
+        }
+
+        /// <summary>Settings → About → Join the Discord: the invitation as a code for a phone, or opened on this device.</summary>
+        private async void OpenDiscordInvite()
+        {
+            var panel = new PadPanel(PanelSide.Right, L10n.Get("JoinTheDiscord"), DiscordInvite.ShortLink, 440);
+            var code = new Image { Width = 210, Height = 210, HorizontalAlignment = HorizontalAlignment.Center };
+            panel.Extra = code;
+            panel.List.SetRows(new PadRow[]
+            {
+                new() { Label = L10n.Get("OpenOnThisPC"), Detail = L10n.Format("PressCtrlShiftHOr0ToReturn", MenuButtonName), Invoke = async () =>
+                    {
+                        if (!await DiscordInvite.OpenAsync()) ShowToast(L10n.Format("DiscordCouldntOpen", DiscordInvite.ShortLink));
+                    } },
+            });
+            PushSettingsPage(panel, L10n.Get("JoinTheDiscord"));
+            try { await ShowPhoneCodeAsync(code, new Uri(DiscordInvite.Link)); }
+            catch (Exception ex) { DebugLogger.Log($"[Discord] QR code: {ex.GetType().Name}"); ShowToast(L10n.Get("CouldnTCreateAPhoneLink")); }
         }
 
         private void OpenDiagnosticLog()

@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **What's new after an update.** The first time Scarlett starts after an update, it shows what changed since
+  the version you had, then offers to set up the new features that need a choice, such as Enhanced sleep and
+  hold shortcuts. Each is asked once; everything stays changeable in Settings. First-run setup asks the same
+  things, so a new install gets them too.
+- **An invitation to the Discord.** First-run setup and the update screen end with a one-time invitation to the
+  [Scarlett Discord](https://discord.gg/aXgXAAMtWu), as a code to scan with a phone or a link to open on the
+  device. It stays in **Settings → About → Join the Discord**.
 - **Enhanced sleep on the ROG Ally.** Turn on **Settings → Home → Enhanced sleep** and the power button goes
   through Scarlett: it suspends your games, shows "Going to sleep", then sleeps the device. Scarlett changes the
   Windows power button setting while it runs and puts it back when it closes; if Scarlett stops answering, the
@@ -19,11 +26,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   download no longer waits for the game you're playing, or one held in Quick Resume, to close. When that isn't
   possible it waits as before and says which game it is waiting for.
 - **Hold shortcuts on the ROG Ally handhelds.** On the Xbox Allys, while Scarlett controls performance, holding the
-  **Library** button opens Task View and holding the **Command Center** button opens Game Bar. On the Ally and
-  Ally X, which have no Xbox button, holding the **Armoury Crate** button opens Task View. A short rumble tells you
-  the hold registered, and short presses work as before. Each hold can be changed under **Settings → In game** to
-  Task View, Game Bar, a screenshot, a recording of what just happened, the on-screen keyboard, Task Manager or
-  nothing. Suggested by Oye.5ive on Discord.
+  **Armoury Crate** button opens Game Bar and holding the **Library** button opens Task View. On the Ally and
+  Ally X, which have no Xbox button, holding the **Armoury Crate** button opens Task View and, while Scarlett
+  controls performance, holding the **Command Center** button opens Game Bar. A short rumble tells you the hold
+  registered, and short presses work as before. Each hold can be changed under **Settings → In game** to Task View,
+  Game Bar, a screenshot, a recording of what just happened, the on-screen keyboard, Task Manager or nothing.
+  Suggested by Oye.5ive on Discord.
 - **Game Bar and Task View in the in-game menu.** **More** in the in-game menu opens either one on any device.
 - **Emulated games.** The Library has an **Emulated** section for games you play through an emulator.
   **Add emulated games** there (also under **Settings → Library**) finds the emulators on the device and their

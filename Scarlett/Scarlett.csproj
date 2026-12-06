@@ -62,6 +62,8 @@
   <ItemGroup>
     <Content Include="Assets\Onboarding\*.jpg" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\ControllerMapping\photo-highlights.json" LogicalName="Scarlett.AllyPhotoHighlights.json" />
+    <!-- The "Scarlett updated" screen's notes (UpdatePage). -->
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="Scarlett.Changelog.md" Link="CHANGELOG.md" />
   </ItemGroup>
 
   <!-- Cartridge and case drawings for emulated games (drawn by scripts\cartridges.py). -->

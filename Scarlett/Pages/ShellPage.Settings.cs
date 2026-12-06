@@ -124,7 +124,38 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"));
         }
 
-        private static string HoldActionName(string action) => action switch
+        /// <summary>
+        /// The holds Settings → In game has a row for, where one can work (MainWindow.HasHoldShortcut), left button first.
+        /// The same two buttons have different names on the two generations. The Allys without an Xbox button have
+        /// Command Center on the left and Armoury Crate on the right; the Xbox Allys have Armoury Crate on the left
+        /// (where Command Center was) and Library on the right. The left one's hold opens Game Bar and the right one's
+        /// Task View until changed (HoldShortcuts.Default). The right button's hold code on the older Allys counts
+        /// always; every hold the chip types as a key (both on the Xbox Allys, and the left one on the older Allys if
+        /// their chip types it too, which hasn't been seen yet) only counts while Scarlett is in charge: Armoury Crate
+        /// acts on those keys otherwise. Also what the update screen and first-run setup offer (FeatureSteps).
+        /// </summary>
+        internal static (string Slot, string Label, string Detail)[] HoldShortcutSlots() =>
+            HoldShortcutSlots(DeviceProfile.IsLivingRoom, PowerService.ScarlettControl);
+
+        /// <summary>For choices not saved yet: first-run setup asks before it saves the device it was told about.</summary>
+        internal static (string Slot, string Label, string Detail)[] HoldShortcutSlots(bool livingRoom, bool scarlettControl)
+        {
+            if (livingRoom || AllyModel.Current is not { } ally) return [];
+            if (ally.HasXboxButton) return scarlettControl ? XboxAllyHoldSlots() : [];
+            var armouryCrate = (HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription"));
+            return scarlettControl
+                ? [(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription")), armouryCrate]
+                : [armouryCrate];
+        }
+
+        /// <summary>The Xbox Allys' two holds: Armoury Crate (their name for the left button) and Library.</summary>
+        internal static (string Slot, string Label, string Detail)[] XboxAllyHoldSlots() =>
+        [
+            (HoldShortcuts.CommandCenterSlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateLeftDescription")),
+            (HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription")),
+        ];
+
+        internal static string HoldActionName(string action) => action switch
         {
             HoldShortcuts.TaskView => L10n.Get("HoldActionTaskView"),
             HoldShortcuts.GameBar => L10n.Get("HoldActionGameBar"),
@@ -168,26 +199,14 @@ namespace Scarlett.Pages
                         Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
                         Value = () => OnOff(d.InGameMenuPause), Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Save(); } },
                 };
-                // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut): on the Allys without an Xbox button the
-                // Armoury Crate button's hold code (a Command Center hold hasn't been seen there, so no row for it); on the
-                // Xbox Allys the keys their chip types for a hold, which only count while Scarlett is in charge (Armoury
-                // Crate SE acts on them otherwise).
+                // Hold shortcuts, where one can work (see HoldShortcutSlots).
                 PadRow Hold(string slot, string label, string detail) => new()
                 {
                     Label = label, Glyph = "\uE7FC", Detail = detail,
                     Value = () => HoldActionName(HoldShortcuts.ActionFor(slot, d.HoldShortcuts)),
                     Adjust = dir => { d.HoldShortcuts = HoldShortcuts.With(d.HoldShortcuts, slot, HoldShortcuts.Step(slot, d.HoldShortcuts, dir)); Save(); },
                 };
-                if (!DeviceProfile.IsLivingRoom && AllyModel.Current is { } ally)
-                {
-                    if (!ally.HasXboxButton)
-                        rows.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
-                    else if (PowerService.ScarlettControl)
-                    {
-                        rows.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription")));
-                        rows.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription")));
-                    }
-                }
+                foreach (var (slot, label, detail) in HoldShortcutSlots()) rows.Add(Hold(slot, label, detail));
                 // A living-room PC has one menu button, and Windows' own shortcut on it is off while Scarlett runs
                 // (MainWindow.ApplyWindowsShortcuts).
                 if (DeviceProfile.IsLivingRoom)
@@ -425,6 +444,8 @@ namespace Scarlett.Pages
                     new() { Label = "Scarlett", Glyph = "\uE946", Value = () => AppVersion },
                     new() { Label = L10n.Get("TakeTheTour"), Glyph = "\uE7BE", Detail = L10n.Get("TakeTheTourDescription"),
                         Invoke = RestartWelcomeTour },
+                    new() { Label = L10n.Get("JoinTheDiscord"), Glyph = "\uE8F2", Detail = L10n.Get("JoinTheDiscordDescription"),
+                        OpensPage = true, Invoke = OpenDiscordInvite },
                     new() { Label = L10n.Get("License"), Glyph = "\uE8A1", Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
                     new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "\uE734", Detail = L10n.Get("ThanksToOmniConsoleDescription") },
                     new() { Label = L10n.Get("RecentLog"), Glyph = "\uE838", OpensPage = true, Invoke = OpenDiagnosticLog },
