@@ -123,6 +123,8 @@ namespace Scarlett.Controls
         private readonly List<SettingsParts?> _parts = new();
         private readonly Dictionary<int, (Border Fill, Border Knob)> _bars = new();
         private readonly List<FrameworkElement> _rowElements = new();
+        /// <summary>Rows of a plain list that have a description line: the row (its height follows the line) and the line.</summary>
+        private readonly List<(Grid Row, TextBlock Text)?> _plainDetails = new();
 
         /// <summary>The pieces of a settings row that change with its state.</summary>
         private sealed class SettingsParts
@@ -147,6 +149,14 @@ namespace Scarlett.Controls
         public event Action<PadRow>? ChoicesRequested;
         /// <summary>A tap on a row acts at once instead of selecting it first (choice lists).</summary>
         public bool TapInvokes { get; set; }
+
+        /// <summary>
+        /// Plain lists (the settings rail): a row's description line only shows on the focused row. Off: on every row,
+        /// as before. Set before <see cref="SetRows"/>.
+        /// </summary>
+        public bool DetailOnlyWhenFocused { get; set; }
+        /// <summary>Plain lists: the height of a row while its description line shows (null: <see cref="ItemHeight"/> + 18, as before).</summary>
+        public double? DetailItemHeight { get; set; }
 
         /// <summary>Settings lists: the focused row shows its description under its label.</summary>
         public bool ShowFocusedDetail
@@ -207,9 +217,11 @@ namespace Scarlett.Controls
             _parts.Clear();
             _bars.Clear();
             _rowElements.Clear();
+            _plainDetails.Clear();
             _rows.Children.Clear();
-            foreach (var r in rows) Add(r);
+            // No focus while the rows are built, so none of them draws as focused (description lines) before Move.
             Index = -1;
+            foreach (var r in rows) Add(r);
             int next = NextSelectable(Math.Max(0, focus) - 1, +1);
             if (next < 0) next = NextSelectable(-1, +1);
             if (!Move(next, animate: false))
@@ -262,7 +274,12 @@ namespace Scarlett.Controls
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
                 text.Children.Add(new TextBlock { Text = r.Label, FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
                 if (showDetail)
-                    text.Children.Add(new TextBlock { Text = r.Detail, FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis });
+                {
+                    var detail = new TextBlock { Text = r.Detail, FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis };
+                    text.Children.Add(detail);
+                    _plainDetails.Add((grid, detail));
+                }
+                else _plainDetails.Add(null);
                 SetColumn(text, 1);
                 grid.Children.Add(text);
                 if (r.Value != null || r.Adjust != null || r.OpensPage)
@@ -276,11 +293,13 @@ namespace Scarlett.Controls
                 grid.Tapped += (_, _) => RowTap(index);
                 el = grid;
             }
+            if (r.Header) _plainDetails.Add(null);
             _values.Add(value);
             _parts.Add(null);
             _rowElements.Add(el);
             _rows.Children.Add(el);
             UpdateValue(_items.Count - 1);
+            UpdateDetail(_items.Count - 1);
         }
 
         /// <summary>The value, with the slider bar beside it when the row has a <see cref="PadRow.Fraction"/>.</summary>
@@ -458,6 +477,7 @@ namespace Scarlett.Controls
             }
             _values.Add(value);
             _parts.Add(parts);
+            _plainDetails.Add(null);
             _rowElements.Add(card);
             _rows.Children.Add(el);
             UpdateValue(index);
@@ -565,9 +585,25 @@ namespace Scarlett.Controls
             }
         }
 
+        /// <summary>Plain lists: change a row's description line (only rows built with a <see cref="PadRow.Detail"/> have one).</summary>
+        internal void SetDetail(int i, string? text)
+        {
+            if (i < 0 || i >= _plainDetails.Count || _plainDetails[i] is not { } plain || plain.Text.Text == (text ?? "")) return;
+            plain.Text.Text = text ?? "";
+            UpdateDetail(i);
+        }
+
         /// <summary>A settings row's description: always on facts and disabled rows, otherwise only on the focused row.</summary>
         private void UpdateDetail(int i)
         {
+            if (i >= 0 && i < _plainDetails.Count && _plainDetails[i] is { } plain)
+            {
+                // An empty line is dropped only where the list sets its own row heights (the rail); elsewhere as before.
+                bool shown = (plain.Text.Text.Length > 0 || DetailItemHeight == null) && (!DetailOnlyWhenFocused || i == Index);
+                plain.Text.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+                plain.Row.Height = shown ? DetailItemHeight ?? ItemHeight + 18 : ItemHeight;
+                return;
+            }
             if (i < 0 || i >= _parts.Count || _parts[i]?.Detail is not { } detail) return;
             var row = _items[i];
             bool show = row.Fact || !row.Enabled || (_showFocusedDetail && i == Index);
@@ -638,7 +674,7 @@ namespace Scarlett.Controls
             Index = i;
             _highlight.Visibility = Visibility.Visible;
             if (animate) UiSound.Play(ElementSoundKind.Focus);
-            if (_showFocusedDetail)
+            if (_showFocusedDetail || DetailOnlyWhenFocused)
             {
                 // The description under the focused row changes its height: lay out first, then place the highlight.
                 UpdateDetail(before);

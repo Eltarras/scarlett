@@ -5086,4 +5086,120 @@
     <value>Not available with this graphics driver</value>
     <comment>ShellPage.OverlaySettings.cs — why an AMD Radeon setting can’t be changed</comment>
   </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Tabs</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home section heading over the Game Pass, Store and Friends page switches</comment>
+  </data>
+  <data name="OnHome" xml:space="preserve">
+    <value>On Home</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Position and Background</comment>
+  </data>
+  <data name="Clips" xml:space="preserve">
+    <value>Clips</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Gameplay clips</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library section heading over Add a game, Add an app, Add emulated games</comment>
+  </data>
+  <data name="Maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library section heading over the refresh and re-download actions</comment>
+  </data>
+  <data name="UpdatesAndAbout" xml:space="preserve">
+    <value>Updates and about</value>
+    <comment>ShellPage.Settings.cs — Settings category name</comment>
+  </data>
+  <data name="HoldShortcuts" xml:space="preserve">
+    <value>Hold shortcuts</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game section heading over the Hold … rows</comment>
+  </data>
+  <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
+    <value>Needs Scarlett performance control</value>
+    <comment>ShellPage.SettingsRows.cs — why Hold Library / Hold Command Center can't be changed while Armoury Crate controls performance</comment>
+  </data>
+  <data name="FsrOn" xml:space="preserve">
+    <value>FSR on</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
+  </data>
+  <data name="FsrOff" xml:space="preserve">
+    <value>FSR off</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
+  </data>
+  <data name="MenuOn" xml:space="preserve">
+    <value>Menu on</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is on</comment>
+  </data>
+  <data name="MenuOff" xml:space="preserve">
+    <value>Menu off</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is off</comment>
+  </data>
+  <data name="Hold0" xml:space="preserve">
+    <value>Hold: {0}</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part; {0} is what holding the button does, e.g. Task View</comment>
+  </data>
+  <data name="Clips0" xml:space="preserve">
+    <value>Clips: {0}</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume summary line part; {0} is where gameplay clips show, e.g. Home and menu</comment>
+  </data>
+  <data name="AllSources" xml:space="preserve">
+    <value>All sources</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is on</comment>
+  </data>
+  <data name="NoSources" xml:space="preserve">
+    <value>No sources</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is off</comment>
+  </data>
+  <data name="NoStoresConnected" xml:space="preserve">
+    <value>No stores connected</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
+  </data>
+  <data name="OneStoreConnected" xml:space="preserve">
+    <value>1 store connected</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
+  </data>
+  <data name="StoresConnected0" xml:space="preserve">
+    <value>{0} stores connected</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part; {0} is 2 or more</comment>
+  </data>
+  <data name="EnhancedSleepOn0" xml:space="preserve">
+    <value>Enhanced sleep on · {0}</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep summary line; {0} is the sleep animation's name</comment>
+  </data>
+  <data name="EnhancedSleepOff" xml:space="preserve">
+    <value>Enhanced sleep off</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep summary line</comment>
+  </data>
+  <data name="ShowSleep" xml:space="preserve">
+    <value>Show sleep</value>
+    <comment>ShellPage.Sleep.cs — button (Y) that switches the animation preview to the going-to-sleep screen</comment>
+  </data>
+  <data name="ShowDownloadMode" xml:space="preserve">
+    <value>Show download mode</value>
+    <comment>ShellPage.Sleep.cs — button (Y) that switches the animation preview to the download-mode screen</comment>
+  </data>
+  <data name="PreviewGoingToSleep" xml:space="preserve">
+    <value>Preview: going to sleep</value>
+    <comment>ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>
+  <data name="PreviewDownloadMode" xml:space="preserve">
+    <value>Preview: download mode</value>
+    <comment>ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Version</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Updates and about: the installed Scarlett version</comment>
+  </data>
+  <data name="ScarlettOnDiscord" xml:space="preserve">
+    <value>Scarlett on Discord</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Updates and about → About row that opens the Discord invite</comment>
+  </data>
+  <data name="ScarlettOnDiscordDescription" xml:space="preserve">
+    <value>Questions, help with setup, and news about new versions.</value>
+    <comment>ShellPage.SettingsRows.cs — description of Scarlett on Discord</comment>
+  </data>
+  <data name="ScanWithYourPhone" xml:space="preserve">
+    <value>Scan with your phone</value>
+    <comment>ShellPage.SettingsRows.cs — under the QR code of the Discord invite in the preview pane</comment>
+  </data>
 </root>

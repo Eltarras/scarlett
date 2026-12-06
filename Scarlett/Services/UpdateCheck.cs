@@ -19,6 +19,8 @@ namespace Scarlett.Services
     {
         private const string Repository = "Eltarras/scarlett";
         public const string ReleasesPage = "https://github.com/" + Repository + "/releases/latest";
+        /// <summary>The Scarlett Discord server's invite (Settings → Updates and about → Scarlett on Discord).</summary>
+        public const string DiscordInvite = "https://discord.gg/aXgXAAMtWu";
 
         private static readonly TimeSpan Interval = TimeSpan.FromHours(6);
         private static readonly HttpClient Http = CreateClient();

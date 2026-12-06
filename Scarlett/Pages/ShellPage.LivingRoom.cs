@@ -193,6 +193,16 @@ namespace Scarlett.Pages
             catch { return L10n.Get("Unavailable"); }
         }
 
+        /// <summary>The display Scarlett opens on, named as the Launcher display page names it.</summary>
+        private static string LauncherDisplayName()
+        {
+            ulong chosen = SettingsStore.Data.LivingRoomDisplay;
+            if (chosen != 0)
+                foreach (var (display, index) in DisplayArea.FindAll().Select((area, index) => (area, index)))
+                    if (display.DisplayId.Value == chosen) return L10n.Format("Display0", index + 1);
+            return L10n.Get("WindowsMainDisplay");
+        }
+
         private void OpenLauncherDisplays()
         {
             var panel = new PadPanel(PanelSide.Left, L10n.Get("QuickSettings"), L10n.Get("LauncherDisplay"), 440);

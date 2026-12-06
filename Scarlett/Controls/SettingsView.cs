@@ -12,17 +12,30 @@ namespace Scarlett.Controls
 {
     internal sealed class SettingsView : Grid
     {
-        internal sealed record Category(string Name, string Glyph, IReadOnlyList<PadRow> Rows);
+        /// <summary>
+        /// A category of settings. <paramref name="Id"/> is stable (not localized): rebuilds find the current category by it.
+        /// <paramref name="Summary"/>: a short line about its current state (under the rail entry; the hub's tile text).
+        /// </summary>
+        internal sealed record Category(string Id, string Name, string Glyph, IReadOnlyList<PadRow> Rows, Func<string>? Summary = null);
 
-        /// <summary>A page in the middle column. <paramref name="Choices"/>: the picker row whose choice list this page is.</summary>
-        private sealed record Page(string Name, PadPanel Panel, string? Detail, bool Wide, PadRow? Choices = null)
+        /// <summary>
+        /// A page in the middle column. <paramref name="Choices"/>: the picker row whose choice list this page is.
+        /// <paramref name="Id"/>: the category's id, for a category page.
+        /// </summary>
+        private sealed record Page(string Name, PadPanel Panel, string? Detail, bool Wide, PadRow? Choices = null, string? Id = null)
         {
             public double ScrollOffset { get; set; }
         }
 
         private static readonly SolidColorBrush Surface = Brush(26, 29, 27);
         private static readonly SolidColorBrush Divider = Brush(44, 49, 45);
-        private readonly PadList _rail = new();
+        private readonly PadList _rail = new() { DetailOnlyWhenFocused = true };
+        /// <summary>The rail entries' summary lines, by category index (null: the category has none).</summary>
+        private Func<string>?[] _summaries = Array.Empty<Func<string>?>();
+        /// <summary>How the rail is laid out now (see <see cref="FitRail"/>): every summary, or only the selected one's.</summary>
+        private (bool All, double Plain, double WithSummary) _railFit = (false, RailPlainRow, RailPlainRow);
+        // Rail rows: a label alone is RailPlainRow high, a label with its summary at least RailSummaryRow.
+        private const double RailPlainRow = 52, RailSummaryRow = 50, RailMinRow = 36, RailMaxRow = 54;
         private readonly Grid _pages = new();
         private readonly TextBlock _breadcrumb = new()
         {
@@ -43,6 +56,8 @@ namespace Scarlett.Controls
         private readonly PadPanel _host;
         private readonly Func<IReadOnlyList<Category>> _build;
         private Page[] _categories;
+        /// <summary>The categories as last built, for laying the rail out again without building them.</summary>
+        private Category[] _lastBuilt = Array.Empty<Category>();
         private readonly List<Page> _history = new();
         private bool _onRail = true;
         private bool _editingValue;
@@ -62,7 +77,7 @@ namespace Scarlett.Controls
             _build = build;
             _categories = BuildCategories(out var rail);
 
-            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(198) });
+            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(236) });
             ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
             ColumnDefinitions.Add(_previewColumn);
             ColumnSpacing = 18;
@@ -116,7 +131,8 @@ namespace Scarlett.Controls
             SetColumn(_previewPane, 2);
             Children.Add(_previewPane);
 
-            _rail.SetRows(rail);
+            ApplyRailFit(rail, 0);
+            _rail.SizeChanged += (_, _) => FitRail();
             _rail.Updated += SelectCategory;
             _rail.RowTapped += () =>
             {
@@ -128,8 +144,67 @@ namespace Scarlett.Controls
         private Page[] BuildCategories(out PadRow[] rail)
         {
             var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
-            rail = categories.Select(category => new PadRow { Label = category.Name, Glyph = category.Glyph }).ToArray();
-            return categories.Select(category => new Page(category.Name, CategoryPanel(category.Rows), null, false)).ToArray();
+            _lastBuilt = categories;
+            rail = RailRows(categories);
+            return categories.Select(category => new Page(category.Name, CategoryPanel(category.Rows), null, false, Id: category.Id)).ToArray();
+        }
+
+        private PadRow[] RailRows(Category[] categories)
+        {
+            _summaries = categories.Select(category => category.Summary).ToArray();
+            // A category with a summary gets a description line (possibly empty for now), filled in by RefreshSummary.
+            return categories.Select(category => new PadRow
+            {
+                Label = category.Name, Glyph = category.Glyph,
+                Detail = category.Summary == null ? null : Summary(category.Summary),
+            }).ToArray();
+        }
+
+        private static string Summary(Func<string> summary)
+        {
+            try { return summary() ?? ""; }
+            catch (Exception ex) { DebugLogger.Log($"[Settings] summary failed: {ex.Message}"); return ""; }
+        }
+
+        /// <summary>Re-read the summary line of one rail entry (-1: all of them).</summary>
+        private void RefreshSummary(int index = -1)
+        {
+            for (int i = 0; i < _summaries.Length; i++)
+                if ((index < 0 || i == index) && _summaries[i] is { } summary) _rail.SetDetail(i, Summary(summary));
+        }
+
+        /// <summary>
+        /// Lay the rail out for the height it has: a summary under every entry when they all fit, otherwise only under the
+        /// selected one, with the plain rows shortened (down to <see cref="RailMinRow"/>) so the rail doesn't scroll.
+        /// </summary>
+        private void FitRail()
+        {
+            var fit = RailFit(_rail.ActualHeight, _categories.Length);
+            if (fit == _railFit || _rail.ActualHeight <= 0) return;
+            _railFit = fit;
+            _rebuilding = true;
+            ApplyRailFit(RailRows(_lastBuilt), Math.Max(0, _rail.Index));
+            _rebuilding = false;
+        }
+
+        private static (bool All, double Plain, double WithSummary) RailFit(double height, int count)
+        {
+            if (height <= 0 || count == 0) return (false, RailPlainRow, RailPlainRow);
+            if (count * RailSummaryRow <= height)
+            {
+                double row = Math.Min(RailMaxRow, Math.Floor(height / count));
+                return (true, row, row);
+            }
+            double plain = Math.Clamp(Math.Floor((height - RailSummaryRow) / Math.Max(1, count - 1)), RailMinRow, RailPlainRow);
+            return (false, plain, Math.Max(plain, RailSummaryRow));
+        }
+
+        private void ApplyRailFit(PadRow[] rows, int index)
+        {
+            _rail.DetailOnlyWhenFocused = !_railFit.All;
+            _rail.ItemHeight = _railFit.Plain;
+            _rail.DetailItemHeight = _railFit.WithSummary;
+            _rail.SetRows(rows, index);
         }
 
         private static PadPanel CategoryPanel(IReadOnlyList<PadRow> rows, int focus = 0)
@@ -216,23 +291,22 @@ namespace Scarlett.Controls
             UiSound.Play(ElementSoundKind.Hide);
         }
 
-        public void Refresh() => ActivePage.List.RefreshValues();
-
-        internal void ReplaceCategoryRows(string name, IReadOnlyList<PadRow> rows)
+        public void Refresh()
         {
-            var list = Array.Find(_categories, page => page.Name == name)?.Panel.List;
-            list?.SetRows(rows, list.Index);
+            ActivePage.List.RefreshValues();
+            RefreshSummary();
         }
 
         /// <summary>
         /// Build every category again from the builder given at construction (rows that appear or vanish with the device
         /// profile or power control, categories that become empty or not). The current category and its focused row stay
-        /// (matched by name and label), and so do any pages open on top of it; if the category is gone, the nearest one shows.
+        /// (matched by id and label), and so do any pages open on top of it; if the category is gone, the nearest one shows.
         /// </summary>
         internal void Rebuild()
         {
             var categories = _build().Where(category => category.Rows.Count != 0).ToArray();
             if (categories.Length == 0) return;
+            _lastBuilt = categories;
             SetValueEditing(false);
             var old = _history[0];
             int oldIndex = Math.Max(0, Array.IndexOf(_categories, old));
@@ -241,7 +315,7 @@ namespace Scarlett.Controls
             bool showing = _history.Count == 1;
             if (showing) RememberPage();
 
-            int index = Array.FindIndex(categories, category => category.Name == old.Name);
+            int index = Array.FindIndex(categories, category => category.Id == old.Id);
             bool kept = index >= 0;
             if (!kept) index = Math.Min(oldIndex, categories.Length - 1);
             _categories = categories.Select((category, i) =>
@@ -252,7 +326,7 @@ namespace Scarlett.Controls
                     int byLabel = oldRow == null ? -1 : category.Rows.ToList().FindIndex(row => row.Label == oldRow.Label && !row.Header);
                     focus = byLabel >= 0 ? byLabel : oldFocus;
                 }
-                return new Page(category.Name, CategoryPanel(category.Rows, focus), null, false)
+                return new Page(category.Name, CategoryPanel(category.Rows, focus), null, false, Id: category.Id)
                 {
                     ScrollOffset = i == index && kept ? old.ScrollOffset : 0,
                 };
@@ -269,7 +343,8 @@ namespace Scarlett.Controls
             else _history[0] = _categories[index];
 
             _rebuilding = true;
-            _rail.SetRows(categories.Select(category => new PadRow { Label = category.Name, Glyph = category.Glyph }), index);
+            _railFit = RailFit(_rail.ActualHeight, categories.Length);
+            ApplyRailFit(RailRows(categories), index);
             _rebuilding = false;
             if (showing) DisplayPage(_history[^1]);
             else UpdatePreview();
@@ -411,6 +486,8 @@ namespace Scarlett.Controls
         private void UpdatePreview()
         {
             UpdateHints();
+            // A change on this category's pages can change its summary.
+            RefreshSummary(Array.IndexOf(_categories, _history[0]));
             var page = _history[^1];
             if (page.Wide) return;
             var row = page.Panel.List.Current;

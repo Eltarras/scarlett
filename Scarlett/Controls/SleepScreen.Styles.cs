@@ -6,9 +6,12 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
+using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Downloads;
 using Scarlett.Services.Sleep;
 using System;
+using System.Collections.Generic;
 using Windows.Foundation;
 using Windows.UI;
 
@@ -25,8 +28,14 @@ namespace Scarlett.Controls
         /// </summary>
         private bool CoversTheGame => _animation is SleepAnimation.LightsOut or SleepAnimation.Button;
 
-        /// <summary>A small picture of an animation's "Going to sleep", played over and over, for Settings.</summary>
-        public static FrameworkElement Preview(SleepAnimation animation)
+        /// <summary>How long the preview of download mode stays on the download screen before it plays again.</summary>
+        private static readonly TimeSpan PreviewDownloadHold = TimeSpan.FromMilliseconds(4200);
+
+        /// <summary>
+        /// A small picture of an animation, played over and over, for Settings: its "Going to sleep", or with
+        /// <paramref name="downloadMode"/> its "Entering download mode" ending on the download screen (with sample downloads).
+        /// </summary>
+        public static FrameworkElement Preview(SleepAnimation animation, bool downloadMode = false)
         {
             const double Wide = 1280, High = 720;
             var screen = new SleepScreen(animation);
@@ -40,7 +49,10 @@ namespace Scarlett.Controls
                     screen,
                 },
             };
-            var again = new DispatcherTimer { Interval = SleepTime + TimeSpan.FromMilliseconds(900) };
+            var again = new DispatcherTimer
+            {
+                Interval = downloadMode ? DownloadIntroTime + PreviewDownloadHold : SleepTime + TimeSpan.FromMilliseconds(900),
+            };
             again.Tick += (_, _) => Play();
             stage.Loaded += (_, _) =>
             {
@@ -57,8 +69,25 @@ namespace Scarlett.Controls
             {
                 // From the picture again, not from the black the last round ended on.
                 screen._covered = false;
-                screen.ShowGoingToSleep();
+                if (downloadMode) screen.ShowDownloadMode(SampleDownloads());
+                else screen.ShowGoingToSleep();
             }
+        }
+
+        /// <summary>Downloads to fill the download screen in a preview: one under way and two queued.</summary>
+        private static IReadOnlyList<DownloadJob> SampleDownloads()
+        {
+            const double GB = 1024d * 1024 * 1024;
+            return new[]
+            {
+                new DownloadJob
+                {
+                    Item = new StoreItem { Title = "Trailbound" }, State = DownloadState.Downloading,
+                    Progress = 0.62, BytesDone = (long)(21.4 * GB), BytesTotal = (long)(34.5 * GB), BytesPerSecond = 48d * 1024 * 1024,
+                },
+                new DownloadJob { Item = new StoreItem { Title = "Night Circuit" } },
+                new DownloadJob { Item = new StoreItem { Title = "Fablewood" } },
+            };
         }
 
         // ── Lights out ──────────────────────────────────────────────────
