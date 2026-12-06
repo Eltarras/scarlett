@@ -6454,4 +6454,22 @@
     <value>Help us keep improving Scarlett: report problems, share ideas and get help with setup.</value>
     <comment>ShellPage.Settings.cs — About row</comment>
   </data>
+  <data name="StoreFrontSubtitle" xml:space="preserve">
+    <value>Every game listed once, at its lowest price</value>
+  </data>
+  <data name="FrontTopSeller" xml:space="preserve">
+    <value>Top seller</value>
+  </data>
+  <data name="FrontNewRelease" xml:space="preserve">
+    <value>New release</value>
+  </data>
+  <data name="PercentOff" xml:space="preserve">
+    <value>{0}% off</value>
+  </data>
+  <data name="Included" xml:space="preserve">
+    <value>Included</value>
+  </data>
+  <data name="GamePassCountInstalled" xml:space="preserve">
+    <value>{0} games · {1} installed</value>
+  </data>
 </root>
