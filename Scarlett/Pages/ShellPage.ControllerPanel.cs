@@ -130,14 +130,16 @@ namespace Scarlett.Pages
             string name = ControllerMap.ButtonLabel(id);
             var panel = NewMappingPage(name);
             var shape = new List<string>();
-            void Build() => SetRowsKeepingFocus(panel, shape, ButtonMenuRows(id), L10n.Get("SecondaryFunction"));
+            // Offered for this whole visit when no paddle had the role on the way in, so both can be set one after the other.
+            bool offerRoles = !ControllerMap.SecondaryLayerActive;
+            void Build() => SetRowsKeepingFocus(panel, shape, ButtonMenuRows(id, offerRoles), L10n.Get("SecondaryFunction"));
             Build();
             RebuildOnChange(panel, Build);
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
             PushMappingPage(panel, name, ControllerMap.ButtonName(id));
         }
 
-        private List<PadRow> ButtonMenuRows(GamepadInputId id)
+        private List<PadRow> ButtonMenuRows(GamepadInputId id, bool offerRoles)
         {
             var map = ControllerMap.Editing;
             bool paddle = ControllerMap.GroupOf(id) == ButtonGroup.BackPaddles;
@@ -158,7 +160,7 @@ namespace Scarlett.Pages
             if (ControllerMap.SecondaryLayerAvailable && !paddle)
             {
                 rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
-                if (!ControllerMap.SecondaryLayerActive) rows.AddRange(PaddleRoleRows());
+                if (offerRoles) rows.AddRange(PaddleRoleRows());
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("SecondaryFunction"), OpensPage = true,
@@ -168,6 +170,19 @@ namespace Scarlett.Pages
                     Note = () => ControllerMap.Options(map, id, MapSlot.Secondary).NoteKey is { } note ? L10n.Get(note) : null,
                     Preview = preview,
                     Invoke = () => OpenAssignPage(id, MapSlot.Secondary),
+                });
+            }
+            if (ControllerMap.SecondaryLayerAvailable && paddle && ControllerMap.Changeable(id))
+            {
+                // The paddle's role, on or off right here; either paddle or both can have it.
+                rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get(id == GamepadInputId.BackLeft ? "SetLeftPaddleToSecondaryFunction" : "SetRightPaddleToSecondaryFunction"),
+                    Detail = L10n.Get("SecondaryFunctionPaddleDescription"),
+                    IsOn = () => ControllerMap.IsSecondaryPaddle(id),
+                    Adjust = _ => ControllerMap.SetPaddleRole(id, !ControllerMap.IsSecondaryPaddle(id)),
+                    Preview = preview,
                 });
             }
             rows.Add(PadRow.Section(L10n.Get("Reset")));
@@ -186,11 +201,14 @@ namespace Scarlett.Pages
             ControllerMap.GetPrimary(map, id).Paused is { Kind: not FunctionKind.Default and not FunctionKind.Nothing } paused
                 ? L10n.Format("PausedFunction0", ControllerMap.FunctionName(id, MapSlot.Primary, paused)) : null;
 
-        /// <summary>"Set the left paddle to Secondary function" / right: the fix for greyed secondary functions, one press away.</summary>
+        /// <summary>
+        /// "Set M2 to Secondary function" / M1, for each paddle that doesn't have the role yet: the fix for greyed
+        /// secondary functions, one press away. Setting one leaves the other's row, so both can be set.
+        /// </summary>
         private static IEnumerable<PadRow> PaddleRoleRows()
         {
             foreach (var paddle in new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight })
-                if (ControllerMap.Changeable(paddle))
+                if (ControllerMap.Changeable(paddle) && !ControllerMap.IsSecondaryPaddle(paddle))
                     yield return new PadRow
                     {
                         Label = L10n.Get(paddle == GamepadInputId.BackLeft ? "SetLeftPaddleToSecondaryFunction" : "SetRightPaddleToSecondaryFunction"),
@@ -205,6 +223,8 @@ namespace Scarlett.Pages
         {
             var panel = NewMappingPage(label.Name);
             var table = new ControllerSlotTable { Touched = panel.RequestFocus };
+            // Offered for this whole visit when no paddle had the role on the way in, so both can be set one after the other.
+            bool offerRoles = ControllerMap.SecondaryLayerAvailable && !ControllerMap.SecondaryLayerActive;
             void Build()
             {
                 var map = ControllerMap.Editing;
@@ -220,7 +240,7 @@ namespace Scarlett.Pages
                         secondary.InactiveReasonKey is { } reason ? L10n.Get(reason) : null);
                 }).ToList();
                 var actions = new List<ControllerSlotTable.ActionRow>();
-                if (layer && !active)
+                if (offerRoles)
                     actions.AddRange(PaddleRoleRows().Select(row => new ControllerSlotTable.ActionRow(row.Label, row.Glyph!, row.Invoke!)));
                 actions.Add(new ControllerSlotTable.ActionRow(L10n.Get("ResetTheseButtons"), "",
                     () => ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetButtons(label.Buttons))));
