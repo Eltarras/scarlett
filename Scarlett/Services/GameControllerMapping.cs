@@ -64,6 +64,54 @@ namespace Scarlett.Services
             return game == null || inherit ? settings.DefaultTriggers : null;
         }
 
+        /// <summary>Stick dead zones and vibration strength: on the Allys whose chip takes them (see ControllerFeel.Supports).</summary>
+        internal static bool ControllerFeelAvailable => ControllerFeel.Supports(AllyModel.Current?.BoardPrefix);
+
+        /// <summary>A map's stick dead zones as stored (game = null: the default). A game without its own uses the default when inherit is set.</summary>
+        internal static StickDeadZones? DeadZonesOf(Game? game, bool inherit = true)
+        {
+            var settings = SettingsStore.Data;
+            if (game != null && settings.GameDeadZones.TryGetValue(game.Key, out var own)) return own;
+            return game == null || inherit ? settings.DefaultDeadZones : null;
+        }
+
+        /// <summary>A map's vibration strength as stored, by the same rule as <see cref="DeadZonesOf"/>.</summary>
+        internal static int? VibrationOf(Game? game, bool inherit = true)
+        {
+            var settings = SettingsStore.Data;
+            if (game != null && settings.GameVibration.TryGetValue(game.Key, out var own)) return own;
+            return game == null || inherit ? settings.DefaultVibration : null;
+        }
+
+        /// <summary>
+        /// What to write to the chip for a map: nothing on other hardware, while the app in control has the mapping (the
+        /// same rule as the buttons), or before either setting was ever changed here.
+        /// </summary>
+        private static ChipFeel? FeelFor(Game? map)
+        {
+            if (!ControllerFeelAvailable || PowerService.ThirdPartyHasButtons) return null;
+            var settings = SettingsStore.Data;
+            var zones = ControllerFeel.DeadZonesFor(map != null && settings.GameDeadZones.TryGetValue(map.Key, out var z) ? z : null,
+                settings.DefaultDeadZones, settings.GameDeadZones.Count > 0);
+            var strength = ControllerFeel.VibrationFor(map != null && settings.GameVibration.TryGetValue(map.Key, out var v) ? v : (int?)null,
+                settings.DefaultVibration, settings.GameVibration.Count > 0);
+            if (zones == null && strength == null) return null;
+            return new ChipFeel(zones, strength, ControllerFeel.SetsTriggerMotors(AllyModel.Current?.BoardPrefix));
+        }
+
+        private static int _feelPreview;
+
+        /// <summary>
+        /// While the stick and vibration settings are on screen: the chip carries the map being edited (ControllerMap.Editing)
+        /// rather than the one in front, so a game's dead zones show on the stick picture and its vibration is felt. Calls
+        /// nest; the last one off puts the context's own values back.
+        /// </summary>
+        internal static void PreviewFeel(bool on)
+        {
+            _feelPreview = Math.Max(0, _feelPreview + (on ? 1 : -1));
+            if (_instance is { } m) m.ApplyChip(m._chipGame, m._chipInGame, force: true);
+        }
+
         /// <summary>The keyboard key a button types in a map (0 = none).</summary>
         internal static int KeyOf(Game? game, GamepadInputId id)
         {
@@ -85,10 +133,11 @@ namespace Scarlett.Services
             if (_instance is { } m) m.ApplyChip(m._chipGame, m._chipInGame, force: true);
         }
 
-        /// <summary>The controller was reconnected (see <see cref="AllyController.Reconnect"/>): write the chip's mapping again.</summary>
+        /// <summary>The controller was reconnected (see <see cref="AllyController.Reconnect"/>): write the chip's mapping again, and the lighting.</summary>
         internal static void Rewrite()
         {
             if (_instance is { } m) m.ApplyChip(m._chipGame, m._chipInGame, force: true);
+            AllyLighting.Reapply("controller reset");
         }
 
         private Game? _chipGame;
@@ -109,14 +158,16 @@ namespace Scarlett.Services
             var triggers = !TriggerRangesAvailable ? null
                 : _rawTriggers > 0 ? new TriggerRange()
                 : (TriggersOf(inGame ? game : null) ?? new TriggerRange()).Copy();
+            // Dead zones and vibration: like the triggers, or the map being edited while its settings are on screen.
+            var feel = FeelFor(_feelPreview > 0 ? ControllerMap.Editing : inGame ? game : null);
             // A third-party app in control (G-Helper, Handheld Companion) writes its own button mapping: only the trigger
             // ranges are Scarlett's then (PowerService.ThirdPartyHasButtons). Rewritten when that ends.
             if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons)
             {
-                if (triggers != null)
+                if (triggers != null || feel != null)
                     _ = System.Threading.Tasks.Task.Run(() =>
                     {
-                        try { AllyController.Apply(null, triggers, force); }
+                        try { AllyController.Apply(null, triggers, force, feel); }
                         catch (Exception ex) { DebugLogger.Log("[Ally] trigger ranges failed: " + ex.Message); }
                     });
                 return;
@@ -131,7 +182,7 @@ namespace Scarlett.Services
                 });
             _ = System.Threading.Tasks.Task.Run(() =>
             {
-                try { AllyController.Apply(id => snapshot[id], triggers, force); }
+                try { AllyController.Apply(id => snapshot[id], triggers, force, feel); }
                 catch (Exception ex) { DebugLogger.Log("[Ally] mapping failed: " + ex.Message); }
             });
         }
@@ -185,7 +236,11 @@ namespace Scarlett.Services
             _maintenance.Start();
         }
 
-        internal static void MenuContextChanged() => _instance?.RefreshContext();
+        internal static void MenuContextChanged()
+        {
+            _instance?.RefreshContext();
+            GyroAimService.MenuContextChanged();
+        }
 
         private void Reload()
         {
@@ -217,7 +272,7 @@ namespace Scarlett.Services
 
             Release();
             _pid = pid;
-            if (pid != Environment.ProcessId) _rawTriggers = 0;
+            if (pid != Environment.ProcessId) { _rawTriggers = 0; _feelPreview = 0; }
             ApplyChip(game, game != null, force);
             _bindings.Clear();
             _sentinels.Clear();

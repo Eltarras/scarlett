@@ -1551,7 +1551,44 @@ namespace Scarlett.Pages
                         dir => { var st = St(); if (st == null) return; int w = MenuWatts(st); MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, 7, 35), true); },
                         L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
                         fraction: st => MenuMode(st) == "manual" ? (MenuWatts(st) - 7) / 28.0 : 0);
+                    // Armoury Crate's other performance controls, Scarlett's while it controls performance. Each is one
+                    // choice for the device, not per game (CpuBoost, FanProfiles).
+                    if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
+                        Row(body, L10n.Get("CpuBoost"), st => Bool(Obj(st, "sys"), "boost") is bool b ? L10n.Get(b ? "On" : "Off") : "—", null, _ =>
+                        {
+                            if (Bool(Obj(St(), "sys"), "boost") is not bool b) return;
+                            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "boost", ["on"] = !b }) != null) ShowToast(L10n.Get("CpuBoostNotChanged"));
+                            else Local(s2 => Sub(s2, "sys")["boost"] = !b);
+                        }, L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null);
+                    if (AllyPower.FanProfilesAvailable)
+                        Row(body, L10n.Get("FanMode"), st => L10n.Get(FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), null, dir =>
+                        {
+                            var st = St(); if (st == null) return;
+                            var next = Step(FanProfiles.Choices.Select(x => x.Id).ToList(), FanProfiles.Normalize(Str(Obj(st, "sys"), "fanMode")), dir);
+                            Local(s2 => Sub(s2, "sys")["fanMode"] = next);
+                            CommandCenterBridge.Run(new JsonObject { ["t"] = "fanMode", ["v"] = next });
+                        }, L10n.Get("FanModeDescription"));
+                    // The driver's frame rate limit: hidden where the graphics driver doesn't have it.
+                    JsonObject? Frtc(JsonObject? st) => Obj(Obj(st, "gfx"), "frtc");
+                    int FrtcValue(JsonObject? st) => Bool(Frtc(st), "on") == true ? (int)(Num(Frtc(st), "fps") ?? 0) : 0;
+                    if (st0 == null || Bool(Frtc(st0), "sup") == true)
+                        Row(body, L10n.Get("FrameRateLimit"), st => FrtcValue(st) is int fps and > 0 ? $"{fps} FPS" : L10n.Get("Off"), null, dir =>
+                        {
+                            var st = St(); if (st == null || Bool(Frtc(st), "sup") != true) return;
+                            int cur = FrtcValue(st);
+                            var steps = FrameRateLimits.Steps((int)(Num(Frtc(st), "min") ?? 0), (int)(Num(Frtc(st), "max") ?? 0), (int)(Num(Obj(st, "disp"), "hz") ?? 0), cur);
+                            int next = Step(steps, cur, dir);
+                            if (next == cur) return;
+                            var cmd = new JsonObject { ["t"] = "gfx", ["what"] = "frtc", ["on"] = next > 0 };
+                            if (next > 0) cmd["fps"] = next;
+                            if (CommandCenterBridge.Run(cmd) != null) { ShowToast(L10n.Get("NotAvailableWithThisGraphicsDriver")); return; }
+                            Local(s2 => { var f = Sub(Sub(s2, "gfx"), "frtc"); f["on"] = next > 0; if (next > 0) f["fps"] = next; });
+                        }, L10n.Get("FrameRateLimitDescription"), st => Bool(Frtc(st), "sup") == true);
                 });
+                // The player's own Lossless Scaling, where it's installed (ShellPage.LosslessScaling.cs).
+                if (LosslessScaling.Installed && _menuGame is { } lsGame)
+                    AddCard("Lossless Scaling", body => FillLosslessScalingCard(body, lsGame,
+                        (label, value, activate, adjust, detail) => Row(body, label, _ => value(), activate, adjust, detail)));
                 AddCard(L10n.Get("PerformanceOverlay"), body =>
                 {
                     string Ov(JsonObject st, string k) => Str(Obj(st, "ov"), k) ?? "";
@@ -1573,8 +1610,6 @@ namespace Scarlett.Pages
                         body.Children.Add(new TextBlock { FontSize = 13, Foreground = Brush(0xFF, 0xF5, 0x9E, 0x0B), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 4, 0, 0),
                             Text = L10n.Get(FpsService.Status == "signin" ? "FrameCounterSetUpSignOutAndBackIn" : "TheFrameCounterNeedsAOneTimeSetup") });
                 });
-                if (PowerService.Supported)
-                    AddCard(L10n.Get("ComingSoon"), body => { Soon(body, L10n.Get("FrameRateLimit")); Soon(body, L10n.Get("FanMode")); Soon(body, L10n.Get("CpuBoost")); });
             }
             else if (tab == 2)
             {

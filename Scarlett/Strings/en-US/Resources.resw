@@ -685,10 +685,6 @@
     <value>What holding the Armoury Crate button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="HoldArmouryCrateLeftDescription" xml:space="preserve">
-    <value>What holding the Armoury Crate button for a second does. A short press works as before.</value>
-    <comment>ShellPage.Settings.cs: the ROG Xbox Ally's left button, which the older Allys call Command Center</comment>
-  </data>
   <data name="HoldCommandCenter" xml:space="preserve">
     <value>Hold Command Center</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -1002,7 +998,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NewVersionsBringFixesFeaturesCan" xml:space="preserve">
-    <value>New versions bring fixes and features. You can change this later in Settings → Updates.</value>
+    <value>New versions bring fixes and features. You can change this later in Settings → Updates and about.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Next" xml:space="preserve">
@@ -1124,6 +1120,14 @@
   <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
     <value>Open the release notes on GitHub.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
+    <value>Windows and ASUS driver updates</value>
+    <comment>ShellPage.SettingsRows.cs: a row in Settings → Updates and about on a ROG Ally, shown as "Coming soon"</comment>
+  </data>
+  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
+    <value>Check for and install Windows updates and ASUS drivers and firmware from Scarlett. Until then, use Windows Update and Armoury Crate or MyASUS.</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
   </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>Open Xbox app</value>
@@ -2134,7 +2138,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve">
-    <value>Windows may ask for administrator approval. Change this later in Settings → Performance.</value>
+    <value>If Windows asks whether Windows PowerShell can make changes to your device, choose Yes. Change this later in Settings → Performance.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="WindowsOnlyLetsChangeHomeScreen" xml:space="preserve">
@@ -2639,8 +2643,12 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourSystemBody" xml:space="preserve">
-    <value>View opens System from anywhere: friends, sleep, restart and shut down, performance, and Scarlett’s Settings.</value>
+    <value>View opens System from anywhere: sleep, restart and shut down, performance, and Scarlett’s Settings.</value>
     <comment>ShellPage.Onboarding.cs — View is the Xbox controller’s View button</comment>
+  </data>
+  <data name="TourSystemBodyPlain" xml:space="preserve">
+    <value>View opens System from anywhere: sleep, restart and shut down, and Scarlett’s Settings.</value>
+    <comment>ShellPage.Onboarding.cs — TourSystemBody where Scarlett has no performance rows (no power control on this device, or a living-room PC)</comment>
   </data>
   <data name="TourCloseSystemTitle" xml:space="preserve">
     <value>Power and Settings live here</value>
@@ -2719,7 +2727,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourDoneBody" xml:space="preserve">
-    <value>That’s everything. You can take this tour again from Settings → About. Have fun!</value>
+    <value>That’s everything. You can take this tour again from Settings → Updates and about. Have fun!</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourProgress" xml:space="preserve">
@@ -2971,7 +2979,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="TellMeWhenTheresAnUpdateDescription" xml:space="preserve">
-    <value>You get a message and a dot on the Settings icon, then install it from Settings → Updates.</value>
+    <value>You get a message and a dot on the Settings icon, then install it from Settings → Updates and about.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="DontTellMe" xml:space="preserve">
@@ -2979,7 +2987,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="DontTellMeDescription" xml:space="preserve">
-    <value>No messages and no automatic installs. You can still check for updates in Settings → Updates.</value>
+    <value>No messages and no automatic installs. You can still check for updates in Settings → Updates and about.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PageName" xml:space="preserve">
@@ -3310,6 +3318,26 @@
     <value>CPU boost</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="CpuBoostDescription" xml:space="preserve">
+    <value>Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="CpuBoostNotChanged" xml:space="preserve">
+    <value>Windows didn't take the CPU boost change.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanModeDescription" xml:space="preserve">
+    <value>Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanModeAutomatic" xml:space="preserve">
+    <value>Automatic</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FrameRateLimitDescription" xml:space="preserve">
+    <value>Set in the AMD graphics driver, for every game. A lower limit saves battery and heat.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
   <data name="Fsr41Upscaling" xml:space="preserve">
     <value>FSR 4.1 upscaling</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3321,6 +3349,122 @@
   <data name="RadeonSuperResolution" xml:space="preserve">
     <value>Radeon Super Resolution</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="LosslessScaleThisGame" xml:space="preserve">
+    <value>Scale this game</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessScaleThisGameDescription0" xml:space="preserve">
+    <value>Starts Lossless Scaling if it isn't running, goes back to the game and presses its shortcut ({0}). Choose again to stop.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcutUnsupported0" xml:space="preserve">
+    <value>Scarlett can't press Lossless Scaling's shortcut ({0}). Set a letter, number or F key for it in Lossless Scaling.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessScaleWhen0Starts" xml:space="preserve">
+    <value>Scale when {0} starts</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessScaleWhenStartsDescription" xml:space="preserve">
+    <value>Presses the shortcut once the game has been in front for a few seconds. Leave this off if a Lossless Scaling profile already scales it by itself.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpen" xml:space="preserve">
+    <value>Open Lossless Scaling</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenMenuDescription" xml:space="preserve">
+    <value>Its own window, over the game: choose frame generation, scaling and profiles there with touch or a mouse.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenDescription" xml:space="preserve">
+    <value>Choose frame generation, scaling and per-game profiles in its own window.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessAndAfmf" xml:space="preserve">
+    <value>AMD Fluid Motion Frames is on as well. Generating frames with both at once usually looks worse: turn one of them off.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessAskedToScale" xml:space="preserve">
+    <value>Asked to scale</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessAskedToStop" xml:space="preserve">
+    <value>Asked to stop</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessDidNotStart" xml:space="preserve">
+    <value>Didn't start</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessGameNotInFront" xml:space="preserve">
+    <value>Game wasn't in front</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessCantPressShortcut" xml:space="preserve">
+    <value>Can't press its shortcut</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLooksScaled" xml:space="preserve">
+    <value>Looked scaled already</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessStatus" xml:space="preserve">
+    <value>On this device</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessStatusDescription" xml:space="preserve">
+    <value>A separate app, sold on Steam; Scarlett doesn't include it. When it's installed, the in-game menu's Performance tab can start it and ask it to scale the game.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessNotFound" xml:space="preserve">
+    <value>Not found</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcut" xml:space="preserve">
+    <value>Scale shortcut</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcutFromSettings" xml:space="preserve">
+    <value>Read from Lossless Scaling's settings. Scarlett presses the same keys; change them in Lossless Scaling.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcutDefault" xml:space="preserve">
+    <value>Lossless Scaling's default. Its settings couldn't be read, so Scarlett presses this.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGeneration" xml:space="preserve">
+    <value>Frame generation</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenerationDescription" xml:space="preserve">
+    <value>‹ › chooses Off, 2×, 3× or 4× and A applies it. Lossless Scaling restarts to change it, which takes a few seconds; its own frame counter is turned off.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessCouldNotClose" xml:space="preserve">
+    <value>Couldn't close it</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessSettingsUnchanged" xml:space="preserve">
+    <value>Settings not changed</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenerationSettingsDescription" xml:space="preserve">
+    <value>Chosen per game in the in-game menu or Command Center: Scarlett closes Lossless Scaling, changes frame generation in its settings file and starts it again. It also turns off Lossless Scaling's own frame counter, as Scarlett's overlay shows the game's frame rate and the one on screen.</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenReady" xml:space="preserve">
+    <value>Ready</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenUnavailable" xml:space="preserve">
+    <value>Settings file not found</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="OverlayOnScreen" xml:space="preserve">
+    <value>On screen</value>
+    <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="Screen" xml:space="preserve">
     <value>Screen</value>
@@ -3381,6 +3525,102 @@
   <data name="RightTriggerActuation" xml:space="preserve">
     <value>Right trigger actuation</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="TriggersSticksAndVibration" xml:space="preserve">
+    <value>Adjust triggers, sticks and vibration</value>
+    <comment>Controller panel — entry below the picture, where the controller takes all three</comment>
+  </data>
+  <data name="SticksAndVibration" xml:space="preserve">
+    <value>Adjust sticks and vibration</value>
+    <comment>Controller panel — entry below the picture, without trigger actuation</comment>
+  </data>
+  <data name="StickDeadZones" xml:space="preserve">
+    <value>Stick dead zones</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="Sticks" xml:space="preserve">
+    <value>Sticks</value>
+    <comment>ShellPage.ControllerFeel.cs — heading above the Stick dead zones entry</comment>
+  </data>
+  <data name="StickDeadZonesDescription" xml:space="preserve">
+    <value>How far each stick moves before games see it, and where they see it fully tilted</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="StickDeadZonesSummary" xml:space="preserve">
+    <value>LS {0} · RS {1}</value>
+    <comment>ShellPage.ControllerFeel.cs — the entry's value: each stick's inner / outer dead zone</comment>
+  </data>
+  <data name="StickDeadZonesPageHint" xml:space="preserve">
+    <value>D-pad: choose and change · Sticks: test</value>
+    <comment>ShellPage.ControllerFeel.cs — fixed line under the stick pictures on the dead zones page</comment>
+  </data>
+  <data name="LeftStickDeadZone" xml:space="preserve">
+    <value>Left stick dead zone</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="LeftStickOuterDeadZone" xml:space="preserve">
+    <value>Left stick outer dead zone</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="RightStickDeadZone" xml:space="preserve">
+    <value>Right stick dead zone</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="RightStickOuterDeadZone" xml:space="preserve">
+    <value>Right stick outer dead zone</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="HowFarMoveBeforeGamesSeeIt" xml:space="preserve">
+    <value>How far the stick moves before games see it move</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="HowFarPushBeforeFullTilt" xml:space="preserve">
+    <value>How far you push before games see the stick fully tilted</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="NoDeadZone" xml:space="preserve">
+    <value>None</value>
+    <comment>ShellPage.ControllerFeel.cs — an inner dead zone of 0</comment>
+  </data>
+  <data name="StickDotShowsWhatGamesSee" xml:space="preserve">
+    <value>The dot is where games see the stick. Inside the inner ring they see no movement; at the outer ring, full tilt. The controller pulses as the stick reaches each ring.</value>
+    <comment>ShellPage.ControllerFeel.cs — under the hint on the dead zones page</comment>
+  </data>
+  <data name="UseTheDefaultDeadZones" xml:space="preserve">
+    <value>Use the default dead zones</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="UseTheDefaultDeadZonesDescription" xml:space="preserve">
+    <value>This game goes back to the default map's stick dead zones.</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="Vibration" xml:space="preserve">
+    <value>Vibration</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="VibrationStrength" xml:space="preserve">
+    <value>Vibration strength</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="VibrationStrengthDescription" xml:space="preserve">
+    <value>How strongly the controller rumbles. Each change gives a short rumble at the new strength.</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="VibrationSummary" xml:space="preserve">
+    <value>Vibration {0}</value>
+    <comment>Controller panel — vibration strength under the entry, e.g. Vibration 60%</comment>
+  </data>
+  <data name="UseTheDefaultVibration" xml:space="preserve">
+    <value>Use the default vibration</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="UseTheDefaultVibrationDescription" xml:space="preserve">
+    <value>This game goes back to the default map's vibration strength.</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="FeelSetByAppInControl" xml:space="preserve">
+    <value>The app in control of this device sets this while it runs.</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
   </data>
   <data name="HowFarYouPullBeforeItCountsAsFully" xml:space="preserve">
     <value>How far you pull before it counts as fully pressed. Pull the triggers to see where the line falls; it applies when you go back to the game.</value>
@@ -3959,7 +4199,7 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="UpdateAvailableInSettings" xml:space="preserve">
-    <value>Scarlett {0} is available · Settings → Updates</value>
+    <value>Scarlett {0} is available · Settings → Updates and about</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="ScarlettIsUpToDate" xml:space="preserve">
@@ -5291,16 +5531,44 @@
     <comment>ShellPage.SettingsRows.cs — Settings → System: row choosing how Settings shows its categories</comment>
   </data>
   <data name="SettingsLayoutDescription" xml:space="preserve">
-    <value>How Settings shows its categories: a sidebar beside the settings, or a page of tiles. Y switches it from the top of Settings too.</value>
+    <value>How Settings shows its categories: a sidebar beside the settings, or a page of tiles.</value>
     <comment>ShellPage.SettingsRows.cs — description of Settings layout</comment>
   </data>
   <data name="Sidebar" xml:space="preserve">
     <value>Sidebar</value>
-    <comment>ShellPage.SettingsRows.cs, Controls/SettingsView.cs — Settings layout option (categories in a column on the left); also the Y hint that switches to it</comment>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — Settings layout option (categories in a column on the left)</comment>
   </data>
   <data name="Tiles" xml:space="preserve">
     <value>Tiles</value>
-    <comment>ShellPage.SettingsRows.cs, Controls/SettingsView.cs — Settings layout option (a grid of category tiles); also the Y hint that switches to it</comment>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — Settings layout option (a grid of category tiles)</comment>
+  </data>
+  <data name="SettingsLayoutSidebarDescription" xml:space="preserve">
+    <value>The categories in a column on the left, with the settings beside them.</value>
+    <comment>FeatureSteps.cs — under "Sidebar" on the Settings layout page of first-run setup and the update screen</comment>
+  </data>
+  <data name="SettingsLayoutTilesDescription" xml:space="preserve">
+    <value>Every category as a tile on one page. Open a tile to see its settings.</value>
+    <comment>FeatureSteps.cs — under "Tiles" on the Settings layout page of first-run setup and the update screen</comment>
+  </data>
+  <data name="UpdateSettingsLayoutTitle" xml:space="preserve">
+    <value>Settings as tiles</value>
+    <comment>FeatureSteps.cs — title of the Settings layout page after an update</comment>
+  </data>
+  <data name="UpdateSettingsLayoutBody" xml:space="preserve">
+    <value>Settings can now show its categories as a page of tiles instead of a sidebar. Choose the one you prefer.</value>
+    <comment>FeatureSteps.cs — the Settings layout page after an update</comment>
+  </data>
+  <data name="SetupSettingsLayoutTitle" xml:space="preserve">
+    <value>How should Settings look?</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateSettingsLayoutTitle</comment>
+  </data>
+  <data name="SetupSettingsLayoutBody" xml:space="preserve">
+    <value>Settings can show its categories in a sidebar beside the settings, or as a page of tiles.</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateSettingsLayoutBody</comment>
+  </data>
+  <data name="SettingsLayoutLater" xml:space="preserve">
+    <value>You can change this later in {0}.</value>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
   </data>
   <data name="AllSettings" xml:space="preserve">
     <value>All settings</value>
@@ -5454,6 +5722,186 @@
     <value>LT {0} · RT {1}</value>
     <comment>Controller panel — trigger actuation points, e.g. LT 35% · RT Full press</comment>
   </data>
+  <data name="StickLighting" xml:space="preserve">
+    <value>Stick lighting</value>
+    <comment>Settings → System — section and switch for the light rings around the Ally's sticks</comment>
+  </data>
+  <data name="StickLightingDescription" xml:space="preserve">
+    <value>The light rings around the sticks.</value>
+    <comment>Settings → System — under the Stick lighting switch</comment>
+  </data>
+  <data name="StickLightingNotSetYet" xml:space="preserve">
+    <value>Left as it is until you change something here</value>
+    <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
+  </data>
+  <data name="StickLightingNeedsControl0" xml:space="preserve">
+    <value>Set by {0}. Needs Scarlett performance control</value>
+    <comment>Settings → System — why the lighting rows can't be changed; {0} is the app in control, e.g. Armoury Crate</comment>
+  </data>
+  <data name="StickLightingAppRunning0" xml:space="preserve">
+    <value>Set by {0}, which is running beside Scarlett</value>
+    <comment>Settings → System — why the lighting rows can't be changed; {0} is a control app, e.g. G-Helper</comment>
+  </data>
+  <data name="StickLightingBrightness" xml:space="preserve">
+    <value>Brightness</value>
+    <comment>Settings → System — stick lighting brightness</comment>
+  </data>
+  <data name="StickLightingLow" xml:space="preserve">
+    <value>Low</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingMedium" xml:space="preserve">
+    <value>Medium</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingHigh" xml:space="preserve">
+    <value>High</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingColour" xml:space="preserve">
+    <value>Colour</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickLightingColourNotUsed" xml:space="preserve">
+    <value>Colour cycle and Rainbow choose their own colours</value>
+    <comment>Settings → System — note under Colour while an effect that ignores it is chosen</comment>
+  </data>
+  <data name="StickLightingBrightnessByController" xml:space="preserve">
+    <value>Colour cycle and Rainbow are dimmed by the controller itself, which some Allys may not do</value>
+    <comment>Settings → System — note under stick lighting Brightness while Colour cycle or Rainbow is chosen</comment>
+  </data>
+  <data name="StickLightingDynamicLighting" xml:space="preserve">
+    <value>Windows Dynamic Lighting</value>
+    <comment>Settings → System → Stick lighting — row on Allys whose stick lights Windows Dynamic Lighting runs; opens Windows' Dynamic Lighting settings</comment>
+  </data>
+  <data name="StickLightingDynamicLightingDescription" xml:space="preserve">
+    <value>Windows gives these lights to one app at a time. Scarlett has them while it's on screen; to keep its lights during games, put Scarlett first under Background light control.</value>
+    <comment>Settings → System → Stick lighting — under Windows Dynamic Lighting. 'Background light control' is the section name in Windows Settings → Personalization → Dynamic Lighting</comment>
+  </data>
+  <data name="StickLampsNotAsked" xml:space="preserve">
+    <value>Not used yet</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row before Scarlett has asked Windows for the lights</comment>
+  </data>
+  <data name="StickLampsOtherDuringGames" xml:space="preserve">
+    <value>Another app during games</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gave the lights to another app while Scarlett was in the background</comment>
+  </data>
+  <data name="StickLampsOtherApp" xml:space="preserve">
+    <value>Another app</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gives the lights to another app even with Scarlett on screen</comment>
+  </data>
+  <data name="StickLampsOtherDuringGamesNote" xml:space="preserve">
+    <value>During the last game Windows gave the lights to another app. Select to open Dynamic Lighting and put Scarlett first under Background light control</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row</comment>
+  </data>
+  <data name="StickLampsOtherAppNote" xml:space="preserve">
+    <value>Windows isn't giving Scarlett the lights, so Scarlett sends them to the controller directly, which works only while Dynamic Lighting is off for the controller</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when Windows doesn't give Scarlett the lights even in front</comment>
+  </data>
+  <data name="StickLightingWay" xml:space="preserve">
+    <value>Set the lights</value>
+    <comment>Settings → System → Stick lighting — picker on Allys whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them</comment>
+  </data>
+  <data name="StickLightingWayDescription" xml:space="preserve">
+    <value>Windows Dynamic Lighting runs these lights unless it's off.</value>
+    <comment>Settings → System → Stick lighting — under Set the lights</comment>
+  </data>
+  <data name="StickLightingWayController" xml:space="preserve">
+    <value>On the controller</value>
+    <comment>Settings → System → Stick lighting — Set the lights option (the default): Scarlett sends the lights to the controller directly</comment>
+  </data>
+  <data name="StickLightingWayWindows" xml:space="preserve">
+    <value>Through Windows Dynamic Lighting</value>
+    <comment>Settings → System → Stick lighting — Set the lights option: Scarlett sets the lights through Windows Dynamic Lighting</comment>
+  </data>
+  <data name="StickLightingWayControllerNote" xml:space="preserve">
+    <value>Scarlett turns Windows Dynamic Lighting off and sets the controller's lights directly. They stay as set during games</value>
+    <comment>Settings → System → Stick lighting — note under Set the lights while On the controller is chosen</comment>
+  </data>
+  <data name="StickLightingWayWindowsNote" xml:space="preserve">
+    <value>Windows gives the lights to one app at a time, so a game may take them. Dynamic Lighting stays on</value>
+    <comment>Settings → System → Stick lighting — note under Set the lights while Through Windows Dynamic Lighting is chosen</comment>
+  </data>
+  <data name="StickLightingSwitchDescription" xml:space="preserve">
+    <value>While Scarlett sets the lights on the controller, it turns Dynamic Lighting off, for this controller and for other devices that use it, and turns it back on when it stops. Select to open Dynamic Lighting settings.</value>
+    <comment>Settings → System → Stick lighting — under the Windows Dynamic Lighting row while the lights are set on the controller</comment>
+  </data>
+  <data name="StickLightingSwitchOffForController" xml:space="preserve">
+    <value>Off for the controller</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Dynamic Lighting is off for the Ally's controller only</comment>
+  </data>
+  <data name="StickLightingSwitchUnknown" xml:space="preserve">
+    <value>Not found</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row when Windows' Dynamic Lighting settings weren't found</comment>
+  </data>
+  <data name="StickLightingSwitchNotSetYet" xml:space="preserve">
+    <value>Scarlett turns it off when you first set the lights</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row before the lights were ever set</comment>
+  </data>
+  <data name="StickLightingSwitchTurnedOff" xml:space="preserve">
+    <value>Scarlett turned it off and turns it back on when it stops setting the lights</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row after Scarlett turned it off</comment>
+  </data>
+  <data name="StickLightingSwitchStillOn" xml:space="preserve">
+    <value>Scarlett couldn't turn it off, so the lights may change during games. Select to turn it off in Windows</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when it is still on although Scarlett sets the lights on the controller</comment>
+  </data>
+  <data name="StickLightingEffect" xml:space="preserve">
+    <value>Effect</value>
+    <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickEffectStatic" xml:space="preserve">
+    <value>Static</value>
+    <comment>Settings → System — stick lighting effect: one steady colour</comment>
+  </data>
+  <data name="StickEffectBreathing" xml:space="preserve">
+    <value>Breathing</value>
+    <comment>Settings → System — stick lighting effect: the colour fades in and out</comment>
+  </data>
+  <data name="StickEffectColourCycle" xml:space="preserve">
+    <value>Colour cycle</value>
+    <comment>Settings → System — stick lighting effect: both rings change colour together</comment>
+  </data>
+  <data name="StickEffectRainbow" xml:space="preserve">
+    <value>Rainbow</value>
+    <comment>Settings → System — stick lighting effect: colours run round the rings</comment>
+  </data>
+  <data name="StickColourRed" xml:space="preserve">
+    <value>Red</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourOrange" xml:space="preserve">
+    <value>Orange</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourYellow" xml:space="preserve">
+    <value>Yellow</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourGreen" xml:space="preserve">
+    <value>Green</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCyan" xml:space="preserve">
+    <value>Cyan</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourBlue" xml:space="preserve">
+    <value>Blue</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourPurple" xml:space="preserve">
+    <value>Purple</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourPink" xml:space="preserve">
+    <value>Pink</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourWhite" xml:space="preserve">
+    <value>White</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
   <data name="ChangeMap" xml:space="preserve">
     <value>Change map</value>
     <comment>Controller panel — hint for Y</comment>
@@ -5505,6 +5953,114 @@
   <data name="SecondaryFunctionPaddleDescription" xml:space="preserve">
     <value>While you hold this paddle, the other buttons do their secondary function. Applies to every game.</value>
     <comment>Controller panel — assign page, a back button's primary</comment>
+  </data>
+  <data name="GyroAiming" xml:space="preserve">
+    <value>Gyro aiming</value>
+    <comment>Controller panel — Gyro aiming's page title: device motion moves the view in games (the entry and the switch use GyroAimingExperimental)</comment>
+  </data>
+  <data name="GyroAimingExperimental" xml:space="preserve">
+    <value>Gyro aiming (experimental)</value>
+    <comment>Controller panel — Gyro aiming's entry beside Adjust triggers and its switch, marked as experimental like ExperimentalDeviceName</comment>
+  </data>
+  <data name="GyroAimingDescription" xml:space="preserve">
+    <value>Aim by moving the device. Scarlett turns the motion into mouse movement, so it works in games that accept mouse and controller together. Some games switch their button prompts while you aim.</value>
+    <comment>Controller panel — Gyro aiming page description</comment>
+  </data>
+  <data name="GyroAimingSwitchDetail" xml:space="preserve">
+    <value>Works in games that accept mouse and controller together. On some handhelds, the ROG Ally among them, the trigger and right stick options only partly work.</value>
+    <comment>Controller panel — Gyro aiming switch</comment>
+  </data>
+  <data name="GyroWhen" xml:space="preserve">
+    <value>When</value>
+    <comment>Controller panel — Gyro aiming: always, or only while a button is held</comment>
+  </data>
+  <data name="GyroWhenDetail" xml:space="preserve">
+    <value>Holding a button keeps the view still the rest of the time. LT is aim in most shooters. On some handhelds, the ROG Ally among them, pulling the other trigger while you hold one stops gyro.</value>
+    <comment>Controller panel — Gyro aiming, When</comment>
+  </data>
+  <data name="GyroAlways" xml:space="preserve">
+    <value>Always in game</value>
+    <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
+  </data>
+  <data name="GyroWithStick" xml:space="preserve">
+    <value>While the right stick moves</value>
+    <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
+  </data>
+  <data name="GyroWithStickDetail" xml:space="preserve">
+    <value>Many games switch between controller and mouse controls on every move, so using both at once makes the view jump. Pausing lets the stick take over and brings gyro back a moment after you let go. On some handhelds, the ROG Ally among them, pausing doesn't work, so gyro and the stick move the view together.</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
+  </data>
+  <data name="GyroStickPause" xml:space="preserve">
+    <value>Pause gyro</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves: gyro stops until the stick is let go</comment>
+  </data>
+  <data name="GyroStickBoth" xml:space="preserve">
+    <value>Use both</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves: stick and gyro move the view together</comment>
+  </data>
+  <data name="GyroWhileHolding0" xml:space="preserve">
+    <value>While holding {0}</value>
+    <comment>Controller panel — Gyro aiming, When, {0} = LT, RT, LB or RB</comment>
+  </data>
+  <data name="GyroSensitivity" xml:space="preserve">
+    <value>Sensitivity</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroSensitivityDetail" xml:space="preserve">
+    <value>How far the view turns as you move the device.</value>
+    <comment>Controller panel — Gyro aiming, Sensitivity</comment>
+  </data>
+  <data name="GyroVerticalSpeed" xml:space="preserve">
+    <value>Vertical speed</value>
+    <comment>Controller panel — Gyro aiming: up and down, compared with left and right</comment>
+  </data>
+  <data name="GyroVerticalSpeedDetail" xml:space="preserve">
+    <value>Up and down, compared with left and right.</value>
+    <comment>Controller panel — Gyro aiming, Vertical speed</comment>
+  </data>
+  <data name="GyroPercent0" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Controller panel — Gyro aiming, a sensitivity or speed, e.g. 125%</comment>
+  </data>
+  <data name="GyroTurnWith" xml:space="preserve">
+    <value>Turn left and right by</value>
+    <comment>Controller panel — Gyro aiming: which motion of the device turns the view</comment>
+  </data>
+  <data name="GyroTurnYaw" xml:space="preserve">
+    <value>Turning the device</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by: yaw</comment>
+  </data>
+  <data name="GyroTurnRoll" xml:space="preserve">
+    <value>Tilting it like a wheel</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by: roll, like a steering wheel</comment>
+  </data>
+  <data name="GyroTurnDetail" xml:space="preserve">
+    <value>Pick the motion that suits how you hold the device.</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by</comment>
+  </data>
+  <data name="GyroInvertHorizontal" xml:space="preserve">
+    <value>Invert left and right</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroInvertVertical" xml:space="preserve">
+    <value>Invert up and down</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroUseDefault" xml:space="preserve">
+    <value>Use the default gyro settings</value>
+    <comment>Controller panel — Gyro aiming, a game with its own settings</comment>
+  </data>
+  <data name="GyroUseDefaultDescription" xml:space="preserve">
+    <value>This game follows the default gyro settings again.</value>
+    <comment>Controller panel — Gyro aiming, Use the default gyro settings</comment>
+  </data>
+  <data name="GyroFollowsDefault" xml:space="preserve">
+    <value>Follows the default settings.</value>
+    <comment>Controller panel — Gyro aiming switch, a game without its own settings</comment>
+  </data>
+  <data name="GyroOffWhile0HasController" xml:space="preserve">
+    <value>Off while {0} has the controller.</value>
+    <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
   </data>
   <data name="ChooseByKind" xml:space="preserve">
     <value>By kind</value>
@@ -5755,12 +6311,12 @@
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="UpdateSleepDownloads" xml:space="preserve">
-    <value>Downloads keep going</value>
+    <value>Downloads can keep going</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="UpdateSleepDownloadsDescription" xml:space="preserve">
-    <value>With downloads running, it shows the download queue for a few seconds, then turns the screen off and keeps downloading at low power until they finish. Then the device sleeps.</value>
-    <comment>FeatureSteps.cs</comment>
+    <value>With downloads running, it shows the download queue for a few seconds, then turns the screen off and keeps downloading at low power until they finish. Then the device sleeps. Download mode in {0} can limit this to the charger or turn it off.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
   </data>
   <data name="UpdateSleepChanges" xml:space="preserve">
     <value>What it changes</value>
@@ -5783,20 +6339,20 @@
     <comment>FeatureSteps.cs — button, when it is already on</comment>
   </data>
   <data name="UpdateSleepLater" xml:space="preserve">
-    <value>You can change this later in Settings → Home → Enhanced sleep.</value>
-    <comment>FeatureSteps.cs</comment>
+    <value>You can change this later in {0} → Enhanced sleep.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
   </data>
   <data name="UpdateSleepAnimationTitle" xml:space="preserve">
     <value>Pick a sleep animation</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="UpdateSleepAnimationLater" xml:space="preserve">
-    <value>You can change this later in Settings → Home → Sleep animation.</value>
-    <comment>FeatureSteps.cs</comment>
+    <value>You can change this later in {0} → Sleep animation.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
   </data>
   <data name="UpdateHoldTitle" xml:space="preserve">
-    <value>Hold shortcuts</value>
-    <comment>FeatureSteps.cs</comment>
+    <value>Button shortcuts</value>
+    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
   </data>
   <data name="UpdateHoldBody" xml:space="preserve">
     <value>Holding one of these buttons for a second runs a shortcut, and a short rumble tells you the hold registered. Short presses work as before.</value>
@@ -5807,7 +6363,7 @@
     <comment>FeatureSteps.cs — first-run setup's version of UpdateHoldBody</comment>
   </data>
   <data name="UpdateHoldLater" xml:space="preserve">
-    <value>Left / Right  Change   ·   You can change these later in Settings → In game.</value>
+    <value>Left / Right  Change   ·   Holds and presses can be changed later in Settings → In game → Button shortcuts.</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="UpdateEmulatedTitle" xml:space="preserve">
@@ -5883,7 +6439,7 @@
     <comment>DiscordInvite.cs — under the QR code</comment>
   </data>
   <data name="DiscordLater" xml:space="preserve">
-    <value>You can find this later in Settings → About.</value>
+    <value>You can find this later in Settings → Updates and about.</value>
     <comment>DiscordInvite.cs</comment>
   </data>
   <data name="DiscordCouldntOpen" xml:space="preserve">

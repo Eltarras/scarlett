@@ -32,9 +32,16 @@
     <Compile Include="../Scarlett/Services/PressShortcuts.cs" Link="Services/PressShortcuts.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
+    <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
+    <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />
+    <Compile Include="../Scarlett/Services/DynamicLightingSwitch.cs" Link="Services/DynamicLightingSwitch.cs" />
     <Compile Include="../Scarlett/Models/GamepadMapping.cs" Link="Models/GamepadMapping.cs" />
     <Compile Include="../Scarlett/Models/SecondaryFunction.cs" Link="Models/SecondaryFunction.cs" />
+    <Compile Include="../Scarlett/Services/GyroAim.cs" Link="Services/GyroAim.cs" />
+    <Compile Include="../Scarlett/Models/GyroSettings.cs" Link="Models/GyroSettings.cs" />
     <Compile Include="../Scarlett/Services/Power/AllyModel.cs" Link="Power/AllyModel.cs" />
+    <Compile Include="../Scarlett/Services/ControllerFeel.cs" Link="Services/ControllerFeel.cs" />
+    <Compile Include="../Scarlett/Services/StickNavigation.cs" Link="Services/StickNavigation.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
@@ -42,6 +49,7 @@
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
+    <Compile Include="../Scarlett/Services/Power/PerformanceControls.cs" Link="Power/PerformanceControls.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryInstallCheck.cs" Link="Downloads/LegendaryInstallCheck.cs" />
     <Compile Include="../Scarlett/Services/Downloads/DownloadFailure.cs" Link="Downloads/DownloadFailure.cs" />
     <Compile Include="../Scarlett/Services/Downloads/SteamWait.cs" Link="Downloads/SteamWait.cs" />
@@ -60,8 +68,11 @@
     <Compile Include="../Scarlett/Services/Sleep/DarkPower.cs" Link="Sleep/DarkPower.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryStatus.cs" Link="Downloads/LegendaryStatus.cs" />
     <Compile Include="../Scarlett/Services/FullScreenRules.cs" Link="Services/FullScreenRules.cs" />
+    <Compile Include="../Scarlett/Services/PointerRules.cs" Link="Services/PointerRules.cs" />
+    <Compile Include="../Scarlett/Services/LosslessScalingRules.cs" Link="Services/LosslessScalingRules.cs" />
     <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
     <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
+    <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
   </ItemGroup>
 </Project>

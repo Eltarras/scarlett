@@ -701,6 +701,23 @@
     <value>长按游戏库按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="UpdatesAndAbout" xml:space="preserve">
+    <value>更新和关于</value>
+  </data>
+  <data name="HoldShortcuts" xml:space="preserve">
+    <value>按键快捷方式</value>
+  </data>
+  <data name="DownloadMode" xml:space="preserve">
+    <value>下载模式</value>
+  </data>
+  <data name="UpdateHoldTitle" xml:space="preserve">
+    <value>按键快捷方式</value>
+    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
+  </data>
+  <data name="UpdateHoldLater" xml:space="preserve">
+    <value>左 / 右  更改   ·   长按操作和单按操作可稍后在 设置 → 游戏内 → 按键快捷方式 中更改。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
   <data name="Home" xml:space="preserve">
     <value>主页</value>
     <comment>ShellPage.Friends.cs</comment>
@@ -998,7 +1015,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="NewVersionsBringFixesFeaturesCan" xml:space="preserve">
-    <value>新版本会带来修复和新功能。您可以稍后在 设置 → 更新 中更改。</value>
+    <value>新版本会带来修复和新功能。您可以稍后在 设置 → 更新和关于 中更改。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Next" xml:space="preserve">
@@ -1120,6 +1137,14 @@
   <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
     <value>在 GitHub 上打开发行说明。</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="WindowsAndAsusDriverUpdates" xml:space="preserve">
+    <value>Windows 和 ASUS 驱动更新</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="WindowsAndAsusDriverUpdatesDescription" xml:space="preserve">
+    <value>在 Scarlett 中检查并安装 Windows 更新以及 ASUS 驱动和固件。在此之前，请使用 Windows 更新和 Armoury Crate 或 MyASUS。</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
   </data>
   <data name="OpenXboxApp" xml:space="preserve">
     <value>打开 Xbox 应用</value>
@@ -1865,6 +1890,10 @@
     <value>Scarlett 导览：了解各项功能的位置和各个按键的作用。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="DiscordLater" xml:space="preserve">
+    <value>以后可以在 设置 → 更新和关于 中找到。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
   <data name="TapTheBoxToBringUpTheTouchKeyboard" xml:space="preserve">
     <value>点按输入框以调出触摸键盘</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -2126,7 +2155,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve">
-    <value>Windows 可能会请求管理员批准。可稍后在 设置 → 性能 中更改。</value>
+    <value>如果 Windows 询问是否允许 Windows PowerShell 对您的设备进行更改，请选择“是”。可稍后在 设置 → 性能 中更改。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="WindowsOnlyLetsChangeHomeScreen" xml:space="preserve">
@@ -2339,8 +2368,12 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourSystemBody" xml:space="preserve">
-    <value>在任何位置按「视图键」都能打开系统：好友、睡眠、重启和关机、性能，以及 Scarlett 的设置。</value>
+    <value>在任何位置按「视图键」都能打开系统：睡眠、重启和关机、性能，以及 Scarlett 的设置。</value>
     <comment>ShellPage.Onboarding.cs — View is the Xbox controller’s View button</comment>
+  </data>
+  <data name="TourSystemBodyPlain" xml:space="preserve">
+    <value>在任何位置按「视图键」都能打开系统：睡眠、重启和关机，以及 Scarlett 的设置。</value>
+    <comment>ShellPage.Onboarding.cs — TourSystemBody where Scarlett has no performance rows (no power control on this device, or a living-room PC)</comment>
   </data>
   <data name="TourCloseSystemTitle" xml:space="preserve">
     <value>电源和设置都在这里</value>
@@ -2419,7 +2452,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourDoneBody" xml:space="preserve">
-    <value>就这些。以后可以在 设置 → 关于 里重新观看本引导。玩得开心！</value>
+    <value>就这些。以后可以在 设置 → 更新和关于 里重新观看本引导。玩得开心！</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourProgress" xml:space="preserve">
@@ -2595,7 +2628,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="GetBackToScarlettDescription" xml:space="preserve">
-    <value>同时按住 视图 + 菜单，或按 Ctrl + Shift + M。在已识别的游戏中，这会打开游戏内菜单。Ctrl + Shift + H 直接回到主页。设置 → 游戏中 → 菜单键 可将其切换为 Xbox 键。</value>
+    <value>同时按住 视图 + 菜单，或按 Ctrl + Shift + M。在已识别的游戏中，这会打开游戏内菜单。Ctrl + Shift + H 直接回到主页。设置 → 游戏内 → 菜单键 可将其切换为 Xbox 键。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="Continue" xml:space="preserve">
@@ -2671,7 +2704,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="TellMeWhenTheresAnUpdateDescription" xml:space="preserve">
-    <value>您会收到消息，设置图标上会出现圆点，然后可在 设置 → 更新 中安装。</value>
+    <value>您会收到消息，设置图标上会出现圆点，然后可在 设置 → 更新和关于 中安装。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="DontTellMe" xml:space="preserve">
@@ -2679,7 +2712,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="DontTellMeDescription" xml:space="preserve">
-    <value>不发送消息，也不自动安装。您仍可在 设置 → 更新 中检查更新。</value>
+    <value>不发送消息，也不自动安装。您仍可在 设置 → 更新和关于 中检查更新。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PageName" xml:space="preserve">
@@ -3083,6 +3116,26 @@
     <value>CPU 加速</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="CpuBoostDescription" xml:space="preserve">
+    <value>让处理器超过基础频率运行。关闭后更凉爽、更安静，也更省电。</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="CpuBoostNotChanged" xml:space="preserve">
+    <value>Windows 未接受 CPU 加速的更改。</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanModeDescription" xml:space="preserve">
+    <value>自动：风扇跟随功耗上限。静音、性能或增强：无论功耗上限多少，风扇都保持该模式。</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FanModeAutomatic" xml:space="preserve">
+    <value>自动</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="FrameRateLimitDescription" xml:space="preserve">
+    <value>在 AMD 显卡驱动中设置，对所有游戏生效。上限越低越省电、越凉爽。</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
   <data name="Fsr41Upscaling" xml:space="preserve">
     <value>FSR 4.1 超分辨率</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3094,6 +3147,122 @@
   <data name="RadeonSuperResolution" xml:space="preserve">
     <value>Radeon Super Resolution</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="LosslessScaleThisGame" xml:space="preserve">
+    <value>缩放此游戏</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessScaleThisGameDescription0" xml:space="preserve">
+    <value>如果 Lossless Scaling 未运行，会先启动它，然后返回游戏并按下它的快捷键（{0}）。再次选择即可停止。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcutUnsupported0" xml:space="preserve">
+    <value>Scarlett 无法按下 Lossless Scaling 的快捷键（{0}）。请在 Lossless Scaling 中将它设为字母、数字或 F 键。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessScaleWhen0Starts" xml:space="preserve">
+    <value>{0} 启动时缩放</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessScaleWhenStartsDescription" xml:space="preserve">
+    <value>游戏在前台停留几秒后按下快捷键。如果 Lossless Scaling 的配置文件已经会自动缩放此游戏，请保持关闭。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpen" xml:space="preserve">
+    <value>打开 Lossless Scaling</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenMenuDescription" xml:space="preserve">
+    <value>在游戏上方打开它自己的窗口：用触摸或鼠标在那里选择帧生成、缩放和配置文件。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessOpenDescription" xml:space="preserve">
+    <value>在它自己的窗口中选择帧生成、缩放和各游戏的配置文件。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessAndAfmf" xml:space="preserve">
+    <value>AMD 帧生成技术 也已开启。两者同时生成帧通常效果更差：请关闭其中一个。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessAskedToScale" xml:space="preserve">
+    <value>已请求缩放</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessAskedToStop" xml:space="preserve">
+    <value>已请求停止</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessDidNotStart" xml:space="preserve">
+    <value>未能启动</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessGameNotInFront" xml:space="preserve">
+    <value>游戏不在前台</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessCantPressShortcut" xml:space="preserve">
+    <value>无法按下其快捷键</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessLooksScaled" xml:space="preserve">
+    <value>似乎已在缩放</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessStatus" xml:space="preserve">
+    <value>本设备</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessStatusDescription" xml:space="preserve">
+    <value>这是一款单独的应用，在 Steam 上出售；Scarlett 不包含它。安装后，游戏内菜单的“性能”页可以启动它并请它缩放游戏。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessNotFound" xml:space="preserve">
+    <value>未找到</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcut" xml:space="preserve">
+    <value>缩放快捷键</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcutFromSettings" xml:space="preserve">
+    <value>读取自 Lossless Scaling 的设置。Scarlett 会按下相同的按键；请在 Lossless Scaling 中更改。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessShortcutDefault" xml:space="preserve">
+    <value>Lossless Scaling 的默认快捷键。无法读取它的设置，因此 Scarlett 会按下这个。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGeneration" xml:space="preserve">
+    <value>帧生成</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenerationDescription" xml:space="preserve">
+    <value>‹ › 选择关闭、2×、3× 或 4×，按 A 应用。更改时 Lossless Scaling 会重新启动，需要几秒钟；它自己的帧率计数器会被关闭。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessCouldNotClose" xml:space="preserve">
+    <value>无法关闭它</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessSettingsUnchanged" xml:space="preserve">
+    <value>设置未更改</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenerationSettingsDescription" xml:space="preserve">
+    <value>在游戏内菜单或命令中心中按游戏选择：Scarlett 会关闭 Lossless Scaling，更改其设置文件中的帧生成，然后重新启动它。它还会关闭 Lossless Scaling 自己的帧率计数器，因为 Scarlett 的叠加层会显示游戏的帧率和屏幕上的帧率。</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenReady" xml:space="preserve">
+    <value>可用</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="LosslessFrameGenUnavailable" xml:space="preserve">
+    <value>未找到设置文件</value>
+    <comment>ShellPage.LosslessScaling.cs</comment>
+  </data>
+  <data name="OverlayOnScreen" xml:space="preserve">
+    <value>屏幕上</value>
+    <comment>Services/OverlayService.cs</comment>
   </data>
   <data name="Screen" xml:space="preserve">
     <value>屏幕</value>
@@ -3155,9 +3324,213 @@
     <value>右扳机触发点</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="TriggersSticksAndVibration" xml:space="preserve">
+    <value>调整扳机、摇杆和振动</value>
+    <comment>Controller panel — entry below the picture, where the controller takes all three</comment>
+  </data>
+  <data name="SticksAndVibration" xml:space="preserve">
+    <value>调整摇杆和振动</value>
+    <comment>Controller panel — entry below the picture, without trigger actuation</comment>
+  </data>
+  <data name="StickDeadZones" xml:space="preserve">
+    <value>摇杆死区</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="Sticks" xml:space="preserve">
+    <value>摇杆</value>
+    <comment>ShellPage.ControllerFeel.cs — heading above the Stick dead zones entry</comment>
+  </data>
+  <data name="StickDeadZonesDescription" xml:space="preserve">
+    <value>每个摇杆移动多远后游戏才会检测到，以及推到哪里算推到底</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="StickDeadZonesSummary" xml:space="preserve">
+    <value>左摇杆 {0} · 右摇杆 {1}</value>
+    <comment>ShellPage.ControllerFeel.cs — the entry's value: each stick's inner / outer dead zone</comment>
+  </data>
+  <data name="StickDeadZonesPageHint" xml:space="preserve">
+    <value>方向键：选择和调整 · 摇杆：测试</value>
+    <comment>ShellPage.ControllerFeel.cs — fixed line under the stick pictures on the dead zones page</comment>
+  </data>
+  <data name="LeftStickDeadZone" xml:space="preserve">
+    <value>左摇杆死区</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="LeftStickOuterDeadZone" xml:space="preserve">
+    <value>左摇杆外死区</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="RightStickDeadZone" xml:space="preserve">
+    <value>右摇杆死区</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="RightStickOuterDeadZone" xml:space="preserve">
+    <value>右摇杆外死区</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="HowFarMoveBeforeGamesSeeIt" xml:space="preserve">
+    <value>摇杆移动多远后游戏才会检测到</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="HowFarPushBeforeFullTilt" xml:space="preserve">
+    <value>把摇杆推到多远时游戏会视为推到底</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="NoDeadZone" xml:space="preserve">
+    <value>无</value>
+    <comment>ShellPage.ControllerFeel.cs — an inner dead zone of 0</comment>
+  </data>
+  <data name="StickDotShowsWhatGamesSee" xml:space="preserve">
+    <value>圆点是游戏检测到的摇杆位置。在内圈里游戏检测不到移动；到达外圈即为推到底。摇杆到达每个圈时手柄会轻震一下。</value>
+    <comment>ShellPage.ControllerFeel.cs — under the hint on the dead zones page</comment>
+  </data>
+  <data name="UseTheDefaultDeadZones" xml:space="preserve">
+    <value>使用默认死区</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="UseTheDefaultDeadZonesDescription" xml:space="preserve">
+    <value>此游戏将恢复为默认映射的摇杆死区。</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="Vibration" xml:space="preserve">
+    <value>振动</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="VibrationStrength" xml:space="preserve">
+    <value>振动强度</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="VibrationStrengthDescription" xml:space="preserve">
+    <value>控制器振动的强度。每次更改都会以新的强度短暂振动一下。</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="VibrationSummary" xml:space="preserve">
+    <value>振动 {0}</value>
+    <comment>Controller panel — vibration strength under the entry, e.g. Vibration 60%</comment>
+  </data>
+  <data name="UseTheDefaultVibration" xml:space="preserve">
+    <value>使用默认振动</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="UseTheDefaultVibrationDescription" xml:space="preserve">
+    <value>此游戏将恢复为默认映射的振动强度。</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
+  <data name="FeelSetByAppInControl" xml:space="preserve">
+    <value>控制此设备的应用运行时，由它设置此项。</value>
+    <comment>ShellPage.ControllerFeel.cs</comment>
+  </data>
   <data name="HowFarYouPullBeforeItCountsAsFully" xml:space="preserve">
     <value>扳机扣到什么程度才算完全按下。扣动扳机，看看标线停在哪里；返回游戏后，这项设置就会生效。</value>
     <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="GyroAiming" xml:space="preserve">
+    <value>陀螺仪瞄准</value>
+    <comment>Controller panel — Gyro aiming's page title: device motion moves the view in games (the entry and the switch use GyroAimingExperimental)</comment>
+  </data>
+  <data name="GyroAimingExperimental" xml:space="preserve">
+    <value>陀螺仪瞄准（实验性）</value>
+    <comment>Controller panel — Gyro aiming's entry beside Adjust triggers and its switch, marked as experimental like ExperimentalDeviceName</comment>
+  </data>
+  <data name="GyroAimingDescription" xml:space="preserve">
+    <value>移动设备即可瞄准。Scarlett 会将动作转换为鼠标移动，因此适用于可同时使用鼠标和控制器的游戏。瞄准时，部分游戏会切换按键提示。</value>
+    <comment>Controller panel — Gyro aiming page description</comment>
+  </data>
+  <data name="GyroAimingSwitchDetail" xml:space="preserve">
+    <value>适用于可同时使用鼠标和控制器的游戏。在部分掌机上（包括 ROG Ally），扳机键和右摇杆相关选项仅部分可用。</value>
+    <comment>Controller panel — Gyro aiming switch</comment>
+  </data>
+  <data name="GyroWhen" xml:space="preserve">
+    <value>何时启用</value>
+    <comment>Controller panel — Gyro aiming: always, or only while a button is held</comment>
+  </data>
+  <data name="GyroWhenDetail" xml:space="preserve">
+    <value>只在按住按键时转动视角，其余时间视角保持不动。在大多数射击游戏中，LT 是瞄准键。在部分掌机上（包括 ROG Ally），按住一个扳机键时扣下另一个扳机键会使陀螺仪停止。</value>
+    <comment>Controller panel — Gyro aiming, When</comment>
+  </data>
+  <data name="GyroAlways" xml:space="preserve">
+    <value>游戏中始终启用</value>
+    <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
+  </data>
+  <data name="GyroWithStick" xml:space="preserve">
+    <value>右摇杆移动时</value>
+    <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
+  </data>
+  <data name="GyroWithStickDetail" xml:space="preserve">
+    <value>许多游戏会随每次操作在控制器和鼠标操作方式之间切换，同时使用两者会导致视角跳动。选择暂停后，由摇杆接管视角，松开摇杆片刻后陀螺仪恢复。在部分掌机上（包括 ROG Ally），暂停不起作用，陀螺仪和摇杆会同时转动视角。</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
+  </data>
+  <data name="GyroStickPause" xml:space="preserve">
+    <value>暂停陀螺仪</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves: gyro stops until the stick is let go</comment>
+  </data>
+  <data name="GyroStickBoth" xml:space="preserve">
+    <value>同时使用</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves: stick and gyro move the view together</comment>
+  </data>
+  <data name="GyroWhileHolding0" xml:space="preserve">
+    <value>按住 {0} 时</value>
+    <comment>Controller panel — Gyro aiming, When, {0} = LT, RT, LB or RB</comment>
+  </data>
+  <data name="GyroSensitivity" xml:space="preserve">
+    <value>灵敏度</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroSensitivityDetail" xml:space="preserve">
+    <value>移动设备时视角转动的幅度。</value>
+    <comment>Controller panel — Gyro aiming, Sensitivity</comment>
+  </data>
+  <data name="GyroVerticalSpeed" xml:space="preserve">
+    <value>垂直速度</value>
+    <comment>Controller panel — Gyro aiming: up and down, compared with left and right</comment>
+  </data>
+  <data name="GyroVerticalSpeedDetail" xml:space="preserve">
+    <value>上下转动相对于左右转动的速度。</value>
+    <comment>Controller panel — Gyro aiming, Vertical speed</comment>
+  </data>
+  <data name="GyroPercent0" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Controller panel — Gyro aiming, a sensitivity or speed, e.g. 125%</comment>
+  </data>
+  <data name="GyroTurnWith" xml:space="preserve">
+    <value>左右转动方式</value>
+    <comment>Controller panel — Gyro aiming: which motion of the device turns the view</comment>
+  </data>
+  <data name="GyroTurnYaw" xml:space="preserve">
+    <value>转动设备</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by: yaw</comment>
+  </data>
+  <data name="GyroTurnRoll" xml:space="preserve">
+    <value>像方向盘一样倾斜</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by: roll, like a steering wheel</comment>
+  </data>
+  <data name="GyroTurnDetail" xml:space="preserve">
+    <value>选择适合你握持设备方式的动作。</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by</comment>
+  </data>
+  <data name="GyroInvertHorizontal" xml:space="preserve">
+    <value>反转左右</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroInvertVertical" xml:space="preserve">
+    <value>反转上下</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroUseDefault" xml:space="preserve">
+    <value>使用默认陀螺仪设置</value>
+    <comment>Controller panel — Gyro aiming, a game with its own settings</comment>
+  </data>
+  <data name="GyroUseDefaultDescription" xml:space="preserve">
+    <value>此游戏将恢复为默认陀螺仪设置。</value>
+    <comment>Controller panel — Gyro aiming, Use the default gyro settings</comment>
+  </data>
+  <data name="GyroFollowsDefault" xml:space="preserve">
+    <value>跟随默认设置。</value>
+    <comment>Controller panel — Gyro aiming switch, a game without its own settings</comment>
+  </data>
+  <data name="GyroOffWhile0HasController" xml:space="preserve">
+    <value>{0} 接管控制器时关闭。</value>
+    <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
   </data>
   <data name="InUse" xml:space="preserve">
     <value>已启用</value>
@@ -3615,6 +3988,186 @@
     <value>右摇杆按下</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
+  <data name="StickLighting" xml:space="preserve">
+    <value>摇杆灯效</value>
+    <comment>Settings → System — section and switch for the light rings around the Ally's sticks</comment>
+  </data>
+  <data name="StickLightingDescription" xml:space="preserve">
+    <value>摇杆周围的灯环。</value>
+    <comment>Settings → System — under the Stick lighting switch</comment>
+  </data>
+  <data name="StickLightingNotSetYet" xml:space="preserve">
+    <value>在您更改这里的设置之前保持原样</value>
+    <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
+  </data>
+  <data name="StickLightingNeedsControl0" xml:space="preserve">
+    <value>由 {0} 设置。需要 Scarlett 性能控制</value>
+    <comment>Settings → System — why the lighting rows can't be changed; {0} is the app in control, e.g. Armoury Crate</comment>
+  </data>
+  <data name="StickLightingAppRunning0" xml:space="preserve">
+    <value>由在 Scarlett 旁运行的 {0} 设置</value>
+    <comment>Settings → System — why the lighting rows can't be changed; {0} is a control app, e.g. G-Helper</comment>
+  </data>
+  <data name="StickLightingBrightness" xml:space="preserve">
+    <value>亮度</value>
+    <comment>Settings → System — stick lighting brightness</comment>
+  </data>
+  <data name="StickLightingLow" xml:space="preserve">
+    <value>低</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingMedium" xml:space="preserve">
+    <value>中</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingHigh" xml:space="preserve">
+    <value>高</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingColour" xml:space="preserve">
+    <value>颜色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickLightingColourNotUsed" xml:space="preserve">
+    <value>色彩循环和彩虹会自行选择颜色</value>
+    <comment>Settings → System — note under Colour while an effect that ignores it is chosen</comment>
+  </data>
+  <data name="StickLightingBrightnessByController" xml:space="preserve">
+    <value>色彩循环和彩虹由控制器自行调暗，部分 Ally 可能不支持</value>
+    <comment>Settings → System — note under stick lighting Brightness while Colour cycle or Rainbow is chosen</comment>
+  </data>
+  <data name="StickLightingDynamicLighting" xml:space="preserve">
+    <value>Windows 动态照明</value>
+    <comment>Settings → System → Stick lighting — row on Allys whose stick lights Windows Dynamic Lighting runs; opens Windows' Dynamic Lighting settings</comment>
+  </data>
+  <data name="StickLightingDynamicLightingDescription" xml:space="preserve">
+    <value>Windows 一次只把这些灯交给一个应用。Scarlett 在屏幕上时由它控制；若想在游戏中保持 Scarlett 的灯光，请在“后台灯光控制”中把 Scarlett 移到第一位。</value>
+    <comment>Settings → System → Stick lighting — under Windows Dynamic Lighting. 'Background light control' is the section name in Windows Settings → Personalization → Dynamic Lighting</comment>
+  </data>
+  <data name="StickLampsNotAsked" xml:space="preserve">
+    <value>尚未使用</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row before Scarlett has asked Windows for the lights</comment>
+  </data>
+  <data name="StickLampsOtherDuringGames" xml:space="preserve">
+    <value>游戏中为其他应用</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gave the lights to another app while Scarlett was in the background</comment>
+  </data>
+  <data name="StickLampsOtherApp" xml:space="preserve">
+    <value>其他应用</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gives the lights to another app even with Scarlett on screen</comment>
+  </data>
+  <data name="StickLampsOtherDuringGamesNote" xml:space="preserve">
+    <value>上次游戏时 Windows 把灯交给了其他应用。选择此项打开动态照明，并在“后台灯光控制”中把 Scarlett 移到第一位</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row</comment>
+  </data>
+  <data name="StickLampsOtherAppNote" xml:space="preserve">
+    <value>Windows 没有把灯交给 Scarlett，因此 Scarlett 直接发送到控制器；这只在控制器的动态照明关闭时有效</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when Windows doesn't give Scarlett the lights even in front</comment>
+  </data>
+  <data name="StickLightingWay" xml:space="preserve">
+    <value>设置灯光方式</value>
+    <comment>Settings → System → Stick lighting — picker on Allys whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them</comment>
+  </data>
+  <data name="StickLightingWayDescription" xml:space="preserve">
+    <value>除非关闭了 Windows 动态照明，否则这些灯由它控制。</value>
+    <comment>Settings → System → Stick lighting — under Set the lights</comment>
+  </data>
+  <data name="StickLightingWayController" xml:space="preserve">
+    <value>在控制器上</value>
+    <comment>Settings → System → Stick lighting — Set the lights option (the default): Scarlett sends the lights to the controller directly</comment>
+  </data>
+  <data name="StickLightingWayWindows" xml:space="preserve">
+    <value>通过 Windows 动态照明</value>
+    <comment>Settings → System → Stick lighting — Set the lights option: Scarlett sets the lights through Windows Dynamic Lighting</comment>
+  </data>
+  <data name="StickLightingWayControllerNote" xml:space="preserve">
+    <value>Scarlett 会关闭 Windows 动态照明，并直接设置控制器的灯光。游戏中灯光保持不变</value>
+    <comment>Settings → System → Stick lighting — note under Set the lights while On the controller is chosen</comment>
+  </data>
+  <data name="StickLightingWayWindowsNote" xml:space="preserve">
+    <value>Windows 一次只把灯交给一个应用，游戏可能会接管它们。动态照明保持开启</value>
+    <comment>Settings → System → Stick lighting — note under Set the lights while Through Windows Dynamic Lighting is chosen</comment>
+  </data>
+  <data name="StickLightingSwitchDescription" xml:space="preserve">
+    <value>Scarlett 在控制器上设置灯光时会关闭动态照明（包括此控制器和其他使用它的设备），停止设置时再重新打开。选择以打开动态照明设置。</value>
+    <comment>Settings → System → Stick lighting — under the Windows Dynamic Lighting row while the lights are set on the controller</comment>
+  </data>
+  <data name="StickLightingSwitchOffForController" xml:space="preserve">
+    <value>已为控制器关闭</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Dynamic Lighting is off for the Ally's controller only</comment>
+  </data>
+  <data name="StickLightingSwitchUnknown" xml:space="preserve">
+    <value>未找到</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row when Windows' Dynamic Lighting settings weren't found</comment>
+  </data>
+  <data name="StickLightingSwitchNotSetYet" xml:space="preserve">
+    <value>首次设置灯光时，Scarlett 会关闭它</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row before the lights were ever set</comment>
+  </data>
+  <data name="StickLightingSwitchTurnedOff" xml:space="preserve">
+    <value>Scarlett 已关闭它，并会在停止设置灯光时重新打开</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row after Scarlett turned it off</comment>
+  </data>
+  <data name="StickLightingSwitchStillOn" xml:space="preserve">
+    <value>Scarlett 无法关闭它，因此游戏中灯光可能会变化。选择以在 Windows 中关闭它</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when it is still on although Scarlett sets the lights on the controller</comment>
+  </data>
+  <data name="StickLightingEffect" xml:space="preserve">
+    <value>效果</value>
+    <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickEffectStatic" xml:space="preserve">
+    <value>静态</value>
+    <comment>Settings → System — stick lighting effect: one steady colour</comment>
+  </data>
+  <data name="StickEffectBreathing" xml:space="preserve">
+    <value>呼吸</value>
+    <comment>Settings → System — stick lighting effect: the colour fades in and out</comment>
+  </data>
+  <data name="StickEffectColourCycle" xml:space="preserve">
+    <value>色彩循环</value>
+    <comment>Settings → System — stick lighting effect: both rings change colour together</comment>
+  </data>
+  <data name="StickEffectRainbow" xml:space="preserve">
+    <value>彩虹</value>
+    <comment>Settings → System — stick lighting effect: colours run round the rings</comment>
+  </data>
+  <data name="StickColourRed" xml:space="preserve">
+    <value>红色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourOrange" xml:space="preserve">
+    <value>橙色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourYellow" xml:space="preserve">
+    <value>黄色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourGreen" xml:space="preserve">
+    <value>绿色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCyan" xml:space="preserve">
+    <value>青色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourBlue" xml:space="preserve">
+    <value>蓝色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourPurple" xml:space="preserve">
+    <value>紫色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourPink" xml:space="preserve">
+    <value>粉色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourWhite" xml:space="preserve">
+    <value>白色</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
   <data name="DPadUp" xml:space="preserve">
     <value>方向键上</value>
     <comment>GameControllerMapping.cs</comment>
@@ -3736,7 +4289,7 @@
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="UpdateAvailableInSettings" xml:space="preserve">
-    <value>Scarlett {0} 已可用 · 设置 → 更新</value>
+    <value>Scarlett {0} 已可用 · 设置 → 更新和关于</value>
     <comment>ShellPage.xaml.cs</comment>
   </data>
   <data name="ScarlettIsUpToDate" xml:space="preserve">
@@ -4919,6 +5472,66 @@
   </data>
   <data name="SleepAnimationMoon" xml:space="preserve">
     <value>月亮</value>
+  </data>
+  <data name="UpdateSleepDownloads" xml:space="preserve">
+    <value>下载可以继续</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepDownloadsDescription" xml:space="preserve">
+    <value>有下载正在进行时，会先显示几秒下载队列，然后关闭屏幕，以低功耗继续下载直到完成，随后设备进入睡眠。可在 {0} 的「下载模式」中将其限制为仅在充电时进行，或将其关闭。</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateSleepLater" xml:space="preserve">
+    <value>您可以稍后在 {0} → 增强睡眠 中更改。</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="SettingsLayout" xml:space="preserve">
+    <value>设置布局</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → System: row choosing how Settings shows its categories</comment>
+  </data>
+  <data name="SettingsLayoutDescription" xml:space="preserve">
+    <value>设置如何显示其类别：设置旁的侧边栏，或一页磁贴。</value>
+    <comment>ShellPage.SettingsRows.cs — description of Settings layout</comment>
+  </data>
+  <data name="Sidebar" xml:space="preserve">
+    <value>侧边栏</value>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — Settings layout option (categories in a column on the left)</comment>
+  </data>
+  <data name="Tiles" xml:space="preserve">
+    <value>磁贴</value>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — Settings layout option (a grid of category tiles)</comment>
+  </data>
+  <data name="SettingsLayoutSidebarDescription" xml:space="preserve">
+    <value>类别排成一列显示在左侧，设置显示在旁边。</value>
+    <comment>FeatureSteps.cs — under "Sidebar" on the Settings layout page of first-run setup and the update screen</comment>
+  </data>
+  <data name="SettingsLayoutTilesDescription" xml:space="preserve">
+    <value>每个类别都是同一页上的一个磁贴。打开磁贴即可查看其设置。</value>
+    <comment>FeatureSteps.cs — under "Tiles" on the Settings layout page of first-run setup and the update screen</comment>
+  </data>
+  <data name="UpdateSettingsLayoutTitle" xml:space="preserve">
+    <value>以磁贴显示设置</value>
+    <comment>FeatureSteps.cs — title of the Settings layout page after an update</comment>
+  </data>
+  <data name="UpdateSettingsLayoutBody" xml:space="preserve">
+    <value>设置现在可以用一页磁贴代替侧边栏来显示其类别。请选择您喜欢的方式。</value>
+    <comment>FeatureSteps.cs — the Settings layout page after an update</comment>
+  </data>
+  <data name="SetupSettingsLayoutTitle" xml:space="preserve">
+    <value>设置应如何显示？</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateSettingsLayoutTitle</comment>
+  </data>
+  <data name="SetupSettingsLayoutBody" xml:space="preserve">
+    <value>设置可以在设置旁的侧边栏中显示其类别，也可以显示为一页磁贴。</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateSettingsLayoutBody</comment>
+  </data>
+  <data name="SettingsLayoutLater" xml:space="preserve">
+    <value>您可以稍后在 {0} 中更改。</value>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+  </data>
+  <data name="UpdateSleepAnimationLater" xml:space="preserve">
+    <value>您可以稍后在 {0} → 睡眠动画 中更改。</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
   </data>
   <data name="PowerButtonFeaturesOff" xml:space="preserve">
     <value>Scarlett 的电源键功能已关闭。电源键已恢复为 Windows 的正常睡眠。</value>

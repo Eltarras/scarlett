@@ -91,9 +91,8 @@ namespace Scarlett.Controls
         private bool _detached;
 
         // ── Head ──
-        /// <summary>"Settings" with the layout switch (and on the hub the device) at the right.</summary>
+        /// <summary>"Settings", with the device at the right on the hub.</summary>
         private readonly Grid _topHead = new();
-        private readonly TextBlock _layoutLabel = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _deviceChip;
         private readonly FontIcon _deviceGlyph = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _deviceName = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
@@ -119,13 +118,6 @@ namespace Scarlett.Controls
         public PadPanel ActivePage => _history[^1].Panel;
         /// <summary>This view presents the hub layout (tiles, then full-width pages); otherwise the rail.</summary>
         public bool IsHub => _tiles != null;
-        /// <summary>Y on the hub and on the rail's top level (and the header chip): switch to the other layout.</summary>
-        public Action? ToggleLayout
-        {
-            get => _toggleLayout;
-            set { _toggleLayout = value; UpdateHints(); }
-        }
-        private Action? _toggleLayout;
         /// <summary>The device shown in the hub's header: a glyph, the detected hardware, and the chosen profile when it differs.</summary>
         public Func<(string Glyph, string Name, string? Profile)>? Device
         {
@@ -139,8 +131,6 @@ namespace Scarlett.Controls
         /// <summary>The row whose extra action Y runs: on a choice list, the picker it belongs to.</summary>
         private PadRow? ExtraRow => _onRail || _hubShown ? null : _history[^1].Choices ?? ActivePage.List.Current;
         private string? ExtraLabel => ExtraRow?.ExtraAction != null ? ExtraRow.ExtraLabel?.Invoke() : null;
-        /// <summary>Where Y switches the layout: the hub itself, or the rail's top level (no row focused, so no row action).</summary>
-        private bool LayoutSwitchHere => ToggleLayout != null && (IsHub ? _hubShown : _onRail);
 
         /// <param name="build">Builds every category with its rows; called again by <see cref="Rebuild"/>. Empty categories are left out.</param>
         /// <param name="hub">Present the hub layout (tiles, then full-width pages) instead of the rail.</param>
@@ -245,7 +235,6 @@ namespace Scarlett.Controls
             bool inCategory = start?.InCategory == true && Enterable(ActivePage);
             if (_tiles != null) ShowHub(!inCategory, sound: false);
             else if (inCategory) SetRailFocus(false);
-            UpdateLayoutLabel();
         }
 
         /// <summary>Where this screen is, for opening the other layout at the same place (see <see cref="Position"/>).</summary>
@@ -432,15 +421,10 @@ namespace Scarlett.Controls
                 return true;
             }
 
-            // A focused row's own extra action wins over the layout switch (which only works where no row is focused).
+            // Y is the focused row's own extra action. The layout is changed only with its row (System → Settings layout).
             if (button == PadButton.Y && ExtraLabel != null)
             {
                 RunExtra();
-                return true;
-            }
-            if (button == PadButton.Y && LayoutSwitchHere)
-            {
-                SwitchLayout();
                 return true;
             }
 
@@ -473,7 +457,7 @@ namespace Scarlett.Controls
             return _rail.Handle(button);
         }
 
-        /// <summary>The hub's tiles: D-pad moves, A opens, Y switches the layout, B closes Settings (not handled here).</summary>
+        /// <summary>The hub's tiles: D-pad moves, A opens, B closes Settings (not handled here).</summary>
         private bool HandleHub(SettingsHub tiles, PadButton button)
         {
             switch (button)
@@ -482,8 +466,6 @@ namespace Scarlett.Controls
                     OpenTile(tiles.Index);
                     return true;
                 case PadButton.Y:
-                    if (LayoutSwitchHere) SwitchLayout();
-                    return true;
                 case PadButton.LB:
                 case PadButton.RB:
                     return true;
@@ -492,12 +474,6 @@ namespace Scarlett.Controls
                 default:
                     return tiles.Handle(button);
             }
-        }
-
-        private void SwitchLayout()
-        {
-            UiSound.Play(ElementSoundKind.Invoke);
-            ToggleLayout?.Invoke();
         }
 
         /// <summary>The hub: open a tile's page.</summary>
@@ -755,26 +731,18 @@ namespace Scarlett.Controls
             return CanEditValue ? L10n.Get("EditValue") : L10n.Get("Select");
         }
 
-        private string LayoutSwitchLabel => L10n.Get(IsHub ? "Sidebar" : "Tiles");
-
         private void UpdateHints()
         {
             if (_detached) return;
             if (_tiles != null && _hubShown)
             {
-                var hub = new List<(string, string)> { ("↑↓←→", L10n.Get("Move")), ("A", L10n.Get("Select")) };
-                if (ToggleLayout != null) hub.Add(("Y", LayoutSwitchLabel));
-                hub.Add(("B", L10n.Get("CloseSettings")));
-                _host.SetHints(hub.ToArray());
+                _host.SetHints(("↑↓←→", L10n.Get("Move")), ("A", L10n.Get("Select")), ("B", L10n.Get("CloseSettings")));
             }
             else if (_editingValue) _host.SetHints(("←→", L10n.Get("ChangeValue")), ("A / B", L10n.Get("Done")));
             else if (!_onRail && ActivePage.SettingsHints is { } hints) _host.SetHints(hints);
             else if (_onRail)
             {
-                var rail = new List<(string, string)> { ("↑↓", L10n.Get("Move")), ("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("OpenCategory")) };
-                if (ToggleLayout != null) rail.Add(("Y", LayoutSwitchLabel));
-                rail.Add(("B", L10n.Get("CloseSettings")));
-                _host.SetHints(rail.ToArray());
+                _host.SetHints(("↑↓", L10n.Get("Move")), ("LB / RB", L10n.Get("SwitchCategory")), ("A", L10n.Get("OpenCategory")), ("B", L10n.Get("CloseSettings")));
             }
             else if (ActivePage.List.Visibility == Visibility.Collapsed)
                 _host.SetHints(("LB / RB", L10n.Get("SwitchCategory")), ("B", L10n.Get("Back")));
@@ -816,7 +784,7 @@ namespace Scarlett.Controls
 
         // ── Head ────────────────────────────────────────────────────────
 
-        /// <summary>"Settings" on the left; on the right the layout switch (Y) and, on the hub, the device.</summary>
+        /// <summary>"Settings" on the left; on the right, on the hub, the device.</summary>
         private Border BuildTopHead()
         {
             _topHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -827,12 +795,6 @@ namespace Scarlett.Controls
                 Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
             });
 
-            var layoutChip = Chip(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { PadPanel.Glyph("Y"), _layoutLabel } });
-            layoutChip.Tapped += (_, e) =>
-            {
-                e.Handled = true;
-                if (!_detached) SwitchLayout();
-            };
             var deviceChip = new Border
             {
                 CornerRadius = new CornerRadius(16),
@@ -842,13 +804,11 @@ namespace Scarlett.Controls
                 Visibility = Visibility.Collapsed,
                 Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _deviceGlyph, _deviceName, _deviceProfile } },
             };
-            var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { layoutChip, deviceChip } };
+            var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { deviceChip } };
             SetColumn(chips, 1);
             _topHead.Children.Add(chips);
             return deviceChip;
         }
-
-        private void UpdateLayoutLabel() => _layoutLabel.Text = LayoutSwitchLabel;
 
         /// <summary>The hub's page head: a Back chip, "Settings" over the category glyph and breadcrumb, the LB / RB switcher.</summary>
         private void BuildPageHead()
@@ -917,7 +877,6 @@ namespace Scarlett.Controls
         private void UpdateHead()
         {
             _breadcrumb.Text = string.Join("  ›  ", _history.Select(p => p.Name));
-            UpdateLayoutLabel();
             if (_tiles == null || _categories.Length == 0) return;
             int index = CurrentIndex;
             _headGlyph.Glyph = index < _lastBuilt.Length ? _lastBuilt[index].Glyph : "";

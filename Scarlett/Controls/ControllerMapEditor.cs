@@ -120,6 +120,16 @@ namespace Scarlett.Controls
         {
             FontSize = 13.5, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
         };
+        /// <summary>The foot's row: the triggers entry, and beside it the gyro aiming entry where the page adds one.</summary>
+        private readonly Grid _footRow = new() { ColumnSpacing = 12 };
+        private readonly ColumnDefinition _gyroColumn = new() { Width = new GridLength(0) };
+        // ── Gyro aiming entry (ShowGyro) ──
+        private Border? _gyro;
+        private TextBlock? _gyroValue;
+        private Func<string>? _gyroValueOf;
+        private Action? _gyroInvoked;
+        /// <summary>On the foot, the gyro aiming entry (right) has the focus rather than the triggers entry (left).</summary>
+        private bool _onGyro;
 
         /// <summary>A pressed (or a tap) on a label: open its menu.</summary>
         public event Action<Label>? Invoked;
@@ -229,11 +239,15 @@ namespace Scarlett.Controls
                 e.Handled = true;
                 Touched?.Invoke();
                 _onBottom = true;
+                _onGyro = false;
                 Moved(sound: false);
                 BottomInvoked?.Invoke();
             };
-            SetRow(_bottom, 2);
-            Children.Add(_bottom);
+            _footRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _footRow.ColumnDefinitions.Add(_gyroColumn);
+            _footRow.Children.Add(_bottom);
+            SetRow(_footRow, 2);
+            Children.Add(_footRow);
 
             _main.SizeChanged += (_, _) => Fit();
             Loaded += (_, _) =>
@@ -253,6 +267,55 @@ namespace Scarlett.Controls
             Refresh();
         }
 
+        /// <summary>
+        /// Add the gyro aiming entry beside the triggers entry (the page does, where the device has a gyroscope): its
+        /// title, the line under it (re-read on every refresh) and what A or a tap on it does. ← and → move between the two.
+        /// </summary>
+        public void ShowGyro(string title, Func<string> value, Action invoked)
+        {
+            _gyroValueOf = value;
+            _gyroInvoked = invoked;
+            if (_gyro != null) { Refresh(); return; }
+            var foot = new Grid { ColumnSpacing = 14 };
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            foot.Children.Add(new FontIcon { Glyph = "\uE7AD", FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+            var name = new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            SetColumn(name, 1);
+            foot.Children.Add(name);
+            _gyroValue = new TextBlock
+            {
+                FontSize = 13.5, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            SetColumn(_gyroValue, 2);
+            foot.Children.Add(_gyroValue);
+            var chevron = new TextBlock { Text = "›", FontSize = 16, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+            SetColumn(chevron, 3);
+            foot.Children.Add(chevron);
+            _gyro = new Border
+            {
+                Background = CardBrush, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), BorderBrush = Transparent,
+                Padding = new Thickness(16, 9, 16, 9), Child = foot,
+            };
+            _gyro.Tapped += (_, e) =>
+            {
+                e.Handled = true;
+                Touched?.Invoke();
+                _onBottom = _onGyro = true;
+                Moved(sound: false);
+                _gyroInvoked?.Invoke();
+            };
+            SetColumn(_gyro, 1);
+            _footRow.Children.Add(_gyro);
+            _gyroColumn.Width = new GridLength(1, GridUnitType.Star);
+            Refresh();
+        }
+
+        /// <summary>The gyro aiming entry is shown (the hints then offer ←→ on the foot).</summary>
+        public bool HasGyro => _gyro != null;
+
         // ── Input ───────────────────────────────────────────────────────
 
         /// <summary>
@@ -265,7 +328,12 @@ namespace Scarlett.Controls
             switch (button)
             {
                 case PadButton.Up:
-                    if (_onBottom) { _onBottom = false; _row = Side.Count - 1; }
+                    if (_onBottom)
+                    {
+                        if (_onGyro) _side = 1;
+                        _onBottom = _onGyro = false;
+                        _row = Side.Count - 1;
+                    }
                     else if (_row > 0) _row--;
                     else return true;
                     Moved();
@@ -273,19 +341,27 @@ namespace Scarlett.Controls
                 case PadButton.Down:
                     if (_onBottom) return true;
                     if (_row < Side.Count - 1) _row++;
-                    else _onBottom = true;
+                    else
+                    {
+                        _onBottom = true;
+                        // From the right-hand labels, down lands on the gyro entry below them.
+                        _onGyro = _gyro != null && _side == 1;
+                    }
                     Moved();
                     return true;
                 case PadButton.Left:
+                    if (_onBottom && _onGyro) { _onGyro = false; Moved(); return true; }
                     if (_onBottom || _side == 0) return false;
                     Switch(0);
                     return true;
                 case PadButton.Right:
+                    if (_onBottom && _gyro != null && !_onGyro) { _onGyro = true; Moved(); return true; }
                     if (!_onBottom && _side == 0) Switch(1);
                     return true;
                 case PadButton.A:
                     UiSound.Play(ElementSoundKind.Invoke);
-                    if (_onBottom) BottomInvoked?.Invoke();
+                    if (_onBottom && _onGyro) _gyroInvoked?.Invoke();
+                    else if (_onBottom) BottomInvoked?.Invoke();
                     else if (Current is { } label) Invoked?.Invoke(label);
                     return true;
                 case PadButton.X:
@@ -433,6 +509,7 @@ namespace Scarlett.Controls
             }
             foreach (var card in _cards) FillCard(card, map);
             _bottomValue.Text = BottomValue?.Invoke() ?? "";
+            if (_gyroValue != null) _gyroValue.Text = _gyroValueOf?.Invoke() ?? "";
             DrawArt();
             PaintFocus();
         }
@@ -514,8 +591,13 @@ namespace Scarlett.Controls
                 card.Box.Background = focused ? FocusedBrush : CardBrush;
                 card.Box.BorderBrush = focused && _active ? White : Transparent;
             }
-            _bottom.Background = _onBottom ? FocusedBrush : CardBrush;
-            _bottom.BorderBrush = _onBottom && _active ? White : Transparent;
+            _bottom.Background = _onBottom && !_onGyro ? FocusedBrush : CardBrush;
+            _bottom.BorderBrush = _onBottom && !_onGyro && _active ? White : Transparent;
+            if (_gyro != null)
+            {
+                _gyro.Background = _onBottom && _onGyro ? FocusedBrush : CardBrush;
+                _gyro.BorderBrush = _onBottom && _onGyro && _active ? White : Transparent;
+            }
             _linesDirty = true;
         }
 

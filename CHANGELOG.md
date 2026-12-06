@@ -5,88 +5,194 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Enhanced sleep on the ROG Ally.** Turn on **Settings → Quick Resume → Enhanced sleep** (the **Sleep** tile in the
+  tile layout) and the power button goes through Scarlett: it suspends your games, shows "Going to sleep", then
+  sleeps the device. Games are suspended while **Settings → Quick Resume → Suspend when switching games** is on, as
+  it is by default. Scarlett changes the Windows power button setting while it runs and puts it back when it closes;
+  if Scarlett stops answering, the button still puts the device to sleep. Off by default.
+- **Download mode.** With Enhanced sleep on, pressing the power button while downloads are running can keep them
+  going with the screen off instead of sleeping. Scarlett shows the download queue for a few seconds, then turns the
+  screen and the controls off and holds the device at 7 W until the downloads finish, and then sleeps. Press the
+  power button again to come back, or press it while the queue is showing to pause the downloads and sleep right
+  away; **B** cancels. **Download mode**, under Enhanced sleep, is **On** (the default), **Only on charger**, checked
+  when you press the button, or **Off**. When download mode doesn't apply, the downloads are paused for the sleep and
+  carry on when the device wakes.
+- **Sleep animations.** **Sleep animation**, under Enhanced sleep, chooses what plays when the device goes to sleep
+  or enters download mode: Lights out (the default), Breathe, Sundown, From the button or Moon, with a preview of
+  each. **Y** switches the preview between going to sleep and download mode.
+- **Settings, regrouped.** Settings now has ten categories, each with a line saying how it is set: Home,
+  Performance, In game, Overlay, Quick Resume, Library, Accounts, Controller, System, and Updates and about. Every
+  setting that was there before is still there. Settings can be a sidebar (the default) or a page of tiles, where
+  Sleep has a tile of its own on a ROG Ally: choose in **Settings → System → Settings layout**, when Scarlett
+  asks after this update, or in first-run setup. Switches look like switches, choices open a list, numbers step with ‹ ›,
+  and lists such as the Home theme and the sleep animation preview the option in focus.
+- **A new Controller panel.** **Settings → Controller** is now a picture of your device with a label for every
+  button, and each label opens what that button does: its **Primary function** and **Secondary function**.
+  **A B X Y** share one label and so does the D-pad, each opening a table of all four buttons. **Y** picks the map
+  you're editing, the default one or a game's, and **X** resets the label in focus. **Adjust triggers** sits under
+  the picture, and the **LT** and **RT** menus have their own actuation setting. The back paddles are called **M1**
+  (right) and **M2** (left); they're behind the device, so their lines run under the picture. The in-game menu's
+  **Controller** tab opens the same panel.
+- **Secondary functions for the back paddles.** Set either back paddle, or both, to **Secondary function**, and while
+  you hold it the other buttons do their secondary function: a key, a key combination, or a Windows action such as
+  Task View or Game Bar. Choose them in **Settings → Controller**; until a paddle has the role they are greyed out,
+  with a one-press shortcut to give it to one. The button's own press still reaches the game while the paddle is
+  held, a secondary function can't be another controller button, and secondary functions are the same in every game
+  and work only while Scarlett is running. Works on the ROG Ally X, ROG Xbox Ally and ROG Xbox Ally X, where
+  Scarlett can remap the controller. Suggested by TigerBeanst on Discord.
+- **Key combinations in controller mapping.** A button can now send a key combination such as **Ctrl + Shift + H**
+  or **Win + Tab**, not just one key. In **Settings → Controller** (or the in-game menu's **Controller** tab), open a
+  button's function, choose **Keyboard key or combination**, press **≡** on Ctrl, Shift, Alt or Win to hold it with
+  the next key, then pick the key with **A**. On the ROG Ally X, ROG Xbox Ally and ROG Xbox Ally X, a back paddle
+  sends its key or combination everywhere, on the desktop and in Scarlett as well as in games; other buttons type
+  theirs only in games. Suggested by Oye.5ive and TigerBeanst on Discord.
+- **Button shortcuts on the ROG Ally handhelds.** Holding one of the Ally's extra buttons for a second runs a
+  shortcut such as Game Bar or Task View, and what a short press does can be changed too. On the Xbox Allys, while
+  Scarlett controls performance, holding the **Armoury Crate** button opens Game Bar and holding the **Library**
+  button opens Task View. On the Ally and Ally X, which have no Xbox button, holding the **Armoury Crate** button
+  opens Task View and, while Scarlett controls performance, holding the **Command Center** button opens Game Bar. A
+  short rumble tells you the hold registered. **Settings → In game → Button shortcuts** has a **Press** setting above
+  each **Hold** setting, and each can be Task View, Game Bar, a screenshot, a recording of what just happened, the
+  on-screen keyboard, Task Manager or nothing; a press can also keep doing what it does now, opening Scarlett's
+  Library or the in-game menu. On a handheld the press that opens the in-game menu is the only way into it, and
+  that setting says so. Suggested by Oye.5ive on Discord.
+- **Game Bar and Task View in the in-game menu.** **More** in the in-game menu opens either one on any device.
 - **Device control with G-Helper and other tools.** Scarlett now recognizes which software controls your handheld
   instead of assuming Armoury Crate (or Legion Space): **G-Helper** on the ROG Allys, and **Handheld Companion**
   while it runs. **Settings → Performance → Performance control** names what has the device and is now a list you
-  pick from: Scarlett and each control app installed. Picking one takes one Windows prompt however many apps there
-  are, never one for each app on the way, and switches the others off, so only one app sets power limits and the
-  built-in controls. A progress window shows each step of the switch as it happens, starting with the Windows
-  prompt, which names Windows PowerShell rather than Scarlett. Taking control from G-Helper also puts the controls
-  back in gamepad mode, and handing control back starts G-Helper again. Handheld Companion has to be closed by hand
-  before switching. If G-Helper's controller mode is **Auto**, which turns the Ally's controls into a mouse outside
-  games and so stops the gamepad from working in Scarlett, Scarlett says so and offers to take control. Scarlett
-  also recognizes when several control apps run at once, for example G-Helper started for its fans beside Armoury
-  Crate or beside Scarlett, names each of them and what they both act on (power limits, the controller, the hardware
-  buttons), and keeps its own widget in Game Bar's device slot unless Armoury Crate is the one in control. An app
-  such as G-Helper can be kept running beside Scarlett or Armoury Crate, from the "is back on" message or with
-  **Keep G-Helper running** under Performance control: Scarlett then stops asking about it and leaves it alone when
-  control is switched. While G-Helper or Handheld Companion is in control, Scarlett leaves the Library button and
-  the controller's button mapping to it, and the Command Center button still opens Scarlett's widget, which says
-  who is in control. Reported by fool on Discord.
-- **Switching performance control no longer waits on a service that doesn't answer.** Turning Armoury Crate off
-  could sit on that step for minutes when its service ignored the stop request. Scarlett now gives the service a
-  few seconds and then ends it, on the ROG Allys and the Legion Go alike, and the progress window says when a
-  step is taking longer than usual.
-- **The Command Center widget no longer closes when it is opened a second time.** Game Bar opens the widget on a
-  new thread each time, and the widget reused colours made for the first one.
-- **What's new after an update.** The first time Scarlett starts after an update, it shows what changed since
-  the version you had, then offers to set up the new features that need a choice, such as Enhanced sleep and
-  hold shortcuts. Each is asked once; everything stays changeable in Settings. First-run setup asks the same
-  things, so a new install gets them too.
-- **An invitation to the Discord.** First-run setup and the update screen end with a one-time invitation to the
-  [Scarlett Discord](https://discord.gg/aXgXAAMtWu), as a code to scan with a phone or a link to open on the
-  device. It stays in **Settings → About → Join the Discord**.
-- **Enhanced sleep on the ROG Ally.** Turn on **Settings → Home → Enhanced sleep** and the power button goes
-  through Scarlett: it suspends your games, shows "Going to sleep", then sleeps the device. Scarlett changes the
-  Windows power button setting while it runs and puts it back when it closes; if Scarlett stops answering, the
-  button still puts the device to sleep. Off by default.
-- **Download mode.** With Enhanced sleep on, pressing the power button while downloads are running shows the
-  download queue for a few seconds, then turns the screen and the controls off and holds the device at 7 W until
-  the downloads finish, and then sleeps. Press the power button again to come back, or press it while the queue is
-  showing to pause the downloads and sleep right away; **B** cancels.
-- **Sleep animations.** **Settings → Home → Sleep animation** chooses what plays when the device goes to sleep or
-  enters download mode: Lights out (the default), Breathe, Sundown, From the button or Moon, with a preview of each.
-- **Steam downloads start right away.** Scarlett now asks the running Steam client to install a game, so a
-  download no longer waits for the game you're playing, or one held in Quick Resume, to close. When that isn't
-  possible it waits as before and says which game it is waiting for.
-- **Hold shortcuts on the ROG Ally handhelds.** On the Xbox Allys, while Scarlett controls performance, holding the
-  **Armoury Crate** button opens Game Bar and holding the **Library** button opens Task View. On the Ally and
-  Ally X, which have no Xbox button, holding the **Armoury Crate** button opens Task View and, while Scarlett
-  controls performance, holding the **Command Center** button opens Game Bar. A short rumble tells you the hold
-  registered, and short presses work as before. Each hold can be changed under **Settings → In game** to Task View,
-  Game Bar, a screenshot, a recording of what just happened, the on-screen keyboard, Task Manager or nothing.
-  Suggested by Oye.5ive on Discord.
-- **Game Bar and Task View in the in-game menu.** **More** in the in-game menu opens either one on any device.
+  pick from: Scarlett and each control app installed that Scarlett can switch on and off. Picking one takes one
+  Windows prompt however many apps there are, never one for each app on the way, and switches the others off, so
+  only one app sets power limits and the built-in controls. A progress window shows each step of the switch as it
+  happens, starting with the Windows prompt, which names Windows PowerShell rather than Scarlett. Taking control
+  from G-Helper also puts the controls back in gamepad mode, and handing control back starts G-Helper again.
+  Handheld Companion has to be closed by hand before switching. If G-Helper's controller mode is **Auto**, which
+  turns the Ally's controls into a mouse outside games and so stops the gamepad from working in Scarlett, Scarlett
+  says so and offers to take control. Scarlett also recognizes when several control apps run at once, for example
+  G-Helper started for its fans beside Armoury Crate or beside Scarlett, names each of them and what they both act
+  on (power limits, the controller, the hardware buttons), and keeps its own widget in Game Bar's device slot unless
+  Armoury Crate is the one in control. An app such as G-Helper can be kept running beside Scarlett or Armoury
+  Crate, from the "is back on" message or with **Keep G-Helper running** under Performance control: Scarlett then
+  stops asking about it and leaves it alone when control is switched. While G-Helper or Handheld Companion is in
+  control, Scarlett leaves the Library button and the controller's button mapping to it, and the Command Center
+  button still opens Scarlett's widget, which says who is in control. Reported by fool on Discord.
 - **Emulated games.** The Library has an **Emulated** section for games you play through an emulator.
   **Add emulated games** there (also under **Settings → Library**) finds the emulators on the device and their
   games: EmuDeck's folders, RetroArch playlists and cores, and the game folders set up in Dolphin, PCSX2,
   DuckStation, PPSSPP, RPCS3, Cemu, xemu, Ryujinx and others. Games are listed by platform; press **A** on one
   to add it, or add everything at once. An added game is drawn as its platform's cartridge or disc case with the
   game's art, starts full-screen in its emulator, and shows up on Home, in search and in the in-game menu like any
-  other game. **Settings → Library → Cartridges and cases** switches them to ordinary cover art. Scarlett doesn't
+  other game. In the Library it is listed under **Emulated** and **All games**, not under **Installed**.
+  **Settings → Library → Cartridges and cases** switches them to ordinary cover art. Scarlett doesn't
   install emulators or download games.
   Suggested by [u/MusicianOutside810](https://www.reddit.com/user/MusicianOutside810) on Reddit.
+- **Steam downloads start right away.** Scarlett now asks the running Steam client to install a game, so a
+  download no longer waits for the game you're playing, or one held in Quick Resume, to close. When that isn't
+  possible it waits as before and says which game it is waiting for.
+- **More of Scarlett in Simplified Chinese.** Screens and messages from earlier versions that were still in English
+  are translated, including the loading screen's launch progress. Steam games show their name, art and store
+  description in the language in use when Steam has them, and English when it doesn't. What is new in this version,
+  such as emulated games, Enhanced sleep, the regrouped Settings and the Controller panel, is still in English for
+  now. Contributed by [TigerBeanst](https://github.com/TigerBeanst).
+- **Smoother at handheld power limits.** Moving along Home, switching tabs and browsing the Store and Game Pass
+  drop fewer frames: logging, power limit writes and achievement reads no longer hold up the screen, and Scarlett
+  stops rebuilding what didn't change. On a ROG Xbox Ally X, missed frames over a walk through the launcher fell
+  from 4.2 % to 2.5 % at 13 W and from 4.6 % to 3.8 % at 7 W.
+- **What's new after an update.** The first time Scarlett starts after an update, it shows what changed since
+  the version you had, then offers to set up the new features that need a choice, such as Enhanced sleep and
+  button shortcuts. Each is asked once; everything stays changeable in Settings. First-run setup asks the same
+  things, so a new install gets them too.
+- **An invitation to the Discord.** First-run setup and the update screen end with a one-time invitation to the
+  [Scarlett Discord](https://discord.gg/aXgXAAMtWu), as a code to scan with a phone or a link to open on the
+  device. It stays in **Settings → Updates and about → Scarlett on Discord**.
+- **CPU boost, fan mode and a frame rate limit.** Three more performance controls, in the in-game menu's
+  Performance tab and among the Command Center widget's quick settings. **CPU boost** lets the processor run above its base clock; off
+  runs cooler and quieter and saves battery. **Fan mode**, on the ROG Allys, keeps the fans on Silent, Performance
+  or Turbo at any power limit, or leaves them on Automatic to follow the limit. **Frame rate limit** is set in the
+  AMD graphics driver, so it holds for every game. CPU boost and fan mode are also under **Settings →
+  Performance**, and like the power limits they are Scarlett's to set only while it has performance control.
+  Scarlett puts each power plan's boost setting back as it found it when it hands control over.
+- **Stick dead zones and vibration strength on the ROG Allys.** **Adjust triggers, sticks and vibration** in the
+  controller map sets an inner and an outer dead zone for each stick, and how strongly the controller rumbles.
+  Dead zones are set on a page of their own (from Adjust, or a stick's own menu), with a live picture of both
+  sticks showing where games see them. The sticks only move the picture there, so you can test them while the
+  D-pad picks and changes the values, and the controller gives a short pulse in that stick's grip as the stick
+  leaves the inner dead zone and as it reaches full tilt, so you can feel where each ring is. Each vibration
+  change gives a short rumble at the new strength. Both are
+  saved with the map, so a game can have its own, and a game's map can go back to the default's. While another
+  app controls the device, that app sets them.
+- **Stick lighting on the ROG Allys.** **Settings → System → Stick lighting** sets the light rings around the
+  sticks: brightness, a colour, and a Static, Breathing, Colour cycle or Rainbow effect. Low, Medium and High dim
+  a static or breathing colour; Colour cycle and Rainbow are dimmed by the controller itself, which some models
+  may not do. On the ROG Xbox Allys, whose stick lights Windows Dynamic Lighting runs, Scarlett sets them on the
+  controller itself: it turns Windows Dynamic Lighting off, so the lights stay as set during games with no step
+  in Windows Settings, and turns it back on when it stops setting the lights, for example when Armoury Crate
+  takes the device back. Other Dynamic Lighting devices plugged into the handheld lose it while it is off. If you'd
+  rather keep Dynamic Lighting on, choose **Set the lights → Through Windows Dynamic Lighting**: Windows then
+  gives the lights to one app at a time, and Scarlett keeps them during games only if it is first under Windows'
+  **Background light control**. Scarlett leaves the lights as they are until you change something, puts your
+  choice back after sleep, and turns them off while the device sleeps in download mode. It needs Scarlett
+  performance control; while Armoury Crate or G-Helper has the device, the rows name the app that sets the
+  lights. The Command Center widget has a **Stick lighting** quick setting as well: **A** turns the lights on or
+  off, and its sheet has brightness, colour and effect.
+- **Gyro aiming (experimental).** Aim by moving the device: Scarlett turns the motion into mouse movement, so it
+  works in games that accept mouse and controller together. **Gyro aiming** in the Controller panel turns it on
+  always in game or only while a button is held (LT is aim in most shooters), with sensitivity, vertical speed, a
+  choice of turning or tilting the device to look left and right, and inverts. Movement is sent on a steady
+  clock, faster than the screen refreshes, so it stays smooth. While the right stick moves, gyro pauses and comes
+  back a moment after you let go, so a game that switches between controller and mouse controls doesn't flicker
+  between the two; **While the right stick moves** can keep both instead. Some games still switch their button
+  prompts while you aim. A game can have its own gyro settings or follow the default. It stops while the in-game
+  menu is open and while another app has the controller. It is marked experimental because of what Windows lets
+  Scarlett read during a game: on some handhelds, the ROG Ally among them, only the game in front gets the
+  controller, and there pulling the other trigger while you aim on a held one stops gyro until you let it go,
+  and the right stick doesn't pause it. The mouse pointer no longer lingers over Scarlett afterwards: when
+  Scarlett is back in front it is hidden and moved out of the way to a corner while you use the controller, and
+  it comes back as soon as you move a mouse.
+- **Lossless Scaling frame generation.** If [Lossless Scaling](https://store.steampowered.com/app/993090) is
+  installed, Scarlett can run its frame generation on the game you are playing: **Off**, **2×**, **3×** or
+  **4×**, remembered per game. The Command Center widget has a **Lossless Scaling** quick setting (**A** switches
+  between Off and 2×; its sheet has every choice), and the in-game menu's Performance tab has a
+  **Frame generation** row. A change takes a few seconds: Lossless Scaling only reads its settings when it
+  starts, so Scarlett closes it, sets frame generation in its settings file (keeping a copy of the file as it was
+  the first time, `Settings.xml.scarlett-backup`), starts it again and presses its scale shortcut on the game.
+  Nothing else in Lossless Scaling's settings is changed, so upscaling you set up there stays as it is. While it
+  generates frames, Scarlett's overlay shows both frame rates, the game's and the one on screen (**60 → 120**),
+  and Lossless Scaling's own counter is turned off. **Scale when the game starts** brings a game's frame
+  generation back by itself, **Scale this game** presses the shortcut alone for upscaling, and **Open Lossless
+  Scaling** brings up its window over the game. Lossless Scaling is a separate app, sold on Steam, and not
+  included; if it runs as administrator Scarlett can't close it and says so. **Settings → Performance** shows
+  whether it was found and which shortcut is used.
 - A download that fails because the drive is full now says so, with how much space is needed and how much is
   free when the store reports it, instead of "couldn't be installed".
+- Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
+  as it appears, instead of leaving Scarlett's loading screen in front. Reported by
+  [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).
+- The in-game frame counter no longer goes blank for about 30 seconds after it restarts.
 - Fixed a crash that could close Scarlett without a trace when a button press made it wait, such as starting an
   install while a store was slow to answer.
 - Fixed a thin white border that could stay around Scarlett after the display changed (a monitor connected or
   removed, a game changing the display mode) until Scarlett was restarted.
+- Fixed **B** and **Y** doing nothing on the loading screen once the game, Xbox's launch screen or a launcher had
+  taken the focus. **B** cancels the launch again and **Y** switches between the loading screen and the
+  launcher's window.
+- Fixed Scarlett sometimes coming up with an empty Home and Library and a stopped clock after a launch where it
+  couldn't come to the front straight away.
 - Fixed Scarlett closing when you approve the Windows PowerShell prompt after switching performance control with the
   controller. A switch interrupted this way could leave Armoury Crate off while Scarlett wasn't in control, so
   nothing managed performance and the **Command Center** button did nothing. If a switch was left half done,
   Scarlett now notices when it opens and offers to finish it or to turn Armoury Crate back on. Reported by OFgeo
   on Discord.
-- Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
-  as it appears, instead of leaving Scarlett's loading screen in front. Reported by
-  [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).
-- Fix the in-game menu not opening in some games you added yourself. Scarlett only recognised such a game while
+- Fixed switching performance control waiting for minutes when Armoury Crate's service ignored the request to stop.
+  Scarlett now gives the service a few seconds and then ends it, on the ROG Allys and the Legion Go alike, and the
+  progress window says when a step is taking longer than usual.
+- Fixed the Command Center widget closing when it was opened a second time.
+- Fixed the in-game menu not opening in some games you added yourself. Scarlett only recognised such a game while
   the exact program you added was in front, so the **Command Center** button (and the menu button on a living-room
   PC) did nothing when you had added a shortcut or a launcher, or when the game runs as a different program than
   the one that starts it, as Unreal Engine games do. Scarlett now follows a shortcut to its program and, when it
   starts the game, remembers which program the game really runs as. Start the game from Scarlett once for it to
   be recognised. Reported by [u/Bitter-Hospital7746](https://www.reddit.com/user/Bitter-Hospital7746) on Reddit.
-- Fix games you added yourself being treated as closed while they were still running. When the program you added
+- Fixed games you added yourself being treated as closed while they were still running. When the program you added
   starts the game and then exits, Scarlett returned to Home on top of the game, or said the game had closed before
   it finished starting, and stopped counting time played. It now follows everything that program starts, so the
   loading screen waits for the real game, Home returns only when the game closes, and time played, **Close game**

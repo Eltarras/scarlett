@@ -16,7 +16,7 @@ namespace Scarlett.Pages
     /// The first-run tour: a guided walk through the real launcher. Each stop highlights one part of the screen and asks
     /// for the button that uses it (move along Home, open options, close them, switch tabs, ...); the press goes through
     /// to the launcher, so the user learns by doing. Buttons that would leave the tour (playing a game, closing one) are
-    /// held back until it's over. Holding B for a second skips the tour; Settings → About can start it again.
+    /// held back until it's over. Holding B for a second skips the tour; Settings → Updates and about can start it again.
     /// </summary>
     public sealed partial class ShellPage
     {
@@ -24,7 +24,14 @@ namespace Scarlett.Pages
 
         private static readonly TimeSpan TourSkipHold = TimeSpan.FromSeconds(1.1);
         private static bool CanShowTourMenu => SettingsStore.Data.InGameMenu
-            && (DeviceProfile.IsLivingRoom || (PowerService.Supported && PowerService.ScarlettControl));
+            && (DeviceProfile.IsLivingRoom || (PowerService.Supported && PowerService.ScarlettControl && CommandCenterOpensMenu));
+
+        /// <summary>
+        /// The Command Center press still opens the menu. On an Ally it can be set to something else (Settings → In game →
+        /// Button shortcuts), and then the tour's in-game menu stop would ask for a press that does something else.
+        /// </summary>
+        private static bool CommandCenterOpensMenu => AllyModel.Current == null
+            || PressShortcuts.ActionFor(HoldShortcuts.CommandCenterSlot, SettingsStore.Data.PressShortcuts) == PressShortcuts.Default;
 
         private List<TourStop> _tourStops = new();
         private int _tourIndex;
@@ -72,7 +79,7 @@ namespace Scarlett.Pages
             DebugLogger.Log("[Onboarding] tour started");
         }
 
-        /// <summary>Settings → About → Take the tour.</summary>
+        /// <summary>Settings → Updates and about → Take the tour.</summary>
         private void RestartWelcomeTour()
         {
             SettingsStore.Data.WelcomeTourCompleted = false;
@@ -111,7 +118,9 @@ namespace Scarlett.Pages
                     new[] { ("≡", L10n.Get("OpenOptionsForThisGame")) }),
                 TourStop.CloseOptions => (L10n.Get("TourCloseOptionsTitle"), L10n.Get("TourCloseOptionsBody"),
                     new[] { ("B", L10n.Get("CloseThePanel")) }),
-                TourStop.System => (L10n.Get("TourSystemTitle"), L10n.Get("TourSystemBody"),
+                // The System panel's Performance rows are only there where Scarlett can set power (OpenSystem).
+                TourStop.System => (L10n.Get("TourSystemTitle"),
+                    PowerService.Supported ? L10n.Get("TourSystemBody") : L10n.Get("TourSystemBodyPlain"),
                     new[] { ("⧉", L10n.Get("OpenSystem")) }),
                 TourStop.CloseSystem => (L10n.Get("TourCloseSystemTitle"), L10n.Get("TourCloseSystemBody"),
                     new[] { ("B", L10n.Get("CloseSystem")) }),
