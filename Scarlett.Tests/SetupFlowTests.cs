@@ -8,19 +8,19 @@ namespace Scarlett.Tests
     public sealed class SetupFlowTests
     {
         private static readonly SetupFlow.Facts AllyHandheld = new(
-            LivingRoom: false, DeviceControl: true, HoldShortcuts: true, EnhancedSleep: true, SleepAnimation: true, EmulatedGames: true);
+            LivingRoom: false, DeviceControl: true, HoldShortcuts: true, EnhancedSleep: true, Hibernate: true, SleepAnimation: true, EmulatedGames: true);
 
         [Fact]
         public void AnAllyHandheldGetsEveryPageInItsPlace() => Assert.Equal(new[]
         {
-            Step.Device, Step.DeviceControl, Step.HoldShortcuts, Step.QuickResume, Step.EnhancedSleep, Step.SleepAnimation,
+            Step.Device, Step.DeviceControl, Step.HoldShortcuts, Step.QuickResume, Step.EnhancedSleep, Step.Hibernate, Step.SleepAnimation,
             Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.Updates, Step.SteamGridDb, Step.Accounts, Step.EmulatedGames, Step.Community,
         }, SetupFlow.Order(AllyHandheld));
 
         [Fact]
         public void EveryDeviceChoosesTheSettingsLayoutAfterTheOtherLookChoices()
         {
-            var none = new SetupFlow.Facts(false, false, false, false, false, false);
+            var none = new SetupFlow.Facts(false, false, false, false, false, false, false);
             foreach (var facts in new[] { AllyHandheld, AllyHandheld with { LivingRoom = true }, none, none with { LivingRoom = true } })
             {
                 var order = SetupFlow.Order(facts);
@@ -50,9 +50,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void HibernateOnlyComesWithEnhancedSleepWhereThePcCanHibernate()
+        {
+            Assert.DoesNotContain(Step.Hibernate, SetupFlow.Order(AllyHandheld with { EnhancedSleep = false }));
+            Assert.DoesNotContain(Step.Hibernate, SetupFlow.Order(AllyHandheld with { Hibernate = false }));
+            var order = SetupFlow.Order(AllyHandheld);
+            Assert.Equal(order.IndexOf(Step.EnhancedSleep) + 1, order.IndexOf(Step.Hibernate));
+        }
+
+        [Fact]
         public void TheDiscordInvitationIsAlwaysLast()
         {
-            var none = new SetupFlow.Facts(false, false, false, false, false, false);
+            var none = new SetupFlow.Facts(false, false, false, false, false, false, false);
             Assert.Equal(Step.Community, SetupFlow.Order(none)[^1]);
             Assert.Equal(Step.Community, SetupFlow.Order(AllyHandheld)[^1]);
         }
@@ -72,7 +81,7 @@ namespace Scarlett.Tests
             Assert.Equal(SetupFlow.Order(AllyHandheld).Count, SetupFlow.Remaining(Step.Device, AllyHandheld, livingRoom));
             Assert.Equal(SetupFlow.Order(AllyHandheld).Count, SetupFlow.Remaining(Step.Device, livingRoom, AllyHandheld));
             // A PC without power control: the living-room way has a page the handheld way doesn't.
-            var pc = new SetupFlow.Facts(false, false, false, false, false, true);
+            var pc = new SetupFlow.Facts(false, false, false, false, false, false, true);
             Assert.Equal(SetupFlow.Order(pc with { LivingRoom = true }).Count, SetupFlow.Remaining(Step.Device, pc, pc with { LivingRoom = true }));
         }
 
@@ -91,7 +100,7 @@ namespace Scarlett.Tests
             var full = SetupFlow.Order(AllyHandheld);
             foreach (var fewer in new[]
             {
-                AllyHandheld with { HoldShortcuts = false }, AllyHandheld with { EnhancedSleep = false },
+                AllyHandheld with { HoldShortcuts = false }, AllyHandheld with { EnhancedSleep = false }, AllyHandheld with { Hibernate = false },
                 AllyHandheld with { SleepAnimation = false }, AllyHandheld with { EmulatedGames = false },
             })
                 Assert.All(SetupFlow.Order(fewer), step => Assert.Contains(step, full));

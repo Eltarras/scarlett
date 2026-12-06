@@ -33,6 +33,17 @@ namespace Scarlett.Models
         /// ("charger"), or never ("off"). Null or an unknown value counts as "on" (Sleep.SleepModeDecision.DownloadModeFor).
         /// </summary>
         public string? DownloadMode { get; set; } = "on";
+        /// <summary>
+        /// Enhanced sleep (experimental): what sleep is. "off": standby, as Windows has it. "standard": every sleep
+        /// hibernates after a minute of standby. "adaptive": standby for as long as it is worth its battery, then
+        /// hibernate. Null or an unknown value counts as "off" (Sleep.HibernatePlanner.ModeFor).
+        /// </summary>
+        public string? Hibernate { get; set; } = "off";
+        /// <summary>
+        /// Adaptive hibernate: the percent of battery standby may use per sleep before the device hibernates. One of
+        /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
+        /// </summary>
+        public double? HibernateBudget { get; set; } = 1;
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
         public bool HideFriends { get; set; }

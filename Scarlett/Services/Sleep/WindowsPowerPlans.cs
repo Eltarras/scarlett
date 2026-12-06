@@ -6,12 +6,22 @@ using System.Runtime.InteropServices;
 namespace Scarlett.Services.Sleep
 {
     /// <summary>
-    /// The power button action in Windows' power plans, through powrprof. Writing works unelevated; if Windows refuses
-    /// a write anyway, powercfg is tried (it worked unelevated on the Ally).
+    /// One setting in Windows' power plans, through powrprof: the power button action unless another is named (the
+    /// hibernate timeout, see HibernateTimeoutPlans). Writing works unelevated; if Windows refuses a write anyway,
+    /// powercfg is tried (it worked unelevated on the Ally).
     /// </summary>
     internal sealed class WindowsPowerPlans : IPowerPlanStore
     {
         private const uint AccessScheme = 16;
+        private readonly Guid _subgroup, _setting;
+
+        public WindowsPowerPlans() : this(PowerButtonPlans.ButtonsSubgroup, PowerButtonPlans.PowerButtonAction) { }
+
+        public WindowsPowerPlans(Guid subgroup, Guid setting)
+        {
+            _subgroup = subgroup;
+            _setting = setting;
+        }
 
         public IReadOnlyList<Guid> Plans()
         {
@@ -35,8 +45,8 @@ namespace Scarlett.Services.Sleep
 
         public (uint Ac, uint Dc)? Read(Guid plan)
         {
-            var sub = PowerButtonPlans.ButtonsSubgroup;
-            var setting = PowerButtonPlans.PowerButtonAction;
+            var sub = _subgroup;
+            var setting = _setting;
             if (PowerReadACValueIndex(IntPtr.Zero, ref plan, ref sub, ref setting, out uint ac) != 0) return null;
             if (PowerReadDCValueIndex(IntPtr.Zero, ref plan, ref sub, ref setting, out uint dc) != 0) return null;
             return (ac, dc);
@@ -44,8 +54,8 @@ namespace Scarlett.Services.Sleep
 
         public bool Write(Guid plan, uint ac, uint dc)
         {
-            var sub = PowerButtonPlans.ButtonsSubgroup;
-            var setting = PowerButtonPlans.PowerButtonAction;
+            var sub = _subgroup;
+            var setting = _setting;
             uint acResult = PowerWriteACValueIndex(IntPtr.Zero, ref plan, ref sub, ref setting, ac);
             uint dcResult = PowerWriteDCValueIndex(IntPtr.Zero, ref plan, ref sub, ref setting, dc);
             if (acResult == 0 && dcResult == 0) return true;

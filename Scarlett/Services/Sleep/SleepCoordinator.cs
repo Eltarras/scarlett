@@ -19,6 +19,7 @@ namespace Scarlett.Services.Sleep
     /// animation, running games frozen, sleep, and on wake the game that was in front comes back by itself. Or, while
     /// downloads are running, download mode: the download screen for a few seconds, then the screen and the controls go
     /// "off" with the device at its lowest power limit, kept awake until the queue is done, then real sleep.
+    /// Real sleep is standby; with the Hibernate setting Windows hibernates the device out of it (<see cref="Hibernation"/>).
     /// During the download screen a power press pauses the downloads and sleeps right away, and B cancels; while dark,
     /// a power press is the way back. "Off" is brightness 0 (<see cref="ScreenPower"/>) and, where a virtual display is
     /// set up, the built-in panel really powered off (<see cref="PanelOff"/>). Press decisions:
@@ -35,6 +36,14 @@ namespace Scarlett.Services.Sleep
         /// <summary>A press this soon after waking is the wake press itself, not a request to sleep again.</summary>
         private static readonly TimeSpan WakePressGuard = TimeSpan.FromMilliseconds(1500);
         private static readonly TimeSpan QueueRecheck = TimeSpan.FromSeconds(10);
+        /// <summary>How long the hibernate plan may hold the sleep up (it writes the power plans, normally in milliseconds).</summary>
+        private static readonly TimeSpan HibernatePlanWait = TimeSpan.FromSeconds(2);
+        /// <summary>
+        /// While asleep: Scarlett standing still for <see cref="StoodStill"/> between two looks at the clock means
+        /// the device slept and is running again; the screen-on notice then gets <see cref="WakeNoticeGrace"/> to
+        /// arrive before Scarlett asks for the screen's state itself.
+        /// </summary>
+        private static readonly TimeSpan WakeLook = TimeSpan.FromSeconds(1), StoodStill = TimeSpan.FromSeconds(5), WakeNoticeGrace = TimeSpan.FromSeconds(2);
 
         private static DispatcherQueue? _ui;
         private static GameSurfaceWindow? _surface;
@@ -209,6 +218,9 @@ namespace Scarlett.Services.Sleep
             var cancel = _cancel = new CancellationTokenSource();
             var sleepNow = _sleepNow = new CancellationTokenSource();
             var clock = _flowClock = Stopwatch.StartNew();
+            // The Hibernate setting plans this sleep now, while the animation runs: the battery as it is, the timeout
+            // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
+            var hibernate = download ? null : Hibernation.PrepareAsync();
             Current = download ? State.DownloadIntro : State.SleepAnimating;
             DebugLogger.Log($"[Sleep] {why}: {(download ? "download mode" : pauseDownloads ? "going to sleep, downloads paused (no download mode)" : "going to sleep")}, in front: {frontGame?.Name ?? "no game"}");
 
@@ -249,10 +261,16 @@ namespace Scarlett.Services.Sleep
                     }
                     else if (!download && SleepScreen.SleepTime - clock.Elapsed is var left && left > TimeSpan.Zero) await Task.Delay(left);
                     Current = State.Asleep;
+                    await HibernatePlannedAsync(hibernate ?? Hibernation.PrepareAsync());
                     await SleepUntilWakeAsync();
                 }
                 catch (OperationCanceledException) { DebugLogger.Log("[Sleep] download mode cancelled"); }
-                finally { _ = LeavePowerSaving(); }
+                finally
+                {
+                    _ = LeavePowerSaving();
+                    // Awake again, or never asleep: the sleep's own hibernate timeout must not stay in the plans.
+                    Hibernation.OnWake();
+                }
                 ResumePausedDownloads();
                 Current = State.Waking;
                 await screen.FadeOutAsync();
@@ -432,6 +450,21 @@ namespace Scarlett.Services.Sleep
             else if (Current == State.DownloadDark) _queueChanged?.TrySetResult();
         }
 
+        /// <summary>
+        /// Give the Hibernate setting's plan for this sleep a moment to reach the power plans: Windows counts the
+        /// hibernate timeout from them once the device is in standby, when Scarlett no longer runs.
+        /// </summary>
+        private static async Task HibernatePlannedAsync(Task<HibernatePlan?> planned)
+        {
+            try
+            {
+                if (await Task.WhenAny(planned, Task.Delay(HibernatePlanWait)) != planned)
+                    DebugLogger.Log("[Sleep] hibernate: the plan isn't ready; sleeping without waiting for it");
+                else await planned;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] hibernate: planning failed: {ex.Message}"); }
+        }
+
         /// <summary>Ask Windows to sleep and wait for the screen to come back on. Gives up if the screen never turns off.</summary>
         private static async Task SleepUntilWakeAsync()
         {
@@ -453,7 +486,7 @@ namespace Scarlett.Services.Sleep
                 }
             }
             _sawScreenOff = true;
-            await on.Task;
+            await ScreenBackOnAsync(on.Task);
             _wokeTicks = Stopwatch.GetTimestamp();
             DebugLogger.Log("[Sleep] woke up");
             App.CheckMainWindowFullScreen("the device woke up");
@@ -461,6 +494,29 @@ namespace Scarlett.Services.Sleep
             // The UI thread may only hear of the screen going off after waking, so the notice's own timestamp counts too.
             async Task<bool> ScreenWentOffAsync() =>
                 await Task.WhenAny(off.Task, Task.Delay(ScreenOffTimeout)) == off.Task || Interlocked.Read(ref _screenOffTicks) > asked;
+        }
+
+        /// <summary>
+        /// Wait for the screen-on notice. The device may come back from a hibernate (the Hibernate setting), and
+        /// whether that notice always follows one isn't known, so the wall clock is watched as well: Scarlett doesn't
+        /// run while the device sleeps, and a jump between two looks at the clock means it is running again. If the
+        /// notice doesn't follow, Windows is asked for the screen's state, and "on" arrives like the notice would
+        /// have. Standby lets Scarlett run for a moment now and then; the answer is "off" then and nothing happens.
+        /// </summary>
+        private static async Task ScreenBackOnAsync(Task on)
+        {
+            var last = DateTime.UtcNow;
+            while (await Task.WhenAny(on, Task.Delay(WakeLook)) != on)
+            {
+                var now = DateTime.UtcNow;
+                bool stoodStill = now - last >= StoodStill;
+                last = now;
+                if (!stoodStill) continue;
+                if (await Task.WhenAny(on, Task.Delay(WakeNoticeGrace)) == on) return;
+                DebugLogger.Log("[Sleep] running again and no screen-on notice yet; asking for the screen's state");
+                OverlayService.AskDisplayState();
+                last = DateTime.UtcNow;
+            }
         }
 
         // ── Power saving while dark ───────────────────────────────────────

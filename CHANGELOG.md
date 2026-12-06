@@ -24,6 +24,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   away; **B** cancels. **Download mode**, under Enhanced sleep, is **On** (the default), **Only on charger**, checked
   when you press the button, or **Off**. When download mode doesn't apply, the downloads are paused for the sleep and
   carry on when the device wakes.
+- **Hibernate (experimental).** **Hibernate**, under Enhanced sleep, lets the device hibernate when it goes to
+  sleep: everything in memory is saved to the drive and all power is cut. Suspended games are still ready to resume,
+  and starting up from hibernation takes a little longer. **Standard hibernate** always hibernates as soon as
+  possible, after about a minute of standby, so sleep uses almost no battery. **Adaptive hibernate** learns from
+  when and how long the device sleeps: when you are likely to come back soon it stays in standby for longer, and
+  when you are not it hibernates after five minutes. **Standby battery budget** is the most standby may use per
+  sleep before hibernating: 1% by default, from 0.5% to 5%. **Off** (the default) keeps Windows standby.
 - **Sleep animations.** **Sleep animation**, under Enhanced sleep, chooses what plays when the device goes to sleep
   or enters download mode: Lights out (the default), Breathe, Sundown, From the button or Moon, with a preview of
   each. **Y** switches the preview between going to sleep and download mode.
