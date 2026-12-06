@@ -682,7 +682,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldArmouryCrateDescription" xml:space="preserve">
-    <value>What holding the Armoury Crate button for a second does. A short press still opens the Library.</value>
+    <value>What holding the Armoury Crate button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldArmouryCrateLeftDescription" xml:space="preserve">
@@ -694,7 +694,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>What holding the Command Center button for a second does. A short press works as before.</value>
+    <value>What holding the Command Center button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
@@ -702,7 +702,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldLibraryDescription" xml:space="preserve">
-    <value>What holding the Library button for a second does. A short press still opens the Library.</value>
+    <value>What holding the Library button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">
@@ -730,7 +730,7 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
-    <value>How far you pull before the trigger counts as fully pressed. Instant makes the lightest touch a full press, like a mouse click; Full press is the trigger’s normal, whole pull. ‹ › changes it.</value>
+    <value>How far you need to press on the trigger</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="HowGamesOnHomeLookCan" xml:space="preserve">
@@ -2386,7 +2386,7 @@
   </data>
   <data name="DownloadsPaused" xml:space="preserve">
     <value>Downloads paused</value>
-    <comment>SleepScreen.cs: under "Going to sleep" when download mode was skipped</comment>
+    <comment>SleepScreen.cs: under "Going to sleep" when download mode was skipped or not used and the downloads were paused</comment>
   </data>
   <data name="DownloadModeUpNext" xml:space="preserve">
     <value>UP NEXT</value>
@@ -2399,6 +2399,26 @@
   <data name="EnhancedSleep" xml:space="preserve">
     <value>Enhanced sleep</value>
     <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="DownloadMode" xml:space="preserve">
+    <value>Download mode</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep row under Enhanced sleep: whether working downloads keep going with the screen off</comment>
+  </data>
+  <data name="DownloadModeDescription" xml:space="preserve">
+    <value>With downloads working, the power button turns the screen off and keeps downloading instead of sleeping.</value>
+    <comment>ShellPage.Sleep.cs — detail under Download mode</comment>
+  </data>
+  <data name="DownloadModeOn" xml:space="preserve">
+    <value>On</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: always</comment>
+  </data>
+  <data name="DownloadModeOnlyOnCharger" xml:space="preserve">
+    <value>Only on charger</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: only when plugged in at the moment the power button is pressed</comment>
+  </data>
+  <data name="DownloadModeOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: never; the power button always sleeps</comment>
   </data>
   <data name="EnhancedSleepDescription" xml:space="preserve">
     <value>The power button suspends your games before sleeping, and keeps downloads going with the screen off. Scarlett changes the Windows power button setting while it runs and puts it back when it closes.</value>
@@ -3839,11 +3859,11 @@
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="LeftBackButton" xml:space="preserve">
-    <value>Left back button</value>
+    <value>M2</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="RightBackButton" xml:space="preserve">
-    <value>Right back button</value>
+    <value>M1</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
   <data name="ApproveAdminPromptTurnArmouryBackOn" xml:space="preserve">
@@ -5089,6 +5109,418 @@
   <data name="SteamAcceptedTheDownloadButDidnTStartIt" xml:space="preserve">
     <value>Steam accepted the download but didn’t start it</value>
     <comment>SteamInstaller.cs</comment>
+  </data>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Turn on</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a switch that is off</comment>
+  </data>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a switch that is on</comment>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Change</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a two-option setting (flips it)</comment>
+  </data>
+  <data name="UsedWhen0IsOn" xml:space="preserve">
+    <value>Used when {0} is on</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Sleep.cs — note under a setting that depends on another; {0} is that setting’s name</comment>
+  </data>
+  <data name="UsedWhenTheOverlayIsOn" xml:space="preserve">
+    <value>Used when the overlay is on</value>
+    <comment>ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off</comment>
+  </data>
+  <data name="Needs0" xml:space="preserve">
+    <value>Needs {0}</value>
+    <comment>ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs</comment>
+  </data>
+  <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve">
+    <value>Not available with this graphics driver</value>
+    <comment>ShellPage.OverlaySettings.cs — why an AMD Radeon setting can’t be changed</comment>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Tabs</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home section heading over the Game Pass, Store and Friends page switches</comment>
+  </data>
+  <data name="OnHome" xml:space="preserve">
+    <value>On Home</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Position and Background</comment>
+  </data>
+  <data name="Clips" xml:space="preserve">
+    <value>Clips</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Gameplay clips</comment>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library section heading over Add a game, Add an app, Add emulated games</comment>
+  </data>
+  <data name="Maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library section heading over the refresh and re-download actions</comment>
+  </data>
+  <data name="UpdatesAndAbout" xml:space="preserve">
+    <value>Updates and about</value>
+    <comment>ShellPage.Settings.cs — Settings category name</comment>
+  </data>
+  <data name="HoldShortcuts" xml:space="preserve">
+    <value>Button shortcuts</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game section heading over the Press … and Hold … rows</comment>
+  </data>
+  <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
+    <value>Needs Scarlett performance control</value>
+    <comment>ShellPage.SettingsRows.cs — why Press / Hold Library and Press / Hold Command Center can't be changed while Armoury Crate controls performance</comment>
+  </data>
+  <data name="PressArmouryCrate" xml:space="preserve">
+    <value>Press Armoury Crate</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Armoury Crate button does (ROG Ally / Ally X)</comment>
+  </data>
+  <data name="PressArmouryCrateDescription" xml:space="preserve">
+    <value>What a short press of the Armoury Crate button does.</value>
+    <comment>ShellPage.SettingsRows.cs — detail under Press Armoury Crate</comment>
+  </data>
+  <data name="PressLibrary" xml:space="preserve">
+    <value>Press Library</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Library button does (ROG Xbox Ally)</comment>
+  </data>
+  <data name="PressLibraryDescription" xml:space="preserve">
+    <value>What a short press of the Library button does.</value>
+    <comment>ShellPage.SettingsRows.cs — detail under Press Library</comment>
+  </data>
+  <data name="PressCommandCenter" xml:space="preserve">
+    <value>Press Command Center</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Command Center button does (ROG Xbox Ally)</comment>
+  </data>
+  <data name="PressCommandCenterDescription" xml:space="preserve">
+    <value>What a short press does; any other choice leaves no button for the in-game menu.</value>
+    <comment>ShellPage.SettingsRows.cs — detail under Press Command Center; that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="PressActionOpenLibrary" xml:space="preserve">
+    <value>Open Scarlett's Library</value>
+    <comment>ShellPage.SettingsRows.cs — Press Armoury Crate / Press Library choice: what the press does unless changed</comment>
+  </data>
+  <data name="PressActionMenuOrWidget" xml:space="preserve">
+    <value>In-game menu or widget</value>
+    <comment>ShellPage.SettingsRows.cs — Press Command Center choice, what the press does unless changed: the in-game menu over a game, otherwise the Command Center widget in Game Bar</comment>
+  </data>
+  <data name="FsrOn" xml:space="preserve">
+    <value>FSR on</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
+  </data>
+  <data name="FsrOff" xml:space="preserve">
+    <value>FSR off</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
+  </data>
+  <data name="MenuOn" xml:space="preserve">
+    <value>Menu on</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is on</comment>
+  </data>
+  <data name="MenuOff" xml:space="preserve">
+    <value>Menu off</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is off</comment>
+  </data>
+  <data name="Hold0" xml:space="preserve">
+    <value>Hold: {0}</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part; {0} is what holding the button does, e.g. Task View</comment>
+  </data>
+  <data name="Clips0" xml:space="preserve">
+    <value>Clips: {0}</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume summary line part; {0} is where gameplay clips show, e.g. Home and menu</comment>
+  </data>
+  <data name="AllSources" xml:space="preserve">
+    <value>All sources</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is on</comment>
+  </data>
+  <data name="NoSources" xml:space="preserve">
+    <value>No sources</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is off</comment>
+  </data>
+  <data name="NoStoresConnected" xml:space="preserve">
+    <value>No stores connected</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
+  </data>
+  <data name="OneStoreConnected" xml:space="preserve">
+    <value>1 store connected</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
+  </data>
+  <data name="StoresConnected0" xml:space="preserve">
+    <value>{0} stores connected</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part; {0} is 2 or more</comment>
+  </data>
+  <data name="EnhancedSleepOn0" xml:space="preserve">
+    <value>Enhanced sleep on · {0}</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep summary line; {0} is the sleep animation's name</comment>
+  </data>
+  <data name="EnhancedSleepOff" xml:space="preserve">
+    <value>Enhanced sleep off</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep summary line</comment>
+  </data>
+  <data name="ShowSleep" xml:space="preserve">
+    <value>Show sleep</value>
+    <comment>ShellPage.Sleep.cs — button (Y) that switches the animation preview to the going-to-sleep screen</comment>
+  </data>
+  <data name="ShowDownloadMode" xml:space="preserve">
+    <value>Show download mode</value>
+    <comment>ShellPage.Sleep.cs — button (Y) that switches the animation preview to the download-mode screen</comment>
+  </data>
+  <data name="PreviewGoingToSleep" xml:space="preserve">
+    <value>Preview: going to sleep</value>
+    <comment>ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>
+  <data name="PreviewDownloadMode" xml:space="preserve">
+    <value>Preview: download mode</value>
+    <comment>ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Version</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Updates and about: the installed Scarlett version</comment>
+  </data>
+  <data name="ScarlettOnDiscord" xml:space="preserve">
+    <value>Scarlett on Discord</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Updates and about → About row that opens the Discord invite</comment>
+  </data>
+  <data name="ScarlettOnDiscordDescription" xml:space="preserve">
+    <value>Questions, help with setup, and news about new versions.</value>
+    <comment>ShellPage.SettingsRows.cs — description of Scarlett on Discord</comment>
+  </data>
+  <data name="ScanWithYourPhone" xml:space="preserve">
+    <value>Scan with your phone</value>
+    <comment>ShellPage.SettingsRows.cs — under the QR code of the Discord invite in the preview pane</comment>
+  </data>
+  <data name="SettingsLayout" xml:space="preserve">
+    <value>Settings layout</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → System: row choosing how Settings shows its categories</comment>
+  </data>
+  <data name="SettingsLayoutDescription" xml:space="preserve">
+    <value>How Settings shows its categories: a sidebar beside the settings, or a page of tiles. Y switches it from the top of Settings too.</value>
+    <comment>ShellPage.SettingsRows.cs — description of Settings layout</comment>
+  </data>
+  <data name="Sidebar" xml:space="preserve">
+    <value>Sidebar</value>
+    <comment>ShellPage.SettingsRows.cs, Controls/SettingsView.cs — Settings layout option (categories in a column on the left); also the Y hint that switches to it</comment>
+  </data>
+  <data name="Tiles" xml:space="preserve">
+    <value>Tiles</value>
+    <comment>ShellPage.SettingsRows.cs, Controls/SettingsView.cs — Settings layout option (a grid of category tiles); also the Y hint that switches to it</comment>
+  </data>
+  <data name="AllSettings" xml:space="preserve">
+    <value>All settings</value>
+    <comment>Controls/SettingsView.cs — hint for B on a category page of the tile layout (goes back to the tiles)</comment>
+  </data>
+  <data name="DeviceProfile0" xml:space="preserve">
+    <value>{0} profile</value>
+    <comment>ShellPage.Settings.cs — Settings tile layout header, after the detected device when the chosen Device profile differs, e.g. "Living-room PC profile"</comment>
+  </data>
+  <data name="CategoryNOfM" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
+  </data>
+  <data name="Combine" xml:space="preserve">
+    <value>Combine</value>
+    <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
+  </data>
+  <data name="ForACombinationPressMenuOnAModifier" xml:space="preserve">
+    <value>For a combination, press ≡ on Ctrl, Shift, Alt or Win, then A on the key.</value>
+    <comment>ShellPage.ControllerMaps.cs — key picker subtitle, after the map sentence</comment>
+  </data>
+  <data name="KeyboardTab" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>Controls/KeyPicker.cs — tab of the on-screen keyboard (the other tab is More keys)</comment>
+  </data>
+  <data name="ModifierCtrl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination, e.g. Ctrl + Shift + S</comment>
+  </data>
+  <data name="ModifierShift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>
+  <data name="ModifierAlt" xml:space="preserve">
+    <value>Alt</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>
+  <data name="ModifierWin" xml:space="preserve">
+    <value>Win</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination (the Windows key)</comment>
+  </data>
+  <data name="FunctionDefault0" xml:space="preserve">
+    <value>{0} (default)</value>
+    <comment>Services/ControllerMap.cs — an untouched button's primary function, e.g. "A (default)"</comment>
+  </data>
+  <data name="SecondaryFunction" xml:space="preserve">
+    <value>Secondary function</value>
+    <comment>Services/ControllerMap.cs — a back paddle's role: held, the other buttons perform their secondary function</comment>
+  </data>
+  <data name="ButtonNotOnThisDevice" xml:space="preserve">
+    <value>This device doesn’t have this button.</value>
+    <comment>Services/ControllerMap.cs — why a slot can't be edited</comment>
+  </data>
+  <data name="SecondaryNeedsChipRemapping" xml:space="preserve">
+    <value>Secondary functions need a controller Scarlett can remap: the ROG Ally X, ROG Xbox Ally or ROG Xbox Ally X.</value>
+    <comment>Services/ControllerMap.cs — why the secondary layer isn't available</comment>
+  </data>
+  <data name="PaddlesHaveNoSecondary" xml:space="preserve">
+    <value>Back paddles have no secondary function. Set one to Secondary function to switch the other buttons while you hold it.</value>
+    <comment>Services/ControllerMap.cs — why a back paddle has no secondary slot</comment>
+  </data>
+  <data name="SecondaryInactive" xml:space="preserve">
+    <value>Set a back paddle to Secondary function to use this.</value>
+    <comment>Services/ControllerMap.cs — secondary slots, greyed while no paddle has the role</comment>
+  </data>
+  <data name="SecondaryOwnPressStillReachesGame" xml:space="preserve">
+    <value>While the paddle is held, the button’s own press still reaches the game or app. Only its keyboard key is replaced.</value>
+    <comment>Services/ControllerMap.cs — the known limit of the secondary layer</comment>
+  </data>
+  <data name="SecondaryNeedsAPress" xml:space="preserve">
+    <value>This button sends nothing here, so Scarlett can’t see it pressed: its secondary function works only where it sends a controller button.</value>
+    <comment>Services/ControllerMap.cs — secondary of a button whose primary is Nothing</comment>
+  </data>
+  <data name="SecondaryControllerButtonUnavailable" xml:space="preserve">
+    <value>Not available yet: Scarlett can’t send another controller button as a secondary function.</value>
+    <comment>Services/ControllerMap.cs — Controller button as a secondary</comment>
+  </data>
+  <data name="SecondaryFunctionIsForPaddles" xml:space="preserve">
+    <value>Only a back paddle can be set to Secondary function.</value>
+    <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
+  </data>
+  <data name="SecondaryIsGlobal" xml:space="preserve">
+    <value>Secondary functions are the same in every game.</value>
+    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
+  </data>
+  <data name="NeedsChipRemapping" xml:space="preserve">
+    <value>Scarlett can’t remap this device’s controller. A keyboard key still works, typed in games.</value>
+    <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
+  </data>
+  <data name="WindowsActionsAreSecondaryOnly" xml:space="preserve">
+    <value>Windows actions can be secondary functions.</value>
+    <comment>Services/ControllerMap.cs — why a primary can't be a Windows action</comment>
+  </data>
+  <data name="UseDefaultIsForGameMaps" xml:space="preserve">
+    <value>Only a game’s map can follow the default map.</value>
+    <comment>Services/ControllerMap.cs — Use default in the default map</comment>
+  </data>
+  <data name="PaddleKeyNote" xml:space="preserve">
+    <value>The paddle sends only this key, in games and everywhere else. The controller types a single key itself; for a combination it types F13 or F14 and Scarlett sends the combination.</value>
+    <comment>Services/ControllerMap.cs — a back paddle's keyboard key, default map</comment>
+  </data>
+  <data name="PaddleKeyNoteEveryGameRole" xml:space="preserve">
+    <value>While this game is in front the paddle sends only this key. Secondary function, when chosen, applies to every game.</value>
+    <comment>Services/ControllerMap.cs — a back paddle's primary in a game's map</comment>
+  </data>
+  <data name="ButtonKeyNote" xml:space="preserve">
+    <value>Typed in games while the button is held. The button’s own press still reaches the game.</value>
+    <comment>Services/ControllerMap.cs — a front button's keyboard key</comment>
+  </data>
+  <data name="PrimaryFunction" xml:space="preserve">
+    <value>Primary function</value>
+    <comment>Controller panel — a button's own function</comment>
+  </data>
+  <data name="0PrimaryFunction" xml:space="preserve">
+    <value>{0} · Primary function</value>
+    <comment>Controller panel — assign page title, {0} = button</comment>
+  </data>
+  <data name="0SecondaryFunction" xml:space="preserve">
+    <value>{0} · Secondary function</value>
+    <comment>Controller panel — assign page title, {0} = button</comment>
+  </data>
+  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
+    <value>Secondary function · every game</value>
+    <comment>Controller panel — section above a button's secondary function</comment>
+  </data>
+  <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Set a back paddle to Secondary function to use it</value>
+    <comment>Controller panel header — the secondary layer is off</comment>
+  </data>
+  <data name="SecondaryFunctionHold0" xml:space="preserve">
+    <value>Secondary function: hold {0}</value>
+    <comment>Controller panel header — {0} = the back button set to Secondary function</comment>
+  </data>
+  <data name="SecondaryFunctionHoldEither" xml:space="preserve">
+    <value>Secondary function: hold M1 or M2</value>
+    <comment>Controller panel header — both back buttons are set to Secondary function</comment>
+  </data>
+  <data name="SetInYourDeviceSoftware" xml:space="preserve">
+    <value>Set in your device’s software</value>
+    <comment>Controller panel — a back button Scarlett can't change on this device</comment>
+  </data>
+  <data name="Button0Does1" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Controller panel — a group label's one change, e.g. A: B</comment>
+  </data>
+  <data name="TriggersAndReset" xml:space="preserve">
+    <value>Adjust triggers</value>
+    <comment>Controller panel — entry below the picture</comment>
+  </data>
+  <data name="TriggersSummary" xml:space="preserve">
+    <value>LT {0} · RT {1}</value>
+    <comment>Controller panel — trigger actuation points, e.g. LT 35% · RT Full press</comment>
+  </data>
+  <data name="ChangeMap" xml:space="preserve">
+    <value>Change map</value>
+    <comment>Controller panel — hint for Y</comment>
+  </data>
+  <data name="Reset0" xml:space="preserve">
+    <value>Reset {0}?</value>
+    <comment>Controller panel — confirm resetting a group of buttons, {0} = A B X Y or D-pad</comment>
+  </data>
+  <data name="ResetThisButton" xml:space="preserve">
+    <value>Reset this button</value>
+    <comment>Controller panel — label menu</comment>
+  </data>
+  <data name="ResetThisButtonDescription" xml:space="preserve">
+    <value>Back to what it does by default. Its secondary function is cleared too.</value>
+    <comment>Controller panel — label menu, default map</comment>
+  </data>
+  <data name="ResetThisButtonInGameDescription" xml:space="preserve">
+    <value>This game follows the default map for this button again. Secondary functions are the same in every game and stay.</value>
+    <comment>Controller panel — label menu, a game's map</comment>
+  </data>
+  <data name="ResetTheseButtons" xml:space="preserve">
+    <value>Reset these buttons</value>
+    <comment>Controller panel — group menu</comment>
+  </data>
+  <data name="PausedFunction0" xml:space="preserve">
+    <value>Kept for later: {0}</value>
+    <comment>Controller panel — a back button set to Secondary function keeps its own function, {0}</comment>
+  </data>
+  <data name="SetLeftPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Set M2 to Secondary function</value>
+    <comment>Controller panel — fix for greyed secondary functions</comment>
+  </data>
+  <data name="SetRightPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Set M1 to Secondary function</value>
+    <comment>Controller panel — fix for greyed secondary functions</comment>
+  </data>
+  <data name="GroupMenuDescription" xml:space="preserve">
+    <value>Each button’s primary and secondary function. ←→ moves between the two.</value>
+    <comment>Controller panel — group menu (A B X Y, D-pad)</comment>
+  </data>
+  <data name="GroupMenuDescriptionPrimary" xml:space="preserve">
+    <value>What each button does.</value>
+    <comment>Controller panel — group menu on a device without secondary functions</comment>
+  </data>
+  <data name="UseDefaultDescription" xml:space="preserve">
+    <value>This game follows the default map for this button.</value>
+    <comment>Controller panel — assign page, a game's map</comment>
+  </data>
+  <data name="SecondaryFunctionPaddleDescription" xml:space="preserve">
+    <value>While you hold this paddle, the other buttons do their secondary function. Applies to every game.</value>
+    <comment>Controller panel — assign page, a back button's primary</comment>
+  </data>
+  <data name="ChooseByKind" xml:space="preserve">
+    <value>By kind</value>
+    <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
+  </data>
+  <data name="ControllerButtonDescription" xml:space="preserve">
+    <value>Send another controller button instead.</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
+  <data name="KeyboardKeyOrCombination" xml:space="preserve">
+    <value>Keyboard key or combination</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
+  <data name="WindowsAction" xml:space="preserve">
+    <value>Windows action</value>
+    <comment>Controller panel — assign page</comment>
   </data>
   <data name="UpdateProgress" xml:space="preserve">
     <value>UPDATE · {0} OF {1}</value>

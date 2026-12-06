@@ -106,6 +106,7 @@ namespace Scarlett
             _menuShortcut.Tick += (_, _) => PollMenuShortcut();
             SettingsStore.Changed += OnSettingsChanged;
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            GameControllerMapping.ActionRequested += OnSecondaryAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
 
@@ -116,7 +117,7 @@ namespace Scarlett
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, _) => ShutDown();
 
-            AllyButtons.Pressed += OnAllyButton;
+            AllyButtons.Pressed += OnAllyButtonPressed;
             AllyButtons.Held += OnAllyButtonHeld;
             AllyButtons.HasHold = HasHoldShortcut;
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
@@ -594,7 +595,7 @@ namespace Scarlett
             if (_shuttingDown) return;
             _shuttingDown = true;
             SettingsStore.Changed -= OnSettingsChanged;
-            AllyButtons.Pressed -= OnAllyButton;
+            AllyButtons.Pressed -= OnAllyButtonPressed;
             AllyButtons.Held -= OnAllyButtonHeld;
             AllyButtons.HasHold = null;
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
@@ -610,6 +611,7 @@ namespace Scarlett
             ShellPageControl.Deactivate();
             SetupPageControl.Hide();
             OnboardingPageControl.Hide();
+            GameControllerMapping.ActionRequested -= OnSecondaryAction;
             UpdatePageControl.Hide();
             _controllerMapping.Dispose();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
@@ -649,6 +651,24 @@ namespace Scarlett
 
         // ── ROG Xbox Ally buttons ─────────────────────────────────────────────
 
+        /// <summary>
+        /// A press of one of the extra buttons. Where the press is changed under Settings → In game (PressShortcuts), it
+        /// runs that action as a hold runs it, or does nothing, instead of what <see cref="OnAllyButton"/> does with it. A
+        /// change counts only where a hold shortcut would (HasHoldShortcut): on an Ally that isn't a living-room PC, for
+        /// Library and Command Center only while Scarlett is in charge. Arrives on the button listener's thread.
+        /// </summary>
+        private void OnAllyButtonPressed(byte code)
+        {
+            if (!ShortcutsApply(code) || PressShortcuts.ActionForButton(code, SettingsStore.Data.PressShortcuts) is not { } action
+                || action == PressShortcuts.Default)
+            {
+                OnAllyButton(code);
+                return;
+            }
+            if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            if (action != HoldShortcuts.Nothing) DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+        }
+
         private void OnAllyButton(byte code)
         {
             if (Services.Sleep.SleepCoordinator.Active) return;
@@ -681,29 +701,42 @@ namespace Scarlett
         /// everything read here is a plain settings value (the saved holds are replaced, never changed in place).
         /// </summary>
         private static bool HasHoldShortcut(byte code) =>
+            ShortcutsApply(code) && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+
+        /// <summary>Whether this button's hold and press shortcuts count now (see <see cref="HasHoldShortcut"/>). Asked on the listener's thread.</summary>
+        private static bool ShortcutsApply(byte code) =>
             AllyModel.Current != null && !DeviceProfile.IsLivingRoom
-            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl))
-            && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl));
 
         private void OnAllyButtonHeld(byte code)
         {
             if (HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) is not { } action) return;
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
             Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
-            DispatcherQueue.TryEnqueue(() =>
+            DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+        }
+
+        /// <summary>A secondary function's Windows action (paddle held + button): run as a hold shortcut's action runs.</summary>
+        private void OnSecondaryAction(string action)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            RunHoldAction(action);
+        }
+
+        /// <summary>Run a HoldShortcuts action on the UI thread, minding the in-game menu.</summary>
+        private void RunHoldAction(string action)
+        {
+            // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
+            // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
+            if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
             {
-                // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
-                // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
-                if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
-                {
-                    ShellPageControl.ResumeFromMenu();
-                    _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
-                    return;
-                }
-                // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
-                if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
-                CommandCenterBridge.RunAction(action);
-            });
+                ShellPageControl.ResumeFromMenu();
+                _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
+                return;
+            }
+            // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
+            if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+            CommandCenterBridge.RunAction(action);
         }
 
         private void OnWidgetMenuRequested()

@@ -487,7 +487,8 @@ namespace Scarlett.Pages
 
         private void RefreshPowerViews()
         {
-            if (ActiveSettings is { } settings) settings.Refresh();
+            // Rows in Settings follow power control (power defaults, hold shortcuts, the living-room row): build them again.
+            if (ActiveSettings is { } settings) settings.Rebuild();
             else if (_panels.Count > 0) _panels[^1].List.RefreshValues();
         }
 
@@ -612,8 +613,10 @@ namespace Scarlett.Pages
             RefreshPowerViews();
         }
 
-        private PadRow DefaultPowerRow(PowerSource source) => new()
+        /// <param name="stepper">Drawn as a stepper (Settings); the System panel keeps its plain ‹ value › row.</param>
+        private PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
         {
+            Stepper = stepper,
             Label = (source == PowerSource.Battery ? L10n.Get("DefaultOnBattery") : L10n.Get("DefaultPluggedIn"))
                 + (PowerService.ScarlettControl ? "" : L10n.Get("ModeSuffix")),
             Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,

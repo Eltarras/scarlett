@@ -73,7 +73,7 @@ namespace Scarlett.Controls
         }
 
         /// <summary>Play "Going to sleep". The screen should turn off <see cref="SleepTime"/> later.</summary>
-        /// <param name="downloadsPaused">Download mode was skipped with a second press: say the downloads are paused.</param>
+        /// <param name="downloadsPaused">Downloads were paused for the sleep (download mode skipped with a second press, or not used): say so.</param>
         public void ShowGoingToSleep(bool downloadsPaused = false)
         {
             var motion = Begin(out bool covered);

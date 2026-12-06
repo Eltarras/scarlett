@@ -19,8 +19,29 @@ namespace Scarlett.Services.Sleep
         /// <summary>States that are real work. Paused and waiting-for-a-game downloads alone don't keep the device up.</summary>
         private static readonly HashSet<string> Working = new(StringComparer.Ordinal) { "Queued", "Starting", "Downloading", "Installing" };
 
-        /// <summary>Download mode while the queue has work in progress; plain sleep otherwise.</summary>
+        /// <summary>The Download mode setting (ScarlettSettingsData.DownloadMode): always, only while plugged in, or never.</summary>
+        public const string DownloadModeOn = "on", DownloadModeOnCharger = "charger", DownloadModeOff = "off";
+
+        /// <summary>Every Download mode choice, in the order the setting lists them.</summary>
+        public static readonly string[] DownloadModes = { DownloadModeOn, DownloadModeOnCharger, DownloadModeOff };
+
+        /// <summary>The saved Download mode choice; null or a value this version doesn't know is <see cref="DownloadModeOn"/>.</summary>
+        public static string DownloadModeFor(string? saved) => Array.IndexOf(DownloadModes, saved) >= 0 ? saved! : DownloadModeOn;
+
+        /// <summary>Whether the queue has work in progress: download mode, when the setting allows it.</summary>
         public static bool IsDownloadMode(IEnumerable<string> jobStates) => jobStates.Any(Working.Contains);
+
+        /// <summary>
+        /// Download mode for a sleep starting now: work in progress, and the setting allows it (On: always; Only on
+        /// charger: only when plugged in at this moment; Off: never). Otherwise plain sleep.
+        /// </summary>
+        public static bool IsDownloadMode(IEnumerable<string> jobStates, string? mode, bool onCharger) =>
+            DownloadModeFor(mode) switch
+            {
+                DownloadModeOff => false,
+                DownloadModeOnCharger => onCharger && IsDownloadMode(jobStates),
+                _ => IsDownloadMode(jobStates),
+            };
 
         /// <summary>
         /// A power button press. Idle: start (unless it is the press that just woke the device). Download intro and

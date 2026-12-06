@@ -34,6 +34,13 @@ namespace Scarlett.Controls
         public Func<UIElement>? Preview { get; set; }
         /// <summary>Inside Settings: button hints for this page instead of the defaults.</summary>
         public (string Glyph, string Label)[]? SettingsHints { get; set; }
+        /// <summary>
+        /// Inside Settings, for a page whose body draws its own focus (a category page with a body of its own): called
+        /// with true when the page gets the controller focus, false when the sidebar takes it.
+        /// </summary>
+        public Action<bool>? FocusChanged { get; set; }
+        /// <summary>The body was touched: the host should give this page the controller focus (see <see cref="RequestFocus"/>).</summary>
+        public event Action? FocusRequested;
         public event Action? Closed;
 
         private float HiddenOffset => Side switch { PanelSide.Left => -440, PanelSide.Right => 440, _ => 0 };
@@ -79,14 +86,19 @@ namespace Scarlett.Controls
         public UIElement? Extra { get => _extra.Content as UIElement; set => _extra.Content = value; }
         public FrameworkElement? Body { get; private set; }
 
+        /// <summary>The panel's body instead of its list; a second call replaces the body set before.</summary>
         public void SetBody(FrameworkElement body)
         {
+            if (Body != null) Children.Remove(Body);
             Body = body;
             Children.Remove(List);
             SetRow(body, 2);
             Children.Add(body);
             _hints.HorizontalAlignment = HorizontalAlignment.Right;
         }
+
+        /// <summary>A body of its own was touched: ask the host (Settings) to move the controller focus to this page.</summary>
+        public void RequestFocus() => FocusRequested?.Invoke();
 
         public void SetListPreview(FrameworkElement preview)
         {
@@ -99,6 +111,9 @@ namespace Scarlett.Controls
             SetColumn(preview, 1);
             columns.Children.Add(preview);
         }
+
+        /// <summary>Leave the eyebrow and title out (a body that draws its own head, like Settings).</summary>
+        public void HideHead() => _head.Visibility = Visibility.Collapsed;
 
         public void Embed()
         {

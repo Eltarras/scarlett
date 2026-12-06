@@ -199,14 +199,18 @@ namespace Scarlett.Services.Sleep
         private static async void Begin(string why)
         {
             if (Current != State.Idle) return;
-            bool download = DownloadsWorking();
+            // Download mode as the setting has it at this press (Only on charger: plugged in now). Without it, working
+            // downloads are paused for the sleep as when download mode is skipped with a second press, and resumed on wake.
+            var jobStates = DownloadManager.Jobs.Select(job => job.State.ToString()).ToList();
+            bool download = SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
+            bool pauseDownloads = !download && SleepModeDecision.IsDownloadMode(jobStates);
             var frontWindow = LaunchMonitor.Foreground;
             var frontGame = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
             var cancel = _cancel = new CancellationTokenSource();
             var sleepNow = _sleepNow = new CancellationTokenSource();
             var clock = _flowClock = Stopwatch.StartNew();
             Current = download ? State.DownloadIntro : State.SleepAnimating;
-            DebugLogger.Log($"[Sleep] {why}: {(download ? "download mode" : "going to sleep")}, in front: {frontGame?.Name ?? "no game"}");
+            DebugLogger.Log($"[Sleep] {why}: {(download ? "download mode" : pauseDownloads ? "going to sleep, downloads paused (no download mode)" : "going to sleep")}, in front: {frontGame?.Name ?? "no game"}");
 
             SleepScreen screen;
             try { screen = Show(frontGame != null ? frontWindow : App.MainHwnd); }
@@ -229,7 +233,11 @@ namespace Scarlett.Services.Sleep
                         Safely("measuring the download speed", DarkPowerTracker.MarkBeforeDark);
                         screen.ShowDownloadMode(ActiveJobs());
                     }
-                    else screen.ShowGoingToSleep();
+                    else
+                    {
+                        if (pauseDownloads) PauseDownloadsForSleep();
+                        screen.ShowGoingToSleep(downloadsPaused: pauseDownloads);
+                    }
                     resumeKey = await FreezeGamesAsync(frontGame);
                     if (download && await DownloadModeAsync(screen, clock, cancel.Token, sleepNow.Token))
                     {
