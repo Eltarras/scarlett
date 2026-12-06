@@ -79,10 +79,39 @@ namespace Scarlett.Services
             "Launcher", "Bootstrap", "Prerequisite", "Redist", "vcredist", "dxsetup", "UE4PrereqSetup", "PlayGTA", "PlayRDR",
         };
 
+        /// <summary>
+        /// Programs that are never part of a game, whoever started them: a browser a launcher opened to sign in, console
+        /// hosts, crash reporters, store overlays. What they start isn't followed either.
+        /// </summary>
+        private static readonly HashSet<string> NeverTheGame = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "explorer", "conhost", "OpenConsole", "WindowsTerminal", "WerFault", "WerMgr", "dllhost", "consent", "rundll32",
+            "msedge", "msedgewebview2", "chrome", "firefox", "opera", "brave", "vivaldi", "iexplore",
+            "gameoverlayui", "gameoverlayui64", "steamerrorreporter", "steamerrorreporter64", "steamservice",
+            "QtWebEngineProcess", "CefSharp.BrowserSubprocess", "crashpad_handler", "CrashReportClient",
+            "UnityCrashHandler32", "UnityCrashHandler64",
+        };
+
         private readonly Game _game;
         private readonly string? _dir;
-        /// <summary>Package family of a packaged game or app (Xbox games, apps added from "Store apps").</summary>
-        private readonly string? _family;
+        /// <summary>The exact programs a title added by hand runs as (see <see cref="LaunchIdentity.Programs"/>).</summary>
+        private readonly IReadOnlyList<string> _programs;
+        /// <summary>
+        /// For a title added by hand: its processes and everything they started. What the player added is often not the
+        /// game itself but something that starts it (a launcher that hands over and exits, a batch file, a shortcut).
+        /// </summary>
+        private readonly ProcessFamily _family = new();
+        /// <summary>Follow what the title's processes start. Store games are known by their folder, which is enough.</summary>
+        private readonly bool _followChildren;
+        /// <summary>
+        /// Nothing says where the title runs from (a link a store client opens, such as a Steam shortcut to a non-Steam
+        /// game): whatever a launcher starts during this launch is taken for it.
+        /// </summary>
+        private readonly bool _followLaunchers;
+        private readonly DateTime _launchedAt;
+        /// <summary>Program path of each process seen in the last snapshot.</summary>
+        private Dictionary<uint, string?> _paths = new();
+        private uint _gameWindowPid;
         private readonly HashSet<uint> _baseline = new();   // launcher processes already running before the launch
         private readonly DateTime _started = DateTime.UtcNow;
         private DateTime? _windowSeenAt;
@@ -100,23 +129,40 @@ namespace Scarlett.Services
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
 
-        public LaunchMonitor(Game game)
+        /// <param name="rootProcess">The process Windows started for the launch, when there was one.</param>
+        /// <param name="launchedAt">When the launch began (UTC); only processes started since can be its children.</param>
+        public LaunchMonitor(Game game, int? rootProcess = null, DateTime? launchedAt = null)
         {
             _game = game;
-            _dir = LaunchIdentity.InstallDir(game, ShortcutTarget.Resolve);
-            _family = LaunchIdentity.PackageFamily(game);
-            if (game.IsApp) DebugLogger.Log($"[Launch] {game.Name} is an app: folder {_dir ?? "unknown"}, package {_family ?? "none"}");
+            _dir = GameIdentity.Folder(game);
+            _programs = GameIdentity.Programs(game);
+            var package = LaunchIdentity.PackageFamily(game);
+            _launchedAt = (launchedAt ?? _started) - TimeSpan.FromSeconds(1);
+            _followChildren = game.Source == GameSource.Manual;
+            _followLaunchers = _followChildren && _dir == null && package == null && _programs.Count == 0;
+            // The started process may already have handed over and exited; it started when the launch did. Either way its
+            // start time is kept, so its id isn't mistaken for it if Windows reuses the id later.
+            if (_followChildren && rootProcess is int root && root > 4)
+                _family.Add((uint)root, Describe((uint)root).Started ?? _launchedAt);
+            if (game.Source == GameSource.Manual)
+                DebugLogger.Log($"[Launch] {game.Name} was added by hand: folder {_dir ?? "unknown"}, package {package ?? "none"}, "
+                    + $"programs {(_programs.Count > 0 ? string.Join(", ", _programs) : "unknown")}, started process {rootProcess?.ToString() ?? "none"}");
             foreach (var p in Snapshot()) if (p.Launcher != null) _baseline.Add(p.Pid);
         }
 
         public TimeSpan Elapsed => DateTime.UtcNow - _started;
 
+        /// <summary>
+        /// The program whose window was handed over as the game: for a title added by hand, what it really runs as. Null
+        /// until the game's window is ready, or when Windows wouldn't say.
+        /// </summary>
+        public string? GameProgram { get; private set; }
+
         public LaunchStage Poll()
         {
             var all = Snapshot();
             // An app is whatever it runs; the not-the-game list is for helpers in a game's folder.
-            var gamePids = all.Where(p => p.IsGame && p.Launcher == null && (_game.IsApp || !NotTheGame.Any(n => p.Name.Contains(n, StringComparison.OrdinalIgnoreCase))))
-                              .Select(p => p.Pid).ToHashSet();
+            var gamePids = _gamePids;
             var launcherPids = all.Where(p => p.Launcher != null).ToDictionary(p => p.Pid, p => p.Launcher!);
             // Launchers started by this launch (not ones that were already running), minus background helpers.
             var running = all.Where(p => p.Launcher != null && !_baseline.Contains(p.Pid) && !BackgroundHelpers.Contains(p.Name))
@@ -133,7 +179,10 @@ namespace Scarlett.Services
                 }
                 _windowSeenAt ??= DateTime.UtcNow;
                 if (DateTime.UtcNow - _windowSeenAt > TimeSpan.FromMilliseconds(700))
+                {
+                    GameProgram = _paths.GetValueOrDefault(_gameWindowPid);
                     return new LaunchStage(L10n.Get("Ready"), 1, gameWindow, null);
+                }
                 OtherWindows = OtherWindows.Append(gameWindow).ToArray();
                 return new LaunchStage(L10n.Format("Starting0", _game.Name), 0.94, IntPtr.Zero, prompt);
             }
@@ -199,25 +248,38 @@ namespace Scarlett.Services
         /// <summary>True while any of the game's own processes is running.</summary>
         public bool GameRunning() => Snapshot().Any(p => p.IsGame && p.Launcher == null);
 
+        /// <summary>
+        /// The program of the title's process that owns the window in front (as of the last <see cref="GameRunning"/> or
+        /// <see cref="Poll"/>), or null when something else is in front. For a title added by hand this is how the game
+        /// behind a launcher is found: the launcher's window was handed over, and the game it starts comes later.
+        /// </summary>
+        public string? ForegroundProgram()
+        {
+            var front = GetForegroundWindow();
+            if (front == IntPtr.Zero || !GetWindowRect(front, out var r) || r.Right - r.Left < 640 || r.Bottom - r.Top < 360) return null;
+            GetWindowThreadProcessId(front, out uint pid);
+            if (!_gamePids.Contains(pid) && HostedAppProcess(front) is uint hosted) pid = hosted;
+            return _gamePids.Contains(pid) ? _paths.GetValueOrDefault(pid) : null;
+        }
+
         private static string? SteamRunningAppId() =>
             Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("RunningAppID") is int id && id != 0 ? id.ToString() : null;
 
         // ── Processes ───────────────────────────────────────────────────
 
-        private sealed record Proc(uint Pid, string Name, string? Path, bool IsGame, string? Launcher);
+        private sealed record Proc(uint Pid, string Name, string? Path, bool IsGame, string? Launcher, DateTime? Started);
 
         private List<Proc> Snapshot()
         {
-            var result = new List<Proc>();
-            foreach (var p in Process.GetProcesses())
+            var all = new List<Proc>();
+            var running = new List<ProcessEntry>();
+            var paths = new Dictionary<uint, string?>();
+            Dictionary<uint, DateTime?>? launchers = _followLaunchers ? new() : null;
+            foreach (var (pid, parent, name) in RunningProcesses())
             {
-                uint pid = (uint)p.Id;
-                string name = p.ProcessName;
-                p.Dispose();
                 if (pid <= 4 || pid == Environment.ProcessId) continue;
-                var (path, family) = Describe(pid);
-                bool isGame = (_dir != null && path != null && path.StartsWith(_dir, StringComparison.OrdinalIgnoreCase))
-                              || (_family != null && family != null && family.Equals(_family, StringComparison.OrdinalIgnoreCase));
+                var (path, family, started) = Describe(pid);
+                bool isGame = LaunchIdentity.Matches(_game, _dir, _programs, path, family);
                 string? launcher = null;
                 // An app that is itself a launcher (the Xbox app, Steam, the EA app...) is what was asked for, not a hop on the way.
                 if (!(isGame && _game.IsApp))
@@ -225,9 +287,66 @@ namespace Scarlett.Services
                         if (name.Equals(l.Process, StringComparison.OrdinalIgnoreCase)
                             && (l.PathHint == null || (path?.Contains(l.PathHint, StringComparison.OrdinalIgnoreCase) ?? false)))
                         { launcher = l.Name; break; }
-                if (isGame || launcher != null) result.Add(new Proc(pid, name, path, isGame, launcher));
+                paths[pid] = path;
+                if (_followChildren)
+                {
+                    running.Add(new ProcessEntry(pid, parent, name, started));
+                    if (isGame) _family.Add(pid, started);
+                    if (launcher != null) launchers?.TryAdd(pid, started);
+                }
+                all.Add(new Proc(pid, name, path, isGame, launcher, started));
             }
+            if (_followChildren && (_family.Count > 0 || launchers is { Count: > 0 }))
+                _family.Grow(running, _launchedAt, process => !NeverTheGame.Contains(process.Name) && !BackgroundHelpers.Contains(process.Name), launchers);
+
+            var result = new List<Proc>();
+            var gamePids = new HashSet<uint>();
+            foreach (var p in all)
+            {
+                bool isGame = p.IsGame || _family.Contains(p.Pid);
+                if (isGame && !p.IsGame && _loggedProcesses.Add(p.Pid))
+                    DebugLogger.Log($"[Launch] {_game.Name}: following {p.Name} ({p.Path ?? "path unknown"}), started by the launch");
+                if (isGame && p.Launcher == null && (_game.IsApp || !IsHelper(p.Name))) gamePids.Add(p.Pid);
+                if (isGame || p.Launcher != null) result.Add(p with { IsGame = isGame });
+            }
+            _paths = paths;
+            _gamePids = gamePids;
             return result;
+        }
+
+        private readonly HashSet<uint> _loggedProcesses = new();
+        /// <summary>The title's own processes in the last snapshot: not launchers, and not helpers in its folder.</summary>
+        private HashSet<uint> _gamePids = new();
+
+        private static bool IsHelper(string name) => NotTheGame.Any(n => name.Contains(n, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Every running process with its parent's id and its name (without ".exe").</summary>
+        private static List<(uint Pid, uint Parent, string Name)> RunningProcesses()
+        {
+            var list = new List<(uint, uint, string)>();
+            var snapshot = CreateToolhelp32Snapshot(0x2 /* TH32CS_SNAPPROCESS */, 0);
+            if (snapshot != IntPtr.Zero && snapshot != new IntPtr(-1))
+            {
+                try
+                {
+                    var entry = new PROCESSENTRY32W { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32W>() };
+                    for (bool more = Process32FirstW(snapshot, ref entry); more; more = Process32NextW(snapshot, ref entry))
+                    {
+                        var name = entry.szExeFile ?? "";
+                        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+                        list.Add((entry.th32ProcessID, entry.th32ParentProcessID, name));
+                    }
+                }
+                finally { CloseHandle(snapshot); }
+                if (list.Count > 0) return list;
+            }
+            // No snapshot: still list the processes, without who started them.
+            foreach (var p in Process.GetProcesses())
+            {
+                list.Add(((uint)p.Id, 0, p.ProcessName));
+                p.Dispose();
+            }
+            return list;
         }
 
         // ── Windows: the game's window, and prompts that need the player ─
@@ -297,12 +416,14 @@ namespace Scarlett.Services
 
                 bool owned = GetWindow(hwnd, 4 /* GW_OWNER */) != IntPtr.Zero;
                 bool large = w >= screenW * 0.7 && h >= screenH * 0.7;
+                // A console (a batch file starting the game, or the game's own log window) is never the game's window.
+                if (!_game.IsApp && className is "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS") { others.Add(hwnd); return true; }
                 // An app's main window is the app (no splash screens or launchers to wait out), at any reasonable size.
                 bool settledWindowed = _game.IsApp ? w >= 480 && h >= 300
                     : w >= 960 && h >= 540 && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(8);
                 if (fromGame && !owned && (large || settledWindowed))
                 {
-                    if (game == IntPtr.Zero || large) game = hwnd;
+                    if (game == IntPtr.Zero || large) { game = hwnd; _gameWindowPid = pid; }
                     return true;
                 }
 
@@ -510,10 +631,10 @@ namespace Scarlett.Services
             return sb.ToString();
         }
 
-        private static (string? Path, string? Family) Describe(uint pid)
+        private static (string? Path, string? Family, DateTime? Started) Describe(uint pid)
         {
             var h = OpenProcess(0x1000, false, pid);
-            if (h == IntPtr.Zero) return (null, null);
+            if (h == IntPtr.Zero) return (null, null, null);
             try
             {
                 string? path = null, family = null;
@@ -523,7 +644,8 @@ namespace Scarlett.Services
                 uint flen = 256;
                 var fsb = new StringBuilder((int)flen);
                 if (GetPackageFamilyName(h, ref flen, fsb) == 0) family = fsb.ToString();
-                return (path, family);
+                DateTime? started = GetProcessTimes(h, out long created, out _, out _, out _) && created > 0 ? DateTime.FromFileTimeUtc(created) : null;
+                return (path, family, started);
             }
             finally { CloseHandle(h); }
         }
@@ -592,6 +714,20 @@ namespace Scarlett.Services
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
         [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr hwnd);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int size);
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PROCESSENTRY32W
+        {
+            public uint dwSize, cntUsage, th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public uint th32ModuleID, cntThreads, th32ParentProcessID;
+            public int pcPriClassBase;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExeFile;
+        }
+        [DllImport("kernel32.dll")] private static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32FirstW(IntPtr snapshot, ref PROCESSENTRY32W entry);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool Process32NextW(IntPtr snapshot, ref PROCESSENTRY32W entry);
+        [DllImport("kernel32.dll")] private static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);

@@ -56,6 +56,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - Opening an app from the Library (the Xbox app, a Store app or a Start menu program) hands over to it as soon
   as it appears, instead of leaving Scarlett's loading screen in front. Reported by
   [owend1223-arch](https://github.com/owend1223-arch) in [#18](https://github.com/Eltarras/scarlett/issues/18).
+- Fix the in-game menu not opening in some games you added yourself. Scarlett only recognised such a game while
+  the exact program you added was in front, so the **Command Center** button (and the menu button on a living-room
+  PC) did nothing when you had added a shortcut or a launcher, or when the game runs as a different program than
+  the one that starts it, as Unreal Engine games do. Scarlett now follows a shortcut to its program and, when it
+  starts the game, remembers which program the game really runs as. Start the game from Scarlett once for it to
+  be recognised. Reported by [u/Bitter-Hospital7746](https://www.reddit.com/user/Bitter-Hospital7746) on Reddit.
+- Fix games you added yourself being treated as closed while they were still running. When the program you added
+  starts the game and then exits, Scarlett returned to Home on top of the game, or said the game had closed before
+  it finished starting, and stopped counting time played. It now follows everything that program starts, so the
+  loading screen waits for the real game, Home returns only when the game closes, and time played, **Close game**
+  and Quick Resume apply to the game itself. Steam shortcuts and Store apps added as games are recognised too.
+  Reported by [u/Bitter-Hospital7746](https://www.reddit.com/user/Bitter-Hospital7746) on Reddit.
 
 ## 0.1.9 (2026-12-05)
 

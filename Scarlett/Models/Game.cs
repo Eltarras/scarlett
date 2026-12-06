@@ -37,6 +37,11 @@ namespace Scarlett.Models
         public string LaunchTarget { get; set; } = "";
         public string? LaunchArgs { get; set; }
         public string? WorkingDir { get; set; }
+        /// <summary>
+        /// For a game or app added by hand: the program it turned out to run as, when that isn't what starts it (the
+        /// game behind a launcher or a shortcut). Scarlett notes it when it starts the title and sees its window.
+        /// </summary>
+        public string? RunsAs { get; set; }
 
         /// <summary>Last played (unix seconds): the store's record or our own launch, whichever is newer.</summary>
         public long LastPlayed { get; set; }
