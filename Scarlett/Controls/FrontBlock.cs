@@ -129,7 +129,7 @@ namespace Scarlett.Controls
                 int c = _targets.Count;
                 ColumnDefinitions.Add(new ColumnDefinition
                 {
-                    Width = column.Kind == FrontColumnKind.Feature ? new GridLength(1, GridUnitType.Star) : new GridLength(262),
+                    Width = column.Kind == FrontColumnKind.Feature ? new GridLength(1, GridUnitType.Star) : new GridLength(276),
                 });
                 var targets = new List<Target>();
                 TextBlock? title = null;
@@ -224,7 +224,7 @@ namespace Scarlett.Controls
 
         private Target MakePictureCard(FrontCard card, bool feature)
         {
-            var (art, artwork) = MakeArt(card.Item, feature, feature ? 1200 : 520, feature ? "hero" : "wide");
+            var (art, artwork) = MakeArt(card.Item, feature, feature ? 1280 : 552, feature ? "hero" : "wide");
             var shade = new Border
             {
                 Background = new LinearGradientBrush
@@ -324,10 +324,10 @@ namespace Scarlett.Controls
 
         private Target MakeRow(FrontCard card)
         {
-            var (art, artwork) = MakeArt(card.Item, false, 160, "wide");
+            var (art, artwork) = MakeArt(card.Item, false, 176, "wide");
             var wide = new Border
             {
-                Width = 76, Height = 43, CornerRadius = new CornerRadius(6), Background = Placeholder,
+                Width = 88, Height = 50, CornerRadius = new CornerRadius(6), Background = Placeholder,
                 VerticalAlignment = VerticalAlignment.Center, Child = art,
             };
             var month = Text(10, FontWeights.Bold, Muted);
@@ -335,7 +335,7 @@ namespace Scarlett.Controls
             month.TextAlignment = day.TextAlignment = TextAlignment.Center;
             var date = new Border
             {
-                Width = 46, Height = 46, CornerRadius = new CornerRadius(8), Background = DateFill,
+                Width = 50, Height = 50, CornerRadius = new CornerRadius(8), Background = DateFill,
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { month, day } },
             };
@@ -344,7 +344,8 @@ namespace Scarlett.Controls
             var detail = Text(12, FontWeights.Normal, Muted);
             var accent = Text(13, FontWeights.Bold, Accent);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, detail } };
-            var row = new Grid { ColumnSpacing = 10, Children = { leading } };
+            const double gap = 8;
+            var row = new Grid { ColumnSpacing = gap, Children = { leading } };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -359,8 +360,9 @@ namespace Scarlett.Controls
                 UpdateText(accent, next.Accent);
                 Show(wide, next.Date == null);
                 Show(date, next.Date != null);
-                row.ColumnSpacing = string.IsNullOrEmpty(next.Accent) ? 0 : 10;
-                text.Margin = string.IsNullOrEmpty(next.Accent) ? new Thickness(10, 0, 0, 0) : new Thickness(0);
+                bool hasAccent = !string.IsNullOrEmpty(next.Accent);
+                row.ColumnSpacing = hasAccent ? gap : 0;
+                text.Margin = hasAccent ? new Thickness(0) : new Thickness(gap, 0, 0, 0);
                 if (next.Date is DateOnly release)
                 {
                     var culture = CultureInfo.CurrentUICulture;
@@ -394,7 +396,7 @@ namespace Scarlett.Controls
             var regular = Struck(12, Ink);
             var box = new Border
             {
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 7, 9, 7), MaxWidth = 131,
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 7, 9, 7), MaxWidth = 140,
                 Child = new StackPanel
                 {
                     Children = { label, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { price, regular } } },

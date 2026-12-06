@@ -10,8 +10,8 @@ namespace Scarlett.Controls
 
     internal static class FrontNavigation
     {
-        internal const int Height = 336, Gap = 14, SpotHeight = (Height - Gap) / 2;
-        internal const int PanelPadding = 14, PanelHeaderHeight = 30, RowGap = 6, RowHeight = 62;
+        internal const int Height = 336, Gap = 12, SpotHeight = (Height - Gap) / 2;
+        internal const int PanelPadding = 12, PanelHeaderHeight = 28, RowGap = 4, RowHeight = 66;
 
         internal static (FrontPosition Position, FrontExit Exit) Move(
             IReadOnlyList<(FrontColumnKind Kind, int Count)> columns, FrontPosition current, FrontDirection direction)

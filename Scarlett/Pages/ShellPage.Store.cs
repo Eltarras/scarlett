@@ -235,20 +235,12 @@ namespace Scarlett.Pages
 
         private void OpenViewAll(string title, List<StoreGame> games)
         {
-            var grid = new CoverGrid { Height = 520 };
-            grid.SetColumns(6, 150, 232);
             var items = games.Select(g => new CoverItem
             {
                 Title = g.Title, Tag = g, Badge = StoreBadge(Tile(g)) ?? "",
                 Artwork = () => ArtworkService.StoreArtAsync(g.CoverUrl ?? g.WideUrl, g.Title, ArtKind.Cover, $"store_u_{g.Key}_cover"),
             });
-            grid.SetItems(items, L10n.Get("NothingHere"));
-            grid.Activated += item => { if (item.Tag is StoreGame g) { CloseAllPanels(); OpenStoreProduct(g); } };
-            var p = new PadPanel(PanelSide.Full, L10n.Get("Store"), title) { Extra = grid };
-            p.List.Visibility = Visibility.Collapsed;
-            p.ExtraInput = b => b != PadButton.B && grid.Handle(b);
-            p.SetHints(("A", L10n.Get("Open")), ("B", L10n.Get("Back")));
-            Push(p);
+            OpenCatalogGrid<StoreGame>(L10n.Get("Store"), title, items, OpenStoreProduct);
         }
 
         private void StoreInput(PadButton b)

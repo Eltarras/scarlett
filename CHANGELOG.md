@@ -7,8 +7,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 - **Featured games in Store and Game Pass.** The Store highlights a top seller with prices side by side, plus free
   games, new releases and deals. Game Pass highlights a game to try, shows what's leaving and coming soon, and
-  gives its most popular games a ranked row of covers. Use the controller to move between the featured games
-  and shelves or open a list in full.
+  gives its most popular games a ranked row of covers. Larger cards make both tabs easier to browse. Open a
+  game from a full list and press **B** to return to the same selection and scroll position.
 - **Enhanced sleep on the ROG Ally.** Turn on **Settings → Quick Resume → Enhanced sleep** (the **Sleep** tile in the
   tile layout) and the power button goes through Scarlett: it suspends your games, shows "Going to sleep", then
   sleeps the device. Games are suspended while **Settings → Quick Resume → Suspend when switching games** is on, as

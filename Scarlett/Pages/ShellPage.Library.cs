@@ -790,16 +790,9 @@ namespace Scarlett.Pages
         /// <summary>A full grid of Game Pass games (a shelf's "View all", or every game).</summary>
         private void OpenGamePassGrid(string title, List<StoreItem> list)
         {
-            var grid = new CoverGrid { Height = 520 };
-            grid.SetColumns(6, 150, 232);
-            var items = list.Select(s => StoreCover(s, GpBadge(s) ?? "")).ToList();
-            grid.SetItems(items, L10n.Get("NothingHere"));
-            grid.Activated += item => { if (item.Tag is StoreItem s) { CloseAllPanels(); OpenGamePassItem(s); } };
-            var p = new PadPanel(PanelSide.Full, L10n.Get("GamePass"), L10n.Format("Text01Games", title, list.Count)) { Extra = grid };
-            p.List.Visibility = Visibility.Collapsed;
-            p.ExtraInput = b => b != PadButton.B && grid.Handle(b);
-            p.SetHints(("A", L10n.Get("Open")), ("B", L10n.Get("Back")));
-            Push(p);
+            var installed = InstalledStoreIds();
+            var items = list.Select(item => StoreCover(item, GpBadge(item, installed) ?? ""));
+            OpenCatalogGrid<StoreItem>(L10n.Get("GamePass"), L10n.Format("Text01Games", title, list.Count), items, OpenGamePassItem);
         }
 
         private static CoverItem StoreCover(StoreItem s, string badge) => new()
@@ -898,8 +891,10 @@ namespace Scarlett.Pages
 
         private void SelectCatalogContent()
         {
-            if (CursorOnSearch) LeaveSearch(false);
-            else if (_zone != Zone.Content) SetZone(Zone.Content);
+            if (CursorOnSearch) { LeaveSearch(false); return; }
+            // Keep arrow keys on the page's controller path after a pointer selection inside a ScrollViewer.
+            Focus(FocusState.Programmatic);
+            if (_zone != Zone.Content) SetZone(Zone.Content);
         }
 
         /// <summary>Drop the search bar's cursor without moving anywhere (switching pages).</summary>

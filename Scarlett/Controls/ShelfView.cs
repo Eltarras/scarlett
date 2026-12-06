@@ -18,7 +18,8 @@ namespace Scarlett.Controls
     /// </summary>
     public sealed class ShelfView : Grid
     {
-        private const double TileW = 212, TileH = 119, CoverW = 146, CoverH = 219, TileGap = 12;
+        // Five wide cards and seven ranked covers fit at the reference width, with more games available by scrolling.
+        private const double TileW = 230, TileH = 129, CoverW = 158, CoverH = 237, TileGap = 7;
 
         private sealed class Row
         {
@@ -31,7 +32,7 @@ namespace Scarlett.Controls
 
         private readonly ScrollViewer _scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Disabled };
         private readonly StackPanel _content = new();
-        private readonly StackPanel _rows = new() { Spacing = 18, Padding = new Thickness(6, 0, 6, 24) };
+        private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(4, 0, 4, 24) };
         private readonly TextBlock _empty = new() { FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
         private readonly List<Row> _data = new();
         private HashSet<Tile> _visible = new();
@@ -138,7 +139,7 @@ namespace Scarlett.Controls
                     tiles.Children.Add(tile.Border);
                     row.Tiles.Add(tile);
                 }
-                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 6, 0, 0) });
+                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 7, 0, 0) });
                 _rows.Children.Add(hs);
                 _data.Add(row);
             }
@@ -230,8 +231,8 @@ namespace Scarlett.Controls
         private Tile MakeTile(StoreItem item, string? badge, bool ranked, int? rank)
         {
             var art = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var title = new TextBlock { Text = item.Title, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
-            var badgeText = new TextBlock { Text = badge ?? "", FontSize = 12, FontWeight = FontWeights.SemiBold };
+            var title = new TextBlock { Text = item.Title, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
+            var badgeText = new TextBlock { Text = badge ?? "", FontSize = 13, FontWeight = FontWeights.SemiBold };
             var badgeBox = BadgeBox(badgeText, ranked ? VerticalAlignment.Bottom : VerticalAlignment.Top);
             if (ranked)
             {

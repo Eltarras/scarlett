@@ -219,7 +219,7 @@
         </Grid>
 
         <!-- ── Game Pass ───────────────────────────────────────────── -->
-        <Grid x:Name="GamePassView" Margin="64,80,64,52" RowSpacing="14">
+        <Grid x:Name="GamePassView" Margin="32,76,32,52" RowSpacing="10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="44"/>
                 <RowDefinition Height="*"/>
@@ -250,7 +250,7 @@
         </Grid>
 
         <!-- ── Store ───────────────────────────────────────────────── -->
-        <Grid x:Name="StoreView" Margin="64,80,64,52" ColumnSpacing="0">
+        <Grid x:Name="StoreView" Margin="32,76,32,52" ColumnSpacing="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0"/>
                 <ColumnDefinition Width="*"/>
@@ -268,7 +268,7 @@
                     <StackPanel x:Name="StoreRail"/>
                 </Grid>
             </StackPanel>
-            <Grid Grid.Column="1" RowSpacing="14">
+            <Grid Grid.Column="1" RowSpacing="10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="44"/>
                     <RowDefinition Height="*"/>
