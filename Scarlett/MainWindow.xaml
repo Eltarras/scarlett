@@ -12,6 +12,7 @@
             <pages:ShellPage x:Name="ShellPageControl" Visibility="Collapsed"/>
             <pages:SetupPage x:Name="SetupPageControl" Visibility="Collapsed"/>
             <pages:OnboardingPage x:Name="OnboardingPageControl" Visibility="Collapsed"/>
+            <pages:UpdatePage x:Name="UpdatePageControl" Visibility="Collapsed"/>
         </Grid>
     </controls:InterfaceScaleHost>
 </Window>

@@ -37,6 +37,9 @@ namespace Scarlett.Services.Power
 
         private static readonly Lazy<(AllyModel? Known, AllyModel? Unrecognized)> Detected = new(Detect);
 
+        /// <summary>Development only (see DevPreview): detect an Ally with this board code instead of the PC Scarlett runs on.</summary>
+        internal static string? PreviewBoard { get; set; }
+
         /// <summary>This device, or null when it isn't a known ROG Ally.</summary>
         public static AllyModel? Current => Detected.Value.Known;
 
@@ -89,6 +92,7 @@ namespace Scarlett.Services.Power
                 string product = bios?.GetValue("SystemProductName") as string ?? ""; // e.g. "ROG Xbox Ally X RC73XA_RC73XA"
                 string board = bios?.GetValue("BaseBoardProduct") as string ?? "";
                 string boardMaker = bios?.GetValue("BaseBoardManufacturer") as string ?? "";
+                if (PreviewBoard is { } preview) (maker, boardMaker, product, board) = ("ASUSTeK COMPUTER INC.", "ASUSTeK COMPUTER INC.", "", preview);
                 var model = Match(maker, boardMaker, product, board);
                 var unrecognized = MatchUnrecognized(maker, boardMaker, product, board);
                 if (model == null)

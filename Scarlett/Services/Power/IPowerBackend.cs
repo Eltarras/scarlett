@@ -53,5 +53,11 @@ namespace Scarlett.Services.Power
 
         /// <summary>With Scarlett in control: why the maker's software is no longer switched off, or null when it still is.</summary>
         string? TakenBackReason();
+
+        /// <summary>
+        /// The counterpart of <see cref="TakenBackReason"/>: true when the maker's software is switched off the way
+        /// Scarlett's handoff leaves it, whatever the setting says. False when unsure. Needs no admin rights, never throws.
+        /// </summary>
+        bool OemSoftwareSwitchedOff();
     }
 }

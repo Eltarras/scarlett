@@ -19,6 +19,8 @@ namespace Scarlett.Services.Power
         private bool _switchingPlan;
         private Guid? _planBeforeScarlett;
         private static Dictionary<string, Guid>? _plans;
+        /// <summary>Development preview on a PC that isn't an Ally: say what would be done, do nothing.</summary>
+        private readonly bool _preview = AllyModel.PreviewBoard != null;
 
         private AllyPower(AllyModel model) => _model = model;
 
@@ -37,7 +39,7 @@ namespace Scarlett.Services.Power
         public bool Busy => _switchingPlan;
 
         // ASUS's ATKACPI driver ships with every Ally; it's only missing when ASUS's software was removed.
-        public string? Unavailable() => AsusAcpi.Available ? null : L10n.Get("PowerUnavailableNoAsusDriver");
+        public string? Unavailable() => _preview || AsusAcpi.Available ? null : L10n.Get("PowerUnavailableNoAsusDriver");
 
         /// <summary>
         /// Other tools write 5 W through the same interface on Ally handhelds; whether the firmware takes it shows in the
@@ -47,7 +49,8 @@ namespace Scarlett.Services.Power
 
         public void Apply(int watts, PowerSource source, bool changed, int floor)
         {
-            if (changed) _ = SwitchModeThenApplyAsync(watts, source, floor);
+            if (_preview) { if (changed) DebugLogger.Log($"[Power] preview: would switch Armoury Crate's mode and write {watts} W"); }
+            else if (changed) _ = SwitchModeThenApplyAsync(watts, source, floor);
             else QueueWriteLimits(watts, floor); // enforce exact limits
         }
 
@@ -67,10 +70,16 @@ namespace Scarlett.Services.Power
         public void ControlChanged() => _planBeforeScarlett = null;
 
         // Scarlett's widget stays in Game Bar's device slot unless Armoury Crate itself gets the device (ChangeScript).
-        public Task<bool> SetOemSoftwareEnabledAsync(bool enabled, bool scarlett, string others, Action<string>? onStep = null) =>
-            ArmouryCrateServices.SetEnabledAsync(enabled, scarlettWidget: !enabled, others, onStep);
+        public Task<bool> SetOemSoftwareEnabledAsync(bool enabled, bool scarlett, string others, Action<string>? onStep = null)
+        {
+            if (!_preview) return ArmouryCrateServices.SetEnabledAsync(enabled, scarlettWidget: !enabled, others, onStep);
+            DebugLogger.Log($"[Power] preview: would switch Armoury Crate {(enabled ? "back on" : "off")} (admin prompt)");
+            return Task.FromResult(true);
+        }
 
-        public string? TakenBackReason() => ArmouryCrateServices.TakenBackReason();
+        public string? TakenBackReason() => _preview ? null : ArmouryCrateServices.TakenBackReason();
+
+        public bool OemSoftwareSwitchedOff() => ArmouryCrateServices.SwitchedOff();
 
         private void WriteLimits(int watts, int floor)
         {
@@ -113,7 +122,8 @@ namespace Scarlett.Services.Power
         {
             // A limit write still queued must not land after the plan that hands power back (rare, and a few ms at most).
             try { _writes.Wait(250); } catch { }
-            if (_planBeforeScarlett is Guid g)
+            if (_preview) DebugLogger.Log("[Power] preview: would give power back to Armoury Crate");
+            else if (_planBeforeScarlett is Guid g)
             {
                 PowerSetActiveScheme(IntPtr.Zero, ref g);
                 _planBeforeScarlett = null;

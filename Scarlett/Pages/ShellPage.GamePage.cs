@@ -574,8 +574,9 @@ namespace Scarlett.Pages
             try
             {
                 UiSound.Play(ElementSoundKind.Invoke);
-                await LibraryService.LaunchAsync(g);
-                monitor = new LaunchMonitor(g);
+                var launchedAt = DateTime.UtcNow;
+                int? started = await LibraryService.LaunchAsync(g);
+                monitor = new LaunchMonitor(g, started, launchedAt);
                 // Compare by key: the library refreshes while a game starts (last played changes), which
                 // replaces the Game objects; that must not end the loading screen.
                 bool Still() => launchId == _launchId && _launching && _pageOpen && _launchGame?.Key == g.Key;
@@ -603,6 +604,7 @@ namespace Scarlett.Pages
                         LaunchMonitor.BringToFront(stage.GameWindow);
                         ReleaseLoadingWindow();
                         DebugLogger.Log($"[Launch] {g.Name} is up; handing over");
+                        NoteProgram(g, monitor.GameProgram);
                         ReturnHomeWhenClosed(monitor, g, launchId);
                         await Task.Delay(300);
                         break;
@@ -773,6 +775,8 @@ namespace Scarlett.Pages
                 bool running;
                 try { running = await Task.Run(monitor.GameRunning); }
                 catch { running = true; }
+                // The window handed over may have been a launcher's; the game it starts is noted once it's in front.
+                if (running && launchId == _launchId) NoteProgram(g, monitor.ForegroundProgram());
                 notRunning = running ? 0 : notRunning + 1;
                 if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
                 if (launchId != _launchId) return;
@@ -781,6 +785,18 @@ namespace Scarlett.Pages
                 App.ForceForeground();
                 return;
             }
+        }
+
+        /// <summary>
+        /// A game added by hand is often not the program that was added: that one is a launcher, a batch file or a shortcut,
+        /// and the game is what it starts. Keep the program the game really runs as, so the in-game menu, time played and
+        /// closing the game recognise it from now on.
+        /// </summary>
+        private static void NoteProgram(Game g, string? program)
+        {
+            if (g.Source != GameSource.Manual || g.IsApp || program == null || !GameIdentity.CanRunAs(program)) return;
+            if (GameIdentity.Programs(g).Contains(program, StringComparer.OrdinalIgnoreCase)) return;
+            LibraryService.RememberProgram(g, program);
         }
 
         private void LaunchingInput(PadButton b)

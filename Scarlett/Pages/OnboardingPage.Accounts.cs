@@ -6,6 +6,7 @@ using Scarlett.Services.Downloads;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Step = Scarlett.Services.SetupFlow.Step;
 
 namespace Scarlett.Pages
 {
@@ -42,7 +43,7 @@ namespace Scarlett.Pages
 
             page.Children.Add(DetailRow(L10n.Get("XboxAndGamePass"), L10n.Get("UsesTheAccountSignedInToTheXboxApp"), "\uE713",
                 Text(DetectXboxApp() ? L10n.Get("XboxAppDetected") : L10n.Get("XboxAppNotDetected"), 14, Muted)));
-            AddAction(L10n.Get("GoToHome"), Finish, primary: true);
+            AddAction(L10n.Get("Continue"), Next, primary: true);
             AddBack();
             return page;
         }
@@ -205,7 +206,7 @@ namespace Scarlett.Pages
         }
 
         private bool IsShowingAccount(AccountPage account) => Visibility == Visibility.Visible
-            && _steps[_stage] == Step.Accounts && _accountPage == account;
+            && _step == Step.Accounts && _accountPage == account;
 
         private void ShowAccount(AccountPage account)
         {

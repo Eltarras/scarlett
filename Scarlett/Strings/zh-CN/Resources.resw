@@ -28,6 +28,14 @@
     <value>Ⓐ  恢复</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="ASwitchDidNotFinish" xml:space="preserve">
+    <value>上次切换没有完成</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
+    <value>Armoury Crate 已关闭，但 Scarlett 没有设置为控制性能。切换没有完成时就可能出现这种情况。在您做出选择之前，没有任何程序管理功耗，控制中心按钮也不会有反应。</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  切换页面   ·   设置 → 主页</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -861,6 +869,14 @@
     <value>Scarlett 会改用 Armoury Crate 的模式，而不再使用自身的功率设置。</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LetScarlettControlPerformance" xml:space="preserve">
+    <value>让 Scarlett 控制性能</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LetScarlettControlPerformanceDescription" xml:space="preserve">
+    <value>推荐。完成这次切换，并保留您为每款游戏设置的功率。Armoury Crate 已经关闭，因此 Windows 不会再次询问。</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="Library" xml:space="preserve">
     <value>游戏库</value>
     <comment>ShellPage.Library.cs</comment>
@@ -1036,6 +1052,10 @@
   <data name="NothingHidden" xml:space="preserve">
     <value>没有隐藏的内容。</value>
     <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NothingIsControllingPerformance" xml:space="preserve">
+    <value>没有程序在控制性能</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="NothingToAddHere" xml:space="preserve">
     <value>没有可添加的内容</value>
@@ -1928,6 +1948,14 @@
   <data name="Triggers" xml:space="preserve">
     <value>扳机</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateBackOn" xml:space="preserve">
+    <value>重新开启 Armoury Crate</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateBackOnDescription" xml:space="preserve">
+    <value>由 Armoury Crate 重新控制性能。Windows 会询问是否允许 Windows PowerShell 进行更改：请选择“是”。</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnArmouryCrateOffAgain" xml:space="preserve">
     <value>再次关闭 Armoury Crate</value>
@@ -4913,10 +4941,6 @@
   <data name="DeviceControlInControlNow" xml:space="preserve">
     <value>当前正在控制</value>
     <comment>ShellPage.SettingsRows.cs. Performance control option that has the device now</comment>
-  </data>
-  <data name="LetScarlettControlPerformance" xml:space="preserve">
-    <value>让 Scarlett 控制性能</value>
-    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="GHelperMouseMode" xml:space="preserve">
     <value>G-Helper 会将控制器切换为鼠标</value>

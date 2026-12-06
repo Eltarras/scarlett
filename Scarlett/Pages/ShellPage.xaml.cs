@@ -189,6 +189,7 @@ namespace Scarlett.Pages
             // The checks need different states, and share one ask per session: never two panels at once.
             _ = CheckArmouryCrateAsync();
             _ = CheckGHelperControllerModeAsync();
+            _ = CheckUnfinishedSwitchAsync();
         }
 
         private Version? _updateAnnounced;

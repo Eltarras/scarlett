@@ -249,10 +249,11 @@ namespace Scarlett.Pages
                 Note = () => d.InGameMenu ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("InGameMenu")),
                 IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; SaveAndApply(); } });
 
-            // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut): on the Allys without an Xbox button the
-            // Armoury Crate button's hold code (a Command Center hold hasn't been seen there, so no row for it); on the
-            // Xbox Allys the keys their chip types for a hold, which only count while Scarlett is in charge (Armoury
-            // Crate SE acts on them otherwise), so there they are shown blocked under Armoury Crate, to be found.
+            // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut), left button first and named as each
+            // generation names them (see HoldShortcutSlots): Command Center and Armoury Crate on the Allys without an
+            // Xbox button, Armoury Crate and Library on the Xbox Allys. The older Allys' Armoury Crate button counts
+            // always; the others only count while Scarlett is in charge (Armoury Crate acts on them otherwise), so
+            // they are shown blocked under Armoury Crate, to be found.
             PadRow Hold(string slot, string label, string detail, Func<string?>? blocked = null) => new()
             {
                 Label = label, Glyph = "", Detail = detail, Blocked = blocked,
@@ -272,18 +273,21 @@ namespace Scarlett.Pages
             var holds = new List<PadRow>();
             if (!DeviceProfile.IsLivingRoom && AllyModel.Current is { } ally)
             {
+                static string? NeedsControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
                 if (!ally.HasXboxButton)
                 {
+                    holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressCommandCenter"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
+                    holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription"), NeedsControl));
                     holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressArmouryCrate"), L10n.Get("PressArmouryCrateDescription"), L10n.Get("PressActionOpenLibrary")));
                     holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
                 }
                 else
                 {
-                    static string? NeedsControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
+                    // The left button, Command Center on the older Allys, is the Xbox Allys' Armoury Crate button.
+                    holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressArmouryCrate"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
+                    holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription"), NeedsControl));
                     holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressLibrary"), L10n.Get("PressLibraryDescription"), L10n.Get("PressActionOpenLibrary"), NeedsControl));
                     holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription"), NeedsControl));
-                    holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressCommandCenter"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
-                    holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription"), NeedsControl));
                 }
             }
             if (holds.Count > 0)

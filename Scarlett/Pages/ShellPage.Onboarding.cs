@@ -539,6 +539,11 @@ namespace Scarlett.Pages
             if (_tab != Tab.Home) ShowTab(Tab.Home);
             Focus(FocusState.Programmatic);
             DebugLogger.Log("[Onboarding] tour finished");
+            if (_addEmulatedAfterTour)
+            {
+                _addEmulatedAfterTour = false;
+                OpenAddEmulatedGames();
+            }
         }
     }
 }

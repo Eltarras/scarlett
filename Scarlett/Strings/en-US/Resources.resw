@@ -28,6 +28,14 @@
     <value>Ⓐ  Resume</value>
     <comment>ShellPreview.cs</comment>
   </data>
+  <data name="ASwitchDidNotFinish" xml:space="preserve">
+    <value>A switch didn't finish</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
+    <value>Armoury Crate is switched off, but Scarlett isn't set to control performance. A switch that didn't finish can leave it this way. Until you choose, nothing manages power and the Command Center button does nothing.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Toggle page   ·   Settings → Home</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -677,6 +685,10 @@
     <value>What holding the Armoury Crate button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldArmouryCrateLeftDescription" xml:space="preserve">
+    <value>What holding the Armoury Crate button for a second does. A short press works as before.</value>
+    <comment>ShellPage.Settings.cs: the ROG Xbox Ally's left button, which the older Allys call Command Center</comment>
+  </data>
   <data name="HoldCommandCenter" xml:space="preserve">
     <value>Hold Command Center</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -861,6 +873,14 @@
     <value>Scarlett switches to Armoury Crate's modes instead of its own watts.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="LetScarlettControlPerformance" xml:space="preserve">
+    <value>Let Scarlett control performance</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LetScarlettControlPerformanceDescription" xml:space="preserve">
+    <value>Recommended. Finishes the switch and keeps your per-game watts. Armoury Crate is already off, so Windows won't ask again.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="Library" xml:space="preserve">
     <value>Library</value>
     <comment>ShellPage.Library.cs</comment>
@@ -1036,6 +1056,10 @@
   <data name="NothingHidden" xml:space="preserve">
     <value>Nothing hidden.</value>
     <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NothingIsControllingPerformance" xml:space="preserve">
+    <value>Nothing is controlling performance</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="NothingToAddHere" xml:space="preserve">
     <value>Nothing to add here</value>
@@ -1932,6 +1956,14 @@
   <data name="Triggers" xml:space="preserve">
     <value>Triggers</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateBackOn" xml:space="preserve">
+    <value>Turn Armoury Crate back on</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="TurnArmouryCrateBackOnDescription" xml:space="preserve">
+    <value>Armoury Crate controls performance again. Windows asks whether Windows PowerShell can make changes: choose Yes.</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="TurnArmouryCrateOffAgain" xml:space="preserve">
     <value>Turn Armoury Crate off again</value>
@@ -5506,10 +5538,6 @@
     <value>In control now</value>
     <comment>ShellPage.SettingsRows.cs. Performance control option that has the device now</comment>
   </data>
-  <data name="LetScarlettControlPerformance" xml:space="preserve">
-    <value>Let Scarlett control performance</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
   <data name="GHelperMouseMode" xml:space="preserve">
     <value>G-Helper turns the controls into a mouse</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -5673,5 +5701,201 @@
   <data name="ChooseAgainToTurnOff0" xml:space="preserve">
     <value>Choose it again to turn {0} off.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
+  <data name="UpdateProgress" xml:space="preserve">
+    <value>UPDATE · {0} OF {1}</value>
+    <comment>UpdatePage.xaml.cs — {0} is the page number, {1} the number of pages. Keep the numbered placeholders when translating.</comment>
+  </data>
+  <data name="ScarlettUpdated" xml:space="preserve">
+    <value>Scarlett updated</value>
+    <comment>UpdatePage.xaml.cs — above the title of the what’s-new page</comment>
+  </data>
+  <data name="WhatsNewIn0" xml:space="preserve">
+    <value>What’s new in {0}</value>
+    <comment>UpdatePage.xaml.cs — {0} is the version just installed, such as 0.1.10</comment>
+  </data>
+  <data name="UpdatedFrom0" xml:space="preserve">
+    <value>Updated from {0}.</value>
+    <comment>UpdatePage.xaml.cs — {0} is the version Scarlett had before the update</comment>
+  </data>
+  <data name="UpdatedFromEarlier" xml:space="preserve">
+    <value>Here is what changed since the version you had.</value>
+    <comment>UpdatePage.xaml.cs — under the what’s-new title when the earlier version isn’t known</comment>
+  </data>
+  <data name="ScarlettVersion0" xml:space="preserve">
+    <value>Scarlett {0}</value>
+    <comment>UpdatePage.xaml.cs — a label over one release’s notes when several were skipped; {0} is the version</comment>
+  </data>
+  <data name="UpdateNotesUnreleased" xml:space="preserve">
+    <value>Not released yet</value>
+    <comment>UpdatePage.xaml.cs — label over notes for changes that aren’t in a release yet (development preview only)</comment>
+  </data>
+  <data name="FixesAndImprovements" xml:space="preserve">
+    <value>Fixes and improvements</value>
+    <comment>UpdatePage.xaml.cs — label over the smaller changes in a release</comment>
+  </data>
+  <data name="UpdateNotesHint" xml:space="preserve">
+    <value>Up / Down  Scroll   ·   A  Continue</value>
+    <comment>UpdatePage.xaml.cs — controller hint on the what’s-new page</comment>
+  </data>
+  <data name="NewInThisUpdate" xml:space="preserve">
+    <value>New in this update</value>
+    <comment>FeatureSteps.cs — above the title of each setup step after an update</comment>
+  </data>
+  <data name="UpdateSleepBody" xml:space="preserve">
+    <value>The power button can go through Scarlett instead of straight to Windows.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepSuspend" xml:space="preserve">
+    <value>Games are suspended first</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepSuspendDescription" xml:space="preserve">
+    <value>The power button suspends your games, shows “Going to sleep”, then sleeps the device.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepDownloads" xml:space="preserve">
+    <value>Downloads keep going</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepDownloadsDescription" xml:space="preserve">
+    <value>With downloads running, it shows the download queue for a few seconds, then turns the screen off and keeps downloading at low power until they finish. Then the device sleeps.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepChanges" xml:space="preserve">
+    <value>What it changes</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepChangesDescription" xml:space="preserve">
+    <value>Scarlett changes the Windows power button setting while it runs and puts it back when it closes. If Scarlett stops answering, the button still puts the device to sleep.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepTurnOn" xml:space="preserve">
+    <value>Turn on Enhanced sleep</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="UpdateSleepKeepOn" xml:space="preserve">
+    <value>Keep Enhanced sleep on</value>
+    <comment>FeatureSteps.cs — button, when it is already on</comment>
+  </data>
+  <data name="UpdateSleepTurnOff" xml:space="preserve">
+    <value>Turn Enhanced sleep off</value>
+    <comment>FeatureSteps.cs — button, when it is already on</comment>
+  </data>
+  <data name="UpdateSleepLater" xml:space="preserve">
+    <value>You can change this later in Settings → Home → Enhanced sleep.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepAnimationTitle" xml:space="preserve">
+    <value>Pick a sleep animation</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepAnimationLater" xml:space="preserve">
+    <value>You can change this later in Settings → Home → Sleep animation.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateHoldTitle" xml:space="preserve">
+    <value>Hold shortcuts</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateHoldBody" xml:space="preserve">
+    <value>Holding one of these buttons for a second runs a shortcut, and a short rumble tells you the hold registered. Short presses work as before.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="SetupHoldBody" xml:space="preserve">
+    <value>Holding one of these buttons for a second runs a shortcut, and a short rumble tells you the hold registered. Short presses aren't affected.</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateHoldBody</comment>
+  </data>
+  <data name="UpdateHoldLater" xml:space="preserve">
+    <value>Left / Right  Change   ·   You can change these later in Settings → In game.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedTitle" xml:space="preserve">
+    <value>Emulated games</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedBody" xml:space="preserve">
+    <value>Scarlett can look for the emulators on this device and the games set up in them, and add those games to your library. If you look now, Add emulated games opens on Home when you finish here.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="SetupEmulatedBody" xml:space="preserve">
+    <value>Scarlett can look for the emulators on this device and the games set up in them, and add those games to your library. If you look now, Add emulated games opens on Home after the welcome tour.</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateEmulatedBody, when the welcome tour follows setup</comment>
+  </data>
+  <data name="UpdateEmulatedWhere" xml:space="preserve">
+    <value>Where they show up</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedWhereDescription" xml:space="preserve">
+    <value>In Library → Emulated, and on Home and in search like any other game, drawn as their platform’s cartridge or disc case.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedHow" xml:space="preserve">
+    <value>What Scarlett looks for</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedHowDescription" xml:space="preserve">
+    <value>EmuDeck’s folders, RetroArch playlists, and the game folders set up in Dolphin, PCSX2, DuckStation, PPSSPP and others. Scarlett doesn’t install emulators or download games.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedLook" xml:space="preserve">
+    <value>Look for emulated games</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="UpdateEmulatedLater" xml:space="preserve">
+    <value>You can do this later in Library → Emulated or Settings → Library → Add emulated games.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="DiscordTitle" xml:space="preserve">
+    <value>Join our Discord to help us keep improving Scarlett</value>
+    <comment>DiscordInvite.cs — page heading</comment>
+  </data>
+  <data name="DiscordBody" xml:space="preserve">
+    <value>Scan the code with your phone, or open the invitation on this device.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordFeedback" xml:space="preserve">
+    <value>Problems and ideas</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordFeedbackDescription" xml:space="preserve">
+    <value>Tell us what goes wrong on your device and what Scarlett should do next.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordHelp" xml:space="preserve">
+    <value>Help with setup</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordHelpDescription" xml:space="preserve">
+    <value>Ask about anything that isn’t working the way you expect.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordReleases" xml:space="preserve">
+    <value>New releases</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordReleasesDescription" xml:space="preserve">
+    <value>Release notes are posted there as each version comes out.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordScan" xml:space="preserve">
+    <value>Scan with your phone’s camera</value>
+    <comment>DiscordInvite.cs — under the QR code</comment>
+  </data>
+  <data name="DiscordLater" xml:space="preserve">
+    <value>You can find this later in Settings → About.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordCouldntOpen" xml:space="preserve">
+    <value>Couldn’t open the browser. Visit {0}.</value>
+    <comment>DiscordInvite.cs — {0} is the link, e.g. discord.gg/abc</comment>
+  </data>
+  <data name="JoinTheDiscord" xml:space="preserve">
+    <value>Join the Discord</value>
+    <comment>ShellPage.Settings.cs — About row</comment>
+  </data>
+  <data name="JoinTheDiscordDescription" xml:space="preserve">
+    <value>Help us keep improving Scarlett: report problems, share ideas and get help with setup.</value>
+    <comment>ShellPage.Settings.cs — About row</comment>
   </data>
 </root>
