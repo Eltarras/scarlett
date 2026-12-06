@@ -150,6 +150,9 @@ namespace Scarlett.Services.Power
         /// <summary>The apps the device can be handed to besides Scarlett, the maker's first.</summary>
         internal static IReadOnlyList<ControlAppState> ControlChoices => ControlSoftware.Choices(ControlApps.Current);
 
+        /// <summary>What first-run setup's Device control page offers beside Scarlett (<see cref="ControlSoftware.SetupChoices"/>).</summary>
+        internal static IReadOnlyList<ControlAppState> SetupControlChoices => ControlSoftware.SetupChoices(ControlApps.Current, ControlOwner);
+
         /// <summary>
         /// What Scarlett hands the device back to: the app that has it or had it last. One Scarlett can't start itself
         /// only counts while it runs; otherwise the maker's.
@@ -202,6 +205,8 @@ namespace Scarlett.Services.Power
             UnavailableReason = Backend == null ? L10n.Get("PowerUnavailableNotAnAlly") : Backend.Unavailable();
             HardwareSupported = UnavailableReason == null;
             DebugLogger.Log($"[Power] model: {Backend?.DeviceName ?? "no power control for this device"}, power limits supported: {Supported}, max {MaxWatts} W");
+            // Whether the firmware offers fan profiles: checked (and logged) once, here, rather than by the first menu that asks.
+            if (Backend is AllyPower) _ = AllyPower.FanProfilesAvailable;
             MigrateOldSettings();
             if (!_watchingControlStatus)
             {
@@ -373,6 +378,8 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
             SettingsStore.Save();
             Backend?.ControlChanged();
+            // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back.
+            if (!scarlett) CpuBoost.Release();
             await ControlApps.RefreshAsync();
             Reapply();
             ControlChanged?.Invoke(scarlett);

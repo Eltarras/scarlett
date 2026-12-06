@@ -54,6 +54,7 @@ namespace Scarlett.Controls
                 var host = new InterfaceScaleHost();
                 host.Children.Add(_frame);
                 _source.Content = host;
+                PointerHider.Watch(host);
             }
             catch
             {
@@ -75,6 +76,7 @@ namespace Scarlett.Controls
             _source.SiteBridge.MoveAndResize(new RectInt32(0, 0, bounds.Width, bounds.Height));
             _source.SiteBridge.Show();
             SetWindowPos(_hwnd, TopmostWindow, 0, 0, 0, 0, ShowWindowFlag | NoActivateFlag | 0x0001 | 0x0002);
+            PointerHider.WindowShown("game overlay");
         }
 
         public void Hide() => ShowWindow(_hwnd, 0 /* SW_HIDE */);

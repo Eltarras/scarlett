@@ -194,7 +194,7 @@ namespace Scarlett.Pages
             else if (entry.Kind == RailKind.Emulated)
             {
                 var shown = LibraryCatalog.FilterAndSort(
-                    Entries.Where(e => IsEmulated(e.Primary)), query, false, null, _sort, PlayStats.SecondsPlayed).ToList();
+                    Entries.Where(e => IsEmulated(e.Primary)), query, true, null, _sort, PlayStats.SecondsPlayed).ToList();
                 foreach (var e in shown)
                     items.Add(new CoverItem { Title = e.Name, Tag = e, Cartridge = CartridgeFor(e.Primary), DecodeWidth = 360, Artwork = () => TileArtAsync(e.Primary!) });
                 if (query.Length == 0) items.Add(new CoverItem { Title = L10n.Get("AddEmulatedGames"), Icon = "\uE710", Tag = "add:emulated" });
@@ -260,7 +260,7 @@ namespace Scarlett.Pages
                     RailKind.Apps => LibraryService.Apps.Count(a => !LibraryService.IsHidden(a)),
                     RailKind.Hidden => LibraryService.Hidden.Count,
                     RailKind.Downloads => DownloadManager.Jobs.Count,
-                    RailKind.Installed => Entries.Count(e => e.Installed),
+                    RailKind.Installed => Entries.Count(LibraryCatalog.InInstalledView),
                     RailKind.Emulated => Entries.Count(e => IsEmulated(e.Primary)),
                     _ => Entries.Count,
                 };

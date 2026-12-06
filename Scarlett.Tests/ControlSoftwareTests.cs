@@ -147,6 +147,27 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void SetupOffersEveryChoiceAndKeepsARunningOwnerOutsideThem()
+        {
+            // Armoury Crate and G-Helper installed, G-Helper in control: both offered, as in Settings.
+            var both = new[] { ArmouryCrate(), GHelper(running: true), HandheldCompanion() };
+            Assert.Equal(new[] { ControlSoftware.ArmouryCrate, ControlSoftware.GHelper },
+                ControlSoftware.SetupChoices(both, ControlSoftware.Owner(both, null)).Select(app => app.Id));
+
+            // Handheld Companion has the device: offered last, so it can be kept, though Settings doesn't list it.
+            var companion = new[] { ArmouryCrate(), GHelper(), HandheldCompanion(running: true) };
+            var owner = ControlSoftware.Owner(companion, null);
+            Assert.Equal(ControlSoftware.HandheldCompanion, owner.Id);
+            Assert.Equal(new[] { ControlSoftware.ArmouryCrate, ControlSoftware.HandheldCompanion },
+                ControlSoftware.SetupChoices(companion, owner).Select(app => app.Id));
+
+            // An owner that isn't there (Armoury Crate removed, nothing running) isn't offered.
+            var gone = new[] { ArmouryCrate(installed: false), GHelper(installed: true) };
+            Assert.Equal(new[] { ControlSoftware.GHelper },
+                ControlSoftware.SetupChoices(gone, ControlSoftware.Owner(gone, null)).Select(app => app.Id));
+        }
+
+        [Fact]
         public void AnAppScarlettCannotSwitchOffBlocksTheSwitchWhileItRuns()
         {
             var apps = new[] { ArmouryCrate(), GHelper(running: true), HandheldCompanion(running: true) };

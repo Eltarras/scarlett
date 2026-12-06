@@ -22,6 +22,7 @@ namespace Scarlett.Services
         private static IntPtr _hwnd;
         private static WndProc? _proc; // kept alive for the window class
         private static bool _shown;
+        private static bool _hiddenFromCapture;
 
         private const int WM_TIMER = 0x0113, WM_APP_REDRAW = 0x8001;
 
@@ -107,6 +108,8 @@ namespace Scarlett.Services
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/)
                     {
                         QuickResume.OnSystemWake();
+                        // The chip may have been powered down while asleep; a few seconds for it to come back first.
+                        AllyLighting.Reapply("wake", 3000);
                         return (IntPtr)1;
                     }
                     if (msg == 0x0218 /*WM_POWERBROADCAST*/ && w == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ && l != IntPtr.Zero)
@@ -167,6 +170,15 @@ namespace Scarlett.Services
                 using var bmp = Render(d, m);
                 Present(bmp, d.OverlayPos);
                 if (!_shown) { ShowWindow(_hwnd, 4 /*SW_SHOWNOACTIVATE*/); _shown = true; }
+                // Lossless Scaling captures the screen over the game and draws it again, scaled, on top: keep the overlay
+                // out of that capture while it runs (it stays above Lossless Scaling's output, so it is still seen).
+                bool hide = LosslessScaling.Installed && LosslessScaling.Running;
+                if (hide != _hiddenFromCapture)
+                {
+                    bool done = SetWindowDisplayAffinity(_hwnd, hide ? 0x11u /*WDA_EXCLUDEFROMCAPTURE*/ : 0u /*WDA_NONE*/);
+                    _hiddenFromCapture = hide;
+                    DebugLogger.Log($"[Overlay] {(hide ? "kept out of" : "back in")} screen capture (Lossless Scaling {(hide ? "running" : "closed")}){(done ? "" : ": failed " + Marshal.GetLastWin32Error())}");
+                }
                 // Games can be topmost too; stay above them.
                 SetWindowPos(_hwnd, new IntPtr(-1) /*HWND_TOPMOST*/, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /*NOSIZE|NOMOVE|NOACTIVATE*/);
             }
@@ -201,6 +213,22 @@ namespace Scarlett.Services
             return bat + "%";
         }
 
+        /// <summary>
+        /// The frame rate Lossless Scaling puts on screen, while Scarlett has its frame generation on for the game: measured
+        /// from its own presents; until those are seen, the game's rate times the multiplier, marked "~" as an estimate.
+        /// Null otherwise, so without Lossless Scaling's frame generation the counter shows the game alone, as always.
+        /// </summary>
+        private static string? LosslessRate(int gameFps)
+        {
+            int x = LosslessScaling.FrameGenNow;
+            if (x == 0) return null;
+            return FpsService.LosslessFps() is int shown ? shown.ToString() : "~" + gameFps * x;
+        }
+
+        /// <summary>The game's frame rate, then Lossless Scaling's after an arrow when it generates frames ("60 → 120").</summary>
+        private static string FpsText((int Fps, int Low, double FrameMs, string App) f) =>
+            LosslessRate(f.Fps) is string shown ? $"{f.Fps} → {shown}" : f.Fps.ToString();
+
         /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
         private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m)
         {
@@ -212,7 +240,7 @@ namespace Scarlett.Services
             {
                 switch (id)
                 {
-                    case "fps": list.Add(("FPS", FpsService.Current() is { } f ? f.Fps.ToString() : "—", Green)); break;
+                    case "fps": list.Add(("FPS", FpsService.Current() is { } f ? FpsText(f) : "—", Green)); break;
                     case "cpu": list.Add(("CPU", Load("cpu", "cpuT"), Blue)); break;
                     case "gpu": list.Add(("GPU", Load("gpu", "gpuT"), Pink)); break;
                     case "apu": list.Add(("APU", Num(m, "apu", "0.0", " W") ?? "—", Yellow)); break;
@@ -251,7 +279,7 @@ namespace Scarlett.Services
                         if (l == "FPS")
                         {
                             if (FpsService.Current() is not { } fr) continue;
-                            parts.Add(((parts.Count > 0 ? "   " : "") + fr.Fps, value, Green, 0));
+                            parts.Add(((parts.Count > 0 ? "   " : "") + FpsText(fr), value, Green, 0));
                             parts.Add((" FPS", label, Dim, 3.5f * scale));
                         }
                         else parts.Add(((parts.Count > 0 ? "   " : "") + v, value, c, 0));
@@ -322,6 +350,9 @@ namespace Scarlett.Services
                         var shown = rows.Where(r => r.Show).Select(r => (r.K, r.V)).ToList();
                         if (shown.Count > 0) groups.Add((title, c, shown));
                     }
+                    // Lossless Scaling's frame generation: what it puts on screen, under the game's rate in the headline.
+                    string? lsShown = fps is { } fl ? LosslessRate(fl.Fps) : null;
+                    Group("LOSSLESS SCALING", Green, (lsShown != null, L10n.Get("OverlayOnScreen"), $"{lsShown} FPS · {LosslessScaling.FrameGenNow}×"));
                     Group("CPU", Blue, (Has("cpu"), L10n.Get("Load"), Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, L10n.Get("Temp"), Num(m, "cpuT", "0", " °C") ?? "—"));
                     Group("GPU", Pink, (Has("gpu"), L10n.Get("Load"), Num(m, "gpu", "0", "%") ?? "—"), (Has("gpu") && temps, L10n.Get("Temp"), Num(m, "gpuT", "0", " °C") ?? "—"));
                     Group("POWER", Yellow, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
@@ -455,6 +486,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
         [DllImport("user32.dll")] private static extern bool SystemParametersInfo(uint action, uint param, ref RECT r, uint ini);

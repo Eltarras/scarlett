@@ -9,8 +9,8 @@ namespace Scarlett.Pages
 {
     /// <summary>
     /// The invitation to Scarlett's Discord server. Shown once at the end of first-run setup and once by the
-    /// "Scarlett updated" screen to people who had Scarlett before it; Settings → About keeps it afterwards. The link
-    /// is drawn as a code for a phone, because joining in a browser with a controller is awkward.
+    /// "Scarlett updated" screen to people who had Scarlett before it; Settings → Updates and about keeps it afterwards.
+    /// The link is drawn as a code for a phone, because joining in a browser with a controller is awkward.
     /// </summary>
     internal static class DiscordInvite
     {

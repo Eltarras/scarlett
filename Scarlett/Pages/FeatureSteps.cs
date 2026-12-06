@@ -70,12 +70,13 @@ namespace Scarlett.Pages
             Func<FeatureSteps, UIElement> Render,
             Action<FeatureSteps> Apply);
 
-        internal const string EnhancedSleepId = "enhanced-sleep", SleepAnimationId = "sleep-animation",
-            HoldShortcutsId = "hold-shortcuts", EmulatedGamesId = "emulated-games", DiscordId = "discord";
+        internal const string EnhancedSleepId = FeatureStepIds.EnhancedSleep, SleepAnimationId = FeatureStepIds.SleepAnimation,
+            HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
+            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord;
 
         internal static readonly Step[] Catalogue =
         {
-            // 0.1.10
+            // 0.2.0
             new(EnhancedSleepId, steps => steps.SleepCanRun(steps._host.LivingRoom), _ => true,
                 steps => steps.RenderEnhancedSleep(), steps => steps.ApplyEnhancedSleep()),
             new(SleepAnimationId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsSleepAnimation,
@@ -85,6 +86,8 @@ namespace Scarlett.Pages
             // The Library's Emulated section is on every device. Left out once the search finds no emulator and no game.
             new(EmulatedGamesId, _ => true, steps => steps.WantsEmulatedGames,
                 steps => steps.RenderEmulatedGames(), steps => steps.OpenEmulatedGames = steps._findEmulated),
+            // The tile layout for Settings, or the sidebar; in setup simply the choice between the two.
+            new(SettingsLayoutId, _ => true, _ => true, steps => steps.RenderSettingsLayout(), steps => steps.ApplySettingsLayout()),
             // Not a setting: the invitation to the Discord server, once, after everything that needs an answer.
             new(DiscordId, _ => true, _ => true, steps => steps.RenderDiscord(), _ => { }),
         };
@@ -111,6 +114,8 @@ namespace Scarlett.Pages
         private Dictionary<string, string>? _holds;
         private bool _findEmulated;
         private bool? _findEmulatedAnswer;
+        /// <summary>Settings in tiles (SettingsPlaces.HubLayout) rather than the sidebar.</summary>
+        private bool _settingsHub;
         /// <summary>The update screen's dev preview: every step whatever the device.</summary>
         private bool _preview;
         /// <summary>Null until the emulator search has finished (or when it failed, which says nothing either way).</summary>
@@ -132,6 +137,7 @@ namespace Scarlett.Pages
             _holds = settings.HoldShortcuts;
             _findEmulated = false;
             _findEmulatedAnswer = null;
+            _settingsHub = SettingsPlaces.IsHub(settings.SettingsLayout);
             _preview = preview;
             _emulatorsFound = null;
             OpenEmulatedGames = false;
@@ -152,11 +158,19 @@ namespace Scarlett.Pages
         internal bool SleepCanRun(bool livingRoom) =>
             PowerButtonService.CanRunAs(livingRoom) || (_setup && !livingRoom && AllyModel.PreviewBoard != null);
 
+        /// <summary>
+        /// Where the Sleep rows are in the Settings layout the user has (or has just chosen on the Settings layout page),
+        /// for the hints: "Settings → Quick Resume" in the sidebar, "Settings → Sleep" in the tiles (see
+        /// SettingsPlaces.SleepCategoryKey).
+        /// </summary>
+        private string SleepSettingsPlace() =>
+            SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get(SettingsPlaces.SleepCategoryKey(SettingsPlaces.Layout(_settingsHub))));
+
         private UIElement RenderEnhancedSleep()
         {
             var page = Heading(L10n.Get("EnhancedSleep"), L10n.Get("UpdateSleepBody"));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateSleepSuspend"), L10n.Get("UpdateSleepSuspendDescription")));
-            page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateSleepDownloads"), L10n.Get("UpdateSleepDownloadsDescription")));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateSleepDownloads"), L10n.Format("UpdateSleepDownloadsDescription", SleepSettingsPlace())));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateSleepChanges"), L10n.Get("UpdateSleepChangesDescription")));
 
             // As on first-run setup's Device control page: the current setting (or the answer given) is the filled button.
@@ -166,7 +180,7 @@ namespace Scarlett.Pages
             var turnOff = _host.AddAction(wasOn ? L10n.Get("UpdateSleepTurnOff") : L10n.Get("NotNow"), () => AnswerSleep(false), primary: !on);
             _host.InitialFocus = on ? turnOn : turnOff;
             _host.AddBack();
-            _host.SetHint(L10n.Get("UpdateSleepLater"));
+            _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
         }
 
@@ -185,7 +199,7 @@ namespace Scarlett.Pages
         /// </summary>
         internal bool WantsSleepAnimation => _sleepAnswer ?? (_enhancedSleep || _asksEnhancedSleep);
 
-        /// <summary>As the row in Settings → Home does it.</summary>
+        /// <summary>As the Enhanced sleep row in Settings does it.</summary>
         private void ApplyEnhancedSleep()
         {
             var settings = SettingsStore.Data;
@@ -243,20 +257,22 @@ namespace Scarlett.Pages
             int start = Math.Max(0, SleepAnimations.All.ToList().IndexOf(_sleepAnimation));
             _host.InitialFocus = browse[start].Button;
             ShowPreview(_sleepAnimation, start, now: true);
-            _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Get("UpdateSleepAnimationLater"));
+            _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Format("UpdateSleepAnimationLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, preview);
         }
 
         private void ApplySleepAnimation() => SettingsStore.Data.SleepAnimation = _sleepAnimation.Id();
 
-        // ── Hold shortcuts ──────────────────────────────────────────────
+        // ── Button shortcuts (the holds) ────────────────────────────────
 
         internal (string Slot, string Label, string Detail)[] HoldSlots() =>
             ShellPage.HoldShortcutSlots(_host.LivingRoom, _host.ScarlettControl);
 
         /// <summary>
         /// Each hold this device has, with what it does; Left and Right (or A) step through the same actions as
-        /// Settings → In game. In the dev preview on a PC without the Ally's buttons, the Xbox Allys' two are shown.
+        /// Settings → In game → Button shortcuts. Only the holds: a press keeps doing what it does (on a handheld the
+        /// Command Center press is the only way into the in-game menu), and is changed in Settings. In the dev preview
+        /// on a PC without the Ally's buttons, the Xbox Allys' two are shown.
         /// </summary>
         private UIElement RenderHoldShortcuts()
         {
@@ -369,6 +385,66 @@ namespace Scarlett.Pages
                 });
             }, TaskScheduler.Default);
         }
+
+        // ── Settings layout ─────────────────────────────────────────────
+
+        /// <summary>
+        /// The sidebar or the tiles, with a drawing of the selected one on the right (as on the Settings layout row).
+        /// After an update the tiles are what is new; in setup it is a plain choice. The current layout is selected.
+        /// </summary>
+        private UIElement RenderSettingsLayout()
+        {
+            var page = Heading(L10n.Get(_setup ? "SetupSettingsLayoutTitle" : "UpdateSettingsLayoutTitle"),
+                L10n.Get(_setup ? "SetupSettingsLayoutBody" : "UpdateSettingsLayoutBody"));
+            var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+            var list = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+            var browse = _host.Browse;
+            int previewed = -1;
+            void ShowPreview(bool hub, int index)
+            {
+                _host.BrowseFocus = index;
+                if (previewed == index) return;
+                previewed = index;
+                for (int i = 0; i < browse.Count; i++)
+                    browse[i].Button.BorderBrush = i == index ? OnboardingPage.White : OnboardingPage.Outline;
+                // Only a few rectangles, so it is swapped straight away (no ShowPreviewSoon).
+                preview.Content = ShellPreview.Device(new Viewbox { Child = SettingsHub.Schematic(hub), Stretch = Stretch.Uniform, MaxHeight = 300 }, padding: 24);
+            }
+
+            foreach (var (hub, label, detail) in new[]
+            {
+                (false, L10n.Get("Sidebar"), L10n.Get("SettingsLayoutSidebarDescription")),
+                (true, L10n.Get("Tiles"), L10n.Get("SettingsLayoutTilesDescription")),
+            })
+            {
+                int index = browse.Count;
+                var button = _host.Choice(label, detail, false, () =>
+                {
+                    _settingsHub = hub;
+                    DebugLogger.Log($"{_log} Settings layout: {SettingsPlaces.Layout(hub)}");
+                    _host.Next();
+                });
+                void Browse()
+                {
+                    if (index < browse.Count && ReferenceEquals(browse[index].Button, button))
+                        ShowPreview(hub, index);
+                }
+                button.GotFocus += (_, _) => Browse();
+                button.PointerMoved += (_, _) => Browse();
+                browse.Add((button, Browse));
+                list.Children.Add(button);
+            }
+            page.Children.Add(list);
+            int start = _settingsHub ? 1 : 0;
+            _host.InitialFocus = browse[start].Button;
+            ShowPreview(_settingsHub, start);
+            var place = SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("System"), L10n.Get("SettingsLayout"));
+            _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Format("SettingsLayoutLater", place));
+            return OnboardingPage.Split(page, preview);
+        }
+
+        /// <summary>As the Settings layout row does it.</summary>
+        private void ApplySettingsLayout() => ShellPage.SaveSettingsLayout(_settingsHub);
 
         // ── Discord ─────────────────────────────────────────────────────
 

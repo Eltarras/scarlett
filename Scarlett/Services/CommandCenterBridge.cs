@@ -156,7 +156,17 @@ namespace Scarlett.Services
                     break;
                 }
                 case "boost":
-                    if (PowerService.Supported) _lastError = CpuBoost.Set((bool?)c["on"] ?? true);
+                    // Like the power limits, only Scarlett's while it controls performance.
+                    if (PowerService.Supported) _lastError = PowerService.ScarlettControl ? CpuBoost.Set((bool?)c["on"] ?? true) : "CPU boost needs Scarlett to control performance";
+                    break;
+                case "fanMode":
+                    if (PowerService.Supported) _lastError = AllyPower.SetFanMode((string?)c["v"]);
+                    break;
+                case "lighting": // the stick lights: any of "on", "brightness" (1-3), "colour", "effect"
+                    _lastError = SetLighting(c);
+                    break;
+                case "lossless": // Lossless Scaling, as the in-game menu's card: "op" scale / scaleOnStart (with "on") / frameGen (with "x": 0, 2, 3, 4) / open
+                    _lastError = RunLossless(c);
                     break;
                 case "action":
                     RunAction((string?)c["name"] ?? "");
@@ -193,6 +203,7 @@ namespace Scarlett.Services
                         "fsr" => AmdGraphics.SetFsr(on, sharp),
                         "framegen" => on is bool f ? AmdGraphics.SetFrameGen(f) : null,
                         "sharpen" => AmdGraphics.SetSharpening(on, sharp),
+                        "frtc" => AmdGraphics.SetFrameLimit(on, (int?)c["fps"]),
                         _ => null,
                     };
                     break;
@@ -204,7 +215,161 @@ namespace Scarlett.Services
         {
             var g = AmdGraphics.Read();
             static JsonObject F(AmdGraphics.Feature f) => new() { ["sup"] = f.Supported, ["on"] = f.On, ["sharp"] = f.Sharpness, ["min"] = f.Min, ["max"] = f.Max };
-            return new JsonObject { ["fsr"] = F(g.Fsr), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening) };
+            var l = g.FrameLimit;
+            return new JsonObject
+            {
+                ["fsr"] = F(g.Fsr), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
+                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max },
+            };
+        }
+
+        // ── Stick lighting ──────────────────────────────────────────────
+
+        /// <summary>
+        /// A change to the stick lighting, as the Settings rows make it (ShellPage.StickLighting.cs): from what is shown
+        /// (the defaults before the first change), saved, then written. Refused, like the rows, while another app has the lights.
+        /// </summary>
+        private static string? SetLighting(JsonObject c)
+        {
+            if (!AllyLighting.Supported) return null;
+            if (AllyLighting.HeldBy() is { } held)
+                return held.InControl ? $"The stick lighting is set by {held.Name}: it needs Scarlett performance control"
+                                      : $"The stick lighting is set by {held.Name}, which is running beside Scarlett";
+            var d = SettingsStore.Data;
+            var next = (d.StickLighting ?? new StickLighting()).Copy();
+            if ((bool?)c["on"] is bool on) next.On = on;
+            if ((int?)c["brightness"] is int level) next.Brightness = Math.Clamp(level, 1, StickLightingReports.MaxLevel);
+            if ((string?)c["colour"] is string colour) next.Colour = StickLightingReports.ColourOf(colour).Id;
+            if ((string?)c["effect"] is string effect) next.Effect = StickLightingReports.Effects[StickLightingReports.EffectIndex(effect)].Id;
+            d.StickLighting = next;
+            SettingsStore.Save();
+            AllyLighting.Changed();
+            return null;
+        }
+
+        /// <summary>The stick lighting as Settings shows it, and who has the lights instead of Scarlett; null where Scarlett can't set them.</summary>
+        private static JsonObject? Lighting()
+        {
+            if (!AllyLighting.Supported) return null;
+            var saved = SettingsStore.Data.StickLighting;
+            var l = saved ?? new StickLighting();
+            var held = AllyLighting.HeldBy();
+            return new JsonObject
+            {
+                ["on"] = l.On, ["brightness"] = StickLightingReports.Level(l),
+                ["colour"] = StickLightingReports.ColourOf(l.Colour).Id,
+                ["effect"] = StickLightingReports.Effects[StickLightingReports.EffectIndex(l.Effect)].Id,
+                ["set"] = saved != null, // false: Scarlett has never written them (Settings says so)
+                ["heldBy"] = held?.Name, ["heldInControl"] = held?.InControl,
+            };
+        }
+
+        // ── Lossless Scaling ────────────────────────────────────────────
+
+        /// <summary>
+        /// The in-game menu card's actions (ShellPage.LosslessScaling.cs) for the game Scarlett is tracking. Game Bar has
+        /// the front when the widget sends these: Ask puts the game back in front (which dismisses Game Bar) before it
+        /// presses the shortcut, and Open brings Lossless Scaling's window up over both.
+        /// </summary>
+        private static string? RunLossless(JsonObject c)
+        {
+            if (!LosslessScaling.Installed) return "Lossless Scaling wasn't found";
+            string op = (string?)c["op"] ?? "";
+            if (op == "open")
+            {
+                LosslessScaling.Open(TimeSpan.FromMilliseconds(300));
+                return null;
+            }
+            if (PowerService.ForegroundGame is not Game game) return "No game is running";
+            switch (op)
+            {
+                case "scale":
+                {
+                    var shortcut = LosslessScaling.Shortcut;
+                    if (shortcut.Combo == 0)
+                        return $"Scarlett can't press Lossless Scaling's shortcut ({shortcut.Raw}). Set a letter, number or F key for it in Lossless Scaling.";
+                    // A moment for the widget's press to finish; then back to the game and press (off the UI thread).
+                    LosslessScaling.Ask(game, GameWindow(game), auto: false, TimeSpan.FromMilliseconds(400));
+                    return null;
+                }
+                case "scaleOnStart":
+                    LosslessScaling.SetScalesOnStart(game, (bool?)c["on"] ?? !LosslessScaling.ScalesOnStart(game));
+                    return null;
+                case "frameGen":
+                {
+                    if (!LosslessScaling.SettingsEditable) return "Scarlett can't change Lossless Scaling's settings file. Open Lossless Scaling once, then try again.";
+                    var window = GameWindow(game);
+                    int x = (int?)c["x"] ?? LosslessScalingRules.ToggledFrameGen(LosslessScaling.ActiveFrameGen(game, window));
+                    var shortcut = LosslessScaling.Shortcut;
+                    if (x > 0 && shortcut.Combo == 0)
+                        return $"Scarlett can't press Lossless Scaling's shortcut ({shortcut.Raw}). Set a letter, number or F key for it in Lossless Scaling.";
+                    // Applied once the choices stop (each one restarts Lossless Scaling), off the UI thread.
+                    LosslessScaling.SetFrameGen(game, window, x, TimeSpan.Zero);
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        private static readonly object GameWindowGate = new();
+        private static (string? Key, IntPtr Hwnd, DateTime At) _gameWindow;
+
+        /// <summary>The game's main window, looked up at most every 10 s (it walks every process): the state asks every second.</summary>
+        private static IntPtr GameWindow(Game game)
+        {
+            (string? Key, IntPtr Hwnd, DateTime At) cached;
+            lock (GameWindowGate) cached = _gameWindow;
+            if (cached.Key == game.Key && DateTime.UtcNow - cached.At < TimeSpan.FromSeconds(10)
+                && (cached.Hwnd == IntPtr.Zero || LaunchMonitor.IsAlive(cached.Hwnd))) return cached.Hwnd;
+            var hwnd = GameSession.MainWindow(game);
+            lock (GameWindowGate) _gameWindow = (game.Key, hwnd, DateTime.UtcNow);
+            return hwnd;
+        }
+
+        /// <summary>Lossless Scaling where it is installed: what Scarlett last did for the game in front, as the in-game menu shows it.</summary>
+        private static JsonObject? Lossless(Game? game)
+        {
+            LosslessScaling.Refresh(); // at most every 30 s, off this thread
+            if (!LosslessScaling.Installed) return null;
+            var shortcut = LosslessScaling.Shortcut;
+            var o = new JsonObject
+            {
+                ["running"] = LosslessScaling.Running,
+                // Its own text for the shortcut (null: its default), and whether Scarlett can press it.
+                ["shortcut"] = shortcut.Raw ?? "Ctrl + Alt + S", ["canPress"] = shortcut.Combo != 0,
+            };
+            if (game != null)
+            {
+                var (outcome, toScale) = LosslessScaling.LastFor(game, GameWindow(game));
+                o["status"] = outcome switch
+                {
+                    LosslessOutcome.Asked => toScale ? "asked-scale" : "asked-stop",
+                    LosslessOutcome.DidNotStart => "did-not-start",
+                    LosslessOutcome.NotInFront => "not-in-front",
+                    LosslessOutcome.NoShortcut => "no-shortcut",
+                    LosslessOutcome.AlreadyScaling => "looks-scaled",
+                    _ => null,
+                };
+                o["scaleOnStart"] = LosslessScaling.ScalesOnStart(game);
+                // Frame generation: what Scarlett has on for the game now (0: off, as far as it knows), and a switch in
+                // progress ("switching" to fgTarget, shown as that value) or how the last one failed.
+                o["fg"] = LosslessScaling.ActiveFrameGen(game, GameWindow(game));
+                if (LosslessScaling.FrameGenStatusFor(game) is { } fs)
+                {
+                    o["fgTarget"] = fs.Target;
+                    o["fgStatus"] = fs.Busy ? "switching" : fs.Problem switch
+                    {
+                        LosslessFrameGenProblem.CouldNotClose => "could-not-close",
+                        LosslessFrameGenProblem.SettingsUnchanged => "settings-unchanged",
+                        LosslessFrameGenProblem.DidNotStart => "did-not-start",
+                        LosslessFrameGenProblem.NotInFront => "not-in-front",
+                        LosslessFrameGenProblem.NoShortcut => "no-shortcut",
+                        _ => null,
+                    };
+                }
+            }
+            o["editable"] = LosslessScaling.SettingsEditable;
+            return o;
         }
 
         /// <summary>A system action by name: the widget's buttons, the in-game menu and the Ally's hold shortcuts run these.</summary>
@@ -322,6 +487,7 @@ namespace Scarlett.Services
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
+                            ["fanMode"] = PowerService.Supported && AllyPower.FanProfilesAvailable ? FanProfiles.Normalize(SettingsStore.Data.FanMode) : null,
                         },
                         ["ov"] = new JsonObject
                         {
@@ -331,6 +497,8 @@ namespace Scarlett.Services
                                 new KeyValuePair<string, JsonNode?>(x.Id, new JsonArray(OverlayService.ItemsFor(x.Id).Select(i => (JsonNode)JsonValue.Create(i)!).ToArray())))),
                         },
                         ["gfx"] = Gfx(),
+                        ["lighting"] = Lighting(),
+                        ["lossless"] = Lossless(game),
                         ["err"] = _lastError,
                     };
                     return state;
@@ -570,42 +738,6 @@ namespace Scarlett.Services
             [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
             [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFOEX info);
-        }
-
-        // ── CPU boost (power plan setting) ──────────────────────────────
-
-        private static class CpuBoost
-        {
-            private const string Sub = "54533251-82be-4824-96c1-47b60b740d00", Boost = "be337238-0d82-4146-a960-4f3749d470c7";
-
-            public static bool? Get()
-            {
-                try
-                {
-                    var o = Run($"/query SCHEME_CURRENT {Sub} {Boost}");
-                    var line = o.Split('\n').LastOrDefault(l => l.Contains("Current AC Power Setting Index", StringComparison.OrdinalIgnoreCase) && l.Contains("0x"));
-                    if (line == null) return null;
-                    return Convert.ToInt32(line[(line.IndexOf("0x") + 2)..].Trim(), 16) != 0;
-                }
-                catch { return null; }
-            }
-
-            public static string? Set(bool on)
-            {
-                var v = on ? "2" : "0"; // aggressive / disabled
-                Run($"/setacvalueindex SCHEME_CURRENT {Sub} {Boost} {v}");
-                Run($"/setdcvalueindex SCHEME_CURRENT {Sub} {Boost} {v}");
-                Run("/setactive SCHEME_CURRENT");
-                return Get() == on ? null : "Windows didn't accept the CPU boost change";
-            }
-
-            private static string Run(string args)
-            {
-                using var p = Process.Start(new ProcessStartInfo("powercfg.exe", args) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
-                var o = p.StandardOutput.ReadToEnd();
-                p.WaitForExit(3000);
-                return o;
-            }
         }
 
         // ── Keys (Game Bar capture shortcuts) ───────────────────────────

@@ -49,8 +49,31 @@ namespace Scarlett.Models
         /// <summary>Trigger ranges written to the Ally's controller chip: the default, and games with their own.</summary>
         public TriggerRange DefaultTriggers { get; set; } = new();
         public Dictionary<string, TriggerRange> GameTriggers { get; set; } = new();
+        /// <summary>
+        /// Stick dead zones and vibration strength written to the Ally's controller chip: the default, and games with their
+        /// own. Null default and no games: never changed here, so never written (see ControllerFeel.DeadZonesFor).
+        /// </summary>
+        public StickDeadZones? DefaultDeadZones { get; set; }
+        public Dictionary<string, StickDeadZones> GameDeadZones { get; set; } = new();
+        public int? DefaultVibration { get; set; }
+        public Dictionary<string, int> GameVibration { get; set; } = new();
         /// <summary>The back buttons start as D-pad left / right, as Armoury Crate had them.</summary>
         public bool BackButtonsSeeded { get; set; }
+        /// <summary>The Ally's stick lighting (AllyLighting). Null until the user changes it: Scarlett leaves the lights alone till then.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public StickLighting? StickLighting { get; set; }
+        /// <summary>
+        /// On an Ally whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them, an id from
+        /// StickLightingLamps (ModeController, ModeWindows). Null: the default, on the controller.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? StickLightingWay { get; set; }
+        /// <summary>
+        /// The Windows Dynamic Lighting values Scarlett turned off to set the stick lights directly, put back when it
+        /// stops (DynamicLightingSwitch). Null: Scarlett has nothing of Windows' to put back.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DynamicLightingRemembered? DynamicLightingRemembered { get; set; }
         /// <summary>
         /// Back paddles set to "Secondary function" (BackLeft / BackRight): while one is held, the other buttons perform
         /// their <see cref="SecondaryFunctions"/>. One layer for every game and outside games. A paddle in the role keeps
@@ -66,6 +89,9 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<GamepadInputId, Dictionary<GamepadInputId, int>>? BackButtonShortcuts { get; set; }
+        /// <summary>Gyro aiming (see <see cref="GyroSettings"/>): the default, off until turned on, and games with their own.</summary>
+        public GyroSettings DefaultGyro { get; set; } = new();
+        public Dictionary<string, GyroSettings> GameGyro { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
         [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
@@ -167,10 +193,20 @@ namespace Scarlett.Models
         public List<SuspendedGame> Suspended { get; set; } = new();
         /// <summary>Games the user marked as "can't suspend" (online / anti-cheat).</summary>
         public List<string> NoSuspend { get; set; } = new();
+        /// <summary>Games (by key) for which Scarlett asks Lossless Scaling to scale once the game's window is in front (see LosslessScaling).</summary>
+        public List<string> LosslessScalingGames { get; set; } = new();
+        /// <summary>Lossless Scaling frame generation Scarlett last applied per game (by key): 0 off, 2-4 the multiplier; absent: never chosen in Scarlett.</summary>
+        public Dictionary<string, int> LosslessFrameGen { get; set; } = new();
         /// <summary>Profiles set to Manual mode ("default|battery", "&lt;game key&gt;|plugged"…), so 13 W manual stays Manual.</summary>
         public List<string> ManualPower { get; set; } = new();
         /// <summary>The last Manual watts per profile (same keys as ManualPower): choosing Manual again goes back to it.</summary>
         public Dictionary<string, int> LastManualWatts { get; set; } = new();
+        /// <summary>CPU boost turned off from Scarlett: the power plans Scarlett switches to get boost off too, until it's turned on or control is handed back.</summary>
+        public bool CpuBoostOff { get; set; }
+        /// <summary>Each power plan's boost values ("ac,dc", by plan GUID) from before Scarlett turned boost off, put back afterwards.</summary>
+        public Dictionary<string, string> CpuBoostBefore { get; set; } = new();
+        /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
+        public string? FanMode { get; set; }
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
         public string HomeQuickResume { get; set; } = "row";
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>

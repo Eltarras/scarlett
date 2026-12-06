@@ -162,7 +162,7 @@ namespace Scarlett.Pages
         /// <summary>The Xbox Allys' two holds: Armoury Crate (their name for the left button) and Library.</summary>
         internal static (string Slot, string Label, string Detail)[] XboxAllyHoldSlots() =>
         [
-            (HoldShortcuts.CommandCenterSlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateLeftDescription")),
+            (HoldShortcuts.CommandCenterSlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")),
             (HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription")),
         ];
 
@@ -259,7 +259,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
-        private static bool SettingsHubLayout => SettingsStore.Data.SettingsLayout == "hub";
+        private static bool SettingsHubLayout => SettingsPlaces.IsHub(SettingsStore.Data.SettingsLayout);
 
         /// <summary>
         /// Put a Settings view of the chosen layout into the Settings panel (replacing the one there), opened at
@@ -270,7 +270,6 @@ namespace Scarlett.Pages
             bool hub = SettingsHubLayout;
             var view = new SettingsView(panel, hub ? HubCategories : RailCategories, hub, start)
             {
-                ToggleLayout = () => SetSettingsLayout(!hub),
                 Device = SettingsDevice,
             };
             panel.SetBody(view);
@@ -278,11 +277,17 @@ namespace Scarlett.Pages
             return view;
         }
 
+        /// <summary>Save the layout choice: the Settings layout row, and the setup and update screens' page (FeatureSteps).</summary>
+        internal static void SaveSettingsLayout(bool hub)
+        {
+            SettingsStore.Data.SettingsLayout = SettingsPlaces.Layout(hub);
+            SettingsStore.Save();
+        }
+
         /// <summary>Save the layout choice and, when Settings is open in the other layout, switch it there.</summary>
         private void SetSettingsLayout(bool hub)
         {
-            SettingsStore.Data.SettingsLayout = hub ? "hub" : "rail";
-            SettingsStore.Save();
+            SaveSettingsLayout(hub);
             if (ActiveSettings is not { } old || old.IsHub == hub) return;
             // After the press that asked for it has finished with the old view.
             DispatcherQueue.TryEnqueue(() =>

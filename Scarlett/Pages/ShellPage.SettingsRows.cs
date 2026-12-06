@@ -84,7 +84,7 @@ namespace Scarlett.Pages
         /// <summary>On a living-room PC the Performance control row only stays while Scarlett still holds an Ally's power, so it can be handed back.</summary>
         private static bool ShowDeviceControl() => PowerService.Backend != null && (!DeviceProfile.IsLivingRoom || PowerService.ScarlettControl);
 
-        /// <summary>Performance control, the AMD Radeon rows, and the power defaults where Scarlett can set power.</summary>
+        /// <summary>Performance control, the AMD Radeon rows, Lossless Scaling, and the power defaults where Scarlett can set power.</summary>
         private PadRow[] PerformanceRows()
         {
             var rows = new List<PadRow>();
@@ -94,12 +94,15 @@ namespace Scarlett.Pages
                 rows.AddRange(KeepAppRows());
             }
             rows.AddRange(GraphicsSettingsRows());
+            rows.AddRange(LosslessScalingSettingsRows());
             if (PowerService.Supported)
             {
                 rows.Add(PadRow.Section(L10n.Get("Power")));
                 // The same rows as the View-button System panel: watts under Scarlett's control, modes under Armoury Crate.
                 rows.Add(DefaultPowerRow(PowerSource.Battery, stepper: true));
                 rows.Add(DefaultPowerRow(PowerSource.Plugged, stepper: true));
+                rows.Add(CpuBoostRow());
+                if (AllyPower.FanProfilesAvailable) rows.Add(FanModeRow());
                 rows.Add(ChargeLimitRow());
             }
             return rows.ToArray();
@@ -549,6 +552,7 @@ namespace Scarlett.Pages
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"),
                     Value = LauncherDisplayName, Invoke = OpenLauncherDisplays });
+            rows.AddRange(StickLightingRows());
             return rows.ToArray();
         }
 
@@ -579,6 +583,7 @@ namespace Scarlett.Pages
                     IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; SaveAndApply(); if (d.AutoUpdate) _ = AnnounceUpdateAsync(); } },
                 new() { Label = L10n.Get("WhatSNew"), Glyph = "", Detail = L10n.Get("OpenTheReleaseNotesOnGitHub"),
                     Invoke = () => _ = OpenUriAsync(UpdateCheck.ReleasesPage) },
+                .. DriverUpdateRows(),
                 PadRow.Section(L10n.Get("About")),
                 new() { Label = L10n.Get("TakeTheTour"), Glyph = "", Detail = L10n.Get("TakeTheTourDescription"),
                     Invoke = RestartWelcomeTour },
@@ -591,6 +596,16 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("RecentLog"), Glyph = "", OpensPage = true, Invoke = OpenDiagnosticLog },
             ];
         }
+
+        /// <summary>
+        /// Announced, not built yet: Windows updates and ASUS's drivers and firmware from Scarlett, which today need
+        /// Windows Update and Armoury Crate or MyASUS. Only on an Ally: the row names ASUS.
+        /// </summary>
+        private static PadRow[] DriverUpdateRows() => AllyModel.Current == null ? Array.Empty<PadRow>() : new PadRow[]
+        {
+            new() { Label = L10n.Get("WindowsAndAsusDriverUpdates"), Glyph = "\uE896", Fact = true,
+                Detail = L10n.Get("WindowsAndAsusDriverUpdatesDescription"), Value = () => L10n.Get("ComingSoon") },
+        };
 
         /// <summary>"0.1.10 · Up to date".</summary>
         private static string UpdatesSummary() => $"{AppVersion} · {UpdateCheck.StatusText}";

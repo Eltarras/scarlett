@@ -1,5 +1,6 @@
 using Scarlett.Services;
 using System;
+using System.Linq;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -33,6 +34,8 @@ namespace Scarlett.Tests
 
         [Theory]
         [InlineData(null, "0.1.10", true)]
+        // 0.1.9 never saved the version it showed: updating from it to 0.2.0 is an update.
+        [InlineData(null, "0.2.0", true)]
         [InlineData(null, "0.1.9", false)]
         [InlineData(null, "0.1.8", false)]
         [InlineData("garbage", "0.1.10", true)]
@@ -83,6 +86,45 @@ namespace Scarlett.Tests
         {
             Assert.Empty(UpdateFlow.Pending(new[] { "sleep" }, new[] { "sleep", "old" }));
             Assert.Empty(UpdateFlow.Pending(Array.Empty<string>(), null));
+        }
+
+        /// <summary>The feature steps' ids, in FeatureSteps.Catalogue's order.</summary>
+        private static readonly string[] StepIds =
+        {
+            FeatureStepIds.EnhancedSleep, FeatureStepIds.SleepAnimation, FeatureStepIds.HoldShortcuts,
+            FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout, FeatureStepIds.Discord,
+        };
+
+        [Fact]
+        public void FeatureStepIdsNeverChange()
+        {
+            // Saved in SeenUpdateSteps: a renamed id would ask its step again of everyone who has answered it.
+            Assert.Equal(
+                new[] { "enhanced-sleep", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" },
+                StepIds);
+            Assert.Equal(StepIds.Length, StepIds.Distinct().Count());
+        }
+
+        [Fact]
+        public void TheSettingsLayoutStepIsOfferedAfterAnUpdateFrom019()
+        {
+            // 0.1.9 saved no version and no seen steps.
+            Assert.True(UpdateFlow.IsUpdate(null, new Version(0, 2, 0)));
+            Assert.Contains(FeatureStepIds.SettingsLayout, UpdateFlow.Pending(StepIds, null));
+        }
+
+        [Fact]
+        public void TheSettingsLayoutStepIsOfferedToThoseWhoHaveSeenOnlyTheEarlierSteps()
+        {
+            var seen = new[] { "enhanced-sleep", "sleep-animation", "hold-shortcuts", "emulated-games", "discord" };
+            Assert.Equal(new[] { FeatureStepIds.SettingsLayout }, UpdateFlow.Pending(StepIds, seen));
+        }
+
+        [Fact]
+        public void TheSettingsLayoutStepIsAskedOnce()
+        {
+            // Finishing (or setup on a fresh install) records every step as seen.
+            Assert.Empty(UpdateFlow.Pending(StepIds, StepIds));
         }
     }
 }

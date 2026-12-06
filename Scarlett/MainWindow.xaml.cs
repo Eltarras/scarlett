@@ -48,6 +48,7 @@ namespace Scarlett
 
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
+        private readonly GyroAimService _gyroAim;
         private readonly DispatcherQueueTimer _menuShortcut;
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
@@ -70,6 +71,8 @@ namespace Scarlett
         public MainWindow()
         {
             InitializeComponent();
+            PointerHider.Init(DispatcherQueue);
+            PointerHider.Watch(Content);
 
             if (AppWindow.Presenter is OverlappedPresenter overlapped)
             {
@@ -107,6 +110,8 @@ namespace Scarlett
             SettingsStore.Changed += OnSettingsChanged;
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
             GameControllerMapping.ActionRequested += OnSecondaryAction;
+            AllyLighting.Start();
+            _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
 
@@ -178,6 +183,8 @@ namespace Scarlett
             ShellPageControl.SetLauncherForeground(inFront);
             // An app run beside Scarlett may have taken the controller (G-Helper's mouse mode): take it back.
             PowerService.LauncherInFront(inFront);
+            // Back from a game (gyro aiming may have moved the pointer there): no mouse pointer left over Scarlett.
+            PointerHider.LauncherFront(inFront);
             // Cheap: only a repair put off for a game, or a presenter that isn't full screen, is worth a look.
             try
             {
@@ -241,7 +248,9 @@ namespace Scarlett
             bool pressed = xboxButton
                 ? _xboxTap.Poll(ControllerInput.IsXboxButtonDown(), Environment.TickCount64)
                 : _menuPress.Poll(ControllerInput.IsMenuChordDown());
-            if (pressed) HandleMenuRequest(openWidgetInLauncher: false);
+            if (!pressed) return;
+            PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
+            HandleMenuRequest(openWidgetInLauncher: false);
         }
 
         private void FinishOnboarding()
@@ -616,6 +625,8 @@ namespace Scarlett
             GameControllerMapping.ActionRequested -= OnSecondaryAction;
             UpdatePageControl.Hide();
             _controllerMapping.Dispose();
+            _gyroAim.Dispose();
+            PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
             Services.Sleep.SleepCoordinator.ShutDown();

@@ -18,8 +18,10 @@ namespace ScarlettWidget
     /// <summary>
     /// Scarlett Command Center: quick, on-the-fly changes in Scarlett's own look. The game and its profile
     /// switch on top, then the operating mode card (a button per mode; LT / RT step Silent → Performance → Turbo →
-    /// Manual), quick-setting tiles (A steps resolution, refresh rate, overlay style, FSR, frame generation; the Menu
-    /// button opens a tile's options), system sliders and a row of actions.
+    /// Manual), quick-setting tiles (A steps resolution, refresh rate, overlay style, FSR, frame generation, then, where
+    /// the device and Scarlett have them, fan mode and CPU boost (while Scarlett controls performance), Lossless Scaling
+    /// (A asks it to scale the game) and stick lighting (A turns the lights on or off); the Menu button opens a tile's
+    /// options), system sliders and a row of actions.
     /// Values come from Scarlett every second (state.json); changes go back as commands.
     /// </summary>
     public sealed partial class MainPage : Page
@@ -30,6 +32,26 @@ namespace ScarlettWidget
         };
         /// <summary>What LT / RT step through (same order as the in-game menu's StepPowerMode).</summary>
         private static readonly string[] QuickModes = { "silent", "perf", "turbo", "manual" };
+        /// <summary>
+        /// Fan mode choices, in the app's order. The ids are what the "fanMode" command takes and the state reports; they and
+        /// the labels must match FanProfiles.Choices in the app (Scarlett/Services/Power/PerformanceControls.cs).
+        /// </summary>
+        private static readonly (string Id, string Label)[] FanModes = { ("auto", "Automatic"), ("silent", "Silent"), ("performance", "Performance"), ("turbo", "Turbo") };
+        /// <summary>
+        /// Stick lighting colours, in Settings' order: the ids are what the "lighting" command takes and the state reports;
+        /// they, the labels and the swatches must match StickLightingReports.Palette in the app (Scarlett/Services/StickLightingReports.cs)
+        /// and its en-US names (StickColour*).
+        /// </summary>
+        private static readonly (string Id, string Label, byte R, byte G, byte B)[] StickColours =
+        {
+            ("red", "Red", 255, 0, 0), ("orange", "Orange", 255, 64, 0), ("yellow", "Yellow", 255, 180, 0), ("green", "Green", 0, 255, 0),
+            ("cyan", "Cyan", 0, 255, 255), ("blue", "Blue", 0, 0, 255), ("purple", "Purple", 128, 0, 255), ("pink", "Pink", 255, 0, 96),
+            ("white", "White", 255, 255, 255),
+        };
+        /// <summary>Stick lighting effects, as StickLightingReports.Effects in the app (ids) and its en-US names (StickEffect*).</summary>
+        private static readonly (string Id, string Label)[] StickEffects = { ("static", "Static"), ("breathing", "Breathing"), ("colour-cycle", "Colour cycle"), ("rainbow", "Rainbow") };
+        /// <summary>Stick lighting brightness, 1 to 3 (StickLightingLow / Medium / High in the app).</summary>
+        private static readonly string[] StickLevels = { "Low", "Medium", "High" };
         /// <summary>Resolution steps by height ("720p", "1080p", …): the tile steps through the ones the display offers.</summary>
         private static readonly int[] ResolutionSteps = { 720, 800, 1080, 1200, 1440, 1600, 2160 };
         private const int MinWatts = 7;
@@ -137,6 +159,12 @@ namespace ScarlettWidget
             // Who is in control and who else runs are shown in the mode card: rebuild it when they change.
             if (s != null) key += "|" + s.Str("owner") + "|" + string.Join(",", AlsoRunning(s));
             if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
+            // Fan mode and CPU boost are only there on devices (and power plans) that have them.
+            if (s?.Obj("sys")?.Str("fanMode") != null) key += "|fan";
+            if (s?.Obj("sys")?.Bool("boost") != null) key += "|boost";
+            // Stick lighting where Scarlett can set it on this device; Lossless Scaling where it's installed.
+            if (s?.Obj("lighting") != null) key += "|lighting";
+            if (s?.Obj("lossless") != null) key += "|lossless";
             if (DisplayLocked(s)) key += "|displayLocked";
             if (key != _layoutKey)
             {
@@ -322,6 +350,193 @@ namespace ScarlettWidget
             Bridge.Send(cmd);
             Apply(_state);
             if (_sheet != null) FillSheet();
+        }
+
+        private void SetFrameLimit(int fps)
+        {
+            Hold("gfx.frtc", fps);
+            var cmd = Bridge.Cmd("gfx").With("what", "frtc").With("on", fps > 0);
+            if (fps > 0) cmd.With("fps", fps);
+            Bridge.Send(cmd);
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        /// <summary>The fan mode id in force ("auto" when Scarlett doesn't say), preferring a change just made here.</summary>
+        private string FanMode(JsonObject s) => Pending("fanMode") as string ?? s?.Obj("sys")?.Str("fanMode") ?? "auto";
+
+        private static string FanModeLabel(string id) => FanModes.FirstOrDefault(x => x.Id == id).Label ?? "Automatic";
+
+        private void SetFanMode(string id)
+        {
+            Hold("fanMode", id);
+            Bridge.Send(Bridge.Cmd("fanMode").With("v", id));
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        /// <summary>Whether CPU boost is on, preferring a change just made here.</summary>
+        private bool Boost(JsonObject s) => Pending("boost") as bool? ?? s?.Obj("sys")?.Bool("boost") == true;
+
+        /// <summary>Fan mode tile: Automatic → Silent → Performance → Turbo → Automatic.</summary>
+        private void StepFanMode()
+        {
+            int i = Array.FindIndex(FanModes, x => x.Id == FanMode(_state));
+            SetFanMode(FanModes[(i + 1) % FanModes.Length].Id);
+        }
+
+        private void SetBoost(bool on)
+        {
+            Hold("boost", on);
+            Bridge.Send(Bridge.Cmd("boost").With("on", on));
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        // ── Stick lighting ──
+
+        /// <summary>The stick lighting setting ("on", "brightness", "colour", "effect"), preferring a change just made here.</summary>
+        private object Light(JsonObject s, string key)
+        {
+            var p = Pending("lighting." + key);
+            if (p != null) return p;
+            var l = s?.Obj("lighting");
+            if (key == "on") return l?.Bool("on") ?? true;
+            if (key == "brightness") return l?.Int("brightness") ?? StickLevels.Length;
+            return l?.Str(key) ?? (key == "colour" ? "white" : "static");
+        }
+
+        /// <summary>The app that sets the lights instead of Scarlett, or null when Scarlett may set them.</summary>
+        private static string LightingHeldBy(JsonObject s) => s?.Obj("lighting")?.Str("heldBy");
+
+        private static string StickColourLabel(string id) => StickColours.FirstOrDefault(x => x.Id == id).Label ?? "White";
+
+        private static string StickEffectLabel(string id) => StickEffects.FirstOrDefault(x => x.Id == id).Label ?? "Static";
+
+        /// <summary>Colour cycle and rainbow choose their own colours: only static and breathing use the one chosen.</summary>
+        private static bool EffectUsesColour(string effect) => effect == "static" || effect == "breathing";
+
+        /// <summary>Off, the colour (static) or the effect; the app that has the lights while another app sets them.</summary>
+        private string LightingValue(JsonObject s)
+        {
+            if (LightingHeldBy(s) is string held) return held;
+            if (!(bool)Light(s, "on")) return "Off";
+            string effect = (string)Light(s, "effect");
+            return effect == "static" ? StickColourLabel((string)Light(s, "colour")) : StickEffectLabel(effect);
+        }
+
+        /// <summary>Lighting tile: lights on or off. While another app has the lights, the sheet says who instead.</summary>
+        private void ToggleLighting()
+        {
+            if (LightingHeldBy(_state) != null) { OpenSheet("lighting"); return; }
+            SetLighting("on", !(bool)Light(_state, "on"));
+        }
+
+        private void SetLighting(string key, object value)
+        {
+            Hold("lighting." + key, value);
+            var cmd = Bridge.Cmd("lighting");
+            if (value is bool b) cmd.With(key, b);
+            else if (value is int n) cmd.With(key, n);
+            else cmd.With(key, (string)value);
+            Bridge.Send(cmd);
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        // ── Lossless Scaling ──
+
+        /// <summary>"Scale when the game starts", for the game in front (kept per game by Scarlett).</summary>
+        private void SetScaleOnStart(bool on)
+        {
+            Hold("lossless.scaleOnStart", on);
+            Bridge.Send(Bridge.Cmd("lossless").With("op", "scaleOnStart").With("on", on));
+            if (_sheet != null) FillSheet();
+        }
+
+        /// <summary>Lossless Scaling frame generation choices: off, then LSFG 3 at a fixed multiplier.</summary>
+        private static readonly int[] FrameGens = { 0, 2, 3, 4 };
+
+        private static string Times(int x) => x > 0 ? x + "×" : "Off";
+
+        /// <summary>
+        /// Lossless Scaling frame generation for the game in front: a choice just made here, the one Scarlett is switching
+        /// to (shown as the value while it works), else what Scarlett has on for the game (0: off, as far as it knows).
+        /// </summary>
+        private int LosslessFrameGen(JsonObject s)
+        {
+            if (Pending("lossless.fg") is int p) return p;
+            var l = s?.Obj("lossless");
+            if (l?.Str("fgStatus") == "switching") return l.Int("fgTarget") ?? 0;
+            return l?.Int("fg") ?? 0;
+        }
+
+        /// <summary>
+        /// Frame generation for the game in front ("Off", "2×"): the choice itself from the moment it is made, while
+        /// Scarlett switches in the background, or how the last switch failed (for a minute); else what Scarlett last did
+        /// with the Scale shortcut (the in-game menu's wording), or whether Lossless Scaling runs.
+        /// </summary>
+        private string LosslessValue(JsonObject s)
+        {
+            var l = s?.Obj("lossless");
+            int target = -1;
+            if (Pending("lossless.fg") is int p) target = p;
+            else if (l?.Str("fgStatus") == "switching") target = l.Int("fgTarget") ?? 0;
+            if (target >= 0) return Times(target);
+            switch (l?.Str("fgStatus"))
+            {
+                case "could-not-close": return "Couldn't close it";
+                case "settings-unchanged": return "Settings not changed";
+                case "did-not-start": return "Didn't start";
+                case "not-in-front": return "Game wasn't in front";
+                case "no-shortcut": return "Can't press its shortcut";
+            }
+            int fg = l?.Int("fg") ?? 0;
+            if (fg > 0) return Times(fg);
+            switch (l?.Str("status"))
+            {
+                case "asked-scale": return "Asked to scale";
+                case "did-not-start": return "Didn't start";
+                case "not-in-front": return "Game wasn't in front";
+                case "no-shortcut": return "Can't press its shortcut";
+                case "looks-scaled": return "Looked scaled already";
+            }
+            if (HasGame(s) && l?.Bool("editable") == true) return "Off";
+            return l?.Bool("running") == true ? "Running" : "Not running";
+        }
+
+        /// <summary>
+        /// Lossless Scaling tile: A switches frame generation from Off to 2×, and from any multiplier to Off. Each change
+        /// restarts Lossless Scaling, so A doesn't step through 3× and 4×; the sheet has every choice.
+        /// With no game, a settings file Scarlett can't change, or a shortcut it can't press, the sheet says why.
+        /// </summary>
+        private void LosslessScale()
+        {
+            var l = _state?.Obj("lossless");
+            if (!HasGame(_state) || l == null || l.Bool("editable") != true) { OpenSheet("lossless"); return; }
+            int next = LosslessFrameGen(_state) > 0 ? 0 : 2;
+            if (next > 0 && l.Bool("canPress") == false) { OpenSheet("lossless"); return; }
+            SetLosslessFrameGen(next);
+        }
+
+        /// <summary>Frame generation for the game in front: Scarlett applies it once the choices stop (it restarts Lossless Scaling).</summary>
+        private void SetLosslessFrameGen(int x)
+        {
+            Hold("lossless.fg", x);
+            Bridge.Send(Bridge.Cmd("lossless").With("op", "frameGen").With("x", x));
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        /// <summary>
+        /// "Scale this game": Scarlett starts Lossless Scaling if needed, puts the game back in front (Game Bar goes) and
+        /// presses its shortcut, with its settings as they are (for upscaling alone).
+        /// </summary>
+        private void LosslessScalePlain()
+        {
+            if (!HasGame(_state) || _state.Obj("lossless")?.Bool("canPress") == false) return;
+            if (_sheet != null) CloseSheet();
+            Bridge.Send(Bridge.Cmd("lossless").With("op", "scale"));
         }
 
         private void ToggleGfx(string what)
@@ -674,6 +889,17 @@ namespace ScarlettWidget
             tiles.Add(Tile("\uE9D9", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), CycleOverlay, "overlay"));
             tiles.Add(Tile("\uE740", "FSR", st => GfxValue(st, "fsr"), () => ToggleGfx("fsr"), "gfx"));
             tiles.Add(Tile("\uE8B2", "Frame gen", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx"));
+            // Fan mode and CPU boost: Scarlett's only while it controls performance (as the mode card's controls), each one
+            // choice for the device, not per game. Only where Scarlett reports them.
+            var sys = s.Obj("sys");
+            if (CanSetModes(s) && sys?.Str("fanMode") != null)
+                tiles.Add(Tile("\uEC4A", "Fan mode", st => FanModeLabel(FanMode(st)), StepFanMode, "fan"));
+            if (CanSetModes(s) && sys?.Bool("boost") != null)
+                tiles.Add(Tile("\uE945", "CPU boost", st => Boost(st) ? "On" : "Off", () => SetBoost(!Boost(_state)), "boost"));
+            if (s.Obj("lossless") != null)
+                tiles.Add(Tile("\uE9A6", "Lossless Scaling", LosslessValue, LosslessScale, "lossless"));
+            if (s.Obj("lighting") != null)
+                tiles.Add(Tile("\uEA80", "Stick lighting", LightingValue, ToggleLighting, "lighting"));
 
             var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
             for (int c = 0; c < 3; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -745,25 +971,32 @@ namespace ScarlettWidget
             if (_state?.Bool("supported") != true) return card;
 
             // Charge limit: a row that opens its sheet
+            panel.Children.Add(SheetRow("\uE83E", "Charge limit", st => ChargeLimit(st) + "%", "charge"));
+            return card;
+        }
+
+        /// <summary>A setting row in a card (icon, name, value, chevron) that opens its sheet.</summary>
+        private Button SheetRow(string glyph, string label, Func<JsonObject, string> value, string sheet)
+        {
             var row = new Grid { ColumnSpacing = 12 };
             foreach (var w in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            row.Children.Add(new FontIcon { Glyph = "", FontSize = 16, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
-            var label = new TextBlock { Text = "Charge limit", FontSize = 14.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            var value = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
-            var chev = new FontIcon { Glyph = "", FontSize = 11, Foreground = Caption, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(label, 1); Grid.SetColumn(value, 2); Grid.SetColumn(chev, 3);
-            row.Children.Add(label); row.Children.Add(value); row.Children.Add(chev);
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
+            var name = new TextBlock { Text = label, FontSize = 14.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            var val = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+            var chev = new FontIcon { Glyph = "\uE76C", FontSize = 11, Foreground = Caption, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(name, 1); Grid.SetColumn(val, 2); Grid.SetColumn(chev, 3);
+            row.Children.Add(name); row.Children.Add(val); row.Children.Add(chev);
             var b = Ring(new Button
             {
                 Content = row, Height = 42, Margin = new Thickness(-8, 2, -8, 0), Padding = new Thickness(8, 0, 8, 0), CornerRadius = new CornerRadius(10),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center,
                 Background = Clear, BorderThickness = new Thickness(0),
             });
-            b.Click += (o, e) => OpenSheet("charge");
-            _updaters.Add(st => value.Text = ChargeLimit(st) + "%");
-            panel.Children.Add(b);
-            return card;
+            AutomationProperties.SetName(b, label);
+            b.Click += (o, e) => OpenSheet(sheet);
+            _updaters.Add(st => val.Text = value(st));
+            return b;
         }
 
         private int ChargeLimit(JsonObject st) => Pending("charge") as int? ?? st.Obj("sys")?.Int("charge") ?? 100;
@@ -1103,7 +1336,9 @@ namespace ScarlettWidget
                     var fsr = Gfx(st, "fsr");
                     var fg = Gfx(st, "framegen");
                     var ris = Gfx(st, "sharpen");
-                    if (!fsr.Supported && !fg.Supported && !ris.Supported)
+                    var frtc = st.Obj("gfx")?.Obj("frtc");
+                    bool limits = frtc?.Bool("sup") == true;
+                    if (!fsr.Supported && !fg.Supported && !ris.Supported && !limits)
                     {
                         Sheet.Children.Add(Note("These need an AMD Radeon graphics driver with ADLX support."));
                         break;
@@ -1121,6 +1356,92 @@ namespace ScarlettWidget
                         Group("Image sharpening", new[] { Chip("On", ris.On, () => SetGfx("sharpen", on: true)), Chip("Off", !ris.On, () => SetGfx("sharpen", on: false)) });
                         if (ris.On) Group("Sharpening amount", Levels(ris.Min, ris.Max).Select(v => Chip(Percent(v, ris.Min, ris.Max) + "%", Near(ris.Sharp, v, ris.Min, ris.Max), () => SetGfx("sharpen", sharp: v))));
                     }
+                    if (limits)
+                    {
+                        // The driver's frame rate limit: Off, the usual handheld caps and the screen's refresh rate, inside the driver's range.
+                        int cur = Pending("gfx.frtc") as int? ?? (frtc.Bool("on") == true ? frtc.Int("fps") ?? 0 : 0);
+                        int min = frtc.Int("min") ?? 0, max = frtc.Int("max") ?? 0, hz = st.Obj("disp")?.Int("hz") ?? 0;
+                        var caps = new[] { 30, 40, 45, 60, hz, cur }.Where(v => v > 0 && (max <= 0 || (v >= min && v <= max))).Distinct().OrderBy(v => v);
+                        Group("Frame rate limit", new[] { 0 }.Concat(caps).Select(v => Chip(v == 0 ? "Off" : v + " FPS", v == cur, () => SetFrameLimit(v))));
+                    }
+                    break;
+                }
+                case "fan":
+                {
+                    SheetHeader("", "Cooling");
+                    Sheet.Children.Add(Note("Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit."));
+                    string cur = FanMode(st);
+                    Group("Fan mode", FanModes.Select(x => Chip(x.Label, x.Id == cur, () => SetFanMode(x.Id))));
+                    break;
+                }
+                case "boost":
+                {
+                    SheetHeader("\uE945", "CPU boost");
+                    Sheet.Children.Add(Note("Lets the processor run above its base clock. Off runs cooler and quieter, and saves battery."));
+                    bool on = Boost(st);
+                    Group("CPU boost", new[] { Chip("On", on, () => SetBoost(true)), Chip("Off", !on, () => SetBoost(false)) });
+                    break;
+                }
+                case "lighting":
+                {
+                    SheetHeader("\uEA80", "Stick lighting");
+                    var l = st.Obj("lighting");
+                    if (l == null) { Sheet.Children.Add(Note("Scarlett can't set the stick lighting on this device.")); break; }
+                    if (LightingHeldBy(st) is string held)
+                    {
+                        // As Settings → System → Stick lighting says it: Scarlett leaves the lights to that app.
+                        Sheet.Children.Add(Note(l.Bool("heldInControl") == true
+                            ? "Set by " + held + ". Needs Scarlett performance control."
+                            : "Set by " + held + ", which is running beside Scarlett."));
+                        break;
+                    }
+                    Sheet.Children.Add(Note("The light rings around the sticks."
+                        + (l.Bool("set") == false && Pending("lighting.on") == null ? " Left as it is until you change something here." : "")));
+                    bool on = (bool)Light(st, "on");
+                    int level = (int)Light(st, "brightness");
+                    string colour = (string)Light(st, "colour"), effect = (string)Light(st, "effect");
+                    Group("Stick lighting", new[] { Chip("On", on, () => SetLighting("on", true)), Chip("Off", !on, () => SetLighting("on", false)) });
+                    Group("Brightness", StickLevels.Select((x, i) => Chip(x, i + 1 == level, () => SetLighting("brightness", i + 1))));
+                    if (!EffectUsesColour(effect)) Sheet.Children.Add(Note("Colour cycle and Rainbow choose their own colours."));
+                    Group("Colour", StickColours.Select(x => Swatch(Chip(x.Label, x.Id == colour, () => SetLighting("colour", x.Id)), x.R, x.G, x.B)));
+                    Group("Effect", StickEffects.Select(x => Chip(x.Label, x.Id == effect, () => SetLighting("effect", x.Id))));
+                    break;
+                }
+                case "lossless":
+                {
+                    SheetHeader("\uE9A6", "Lossless Scaling");
+                    var l = st.Obj("lossless");
+                    if (l == null) { Sheet.Children.Add(Note("Lossless Scaling wasn't found.")); break; }
+                    var game = st.Obj("game")?.Str("name");
+                    bool canPress = l.Bool("canPress") != false;
+                    bool editable = l.Bool("editable") == true;
+                    if (game == null) Sheet.Children.Add(Note("Start a game to use Lossless Scaling with it. Scarlett starts Lossless Scaling if it isn't running, goes back to the game and presses its shortcut."));
+                    else if (!canPress) Sheet.Children.Add(Note("Scarlett can't press Lossless Scaling's shortcut (" + l.Str("shortcut") + "). Set a letter, number or F key for it in Lossless Scaling."));
+                    else
+                    {
+                        if (editable)
+                        {
+                            int fg = LosslessFrameGen(st);
+                            Sheet.Children.Add(Note("Frame generation for " + game + ". Each change restarts Lossless Scaling with it, which takes a few seconds. "
+                                + "Its own frame counter is turned off: the overlay shows the game's frame rate and the one on screen."));
+                            Group("Frame generation", FrameGens.Select(x => Chip(Times(x), x == fg, () => SetLosslessFrameGen(x))));
+                            string now = LosslessValue(st);
+                            if (now == "Couldn't close it" || now == "Settings not changed" || now == "Didn't start" || now == "Game wasn't in front")
+                                Sheet.Children.Add(Note(now));
+                        }
+                        else Sheet.Children.Add(Note("Scarlett can't change Lossless Scaling's settings file, so choose frame generation in its own window. Open Lossless Scaling once, then try again."));
+                        Sheet.Children.Add(Note("Scale this game presses its shortcut (" + l.Str("shortcut") + ") with its settings as they are, for upscaling. Choose again to stop."));
+                        Sheet.Children.Add(Wide("Scale this game", LosslessScalePlain, primary: !editable));
+                    }
+                    if (game != null)
+                    {
+                        bool auto = Pending("lossless.scaleOnStart") as bool? ?? l.Bool("scaleOnStart") == true;
+                        Group("Scale when " + game + " starts", new[] { Chip("On", auto, () => SetScaleOnStart(true)), Chip("Off", !auto, () => SetScaleOnStart(false)) });
+                    }
+                    // Driver frame generation on top of Lossless Scaling's generates frames twice over (as the in-game menu warns).
+                    if (Gfx(st, "framegen").On)
+                        Sheet.Children.Add(Note("AMD Fluid Motion Frames is on as well. Generating frames with both at once usually looks worse: turn one of them off."));
+                    Sheet.Children.Add(Wide("Open Lossless Scaling", () => { CloseSheet(); Bridge.Send(Bridge.Cmd("lossless").With("op", "open")); }, primary: false));
                     break;
                 }
                 case "display":
@@ -1199,6 +1520,35 @@ namespace ScarlettWidget
                 Background = on ? White : ChipBack, Foreground = on ? Ink : Text, BorderThickness = new Thickness(0),
             });
             b.Click += (o, e) => pick();
+            return b;
+        }
+
+        /// <summary>A chip with a dot of its colour before the label (the stick lighting palette).</summary>
+        private static Button Swatch(Button chip, byte r, byte g, byte b)
+        {
+            var label = chip.Content as string;
+            chip.Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, Spacing = 7, HorizontalAlignment = HorizontalAlignment.Center,
+                Children =
+                {
+                    new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Background = Rgba(0xFF, r, g, b), BorderBrush = Caption, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center },
+                },
+            };
+            AutomationProperties.SetName(chip, label);
+            return chip;
+        }
+
+        /// <summary>A full-width action button in a sheet: white for the main action, like "Set up frame counter".</summary>
+        private static Button Wide(string label, Action click, bool primary = true)
+        {
+            var b = Ring(new Button
+            {
+                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10),
+                Background = primary ? White : ActionBack, Foreground = primary ? Ink : Text, FontWeight = FontWeights.SemiBold, BorderThickness = new Thickness(0),
+            });
+            b.Click += (o, e) => click();
             return b;
         }
 

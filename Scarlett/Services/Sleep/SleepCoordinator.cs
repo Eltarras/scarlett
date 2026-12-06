@@ -483,6 +483,8 @@ namespace Scarlett.Services.Sleep
             _hardwareWork = _hardwareWork.ContinueWith(_ =>
             {
                 Safely("turning the screen off", ScreenPower.TurnOff);
+                // The stick lights go dark with the screen, while the controller still listens (only lights Scarlett set).
+                Safely("turning the lights off", () => AllyLighting.SetDark(true));
                 Safely("turning the controls off", ControlsPower.TurnOff);
                 // Brightness 0 is already there: the panel switch only goes further, and falls back to it.
                 Safely("turning the panel off", () => PanelOff.Enter(panelCancel.Token));
@@ -545,6 +547,7 @@ namespace Scarlett.Services.Sleep
                 var panel = PanelRestore.NotNeeded;
                 Safely("putting the desktop back on the built-in panel", () => panel = PanelOff.RestoreLayout("leaving download mode"));
                 Safely("turning the controls on", () => ControlsPower.TurnOn(ui));
+                Safely("turning the lights on", () => AllyLighting.SetDark(false));
                 Safely("turning the screen on", ScreenPower.TurnOn);
                 Safely("releasing the power request", () => stayAwake?.Dispose());
                 panelCancel?.Dispose();

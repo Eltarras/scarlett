@@ -10,7 +10,7 @@ namespace Scarlett.Services
         internal enum Step
         {
             Device, DeviceControl, LivingRoom, HoldShortcuts, QuickResume, EnhancedSleep, SleepAnimation,
-            Home, Theme, Pages, Updates, SteamGridDb, Accounts, EmulatedGames, Community,
+            Home, Theme, Pages, SettingsLayout, Updates, SteamGridDb, Accounts, EmulatedGames, Community,
         }
 
         /// <summary>
@@ -37,7 +37,8 @@ namespace Scarlett.Services
             steps.Add(Step.QuickResume);
             Add(Step.EnhancedSleep, facts.EnhancedSleep);
             Add(Step.SleepAnimation, facts.EnhancedSleep && facts.SleepAnimation);
-            steps.AddRange(new[] { Step.Home, Step.Theme, Step.Pages, Step.Updates, Step.SteamGridDb, Step.Accounts });
+            // Settings layout: every device, after the other choices about how Scarlett looks.
+            steps.AddRange(new[] { Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.Updates, Step.SteamGridDb, Step.Accounts });
             Add(Step.EmulatedGames, facts.EmulatedGames);
             steps.Add(Step.Community);
             return steps;

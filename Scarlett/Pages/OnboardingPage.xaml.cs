@@ -57,7 +57,7 @@ namespace Scarlett.Pages
         private string? _error;
         private Control? _initialFocus;
         private int _layoutFocus;
-        private bool? _requestedDeviceControl;
+        private ControlRequest? _requestedDeviceControl;
 
         public event Action? Completed;
 
@@ -287,28 +287,43 @@ namespace Scarlett.Pages
             if (string.IsNullOrEmpty(Hint.Text))
                 Hint.Text = L10n.Get("WindowsMayAskAdministratorApprovalChange");
 
+            // Scarlett, then each control app Settings' Performance control lists (and the app in control if it isn't one
+            // of them), each named. The one in control now is the filled button: "Keep" it, or "Use" another.
             bool active = PowerService.ScarlettControl;
-            AddAction(active ? L10n.Get("KeepScarlettControl") : L10n.Get("EnableScarlettControl"), () => SetDeviceControl(true), active);
-            AddAction(PowerService.Oem(active ? L10n.Get("UseArmouryCrate") : L10n.Get("KeepArmouryCrate")), () => SetDeviceControl(false), !active);
+            string owner = PowerService.ControlOwner.Id;
+            AddAction(active ? L10n.Get("KeepScarlettControl") : L10n.Get("EnableScarlettControl"), () => SetDeviceControl(null), active);
+            foreach (var app in PowerService.SetupControlChoices)
+            {
+                bool current = !active && app.Id == owner;
+                string id = app.Id;
+                AddAction(PowerService.Oem(L10n.Get(current ? "KeepArmouryCrate" : "UseArmouryCrate"), app.Name), () => SetDeviceControl(id), current);
+            }
             AddBack();
             return Split(details, ShellPreview.GameMenu(ShellPage.MenuTabs));
         }
 
-        private async void SetDeviceControl(bool scarlett)
+        /// <summary>Hand the device to Scarlett (null) or to a control app (a ControlSoftware id), as Settings does.</summary>
+        private async void SetDeviceControl(string? target)
         {
             if (_busy) return;
-            _requestedDeviceControl = scarlett;
+            _requestedDeviceControl = new ControlRequest(target);
             _busy = true;
             foreach (var button in _actions.Keys) button.IsEnabled = false;
             Hint.Text = L10n.Get("WaitingForWindowsApproval");
             try
             {
-                if (await PowerService.SetScarlettControlAsync(scarlett))
+                // An app Scarlett can't switch off itself (Handheld Companion) has to be closed first. Keeping what is in
+                // control changes nothing, so nothing is in its way.
+                bool keeping = target == null ? PowerService.ScarlettControl
+                    : !PowerService.ScarlettControl && PowerService.ControlOwner.Id == target;
+                if (!keeping && await PowerService.SwitchBlockedByAsync(target) is { } blocking)
+                    _error = L10n.Format("CloseAppToSwitchDeviceControl", blocking);
+                else if (await PowerService.SwitchControlAsync(target))
                 {
                     Next();
                     return;
                 }
-                _error = L10n.Get("DeviceControlStayedAsItWas");
+                else _error = L10n.Get("DeviceControlStayedAsItWas");
             }
             catch (Exception ex)
             {
@@ -323,14 +338,19 @@ namespace Scarlett.Pages
             Render();
         }
 
+        /// <summary>The device went where this page last asked for (a switch that finished after the page gave up on it).</summary>
         private void OnDeviceControlChanged(bool scarlett)
         {
             DispatcherQueue.TryEnqueue(() =>
             {
                 if (Visibility == Visibility.Visible && !_busy && _step == Step.DeviceControl
-                    && _requestedDeviceControl == scarlett) Next();
+                    && _requestedDeviceControl is { } request
+                    && (request.Target == null ? scarlett : !scarlett && SettingsStore.Data.DeviceControlApp == request.Target)) Next();
             });
         }
+
+        /// <summary>Where the Device control page asked the device to go: Scarlett (null) or a control app's id.</summary>
+        private readonly record struct ControlRequest(string? Target);
 
         private UIElement RenderQuickResume()
         {
@@ -653,6 +673,7 @@ namespace Scarlett.Pages
             Step.EnhancedSleep => FeatureSteps.EnhancedSleepId,
             Step.SleepAnimation => FeatureSteps.SleepAnimationId,
             Step.EmulatedGames => FeatureSteps.EmulatedGamesId,
+            Step.SettingsLayout => FeatureSteps.SettingsLayoutId,
             Step.Community => FeatureSteps.DiscordId,
             _ => null,
         };
