@@ -3,7 +3,7 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
-## Unreleased
+## 0.2.0 (2026-12-06)
 
 - **Featured games in Store and Game Pass.** The Store highlights a top seller with prices side by side, plus free
   games, new releases and deals. Game Pass highlights a game to try, shows what's leaving and coming soon, and
@@ -94,8 +94,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   games: EmuDeck's folders, RetroArch playlists and cores, and the game folders set up in Dolphin, PCSX2,
   DuckStation, PPSSPP, RPCS3, Cemu, xemu, Ryujinx and others. Games are listed by platform; press **A** on one
   to add it, or add everything at once. An added game is drawn as its platform's cartridge or disc case with the
-  game's art, starts full-screen in its emulator, and shows up on Home, in search and in the in-game menu like any
-  other game. In the Library it is listed under **Emulated** and **All games**, not under **Installed**.
+  game's art, starts full-screen in its emulator, and shows up on Home and in the in-game menu like any other
+  game. In the Library it has its own place under **Emulated**, apart from **Installed** and **All games**.
   **Settings → Library → Cartridges and cases** switches them to ordinary cover art. Scarlett doesn't
   install emulators or download games.
   Suggested by [u/MusicianOutside810](https://www.reddit.com/user/MusicianOutside810) on Reddit.
@@ -200,12 +200,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Scarlett now gives the service a few seconds and then ends it, on the ROG Allys and the Legion Go alike, and the
   progress window says when a step is taking longer than usual.
 - Fixed the Command Center widget closing when it was opened a second time.
+- Fixed the ROG Ally's built-in controller sometimes staying off after a game was resumed from Quick Resume.
 - Fixed the in-game menu not opening in some games you added yourself. Scarlett only recognised such a game while
   the exact program you added was in front, so the **Command Center** button (and the menu button on a living-room
   PC) did nothing when you had added a shortcut or a launcher, or when the game runs as a different program than
   the one that starts it, as Unreal Engine games do. Scarlett now follows a shortcut to its program and, when it
   starts the game, remembers which program the game really runs as. Start the game from Scarlett once for it to
-  be recognised. Reported by [u/Bitter-Hospital7746](https://www.reddit.com/user/Bitter-Hospital7746) on Reddit.
+  be recognised. Reported by fool on Discord and
+  [u/Bitter-Hospital7746](https://www.reddit.com/user/Bitter-Hospital7746) on Reddit.
 - Fixed games you added yourself being treated as closed while they were still running. When the program you added
   starts the game and then exits, Scarlett returned to Home on top of the game, or said the game had closed before
   it finished starting, and stopped counting time played. It now follows everything that program starts, so the
