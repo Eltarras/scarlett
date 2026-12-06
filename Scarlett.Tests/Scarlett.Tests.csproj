@@ -21,6 +21,8 @@
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
+    <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
+    <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />

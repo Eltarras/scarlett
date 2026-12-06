@@ -98,7 +98,7 @@ namespace Scarlett.Pages
                 Tab.Home => HeroGame,
                 Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault() : LibGrid.Current?.Tag,
                 Tab.GamePass => GpShelves.Current is StoreItem gpi && !gpi.Id.StartsWith("gpall:") ? gpi : null,
-                Tab.Store => StoreShelves.Current is StoreItem si && _storeGames.TryGetValue(si.Id, out var sg) ? sg.Cheapest?.Item : null,
+                Tab.Store => StoreShelves.Current is StoreItem si ? StoreGameForTile(si)?.Cheapest?.Item : null,
                 _ => null,
             };
             var rows = new List<PadRow>();

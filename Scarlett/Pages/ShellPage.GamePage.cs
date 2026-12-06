@@ -103,7 +103,7 @@ namespace Scarlett.Pages
                     BuildMedia();
                     BuildCopies(_launchGame);
                     RefreshGamePage();
-                    StoreShelves.UpdateBadges(StoreBadge);
+                    RefreshStorePrices();
                 }), TaskScheduler.Default);
             }
         }

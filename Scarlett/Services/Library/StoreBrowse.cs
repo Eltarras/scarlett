@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.Library
 {
     /// <summary>A titled row of games in the Store.</summary>
-    public sealed record Shelf(string Title, List<StoreItem> Items);
+    public sealed record Shelf(string Title, List<StoreItem> Items, bool RankedCovers = false);
 
     /// <summary>
     /// Store catalogs for browsing and buying: Steam (featured lists + search), Xbox (Game Pass + search),
