@@ -49,6 +49,15 @@ namespace Scarlett.Models
         public bool HideFriends { get; set; }
         /// <summary>Hide time played and achievements on Home and game pages.</summary>
         public bool HidePlayStats { get; set; }
+        /// <summary>
+        /// Scarlett's own pop-up over a game when an achievement unlocks: "off", "auto" (only where the store shows none:
+        /// Epic games started through Legendary) or "always". Anything else counts as "auto" (AchievementPopupRule.ModeFor).
+        /// </summary>
+        public string? AchievementPopups { get; set; } = "auto";
+        /// <summary>How the pop-up looks: "capsule", "card", "chip" or "tile" (AchievementPopupLook.StyleFor).</summary>
+        public string? AchievementPopupStyle { get; set; } = "capsule";
+        /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
+        public string? AchievementPopupPosition { get; set; } = "bottom";
         /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
         [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
         public string? LinkedSteamId { get; set; }

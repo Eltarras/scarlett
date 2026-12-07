@@ -7060,4 +7060,87 @@
     <value>Make a map for an app</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
+  <data name="AchievementUnlocked" xml:space="preserve">
+    <value>Achievement unlocked</value>
+    <comment>AchievementPopup.cs — the pop-up over a game</comment>
+  </data>
+  <data name="HiddenAchievementUnlocked" xml:space="preserve">
+    <value>Hidden achievement unlocked</value>
+  </data>
+  <data name="AchievementUnlockedToast" xml:space="preserve">
+    <value>Achievement unlocked: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  AchievementPopup.cs — toast when Scarlett is in front; {0} is the achievement</comment>
+  </data>
+  <data name="AchievementProgress" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — progress on a locked achievement, as 12 / 50</comment>
+  </data>
+  <data name="RecentUnlocks" xml:space="preserve">
+    <value>Recent unlocks</value>
+    <comment>ShellPage.Achievements.cs — Library → Achievements: the tile and page of the newest unlocks</comment>
+  </data>
+  <data name="AchievementGameAndDate" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — {0} game, {1} date</comment>
+  </data>
+  <data name="NoUnlocksYet" xml:space="preserve">
+    <value>No unlocks yet</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="NoUnlocksYetDescription" xml:space="preserve">
+    <value>Achievements you unlock in Steam and Epic games show here.</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="AchievementsNotReady" xml:space="preserve">
+    <value>Achievements aren't ready yet. Try again in a moment.</value>
+    <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>
+  </data>
+  <data name="AchievementPopups" xml:space="preserve">
+    <value>Achievement pop-ups</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsDescription" xml:space="preserve">
+    <value>A short note over the game when you unlock an achievement. By default only where the store doesn't show its own: Epic games started without the Epic launcher.</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsAuto" xml:space="preserve">
+    <value>When the store doesn't show one</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupsAlways" xml:space="preserve">
+    <value>Always</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementChipUnlocked" xml:space="preserve">
+    <value>unlocked</value>
+    <comment>AchievementPopup.cs — the grey word after the name in the Chip pop-up</comment>
+  </data>
+  <data name="AchievementPopupStyle" xml:space="preserve">
+    <value>Pop-up style</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupCapsule" xml:space="preserve">
+    <value>Capsule</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupCard" xml:space="preserve">
+    <value>Card</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupChip" xml:space="preserve">
+    <value>Chip</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupTile" xml:space="preserve">
+    <value>Tile</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupPosition" xml:space="preserve">
+    <value>Pop-up position</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Bottom</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Pop-up position: bottom centre</comment>
+  </data>
 </root>

@@ -11,5 +11,6 @@ namespace Scarlett.Models
     [JsonSerializable(typeof(Dictionary<string, string>))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(List<FriendPlay>))]
+    [JsonSerializable(typeof(Scarlett.Services.Library.AchievementLedgerData))]
     internal partial class ScarlettJsonContext : JsonSerializerContext { }
 }

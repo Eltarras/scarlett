@@ -5841,4 +5841,79 @@
     <value>Buat pemetaan untuk aplikasi</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
+  <data name="AchievementUnlocked" xml:space="preserve">
+    <value>Pencapaian terbuka</value>
+    <comment>AchievementPopup.cs — the pop-up over a game</comment>
+  </data>
+  <data name="HiddenAchievementUnlocked" xml:space="preserve">
+    <value>Pencapaian tersembunyi terbuka</value>
+  </data>
+  <data name="AchievementUnlockedToast" xml:space="preserve">
+    <value>Pencapaian terbuka: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  AchievementPopup.cs — toast when Scarlett is in front; {0} is the achievement</comment>
+  </data>
+  <data name="AchievementProgress" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — progress on a locked achievement, as 12 / 50</comment>
+  </data>
+  <data name="RecentUnlocks" xml:space="preserve">
+    <value>Baru terbuka</value>
+    <comment>ShellPage.Achievements.cs — Library → Achievements: the tile and page of the newest unlocks</comment>
+  </data>
+  <data name="AchievementGameAndDate" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — {0} game, {1} date</comment>
+  </data>
+  <data name="NoUnlocksYet" xml:space="preserve">
+    <value>Belum ada yang terbuka</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="NoUnlocksYetDescription" xml:space="preserve">
+    <value>Pencapaian yang kamu buka di game Steam dan Epic muncul di sini.</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="AchievementsNotReady" xml:space="preserve">
+    <value>Pencapaian belum siap. Coba lagi sebentar lagi.</value>
+    <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>
+  </data>
+  <data name="AchievementPopups" xml:space="preserve">
+    <value>Pop-up pencapaian</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsDescription" xml:space="preserve">
+    <value>Catatan singkat di atas game saat kamu membuka pencapaian. Secara bawaan hanya jika toko tidak menampilkannya sendiri: game Epic yang dijalankan tanpa Epic launcher.</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsAuto" xml:space="preserve">
+    <value>Jika toko tidak menampilkannya</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupsAlways" xml:space="preserve">
+    <value>Selalu</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementChipUnlocked" xml:space="preserve">
+    <value>terbuka</value>
+  </data>
+  <data name="AchievementPopupStyle" xml:space="preserve">
+    <value>Gaya pop-up</value>
+  </data>
+  <data name="AchievementPopupCapsule" xml:space="preserve">
+    <value>Kapsul</value>
+  </data>
+  <data name="AchievementPopupCard" xml:space="preserve">
+    <value>Kartu</value>
+  </data>
+  <data name="AchievementPopupChip" xml:space="preserve">
+    <value>Chip</value>
+  </data>
+  <data name="AchievementPopupTile" xml:space="preserve">
+    <value>Ubin</value>
+  </data>
+  <data name="AchievementPopupPosition" xml:space="preserve">
+    <value>Posisi pop-up</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Bawah</value>
+  </data>
 </root>

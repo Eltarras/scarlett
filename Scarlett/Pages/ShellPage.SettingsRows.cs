@@ -53,7 +53,9 @@ namespace Scarlett.Pages
                     Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; SaveAndApply(); UpdateJumpLabel(); UpdateHero(); } },
                 new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
-                    IsOn = () => !d.HidePlayStats, Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); } },
+                    IsOn = () => !d.HidePlayStats,
+                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); BuildLibrary(); ActiveSettings?.Rebuild(); } },
+                .. AchievementPopupRows(),
                 new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                     Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },
                     Selected = () => d.Clock24h ? 1 : 0,
@@ -69,6 +71,46 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("GamesShown"), Glyph = "", Detail = L10n.Get("GamesShownDescription"), Stepper = true,
                     Value = () => d.RecentCount.ToString(),
                     Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); SaveAndApply(); Rebuild(); } },
+            ];
+        }
+
+        /// <summary>
+        /// Achievement pop-ups, under Time played and achievements, and only while those are shown: with them hidden
+        /// there are no pop-ups either. The default leaves them to the store where it shows its own (Steam's overlay, the
+        /// Epic launcher's), so only Epic games started through Legendary get Scarlett's.
+        /// </summary>
+        private PadRow[] AchievementPopupRows()
+        {
+            var d = SettingsStore.Data;
+            if (d.HidePlayStats) return [];
+            var modes = AchievementPopupRule.Modes;
+            return
+            [
+                new() { Label = L10n.Get("AchievementPopups"), Glyph = "\uEA8F", Indent = true,
+                    Detail = L10n.Get("AchievementPopupsDescription"),
+                    Options = new[] { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") },
+                    Selected = () => Array.IndexOf(modes, AchievementPopupRule.ModeFor(d.AchievementPopups)),
+                    Choose = i => { d.AchievementPopups = modes[i]; SettingsStore.Save(); Rebuild(); } },
+                // Style and position only while there are pop-ups to show.
+                .. (AchievementPopupRule.ModeFor(d.AchievementPopups) == AchievementPopupRule.Off ? [] : AchievementPopupLookRows()),
+            ];
+        }
+
+        private PadRow[] AchievementPopupLookRows()
+        {
+            var d = SettingsStore.Data;
+            var styles = AchievementPopupLook.Styles;
+            var positions = AchievementPopupLook.Positions;
+            return
+            [
+                new() { Label = L10n.Get("AchievementPopupStyle"), Glyph = "\uE771", Indent = true,
+                    Options = new[] { L10n.Get("AchievementPopupCapsule"), L10n.Get("AchievementPopupCard"), L10n.Get("AchievementPopupChip"), L10n.Get("AchievementPopupTile") },
+                    Selected = () => Array.IndexOf(styles, AchievementPopupLook.StyleFor(d.AchievementPopupStyle)),
+                    Choose = i => { d.AchievementPopupStyle = styles[i]; SettingsStore.Save(); } },
+                new() { Label = L10n.Get("AchievementPopupPosition"), Glyph = "\uE8A0", Indent = true,
+                    Options = new[] { L10n.Get("TopLeft"), L10n.Get("Top"), L10n.Get("TopRight"), L10n.Get("BottomLeft"), L10n.Get("Bottom"), L10n.Get("BottomRight") },
+                    Selected = () => Array.IndexOf(positions, AchievementPopupLook.PositionFor(d.AchievementPopupPosition)),
+                    Choose = i => { d.AchievementPopupPosition = positions[i]; SettingsStore.Save(); } },
             ];
         }
 

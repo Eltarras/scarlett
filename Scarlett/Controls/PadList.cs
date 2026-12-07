@@ -27,6 +27,11 @@ namespace Scarlett.Controls
         public string Label { get; init; } = "";
         public string? Detail { get; init; }
         public string? Glyph { get; init; }
+        /// <summary>
+        /// Plain lists: a small picture in place of the glyph (an achievement's icon), loaded from this address. The glyph
+        /// shows under it until it loads, and stays if it can't.
+        /// </summary>
+        public string? ImageUrl { get; init; }
         public bool OpensPage { get; init; }
         public string? PreviewDetail { get; init; }
         public Func<UIElement>? Preview { get; init; }
@@ -294,7 +299,21 @@ namespace Scarlett.Controls
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                if (r.Glyph != null)
+                if (r.ImageUrl != null && Uri.TryCreate(r.ImageUrl, UriKind.Absolute, out var picture))
+                    grid.Children.Add(new Grid
+                    {
+                        Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center,
+                        Children =
+                        {
+                            new FontIcon { Glyph = r.Glyph ?? "", FontSize = 18 },
+                            new Border
+                            {
+                                CornerRadius = new CornerRadius(6),
+                                Child = new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(picture) { DecodePixelWidth = 72 }, Stretch = Stretch.UniformToFill },
+                            },
+                        },
+                    });
+                else if (r.Glyph != null)
                     grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
                 text.Children.Add(new TextBlock { Text = r.Label, FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
