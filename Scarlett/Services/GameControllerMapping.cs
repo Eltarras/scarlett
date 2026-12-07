@@ -191,6 +191,9 @@ namespace Scarlett.Services
             // ranges are Scarlett's then (PowerService.ThirdPartyHasButtons). Rewritten when that ends.
             if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons)
             {
+                if (HardwareRemappingAvailable)
+                    LogOnce(ref _paddleLog, "[Keys] another app is in control of the controller: the paddles aren't written, so "
+                        + "secondary functions and paddle keys can't work while it runs");
                 if (triggers != null || feel != null)
                     _ = System.Threading.Tasks.Task.Run(() =>
                     {
@@ -210,12 +213,55 @@ namespace Scarlett.Services
                     var map = inGame ? game : null;
                     return new AllyController.Output(OutputOf(map, id), AllyController.IsBackButton(id) ? ChipKey(map, id) : 0);
                 });
+            LogOnce(ref _paddleLog, $"[Keys] paddles written: left {PaddleText(snapshot[GamepadInputId.BackLeft])}, "
+                + $"right {PaddleText(snapshot[GamepadInputId.BackRight])}");
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 try { AllyController.Apply(id => snapshot[id], triggers, force, feel); }
                 catch (Exception ex) { DebugLogger.Log("[Ally] mapping failed: " + ex.Message); }
             });
         }
+        // ------------------------------------------------------------------ log
+        // What each step of a button key or secondary function did, so a report of "nothing happens" shows which step
+        // stopped: what the paddles were written as, which context and bindings are live, the press as each source saw
+        // it, and what SendInput took. Repeated states are logged once; presses only up to PressLogBudget per run.
+
+        private static string? _paddleLog, _contextLog;
+        private const int PressLogBudget = 400;
+        private int _pressLogs;
+        private uint _lastPressed;
+        private string _lastBacks = "";
+
+        private static void LogOnce(ref string? last, string line)
+        {
+            if (line == last) return;
+            last = line;
+            DebugLogger.Log(line);
+        }
+
+        private static string PaddleText(AllyController.Output o) =>
+            o.Pad != GamepadInputId.Nothing ? o.Pad.ToString()
+            : o.Key == 0x7C ? "F13 stand-in" : o.Key == 0x7D ? "F14 stand-in"
+            : o.Key != 0 ? $"key 0x{o.Key:X2}" : "nothing";
+
+        private static string KeysText(IReadOnlyList<ushort> keys) => string.Join("+", keys.Select(k => $"0x{k:X2}"));
+
+        /// <summary>A change in the paddles held or in the mapped buttons pressed (others don't matter here).</summary>
+        private void LogPress(bool layerHeld, uint xinput, uint raw)
+        {
+            uint mapped = 0;
+            foreach (var mask in _bindings.Keys) mapped |= mask;
+            foreach (var chord in _chords) mapped |= chord.Mask;
+            uint pressed = (xinput | raw) & mapped;
+            var backs = _backsDown.Count == 0 ? "none" : string.Join(",", _backsDown);
+            if (pressed == _lastPressed && backs == _lastBacks) return;
+            _lastPressed = pressed; _lastBacks = backs;
+            if (_pressLogs >= PressLogBudget) return;
+            if (++_pressLogs == PressLogBudget) DebugLogger.Log("[Keys] press log limit reached for this run");
+            DebugLogger.Log($"[Keys] mapped buttons 0x{pressed:X5} (XInput saw 0x{xinput & mapped:X5}, raw reports 0x{raw & mapped:X5}), "
+                + $"paddles held: {backs}, layer {(layerHeld ? "held" : "off")}");
+        }
+
         private readonly DispatcherQueue _dispatcher;
         private readonly DispatcherQueueTimer _timer, _maintenance;
         private readonly Func<bool> _menuOpen;
@@ -333,11 +379,18 @@ namespace Scarlett.Services
                 if (mask != 0) _bindings[mask] = KeyCombo.Keys(key);
             }
             // Secondary functions are the same in every game and outside games, and do nothing while no paddle has the
-            // role. The button is seen through XInput as what the chip sends for it: the game's map while a game is in
+            // role. The button is seen on the controller as what the chip sends for it: the game's map while a game is in
             // front, the button itself everywhere else.
             if (SecondaryLayerActive)
                 _chords.AddRange(SecondaryLayer.Build(SettingsStore.Data.SecondaryFunctions,
                     other => Buttons.FirstOrDefault(b => b.Id == (game != null ? OutputOf(game, other) : other)).Mask));
+            // XInput gave Scarlett nothing on the Ally, with a game in front and with Scarlett itself in front: the
+            // controller's raw reports reach Scarlett either way (BackgroundGamepad, as gyro aim and desktop controls).
+            BackgroundGamepad.SetMappingActive(_bindings.Count > 0 || _chords.Count > 0);
+            LogOnce(ref _contextLog, $"[Keys] {(game != null ? "game " + game.Name : pid == Environment.ProcessId ? "Scarlett" : "outside games")}: "
+                + $"{_bindings.Count} button keys, {_sentinels.Count} paddle keys, {_chords.Count} secondary functions"
+                + (SecondaryLayerActive ? "" : " (no paddle set to Secondary function)")
+                + string.Concat(_chords.Select(c => $"; {c.Button} → {(c.Action ?? KeysText(c.Keys))}")));
             if (_bindings.Count == 0 && _sentinels.Count == 0 && _chords.Count == 0) _timer.Stop();
             else if (!_timer.IsRunning) _timer.Start();
         }
@@ -397,17 +450,25 @@ namespace Scarlett.Services
                     if (BackDown(back)) _backsDown.Add(back);
             // Either Secondary-function paddle (or both) holds the one shared layer.
             bool layerHeld = _chords.Count > 0 && _backsDown.Any(IsSecondaryPaddle);
-            uint pressed = 0;
-            // XInput from the background with a game in front: relied on as the in-game keys always have (to confirm on
-            // the device; see design/controller-panel/research.md 4.4).
+            uint xinput = 0, raw = 0;
+            // XInput where Windows delivers it (on the Ally it gave nothing, even with Scarlett in front), OR-ed with the
+            // controller's raw reports, which arrive whatever is in front. A trigger counts past half travel.
             if (_bindings.Count > 0 || layerHeld)
+            {
                 for (uint slot = 0; slot < 4; slot++)
                     if (XInputGetState(slot, out var state) == 0)
                     {
-                        pressed |= state.Buttons;
-                        if (state.LeftTrigger > 127) pressed |= 1 << 16;
-                        if (state.RightTrigger > 127) pressed |= 1 << 17;
+                        xinput |= state.Buttons;
+                        if (state.LeftTrigger > 127) xinput |= 1 << 16;
+                        if (state.RightTrigger > 127) xinput |= 1 << 17;
                     }
+                var reading = BackgroundGamepad.Current;
+                raw = GyroAimService.XInputButtons(reading.Buttons);
+                if (reading.LeftTrigger > 0.5) raw |= 1 << 16;
+                if (reading.RightTrigger > 0.5) raw |= 1 << 17;
+            }
+            uint pressed = xinput | raw;
+            LogPress(layerHeld, xinput, raw);
 
             _desired.Clear();
             _desired.AddRange(SecondaryLayer.Wanted(_bindings, _sentinels, _chords, layerHeld, _backsDown, pressed));
@@ -422,16 +483,28 @@ namespace Scarlett.Services
             for (int i = _held.Count - 1; i >= 0; i--)
                 if (!_desired.Contains(_held[i]))
                 {
-                    GameSession.SetMappedKey(_held[i], down: false);
+                    LogSent(_held[i], down: false, GameSession.SetMappedKey(_held[i], down: false));
                     _held.RemoveAt(i);
                 }
             foreach (ushort key in _desired)
                 if (!_held.Contains(key))
                 {
-                    GameSession.SetMappedKey(key, down: true);
+                    LogSent(key, down: true, GameSession.SetMappedKey(key, down: true));
                     _held.Add(key);
                 }
+            if (actions.Count > 0 && _pressLogs < PressLogBudget)
+            {
+                _pressLogs++;
+                DebugLogger.Log($"[Keys] running {string.Join(", ", actions)}");
+            }
             foreach (var action in actions) ActionRequested?.Invoke(action);
+        }
+
+        private void LogSent(ushort key, bool down, bool sent)
+        {
+            if (_pressLogs >= PressLogBudget) return;
+            _pressLogs++;
+            DebugLogger.Log($"[Keys] key 0x{key:X2} {(down ? "down" : "up")}" + (sent ? "" : " NOT SENT (SendInput took nothing)"));
         }
 
         private void Release()
@@ -468,6 +541,7 @@ namespace Scarlett.Services
             ForegroundMonitor.Changed -= RefreshContext;
             _maintenance.Stop();
             _timer.Stop();
+            BackgroundGamepad.SetMappingActive(false);
             if (_instance == this) _instance = null;
             Release();
             RestoreChipForExit();
