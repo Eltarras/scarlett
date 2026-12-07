@@ -814,25 +814,18 @@ namespace Scarlett
                 return;
             }
             string foreground = ProcessName(GameSession.ForegroundProcessId);
-            bool showing = WidgetPress.WidgetShowing((DateTime.UtcNow - CommandCenterBridge.LastWidgetHeartbeat).TotalMilliseconds);
-            string seen = $"foreground: {foreground}; {GameBarWindows.Describe()}";
-            switch (WidgetPress.Decide(_widgetPressBusy, showing, WidgetPress.IsGameBar(foreground)))
+            bool showing = WidgetPress.GameBarShowing((DateTime.UtcNow - CommandCenterBridge.LastWidgetHeartbeat).TotalMilliseconds);
+            switch (WidgetPress.Decide(_widgetPressBusy, showing))
             {
                 case WidgetPressStep.Ignore:
                     DebugLogger.Log("[AllyButtons] Command Center: still settling the last press");
                     return;
-                case WidgetPressStep.KeepOpen:
-                    DebugLogger.Log($"[AllyButtons] Command Center: Scarlett's widget is on screen, leaving it ({seen})");
-                    CheckWidgetStillShowing();
-                    return;
                 case WidgetPressStep.SendLink:
-                    DebugLogger.Log($"[AllyButtons] Command Center: Game Bar is showing ({seen})");
-                    if (!SendWidgetLink()) return;
-                    WatchWidgetOpening();
+                    DebugLogger.Log($"[AllyButtons] Command Center: Game Bar is on screen, moving it to Scarlett's widget (foreground: {foreground})");
+                    if (SendWidgetLink()) CheckGameBarStillShowing();
                     return;
                 default:
-                    DebugLogger.Log($"[AllyButtons] Command Center -> Game Bar with Win+G ({seen})");
-                    OpenGameBarForWidget();
+                    OpenGameBarForWidget(foreground);
                     return;
             }
         }
@@ -853,15 +846,23 @@ namespace Scarlett
         private DispatcherQueueTimer? _gameBarWait;
 
         /// <summary>
-        /// Show Game Bar with Win+G, as the hold shortcut does (the link alone leaves it off screen, see WidgetPress),
-        /// and wait for Scarlett's widget to report. If it doesn't, Game Bar may have opened on something else: the
-        /// link moves it to the widget.
+        /// Show Game Bar with Win+G, as the hold shortcut does, and get it onto Scarlett's widget with the link (see
+        /// WidgetPress for why it takes both): at Scarlett's home the link also goes out just before Win+G, and
+        /// everywhere it goes out once the widget reports that Game Bar is up.
         /// </summary>
-        private void OpenGameBarForWidget()
+        private async void OpenGameBarForWidget(string foreground)
         {
+            _widgetPressBusy = true;
+            bool home = GameSession.IsForeground(_hwnd);
+            DebugLogger.Log($"[AllyButtons] Command Center -> Game Bar with Win+G{(home ? ", link first" : "")} (foreground: {foreground})");
+            if (home)
+            {
+                if (!SendWidgetLink()) { _widgetPressBusy = false; return; }
+                await Task.Delay(WidgetPress.LinkLeadMs);
+                if (_shuttingDown) { _widgetPressBusy = false; return; }
+            }
             try { CommandCenterBridge.RunAction(HoldShortcuts.GameBar); }
             catch (Exception ex) { DebugLogger.Log($"[AllyButtons] Win+G failed: {ex.Message}"); }
-            _widgetPressBusy = true;
             _gameBarAskedAt = DateTime.UtcNow;
             if (_gameBarWait == null)
             {
@@ -883,29 +884,25 @@ namespace Scarlett
             _gameBarWait?.Stop();
             _widgetPressBusy = false;
             if (_shuttingDown) return;
-            string seen = $"foreground: {ProcessName(GameSession.ForegroundProcessId)}; {GameBarWindows.Describe()}";
-            if (reported)
-            {
-                DebugLogger.Log($"[AllyButtons] Game Bar opened on Scarlett's widget after {waited} ms ({seen})");
-                return;
-            }
-            DebugLogger.Log($"[AllyButtons] Scarlett's widget hasn't shown after {waited} ms, sending the link ({seen})");
+            DebugLogger.Log(reported
+                ? $"[AllyButtons] Game Bar is up after {waited} ms, moving it to Scarlett's widget"
+                : $"[AllyButtons] no word from Scarlett's widget after {waited} ms, sending the link anyway (foreground: {ProcessName(GameSession.ForegroundProcessId)})");
             SendWidgetLink();
         }
 
         /// <summary>
-        /// A press over a visible widget does nothing, but the widget's last report may be from just before Game Bar
-        /// closed. Look again shortly: without a newer report Game Bar is gone, and the press opens it after all.
+        /// A press over an open Game Bar only sends the link, but the widget's last report may be from just before Game
+        /// Bar closed. Look again shortly: without a newer report Game Bar is gone, and the press opens it after all.
         /// </summary>
-        private async void CheckWidgetStillShowing()
+        private async void CheckGameBarStillShowing()
         {
             _widgetPressBusy = true;
             var pressedAt = DateTime.UtcNow;
-            try { await Task.Delay(WidgetPress.KeepOpenCheckMs); }
+            try { await Task.Delay(WidgetPress.StillShowingCheckMs); }
             finally { _widgetPressBusy = false; }
             if (_shuttingDown || CommandCenterBridge.LastWidgetHeartbeat >= pressedAt) return;
-            DebugLogger.Log("[AllyButtons] Command Center: the widget had just closed, opening Game Bar after all");
-            OpenGameBarForWidget();
+            DebugLogger.Log("[AllyButtons] Command Center: Game Bar had just closed, opening it after all");
+            OpenGameBarForWidget(ProcessName(GameSession.ForegroundProcessId));
         }
 
         // How long a launched widget gets to come alive. Generous: a cold Game Bar start on the Xbox Ally X can take
@@ -916,8 +913,8 @@ namespace Scarlett
 
         /// <summary>
         /// Neither Win+G nor the Game Bar link gives a sign whether anything opened: on some Allys nothing does, on others
-        /// Game Bar opens on ASUS's widget instead. Scarlett's widget touches widget-alive every second while open, so
-        /// watch for a touch after the press and log how it went. If it never came and Game Bar isn't in front either,
+        /// Game Bar opens on ASUS's widget instead. Scarlett's widget touches widget-alive every second while Game Bar
+        /// is up, so watch for a touch after the press and log how it went. If it never came and Game Bar isn't in front either,
         /// the press would have done nothing: bring Scarlett up on its settings instead. Another press restarts the watch.
         /// </summary>
         private void WatchWidgetOpening()
@@ -943,13 +940,13 @@ namespace Scarlett
             string details = WidgetDetails();
             if (opened)
             {
-                DebugLogger.Log($"[AllyButtons] Command Center widget opened after {elapsed} ms ({details})");
+                DebugLogger.Log($"[AllyButtons] Scarlett's widget reported {elapsed} ms after the press ({details})");
                 return;
             }
             if (_shuttingDown) return;
             int pid = GameSession.ForegroundProcessId;
             string foreground = ProcessName(pid);
-            DebugLogger.Log($"[AllyButtons] Command Center widget did not open within {WidgetOpenTimeoutMs / 1000} s (foreground: {foreground}, {details})");
+            DebugLogger.Log($"[AllyButtons] Scarlett's widget did not report within {WidgetOpenTimeoutMs / 1000} s (foreground: {foreground}, {details})");
             // The player is looking at Game Bar (ASUS's widget, or Game Bar without one): leave it to them. A game
             // started meanwhile keeps the screen too.
             if (WidgetPress.IsGameBar(foreground) || PowerService.GameForForegroundProcess(pid) != null) return;
