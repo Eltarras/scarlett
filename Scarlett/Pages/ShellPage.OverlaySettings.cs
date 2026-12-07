@@ -60,8 +60,9 @@ namespace Scarlett.Pages
         }
 
         /// <summary>
-        /// The frame counter's one-time setup while this sign-in can't read frame times (FpsService.Status): the action
-        /// while it is needed, a fact while it waits for a sign-out, nothing once it works.
+        /// The frame counter's one-time setup while this account can't read frame times (FpsService.Status): the action
+        /// while it is needed; while an earlier setup waits for a sign-out, that fact and the same action, which turns it
+        /// on now without signing out; nothing once it works.
         /// </summary>
         private IEnumerable<PadRow> FrameCounterSetupRows()
         {
@@ -70,7 +71,7 @@ namespace Scarlett.Pages
                 case "setup":
                     yield return PadRow.Section(L10n.Get("FrameCounter"));
                     yield return new() { Label = L10n.Get("SetUpFrameCounter"), Glyph = "\uEC4A",
-                        Detail = L10n.Get("SetUpFrameCounterDescription"),
+                        Detail = L10n.Get("SetUpFrameCounterOnceDescription"),
                         Invoke = RunFpsSetup };
                     break;
                 case "signin":
@@ -78,13 +79,16 @@ namespace Scarlett.Pages
                     yield return new() { Label = L10n.Get("FrameCounterSetupStatus"), Glyph = "\uEC4A", Fact = true,
                         Value = () => L10n.Get("FrameCounterSignOutNeeded"),
                         Detail = L10n.Get("FrameCounterSetUpSignOutOrRestart") };
+                    yield return new() { Label = L10n.Get("SetUpFrameCounter"), Glyph = "\uEC4A",
+                        Detail = L10n.Get("FinishFrameCounterSetupDescription"),
+                        Invoke = RunFpsSetup };
                     break;
             }
         }
 
         /// <summary>
-        /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: set up
-        /// (sign out and back in), the admin prompt declined, or not done. The rows that offered it follow the new status.
+        /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: on,
+        /// set up (sign out and back in), the admin prompt declined, or not done. The rows that offered it follow the new status.
         /// </summary>
         private async void RunFpsSetup()
         {

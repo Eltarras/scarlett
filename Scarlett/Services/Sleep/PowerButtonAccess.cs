@@ -171,14 +171,17 @@ namespace Scarlett.Services.Sleep
             """;
 
         /// <summary>
-        /// The one-time setup, run elevated: the player into "Performance Log Users" (<see cref="FpsSetup.MemberFragment"/>)
-        /// and, when <paramref name="grant"/>, the power button permission. Both are tried whatever the other did. Exits
-        /// <see cref="FpsSetup.MemberExit"/> (all done), <see cref="FpsSetup.NotMemberExit"/> (the group failed),
-        /// <see cref="FpsSetup.GrantFailedExit"/> (only the permission failed) or <see cref="FpsSetup.NeitherExit"/>.
+        /// The one-time setup, run elevated: the player into "Performance Log Users" (<see cref="FpsSetup.MemberFragment"/>),
+        /// the frame counter's trace rules for the player (<see cref="FpsSetup.TraceFragment"/>) and, when <paramref name="grant"/>,
+        /// the power button permission. Each is tried whatever the others did. Exits <see cref="FpsSetup.MemberExit"/>
+        /// (all done), <see cref="FpsSetup.NotMemberExit"/> (the group failed), <see cref="FpsSetup.GrantFailedExit"/>
+        /// (only the permission failed) or <see cref="FpsSetup.NeitherExit"/>. The trace rules don't change the exit
+        /// code: the app probes the trace afterwards, which is the frame counter's answer.
         /// </summary>
         internal static string SetupScript(string playerSid, bool grant) => $$"""
             $ErrorActionPreference = 'Stop'
             {{FpsSetup.MemberFragment(playerSid)}}
+            {{FpsSetup.TraceFragment(playerSid)}}
             {{(grant ? GrantFragment() : "$grantOk = $true")}}
             if ($memberOk -and $grantOk) { exit {{FpsSetup.MemberExit}} }
             if ($memberOk) { exit {{FpsSetup.GrantFailedExit}} }
@@ -204,7 +207,8 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// What the device-control handoff adds when Scarlett takes the device: the player into "Performance Log Users"
-        /// (when <paramref name="playerSid"/> is one; read by the app, unelevated, as for the Game Bar slot) and, when
+        /// and the frame counter's trace rules for the player (when <paramref name="playerSid"/> is one; read by the app,
+        /// unelevated, as for the Game Bar slot) and, when
         /// <paramref name="grant"/>, the power button permission. It must never fail the handoff: the fragments catch
         /// their own errors, never exit, and the whole is wrapped once more. Empty when there is nothing to add.
         /// </summary>
@@ -216,6 +220,7 @@ namespace Scarlett.Services.Sleep
                 # Frame counter and Enhanced sleep access: never part of the handoff's result.
                 try {
                 {{(member ? FpsSetup.MemberFragment(playerSid!) : "")}}
+                {{(member ? FpsSetup.TraceFragment(playerSid!) : "")}}
                 {{(grant ? GrantFragment() : "")}}
                 } catch { }
                 """;

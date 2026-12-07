@@ -1329,15 +1329,16 @@ namespace ScarlettWidget
                     SheetHeader("", "Performance overlay");
                     Sheet.Children.Add(Note("Drawn on top of the game by Scarlett, so it shows up in screenshots and recordings too."));
                     string fps = st.Obj("ov")?.Str("fps");
-                    if (fps == "setup")
+                    if (fps == "setup" || fps == "signin")
                     {
-                        Sheet.Children.Add(Note("The frame counter needs a one-time setup: Windows asks for admin permission, then sign out and back in."));
+                        // An earlier setup still waiting for a sign-out is finished by the same button, at once.
+                        Sheet.Children.Add(Note(fps == "setup"
+                            ? "The frame counter needs a one-time setup: Windows asks for admin permission once."
+                            : "Frame counter set up. Sign out and back in (or restart) to turn it on, or approve once more to turn it on now."));
                         var setup = Ring(new Button { Content = "Set up frame counter", Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10), Background = White, Foreground = Ink, FontWeight = FontWeights.SemiBold });
                         setup.Click += (o, e) => { Bridge.Send(Bridge.Cmd("fpsSetup")); Error.Text = "Approve the admin prompt on screen…"; };
                         Sheet.Children.Add(setup);
                     }
-                    else if (fps == "signin")
-                        Sheet.Children.Add(Note("Frame counter set up. Sign out and back in (or restart) to turn it on."));
                     string style = Ov(st, "style") as string ?? "off";
                     Group("Style", OverlayStyles.Select(x => Chip(x.Label, style == x.Id, () => SendOverlay("style", x.Id))));
                     string pos = Ov(st, "pos") as string ?? "top-right";

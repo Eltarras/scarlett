@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>Hapus semua perubahan tombol pada pemetaan yang sedang diedit. Pemetaan game akan kembali mengikuti pemetaan default; tombol belakang tetap mempertahankan pengaturannya di pemetaan default.</value>
+    <value>Hapus semua perubahan pada pemetaan yang sedang diedit. Pemetaan game atau aplikasi akan kembali mengikuti Dalam Game; tombol belakang tetap mempertahankan pengaturannya di pemetaan Dalam Game.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -689,14 +689,6 @@
     <value>Tindakan yang dijalankan saat tombol Armoury Crate ditahan selama satu detik.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="HoldCommandCenter" xml:space="preserve">
-    <value>Tahan Tombol Command Center</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>Tindakan yang dijalankan saat tombol Command Center ditahan selama satu detik.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>Tahan Tombol Pustaka</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -708,9 +700,6 @@
   <data name="UpdatesAndAbout" xml:space="preserve">
     <value>Pembaruan dan Tentang</value>
   </data>
-  <data name="HoldShortcuts" xml:space="preserve">
-    <value>Pintasan Tombol</value>
-  </data>
   <data name="DownloadMode" xml:space="preserve">
     <value>Mode Unduhan</value>
   </data>
@@ -719,7 +708,7 @@
     <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
   </data>
   <data name="UpdateHoldLater" xml:space="preserve">
-    <value>Kiri / Kanan  Ubah   ·   Tindakan tekan tahan dan tekan sekali dapat diubah nanti di Pengaturan → Dalam Game → Pintasan Tombol.</value>
+    <value>Kiri / Kanan  Ubah   ·   Tindakan tekan tahan dan tekan sekali dapat diubah nanti di Pengaturan → Kontroler.</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">
@@ -783,7 +772,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>Saat game berjalan, tombol Command Center akan membuka menu layar penuh Scarlett. Menekannya di luar game akan membuka widget Game Bar.</value>
+    <value>Secara default, tombol Command Center membuka menu layar penuh Scarlett saat bermain. Nonaktifkan pengaturan ini untuk membuka widget Game Bar di dalam game. Menu Scarlett tetap tersedia dari Beranda.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -3294,7 +3283,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="DefaultGameMap" xml:space="preserve">
-    <value>Pemetaan Game Default</value>
+    <value>Pemetaan Dalam Game</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
@@ -3894,15 +3883,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="PickTheDefaultMapOrAGame" xml:space="preserve">
-    <value>Pilih pemetaan default atau sebuah game.</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="DefaultMap" xml:space="preserve">
-    <value>Pemetaan Default</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="UsedByEveryGameWithoutItsOwnMap" xml:space="preserve">
-    <value>Digunakan oleh semua game yang tidak memiliki pemetaan khusus.</value>
+    <value>Pilih pemetaan dasar, atau pemetaan khusus sebuah game atau aplikasi.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="0Set" xml:space="preserve">
@@ -5747,5 +5728,117 @@
   <data name="ChooseAgainToTurnOff0" xml:space="preserve">
     <value>Pilih lagi untuk mematikan {0}.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
+  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>
+  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>Pustaka</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>
+  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>
+  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>
+  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>
+  <data name="MapInGames" xml:space="preserve">
+    <value>Dalam Game</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>
+  <data name="MapOutsideGames" xml:space="preserve">
+    <value>Di Luar Game</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>
+  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>Di luar game, setiap tombol berfungsi seperti aslinya, dan tombol belakang mengikuti pemetaan Dalam Game. Hanya tombol perangkat yang dapat diubah di sini.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>
+  <data name="PadFixedInApps" xml:space="preserve">
+    <value>Di aplikasi, kontroler berfungsi seperti di luar game. Hanya tombol perangkat yang dapat diubah pada pemetaan aplikasi.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>Menu Scarlett</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>
+  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>Widget Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>
+  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Pustaka Scarlett</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceButtons" xml:space="preserve">
+    <value>Tombol Perangkat</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>
+  <data name="DevicePress" xml:space="preserve">
+    <value>Tekan</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>
+  <data name="DeviceHold" xml:space="preserve">
+    <value>Tahan</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>
+  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  tahan: {1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>
+  <data name="0Press" xml:space="preserve">
+    <value>{0} · Tekan</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="0Hold" xml:space="preserve">
+    <value>{0} · Tahan</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="UseInGames0" xml:space="preserve">
+    <value>Ikuti Dalam Game: {0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>
+  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>
+  <data name="KeyboardSection" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>
+  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>Tombol atau kombinasi tombol ditekan satu kali setiap kali tombol perangkat ditekan.</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>
+  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>Pilihan lain membuat menu dalam game tidak memiliki tombol.</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="BaseMaps" xml:space="preserve">
+    <value>Pemetaan Dasar</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>
+  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>Digunakan saat game atau aplikasi dari pustaka Anda berada di depan dan tidak memiliki pemetaan khusus.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>
+  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>Digunakan di Beranda Scarlett, di desktop, dan di apa pun yang tidak ada di pustaka Anda.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>
+  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>Aplikasi dengan Pemetaan Khusus</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>
+  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>Buat pemetaan untuk aplikasi</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
 </root>

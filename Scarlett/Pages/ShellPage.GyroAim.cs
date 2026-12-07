@@ -17,7 +17,7 @@ namespace Scarlett.Pages
         /// <summary>The entry's second line: "Off", "While holding LT", "Always in game", with "· default" when a game follows the default.</summary>
         private static string GyroSummary()
         {
-            var map = ControllerMap.Editing;
+            var map = ControllerMap.PadMap;
             var gyro = GyroAim.Normalized(GyroAimService.GyroOf(map));
             string text = gyro.Enabled ? GyroWhenName(gyro.HoldButton) : L10n.Get("Off");
             bool inherited = map != null && GyroAimService.GyroOf(map, inherit: false) == null;
@@ -32,7 +32,7 @@ namespace Scarlett.Pages
             string title = L10n.Get("GyroAiming");
             var panel = NewMappingPage(title);
             var shape = new List<string>();
-            void Build() => SetRowsKeepingFocus(panel, shape, GyroRows(ControllerMap.Editing), null);
+            void Build() => SetRowsKeepingFocus(panel, shape, GyroRows(ControllerMap.PadMap), null);
             Build();
             RebuildOnChange(panel, Build);
             PushMappingPage(panel, title, L10n.Get("GyroAimingDescription"));

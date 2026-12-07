@@ -102,7 +102,7 @@ namespace Scarlett.Services
         private static int _feelPreview;
 
         /// <summary>
-        /// While the stick and vibration settings are on screen: the chip carries the map being edited (ControllerMap.Editing)
+        /// While the stick and vibration settings are on screen: the chip carries the map being edited (ControllerMap.PadMap)
         /// rather than the one in front, so a game's dead zones show on the stick picture and its vibration is felt. Calls
         /// nest; the last one off puts the context's own values back.
         /// </summary>
@@ -186,7 +186,7 @@ namespace Scarlett.Services
                 : _rawTriggers > 0 ? new TriggerRange()
                 : (TriggersOf(inGame ? game : null) ?? new TriggerRange()).Copy();
             // Dead zones and vibration: like the triggers, or the map being edited while its settings are on screen.
-            var feel = FeelFor(_feelPreview > 0 ? ControllerMap.Editing : inGame ? game : null);
+            var feel = FeelFor(_feelPreview > 0 ? ControllerMap.PadMap : inGame ? game : null);
             // A third-party app in control (G-Helper, Handheld Companion) writes its own button mapping: only the trigger
             // ranges are Scarlett's then (PowerService.ThirdPartyHasButtons). Rewritten when that ends.
             if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons)
@@ -375,6 +375,14 @@ namespace Scarlett.Services
         /// <summary>Whether the secondary layer is on: this hardware has it and at least one paddle is set to Secondary function.</summary>
         internal static bool SecondaryLayerActive =>
             HardwareRemappingAvailable && SecondaryLayer.HasPaddle(SettingsStore.Data.SecondaryPaddles);
+
+        /// <summary>
+        /// Whether a Secondary-function paddle is held right now, asked at the moment a device button's press arrives
+        /// (the press is handled in software, so nothing polls for it). The chip types the paddle's stand-in key
+        /// everywhere, in and outside games.
+        /// </summary>
+        internal static bool SecondaryLayerHeld =>
+            SecondaryLayerActive && BackButtons.Any(back => IsSecondaryPaddle(back) && BackDown(back));
 
         /// <summary>The key the chip types for a back button: its own key, or the stand-in for one Scarlett sends.</summary>
         private static int ChipKey(Game? map, GamepadInputId id) => UsesSentinel(map, id) ? SentinelOf(id) : KeyOf(map, id);

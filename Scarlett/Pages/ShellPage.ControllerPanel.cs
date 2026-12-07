@@ -11,8 +11,10 @@ namespace Scarlett.Pages
 {
     /// <summary>
     /// The Controller panel: the picture page (Settings → Controller, and the in-game menu's Controller tab), the menu of
-    /// a label (one button, or a group of four), the assign page for one slot, and the pages those open (controller
-    /// button, keyboard key, map, triggers and reset). Everything goes through <see cref="ControllerMap"/>.
+    /// a label (one button, a group of four, or a device button), the assign page for one slot, and the pages those open
+    /// (controller button, keyboard key, map, triggers and reset). Everything goes through <see cref="ControllerMap"/>.
+    /// The gamepad side is read and written in <see cref="ControllerMap.PadMap"/>: outside games and in apps it has no
+    /// map of its own, and an app must never get gamepad settings under its key.
     /// Pages are pushed with <see cref="PushMappingPage"/>: into Settings (breadcrumb, preview pane) or onto the
     /// in-game menu.
     /// </summary>
@@ -26,10 +28,7 @@ namespace Scarlett.Pages
         /// <summary>Settings → Controller: the picture page, as the category's own page (wide, no preview column).</summary>
         private PadPanel ControllerCategoryPage() => NewPicturePage(inSettings: true);
 
-        /// <summary>
-        /// In the in-game menu: the picture page for a game's map (or the default map), on the menu. Setting
-        /// <see cref="ControllerMap.Editing"/> also leaves the Desktop map, should Settings have been on it.
-        /// </summary>
+        /// <summary>In the in-game menu: the picture page for a game's map (or the In games map), on the menu.</summary>
         private void OpenControllerMap(Game? game)
         {
             ControllerMap.Editing = game;
@@ -97,17 +96,22 @@ namespace Scarlett.Pages
         private static string TriggersSummary()
         {
             if (!TriggersAdjustable) return "";
-            var (left, right) = TriggerPoints(ControllerMap.Editing);
+            var (left, right) = TriggerPoints(ControllerMap.PadMap);
             return L10n.Format("TriggersSummary", TriggerRange.Describe(left), TriggerRange.Describe(right));
         }
 
         /// <summary>
         /// X on a label: its button(s) back to default in the map being edited. Secondary functions are the same in every
-        /// game, so they are cleared only while editing the default map. A group asks first.
+        /// game, so they are cleared only while editing a base map. A group asks first.
         /// </summary>
         private void ResetLabel(ControllerMapEditor.Label label)
         {
-            if (label.IsGroup) ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetButtons(label.Buttons));
+            if (label.DeviceButton is { } device)
+            {
+                UiSound.Play(ElementSoundKind.Invoke);
+                ControllerMap.ResetDeviceButton(device);
+            }
+            else if (label.IsGroup) ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetButtons(label.Buttons));
             else
             {
                 UiSound.Play(ElementSoundKind.Invoke);
@@ -123,21 +127,30 @@ namespace Scarlett.Pages
                 ControllerMap.ResetDesktop(buttons);
                 return;
             }
-            var map = ControllerMap.Editing;
+            var map = ControllerMap.PadMap;
+            // Outside games and in apps the primaries are fixed: nothing of theirs to reset there.
+            bool locked = ControllerMap.PadLockedReasonKey != null;
+            bool baseMap = ControllerMap.Editing == null;
             foreach (var id in buttons)
             {
                 var primary = ControllerMap.GetPrimary(map, id);
                 bool own = map == null ? !primary.IsDefault : !primary.Inherited;
-                if (own && ControllerMap.Changeable(id)) ControllerMap.ClearPrimary(map, id);
-                if (map == null && ControllerMap.HasSecondary(id)) ControllerMap.ClearSecondary(id);
+                if (!locked && own && ControllerMap.Changeable(id)) ControllerMap.ClearPrimary(map, id);
+                if (baseMap && ControllerMap.HasSecondary(id)) ControllerMap.ClearSecondary(id);
             }
         }
+
+        /// <summary>The section over what a map holds: "In games", "Outside games", "In Hades".</summary>
+        private static string EditingMapHeader() =>
+            ControllerMap.EditingOutside ? L10n.Get("MapOutsideGames")
+            : ControllerMap.Editing is { } game ? L10n.Format("InGame0", game.Name) : L10n.Get("MapInGames");
 
         // ── Label menus ─────────────────────────────────────────────────
 
         private void OpenLabelMenu(ControllerMapEditor.Label label)
         {
-            if (label.IsGroup) OpenGroupMenu(label);
+            if (label.DeviceButton is { } device) OpenDeviceButtonMenu(device, label.Name);
+            else if (label.IsGroup) OpenGroupMenu(label);
             // A button of the Desktop map has one function and nothing else to set: straight to its choices.
             else if (ControllerMap.EditingDesktop) OpenDesktopAssignPage(label.First);
             else OpenButtonMenu(label.First);
@@ -160,12 +173,12 @@ namespace Scarlett.Pages
 
         private List<PadRow> ButtonMenuRows(GamepadInputId id, bool offerRoles)
         {
-            var map = ControllerMap.Editing;
+            var map = ControllerMap.PadMap;
             bool paddle = ControllerMap.GroupOf(id) == ButtonGroup.BackPaddles;
             Func<UIElement> preview = () => ControllerMapArt.Picture(new[] { id });
             var rows = new List<PadRow>
             {
-                PadRow.Section(map == null ? L10n.Get("InEveryGame") : L10n.Format("InGame0", map.Name)),
+                PadRow.Section(EditingMapHeader()),
                 new()
                 {
                     Label = L10n.Get("PrimaryFunction"), OpensPage = true,
@@ -216,7 +229,7 @@ namespace Scarlett.Pages
             rows.Add(new PadRow
             {
                 Label = L10n.Get("ResetThisButton"), Glyph = "",
-                Detail = L10n.Get(map == null ? "ResetThisButtonDescription" : "ResetThisButtonInGameDescription"),
+                Detail = L10n.Get(ControllerMap.Editing == null ? "ResetThisButtonDescription" : "ResetThisButtonInGameDescription"),
                 Preview = preview,
                 Invoke = () => ResetButtons(new[] { id }),
             });
@@ -259,7 +272,7 @@ namespace Scarlett.Pages
                     BuildDesktopGroup(table, label);
                     return;
                 }
-                var map = ControllerMap.Editing;
+                var map = ControllerMap.PadMap;
                 bool layer = ControllerMap.SecondaryLayerAvailable, active = ControllerMap.SecondaryLayerActive;
                 var slots = label.Buttons.Select(id =>
                 {
@@ -328,7 +341,7 @@ namespace Scarlett.Pages
                 OpenDesktopAssignPage(id);
                 return;
             }
-            var map = ControllerMap.Editing;
+            var map = ControllerMap.PadMap;
             var options = ControllerMap.Options(map, id, slot);
             bool primary = slot == MapSlot.Primary, paddle = ControllerMap.GroupOf(id) == ButtonGroup.BackPaddles;
             string title = L10n.Format(primary ? "0PrimaryFunction" : "0SecondaryFunction", ControllerMap.ButtonLabel(id));
@@ -418,7 +431,7 @@ namespace Scarlett.Pages
         /// <summary>Another controller button for a primary: the outputs the controller can send, the current one ticked.</summary>
         private void OpenOutputPicker(GamepadInputId id, PadPanel assign)
         {
-            var map = ControllerMap.Editing;
+            var map = ControllerMap.PadMap;
             var options = ControllerMap.Options(map, id, MapSlot.Primary);
             var state = ControllerMap.GetPrimary(map, id);
             string title = L10n.Format("0Sends", ControllerMap.ButtonLabel(id));
@@ -446,11 +459,12 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// A key or combination for a slot, on the on-screen keyboard: it opens on the slot's key (its modifiers held), or
-        /// on the last key picked. A pick applies and goes back to the label's menu.
+        /// on the last key picked. A pick applies and goes back to the label's menu. The hints follow the cursor and the
+        /// held modifiers, so A and X always say what they would do.
         /// </summary>
         private void OpenKeyPickerFor(GamepadInputId id, MapSlot slot, PadPanel assign)
         {
-            var map = ControllerMap.Editing;
+            var map = ControllerMap.PadMap;
             // The Desktop map's assign page opens the same picker; the key goes to that map's one slot.
             bool desktop = ControllerMap.EditingDesktop;
             bool primary = slot == MapSlot.Primary;
@@ -466,45 +480,208 @@ namespace Scarlett.Pages
             }
             string title = desktop ? DesktopAssignTitle(id)
                 : L10n.Format(primary ? "0PrimaryFunction" : "0SecondaryFunction", ControllerMap.ButtonLabel(id));
+            string note = !desktop && primary && ControllerMap.Options(map, id, slot).NoteKey is { } noteKey ? L10n.Get(noteKey) + " " : "";
+            OpenKeyPicker(title, Current, () => ControllerMapArt.Picture(new[] { id }),
+                key => desktop ? ControllerMap.SetDesktop(id, DesktopMap.Key(key))
+                    : primary ? ControllerMap.SetPrimary(map, id, ButtonFunction.Keyboard(key))
+                    : ControllerMap.SetSecondary(id, ButtonFunction.Keyboard(key)),
+                assign, note + L10n.Get("ForACombinationPickAModifierFirst"));
+        }
+
+        /// <summary>The key picker page: <paramref name="apply"/> takes the key picked (false: it couldn't), then back to the label's menu.</summary>
+        private void OpenKeyPicker(string title, Func<int?> current, Func<UIElement> preview, Func<int, bool> apply, PadPanel assign, string detail)
+        {
             var panel = NewMappingPage(title);
-            var picker = new KeyPicker(Current, _lastPickedKey) { Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            var picker = new KeyPicker(current, _lastPickedKey) { Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top, Touched = panel.RequestFocus };
             panel.SetBody(picker);
-            panel.Preview = () => ControllerMapArt.Picture(new[] { id });
-            var hints = new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("≡", L10n.Get("Combine")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) };
-            panel.SettingsHints = hints;
-            panel.SetHints(hints);
+            panel.Preview = preview;
+            void Hints()
+            {
+                var hints = new List<(string, string)> { ("✥", L10n.Get("Move")), ("A", picker.PickHint) };
+                if (picker.SaveHeldHint is { } saveHeld) hints.Add(("X", saveHeld));
+                hints.Add(("LT / RT", L10n.Get("MoreKeys")));
+                hints.Add(("B", L10n.Get("Back")));
+                ApplyHints(panel, hints.ToArray());
+            }
+            Hints();
             picker.Picked += key =>
             {
-                bool done = desktop ? ControllerMap.SetDesktop(id, DesktopMap.Key(key))
-                    : primary ? ControllerMap.SetPrimary(map, id, ButtonFunction.Keyboard(key)) : ControllerMap.SetSecondary(id, ButtonFunction.Keyboard(key));
-                if (done) _lastPickedKey = KeyCombo.Key(key);
+                if (apply(key)) _lastPickedKey = KeyCombo.Key(key);
                 panel.Back?.Invoke();
                 assign.Back?.Invoke();
             };
-            picker.Moved += () => panel.List.RefreshValues();
-            // ≡ on Ctrl, Shift, Alt or Win holds it with the next key picked; B is left to the page.
+            picker.Moved += Hints;
+            // A on Ctrl, Shift, Alt or Win holds it with the next key picked; B is left to the page.
             panel.ExtraInput = button => button != PadButton.B && picker.Handle(button);
-            string note = !desktop && primary && ControllerMap.Options(map, id, slot).NoteKey is { } noteKey ? L10n.Get(noteKey) + " " : "";
-            PushMappingPage(panel, title, note + L10n.Get("ForACombinationPressMenuOnAModifier"));
+            PushMappingPage(panel, title, detail);
+        }
+
+        // ── Device buttons ──────────────────────────────────────────────
+
+        /// <summary>
+        /// A device button (Command Center, Library, Legion L…): its press and hold in the map being edited, its
+        /// secondary function (every game) where the device has one, and Reset this button.
+        /// </summary>
+        private void OpenDeviceButtonMenu(string button, string name)
+        {
+            var panel = NewMappingPage(name);
+            var shape = new List<string>();
+            // Offered for this whole visit when no paddle had the role on the way in, as on a gamepad button's menu.
+            bool offerRoles = !ControllerMap.SecondaryLayerActive;
+            void Build() => SetRowsKeepingFocus(panel, shape, DeviceButtonMenuRows(button, offerRoles), L10n.Get("SecondaryFunction"));
+            Build();
+            RebuildOnChange(panel, Build);
+            AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
+            PushMappingPage(panel, name, L10n.Get("DeviceButtons"));
+        }
+
+        private List<PadRow> DeviceButtonMenuRows(string button, bool offerRoles)
+        {
+            // The device buttons aren't on the picture: nothing to light.
+            Func<UIElement> preview = () => ControllerMapArt.Picture(Array.Empty<GamepadInputId>());
+            static string? Reason(Availability a) => a.Available ? null : L10n.Get(a.ReasonKey ?? "ButtonNotOnThisDevice");
+            var rows = new List<PadRow> { PadRow.Section(EditingMapHeader()) };
+            foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold })
+            {
+                if (!ControllerMap.DeviceSlotShown(button, slot)) continue;
+                string label = L10n.Get(slot == DeviceSlot.Press ? "DevicePress" : "DeviceHold");
+                if (slot == DeviceSlot.Hold && ControllerMap.DeviceHoldIsFixed(button))
+                {
+                    // The device types Ctrl+Alt+Del on this hold itself: said, not offered.
+                    rows.Add(new PadRow
+                    {
+                        Label = label, Fact = true, Value = () => "Ctrl+Alt+Del",
+                        Detail = L10n.Get("HoldCommandCenterCtrlAltDel"), Preview = preview,
+                    });
+                    continue;
+                }
+                rows.Add(new PadRow
+                {
+                    Label = label, OpensPage = true,
+                    Value = () => ControllerMap.DeviceSlotText(button, slot),
+                    Blocked = () => Reason(ControllerMap.DeviceSlotAvailable(button, slot)),
+                    // That press is the only button for the in-game menu on the device.
+                    Note = () => slot == DeviceSlot.Press && ControllerMap.DevicePressLeavesNoMenu(button) ? L10n.Get("DevicePressLeavesNoMenu") : null,
+                    Preview = preview,
+                    Invoke = () => OpenDeviceAssignPage(button, slot),
+                });
+            }
+            if (ControllerMap.DeviceSlotShown(button, DeviceSlot.Secondary))
+            {
+                rows.Add(PadRow.Section(L10n.Get("SecondaryFunctionEveryGame")));
+                if (offerRoles && ControllerMap.DeviceSlotAvailable(button, DeviceSlot.Secondary).Available) rows.AddRange(PaddleRoleRows());
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("SecondaryFunction"), OpensPage = true,
+                    Value = () => ControllerMap.DeviceSlotText(button, DeviceSlot.Secondary),
+                    // Why it can't be set here at all, else greyed (with the reason) while no paddle has the role.
+                    Blocked = () => Reason(ControllerMap.DeviceSlotAvailable(button, DeviceSlot.Secondary))
+                        ?? (ControllerMap.DeviceSlotInactiveReasonKey(DeviceSlot.Secondary) is { } inactive ? L10n.Get(inactive) : null),
+                    Preview = preview,
+                    Invoke = () => OpenDeviceAssignPage(button, DeviceSlot.Secondary),
+                });
+            }
+            rows.Add(PadRow.Section(L10n.Get("Reset")));
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("ResetThisButton"), Glyph = "\uE777",
+                Detail = L10n.Get(ControllerMap.Editing == null ? "ResetThisButtonDescription" : "ResetThisButtonInGameDescription"),
+                Preview = preview,
+                Invoke = () => ControllerMap.ResetDeviceButton(button),
+            });
+            return rows;
+        }
+
+        /// <summary>
+        /// What one slot of a device button does: in a game's or app's map first "Use In games", then nothing, one of
+        /// Scarlett's actions, a Windows action, or a key or combination. Never a controller button: the device buttons
+        /// aren't part of the gamepad. The current choice is ticked; a pick applies and goes back to the button's menu.
+        /// </summary>
+        private void OpenDeviceAssignPage(string button, DeviceSlot slot)
+        {
+            string name = ControllerMap.DeviceButtonName(button);
+            string title = L10n.Format(slot switch { DeviceSlot.Press => "0Press", DeviceSlot.Hold => "0Hold", _ => "0SecondaryFunction" }, name);
+            var panel = NewMappingPage(title);
+            Func<UIElement> preview = () => ControllerMapArt.Picture(Array.Empty<GamepadInputId>());
+
+            // What the slot does now. A game's or app's slot that follows the In games map ticks only "Use In games".
+            var state = ControllerMap.GetDeviceSlot(button, slot);
+            var current = state.Function;
+            bool own = !state.Inherited;
+
+            void Pick(DeviceFunction function)
+            {
+                if (!ControllerMap.SetDeviceSlot(button, slot, function)) DebugLogger.Log($"[Controller] {button} {slot} can't take {function}");
+                panel.Back?.Invoke();
+            }
+
+            PadRow Choice(string label, bool ticked, Action pick) => new()
+            {
+                Label = label,
+                Value = () => ticked ? "✓" : "",
+                Preview = preview,
+                Invoke = pick,
+            };
+
+            var rows = new List<PadRow>();
+            if (ControllerMap.Editing != null && slot != DeviceSlot.Secondary)
+            {
+                rows.Add(Choice(L10n.Format("UseInGames0", ControllerMap.DeviceInGamesText(button, slot)), state.Inherited, () =>
+                {
+                    ControllerMap.ResetDeviceSlot(button, slot);
+                    panel.Back?.Invoke();
+                }));
+            }
+            rows.Add(Choice(L10n.Get("Nothing"), own && current.IsNothing, () => Pick(DeviceFunction.None)));
+            rows.Add(PadRow.Section(L10n.Get("ScarlettAction")));
+            foreach (var action in ControllerMap.DeviceScarlettActions)
+                rows.Add(Choice(ControllerMap.DeviceFunctionName(DeviceFunction.Of(action)), own && !current.IsKey && current.Action == action,
+                    () => Pick(DeviceFunction.Of(action))));
+            rows.Add(PadRow.Section(L10n.Get("WindowsAction")));
+            foreach (var action in ControllerMap.WindowsActions)
+                rows.Add(Choice(ControllerMap.ActionName(action), own && !current.IsKey && current.Action == action,
+                    () => Pick(DeviceFunction.Of(action))));
+            rows.Add(PadRow.Section(L10n.Get("KeyboardSection")));
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("KeyboardKeyOrCombination"), OpensPage = true,
+                Value = () => own && current.IsKey ? ControllerMap.KeyName(current.Key) + "  ✓" : "",
+                Detail = L10n.Get("DeviceKeyTappedOnce"),
+                Preview = preview,
+                Invoke = () => OpenDeviceKeyPicker(button, slot, title, panel),
+            });
+
+            int focus = Math.Max(0, rows.FindIndex(row => row.Value?.Invoke() is { } value && value.EndsWith("✓")));
+            panel.List.SetRows(rows, focus);
+            AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
+            PushMappingPage(panel, title, name);
+        }
+
+        /// <summary>A key or combination for a device button's slot (see <see cref="OpenKeyPicker"/>).</summary>
+        private void OpenDeviceKeyPicker(string button, DeviceSlot slot, string title, PadPanel assign)
+        {
+            int? Current() => ControllerMap.GetDeviceSlot(button, slot).Function is { IsKey: true } function ? function.Key : null;
+            OpenKeyPicker(title, Current, () => ControllerMapArt.Picture(Array.Empty<GamepadInputId>()),
+                key => ControllerMap.SetDeviceSlot(button, slot, DeviceFunction.Keyboard(key)),
+                assign, L10n.Get("DeviceKeyTappedOnce") + " " + L10n.Get("ForACombinationPickAModifierFirst"));
         }
 
         // ── Map, triggers and reset ─────────────────────────────────────
 
         /// <summary>
-        /// Y on the picture page: the default map, the Desktop map (in Settings), then games with their own map, then every
-        /// other game; within each, the running game first, then the most recently played.
+        /// Y on the picture page: the base maps, including Desktop in Settings, then games and apps. Within each
+        /// group, maps with overrides come first, with the running and most recently played entries at the top.
         /// </summary>
         private void OpenMapChooser()
         {
             var panel = NewMappingPage(L10n.Get("ChooseAMap"));
             var maps = ControllerMap.Maps();
-            var rows = new List<PadRow> { PadRow.Section(L10n.Get("AllGames")) };
+            var rows = new List<PadRow> { PadRow.Section(L10n.Get("BaseMaps")) };
             rows.AddRange(maps.Where(entry => entry.Game == null).Select(MapRow));
             // The Desktop map, for apps that aren't games. Not in the in-game menu: there the maps are for the game.
             bool desktop = ControllerMap.EditingDesktop;
             if (!_menuOpen)
             {
-                rows.Add(PadRow.Section(L10n.Get("OutsideGames")));
                 rows.Add(new PadRow
                 {
                     Label = L10n.Get("DesktopMap"),
@@ -518,30 +695,36 @@ namespace Scarlett.Pages
                     },
                 });
             }
-            rows.Add(PadRow.Section(L10n.Get("GamesWithTheirOwnMap")));
-            var own = maps.Where(entry => entry.Game != null && entry.HasOwnMap).ToList();
-            if (own.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NoneYet"), Enabled = false });
-            rows.AddRange(own.Select(MapRow));
-            rows.Add(PadRow.Section(L10n.Get("MakeAMapForAGame")));
-            rows.AddRange(maps.Where(entry => entry.Game != null && !entry.HasOwnMap).Select(MapRow));
+            AddGroup(app: false, "GamesWithTheirOwnMap", "MakeAMapForAGame");
+            if (maps.Any(entry => entry.Game is { IsApp: true })) AddGroup(app: true, "AppsWithTheirOwnMap", "MakeAMapForAnApp");
             // Clearing a map lives here too, next to the maps themselves.
-            var editing = ControllerMap.Editing;
             rows.Add(PadRow.Section(L10n.Get("Reset")));
             rows.Add(desktop ? ClearDesktopMapRow() : new PadRow
             {
                 Label = L10n.Get("ClearThisMap"),
                 Detail = L10n.Get("ClearThisMapDescription"),
-                Value = () => L10n.Format("0Changed", ControllerMap.ChangeCount(editing)),
-                Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.MapTitle(editing)), L10n.Get("Clear"), () => ControllerMap.ClearMap(editing)),
+                Value = () => L10n.Format("0Changed", ControllerMap.EditingChangeCount),
+                Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.EditingTitle), L10n.Get("Clear"), ControllerMap.ClearEditing),
             });
             panel.List.SetRows(rows, Math.Max(0, rows.FindIndex(row => row.Glyph == "")));
             PushMappingPage(panel, L10n.Get("ChooseAMap"), L10n.Get("PickTheDefaultMapOrAGame"));
 
+            void AddGroup(bool app, string ownKey, string makeKey)
+            {
+                rows.Add(PadRow.Section(L10n.Get(ownKey)));
+                var own = maps.Where(entry => entry.Game is { } game && game.IsApp == app && entry.HasOwnMap).ToList();
+                if (own.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NoneYet"), Enabled = false });
+                rows.AddRange(own.Select(MapRow));
+                rows.Add(PadRow.Section(L10n.Get(makeKey)));
+                rows.AddRange(maps.Where(entry => entry.Game is { } game && game.IsApp == app && !entry.HasOwnMap).Select(MapRow));
+            }
+
             PadRow MapRow(MapEntry entry) => new()
             {
-                Label = entry.Game?.Name ?? L10n.Get("DefaultMap"),
+                Label = entry.Game?.Name ?? L10n.Get(entry.Outside ? "MapOutsideGames" : "MapInGames"),
                 Glyph = entry.IsEditing ? "" : null,
-                PreviewDetail = entry.Game == null ? L10n.Get("UsedByEveryGameWithoutItsOwnMap") : L10n.SourceLabel(entry.Game),
+                PreviewDetail = entry.Game != null ? L10n.SourceLabel(entry.Game)
+                    : L10n.Get(entry.Outside ? "MapOutsideGamesDescription" : "MapInGamesDescription"),
                 Value = () => string.Join("  ·  ", new[]
                 {
                     entry.IsRunning ? L10n.Get("Running") : null,
@@ -549,7 +732,7 @@ namespace Scarlett.Pages
                 }.Where(part => part != null)),
                 Invoke = () =>
                 {
-                    ControllerMap.Editing = entry.Game;
+                    ControllerMap.Edit(entry.Game, entry.Outside);
                     panel.Back?.Invoke();
                 },
             };
@@ -564,7 +747,7 @@ namespace Scarlett.Pages
             var shape = new List<string>();
             void Build()
             {
-                var map = ControllerMap.Editing;
+                var map = ControllerMap.PadMap;
                 var rows = TriggerRows(map).ToList();
                 rows.AddRange(StickRows(map));
                 rows.AddRange(VibrationRows(map));
@@ -573,15 +756,15 @@ namespace Scarlett.Pages
                 {
                     Label = L10n.Get("ClearThisMap"), Glyph = "",
                     Detail = L10n.Get("ClearThisMapDescription"),
-                    Value = () => L10n.Format("0Changed", ControllerMap.ChangeCount(map)),
-                    Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.MapTitle(map)), L10n.Get("Clear"), () => ControllerMap.ClearMap(map)),
+                    Value = () => L10n.Format("0Changed", ControllerMap.EditingChangeCount),
+                    Invoke = () => ConfirmMapping(L10n.Format("Clear0", ControllerMap.EditingTitle), L10n.Get("Clear"), ControllerMap.ClearEditing),
                 });
                 SetRowsKeepingFocus(panel, shape, rows, null);
             }
             Build();
             RebuildOnChange(panel, Build);
             AddMenuPreview(panel, () => panel.List.Current?.Preview?.Invoke());
-            PushMappingPage(panel, title, ControllerMap.MapTitle(ControllerMap.Editing));
+            PushMappingPage(panel, title, ControllerMap.EditingTitle);
         }
 
         // ── Helpers ─────────────────────────────────────────────────────

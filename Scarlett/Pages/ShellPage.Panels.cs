@@ -207,21 +207,7 @@ namespace Scarlett.Pages
                         Label = L10n.Get("Uninstall"),
                         Detail = L10n.Get("DeletesTheGameFromThisDevice"),
                         Glyph = "\uE74D",
-                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), async () =>
-                        {
-                            CloseLaunch();
-                            ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
-                            try
-                            {
-                                await Uninstaller.UninstallAsync(g);
-                                ShowToast(L10n.Format("Text0WasUninstalled", g.Name));
-                            }
-                            catch (Exception ex)
-                            {
-                                DebugLogger.Log($"[Uninstall] {g.Key} failed: {ex}");
-                                ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), ms: 5000);
-                            }
-                        }),
+                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
                     });
                 rows.Add(PadRow.Section(L10n.Get("Details")));
                 rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true });
@@ -262,6 +248,41 @@ namespace Scarlett.Pages
             p.List.SetRows(rows);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
             Push(p);
+        }
+
+        /// <summary>The game being uninstalled now, if any.</summary>
+        private Game? _uninstalling;
+
+        /// <summary>
+        /// Uninstall a game once it was confirmed: from its options (≡) and from Settings → Storage. A toast with a spinner
+        /// while it runs, then one saying how it went. Settings, when open, is built again afterwards so Storage's games,
+        /// sizes and drives follow (the library's own change notice doesn't reach an open Settings view). One at a time:
+        /// Storage keeps its list in view, and a second uninstall beside a running one would close Steam under it; asking
+        /// for another meanwhile only says which one is still going.
+        /// </summary>
+        private async void UninstallGame(Game g)
+        {
+            if (_uninstalling is { } running)
+            {
+                ShowToast(L10n.Format("Uninstalling0", running.Name), spinner: true, ms: 120000);
+                return;
+            }
+            _uninstalling = g;
+            CloseLaunch();
+            ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
+            try
+            {
+                await Uninstaller.UninstallAsync(g);
+                ShowToast(L10n.Format("Text0WasUninstalled", g.Name));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Uninstall] {g.Key} failed: {ex}");
+                ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), ms: 5000);
+            }
+            finally { _uninstalling = null; }
+            StorageService.ForgetDrives();
+            ActiveSettings?.Rebuild();
         }
 
         /// <summary>

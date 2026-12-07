@@ -19,6 +19,45 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   is never pulled back into something it was leaving, only slowed a little on the way out (a quick overshoot that
   stops right after still settles back in), and things that overlap (a list row and the button in it) count as
   one. An outline can show what a click would land on.
+- **Key combinations are easier to build.** On the on-screen keyboard for a button's keyboard key, **A** on Ctrl,
+  Shift, Alt or Win now holds that key instead of picking it, and **A** on any other key saves it with everything
+  held, so Ctrl + Shift + I is three presses of **A**. A strip beside the tabs shows the combination as you build
+  it, and the hints say what **A** will do. To send a modifier by itself, such as Left Shift, hold it and press
+  **X**. The **More keys** tab has its own Ctrl, Shift, Alt and Win, and the keys can be tapped. Suggested by
+  TigerBeanst on Discord.
+- **Settings has a Storage page.** It shows how much space is free on the internal SSD and on the microSD card (or
+  any other drive), with how much of each drive your games take, and lists your installed Steam, Xbox, Epic and GOG
+  games by size, by when you last played them (the ones you haven't played for longest first) or by name. Pick a
+  game and press A to uninstall it, right there with the controller. When a download fails because the drive is
+  full, press Y on it in **Library → Downloads**, or tap **Free up space**, to go straight to Storage with the
+  biggest games first. Suggested by Ziryaj on Discord.
+- **The frame counter turns on right after the administrator approval.** No sign-out or restart any more: Scarlett
+  now reads Windows' graphics events itself, and the one-time approval lets your account read them at once. Scarlett
+  no longer bundles Intel's PresentMon. If an earlier setup is still waiting for you to sign out, **Set up frame
+  counter** in **Settings → Overlay** and on the in-game menu's **Performance overlay** card finishes it now. The
+  counter also follows the game in front, rather than whichever app draws the most frames.
+- With Lossless Scaling's frame generation on, the overlay shows the game's frame rate and the one on screen as
+  **60/120** instead of **60 → 120**.
+- **The device buttons are now part of the button map in Settings → Controller.** The two extra front buttons
+  (Armoury Crate and Library on the ROG Xbox Ally models, Command Center and Armoury Crate on the ROG Ally and Ally
+  X, Legion L and Legion R on the Legion Go) each have a label under the back paddles, and **Settings → In game →
+  Button shortcuts** is gone. Each button has a **Press** and a **Hold**, and each can do nothing, open the in-game
+  menu, the Command Center widget or Scarlett's Library, run a Windows action (Task View, Game Bar, Screenshot,
+  Record what happened, On-screen keyboard, Task Manager), or type a keyboard key or combination.
+- **The device buttons can do different things in and outside games.** There are two base maps: **In games**, used
+  while a game or app from your library is in front, and **Outside games**, used at Scarlett's home, on the desktop
+  and everywhere else. A game or an app can also have its own map, which overrides the In games map for the slots
+  it sets. By default, Command Center opens Scarlett's menu at Home and over games, with the Command Center
+  widget as a fallback. Holding it opens Game Bar. Library opens Scarlett's Library, and Task View on a hold. Shortcuts you had already
+  set under Button shortcuts are kept: they applied everywhere, so they are now in both base maps.
+- **The device buttons have a secondary function**, like the other buttons: while a back paddle set to Secondary
+  function is held, a press runs the secondary function instead. It is the same in and outside games, and it needs
+  a controller Scarlett can remap (ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).
+- The map that Settings → Controller called **Default map** is now **In games**, which is where it has always
+  applied. In the new Outside games map and in an app's map only the device buttons can be changed: outside games
+  the other buttons are themselves, as before.
+- On the Legion Go the Legion buttons have a press only for now, no hold or secondary function. On the ROG Ally and
+  Ally X, holding Command Center is still the device's own Ctrl+Alt+Del and can't be changed.
 - **The Command Center button opens Scarlett's menu in Scarlett too.** Until now it only opened the menu over a
   game, and in Scarlett it opened the Command Center widget in Game Bar. Now it opens the same menu over Home as a
   sidebar on the left, with Home still in view beside it, and so do the View button and the power button at the

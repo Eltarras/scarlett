@@ -97,6 +97,8 @@ namespace Scarlett.Pages
         internal bool HomeMenuOpen => _menuOpen && _menuHome;
         /// <summary>The menu is open over a game (not over Home): the game's controller setup and Lossless Scaling wait.</summary>
         internal bool GameMenuOverGame => _menuOpen && !_menuHome;
+        /// <summary>The game under the menu, when it is open over a game.</summary>
+        internal Game? GameMenuGame => GameMenuOverGame ? _menuGame : null;
 
         // Dropdown (resolution, refresh rate…): a list over the menu; Up / Down, A picks, B closes.
         private List<(string Label, bool Current, Action Pick)>? _picker;
@@ -2188,13 +2190,13 @@ namespace Scarlett.Pages
                     Row(body, L10n.Get("Size"), st => L10n.Get(Ov(st, "size") switch { "S" => "Small", "L" => "Large", _ => "Medium" }), null,
                         dir => { var st = St(); if (st == null) return; SetOv("size", Step(new List<string> { "S", "M", "L" }, Ov(st, "size") is { Length: > 0 } sz ? sz : "M", dir)); },
                         enabled: st => Ov(st, "style") is not ("" or "off"));
-                    // The frame counter's one-time setup, here too (not only in the widget, which may not open).
+                    // The frame counter's one-time setup, here too (not only in the widget, which may not open). An earlier
+                    // setup still waiting for a sign-out is finished by the same action, at once.
                     string fpsStatus = FpsService.Status;
                     if (fpsStatus == "setup")
-                        Row(body, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("SetUpFrameCounterDescription"));
+                        Row(body, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("SetUpFrameCounterOnceDescription"));
                     else if (fpsStatus == "signin")
-                        body.Children.Add(new TextBlock { FontSize = 13, Foreground = Brush(0xFF, 0xF5, 0x9E, 0x0B), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 4, 0, 0),
-                            Text = L10n.Get("FrameCounterSetUpSignOutOrRestart") });
+                        Row(body, L10n.Get("SetUpFrameCounter"), _ => "", RunFpsSetup, null, L10n.Get("FinishFrameCounterSetupDescription"));
                 });
             }
             else if (tab == MenuTab.Display)

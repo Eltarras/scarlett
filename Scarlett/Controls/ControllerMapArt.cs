@@ -84,17 +84,24 @@ namespace Scarlett.Controls
         /// <summary>The device has back paddles (as the mapping API sees it).</summary>
         public static bool PaddlesExist => ControllerMap.Exists(GamepadInputId.BackLeft);
 
-        /// <summary>Buttons that do something other than their default in a map: a changed primary, or a secondary function.</summary>
-        public static HashSet<GamepadInputId> MappedButtons(Game? map) =>
-            ControllerMap.Buttons()
-                .Where(b => b.Exists && (!ControllerMap.GetPrimary(map, b.Id).IsDefault || ControllerMap.HasSecondary(b.Id)))
+        /// <summary>
+        /// Buttons that do something other than their default in a map: a changed primary, or a secondary function.
+        /// Outside games and in apps (the map being edited fixes the gamepad) the front buttons are themselves, so only
+        /// the back paddles' primaries count there.
+        /// </summary>
+        public static HashSet<GamepadInputId> MappedButtons(Game? map)
+        {
+            bool locked = ControllerMap.PadLockedReasonKey != null;
+            return ControllerMap.Buttons()
+                .Where(b => b.Exists && (((b.IsPaddle || !locked) && !ControllerMap.GetPrimary(map, b.Id).IsDefault) || ControllerMap.HasSecondary(b.Id)))
                 .Select(b => b.Id).ToHashSet();
+        }
 
         /// <summary>The changed buttons of what the picture page edits now: the Desktop map's (against its default layout), or <see cref="MappedButtons"/> of the map being edited.</summary>
         public static HashSet<GamepadInputId> MappedNow() =>
             ControllerMap.EditingDesktop
                 ? DesktopMap.Buttons.Where(id => ControllerMap.Exists(id) && !ControllerMap.DesktopIsDefault(id)).ToHashSet()
-                : MappedButtons(ControllerMap.Editing);
+                : MappedButtons(ControllerMap.PadMap);
 
         private ControllerMapArt(DeviceProfile device, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed)
         {
