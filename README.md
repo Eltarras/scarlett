@@ -22,7 +22,8 @@
 
 Scarlett is a controller-first launcher for Windows 11. Use it as your **Xbox mode** home app or run it
 full-screen on a living-room PC.
-Install games from multiple stores in one place, and switch between games without starting them over.
+Install games from multiple stores in one place, switch between games without starting them over, and put a
+ROG Ally to sleep with almost no battery drain.
 [Visit the Scarlett website for ROG Ally setup and compatibility](https://eltarras.github.io/scarlett/).
 
 > Scarlett is in early preview and has been tested on the ROG Xbox Ally X. Support for the Lenovo Legion Go,
@@ -51,6 +52,15 @@ Install games from multiple stores in one place, and switch between games withou
   You can also suspend games automatically when switching and show short gameplay clips on their Home cards.
   Home offers a choice of background, clock format and where suspended games appear. **Minimal UI** hides the
   source pill and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
+- **Enhanced sleep and hibernate (ROG Ally).** Windows standby keeps draining the battery while the device
+  sleeps. Turn on **Settings → Quick Resume → Enhanced sleep** and the power button suspends your games before
+  the device sleeps, or keeps running downloads going with the screen off and sleeps when they finish.
+  **Hibernate** (experimental) then saves everything in memory to the drive and cuts all power, so the device
+  uses almost no battery however long it sleeps, with your suspended games still ready to resume.
+  **Standard hibernate** cuts power about a minute after every sleep. **Adaptive hibernate** learns when and how
+  long you put the device down: it stays in standby for an instant wake while you are likely to come back,
+  within a battery budget you set (1% per sleep by default), and hibernates after five minutes when you are not.
+  Waking from hibernation takes a little longer than waking from standby.
 - **Friends.** See your Steam, Epic and Xbox friends in one list: who's playing what, who's online, and the
   last game each friend played, with that game ready to play or open. Steam needs the account linked in Scarlett;
   Xbox friends are coming soon.
@@ -94,7 +104,8 @@ the model.
 ### Full support
 
 **ROG Ally**, **ROG Ally X**, **ROG Xbox Ally** and **ROG Xbox Ally X**: power modes and per-game power limits,
-the Command Center and Library buttons, controller remapping, and the device's own picture in setup and
+the Command Center and Library buttons, controller remapping, Enhanced sleep with download mode and hibernate,
+and the device's own picture in setup and
 Controller settings. These are the devices Scarlett is developed and tested on.
 
 ### Experimental support
