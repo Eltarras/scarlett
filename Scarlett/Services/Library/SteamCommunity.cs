@@ -131,6 +131,19 @@ namespace Scarlett.Services.Library
             return result;
         }
 
+        /// <summary>
+        /// Whether a usable Web API token for this account is at hand without asking Steam or renewing the sign-in: the one
+        /// Steam last accepted, or the sign-in cookie's. For checks that run every minute, which mustn't load pages.
+        /// </summary>
+        public static bool HasUsableToken(string userId)
+        {
+            var now = DateTimeOffset.UtcNow;
+            if (_good is { } good && good.UserId == userId && SteamWebToken.Usable(good.Token, now)) return true;
+            foreach (Cookie c in Cookies.GetCookies(new Uri("https://steamcommunity.com/")))
+                if (c.Name == "steamLoginSecure" && SteamWebToken.FromCookie(c.Value, userId) is string jwt && SteamWebToken.Usable(jwt, now)) return true;
+            return false;
+        }
+
         private static async Task<WebApiResult> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             using (request)

@@ -147,7 +147,8 @@ namespace Scarlett.Pages
             object? focused = (object?)_launchGame ?? CurrentVersionItem ?? _product?.Cheapest?.Item ?? _tab switch
             {
                 Tab.Home => HeroGame,
-                Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault() : LibGrid.Current?.Tag,
+                Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
+                    : LibGrid.Current?.Tag is AchievementTile tile ? tile.Game : LibGrid.Current?.Tag,
                 Tab.GamePass => GpShelves.Current is StoreItem gpi && !gpi.Id.StartsWith("gpall:") ? gpi : null,
                 Tab.Store => StoreShelves.Current is StoreItem si ? StoreGameForTile(si)?.Cheapest?.Item : null,
                 _ => null,
@@ -289,7 +290,11 @@ namespace Scarlett.Pages
         /// Rename a game (every installed copy of it). Kept across library refreshes. Store games keep their art, which is
         /// found by the store's name or ID; a game you added yourself looks for art under its new name.
         /// </summary>
-        /// <summary>The game's achievements as its launcher has them: unlocked (newest first), then locked.</summary>
+        /// <summary>
+        /// The game's achievements as its launcher has them: unlocked (newest first), then locked, each with its icon
+        /// where the store gives one, and the store's progress on locked ones that have it. A hidden one that is still
+        /// locked shows neither its name nor its picture.
+        /// </summary>
         private void OpenAchievements(Game g)
         {
             if (PlayStats.Achievements(g) is not { Count: > 0 } all) return;
@@ -302,7 +307,7 @@ namespace Scarlett.Pages
                 foreach (var a in unlocked)
                     rows.Add(new PadRow
                     {
-                        Label = a.Name, Detail = a.Description.Length > 0 ? a.Description : null, Glyph = "\uE73E",
+                        Label = a.Name, Detail = a.Description.Length > 0 ? a.Description : null, Glyph = "\uE73E", ImageUrl = a.IconUrl,
                         Value = a.UnlockedAt is DateTimeOffset at ? () => at.LocalDateTime.ToString("d MMM yyyy") : null,
                     });
             }
@@ -314,7 +319,8 @@ namespace Scarlett.Pages
                     {
                         Label = a.Hidden ? L10n.Get("HiddenAchievement") : a.Name,
                         Detail = a.Hidden ? L10n.Get("RevealedWhenYouUnlockIt") : a.Description.Length > 0 ? a.Description : null,
-                        Glyph = "\uE72E",
+                        Glyph = "\uE72E", ImageUrl = a.Hidden ? null : a.LockedIconUrl,
+                        Value = a.ShowsProgress && !a.Hidden ? () => AchievementProgress(a) : null,
                     });
             }
             var p = new PadPanel(PanelSide.Right, L10n.Get("Achievements"), L10n.Format("Text01Of2", g.Name, unlocked.Count, all.Count));

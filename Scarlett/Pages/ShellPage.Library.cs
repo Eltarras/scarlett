@@ -21,7 +21,7 @@ namespace Scarlett.Pages
     // Library, Game Pass and Store tabs.
     public sealed partial class ShellPage
     {
-        private enum RailKind { Installed, AllGames, Emulated, Apps, Downloads, Hidden }
+        private enum RailKind { Installed, AllGames, Emulated, Achievements, Apps, Downloads, Hidden }
 
         private List<LibraryEntry>? _entries;
         private List<LibraryEntry> Entries => _entries ??= BuildEntries();
@@ -101,6 +101,8 @@ namespace Scarlett.Pages
             {
                 if (item.Tag is LibraryEntry e) OpenLaunchEntry(e);
                 else if (item.Tag is Game g) OpenLaunch(g);
+                else if (item.Tag is AchievementTile tile) OpenAchievementsFromLibrary(tile.Game);
+                else if (item.Tag is RecentUnlocksTag) OpenRecentUnlocks();
                 else if (item.Tag is string s && s == "add:emulated") OpenAddEmulated();
                 else if (item.Tag is string s2 && s2.StartsWith("add:")) OpenAddPicker(isApp: s2 == "add:app");
             };
@@ -143,6 +145,9 @@ namespace Scarlett.Pages
             _libRail.Add(new RailEntry("Installed", RailKind.Installed, null));
             _libRail.Add(new RailEntry("AllGames", RailKind.AllGames, null));
             _libRail.Add(new RailEntry("Emulated", RailKind.Emulated, null));
+            // Achievements go with time played: hidden together (Settings → Home → Time played and achievements).
+            var achievementGames = SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary();
+            if (achievementGames != null) _libRail.Add(new RailEntry("Achievements", RailKind.Achievements, null));
             _libRail.Add(new RailEntry("AllApps", RailKind.Apps, null));
             _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
             if (LibraryService.Hidden.Count > 0) _libRail.Add(new RailEntry("Hidden", RailKind.Hidden, null));
@@ -153,6 +158,7 @@ namespace Scarlett.Pages
             }
             _libRailIndex = Math.Clamp(_libRailIndex, 0, _libRail.Count - 1);
             var entry = _libRail[_libRailIndex];
+            _achievementGameCount = achievementGames?.Count ?? 0;
             BuildLibRail();
 
             bool downloads = entry.Kind == RailKind.Downloads;
@@ -200,6 +206,11 @@ namespace Scarlett.Pages
                 count = apps.Count;
                 LibCountText.Text = L10n.Format(count == 1 ? "OneApp" : "AppCount", count);
             }
+            else if (entry.Kind == RailKind.Achievements)
+            {
+                count = AddAchievementTiles(items, achievementGames!, query);
+                LibCountText.Text = L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements");
+            }
             else if (entry.Kind == RailKind.Emulated)
             {
                 var shown = LibraryCatalog.FilterAndSort(
@@ -233,7 +244,7 @@ namespace Scarlett.Pages
             }
             LibGrid.SetItems(items, query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
                 entry.Kind == RailKind.Apps ? L10n.Get("NoAppsYet") : entry.Kind == RailKind.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
-            bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden);
+            bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden or RailKind.Achievements);
             SortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
             SortText.Text = SortName(_sort) + (_storeFilter is GameSource sfx && entry.Kind != RailKind.Emulated ? "  ·  " + StoreName(sfx) : "");
         }
@@ -256,6 +267,9 @@ namespace Scarlett.Pages
         private static async Task<string?> CoverArtAsync(Game game) =>
             await ArtworkService.GetAsync(game, ArtKind.Cover) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
 
+        /// <summary>How many games Library → Achievements showed when the library was last built (for the rail's count).</summary>
+        private int _achievementGameCount;
+
         private void BuildLibRail()
         {
             var rows = new List<(string, string?, bool)> { (L10n.Get("Games"), null, true) };
@@ -271,6 +285,7 @@ namespace Scarlett.Pages
                     RailKind.Installed => Entries.Count(LibraryCatalog.InInstalledView),
                     RailKind.AllGames => NonEmulatedEntries.Count(),
                     RailKind.Emulated => Entries.Count(e => e.Emulated),
+                    RailKind.Achievements => _achievementGameCount,
                     _ => 0,
                 };
                 rows.Add((r.Label, r.Kind == RailKind.Downloads && count == 0 ? null : count.ToString(), false));
@@ -549,7 +564,10 @@ namespace Scarlett.Pages
         private void Sort_Tapped(object sender, TappedRoutedEventArgs e) { if (LibraryHasSort) OpenSortAndFilter(); }
 
         /// <summary>Sorting and the store filter apply to the game lists (not Apps or Hidden).</summary>
-        private bool LibraryHasSort => _libRailIndex >= 0 && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind is not (RailKind.Apps or RailKind.Hidden);
+        private bool LibraryHasSort => _libRailIndex >= 0 && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind is not (RailKind.Apps or RailKind.Hidden or RailKind.Achievements);
+
+        /// <summary>Library → Achievements is in view (its tiles open a game's achievements rather than the game).</summary>
+        private bool InAchievements => _tab == Tab.Library && _libRailIndex >= 0 && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind == RailKind.Achievements;
 
         private static string SortName(LibrarySort mode) => mode switch
         {

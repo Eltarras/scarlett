@@ -5,6 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked
+  achievements in, the latest first, with how far along each is, and a **Recent unlocks** list across them. A game's
+  achievement list now shows each achievement's picture, and progress on locked ones where Steam keeps it; hidden
+  achievements keep their name and picture to themselves until unlocked. Scarlett keeps its own record of unlocks
+  per store account, so the page shows without asking the store. While a game runs Scarlett notices new unlocks as
+  they happen (from Steam's stats file at once, from Epic every minute).
+- **Achievement pop-ups over games.** When you unlock an achievement Scarlett can show its own pop-up over the game.
+  By default it only does where the store shows none (Epic games started without the Epic launcher), or set it to
+  Always or Off in **Settings → Home → Achievement pop-ups**. Pick from four styles (Capsule, Card, Chip and Tile) and
+  six positions; bottom centre is the default. Several unlocks at once queue up, with a count of those waiting.
+
 - **Desktop controls: the controller as mouse and keyboard outside games.** In apps that aren't games (a browser,
   File Explorer, the Windows desktop) the right stick moves the pointer, the left stick scrolls, the triggers click,
   A is Enter, B is Escape, X opens the touch keyboard, the bumpers go back and forward and the D-pad is the arrow

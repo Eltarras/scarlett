@@ -23,11 +23,20 @@ namespace Scarlett.Controls
             Unloaded += (_, _) => SettingsStore.Changed -= OnSettingsChanged;
         }
 
+        /// <summary>
+        /// For a window smaller than its display (a pop-up over a game): the display's size, in Windows' scaled units, so
+        /// the content is drawn at the size it would have in a window filling the display. Null: the window's own size.
+        /// </summary>
+        public Size? ScaleBasis { get; set; }
+
         // The device profile or the Interface size may have changed.
         private void OnSettingsChanged() => DispatcherQueue.TryEnqueue(InvalidateMeasure);
 
-        private static double ScaleFor(Size window) =>
-            InterfaceScale.For(window.Width, window.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize);
+        private double ScaleFor(Size window)
+        {
+            var basis = ScaleBasis ?? window;
+            return InterfaceScale.For(basis.Width, basis.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize);
+        }
 
         protected override Size MeasureOverride(Size availableSize)
         {

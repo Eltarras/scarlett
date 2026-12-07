@@ -2331,4 +2331,79 @@
     <value>Crea una mappatura per un'app</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
+  <data name="AchievementUnlocked" xml:space="preserve">
+    <value>Obiettivo sbloccato</value>
+    <comment>AchievementPopup.cs — the pop-up over a game</comment>
+  </data>
+  <data name="HiddenAchievementUnlocked" xml:space="preserve">
+    <value>Obiettivo nascosto sbloccato</value>
+  </data>
+  <data name="AchievementUnlockedToast" xml:space="preserve">
+    <value>Obiettivo sbloccato: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  AchievementPopup.cs — toast when Scarlett is in front; {0} is the achievement</comment>
+  </data>
+  <data name="AchievementProgress" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — progress on a locked achievement, as 12 / 50</comment>
+  </data>
+  <data name="RecentUnlocks" xml:space="preserve">
+    <value>Sbloccati di recente</value>
+    <comment>ShellPage.Achievements.cs — Library → Achievements: the tile and page of the newest unlocks</comment>
+  </data>
+  <data name="AchievementGameAndDate" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — {0} game, {1} date</comment>
+  </data>
+  <data name="NoUnlocksYet" xml:space="preserve">
+    <value>Ancora nessun obiettivo sbloccato</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="NoUnlocksYetDescription" xml:space="preserve">
+    <value>Qui compaiono gli obiettivi che sblocchi nei giochi Steam ed Epic.</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="AchievementsNotReady" xml:space="preserve">
+    <value>Gli obiettivi non sono ancora pronti. Riprova tra poco.</value>
+    <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>
+  </data>
+  <data name="AchievementPopups" xml:space="preserve">
+    <value>Avvisi degli obiettivi</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsDescription" xml:space="preserve">
+    <value>Un breve avviso sopra il gioco quando sblocchi un obiettivo. Di norma solo dove lo store non ne mostra uno suo: i giochi Epic avviati senza l'Epic launcher.</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsAuto" xml:space="preserve">
+    <value>Quando lo store non lo mostra</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupsAlways" xml:space="preserve">
+    <value>Sempre</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementChipUnlocked" xml:space="preserve">
+    <value>sbloccato</value>
+  </data>
+  <data name="AchievementPopupStyle" xml:space="preserve">
+    <value>Stile degli avvisi</value>
+  </data>
+  <data name="AchievementPopupCapsule" xml:space="preserve">
+    <value>Capsula</value>
+  </data>
+  <data name="AchievementPopupCard" xml:space="preserve">
+    <value>Scheda</value>
+  </data>
+  <data name="AchievementPopupChip" xml:space="preserve">
+    <value>Chip</value>
+  </data>
+  <data name="AchievementPopupTile" xml:space="preserve">
+    <value>Riquadro</value>
+  </data>
+  <data name="AchievementPopupPosition" xml:space="preserve">
+    <value>Posizione degli avvisi</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>In basso</value>
+  </data>
 </root>

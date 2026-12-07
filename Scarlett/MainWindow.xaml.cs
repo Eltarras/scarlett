@@ -50,6 +50,7 @@ namespace Scarlett
         private readonly GameControllerMapping _controllerMapping;
         private readonly GyroAimService _gyroAim;
         private readonly DesktopControlsService _desktopControls;
+        private readonly Controls.AchievementPopup _achievementPopup;
         private readonly DispatcherQueueTimer _menuShortcut;
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
@@ -118,6 +119,13 @@ namespace Scarlett
             DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
+            // Unlocks seen while a game runs: Scarlett's pop-up over the game, where the setting and the store call for one.
+            _achievementPopup = new Controls.AchievementPopup(DispatcherQueue, () => ShellPageControl.GameMenuOpen,
+                () => GameSession.IsForeground(_hwnd), ShellPageControl.ShowAchievementToast);
+            Services.Library.PlayStats.LiveUnlocked += (game, achievement, popup) =>
+            {
+                if (popup) DispatcherQueue.TryEnqueue(() => _achievementPopup.Enqueue(game, achievement));
+            };
 
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };

@@ -22,9 +22,11 @@ namespace Scarlett.Services.Library
     /// <item>Everything else, and any session a launcher doesn't see (Epic games started through Legendary): Scarlett
     /// times it while the game runs, and adds that on top. Sessions the launcher counts are never added, so the
     /// totals don't drift apart.</item>
+    /// <item>Every unlock seen is kept in a record of its own, and a running game is watched for new ones
+    /// (PlayStats.Live.cs).</item>
     /// </list>
     /// </summary>
-    internal static class PlayStats
+    internal static partial class PlayStats
     {
         private static readonly string OwnPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "playtime.json");
         private static readonly string LauncherPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "playtime-launchers.json");
@@ -39,7 +41,6 @@ namespace Scarlett.Services.Library
 
         // ── Playtime ───────────────────────────────────────────────────
 
-        /// <summary>The game's total time played in seconds, or null when nothing has been recorded anywhere.</summary>
         /// <summary>The game's total time played in seconds, or null when nothing has been recorded anywhere.</summary>
         public static long? SecondsPlayed(Game g) => Seconds(g);
 
@@ -142,6 +143,7 @@ namespace Scarlett.Services.Library
             _timer.Tick += (_, _) => OnTick();
             _timer.Start();
             _ = RefreshAsync();
+            ScheduleSteamImport(dispatcher);
         }
 
         /// <summary>A game Scarlett just started. <paramref name="viaLegendary"/>: started without the Epic launcher.</summary>
@@ -149,6 +151,7 @@ namespace Scarlett.Services.Library
         {
             if (g.IsApp) return;
             _sessions[g.Key] = new Session { Game = g, LauncherCounts = LauncherCounts(g, viaLegendary) };
+            BeginWatch(g, viaLegendary);
         }
 
         private static void OnTick()
@@ -156,7 +159,10 @@ namespace Scarlett.Services.Library
             var now = DateTime.UtcNow;
             // A game started some other way (the Xbox app, a shortcut) that's in front: time it too.
             if (PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId) is Game front && !_sessions.ContainsKey(front.Key) && !front.IsApp)
+            {
                 _sessions[front.Key] = new Session { Game = front, LauncherCounts = LauncherCounts(front, viaLegendary: false), SeenRunning = true };
+                BeginWatch(front, viaLegendary: false);
+            }
 
             bool ended = false, added = false;
             foreach (var s in _sessions.Values.ToList())
@@ -177,6 +183,7 @@ namespace Scarlett.Services.Library
                 else if (s.SeenRunning || now - s.Started > StartGrace)
                 {
                     _sessions.Remove(s.Game.Key);
+                    EndWatch(s.Game);
                     if (s.Game.Source == GameSource.Epic) _epic.TryRemove(s.Game.SourceId, out _);   // fetch the new unlocks
                     DebugLogger.Log($"[Playtime] {s.Game.Name} closed{(s.LauncherCounts ? "" : $"; Scarlett's time: {Format(_own.GetValueOrDefault(s.Game.Key))}")}");
                     ended = true;
@@ -193,8 +200,6 @@ namespace Scarlett.Services.Library
 
         // ── Achievements ───────────────────────────────────────────────
 
-        public sealed record Achievement(string Name, string Description, bool Unlocked, DateTimeOffset? UnlockedAt, bool Hidden);
-
         private static readonly ConcurrentDictionary<string, (DateTime Stamp, long CheckedAt, List<Achievement>? List)> _achievementCache = new();
         /// <summary>
         /// Home asks on every move along the row: finding Steam's files (registry, folder scans) is only redone after this
@@ -203,34 +208,30 @@ namespace Scarlett.Services.Library
         private const long AchievementRecheckMs = 5000;
 
         /// <summary>
-        /// The game's achievements as its launcher has them, or null when there are none to show (not a Steam game,
-        /// no achievements, or Steam hasn't cached them on this PC yet). Steam: read from Steam's stats cache, which it
-        /// keeps in step with your account while it runs.
-        /// </summary>
-        /// <summary>
         /// What's known without reading any file: whether a list is cached, whether it's recent enough not to check
         /// again, and the list. Epic's never blocks, so it always counts as known.
         /// </summary>
         public static (bool Known, bool Fresh, List<Achievement>? List) CachedAchievements(Game g)
         {
             if (g.Source == GameSource.Epic) return (true, true, EpicAchievements(g));
-            string? app = g.Source == GameSource.Steam ? g.SourceId : g.Source == GameSource.Manual ? ArtworkService.SteamShortcutAppId(g.LaunchTarget) : null;
-            if (app == null) return (true, true, null);
+            if (SteamApp(g) is not string app) return (true, true, null);
             if (!_achievementCache.TryGetValue(app, out var hit)) return (false, false, null);
             return (true, Environment.TickCount64 - hit.CheckedAt < AchievementRecheckMs, hit.List);
         }
 
+        /// <summary>
+        /// The game's achievements as its launcher has them, or null when there are none to show (not a Steam or Epic
+        /// game, no achievements, or Steam hasn't cached them on this PC yet). Steam: read from Steam's stats cache, which
+        /// it keeps in step with your account while it runs. Every read is added to the record of unlocks.
+        /// </summary>
         public static List<Achievement>? Achievements(Game g)
         {
             if (g.Source == GameSource.Epic) return EpicAchievements(g);
-            string? app = g.Source == GameSource.Steam ? g.SourceId : g.Source == GameSource.Manual ? ArtworkService.SteamShortcutAppId(g.LaunchTarget) : null;
-            if (app == null) return null;
+            if (SteamApp(g) is not string app) return null;
             if (_achievementCache.TryGetValue(app, out var recent) && Environment.TickCount64 - recent.CheckedAt < AchievementRecheckMs) return recent.List;
-            if (GameSources.SteamPath() is not string steam || SteamAccount() is not string account) return null;
-            var schema = Path.Combine(steam, "appcache", "stats", $"UserGameStatsSchema_{app}.bin");
-            var mine = Path.Combine(steam, "appcache", "stats", $"UserGameStats_{account}_{app}.bin");
+            if (SteamStatsFiles(app) is not var (account, schema, mine)) return null;
             if (!File.Exists(schema)) { _achievementCache[app] = (default, Environment.TickCount64, null); return null; }
-            var stamp = new[] { File.GetLastWriteTimeUtc(schema), File.Exists(mine) ? File.GetLastWriteTimeUtc(mine) : default }.Max();
+            var stamp = SteamStamp(schema, mine);
             if (_achievementCache.TryGetValue(app, out var hit) && hit.Stamp == stamp)
             {
                 _achievementCache[app] = hit with { CheckedAt = Environment.TickCount64 };
@@ -240,6 +241,7 @@ namespace Scarlett.Services.Library
             try { list = ReadSteamAchievements(app, schema, mine); }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] Steam {app}: {ex.Message}"); }
             _achievementCache[app] = (stamp, Environment.TickCount64, list);
+            if (list != null) Record(SteamLedgerAccount(account), "steam:" + app, g.Name, list, "Steam stats file");
             return list;
         }
 
@@ -247,52 +249,51 @@ namespace Scarlett.Services.Library
         public static (int Unlocked, int Total)? AchievementSummary(Game g) =>
             Achievements(g) is { Count: > 0 } a ? (a.Count(x => x.Unlocked), a.Count) : null;
 
-        private static List<Achievement>? ReadSteamAchievements(string app, string schemaFile, string userFile)
-        {
-            var schema = BinaryKv.Parse(File.ReadAllBytes(schemaFile));
-            var stats = (schema.Values.FirstOrDefault() as Dictionary<string, object>)?.GetValueOrDefault("stats") as Dictionary<string, object>;
-            if (stats == null) return null;
-            var user = File.Exists(userFile) ? BinaryKv.Parse(File.ReadAllBytes(userFile)).GetValueOrDefault("cache") as Dictionary<string, object> : null;
-            var list = new List<Achievement>();
-            foreach (var (statId, statObj) in stats)
-            {
-                if (statObj is not Dictionary<string, object> stat || stat.GetValueOrDefault("bits") is not Dictionary<string, object> bits) continue;
-                var mineStat = user?.GetValueOrDefault(statId) as Dictionary<string, object>;
-                long data = mineStat?.GetValueOrDefault("data") is int d ? (uint)d : 0;
-                var times = mineStat?.GetValueOrDefault("AchievementTimes") as Dictionary<string, object>;
-                foreach (var (bitId, bitObj) in bits.OrderBy(b => int.TryParse(b.Key, out var n) ? n : 0))
-                {
-                    if (bitObj is not Dictionary<string, object> bit || !int.TryParse(bitId, out var index)) continue;
-                    var display = bit.GetValueOrDefault("display") as Dictionary<string, object>;
-                    string name = Localized(display?.GetValueOrDefault("name")) ?? bit.GetValueOrDefault("name") as string ?? "Achievement";
-                    string desc = Localized(display?.GetValueOrDefault("desc")) ?? "";
-                    bool hidden = display?.GetValueOrDefault("hidden") is int h && h != 0 || display?.GetValueOrDefault("hidden") is "1";
-                    bool unlocked = (data >> index & 1) == 1;
-                    DateTimeOffset? at = unlocked && times?.GetValueOrDefault(bitId) is int t && t > 0 ? DateTimeOffset.FromUnixTimeSeconds((uint)t) : null;
-                    list.Add(new Achievement(name, desc, unlocked, at, hidden));
-                }
-            }
-            return list.Count > 0 ? list : null;
+        /// <summary>The Steam app whose achievements a game has: a Steam game's own, or a Steam shortcut's.</summary>
+        private static string? SteamApp(Game g) =>
+            g.Source == GameSource.Steam ? g.SourceId : g.Source == GameSource.Manual ? ArtworkService.SteamShortcutAppId(g.LaunchTarget) : null;
 
-            static string? Localized(object? node) => node switch
-            {
-                string s => s,
-                Dictionary<string, object> langs => langs.GetValueOrDefault("english") as string ?? langs.Values.OfType<string>().FirstOrDefault(),
-                _ => null,
-            };
+        /// <summary>The signed-in account and its two stats files for an app (they may not exist), or null without Steam.</summary>
+        private static (string Account, string Schema, string Mine)? SteamStatsFiles(string app)
+        {
+            if (GameSources.SteamPath() is not string steam || SteamAccount() is not string account) return null;
+            var stats = Path.Combine(steam, "appcache", "stats");
+            return (account, Path.Combine(stats, $"UserGameStatsSchema_{app}.bin"), Path.Combine(stats, $"UserGameStats_{account}_{app}.bin"));
+        }
+
+        private static DateTime SteamStamp(string schema, string mine) =>
+            new[] { File.GetLastWriteTimeUtc(schema), File.Exists(mine) ? File.GetLastWriteTimeUtc(mine) : default }.Max();
+
+        private static List<Achievement>? ReadSteamAchievements(string app, string schemaFile, string userFile) => ReadSteam(app, schemaFile, userFile).List;
+
+        /// <summary>The achievements, and the game's name as the schema has it (for games the record meets outside the library).</summary>
+        private static (List<Achievement>? List, string? GameName) ReadSteam(string app, string schemaFile, string userFile)
+        {
+            var root = BinaryKv.Parse(File.ReadAllBytes(schemaFile)).Values.FirstOrDefault() as Dictionary<string, object>;
+            string? name = root?.GetValueOrDefault("gamename") as string;
+            if (root?.GetValueOrDefault("stats") is not Dictionary<string, object> stats) return (null, name);
+            var user = File.Exists(userFile) ? BinaryKv.Parse(File.ReadAllBytes(userFile)).GetValueOrDefault("cache") as Dictionary<string, object> : null;
+            var list = SteamAchievementData.FromStats(app, stats, user);
+            return (list.Count > 0 ? list : null, name);
         }
 
         // ── Epic achievements ──────────────────────────────────────────
 
         // Epic's store API, as the Epic Games Launcher uses it (not a documented API): the game's achievement list by its
-        // sandbox (catalog namespace), and your unlocks in it, with the Legendary sign-in Scarlett already has.
+        // sandbox (catalog namespace), and your unlocks in it, with the Legendary sign-in Scarlett already has. The icon
+        // fields are asked for first; they aren't verified, so when Epic refuses that form the plain one is used.
         private const string EpicGraphQl = "https://launcher.store.epicgames.com/graphql";
+        private const string EpicListQueryWithIcons = "query($sandboxId:String!,$locale:String){Achievement{productAchievementsRecordBySandbox(sandboxId:$sandboxId,locale:$locale){achievements{achievement{name hidden unlockedDisplayName unlockedDescription unlockedIconLink lockedIconLink}}}}}";
         private const string EpicListQuery = "query($sandboxId:String!,$locale:String){Achievement{productAchievementsRecordBySandbox(sandboxId:$sandboxId,locale:$locale){achievements{achievement{name hidden unlockedDisplayName unlockedDescription}}}}}";
         private const string EpicMineQuery = "query($epicAccountId:String!,$sandboxId:String!){PlayerAchievement{playerAchievementGameRecordsBySandbox(epicAccountId:$epicAccountId,sandboxId:$sandboxId){records{playerAchievements{playerAchievement{achievementName unlocked unlockDate}}}}}}";
         private static readonly System.Net.Http.HttpClient EpicHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
         private static readonly ConcurrentDictionary<string, (DateTime Fetched, List<Achievement>? List)> _epic = new();
+        /// <summary>Each game's definitions, by AppName: they don't change while it's played, so the live check asks only for unlocks.</summary>
+        private static readonly ConcurrentDictionary<string, List<EpicDefinition>> _epicDefinitions = new();
         private static readonly ConcurrentDictionary<string, byte> _epicLoading = new();
         private static readonly TimeSpan EpicFresh = TimeSpan.FromMinutes(10);
+        /// <summary>Whether Epic answers the definitions with icons: null until it has been asked.</summary>
+        private static bool? _epicIcons;
 
         /// <summary>What's known now; fetches in the background (and raises Changed) when it's missing or old.</summary>
         private static List<Achievement>? EpicAchievements(Game g)
@@ -315,46 +316,63 @@ namespace Scarlett.Services.Library
             return hit.List;
         }
 
-        private static async Task<List<Achievement>?> FetchEpicAchievementsAsync(Game g)
+        /// <summary>
+        /// The game's achievements with your unlocks, added to the record of unlocks. <paramref name="definitionsKnown"/>:
+        /// use the definitions fetched before when there are any (the live check, once a minute).
+        /// </summary>
+        private static async Task<List<Achievement>?> FetchEpicAchievementsAsync(Game g, bool definitionsKnown = false, string how = "Epic list")
         {
             if (EpicNamespace(g) is not string sandbox) return null;
             if (await EpicFriends.SessionAsync() is not { } session) return null;
             var (token, account) = session;
-            using var defs = await EpicQueryAsync(token, EpicListQuery, new() { ["sandboxId"] = sandbox, ["locale"] = "en-US" });
-            var list = defs.RootElement.GetProperty("data").GetProperty("Achievement").GetProperty("productAchievementsRecordBySandbox");
-            if (!list.TryGetProperty("achievements", out var items) || items.ValueKind != JsonValueKind.Array) return null;
-
-            var mine = new Dictionary<string, DateTimeOffset?>();
-            using (var me = await EpicQueryAsync(token, EpicMineQuery, new() { ["epicAccountId"] = account, ["sandboxId"] = sandbox }))
+            if (!definitionsKnown || !_epicDefinitions.TryGetValue(g.SourceId, out var definitions))
             {
-                var records = me.RootElement.GetProperty("data").GetProperty("PlayerAchievement").GetProperty("playerAchievementGameRecordsBySandbox");
-                if (records.TryGetProperty("records", out var recs) && recs.ValueKind == JsonValueKind.Array)
-                    foreach (var rec in recs.EnumerateArray())
-                        foreach (var pa in rec.GetProperty("playerAchievements").EnumerateArray())
-                        {
-                            var a = pa.GetProperty("playerAchievement");
-                            if (a.GetProperty("unlocked").GetBoolean())
-                                mine[a.GetProperty("achievementName").GetString()!] =
-                                    DateTimeOffset.TryParse(a.GetProperty("unlockDate").GetString(), out var at) ? at : null;
-                        }
+                definitions = await EpicDefinitionsAsync(token, sandbox, g);
+                _epicDefinitions[g.SourceId] = definitions;
             }
+            if (definitions.Count == 0) return null;
 
-            var result = new List<Achievement>();
-            foreach (var item in items.EnumerateArray())
-            {
-                var a = item.GetProperty("achievement");
-                string id = a.GetProperty("name").GetString() ?? "";
-                bool unlocked = mine.TryGetValue(id, out var when);
-                result.Add(new Achievement(Str(a, "unlockedDisplayName") ?? id, Str(a, "unlockedDescription") ?? "", unlocked, when,
-                    a.TryGetProperty("hidden", out var h) && h.ValueKind == JsonValueKind.True));
-            }
-            DebugLogger.Log($"[Achievements] Epic {g.Name}: {mine.Count} of {result.Count}");
-            return result.Count > 0 ? result : null;
-
-            static string? Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
+            var mine = EpicAchievementData.ParsePlayer(await EpicQueryAsync(token, EpicMineQuery, new() { ["epicAccountId"] = account, ["sandboxId"] = sandbox }))
+                ?? throw new InvalidDataException("Epic's answer about your unlocks couldn't be read");
+            var result = EpicAchievementData.Combine(definitions, mine);
+            if (!definitionsKnown) DebugLogger.Log($"[Achievements] Epic {g.Name}: {mine.Count} of {result.Count}");
+            Record("epic:" + account, "epic:" + g.SourceId, g.Name, result, how);
+            return result;
         }
 
-        private static async Task<JsonDocument> EpicQueryAsync(string token, string query, Dictionary<string, string> variables)
+        /// <summary>The game's definitions: with icons when Epic answers that form, otherwise the form that always worked.</summary>
+        private static async Task<List<EpicDefinition>> EpicDefinitionsAsync(string token, string sandbox, Game g)
+        {
+            var variables = new Dictionary<string, string> { ["sandboxId"] = sandbox, ["locale"] = "en-US" };
+            if (_epicIcons != false)
+            {
+                string? problem;
+                try
+                {
+                    var (ok, list) = EpicAchievementData.ParseDefinitions(await EpicQueryAsync(token, EpicListQueryWithIcons, variables));
+                    if (ok)
+                    {
+                        if (_epicIcons != true) DebugLogger.Log($"[Achievements] Epic definitions with icons work ({g.Name}: {list.Count(d => d.IconUrl != null)} of {list.Count} have an icon)");
+                        _epicIcons = true;
+                        return list;
+                    }
+                    problem = "GraphQL errors";
+                    _epicIcons = false;
+                }
+                catch (System.Net.Http.HttpRequestException ex)
+                {
+                    problem = ex.StatusCode is { } code ? $"HTTP {(int)code}" : ex.GetType().Name;
+                    // Asked wrongly (400): the fields aren't there. Anything else may be the network: try icons again next time.
+                    if (ex.StatusCode is System.Net.HttpStatusCode.BadRequest) _epicIcons = false;
+                }
+                DebugLogger.Log($"[Achievements] Epic definitions with icons failed ({problem}); using the query without icons");
+            }
+            var (plainOk, plain) = EpicAchievementData.ParseDefinitions(await EpicQueryAsync(token, EpicListQuery, variables));
+            if (!plainOk) throw new InvalidDataException("Epic's achievement list couldn't be read");
+            return plain;
+        }
+
+        private static async Task<string> EpicQueryAsync(string token, string query, Dictionary<string, string> variables)
         {
             var body = new System.Text.Json.Nodes.JsonObject
             {
@@ -369,7 +387,7 @@ namespace Scarlett.Services.Library
             request.Headers.UserAgent.ParseAdd("EpicGamesLauncher/16.0.0");
             using var response = await EpicHttp.SendAsync(request);
             response.EnsureSuccessStatusCode();
-            return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            return await response.Content.ReadAsStringAsync();
         }
 
         /// <summary>The game's catalog namespace (Epic's achievement sandbox): from its launch link, Legendary, or the Epic launcher.</summary>

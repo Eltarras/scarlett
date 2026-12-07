@@ -168,6 +168,7 @@ namespace Scarlett.Pages
             {
                 UpdateHeroMeta();
                 if (_pageOpen) RefreshGamePage();
+                if (InAchievements) BuildLibrary(); // new unlocks in the record
             });
             LibraryService.LoadCache();
             PowerService.Start(DispatcherQueue);
@@ -532,7 +533,7 @@ namespace Scarlett.Pages
                     hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
                     hints.Add(("B", L10n.Get("Home"))); break;
                 case Tab.Library:
-                    hints.Add(("A", L10n.Get("Play")));
+                    hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
                     if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
                     hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
                 case Tab.GamePass: hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
@@ -863,7 +864,7 @@ namespace Scarlett.Pages
                 }), TaskScheduler.Default);
         }
 
-        private void ShowAchievements(List<PlayStats.Achievement>? all)
+        private void ShowAchievements(List<Achievement>? all)
         {
             if (_achPill == null) return;
             if (all is { Count: > 0 })
