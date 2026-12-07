@@ -5622,6 +5622,10 @@
     <value>Back paddles have no secondary function. Set one to Secondary function to switch the other buttons while you hold it.</value>
     <comment>Services/ControllerMap.cs — why a back paddle has no secondary slot</comment>
   </data>
+  <data name="SecondaryAppInControl" xml:space="preserve">
+    <value>The app in control of this device has the back paddles, so secondary functions don't work while it runs.</value>
+    <comment>Pages/ShellPage.ControllerPanel.cs — under the buttons, while a third-party app (G-Helper, Handheld Companion) has the controller</comment>
+  </data>
   <data name="SecondaryInactive" xml:space="preserve">
     <value>Set a back paddle to Secondary function to use this.</value>
     <comment>Services/ControllerMap.cs — secondary slots, greyed while no paddle has the role</comment>

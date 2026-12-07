@@ -72,6 +72,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **FSR and frame generation in the menu's Display tab.** The AMD card no longer says "Coming soon": it switches
   FSR (Radeon Super Resolution) and its sharpness, and AMD Fluid Motion Frames, as Settings and the Command Center
   widget already could. Rows the graphics driver doesn't offer are left out.
+- **Keyboard keys and secondary functions on controller buttons now work.** Scarlett read the buttons through
+  XInput, which gave it nothing on the devices tested, in games and on Home alike, so a button's keyboard key or a
+  secondary function never fired. It now also reads the controller the way the in-game menu and gyro aim do, which
+  works whatever is in front. When another app (G-Helper, Handheld Companion) is in control of the controller, the
+  Controller map now says that secondary functions can't work while it runs.
 
 ## 0.2.1 (2026-12-07)
 
