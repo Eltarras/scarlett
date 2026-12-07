@@ -108,6 +108,9 @@ namespace Scarlett.Services
     /// Storage behind it: DefaultPadRemap / GamePadRemaps (controller-button output on the chip), DefaultControllerMap /
     /// GameControllerMaps (keyboard key or combination; 0 in a game's map = nothing here), SecondaryPaddles and
     /// SecondaryFunctions (see <see cref="SecondaryLayer"/>).
+    /// The Desktop map (desktop controls, in apps that aren't games) is a third kind of map with an API of its own here
+    /// (<see cref="EditingDesktop"/> and the Desktop members): one function per button, no secondary, stored only in
+    /// DesktopControls through <see cref="DesktopMap"/>.
     /// </summary>
     internal static partial class ControllerMap
     {
@@ -394,6 +397,7 @@ namespace Scarlett.Services
             HoldShortcuts.Record => L10n.Get("HoldActionRecord"),
             HoldShortcuts.Keyboard => L10n.Get("HoldActionKeyboard"),
             HoldShortcuts.TaskManager => L10n.Get("HoldActionTaskManager"),
+            HoldShortcuts.DesktopControls => L10n.Get("HoldActionDesktopControls"),
             _ => L10n.Get("HoldActionNothing"),
         };
 
@@ -459,19 +463,13 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The map being edited: a game's or app's own, or null for a base map (In games, or Outside games while
-        /// <see cref="EditingOutside"/>; setting this leaves the Outside games map, see <see cref="Edit"/>). Shared with
+        /// <see cref="EditingOutside"/>; setting this leaves the Outside games or Desktop map, see <see cref="Edit"/>). Shared with
         /// the in-game menu; reset each run.
         /// </summary>
         public static Game? Editing
         {
             get => _editing;
-            set
-            {
-                if (ReferenceEquals(value, _editing) && !_editingOutside) return;
-                _editing = value;
-                _editingOutside = false;
-                Changed?.Invoke();
-            }
+            set => Edit(value);
         }
 
         /// <summary>
@@ -486,8 +484,8 @@ namespace Scarlett.Services
             var devices = SettingsStore.Data.DeviceButtons;
             var list = new List<MapEntry>
             {
-                new(null, false, MapTitle(null), ChangeCount(null), true, false, _editing == null && !_editingOutside),
-                new(null, true, L10n.Get("MapOutsideGames"), DeviceButtons.ChangeCount(devices, false, null), true, false, EditingOutside),
+                new(null, false, MapTitle(null), ChangeCount(null), true, false, !_desktop && _editing == null && !_editingOutside),
+                new(null, true, L10n.Get("MapOutsideGames"), DeviceButtons.ChangeCount(devices, false, null), true, false, !_desktop && EditingOutside),
             };
             var entries = LibraryService.Games.Where(g => !g.IsApp).ToList();
             if (DeviceFamily != null) entries.AddRange(LibraryService.Apps);
@@ -496,7 +494,7 @@ namespace Scarlett.Services
                     foreach (var g in entries.Where(g => g.IsApp == app && HasOwnMap(g) == own)
                         .OrderByDescending(g => running.Contains(g.Key)).ThenByDescending(g => g.LastPlayed)
                         .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
-                        list.Add(new MapEntry(g, false, MapTitle(g), ChangeCount(g), own, running.Contains(g.Key), _editing?.Key == g.Key));
+                        list.Add(new MapEntry(g, false, MapTitle(g), ChangeCount(g), own, running.Contains(g.Key), !_desktop && _editing?.Key == g.Key));
             return list;
         }
 
@@ -530,6 +528,87 @@ namespace Scarlett.Services
             if (map == null) return L10n.Get("MapInGames");
             int n = ChangeCount(map);
             return n > 0 ? L10n.Format("0DotNChanged", map.Name, n) : map.Name;
+        }
+
+        // ------------------------------------------------------------------ the Desktop map
+
+        private static bool _desktop;
+
+        /// <summary>
+        /// The picture page edits the Desktop map (what the controller does in apps that aren't games) instead of
+        /// <see cref="Editing"/>. Kept beside Editing rather than in it, so the game or default map underneath comes back
+        /// when this is cleared. Setting <see cref="Editing"/> clears it, so the in-game menu opening a game's map never
+        /// lands here; Settings clears it when it closes.
+        /// </summary>
+        public static bool EditingDesktop
+        {
+            get => _desktop;
+            set
+            {
+                if (value == _desktop) return;
+                _desktop = value;
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>The desktop controls settings in use. Never change it in place (the output thread reads it): see <see cref="ChangeDesktop"/>.</summary>
+        public static DesktopControlsSettings Desktop => SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
+
+        /// <summary>
+        /// Put a changed copy of the desktop controls settings in place and save. <paramref name="change"/> gets the
+        /// settings in use and returns a new instance (a Copy, or one of the DesktopMap helpers that return one). This
+        /// only ever writes DesktopControls, never the maps the controller chip carries, so no edit here reaches the chip.
+        /// </summary>
+        public static void ChangeDesktop(Func<DesktopControlsSettings, DesktopControlsSettings> change)
+        {
+            SettingsStore.Data.DesktopControls = change(Desktop);
+            SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// A button's Desktop map function can be changed here: the buttons the map covers, with the back paddles only
+        /// where Scarlett writes the controller chip (elsewhere the device's own software decides what they send).
+        /// </summary>
+        public static bool DesktopChangeable(GamepadInputId id) =>
+            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || ChipRemapping);
+
+        /// <summary>A button's function in the Desktop map: its own, or the default layout's.</summary>
+        public static DesktopFunction GetDesktop(GamepadInputId id) => DesktopMap.Get(Desktop, id);
+
+        /// <summary>The button does what the default layout says in the Desktop map.</summary>
+        public static bool DesktopIsDefault(GamepadInputId id) => DesktopMap.IsDefault(Desktop, id);
+
+        /// <summary>Set a button's Desktop map function (null: back to the default layout). False when it can't be changed here.</summary>
+        public static bool SetDesktop(GamepadInputId id, DesktopFunction? function)
+        {
+            if (!DesktopChangeable(id)) return false;
+            ChangeDesktop(settings => DesktopMap.With(settings, id, function));
+            return true;
+        }
+
+        /// <summary>X on a label of the Desktop map: these buttons back to the default layout, in one save.</summary>
+        public static void ResetDesktop(IEnumerable<GamepadInputId> buttons)
+        {
+            var changed = buttons.Where(id => DesktopChangeable(id) && !DesktopIsDefault(id)).ToList();
+            if (changed.Count == 0) return;
+            ChangeDesktop(settings =>
+            {
+                foreach (var id in changed) settings = DesktopMap.With(settings, id, null);
+                return settings;
+            });
+        }
+
+        /// <summary>"Clear this map" on the Desktop map: every button back to the default layout. Speeds, sticks and the app lists stay.</summary>
+        public static void ClearDesktopMap() => ChangeDesktop(DesktopMap.Reset);
+
+        /// <summary>Buttons the Desktop map changes from the default layout.</summary>
+        public static int DesktopChangeCount() => DesktopMap.ChangeCount(Desktop);
+
+        /// <summary>"Desktop map", "Desktop map  ·  2 changed".</summary>
+        public static string DesktopMapTitle()
+        {
+            int n = DesktopChangeCount();
+            return n > 0 ? L10n.Format("0DotNChanged", L10n.Get("DesktopMap"), n) : L10n.Get("DesktopMap");
         }
 
         // ------------------------------------------------------------------ storage

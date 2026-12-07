@@ -75,7 +75,7 @@ namespace Scarlett.Services.Sleep
             {
                 bool grant = GrantWanted;
                 string script = PowerButtonAccess.HandoffScript(ControlApps.UserSid, grant);
-                if (script.Length > 0) DebugLogger.Log($"[Power] the handoff also adds this account to Performance Log Users{(grant ? " and lets it follow the power button" : "")}");
+                if (script.Length > 0) DebugLogger.Log($"[Power] the handoff also lets this account read the graphics events and adds it to Performance Log Users{(grant ? " and lets it follow the power button" : "")}");
                 return script;
             }
             catch (Exception ex)

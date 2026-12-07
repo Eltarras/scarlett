@@ -12,6 +12,11 @@ namespace Scarlett.Models
         /// <summary>The Ally's back buttons (the controller chip calls them M2 / M1).</summary>
         BackLeft, BackRight,
         /// <summary>As a controller output: the button sends nothing.</summary>
-        Nothing
+        Nothing,
+        /// <summary>
+        /// The View and Menu buttons: only the Desktop map gives them functions (DesktopMap). Added after Nothing so the
+        /// values saved for the older members stay what they were.
+        /// </summary>
+        View, Menu
     }
 }

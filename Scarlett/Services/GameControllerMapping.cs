@@ -142,6 +142,33 @@ namespace Scarlett.Services
 
         private Game? _chipGame;
         private bool _chipInGame;
+        /// <summary>The chip was last written with the back paddles typing for desktop controls (see <see cref="DesktopPaddle"/>).</summary>
+        private bool _chipDesktop;
+
+        /// <summary>Desktop controls are on for the app in front (DesktopControlsService says so). UI thread.</summary>
+        private static bool _desktop;
+
+        /// <summary>
+        /// Desktop controls switched on or off. While they are on, outside games, the back paddles type their stand-in
+        /// keys for DesktopControlsService, which presses each paddle's Desktop map function (see <see cref="DesktopPaddle"/>),
+        /// and this class types nothing of its own for them. Off puts everything back as it was. UI thread.
+        /// </summary>
+        internal static void SetDesktop(bool on)
+        {
+            if (_desktop == on) return;
+            _desktop = on;
+            _instance?.RefreshContext(force: true);
+        }
+
+        /// <summary>
+        /// What the chip sends for a back paddle while desktop controls are on: its stand-in key when its Desktop map
+        /// function does something (DesktopControlsService watches the key and presses the function), nothing otherwise.
+        /// Secondary-function paddles are left out by the caller: they keep their stand-in key everywhere.
+        /// </summary>
+        private static AllyController.Output DesktopPaddle(GamepadInputId id) =>
+            DesktopMap.KindOf(DesktopMap.Get(SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), id)) != DesktopFunctionKind.Nothing
+                ? new AllyController.Output(GamepadInputId.Nothing, SentinelOf(id))
+                : new AllyController.Output(GamepadInputId.Nothing, 0);
         private DateTime _chipAt, _lastTick;
 
         /// <summary>
@@ -172,11 +199,14 @@ namespace Scarlett.Services
                     });
                 return;
             }
+            bool desktop = _desktop && !inGame;
+            _chipDesktop = desktop;
             var snapshot = AllyController.Remappable.Concat(new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight }).Distinct()
                 .ToDictionary(id => id, id =>
                 {
                     if (!inGame && !AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);
                     if (IsSecondaryPaddle(id)) return new AllyController.Output(GamepadInputId.Nothing, SentinelOf(id));
+                    if (desktop) return DesktopPaddle(id);
                     var map = inGame ? game : null;
                     return new AllyController.Output(OutputOf(map, id), AllyController.IsBackButton(id) ? ChipKey(map, id) : 0);
                 });
@@ -240,6 +270,7 @@ namespace Scarlett.Services
         {
             _instance?.RefreshContext();
             GyroAimService.MenuContextChanged();
+            DesktopControlsService.MenuContextChanged();
         }
 
         private void Reload()
@@ -277,11 +308,15 @@ namespace Scarlett.Services
             _bindings.Clear();
             _sentinels.Clear();
             _chords.Clear();
+            // With desktop controls on outside games, the paddles are DesktopControlsService's (see SetDesktop): the
+            // default map's key for them isn't typed as well.
+            bool desktop = _desktop && game == null && HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
             // Outside games the chip keeps the default map's back buttons (see ApplyChip), so their stand-in keys follow it.
             foreach (var (button, _, _) in Buttons)
             {
                 // A Secondary-function paddle only switches the layer: its own button and key wait until the role is removed.
                 if (IsSecondaryPaddle(button)) continue;
+                if (desktop && AllyController.IsBackButton(button)) continue;
                 int key = KeyOf(game, button);
                 if (key <= 0) continue;
                 var output = OutputOf(game, button);
@@ -322,13 +357,13 @@ namespace Scarlett.Services
 
         private static readonly GamepadInputId[] BackButtons = { GamepadInputId.BackLeft, GamepadInputId.BackRight };
 
-        private static int SentinelOf(GamepadInputId id) => id == GamepadInputId.BackLeft ? 0x7C : 0x7D;
+        internal static int SentinelOf(GamepadInputId id) => id == GamepadInputId.BackLeft ? 0x7C : 0x7D;
 
         /// <summary>
         /// Whether a back button is held: the only sign of it is the stand-in key the chip types (the back buttons report
         /// nothing Scarlett can read otherwise), so this works only while it uses one (<see cref="UsesSentinel"/>).
         /// </summary>
-        private static bool BackDown(GamepadInputId id) => (GetAsyncKeyState(SentinelOf(id)) & 0x8000) != 0;
+        internal static bool BackDown(GamepadInputId id) => (GetAsyncKeyState(SentinelOf(id)) & 0x8000) != 0;
 
         /// <summary>
         /// Whether a back paddle is set to Secondary function (global), on hardware where Scarlett writes the chip. It
@@ -407,14 +442,14 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Scarlett is closing: a back paddle whose chip types a stand-in key (Secondary function, or a combination)
-        /// would keep typing F13 / F14 with nothing listening, so it goes back to its controller button from the default
+        /// Scarlett is closing: a back paddle whose chip types a stand-in key (Secondary function, a combination, or the
+        /// paddles while desktop controls were on) would keep typing F13 / F14 with nothing listening, so it goes back to its controller button from the default
         /// map, or a single key the chip can type itself, or nothing. Other buttons are put back to themselves, as
         /// outside games. Written on this thread (a few milliseconds) so it's done before the process ends.
         /// </summary>
         private void RestoreChipForExit()
         {
-            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons || !BackButtons.Any(b => UsesSentinel(null, b))) return;
+            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons || (!_chipDesktop && !BackButtons.Any(b => UsesSentinel(null, b)))) return;
             var snapshot = AllyController.Remappable.Concat(BackButtons).Distinct().ToDictionary(id => id, id =>
             {
                 if (!AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);

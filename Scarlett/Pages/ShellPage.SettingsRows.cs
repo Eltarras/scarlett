@@ -443,7 +443,7 @@ namespace Scarlett.Pages
 
         // ── Controller ──────────────────────────────────────────────────
 
-        /// <summary>The map being edited: "In games", "Outside games", or "{game} · {n} changed" (the picture page's header).</summary>
+        /// <summary>The map being edited: "In games", "Outside games", "Desktop map", or "{game} · {n} changed" (the picture page's header).</summary>
         private static string ControllerSummary() => ControllerMap.EditingTitle;
 
         // ── System ──────────────────────────────────────────────────────

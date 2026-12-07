@@ -34,9 +34,10 @@ namespace Scarlett.Services
         public static void Edit(Game? game, bool outside = false)
         {
             outside &= game == null;
-            if (ReferenceEquals(game, _editing) && outside == _editingOutside) return;
+            if (ReferenceEquals(game, _editing) && outside == _editingOutside && !_desktop) return;
             _editing = game;
             _editingOutside = outside;
+            _desktop = false;
             Changed?.Invoke();
         }
 
@@ -54,8 +55,8 @@ namespace Scarlett.Services
         public static string? PadLockedReasonKey =>
             EditingOutside ? "PadFixedOutsideGames" : _editing is { IsApp: true } ? "PadFixedInApps" : null;
 
-        /// <summary>The title of the map being edited: "In games", "Outside games", "Hades", "Hades  ·  3 changed".</summary>
-        public static string EditingTitle => EditingOutside ? L10n.Get("MapOutsideGames") : MapTitle(_editing);
+        /// <summary>The title of the map being edited, including the Desktop map when selected.</summary>
+        public static string EditingTitle => _desktop ? DesktopMapTitle() : EditingOutside ? L10n.Get("MapOutsideGames") : MapTitle(_editing);
 
         /// <summary>How many buttons and slots the map being edited changes.</summary>
         public static int EditingChangeCount =>

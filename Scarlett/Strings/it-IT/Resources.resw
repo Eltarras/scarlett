@@ -2007,9 +2007,17 @@
     <value>{0} di {1}</value>
     <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
   </data>
-  <data name="Combine" xml:space="preserve">
-    <value>Combina</value>
-    <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
+  <data name="HoldKey0" xml:space="preserve">
+    <value>Tieni premuto {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="ReleaseKey0" xml:space="preserve">
+    <value>Rilascia {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="SaveKey0" xml:space="preserve">
+    <value>Salva {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
   </data>
   <data name="ButtonNotOnThisDevice" xml:space="preserve">
     <value>Queto dispositivo non ha questo pulsante</value>
@@ -2103,10 +2111,6 @@
     <value>Configura il contatore FPS</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="SetUpFrameCounterDescription" xml:space="preserve">
-    <value>Permette all'overlay di mostrare i fotogrammi al secondo. Windows chiede una volta l'approvazione di amministratore, poi esci e rientra nell'account.</value>
-    <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
   <data name="FrameCounterSetupStatus" xml:space="preserve">
     <value>Configurazione</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
@@ -2125,10 +2129,6 @@
   </data>
   <data name="FrameCounterSetupDeclined" xml:space="preserve">
     <value>Contatore FPS non configurato: la richiesta di amministratore è stata rifiutata.</value>
-    <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FrameCounterSetupFailed" xml:space="preserve">
-    <value>Contatore FPS non configurato: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
