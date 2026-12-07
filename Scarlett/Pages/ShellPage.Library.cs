@@ -285,7 +285,7 @@ namespace Scarlett.Pages
 
         private int _dlRow;   // -1 = "Pause all / Cancel all" bar, 0.. = downloads
         private int _dlCol;   // 0 = pause/resume, 1 = cancel
-        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border Cancel)> _dlRows = new();
+        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border Cancel, Border FreeSpace)> _dlRows = new();
         private Border? _pauseAll, _cancelAll;
         private TextBlock? _pauseAllText;
 
@@ -295,6 +295,9 @@ namespace Scarlett.Pages
             _libraryDirty = true;
             ShowTab(Tab.Library);
         }
+
+        /// <summary>A download that failed for lack of disk space: Y (and a button on its row) opens Settings → Storage.</summary>
+        private static bool NeedsSpace(DownloadJob job) => job.State == DownloadState.Failed && job.Failure == DownloadFailure.DiskSpace;
 
         private static Border ActionButton(string glyph, string label, out TextBlock text, out FontIcon icon, Action tapped)
         {
@@ -368,7 +371,9 @@ namespace Scarlett.Pages
                 int row = i;
                 var pause = ActionButton("\uE769", L10n.Get("Pause"), out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = 0; DownloadInput(PadButton.A); });
                 var cancel = ActionButton("\uE711", L10n.Get("Cancel"), out _, out _, () => { _dlRow = row; _dlCol = 1; DownloadInput(PadButton.A); });
-                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel } };
+                // Touch only: on the controller it is Y, so it stays out of the ←/→ columns.
+                var freeSpace = ActionButton("\uEDA2", L10n.Get("FreeUpSpace"), out _, out _, OpenStorageToFreeSpace);
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel, freeSpace } };
 
                 var grid = new Grid { ColumnSpacing = 20, Padding = new Thickness(10) };
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -386,7 +391,7 @@ namespace Scarlett.Pages
                     Background = new SolidColorBrush(ColorHelper.FromArgb(big ? (byte)0x1A : (byte)0x0D, 255, 255, 255)),
                 };
                 DownloadsList.Children.Add(frame);
-                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel));
+                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel, freeSpace));
             }
             UpdateDownloadRows();
         }
@@ -402,7 +407,7 @@ namespace Scarlett.Pages
 
             for (int i = 0; i < _dlRows.Count; i++)
             {
-                var (job, frame, status, bar, pause, pauseText, pauseIcon, cancel) = _dlRows[i];
+                var (job, frame, status, bar, pause, pauseText, pauseIcon, cancel, freeSpace) = _dlRows[i];
                 var text = job.Status;
                 if (job.State == DownloadState.Downloading && job.Remaining is TimeSpan left) text += " · " + DownloadJob.Eta(left);
                 status.Text = text;
@@ -414,6 +419,7 @@ namespace Scarlett.Pages
                 pauseText.Text = failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
                 pauseIcon.Glyph = failed ? "\uE72C" : queued ? "\uE896" : paused ? "\uE768" : "\uE769";
                 pause.Opacity = job.CanPause || failed || paused || queued ? 1 : 0.35;
+                freeSpace.Visibility = NeedsSpace(job) ? Visibility.Visible : Visibility.Collapsed;
 
                 frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(ColorHelper.FromArgb(0x55, 255, 255, 255)) : NoRing;
                 pause.BorderBrush = content && i == _dlRow && _dlCol == 0 ? RingBrush : NoRing;
@@ -421,6 +427,8 @@ namespace Scarlett.Pages
             }
             if (_dlRow >= 0 && _dlRow < _dlRows.Count)
                 _dlRows[_dlRow].Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.3 });
+            // Y's hint follows the focused job (Free up space for one that ran out of room).
+            if (_tab == Tab.Library) UpdateFooter();
         }
 
         private DownloadJob? FocusedJob => _dlRow >= 0 && _dlRow < _dlRows.Count ? _dlRows[_dlRow].Job : null;
@@ -458,6 +466,8 @@ namespace Scarlett.Pages
                     if (!job.Active) DownloadManager.Remove(job);
                     else Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", job.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job));
                     return true;
+                // Before "move up": a job that failed for space may never have started.
+                case PadButton.Y when job != null && NeedsSpace(job): OpenStorageToFreeSpace(); return true;
                 case PadButton.Y when job != null && !job.Started: DownloadManager.MoveToFront(job); return true;
                 default: return true;
             }

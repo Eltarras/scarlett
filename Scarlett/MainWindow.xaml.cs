@@ -49,6 +49,7 @@ namespace Scarlett
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
         private readonly GyroAimService _gyroAim;
+        private readonly DesktopControlsService _desktopControls;
         private readonly DispatcherQueueTimer _menuShortcut;
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
@@ -112,6 +113,8 @@ namespace Scarlett
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
             _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
 
@@ -627,6 +630,9 @@ namespace Scarlett
             UpdatePageControl.Hide();
             _controllerMapping.Dispose();
             _gyroAim.Dispose();
+            // After the controller mapping: its exit write already puts the paddles back from desktop controls' stand-in keys.
+            DesktopControlsService.ActionRequested -= OnDesktopAction;
+            _desktopControls.Dispose();
             PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
@@ -747,6 +753,13 @@ namespace Scarlett
 
         /// <summary>A secondary function's Windows action (paddle held + button): run as a hold shortcut's action runs.</summary>
         private void OnSecondaryAction(string action)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            RunHoldAction(action);
+        }
+
+        /// <summary>A Desktop map button's Windows action (desktop controls): run as a hold shortcut's action runs.</summary>
+        private void OnDesktopAction(string action)
         {
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
             RunHoldAction(action);

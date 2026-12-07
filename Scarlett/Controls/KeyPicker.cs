@@ -13,8 +13,10 @@ namespace Scarlett.Controls
 {
     /// <summary>
     /// An on-screen keyboard driven by the D-pad, for choosing the key a controller button sends.
-    /// LT / RT switch between the keyboard and the extra keys (numpad, navigation, media). Menu on Ctrl, Shift, Alt or
-    /// Win holds that modifier with the next key picked, for a combination such as Ctrl + Shift + H.
+    /// LT / RT switch between the keyboard and the extra keys (numpad, navigation, media). A on Ctrl, Shift, Alt or
+    /// Win holds that modifier (A again releases it) and A on any other key picks it with everything held, for a
+    /// combination such as Ctrl + Shift + H. X picks the held keys on their own (Left Shift, Ctrl + Left Alt). The
+    /// strip beside the tabs shows what A would pick. Caps can be tapped too.
     /// </summary>
     internal sealed class KeyPicker : Grid
     {
@@ -26,47 +28,75 @@ namespace Scarlett.Controls
 
         private readonly Canvas _canvas = new();
         private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
-        private readonly TextBlock _pending = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        /// <summary>The combination being built: held modifiers as green caps, then the key under the cursor as an outline.</summary>
+        private readonly StackPanel _strip = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
         private readonly List<(Key Key, Border Cap, int Row)> _caps = new();
         private Key[][] _layout = Main;
         private int _row, _col;
         private readonly Func<int?> _current;
-        /// <summary>Modifier flags (<see cref="KeyCombo"/>) held with the next key picked.</summary>
-        private int _modifiers;
+        /// <summary>The modifiers held with the next key picked.</summary>
+        private readonly HeldModifiers _held;
 
-        /// <summary>The key under the cursor changed.</summary>
+        /// <summary>The key under the cursor or the held modifiers changed.</summary>
         public event Action? Moved;
         /// <summary>A key was chosen: a virtual-key code, with modifier flags when it's a combination (see <see cref="KeyCombo"/>).</summary>
         public event Action<int>? Picked;
 
+        /// <summary>A cap was tapped: the host should give the keyboard the controller focus first.</summary>
+        public Action? Touched { get; set; }
+
         public string FocusedName => _layout[_row][_col].Name;
         public int FocusedVk => _layout[_row][_col].Vk;
+
+        /// <summary>What A does on the key under the cursor: "Pick", "Hold Shift", "Release Shift" or "Save Ctrl + Shift + I".</summary>
+        public string PickHint
+        {
+            get
+            {
+                if (KeyCombo.FlagOf(FocusedVk) is int flag)
+                    return L10n.Format(_held.Holds(FocusedVk) ? "ReleaseKey0" : "HoldKey0", ControllerMap.ModifierName(flag));
+                return _held.Any ? L10n.Format("SaveKey0", ControllerMap.KeyName(_held.With(FocusedVk))) : L10n.Get("Pick");
+            }
+        }
+
+        /// <summary>What X does while modifiers are held ("Save Left Shift", "Save Ctrl + Left Alt"); null when none are.</summary>
+        public string? SaveHeldHint => _held.Alone is int value ? L10n.Format("SaveKey0", ControllerMap.KeyName(value)) : null;
 
         /// <param name="current">The key or combination the button sends now (opens on it, its modifiers held).</param>
         /// <param name="start">Where to open when there is no current key (e.g. the last key picked); otherwise Esc.</param>
         public KeyPicker(Func<int?> current, int? start = null)
         {
             _current = current;
+            // A button that already sends a combination opens with its modifiers held and its key under the cursor.
+            _held = new HeldModifiers(current());
             RowSpacing = 18;
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-            head.Children.Add(PadPanel.Glyph("LT"));
-            head.Children.Add(_tabs);
-            head.Children.Add(PadPanel.Glyph("RT"));
-            head.Children.Add(_pending);
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            tabs.Children.Add(PadPanel.Glyph("LT"));
+            tabs.Children.Add(_tabs);
+            tabs.Children.Add(PadPanel.Glyph("RT"));
+            // The strip takes the width left beside the tabs and shrinks to it rather than being cut off.
+            var strip = new Viewbox { Child = _strip, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left, Height = 30 };
+            var head = new Grid { ColumnSpacing = 20 };
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            head.ColumnDefinitions.Add(new ColumnDefinition());
+            SetColumn(strip, 1);
+            head.Children.Add(tabs);
+            head.Children.Add(strip);
             Children.Add(head);
             var box = new Viewbox { Child = _canvas, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left };
             SetRow(box, 1);
             Children.Add(box);
-            // A button that already sends a combination opens with its modifiers held and its key under the cursor.
-            if (current() is int value) _modifiers = KeyCombo.ModifiersOf(value);
             Show(Main);
             if (current() is int vk) FocusVk(KeyCombo.Key(vk));
             else if (start is int key) FocusVk(KeyCombo.Key(key));
         }
 
-        /// <summary>D-pad moves; A picks; Menu holds a modifier with the next key; LT/RT switch layouts. B is left to the page.</summary>
+        /// <summary>
+        /// D-pad moves; A holds a modifier or picks a key; X picks the held modifiers alone; LT/RT switch layouts. Menu
+        /// on a modifier holds it too, as it did before A took that over. B is left to the page.
+        /// </summary>
         public bool Handle(PadButton button)
         {
             switch (button)
@@ -81,22 +111,32 @@ namespace Scarlett.Controls
                     Moved?.Invoke();
                     return true;
                 case PadButton.A:
+                    Press();
+                    return true;
+                case PadButton.X:
+                    // The held keys on their own: a modifier as a key (Left Shift), or modifiers together (Ctrl + Left Alt).
+                    if (_held.Alone is not int alone) return false;
                     UiSound.Play(ElementSoundKind.Invoke);
-                    // Without held modifiers this is the key on its own, Ctrl or Shift included.
-                    Picked?.Invoke(KeyCombo.Pack(FocusedVk, _modifiers));
+                    Picked?.Invoke(alone);
                     return true;
                 case PadButton.Menu:
                     // Taken on every key: an unhandled Menu would close the whole settings panel.
-                    if (KeyCombo.FlagOf(FocusedVk) is int flag)
-                    {
-                        _modifiers ^= flag;
-                        UiSound.Play(ElementSoundKind.Invoke);
-                        Paint();
-                        Moved?.Invoke();
-                    }
+                    if (KeyCombo.FlagOf(FocusedVk) != null) Press();
                     return true;
             }
             return false;
+        }
+
+        /// <summary>A on the key under the cursor: a modifier is held or released, any other key is picked with everything held.</summary>
+        private void Press()
+        {
+            UiSound.Play(ElementSoundKind.Invoke);
+            if (_held.Toggle(FocusedVk))
+            {
+                Paint();
+                Moved?.Invoke();
+            }
+            else Picked?.Invoke(_held.With(FocusedVk));
         }
 
         public void Refresh() => Paint();
@@ -147,8 +187,10 @@ namespace Scarlett.Controls
             for (int r = 0; r < layout.Length; r++)
             {
                 double x = 0;
-                foreach (var key in layout[r])
+                for (int c = 0; c < layout[r].Length; c++)
                 {
+                    var key = layout[r][c];
+                    int row = r, col = c;
                     var cap = new Border
                     {
                         Width = key.Width * U - Gap, Height = U - Gap, CornerRadius = new CornerRadius(8),
@@ -157,6 +199,16 @@ namespace Scarlett.Controls
                             Text = key.Cap, FontSize = key.Cap.Length > 3 ? 14 : 19, FontWeight = FontWeights.SemiBold,
                             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                         },
+                    };
+                    // A tap is the cursor moving there and A.
+                    cap.Tapped += (_, e) =>
+                    {
+                        e.Handled = true;
+                        Touched?.Invoke();
+                        _row = row; _col = col;
+                        Paint();
+                        Moved?.Invoke();
+                        Press();
                     };
                     Canvas.SetLeft(cap, x * U); Canvas.SetTop(cap, r * U);
                     _canvas.Children.Add(cap);
@@ -184,16 +236,46 @@ namespace Scarlett.Controls
             {
                 bool isFocused = ReferenceEquals(key, focused), isCurrent = key.Vk == current;
                 // Held modifiers: both caps of the modifier get a green outline and tint.
-                bool held = KeyCombo.FlagOf(key.Vk) is int flag && (_modifiers & flag) != 0;
+                bool held = _held.Holds(key.Vk);
                 cap.Background = new SolidColorBrush(isCurrent ? C(0x84, 0xE0, 0x8C) : held ? C(0x84, 0xE0, 0x8C, 0x40)
                     : isFocused ? C(255, 255, 255, 0x38) : C(255, 255, 255, 0x14));
                 cap.BorderBrush = new SolidColorBrush(isFocused ? Colors.White : held ? C(0x84, 0xE0, 0x8C) : Colors.Transparent);
                 cap.BorderThickness = new Thickness(isFocused || held ? 3 : 0);
                 ((TextBlock)cap.Child).Foreground = new SolidColorBrush(isCurrent ? C(0x0B, 0x1A, 0x0C) : Colors.White);
             }
-            _pending.Text = _modifiers == 0 ? "" : string.Join(" + ", KeyCombo.ModifierNames(_modifiers, ControllerMap.ModifierName).Append("…"));
-            _pending.Foreground = new SolidColorBrush(C(0x84, 0xE0, 0x8C));
+            PaintStrip(focused);
         }
+
+        /// <summary>
+        /// The strip reads as what A would pick: the held modifiers, then the key under the cursor as an outline (a
+        /// modifier there would be held next; on one that is already held, the key is still to come).
+        /// </summary>
+        private void PaintStrip(Key focused)
+        {
+            _strip.Children.Clear();
+            foreach (string name in KeyCombo.ModifierNames(_held.Flags, ControllerMap.ModifierName))
+            {
+                _strip.Children.Add(StripCap(name, held: true));
+                _strip.Children.Add(new TextBlock { Text = "+", FontSize = 15, FontWeight = FontWeights.SemiBold, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center });
+            }
+            string next = _held.Holds(focused.Vk) ? "…"
+                : KeyCombo.FlagOf(focused.Vk) is int flag ? ControllerMap.ModifierName(flag) : focused.Name;
+            _strip.Children.Add(StripCap(next, held: false));
+        }
+
+        private static Border StripCap(string text, bool held) => new()
+        {
+            Height = 30, MinWidth = 36, Padding = new Thickness(10, 0, 10, 0), CornerRadius = new CornerRadius(7),
+            Background = new SolidColorBrush(held ? C(0x84, 0xE0, 0x8C, 0x40) : Colors.Transparent),
+            BorderBrush = new SolidColorBrush(held ? C(0x84, 0xE0, 0x8C) : C(255, 255, 255, 0x59)),
+            BorderThickness = new Thickness(2),
+            Child = new TextBlock
+            {
+                Text = text, FontSize = 14, FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(held ? Colors.White : C(255, 255, 255, 0xB3)),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
 
         private static Color C(byte r, byte g, byte b, byte a = 255) => ColorHelper.FromArgb(a, r, g, b);
 
@@ -239,6 +321,8 @@ namespace Scarlett.Controls
                 K("Vol -", 0xAE, 2.5, "Volume down"), K("Vol +", 0xAF, 2.5, "Volume up"), K("Mute", 0xAD, 2.5),
                 K("Play / Pause", 0xB3, 2.5), K("Previous", 0xB1, 2.5, "Previous track"), K("Next", 0xB0, 2.5, "Next track"),
             },
+            // The modifiers again, so a combination with a key from this tab needs no trip back to the keyboard.
+            new[] { K("Ctrl", 0xA2, 2.5, "Left Ctrl"), K("Shift", 0xA0, 2.5, "Left Shift"), K("Alt", 0xA4, 2.5, "Left Alt"), K("Win", 0x5B, 2.5, "Windows") },
         };
     }
 }
