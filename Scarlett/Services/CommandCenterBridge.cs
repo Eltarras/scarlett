@@ -196,7 +196,8 @@ namespace Scarlett.Services
                     _ = Task.Run(async () =>
                     {
                         var result = await FpsService.SetupAsync();
-                        if (result is FpsSetupResult r && FpsSetupMessage(r) is { } message) _lastError = message;
+                        // Working now shows as the setup row going away, not in the widget's error line.
+                        if (result is FpsSetupResult r && r != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
                         WriteState();
                     });
                     break;
@@ -228,11 +229,12 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>What the player is told when the frame counter's setup did not work (null when it did).</summary>
+        /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
         internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
         {
+            FpsSetupResult.Ready => L10n.Get("FrameCounterOn"),
             FpsSetupResult.Declined => L10n.Get("FrameCounterSetupDeclined"),
-            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupFailed"),
+            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupNoAccess"),
             _ => null,
         };
 

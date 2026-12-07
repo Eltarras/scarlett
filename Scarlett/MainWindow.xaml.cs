@@ -639,6 +639,7 @@ namespace Scarlett
             Services.Sleep.SleepCoordinator.ShutDown();
             Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
+            FpsService.Shutdown();
         }
 
         /// <summary>Leave Xbox mode if it's on (Windows asks the user to confirm), then quit.</summary>

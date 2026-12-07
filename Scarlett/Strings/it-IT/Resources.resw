@@ -2111,10 +2111,6 @@
     <value>Configura il contatore FPS</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="SetUpFrameCounterDescription" xml:space="preserve">
-    <value>Permette all'overlay di mostrare i fotogrammi al secondo. Windows chiede una volta l'approvazione di amministratore, poi esci e rientra nell'account.</value>
-    <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
   <data name="FrameCounterSetupStatus" xml:space="preserve">
     <value>Configurazione</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
@@ -2133,10 +2129,6 @@
   </data>
   <data name="FrameCounterSetupDeclined" xml:space="preserve">
     <value>Contatore FPS non configurato: la richiesta di amministratore è stata rifiutata.</value>
-    <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FrameCounterSetupFailed" xml:space="preserve">
-    <value>Contatore FPS non configurato: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">

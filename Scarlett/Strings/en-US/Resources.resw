@@ -6592,8 +6592,12 @@
     <value>Set up frame counter</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="SetUpFrameCounterDescription" xml:space="preserve">
-    <value>Lets the overlay show frames per second. Windows asks for administrator approval once, then you sign out and back in.</value>
+  <data name="SetUpFrameCounterOnceDescription" xml:space="preserve">
+    <value>Lets the overlay show frames per second. Windows asks for administrator approval once.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FinishFrameCounterSetupDescription" xml:space="preserve">
+    <value>Set up, but it only counts from your next sign-in. Approve once more to turn it on now.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="FrameCounterSetupStatus" xml:space="preserve">
@@ -6612,12 +6616,16 @@
     <value>Approve the admin prompt to set up the frame counter…</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
+  <data name="FrameCounterOn" xml:space="preserve">
+    <value>Frame counter is on.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
   <data name="FrameCounterSetupDeclined" xml:space="preserve">
     <value>Frame counter not set up: the admin prompt was declined.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FrameCounterSetupFailed" xml:space="preserve">
-    <value>Frame counter not set up: Windows didn't add your account to Performance Log Users.</value>
+  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
+    <value>Frame counter not set up: Windows didn't give your account access to the graphics events.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">
