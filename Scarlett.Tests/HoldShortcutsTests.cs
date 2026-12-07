@@ -85,8 +85,9 @@ namespace Scarlett.Tests
         {
             Assert.Equal("gamebar", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, null, +1));
             Assert.Equal("none", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, null, -1));
-            Assert.Equal("taskmgr", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "none"), -1));
-            Assert.Equal("none", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "taskmgr"), +1));
+            Assert.Equal("desktop", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "none"), -1));
+            Assert.Equal("desktop", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "taskmgr"), +1));
+            Assert.Equal("none", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "desktop"), +1));
         }
     }
 }

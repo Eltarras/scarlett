@@ -180,6 +180,9 @@ namespace Scarlett.Services
                 case "action":
                     RunAction((string?)c["name"] ?? "");
                     break;
+                case "desktop": // desktop controls on or off for the app behind Game Bar (DesktopControlsService.Toggle)
+                    DesktopControlsService.Toggle();
+                    break;
                 case "qr": // Quick Resume test hook: suspend the running game / resume a suspended one
                 {
                     if ((string?)c["op"] == "suspend" && PowerService.ForegroundGame is Game sg) { _lastError = QuickResume.Suspend(sg, false); App.ShowTabFromRedirect("home"); }
@@ -405,6 +408,7 @@ namespace Scarlett.Services
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 case "taskmgr": Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); break;
                 case "keyboard": OnScreenKeyboard.Toggle(); break;
+                case "desktop": DesktopControlsService.Toggle(); break;
                 case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
             }
@@ -521,9 +525,20 @@ namespace Scarlett.Services
                         ["gfx"] = Gfx(),
                         ["lighting"] = Lighting(),
                         ["lossless"] = Lossless(game),
+                        ["desk"] = DesktopState(),
                         ["err"] = _lastError,
                     };
                     return state;
+        }
+
+        /// <summary>
+        /// Desktop controls for the widget's tile: the app they would be turned on or off for (the one behind Game Bar)
+        /// and whether they are set to be on there. Null while there is no such app (a game in front, or none seen yet).
+        /// </summary>
+        private static JsonObject? DesktopState()
+        {
+            if (DesktopControlsService.LastApp is not { } app) return null;
+            return new JsonObject { ["app"] = app.Name, ["on"] = app.On, ["active"] = DesktopControlsService.Active };
         }
 
         // ── Metrics ─────────────────────────────────────────────────────

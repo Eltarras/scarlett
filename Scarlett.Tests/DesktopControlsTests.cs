@@ -1,0 +1,251 @@
+using Scarlett.Models;
+using Scarlett.Services;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    /// <summary>When desktop controls are on (DesktopControls.Decide, in the order of its rules), the keyboard rule, and View / Menu presses.</summary>
+    public sealed class DesktopControlsTests
+    {
+        private static readonly DesktopFacts Edge = new()
+        {
+            ProcessId = 1234, ProgramPath = @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", WindowClass = "Chrome_WidgetWin_1",
+        };
+
+        private static DesktopDecision Decide(DesktopFacts facts, DesktopControlsSettings? settings = null) =>
+            DesktopControls.Decide(settings ?? new DesktopControlsSettings(), facts);
+
+        [Fact]
+        public void OnForAnOrdinaryApp()
+        {
+            var d = Decide(Edge);
+            Assert.True(d.On);
+            Assert.Equal("msedge.exe", d.App);
+            Assert.True(d.CanToggle);
+            Assert.False(d.CountsAsGame);
+        }
+
+        [Fact]
+        public void TurnedOffInSettingsComesFirst()
+        {
+            var d = Decide(Edge with { Sleeping = true }, new DesktopControlsSettings { Enabled = false });
+            Assert.False(d.On);
+            Assert.Equal("turned off in Settings", d.Reason);
+        }
+
+        [Fact]
+        public void SleepSetupAndAnotherAppWithTheControllerTurnItOff()
+        {
+            Assert.Equal("sleep", Decide(Edge with { Sleeping = true }).Reason);
+            Assert.Equal("setup isn't finished", Decide(Edge with { OnboardingDone = false }).Reason);
+            Assert.Equal("Armoury Crate has the controller", Decide(Edge with { ControllerHolder = "Armoury Crate" }).Reason);
+            Assert.False(Decide(Edge with { ControllerHolder = "Armoury Crate" }).On);
+        }
+
+        [Fact]
+        public void ScarlettInFrontOrItsMenuTurnItOff()
+        {
+            var scarlett = Decide(Edge with { ScarlettInFront = true, ProgramPath = @"C:\Apps\Scarlett.exe" });
+            Assert.Equal("Scarlett is in front", scarlett.Reason);
+            Assert.False(scarlett.CanToggle);
+            Assert.Equal("menu open", Decide(Edge with { MenuOpen = true }).Reason);
+        }
+
+        [Fact]
+        public void AKnownGameIsAlwaysOffEvenOnTheOnList()
+        {
+            var settings = new DesktopControlsSettings();
+            settings.OnApps.Add("msedge.exe");
+            var d = Decide(Edge with { KnownGame = "Hades" }, settings);
+            Assert.False(d.On);
+            Assert.Equal("Hades is a game", d.Reason);
+            Assert.False(d.CanToggle);
+            Assert.Null(d.App);
+        }
+
+        [Fact]
+        public void NothingReadableTheLockScreenAndGameBarAreOff()
+        {
+            Assert.Equal("nothing readable in front", Decide(new DesktopFacts { ProcessId = 0 }).Reason);
+            Assert.Equal("nothing readable in front", Decide(new DesktopFacts { ProcessId = 4, ProgramPath = "System" }).Reason);
+            Assert.Equal("nothing readable in front", Decide(Edge with { ProgramPath = null }).Reason);
+            Assert.Equal("lock screen", Decide(Edge with { ProgramPath = @"C:\Windows\SystemApps\LockApp.exe" }).Reason);
+            var gameBar = Decide(Edge with { ProgramPath = @"C:\Program Files\WindowsApps\Microsoft.XboxGamingOverlay\GameBar.exe" });
+            Assert.Equal("Game Bar", gameBar.Reason);
+            Assert.False(gameBar.CanToggle);
+            Assert.Equal("Game Bar", Decide(Edge with { ProgramPath = @"C:\x\ScarlettWidget.exe" }).Reason);
+        }
+
+        [Fact]
+        public void TheOffListWinsOverTheOnList()
+        {
+            var settings = new DesktopControlsSettings();
+            settings.OffApps.Add("msedge.exe");
+            settings.OnApps.Add("msedge.exe");
+            var d = Decide(Edge, settings);
+            Assert.False(d.On);
+            Assert.Equal("turned off in msedge.exe", d.Reason);
+            Assert.True(d.CanToggle);
+        }
+
+        [Fact]
+        public void TheOnListWinsOverTheRules()
+        {
+            var settings = new DesktopControlsSettings();
+            settings.OnApps.Add("kodi.exe");
+            var d = Decide(Edge with { ProgramPath = @"C:\Kodi\kodi.exe" }, settings);
+            Assert.True(d.On);
+            Assert.Equal("turned on in kodi.exe", d.Reason);
+            Assert.True(d.CountsAsGame);
+        }
+
+        [Fact]
+        public void AppsThatTakeTheControllerThemselvesAreOff()
+        {
+            foreach (var cls in new[] { "ApplicationFrameWindow", "Windows.UI.Core.CoreWindow", "WinUIDesktopWin32WindowClass" })
+            {
+                var d = Decide(Edge with { ProgramPath = @"C:\Windows\ImmersiveControlPanel\SystemSettings.exe", WindowClass = cls });
+                Assert.False(d.On);
+                Assert.Equal("systemsettings.exe takes the controller itself", d.Reason);
+                Assert.True(d.CountsAsGame);
+                Assert.True(d.CanToggle);
+            }
+            Assert.False(Decide(Edge with { ProgramPath = @"C:\x\XboxPcApp.exe" }).On);
+            Assert.False(Decide(Edge with { ProgramPath = @"C:\Playnite\Playnite.FullscreenApp.exe" }).On);
+            Assert.False(Decide(Edge with { ProgramPath = @"C:\Moonlight\Moonlight.exe" }).On);
+        }
+
+        [Fact]
+        public void SteamIsADesktopAppUntilBigPictureFillsTheScreen()
+        {
+            var steam = Edge with { ProgramPath = @"C:\Program Files (x86)\Steam\bin\cef\cef.win7x64\steamwebhelper.exe" };
+            Assert.True(Decide(steam).On);
+            var bigPicture = Decide(steam with { FullScreen = true });
+            Assert.False(bigPicture.On);
+            Assert.Equal("steamwebhelper.exe takes the controller itself", bigPicture.Reason);
+        }
+
+        [Fact]
+        public void AnUnknownProgramFullScreenIsProbablyAGame()
+        {
+            var d = Decide(Edge with { ProgramPath = @"D:\Games\Indie\indie.exe", FullScreen = true });
+            Assert.False(d.On);
+            Assert.Equal("indie.exe is full screen, probably a game", d.Reason);
+            Assert.True(d.CountsAsGame);
+            // Not full screen: an ordinary app.
+            Assert.True(Decide(Edge with { ProgramPath = @"D:\Games\Indie\indie.exe" }).On);
+        }
+
+        [Fact]
+        public void KnownDesktopProgramsStayOnFullScreen()
+        {
+            foreach (var program in new[] { "msedge.exe", "chrome.exe", "firefox.exe", "vlc.exe", "mpv.exe", "explorer.exe" })
+            {
+                var d = Decide(Edge with { ProgramPath = @"C:\x\" + program, FullScreen = true });
+                Assert.True(d.On, program);
+                Assert.False(d.CountsAsGame, program);
+            }
+        }
+
+        [Fact]
+        public void OnForFollowsTheListsAndTheRules()
+        {
+            var s = new DesktopControlsSettings();
+            Assert.True(DesktopControls.OnFor(s, "msedge.exe", countsAsGame: false));
+            Assert.False(DesktopControls.OnFor(s, "indie.exe", countsAsGame: true));
+            s.OnApps.Add("indie.exe");
+            Assert.True(DesktopControls.OnFor(s, "indie.exe", countsAsGame: true));
+            s.OffApps.Add("msedge.exe");
+            Assert.False(DesktopControls.OnFor(s, "msedge.exe", countsAsGame: false));
+            Assert.False(DesktopControls.OnFor(new DesktopControlsSettings { Enabled = false }, "notepad.exe", countsAsGame: false));
+        }
+
+        [Fact]
+        public void FullScreenMeansTheWholeMonitorWithoutACaption()
+        {
+            Assert.True(DesktopControls.CoversMonitor(0, 0, 1920, 1080, 0, 0, 1920, 1080, hasCaption: false));
+            Assert.False(DesktopControls.CoversMonitor(0, 0, 1920, 1080, 0, 0, 1920, 1080, hasCaption: true));
+            Assert.False(DesktopControls.CoversMonitor(-8, -8, 1928, 1088, 0, 0, 1920, 1080, hasCaption: false));
+            Assert.True(DesktopControls.CoversMonitor(1920, 0, 5760, 2160, 1920, 0, 5760, 2160, hasCaption: false));
+        }
+
+        [Fact]
+        public void TheTouchKeyboardHoldsBackKeysAndActionsOnly()
+        {
+            Assert.True(DesktopControls.HeldBackByKeyboard(DesktopFunctionKind.Key));
+            Assert.True(DesktopControls.HeldBackByKeyboard(DesktopFunctionKind.Action));
+            Assert.False(DesktopControls.HeldBackByKeyboard(DesktopFunctionKind.Mouse));
+            Assert.False(DesktopControls.HeldBackByKeyboard(DesktopFunctionKind.Nothing));
+        }
+
+        [Fact]
+        public void TriggersArePressedPastHalfTravel()
+        {
+            Assert.Equal(0u, DesktopControls.PressedMask(0, 0.49, 0.2));
+            Assert.Equal(1u << 16, DesktopControls.PressedMask(0, 0.5, 0));
+            Assert.Equal(0x1000u | (1u << 17), DesktopControls.PressedMask(0x1000, 0, 1));
+        }
+
+        // ── View and Menu ──
+
+        [Fact]
+        public void AShortPressIsATapWhenLetGo()
+        {
+            var p = new ViewMenuPresses();
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: true, menu: false, 0));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: true, menu: false, 0.1));
+            Assert.Equal(ViewMenuEvents.TapView, p.Update(view: false, menu: false, 0.2));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, 0.3));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: true, 1));
+            Assert.Equal(ViewMenuEvents.TapMenu, p.Update(view: false, menu: false, 1.2));
+        }
+
+        [Fact]
+        public void ALongPressIsNotATap()
+        {
+            var p = new ViewMenuPresses();
+            p.Update(view: true, menu: false, 0);
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, ViewMenuPresses.LongPress));
+            p.Update(view: false, menu: true, 1);
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, 1.55));
+        }
+
+        [Fact]
+        public void HoldingMenuOpensTheCardOnceAndNoTapFollows()
+        {
+            var p = new ViewMenuPresses();
+            p.Update(view: false, menu: true, 0);
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: true, 0.5));
+            Assert.Equal(ViewMenuEvents.HoldMenu, p.Update(view: false, menu: true, 0.61));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: true, 1.5));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, 1.6));
+            // The next press starts afresh.
+            p.Update(view: false, menu: true, 2);
+            Assert.Equal(ViewMenuEvents.HoldMenu, p.Update(view: false, menu: true, 2.7));
+        }
+
+        [Fact]
+        public void ViewAndMenuTogetherAreTheMenuShortcutNotTaps()
+        {
+            var p = new ViewMenuPresses();
+            p.Update(view: true, menu: false, 0);
+            p.Update(view: true, menu: true, 0.05);
+            // Letting go of one first doesn't make the other one a tap, and holding doesn't open the card.
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: true, 0.1));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: true, 0.9));
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, 1));
+            // Afterwards taps work again.
+            p.Update(view: true, menu: false, 2);
+            Assert.Equal(ViewMenuEvents.TapView, p.Update(view: false, menu: false, 2.1));
+        }
+
+        [Fact]
+        public void ResetForgetsAPressUnderWay()
+        {
+            var p = new ViewMenuPresses();
+            p.Update(view: true, menu: false, 0);
+            p.Reset();
+            Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, 0.1));
+        }
+    }
+}

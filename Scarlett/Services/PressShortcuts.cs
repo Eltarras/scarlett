@@ -20,7 +20,7 @@ namespace Scarlett.Services
         internal static readonly string[] Actions =
         {
             Default, HoldShortcuts.Nothing, HoldShortcuts.TaskView, HoldShortcuts.GameBar, HoldShortcuts.Screenshot,
-            HoldShortcuts.Record, HoldShortcuts.Keyboard, HoldShortcuts.TaskManager,
+            HoldShortcuts.Record, HoldShortcuts.Keyboard, HoldShortcuts.TaskManager, HoldShortcuts.DesktopControls,
         };
 
         /// <summary>The slot's choice: the saved one when it is known, otherwise <see cref="Default"/>.</summary>

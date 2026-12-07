@@ -76,7 +76,7 @@ namespace Scarlett.Controls
         {
             var box = new Viewbox { Stretch = Stretch.Uniform, MaxHeight = maxHeight, IsHitTestVisible = false };
             var lit = selected.ToHashSet();
-            void Build() => box.Child = Create(lit, MappedButtons(ControllerMap.Editing), PaddlesExist, Build).Element;
+            void Build() => box.Child = Create(lit, MappedNow(), PaddlesExist, Build).Element;
             Build();
             return box;
         }
@@ -89,6 +89,12 @@ namespace Scarlett.Controls
             ControllerMap.Buttons()
                 .Where(b => b.Exists && (!ControllerMap.GetPrimary(map, b.Id).IsDefault || ControllerMap.HasSecondary(b.Id)))
                 .Select(b => b.Id).ToHashSet();
+
+        /// <summary>The changed buttons of what the picture page edits now: the Desktop map's (against its default layout), or <see cref="MappedButtons"/> of the map being edited.</summary>
+        public static HashSet<GamepadInputId> MappedNow() =>
+            ControllerMap.EditingDesktop
+                ? DesktopMap.Buttons.Where(id => ControllerMap.Exists(id) && !ControllerMap.DesktopIsDefault(id)).ToHashSet()
+                : MappedButtons(ControllerMap.Editing);
 
         private ControllerMapArt(DeviceProfile device, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped, bool paddles, Action? changed)
         {
