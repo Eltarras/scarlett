@@ -3,6 +3,15 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **Key combinations are easier to build.** On the on-screen keyboard for a button's keyboard key, **A** on Ctrl,
+  Shift, Alt or Win now holds that key instead of picking it, and **A** on any other key saves it with everything
+  held, so Ctrl + Shift + I is three presses of **A**. A strip beside the tabs shows the combination as you build
+  it, and the hints say what **A** will do. To send a modifier by itself, such as Left Shift, hold it and press
+  **X**. The **More keys** tab has its own Ctrl, Shift, Alt and Win, and the keys can be tapped. Suggested by
+  TigerBeanst on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Enhanced sleep no longer leaves the power button dead on the ROG Ally and Ally X.** On these models, the ones without an Xbox button, Enhanced

@@ -417,7 +417,8 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// A key or combination for a slot, on the on-screen keyboard: it opens on the slot's key (its modifiers held), or
-        /// on the last key picked. A pick applies and goes back to the label's menu.
+        /// on the last key picked. A pick applies and goes back to the label's menu. The hints follow the cursor and the
+        /// held modifiers, so A and X always say what they would do.
         /// </summary>
         private void OpenKeyPickerFor(GamepadInputId id, MapSlot slot, PadPanel assign)
         {
@@ -430,12 +431,18 @@ namespace Scarlett.Pages
             }
             string title = L10n.Format(primary ? "0PrimaryFunction" : "0SecondaryFunction", ControllerMap.ButtonLabel(id));
             var panel = NewMappingPage(title);
-            var picker = new KeyPicker(Current, _lastPickedKey) { Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            var picker = new KeyPicker(Current, _lastPickedKey) { Margin = new Thickness(4, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top, Touched = panel.RequestFocus };
             panel.SetBody(picker);
             panel.Preview = () => ControllerMapArt.Picture(new[] { id });
-            var hints = new[] { ("✥", L10n.Get("Move")), ("A", L10n.Get("Pick")), ("≡", L10n.Get("Combine")), ("LT / RT", L10n.Get("MoreKeys")), ("B", L10n.Get("Back")) };
-            panel.SettingsHints = hints;
-            panel.SetHints(hints);
+            void Hints()
+            {
+                var hints = new List<(string, string)> { ("✥", L10n.Get("Move")), ("A", picker.PickHint) };
+                if (picker.SaveHeldHint is { } saveHeld) hints.Add(("X", saveHeld));
+                hints.Add(("LT / RT", L10n.Get("MoreKeys")));
+                hints.Add(("B", L10n.Get("Back")));
+                ApplyHints(panel, hints.ToArray());
+            }
+            Hints();
             picker.Picked += key =>
             {
                 bool done = primary ? ControllerMap.SetPrimary(map, id, ButtonFunction.Keyboard(key)) : ControllerMap.SetSecondary(id, ButtonFunction.Keyboard(key));
@@ -443,11 +450,11 @@ namespace Scarlett.Pages
                 panel.Back?.Invoke();
                 assign.Back?.Invoke();
             };
-            picker.Moved += () => panel.List.RefreshValues();
-            // ≡ on Ctrl, Shift, Alt or Win holds it with the next key picked; B is left to the page.
+            picker.Moved += Hints;
+            // A on Ctrl, Shift, Alt or Win holds it with the next key picked; B is left to the page.
             panel.ExtraInput = button => button != PadButton.B && picker.Handle(button);
             string note = primary && ControllerMap.Options(map, id, slot).NoteKey is { } noteKey ? L10n.Get(noteKey) + " " : "";
-            PushMappingPage(panel, title, note + L10n.Get("ForACombinationPressMenuOnAModifier"));
+            PushMappingPage(panel, title, note + L10n.Get("ForACombinationPickAModifierFirst"));
         }
 
         // ── Map, triggers and reset ─────────────────────────────────────
