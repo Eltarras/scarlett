@@ -3097,14 +3097,6 @@
     <value>Posisi Overlay</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="FrameCounterSetUpSignOutAndBackIn" xml:space="preserve">
-    <value>Penghitung frame telah disiapkan: keluar lalu masuk kembali untuk mengaktifkannya.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="TheFrameCounterNeedsAOneTimeSetup" xml:space="preserve">
-    <value>Penghitung frame memerlukan pengaturan satu kali: Widget Command Center → Overlay Performa.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="FrameRateLimit" xml:space="preserve">
     <value>Batas Frame Rate</value>
     <comment>ShellPage.GameMenu.cs</comment>
