@@ -693,6 +693,10 @@
     <value>What holding the Command Center button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
+    <value>Holding Command Center opens Ctrl+Alt+Del on this device, and that can't be changed. Its press can open Game Bar instead.</value>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — under the Command Center button's rows on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+  </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>Hold Library</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -3344,14 +3348,6 @@
   </data>
   <data name="OverlayPosition" xml:space="preserve">
     <value>Overlay position</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="FrameCounterSetUpSignOutAndBackIn" xml:space="preserve">
-    <value>Frame counter set up: sign out and back in to turn it on.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="TheFrameCounterNeedsAOneTimeSetup" xml:space="preserve">
-    <value>The frame counter needs a one-time setup: Command Center widget → Performance overlay.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimit" xml:space="preserve">
@@ -6579,5 +6575,137 @@
   <data name="CustomEmulatorMissing" xml:space="preserve">
     <value>{0} isn't where it was. Open Add emulated games, add the emulator again and add this game with it.</value>
     <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FrameCounter" xml:space="preserve">
+    <value>Frame counter</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>Set up frame counter</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounterDescription" xml:space="preserve">
+    <value>Lets the overlay show frames per second. Windows asks for administrator approval once, then you sign out and back in.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>Setup</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>Sign out to finish</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>Frame counter set up. Sign out and back in, or restart, to turn it on.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>Approve the admin prompt to set up the frame counter…</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>Frame counter not set up: the admin prompt was declined.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupFailed" xml:space="preserve">
+    <value>Frame counter not set up: Windows didn't add your account to Performance Log Users.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>Set up Enhanced sleep</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>On this ROG Ally, Scarlett can only follow the power button after Windows asks once for administrator approval. Until then the power button works the normal Windows way. The same approval sets up the frame counter.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButton" xml:space="preserve">
+    <value>Power button</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>
+  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>Sign out to finish</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>Enhanced sleep set up. Sign out and back in, or restart, to finish. Until then the power button works the normal Windows way.</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>
+  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>Waiting for the first press</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>Your next power button press still sleeps the normal Windows way. After that sleep or wake, Enhanced sleep takes over the power button.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>Handled by Windows</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett couldn't follow the power button on this device, so Windows is handling it the normal way.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>Approve the admin prompt to set up Enhanced sleep…</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>Enhanced sleep set up. Your next power button press still sleeps the normal Windows way; after that, Enhanced sleep takes over.</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>
+  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>Enhanced sleep not set up: the admin prompt was declined. The power button works the normal Windows way.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>Enhanced sleep not set up: Windows didn't add your account to Performance Log Users.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>Enhanced sleep not set up: Windows didn't let Performance Log Users read its power events.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>Enhanced sleep not set up: the setup couldn't run.</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>On this ROG Ally, turning it on asks Windows once for administrator approval, so Scarlett can follow the power button. Until then the power button works the normal Windows way.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepApprovalTitle" xml:space="preserve">
+    <value>Enhanced sleep needs one approval</value>
+    <comment>FeatureSteps.cs — update screen page</comment>
+  </data>
+  <data name="EnhancedSleepApprovalBody" xml:space="preserve">
+    <value>On this ROG Ally, Scarlett can only follow the power button after Windows asks once for administrator approval. Until then the power button works the normal Windows way.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalWhat" xml:space="preserve">
+    <value>What it changes</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalWhatDescription" xml:space="preserve">
+    <value>Accounts in Windows' Performance Log Users group may read Windows' power events, and your account is added to that group. The frame counter needs the same group, so it is set up too.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalAfter" xml:space="preserve">
+    <value>After approving</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalAfterDescription" xml:space="preserve">
+    <value>Sign out and back in, or restart. Your first power button press after that still sleeps the normal Windows way; from then on, Enhanced sleep takes over.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>You can also set it up later in {0} → Enhanced sleep.</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>
+  <data name="SetUpNow" xml:space="preserve">
+    <value>Set up now</value>
+    <comment>FeatureSteps.cs — button</comment>
   </data>
 </root>

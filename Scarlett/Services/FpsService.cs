@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Services
@@ -31,7 +33,7 @@ namespace Scarlett.Services
             "msedgewebview2.exe", "msedge.exe", "TextInputHost.exe", "SearchHost.exe", "steamwebhelper.exe", "EpicWebHelper.exe", "XboxPcApp.exe", "GameBarFTServer.exe",
         };
 
-        private const string PerfLogUsers = "S-1-5-32-559";
+        private const string PerfLogUsers = FpsSetup.PerfLogUsers;
 
         /// <summary>This sign-in can read frame times: admin, or in "Performance Log Users".</summary>
         public static bool Ready { get; } = CheckReady();
@@ -48,35 +50,151 @@ namespace Scarlett.Services
             catch { return false; }
         }
 
-        /// <summary>ok / setup (needs the one-time admin step) / signin (done; takes effect after signing in again).</summary>
-        public static string Status => Ready ? "ok" : SettingsStore.Data.FpsSetupDone ? "signin" : "setup";
+        // Whether the account is in the group now (sign-in or not), read once and again after a setup; null when unknown.
+        private static bool? _member;
+        private static bool _memberRead;
 
-        /// <summary>One-time setup: add this account to "Performance Log Users" (Windows asks for admin).</summary>
-        public static async Task<bool> SetupAsync()
+        /// <summary>
+        /// ok / setup (needs the one-time admin step) / signin (done; takes effect after signing in again). Read from
+        /// the group itself where possible, so a setup that never worked (0.2.0 reported success either way) shows as
+        /// still needed.
+        /// </summary>
+        public static string Status
         {
-            var script = $"Add-LocalGroupMember -SID {PerfLogUsers} -Member '{Environment.UserDomainName}\\{Environment.UserName}' -ErrorAction SilentlyContinue; exit 0";
-            DebugLogger.Log("[FPS] asking for admin to set up the frame counter");
+            get
+            {
+                if (Ready) return "ok";
+                return FpsSetup.Status(false, MemberNow, SettingsStore.Data.FpsSetupDone);
+            }
+        }
+
+        /// <summary>Whether the account is in "Performance Log Users" now (read once, and again after a setup); null when unknown.</summary>
+        internal static bool? MemberNow
+        {
+            get
+            {
+                if (!_memberRead) { _member = IsMember(); _memberRead = true; }
+                return _member;
+            }
+        }
+
+        /// <summary>The group may have changed outside the setup (a device-control handoff adds the account too): read it again next time.</summary>
+        internal static void ForgetMembership() => _memberRead = false;
+
+        private static int _setupRunning;
+
+        /// <summary>Whether a setup is waiting on its admin prompt or running.</summary>
+        public static bool SetupRunning => Volatile.Read(ref _setupRunning) != 0;
+
+        /// <summary>
+        /// One-time setup: add this account to "Performance Log Users" (Windows asks for admin), then check that it is
+        /// there. The account is named by its identifier, read here unelevated: whoever approves the prompt, it is the
+        /// player who is added. On the ROG Allys whose power button only Windows' power events show, the same prompt
+        /// also lets Enhanced sleep follow the button (PowerButtonAccess); that part failing is logged, and is not the
+        /// frame counter's failure. Null when a setup is already running.
+        /// </summary>
+        public static async Task<FpsSetupResult?> SetupAsync()
+        {
+            bool grant = Sleep.PowerButtonAccessService.GrantWanted;
+            if (await RunAccessSetupAsync(grant) is not { } run) return null;
+            var (startError, exitCode) = run;
+            var result = FpsSetup.Result(startError, exitCode, MemberNow);
+            if (exitCode == FpsSetup.GrantFailedExit) DebugLogger.Log("[FPS] setup: the account is in the group, but the power button permission for Enhanced sleep couldn't be given");
+            DebugLogger.Log($"[FPS] setup: {result}{(grant ? " (with the power button permission)" : "")}");
+            if (grant && startError == null && exitCode == FpsSetup.MemberExit)
+                Sleep.PowerButtonAccessService.AccessChanged("the frame counter's setup let this sign-in follow the power button");
+            return result;
+        }
+
+        /// <summary>
+        /// The one elevated script behind both the frame counter's setup and Enhanced sleep's (PowerButtonAccess.SetupScript):
+        /// the group, and the power button permission when <paramref name="grant"/>. Returns the Windows error when it
+        /// couldn't start (1223: the prompt was declined) or its exit code; null when a setup is already running.
+        /// Afterwards the group is read again, and a setup that put the account there is remembered.
+        /// </summary>
+        internal static async Task<(int? StartError, int? ExitCode)?> RunAccessSetupAsync(bool grant)
+        {
+            if (Interlocked.Exchange(ref _setupRunning, 1) != 0) return null;
+            try
+            {
+                var outcome = await RunScriptAsync(grant);
+                bool memberByScript = outcome.StartError == null && outcome.ExitCode is FpsSetup.MemberExit or FpsSetup.GrantFailedExit;
+                _member = IsMember() ?? (memberByScript ? true : _member);
+                _memberRead = true;
+                if (memberByScript && _member != false)
+                {
+                    SettingsStore.Data.FpsSetupDone = true;
+                    SettingsStore.Save();
+                }
+                return outcome;
+            }
+            finally { Volatile.Write(ref _setupRunning, 0); }
+        }
+
+        private static async Task<(int? StartError, int? ExitCode)> RunScriptAsync(bool grant)
+        {
+            string? sid;
+            try { sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value; }
+            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null); }
+            if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null); }
+            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(Sleep.PowerButtonAccess.SetupScript(sid!, grant)));
+            DebugLogger.Log($"[FPS] asking for admin to add this account to Performance Log Users{(grant ? " and let it follow the power button" : "")}");
             try
             {
                 // Off the UI thread (the widget's command arrives there): Process.Start waits for the admin prompt.
-                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -WindowStyle Hidden -Command \"{script}\"")
+                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 }));
-                if (p == null) return false;
+                if (p == null) return (-1, null);
                 await p.WaitForExitAsync();
-                if (p.ExitCode != 0) return false;
-                SettingsStore.Data.FpsSetupDone = true;
-                SettingsStore.Save();
-                DebugLogger.Log("[FPS] set up; takes effect after signing in again");
-                return true;
+                DebugLogger.Log($"[FPS] setup script exited with {p.ExitCode}");
+                return (null, p.ExitCode);
             }
-            catch (System.ComponentModel.Win32Exception)
+            catch (System.ComponentModel.Win32Exception ex)
             {
-                DebugLogger.Log("[FPS] admin prompt declined");
-                return false;
+                DebugLogger.Log(ex.NativeErrorCode == FpsSetup.PromptDeclined ? "[FPS] admin prompt declined" : $"[FPS] couldn't start the setup ({ex.NativeErrorCode}: {ex.Message})");
+                return (ex.NativeErrorCode, null);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[FPS] setup failed: " + ex.Message);
+                return (-1, null);
             }
         }
+
+        /// <summary>
+        /// Whether this account is in "Performance Log Users" now, read unelevated (any signed-in user may list a local
+        /// group's members); null when it can't be read. Unlike <see cref="Ready"/> this sees a change made since sign-in.
+        /// </summary>
+        private static bool? IsMember()
+        {
+            IntPtr buffer = IntPtr.Zero;
+            try
+            {
+                var me = System.Security.Principal.WindowsIdentity.GetCurrent().User;
+                if (me == null) return null;
+                string group = new System.Security.Principal.SecurityIdentifier(PerfLogUsers)
+                    .Translate(typeof(System.Security.Principal.NTAccount)).Value.Split('\\')[^1];
+                int status = NetLocalGroupGetMembers(null, group, 0, out buffer, -1, out int read, out _, IntPtr.Zero);
+                if (status != 0) { DebugLogger.Log($"[FPS] couldn't list the group's members ({status})"); return null; }
+                for (int i = 0; i < read; i++)
+                {
+                    var sid = Marshal.ReadIntPtr(buffer, i * IntPtr.Size);
+                    if (sid != IntPtr.Zero && new System.Security.Principal.SecurityIdentifier(sid) == me) return true;
+                }
+                return false;
+            }
+            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read the group: " + ex.Message); return null; }
+            finally { if (buffer != IntPtr.Zero) NetApiBufferFree(buffer); }
+        }
+
+        [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+        private static extern int NetLocalGroupGetMembers(string? server, string group, int level, out IntPtr buffer, int maxLength,
+            out int entriesRead, out int totalEntries, IntPtr resumeHandle);
+
+        [DllImport("netapi32.dll")]
+        private static extern int NetApiBufferFree(IntPtr buffer);
 
         public static void Ensure(bool wanted)
         {

@@ -15,6 +15,35 @@ namespace Scarlett.Services.Power
         internal const int StopGraceSeconds = ServiceScripts.StopGraceSeconds, EndSeconds = ServiceScripts.EndSeconds;
         internal const int StartSeconds = ServiceScripts.StartSeconds;
 
+        internal const string ArmouryCrateWidget = "B9ECED6F.ASUSCommandCenter_qmba6cd70vzyy";
+        private const string GamingKey = @"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration";
+        private const string SaveKey = @"HKLM:\SOFTWARE\Scarlett";
+
+        /// <summary>
+        /// The device widget slot left of Home in Game Bar is the OEMGameBarWidget setting. Scarlett's widget goes there
+        /// (remembering what was there) unless the maker's software gets the device back, which puts that back.
+        /// Whether the widget is installed is decided by the app, unelevated, for the player's own account: the elevated
+        /// script may run as another account (a standard user approving the prompt with an administrator's password),
+        /// where Get-AppxPackage would not see the player's widget and the slot would silently keep the maker's.
+        /// The key is created only when missing: New-Item -Force on a registry key that exists replaces it, and with it
+        /// what else Scarlett keeps there (the rule saved by Sleep.PowerButtonAccess, earlier in the same handoff).
+        /// </summary>
+        /// <param name="widgetInstalled">Scarlett's widget is installed for the player. Without it the slot stays as it is
+        /// when Scarlett takes the device (an empty or dead slot is no better than the maker's).</param>
+        /// <param name="widgetFamily">Scarlett's widget package family.</param>
+        /// <param name="makersWidget">What goes back in the slot when nothing was remembered: the maker's own widget,
+        /// or null to leave the slot empty (a device whose maker has none).</param>
+        internal static string SlotScript(bool scarlett, bool widgetInstalled, string widgetFamily, string? makersWidget = ArmouryCrateWidget) => scarlett
+            ? (widgetInstalled
+                ? $"$cur = (Get-ItemProperty '{GamingKey}').OEMGameBarWidget; " +
+                  $"if ($cur -and $cur -ne '{widgetFamily}') {{ if (-not (Test-Path '{SaveKey}')) {{ New-Item '{SaveKey}' -Force | Out-Null }}; Set-ItemProperty '{SaveKey}' SavedOEMGameBarWidget $cur }}; " +
+                  $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget '{widgetFamily}'"
+                : "")
+            : $"$saved = (Get-ItemProperty '{SaveKey}' -ErrorAction SilentlyContinue).SavedOEMGameBarWidget; " +
+              (makersWidget != null
+                  ? $"if (-not $saved) {{ $saved = '{makersWidget}' }}; Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved"
+                  : $"if ($saved) {{ Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved }} else {{ Remove-ItemProperty '{GamingKey}' OEMGameBarWidget -ErrorAction SilentlyContinue }}");
+
         /// <param name="enabled">Armoury Crate's services on (it gets the device) or off.</param>
         /// <param name="slotScript">Puts Scarlett's widget in Game Bar's device slot, or what was there before back.</param>
         /// <param name="others">What switches the third-party apps off, or the one that gets the device on

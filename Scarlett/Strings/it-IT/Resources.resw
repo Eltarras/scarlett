@@ -747,6 +747,10 @@
     <value>Nascosto</value>
     <comment>ShellPage.Library.cs</comment>
   </data>
+  <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
+    <value>Su questo dispositivo, tenere premuto Command Center apre Ctrl+Alt+Del e non si può cambiare. In alternativa, la pressione del pulsante può aprire la Game Bar.</value>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — under the Command Center button's rows on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+  </data>
   <data name="Home" xml:space="preserve">
     <value>Home</value>
     <comment>ShellPage.Friends.cs</comment>
@@ -2090,5 +2094,137 @@
   <data name="AddToEmulatedDescription" xml:space="preserve">
     <value>Lo aggiunge in Raccolta → Emulati. iInizia con {0}.</value>
     <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FrameCounter" xml:space="preserve">
+    <value>Contatore FPS</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>Configura il contatore FPS</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounterDescription" xml:space="preserve">
+    <value>Permette all'overlay di mostrare i fotogrammi al secondo. Windows chiede una volta l'approvazione di amministratore, poi esci e rientra nell'account.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>Configurazione</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>Esci per completare</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>Contatore FPS configurato. Esci e rientra nell'account, o riavvia, per attivarlo.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>Approva la richiesta di amministratore per configurare il contatore FPS...</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>Contatore FPS non configurato: la richiesta di amministratore è stata rifiutata.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupFailed" xml:space="preserve">
+    <value>Contatore FPS non configurato: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>Configura Enhanced sleep</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>Su questa ROG Ally, Scarlett può seguire il tasto di accensione solo dopo che Windows ha chiesto una volta l'approvazione di amministratore. Fino ad allora il tasto di accensione funziona nel modo normale di Windows. La stessa approvazione configura anche il contatore FPS.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButton" xml:space="preserve">
+    <value>Tasto di accensione</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>
+  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>Esci per completare</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>Enhanced sleep configurato. Esci e rientra nell'account, o riavvia, per completare. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>
+  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>In attesa della prima pressione</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows. Dopo quella sospensione o riattivazione, Enhanced sleep prende il controllo del tasto di accensione.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>Gestito da Windows</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett non è riuscita a seguire il tasto di accensione su questo dispositivo, quindi lo gestisce Windows nel modo normale.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>Approva la richiesta di amministratore per configurare Enhanced sleep...</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>Enhanced sleep configurato. La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows; dopo, subentra Enhanced sleep.</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>
+  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>Enhanced sleep non configurato: la richiesta di amministratore è stata rifiutata. Il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>Enhanced sleep non configurato: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>Enhanced sleep non configurato: Windows non ha permesso a Performance Log Users di leggere i suoi eventi di alimentazione.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>Enhanced sleep non configurato: non è stato possibile eseguire la configurazione.</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>Su questa ROG Ally, attivarlo chiede una volta a Windows l'approvazione di amministratore, così Scarlett può seguire il tasto di accensione. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepApprovalTitle" xml:space="preserve">
+    <value>Enhanced sleep richiede un'approvazione</value>
+    <comment>FeatureSteps.cs — update screen page</comment>
+  </data>
+  <data name="EnhancedSleepApprovalBody" xml:space="preserve">
+    <value>Su questa ROG Ally, Scarlett può seguire il tasto di accensione solo dopo che Windows ha chiesto una volta l'approvazione di amministratore. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalWhat" xml:space="preserve">
+    <value>Cosa cambia</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalWhatDescription" xml:space="preserve">
+    <value>Gli account del gruppo Performance Log Users di Windows possono leggere gli eventi di alimentazione di Windows, e il tuo account viene aggiunto a quel gruppo. Il contatore FPS richiede lo stesso gruppo, quindi viene configurato anche lui.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalAfter" xml:space="preserve">
+    <value>Dopo l'approvazione</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalAfterDescription" xml:space="preserve">
+    <value>Esci e rientra nell'account, o riavvia. La prima pressione del tasto di accensione dopo di ciò mette ancora in sospensione nel modo normale di Windows; da lì in poi subentra Enhanced sleep.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>Puoi configurarlo anche più tardi in {0} → Enhanced sleep.</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>
+  <data name="SetUpNow" xml:space="preserve">
+    <value>Configura ora</value>
+    <comment>FeatureSteps.cs — button</comment>
   </data>
 </root>

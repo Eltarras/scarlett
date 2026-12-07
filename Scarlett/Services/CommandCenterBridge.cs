@@ -63,12 +63,21 @@ namespace Scarlett.Services
             DebugLogger.Log($"[Widget] bridge ready at {_dir}");
         }
 
-        private static bool WidgetOpen
+        /// <summary>Whether the widget is open: it touched widget-alive within the last 5 s.</summary>
+        internal static bool WidgetOpen => DateTime.UtcNow - LastWidgetHeartbeat < TimeSpan.FromSeconds(5);
+
+        /// <summary>When the widget last touched widget-alive (UTC); DateTime.MinValue when never or unreadable.</summary>
+        internal static DateTime LastWidgetHeartbeat
         {
             get
             {
-                try { return _dir != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(Path.Combine(_dir, "widget-alive")) < TimeSpan.FromSeconds(5); }
-                catch { return false; }
+                if (_dir == null) return DateTime.MinValue;
+                try
+                {
+                    var file = Path.Combine(_dir, "widget-alive");
+                    return File.Exists(file) ? File.GetLastWriteTimeUtc(file) : DateTime.MinValue;
+                }
+                catch { return DateTime.MinValue; }
             }
         }
 
@@ -180,8 +189,13 @@ namespace Scarlett.Services
                 case "menu": // same as pressing the Command Center button (for testing without the device in hand)
                     MenuRequested?.Invoke();
                     break;
-                case "fpsSetup":
-                    _ = FpsService.SetupAsync().ContinueWith(_ => Task.Run(WriteState));
+                case "fpsSetup": // the widget's Set up frame counter: the result shows as the state's "ov.fps", or as its error
+                    _ = Task.Run(async () =>
+                    {
+                        var result = await FpsService.SetupAsync();
+                        if (result is FpsSetupResult r && FpsSetupMessage(r) is { } message) _lastError = message;
+                        WriteState();
+                    });
                     break;
                 case "overlay":
                 {
@@ -210,6 +224,14 @@ namespace Scarlett.Services
                 }
             }
         }
+
+        /// <summary>What the player is told when the frame counter's setup did not work (null when it did).</summary>
+        internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
+        {
+            FpsSetupResult.Declined => L10n.Get("FrameCounterSetupDeclined"),
+            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupFailed"),
+            _ => null,
+        };
 
         private static JsonObject Gfx()
         {

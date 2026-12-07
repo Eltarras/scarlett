@@ -88,6 +88,40 @@ namespace Scarlett.Services.Sleep
             else Stop("Enhanced sleep is off");
         }
 
+        /// <summary>
+        /// What the running daemon says it is doing about the button (PowerButtonProtocol.ReadDaemonState); Unknown
+        /// when no daemon runs (the state file outlives the daemon that wrote it).
+        /// </summary>
+        public static PowerButtonDaemonState DaemonState =>
+            _stateFolder is { } folder && DaemonRunning() ? PowerButtonProtocol.ReadDaemonState(folder) : PowerButtonDaemonState.Unknown;
+
+        /// <summary>
+        /// Windows has just allowed this sign-in to read its power events (PowerButtonAccessService): a daemon that was
+        /// refused them, or failed to start them, is replaced at once rather than at its next recheck (a minute). The
+        /// stop says bye like any other, which gives the button back to Windows first; the new daemon listens as usual.
+        /// Off the calling thread (saying bye waits up to 1.5 s). Nothing happens while the daemon listens or owns the button.
+        /// </summary>
+        public static bool RetryTrace(string why)
+        {
+            if (_stateFolder == null || _ui == null || !_running) return false;
+            if (DaemonState is not (PowerButtonDaemonState.NoAccess or PowerButtonDaemonState.Failed)) return false;
+            var ui = _ui;
+            string folder = _stateFolder;
+            new Thread(() =>
+            {
+                try
+                {
+                    PowerButtonLog.Log($"restarting the daemon: {why}");
+                    Stop(why);
+                    // The refusal the old daemon wrote must not be read as the new one's answer before it reports.
+                    try { File.Delete(Path.Combine(folder, PowerButtonProtocol.StateFileName)); } catch { }
+                    ui.TryEnqueue(Apply);
+                }
+                catch (Exception ex) { PowerButtonLog.Log($"restarting the daemon failed: {ex.Message}"); }
+            }) { IsBackground = true, Name = "Power button restart" }.Start();
+            return true;
+        }
+
         /// <summary>Scarlett is closing or the feature was switched off: say bye, and put the button back if the daemon didn't.</summary>
         public static void Stop(string why)
         {

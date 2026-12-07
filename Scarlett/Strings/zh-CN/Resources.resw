@@ -693,6 +693,10 @@
     <value>长按控制中心按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
+    <value>在此设备上长按控制中心按钮会打开 Ctrl+Alt+Del，且无法更改。可以改为让短按打开 Game Bar。</value>
+    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — under the Command Center button's rows on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+  </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>长按游戏库按钮</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -3094,14 +3098,6 @@
   </data>
   <data name="OverlayPosition" xml:space="preserve">
     <value>浮层位置</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="FrameCounterSetUpSignOutAndBackIn" xml:space="preserve">
-    <value>帧率计数器已设置：注销并重新登录后即可开启。</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="TheFrameCounterNeedsAOneTimeSetup" xml:space="preserve">
-    <value>帧率计数器需要先做一次设置：Command Center 小组件 → 性能浮层。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimit" xml:space="preserve">
@@ -5758,5 +5754,137 @@
   <data name="ChooseAgainToTurnOff0" xml:space="preserve">
     <value>再次选择它即可关闭 {0}。</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
+  <data name="FrameCounter" xml:space="preserve">
+    <value>帧率计数器</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>设置帧率计数器</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounterDescription" xml:space="preserve">
+    <value>让叠加层显示每秒帧数。Windows 会请求一次管理员批准，之后注销并重新登录。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>设置</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>注销后完成</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>帧率计数器已设置。注销并重新登录，或重启后即可开启。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>在管理员提示中批准，以设置帧率计数器…</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>帧率计数器未设置：管理员提示被拒绝。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupFailed" xml:space="preserve">
+    <value>帧率计数器未设置：Windows 未将你的账户加入 Performance Log Users 组。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>设置增强睡眠</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>在这台 ROG Ally 上，Windows 需要先请求一次管理员批准，Scarlett 才能跟随电源键。在此之前，电源键按 Windows 的常规方式工作。同一次批准也会设置帧率计数器。</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButton" xml:space="preserve">
+    <value>电源键</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>
+  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>注销后完成</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>增强睡眠已设置。注销并重新登录，或重启后即可完成。在此之前，电源键按 Windows 的常规方式工作。</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>
+  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>等待第一次按下</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>下一次按电源键仍会按 Windows 的常规方式进入睡眠。在那次睡眠或唤醒之后，增强睡眠将接管电源键。</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>由 Windows 处理</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett 无法在此设备上跟随电源键，因此由 Windows 按常规方式处理。</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>在管理员提示中批准，以设置增强睡眠…</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>增强睡眠已设置。下一次按电源键仍会按 Windows 的常规方式进入睡眠，之后由增强睡眠接管。</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>
+  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>增强睡眠未设置：管理员提示被拒绝。电源键按 Windows 的常规方式工作。</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>增强睡眠未设置：Windows 未将你的账户加入 Performance Log Users 组。</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>增强睡眠未设置：Windows 未允许 Performance Log Users 读取其电源事件。</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>增强睡眠未设置：设置无法运行。</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>在这台 ROG Ally 上，开启后 Windows 会请求一次管理员批准，以便 Scarlett 跟随电源键。在此之前，电源键按 Windows 的常规方式工作。</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepApprovalTitle" xml:space="preserve">
+    <value>增强睡眠需要一次批准</value>
+    <comment>FeatureSteps.cs — update screen page</comment>
+  </data>
+  <data name="EnhancedSleepApprovalBody" xml:space="preserve">
+    <value>在这台 ROG Ally 上，Windows 需要先请求一次管理员批准，Scarlett 才能跟随电源键。在此之前，电源键按 Windows 的常规方式工作。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalWhat" xml:space="preserve">
+    <value>会更改什么</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalWhatDescription" xml:space="preserve">
+    <value>Windows 的 Performance Log Users 组中的账户可以读取 Windows 的电源事件，你的账户会被加入该组。帧率计数器需要同一个组，因此也会一并设置。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalAfter" xml:space="preserve">
+    <value>批准之后</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalAfterDescription" xml:space="preserve">
+    <value>注销并重新登录，或重启。之后第一次按电源键仍会按 Windows 的常规方式进入睡眠；从那以后由增强睡眠接管。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>您也可以稍后在 {0} → 增强睡眠 中设置。</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>
+  <data name="SetUpNow" xml:space="preserve">
+    <value>立即设置</value>
+    <comment>FeatureSteps.cs — button</comment>
   </data>
 </root>

@@ -86,12 +86,56 @@ namespace Scarlett.Tests
             Assert.True(off.IndexOf("Step 'maker-off'", StringComparison.Ordinal) < others && others < widget && widget < slot && slot < catchAt);
         }
 
+        private const string Family = "ScarlettWidget_33vtajdqryaqa";
+
+        [Fact]
+        public void TheWidgetGoesInTheSlotWheneverTheAppFoundItInstalled()
+        {
+            string slot = ArmouryCrateScripts.SlotScript(scarlett: true, widgetInstalled: true, Family);
+            // Decided by the app for the player, never inside the elevated session (which may be another account).
+            Assert.DoesNotContain("Get-AppxPackage", slot);
+            Assert.StartsWith("$cur = (Get-ItemProperty", slot);
+            // What was there is remembered before Scarlett's widget replaces it.
+            int save = slot.IndexOf("SavedOEMGameBarWidget $cur", StringComparison.Ordinal);
+            int set = slot.IndexOf($"OEMGameBarWidget '{Family}'", save + 1, StringComparison.Ordinal);
+            Assert.True(save > 0 && set > save, $"save {save}, set {set}");
+            // Scarlett's key is created only when missing (New-Item -Force would replace it, and what else is kept there).
+            Assert.Contains(@"if (-not (Test-Path 'HKLM:\SOFTWARE\Scarlett')) { New-Item 'HKLM:\SOFTWARE\Scarlett' -Force | Out-Null }", slot);
+        }
+
+        [Fact]
+        public void WithoutTheWidgetTheSlotStaysAsItIs()
+        {
+            Assert.Equal("", ArmouryCrateScripts.SlotScript(scarlett: true, widgetInstalled: false, Family));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void GivingTheDeviceBackPutsTheMakersWidgetBackEitherWay(bool widgetInstalled)
+        {
+            string back = ArmouryCrateScripts.SlotScript(scarlett: false, widgetInstalled, Family);
+            Assert.Contains("SavedOEMGameBarWidget", back);
+            Assert.Contains($"$saved = '{ArmouryCrateScripts.ArmouryCrateWidget}'", back);
+            Assert.DoesNotContain(Family, back);
+            // A maker without a widget of its own (Legion Go): an empty slot when nothing was remembered.
+            Assert.Contains("Remove-ItemProperty", ArmouryCrateScripts.SlotScript(false, widgetInstalled, Family, makersWidget: null));
+        }
+
         [Fact]
         public void PowerShellAcceptsBothScripts()
         {
             if (!OperatingSystem.IsWindows()) return;
             Assert.Equal("", LegionScriptsTests.ParseErrors(Change(enabled: false)));
             Assert.Equal("", LegionScriptsTests.ParseErrors(Change(enabled: true)));
+            foreach (bool scarlett in new[] { true, false })
+                Assert.Equal("", LegionScriptsTests.ParseErrors(
+                    ArmouryCrateScripts.ChangeScript(!scarlett, ArmouryCrateScripts.SlotScript(scarlett, widgetInstalled: true, Family))));
+            // Taking the device, with the frame counter's and Enhanced sleep's access (PowerService.SwitchAsync adds it to the others).
+            foreach (bool grant in new[] { true, false })
+                Assert.Equal("", LegionScriptsTests.ParseErrors(ArmouryCrateScripts.ChangeScript(false,
+                    ArmouryCrateScripts.SlotScript(true, widgetInstalled: true, Family),
+                    Others + "\n" + Scarlett.Services.Sleep.PowerButtonAccess.HandoffScript("S-1-5-21-1111111111-2222222222-3333333333-1001", grant))));
         }
     }
 }

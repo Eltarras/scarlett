@@ -105,14 +105,35 @@ namespace Scarlett.Services.Power
             }
         }
 
-        /// <summary>True when Scarlett's Game Bar widget is installed for this user.</summary>
-        private static bool WidgetInstalled
+        /// <summary>True when Scarlett's Game Bar widget is installed for this user (false when that can't be read).</summary>
+        internal static bool WidgetInstalled
         {
             get
             {
-                using var key = Registry.CurrentUser.OpenSubKey(
-                    @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Families\" + WidgetFamily);
-                return key != null && key.SubKeyCount > 0;
+                try
+                {
+                    using var key = Registry.CurrentUser.OpenSubKey(
+                        @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Families\" + WidgetFamily);
+                    return key != null && key.SubKeyCount > 0;
+                }
+                catch { return false; }
+            }
+        }
+
+        /// <summary>
+        /// What is in Game Bar's device widget slot now (OEMGameBarWidget), for the log: "(none)" when unset, or "(unreadable)".
+        /// Read without admin rights.
+        /// </summary>
+        internal static string WidgetSlot
+        {
+            get
+            {
+                try
+                {
+                    using var config = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration");
+                    return config?.GetValue("OEMGameBarWidget") as string is { Length: > 0 } slot ? slot : "(none)";
+                }
+                catch { return "(unreadable)"; }
             }
         }
 
@@ -129,24 +150,18 @@ namespace Scarlett.Services.Power
         /// <summary>Game Bar link that opens Scarlett's Command Center widget.</summary>
         public static string WidgetUri => $"ms-gamebar:activate/{WidgetFamily}_App_CommandCenter";
 
-        private const string ArmouryCrateWidget = "B9ECED6F.ASUSCommandCenter_qmba6cd70vzyy";
-        private const string GamingKey = @"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration";
-        private const string SaveKey = @"HKLM:\SOFTWARE\Scarlett";
+        private const string ArmouryCrateWidget = ArmouryCrateScripts.ArmouryCrateWidget;
 
         /// <summary>
-        /// The device widget slot left of Home in Game Bar is the OEMGameBarWidget setting. Scarlett's widget goes there
-        /// (remembering what was there) unless the maker's software gets the device back, which puts that back.
+        /// The Game Bar slot change for the handoff (<see cref="ArmouryCrateScripts.SlotScript"/>), with whether Scarlett's
+        /// widget is installed read here, unelevated, for the player rather than by the elevated script.
         /// </summary>
-        /// <param name="makersWidget">What goes back in the slot when nothing was remembered: the maker's own widget,
-        /// or null to leave the slot empty (a device whose maker has none).</param>
-        internal static string SlotScript(bool scarlett, string? makersWidget = ArmouryCrateWidget) => scarlett
-            ? $"if (Get-AppxPackage ScarlettWidget) {{ $cur = (Get-ItemProperty '{GamingKey}').OEMGameBarWidget; " +
-              $"if ($cur -and $cur -ne '{WidgetFamily}') {{ New-Item '{SaveKey}' -Force | Out-Null; Set-ItemProperty '{SaveKey}' SavedOEMGameBarWidget $cur }}; " +
-              $"Set-ItemProperty '{GamingKey}' OEMGameBarWidget '{WidgetFamily}' }}"
-            : $"$saved = (Get-ItemProperty '{SaveKey}' -ErrorAction SilentlyContinue).SavedOEMGameBarWidget; " +
-              (makersWidget != null
-                  ? $"if (-not $saved) {{ $saved = '{makersWidget}' }}; Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved"
-                  : $"if ($saved) {{ Set-ItemProperty '{GamingKey}' OEMGameBarWidget $saved }} else {{ Remove-ItemProperty '{GamingKey}' OEMGameBarWidget -ErrorAction SilentlyContinue }}");
+        internal static string SlotScript(bool scarlett, string? makersWidget = ArmouryCrateWidget)
+        {
+            bool installed = scarlett && WidgetInstalled;
+            if (scarlett && !installed) DebugLogger.Log("[Power] Scarlett's widget isn't installed for this user: the Game Bar slot stays as it is");
+            return ArmouryCrateScripts.SlotScript(scarlett, installed, WidgetFamily, makersWidget);
+        }
 
         /// <param name="enabled">Armoury Crate's services on (it gets the device) or off.</param>
         /// <param name="scarlettWidget">Scarlett's widget goes in Game Bar's device slot; otherwise what was there before
