@@ -3,6 +3,15 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **Settings has a Storage page.** It shows how much space is free on the internal SSD and on the microSD card (or
+  any other drive), with how much of each drive your games take, and lists your installed Steam, Xbox, Epic and GOG
+  games by size, by when you last played them (the ones you haven't played for longest first) or by name. Pick a
+  game and press A to uninstall it, right there with the controller. When a download fails because the drive is
+  full, press Y on it in **Library → Downloads**, or tap **Free up space**, to go straight to Storage with the
+  biggest games first. Suggested by Ziryaj on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Enhanced sleep no longer leaves the power button dead on the ROG Ally and Ally X.** On these models, the ones without an Xbox button, Enhanced

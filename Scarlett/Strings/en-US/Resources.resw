@@ -6708,4 +6708,96 @@
     <value>Set up now</value>
     <comment>FeatureSteps.cs — button</comment>
   </data>
+  <data name="Storage" xml:space="preserve">
+    <value>Storage</value>
+    <comment>ShellPage.Storage.cs — Settings category</comment>
+  </data>
+  <data name="StorageFree0" xml:space="preserve">
+    <value>{0} free</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 212 GB</comment>
+  </data>
+  <data name="StorageMicroSdFree0" xml:space="preserve">
+    <value>microSD {0} free</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 98 GB</comment>
+  </data>
+  <data name="StorageDrives" xml:space="preserve">
+    <value>Drives</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>
+  <data name="StorageFreeOf01" xml:space="preserve">
+    <value>{0} free of {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the free space, {1} the drive's size</comment>
+  </data>
+  <data name="StorageGamesSize0" xml:space="preserve">
+    <value>Games: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — how much of a drive the listed games take; {0} is a size</comment>
+  </data>
+  <data name="StorageInternalSsd" xml:space="preserve">
+    <value>Internal SSD</value>
+    <comment>ShellPage.Storage.cs — drive name on a handheld</comment>
+  </data>
+  <data name="StorageSystemDrive" xml:space="preserve">
+    <value>System drive</value>
+    <comment>ShellPage.Storage.cs — drive name on a living-room PC</comment>
+  </data>
+  <data name="StorageMicroSd" xml:space="preserve">
+    <value>microSD card</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>
+  <data name="StorageRemovableDrive" xml:space="preserve">
+    <value>Removable drive</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>
+  <data name="Drive" xml:space="preserve">
+    <value>Drive</value>
+    <comment>ShellPage.Storage.cs — a drive without a name, and the drive filter</comment>
+  </data>
+  <data name="StorageDriveName01" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the drive's name, {1} its letter, e.g. Internal SSD (C:)</comment>
+  </data>
+  <data name="StorageInstalledGames" xml:space="preserve">
+    <value>Installed games</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>
+  <data name="SortByName" xml:space="preserve">
+    <value>Name</value>
+    <comment>ShellPage.Storage.cs — Sort by option</comment>
+  </data>
+  <data name="StorageAllDrives" xml:space="preserve">
+    <value>All</value>
+    <comment>ShellPage.Storage.cs — drive filter option</comment>
+  </data>
+  <data name="StorageMeasuring" xml:space="preserve">
+    <value>Measuring…</value>
+    <comment>ShellPage.Storage.cs — a game's size while it is measured</comment>
+  </data>
+  <data name="StorageUnknownSize" xml:space="preserve">
+    <value>Unknown size</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="Played0" xml:space="preserve">
+    <value>Played {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is how long ago, e.g. 3 weeks ago</comment>
+  </data>
+  <data name="NeverPlayed" xml:space="preserve">
+    <value>Never played</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="UninstallFrees01" xml:space="preserve">
+    <value>Uninstall {0}? Frees {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the game, {1} its size</comment>
+  </data>
+  <data name="StorageNoGames" xml:space="preserve">
+    <value>No installed store games</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="StorageNoGamesDescription" xml:space="preserve">
+    <value>Games installed from Steam, Xbox, Epic and GOG show here.</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="FreeUpSpace" xml:space="preserve">
+    <value>Free up space</value>
+    <comment>ShellPage.Library.cs — opens Settings → Storage from a download that ran out of disk space</comment>
+  </data>
 </root>

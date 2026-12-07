@@ -520,7 +520,9 @@ namespace Scarlett.Pages
                     if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
                     break;
                 case Tab.Library when InDownloads:
-                    hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel"))); hints.Add(("Y", L10n.Get("MoveUp"))); hints.Add(("B", L10n.Get("Home"))); break;
+                    hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
+                    hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
+                    hints.Add(("B", L10n.Get("Home"))); break;
                 case Tab.Library:
                     hints.Add(("A", L10n.Get("Play")));
                     if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));

@@ -26,9 +26,11 @@ namespace Scarlett.Controls
         /// <paramref name="CustomPage"/>: instead of rows, a page with a body and input of its own (the Controller picture),
         /// shown wide (no preview column). Its <see cref="PadPanel.ExtraInput"/> gets every button but LB / RB first; what it
         /// leaves (B, ← at its left edge) works as on any category page. Built again on every rebuild.
+        /// <paramref name="Opened"/>: called whenever the category's page is shown (again after a rebuild), for work only
+        /// worth doing once someone looks at it (Storage measures game folders then). Must be cheap to call again.
         /// </summary>
         internal sealed record Category(string Id, string Name, string Glyph, IReadOnlyList<PadRow> Rows, Func<string>? Summary = null,
-            Func<PadPanel>? CustomPage = null)
+            Func<PadPanel>? CustomPage = null, Action? Opened = null)
         {
             /// <summary>Has something to show: rows, or a page of its own.</summary>
             public bool HasContent => Rows.Count != 0 || CustomPage != null;
@@ -687,6 +689,14 @@ namespace Scarlett.Controls
             SetRailFocus(_onRail);
             page.Panel.List.RefreshValues();
             page.Panel.List.RestoreScroll(page.ScrollOffset);
+            if (page.Id != null) NotifyOpened(page.Id);
+        }
+
+        /// <summary>Tell a category its page is showing (<see cref="Category.Opened"/>).</summary>
+        private void NotifyOpened(string id)
+        {
+            try { Array.Find(_lastBuilt, category => category.Id == id)?.Opened?.Invoke(); }
+            catch (Exception ex) { DebugLogger.Log($"[Settings] {id} opened: {ex.Message}"); }
         }
 
         private void HidePageEvents(Page page)
