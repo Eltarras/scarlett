@@ -105,13 +105,17 @@ namespace Scarlett.Services
             }
         }
 
-        internal static void SetMappedKey(ushort vk, bool down)
+        /// <summary>
+        /// Press or release a key, as the mapped keys and desktop controls send them. False when Windows refused it. Sent
+        /// by reference, so a held key repeating many times a second allocates nothing.
+        /// </summary>
+        internal static bool SetMappedKey(ushort vk, bool down)
         {
             var scan = MapVirtualKey(vk, 4); // MAPVK_VK_TO_VSC_EX keeps the extended-key prefix
             uint flags = (scan & 0xFF00) == 0xE000 ? 1u : 0u;
             if (!down) flags |= 2;
             var input = new INPUT { type = 1, ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)(scan & 0xFF), dwFlags = flags } };
-            SendInput(1, new[] { input }, Marshal.SizeOf<INPUT>());
+            return SendOneInput(1, ref input, InputSize) == 1;
         }
 
         /// <summary>
@@ -128,6 +132,58 @@ namespace Scarlett.Services
         }
 
         private static readonly int InputSize = Marshal.SizeOf<INPUT>();
+
+        /// <summary>
+        /// Move the pointer to a point on the virtual desktop (desktop controls), with absolute coordinates so Windows'
+        /// pointer acceleration ("Enhance pointer precision") doesn't change the distance. The point is clamped to the
+        /// virtual desktop. Absolute input is in 0–65535 across the virtual desktop; the value is rounded up so that
+        /// Windows' conversion back (by truncation) lands on the pixel asked for, otherwise slow movement could stall a
+        /// pixel short. False when Windows refused it. Allocates nothing.
+        /// </summary>
+        internal static bool MoveMouseTo(int x, int y)
+        {
+            int left = GetSystemMetrics(76 /*SM_XVIRTUALSCREEN*/), top = GetSystemMetrics(77 /*SM_YVIRTUALSCREEN*/);
+            int width = Math.Max(1, GetSystemMetrics(78 /*SM_CXVIRTUALSCREEN*/)), height = Math.Max(1, GetSystemMetrics(79 /*SM_CYVIRTUALSCREEN*/));
+            long nx = ((long)Math.Clamp(x - left, 0, width - 1) * 65536 + width - 1) / width;
+            long ny = ((long)Math.Clamp(y - top, 0, height - 1) * 65536 + height - 1) / height;
+            var input = new INPUT
+            {
+                type = 0 /*INPUT_MOUSE*/,
+                mi = new MOUSEINPUT { dx = (int)Math.Min(nx, 65535), dy = (int)Math.Min(ny, 65535), dwFlags = 0x0001 | 0x8000 | 0x4000 /*MOVE | ABSOLUTE | VIRTUALDESK*/ },
+            };
+            return SendOneInput(1, ref input, InputSize) == 1;
+        }
+
+        /// <summary>The pointer's position on the virtual desktop. False when Windows can't say (the secure desktop is up).</summary>
+        internal static bool CursorPosition(out int x, out int y)
+        {
+            bool ok = GetCursorPos(out var point);
+            (x, y) = (point.X, point.Y);
+            return ok;
+        }
+
+        /// <summary>A mouse button the desktop controls press: 0 left, 1 right, 2 middle.</summary>
+        internal static bool SetMouseButton(int button, bool down)
+        {
+            uint flags = button switch
+            {
+                0 => down ? 0x0002u : 0x0004u, // LEFTDOWN / LEFTUP
+                1 => down ? 0x0008u : 0x0010u, // RIGHTDOWN / RIGHTUP
+                _ => down ? 0x0020u : 0x0040u, // MIDDLEDOWN / MIDDLEUP
+            };
+            var input = new INPUT { type = 0, mi = new MOUSEINPUT { dwFlags = flags } };
+            return SendOneInput(1, ref input, InputSize) == 1;
+        }
+
+        /// <summary>
+        /// Turn the mouse wheel by an amount in wheel units (120 is one notch; smaller amounts scroll smoothly where apps
+        /// support it). Positive scrolls up, or right for the horizontal wheel.
+        /// </summary>
+        internal static bool Wheel(int amount, bool horizontal)
+        {
+            var input = new INPUT { type = 0, mi = new MOUSEINPUT { mouseData = unchecked((uint)amount), dwFlags = horizontal ? 0x1000u /*HWHEEL*/ : 0x0800u /*WHEEL*/ } };
+            return SendOneInput(1, ref input, InputSize) == 1;
+        }
 
         /// <summary>Ask every window of the game to close, the same as clicking its X (games save and exit).</summary>
         public static void RequestClose(Game g)
@@ -156,6 +212,7 @@ namespace Scarlett.Services
 
         private delegate bool EnumProc(IntPtr h, IntPtr l);
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)]
         private struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr dwExtraInfo; }
         [StructLayout(LayoutKind.Sequential)]
@@ -173,6 +230,8 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll", EntryPoint = "SendInput")] private static extern uint SendOneInput(uint n, ref INPUT input, int size);
         [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint type);
+        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
         [DllImport("kernel32.dll")] private static extern SafeFileHandle OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("ntdll.dll")] private static extern int NtCreateProcessStateChange(out SafeFileHandle state, uint access, IntPtr attrs, SafeFileHandle process, ulong reserved);
         [DllImport("ntdll.dll")] private static extern int NtChangeProcessState(SafeFileHandle state, SafeFileHandle process, int change, IntPtr extra, nuint extraLength, ulong reserved);

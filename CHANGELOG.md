@@ -5,6 +5,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Desktop controls: the controller as mouse and keyboard outside games.** In apps that aren't games (a browser,
+  File Explorer, the Windows desktop) the right stick moves the pointer, the left stick scrolls, the triggers click,
+  A is Enter, B is Escape, X opens the touch keyboard, the bumpers go back and forward and the D-pad is the arrow
+  keys. Desktop controls switch on by themselves outside games and off in games, in Scarlett and in apps that take
+  the controller themselves. Holding Menu shows the layout, and each app can be turned on or off from there, from
+  the Command Center widget, or with a hold shortcut. Every button can be changed on the new **Desktop map**, and
+  speeds, stick modes and the per-app lists are in **Settings → Desktop controls**. Suggested by C on Discord.
+- **Aim assist for desktop controls (experimental, off by default).** A strength slider in **Settings → Desktop
+  controls** makes small things easier to hit: the pointer slows over things you can click, leans toward the one it
+  is heading for, and when the stick comes to rest just short of or just past one, glides into it. Things packed
+  close together each have a capture zone around their border, and the one you were heading for wins; the pointer
+  is never pulled back into something it was leaving, only slowed a little on the way out (a quick overshoot that
+  stops right after still settles back in), and things that overlap (a list row and the button in it) count as
+  one. An outline can show what a click would land on.
 - **Key combinations are easier to build.** On the on-screen keyboard for a button's keyboard key, **A** on Ctrl,
   Shift, Alt or Win now holds that key instead of picking it, and **A** on any other key saves it with everything
   held, so Ctrl + Shift + I is three presses of **A**. A strip beside the tabs shows the combination as you build

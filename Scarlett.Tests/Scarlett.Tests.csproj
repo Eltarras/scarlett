@@ -85,5 +85,10 @@
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
     <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
+    <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
+    <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />
+    <Compile Include="../Scarlett/Services/DesktopControls.cs" Link="Services/DesktopControls.cs" />
+    <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
+    <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
   </ItemGroup>
 </Project>

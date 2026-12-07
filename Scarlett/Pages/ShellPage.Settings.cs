@@ -172,16 +172,17 @@ namespace Scarlett.Pages
             HoldShortcuts.Record => L10n.Get("HoldActionRecord"),
             HoldShortcuts.Keyboard => L10n.Get("HoldActionKeyboard"),
             HoldShortcuts.TaskManager => L10n.Get("HoldActionTaskManager"),
+            HoldShortcuts.DesktopControls => L10n.Get("HoldActionDesktopControls"),
             _ => L10n.Get("HoldActionNothing"),
         };
 
         // Category ids: stable (not localized), shared by both layouts. SettingsView.Rebuild finds the current category by them.
         internal const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
             QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", AccountsId = "accounts",
-            ControllerId = "controller", SystemId = "system", UpdatesId = "updates";
+            ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", UpdatesId = "updates";
 
         /// <summary>
-        /// The rail layout: ten categories in this order, so no setting is farther away than before the regrouping.
+        /// The rail layout: eleven categories in this order, so no setting is farther away than before the regrouping.
         /// Each category is made of the row groups in ShellPage.SettingsRows.cs; Sleep is a section of Quick Resume here.
         /// Called again by <see cref="SettingsView.Rebuild"/>; categories without rows are left out by SettingsView.
         /// </summary>
@@ -195,12 +196,13 @@ namespace Scarlett.Pages
             new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
             new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
             new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
+            new(DesktopControlsId, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
             new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
             new(UpdatesId, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
         };
 
         /// <summary>
-        /// The hub layout (eleven tiles; drawn by the hub view): the same groups, names and summaries as the rail, except
+        /// The hub layout (twelve tiles; drawn by the hub view): the same groups, names and summaries as the rail, except
         /// that Sleep is a tile of its own (only where the Sleep rows apply) instead of a section of Quick Resume.
         /// Categories without rows are left out by SettingsView, as in the rail.
         /// </summary>
@@ -213,13 +215,17 @@ namespace Scarlett.Pages
             new(OverlayId, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary),
             new(PerformanceId, L10n.Get("Performance"), "\uE945", PerformanceRows(), PerformanceSummary),
             new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
+            new(DesktopControlsId, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
             new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
             new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
             new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
             new(UpdatesId, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
         };
 
-        private async void OpenSettings()
+        private void OpenSettings() => OpenSettingsAt(null);
+
+        /// <summary>Open Settings at <paramref name="start"/> (a category, possibly entered), or at the top.</summary>
+        private async void OpenSettingsAt(SettingsView.Position? start)
         {
             if (ActiveSettings != null) return;
             _sleepPreviewDownload = false;
@@ -231,11 +237,13 @@ namespace Scarlett.Pages
             };
             // SettingsView draws its own head ("Settings", the layout switch, the hub's device and page heads).
             panel.HideHead();
-            ShowSettingsView(panel, null);
+            ShowSettingsView(panel, start);
             // Control apps that start or stop while Settings is open show in the Performance control row.
             PowerService.ControlStatusChanged -= OnControlStatusChanged;
             PowerService.ControlStatusChanged += OnControlStatusChanged;
             panel.Closed += () => PowerService.ControlStatusChanged -= OnControlStatusChanged;
+            // The Desktop map is only ever chosen in Settings: leaving Settings goes back to the map underneath.
+            panel.Closed += () => ControllerMap.EditingDesktop = false;
             Push(panel);
             Focus(FocusState.Programmatic);
 

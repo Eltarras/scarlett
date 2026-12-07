@@ -18,8 +18,8 @@ namespace ScarlettWidget
     /// <summary>
     /// Scarlett Command Center: quick, on-the-fly changes in Scarlett's own look. The game and its profile
     /// switch on top, then the operating mode card (a button per mode; LT / RT step Silent → Performance → Turbo →
-    /// Manual), quick-setting tiles (A steps resolution, refresh rate, overlay style, FSR, frame generation, then, where
-    /// the device and Scarlett have them, fan mode and CPU boost (while Scarlett controls performance), Lossless Scaling
+    /// Manual), quick-setting tiles (A turns desktop controls on or off for the app behind Game Bar, steps resolution,
+    /// refresh rate, overlay style, FSR, frame generation, then, where the device and Scarlett have them, fan mode and CPU boost (while Scarlett controls performance), Lossless Scaling
     /// (A asks it to scale the game) and stick lighting (A turns the lights on or off); the Menu button opens a tile's
     /// options), system sliders and a row of actions.
     /// Values come from Scarlett every second (state.json); changes go back as commands.
@@ -165,6 +165,8 @@ namespace ScarlettWidget
             // Stick lighting where Scarlett can set it on this device; Lossless Scaling where it's installed.
             if (s?.Obj("lighting") != null) key += "|lighting";
             if (s?.Obj("lossless") != null) key += "|lossless";
+            // Desktop controls, while there is an app behind Game Bar they can be turned on or off for.
+            if (s?.Obj("desk") != null) key += "|desk";
             if (DisplayLocked(s)) key += "|displayLocked";
             if (key != _layoutKey)
             {
@@ -383,6 +385,23 @@ namespace ScarlettWidget
         {
             int i = Array.FindIndex(FanModes, x => x.Id == FanMode(_state));
             SetFanMode(FanModes[(i + 1) % FanModes.Length].Id);
+        }
+
+        // ── Desktop controls ──
+
+        /// <summary>Whether desktop controls are on for the app behind Game Bar, preferring a change just made here.</summary>
+        private bool DesktopOn(JsonObject s) => Pending("desk") as bool? ?? s?.Obj("desk")?.Bool("on") == true;
+
+        /// <summary>The app desktop controls are turned on or off for ("Microsoft Edge").</summary>
+        private static string DesktopApp(JsonObject s) => s?.Obj("desk")?.Str("app") ?? "";
+
+        /// <summary>Turn desktop controls on or off for that app (Scarlett saves it and says so on screen).</summary>
+        private void ToggleDesktop()
+        {
+            Hold("desk", !DesktopOn(_state));
+            Bridge.Send(Bridge.Cmd("desktop"));
+            Apply(_state);
+            if (_sheet != null) FillSheet();
         }
 
         private void SetBoost(bool on)
@@ -881,6 +900,9 @@ namespace ScarlettWidget
         {
             var card = Card("Quick settings", out var panel);
             var tiles = new List<Button>();
+            // Desktop controls first: the controller as mouse and keyboard in the app behind Game Bar.
+            if (s.Obj("desk") != null)
+                tiles.Add(Tile("\uE962", "Desktop controls", st => DesktopOn(st) ? "On" : "Off", ToggleDesktop, "desk"));
             if (!DisplayLocked(s))
             {
                 tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
@@ -1372,6 +1394,15 @@ namespace ScarlettWidget
                     Sheet.Children.Add(Note("Automatic follows the power limit. Silent, Performance or Turbo keeps the fans on that profile at any limit."));
                     string cur = FanMode(st);
                     Group("Fan mode", FanModes.Select(x => Chip(x.Label, x.Id == cur, () => SetFanMode(x.Id))));
+                    break;
+                }
+                case "desk":
+                {
+                    SheetHeader("\uE962", "Desktop controls");
+                    string app = DesktopApp(st);
+                    Sheet.Children.Add(Note("The controller works as a mouse and keyboard" + (app.Length > 0 ? " in " + app : "") + ": the right stick moves the pointer, the left one scrolls. Hold Menu there to see the layout."));
+                    bool on = DesktopOn(st);
+                    Group(app.Length > 0 ? "In " + app : "Desktop controls", new[] { Chip("On", on, () => { if (!DesktopOn(_state)) ToggleDesktop(); }), Chip("Off", !on, () => { if (DesktopOn(_state)) ToggleDesktop(); }) });
                     break;
                 }
                 case "boost":
