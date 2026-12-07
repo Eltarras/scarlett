@@ -181,6 +181,11 @@ namespace Scarlett.Models
         public bool FpsSetupDone { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>
         public bool InGameMenu { get; set; } = true;
+        /// <summary>
+        /// How the menu over a game shows its tabs: "top" (a bar along the top) or "rail" (down the left side). Anything
+        /// else = top (ScarlettMenu.LayoutFor).
+        /// </summary>
+        public string GameMenuLayout { get; set; } = ScarlettMenu.TopBarValue;
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>

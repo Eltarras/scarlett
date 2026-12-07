@@ -1555,10 +1555,6 @@
     <value>In basso a destra</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>Widget del Command Center</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="Closing0" xml:space="preserve">
     <value>Chiudo {0}...</value>
     <comment>ShellPage.GameMenu.cs</comment>

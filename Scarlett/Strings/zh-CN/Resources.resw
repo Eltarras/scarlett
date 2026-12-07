@@ -851,10 +851,6 @@
     <value>键盘按键</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
-  <data name="LTPerformance17WRT" xml:space="preserve">
-    <value>LT  ·  性能 17 W  ·  RT</value>
-    <comment>ShellPreview.cs</comment>
-  </data>
   <data name="LastPlayed" xml:space="preserve">
     <value>上次游玩</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -2949,18 +2945,6 @@
     <value>挂起</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="More" xml:space="preserve">
-    <value>更多</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Screenshot" xml:space="preserve">
-    <value>截图</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>控制中心小组件</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="ForceClose" xml:space="preserve">
     <value>强制关闭</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3057,8 +3041,8 @@
     <value>开：{0} 使用独立设置。关：使用默认设置。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="WindowsSilent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>Windows · 静音 13 W · 性能 17 W · 增强 25 W · 手动</value>
+  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
+    <value>静音 13 W · 性能 17 W · 增强 25 W · 手动</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -5979,5 +5963,32 @@
   <data name="MakeAMapForAnApp" xml:space="preserve">
     <value>为应用创建映射</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
+  </data>
+  <data name="MenuLayout" xml:space="preserve">
+    <value>菜单布局</value>
+  </data>
+  <data name="MenuLayoutDescription" xml:space="preserve">
+    <value>游戏中菜单显示各分区的方式：顶部栏中的标签页，或左侧导航栏。</value>
+  </data>
+  <data name="TopBar" xml:space="preserve">
+    <value>顶部栏</value>
+  </data>
+  <data name="SideRail" xml:space="preserve">
+    <value>侧边导航栏</value>
+  </data>
+  <data name="Adjust" xml:space="preserve">
+    <value>调节</value>
+  </data>
+  <data name="NowDrawing0" xml:space="preserve">
+    <value>当前功耗 {0} W</value>
+  </data>
+  <data name="PerformanceShort" xml:space="preserve">
+    <value>性能</value>
+  </data>
+  <data name="AutomaticShort" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="TriggerTest" xml:space="preserve">
+    <value>扳机测试</value>
   </data>
 </root>

@@ -1,9 +1,16 @@
+using System;
 using System.Collections.Generic;
 
 namespace Scarlett.Services
 {
     /// <summary>A tab of Scarlett's full-screen menu (ShellPage.GameMenu.cs).</summary>
-    internal enum MenuTab { Game, Performance, Display, System, Controller }
+    internal enum MenuTab { Game, Performance, Controller, System }
+
+    /// <summary>
+    /// How the menu over a game shows its tabs (ScarlettSettingsData.GameMenuLayout): along a bar at the top, or down a
+    /// rail on the left. The menu over Home is a sidebar either way.
+    /// </summary>
+    internal enum MenuLayout { TopBar, SideRail }
 
     /// <summary>What a press of the menu button (Command Center, Legion R, View + Menu, the keyboard shortcut) does now.</summary>
     internal enum MenuRequestStep
@@ -28,11 +35,72 @@ namespace Scarlett.Services
     /// </summary>
     internal static class ScarlettMenu
     {
-        private static readonly MenuTab[] InGameTabs = { MenuTab.Game, MenuTab.Performance, MenuTab.Display, MenuTab.System, MenuTab.Controller };
-        private static readonly MenuTab[] HomeTabs = { MenuTab.Performance, MenuTab.Display, MenuTab.System, MenuTab.Controller };
+        // System (power, sleep, Settings) is last, at the far end from the game.
+        private static readonly MenuTab[] InGameTabs = { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+        private static readonly MenuTab[] HomeTabs = { MenuTab.Performance, MenuTab.Controller, MenuTab.System };
 
         /// <summary>The tabs in order, left to right.</summary>
         public static IReadOnlyList<MenuTab> Tabs(bool home) => home ? HomeTabs : InGameTabs;
+
+        /// <summary>The saved value for the top bar (the default).</summary>
+        public const string TopBarValue = "top";
+        /// <summary>The saved value for the side rail.</summary>
+        public const string SideRailValue = "rail";
+
+        /// <summary>The layout a saved value stands for: "rail" is the side rail; anything else, or nothing, the top bar.</summary>
+        public static MenuLayout LayoutFor(string? saved) => saved == SideRailValue ? MenuLayout.SideRail : MenuLayout.TopBar;
+
+        /// <summary>The value saved for a layout.</summary>
+        public static string LayoutValue(MenuLayout layout) => layout == MenuLayout.SideRail ? SideRailValue : TopBarValue;
+
+        /// <summary>A quick tile's percent (brightness, volume) after a press: 5 a step, within 0–100.</summary>
+        public static int StepPercent(int current, int dir) => Math.Clamp(current + 5 * Math.Sign(dir), 0, 100);
+
+        /// <summary>A tile that cycles (the overlay's style): the next choice, back to the first after the last. An unknown one counts as the first.</summary>
+        public static int NextInCycle(int count, int index) => count <= 0 ? -1 : (Math.Clamp(index, 0, count - 1) + 1) % count;
+
+        /// <summary>
+        /// How many columns of cards the settings tabs have (full screen): as many as fit across <paramref name="width"/>
+        /// at <paramref name="minColumn"/> wide or more with <paramref name="gap"/> between, from one to <paramref name="max"/>.
+        /// </summary>
+        public static int BoardColumns(double width, double minColumn, double gap, int max = 3)
+        {
+            if (double.IsNaN(width) || minColumn <= 0) return 1;
+            return Math.Clamp((int)Math.Floor((width + gap) / (minColumn + gap)), 1, Math.Max(1, max));
+        }
+
+        /// <summary>A column's width: the columns share <paramref name="width"/>, but none grows past <paramref name="maxColumn"/>.</summary>
+        public static double BoardColumnWidth(double width, int columns, double gap, double maxColumn)
+        {
+            columns = Math.Max(1, columns);
+            return Math.Max(0, Math.Min(maxColumn, (width - gap * (columns - 1)) / columns));
+        }
+
+        /// <summary>
+        /// Which column each card goes in, in order: the next card goes to the shortest of the columns so far (the first of
+        /// equals). When even that one has no room left under <paramref name="room"/> for it, it starts a column of its own
+        /// past the last, and the board pages sideways. A card is never split; one taller than the room has a column to itself.
+        /// </summary>
+        public static int[] PlaceCards(IReadOnlyList<double> heights, int columns, double room, double gap)
+        {
+            var used = new List<double>();
+            for (int c = 0; c < Math.Max(1, columns); c++) used.Add(0);
+            var place = new int[heights.Count];
+            for (int i = 0; i < heights.Count; i++)
+            {
+                int c = 0;
+                for (int j = 1; j < used.Count; j++)
+                    if (used[j] < used[c]) c = j;
+                if (used[c] > 0 && used[c] + gap + heights[i] > room)
+                {
+                    used.Add(0);
+                    c = used.Count - 1;
+                }
+                used[c] += (used[c] > 0 ? gap : 0) + Math.Max(0, heights[i]);
+                place[i] = c;
+            }
+            return place;
+        }
 
         /// <summary>The tab the menu opens on.</summary>
         public static MenuTab Opening(bool home) => home ? MenuTab.System : MenuTab.Game;

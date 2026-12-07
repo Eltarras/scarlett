@@ -545,6 +545,13 @@ namespace Scarlett.Pages
             _menuItems.Clear();
             _menuTabMarks.Clear();
             _menuBackdrop = null; // drops the preview's blurred art
+            _menuLiveStatus = null;
+            _menuHeading = null;
+            _menuTopStatus = null;
+            _tabIcons.Clear();
+            _tabDotCanvas = null;
+            _tabDotEdges = null;
+            _menuRail = false;
         }
 
         // ── End ─────────────────────────────────────────────────────────

@@ -110,11 +110,11 @@ namespace Scarlett.Controls
             hero.Children.Add(Label(GameName, 32, bold: true));
             var info = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             info.Children.Add(Chip(L10n.Get("Paused"), Surface));
-            info.Children.Add(Chip(L10n.Get("LTPerformance17WRT"), Surface));
+            info.Children.Add(Chip(L10n.Get("Performance17W"), Surface));
             hero.Children.Add(info);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             actions.Children.Add(Chip(L10n.Get("AResume"), Green, Ink));
-            foreach (string action in new[] { L10n.Get("Home"), L10n.Get("Suspend"), L10n.Get("CloseGame"), L10n.Get("More") })
+            foreach (string action in new[] { L10n.Get("Home"), L10n.Get("Suspend"), L10n.Get("CloseGame") })
                 actions.Children.Add(Chip(action, Surface));
             hero.Children.Add(actions);
             Grid.SetRow(hero, 1);
