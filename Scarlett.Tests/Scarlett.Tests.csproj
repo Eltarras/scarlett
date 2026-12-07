@@ -32,8 +32,9 @@
     <Compile Include="../Scarlett/Services/ExperimentalHandheld.cs" Link="Services/ExperimentalHandheld.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
+    <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
+    <Compile Include="../Scarlett/Models/DeviceButtonSettings.cs" Link="Models/DeviceButtonSettings.cs" />
     <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
-    <Compile Include="../Scarlett/Services/PressShortcuts.cs" Link="Services/PressShortcuts.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />

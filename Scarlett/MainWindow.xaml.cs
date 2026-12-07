@@ -667,23 +667,27 @@ namespace Scarlett
         // ── ROG Xbox Ally buttons ─────────────────────────────────────────────
 
         /// <summary>
-        /// A press of one of the extra buttons. Where the press is changed under Settings → In game (PressShortcuts), it
-        /// runs that action as a hold runs it, or does nothing, instead of what <see cref="OnAllyButton"/> does with it. A
-        /// change counts only where a hold shortcut would (HasHoldShortcut): on an Ally that isn't a living-room PC, for
-        /// Library and Command Center only while Scarlett is in charge. Arrives on the button listener's thread.
+        /// A press of one of the device buttons (the Ally's Command Center / Armoury Crate / Library, a Legion Go's
+        /// Legion L and R). Where the button obeys its map (<see cref="DeviceButtonApplies"/>) the press runs what
+        /// Settings → Controller says for the map that applies now; otherwise it keeps what <see cref="OnAllyButton"/>
+        /// does with it. Arrives on the button listener's thread: everything read here is a plain settings value, and
+        /// the map is looked up on the UI thread.
         /// </summary>
         private void OnAllyButtonPressed(byte code)
         {
-            if (!ShortcutsApply(code) || PressShortcuts.ActionForButton(code, SettingsStore.Data.PressShortcuts) is not { } action
-                || action == PressShortcuts.Default)
+            if (!DeviceButtonApplies(code))
             {
                 OnAllyButton(code);
                 return;
             }
             if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
-            if (action != HoldShortcuts.Nothing) DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: false));
         }
 
+        /// <summary>
+        /// What the device buttons do without any setting, and where their maps don't count: a third-party app has
+        /// the device, or the widget asked for the menu.
+        /// </summary>
         private void OnAllyButton(byte code)
         {
             if (Services.Sleep.SleepCoordinator.Active) return;
@@ -712,36 +716,117 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// What a hold runs, chosen per button under Settings → In game (HoldShortcuts): by default holding the Library
-        /// button (or the Armoury Crate button on the Allys without an Xbox button) opens Task View and holding Command
-        /// Center opens Game Bar. Holds act only on an Ally that isn't a living-room PC. The Armoury Crate button's hold
-        /// code (167, older Allys) counts whenever its slot has an action. The holds the chip's keyboard types (F22 =
-        /// Library, F21 = Command Center) count only while Scarlett is in charge, as for the Command Center click:
-        /// otherwise Armoury Crate SE runs and acts on those keys itself. The older Allys' Command Center button has no
-        /// hold (HoldShortcuts.SlotCanHold): the device types Ctrl+Alt+Del on it. Its press is unaffected. Asked on the
-        /// button listener's thread: everything read here is a plain settings value (the saved holds are replaced,
-        /// never changed in place).
+        /// Whether a button can have a hold now: it obeys its map and has a hold slot on this device (the Legion
+        /// buttons have none, and the Allys without an Xbox button type Ctrl+Alt+Del on a held Command Center
+        /// themselves: DeviceButtons.SlotExists). The Armoury Crate button's hold code (167, older Allys) counts
+        /// whenever that holds; the holds the chip's keyboard types (F22 = Library, F21 = Command Center) only while
+        /// Scarlett is in charge, as for the press: otherwise Armoury Crate SE runs and acts on those keys itself.
+        /// What the hold does, if anything, depends on the map in front and is looked up when it happens
+        /// (<see cref="RunDeviceButton"/>). Asked on the button listener's thread: everything read here is a plain
+        /// settings value.
         /// </summary>
         private static bool HasHoldShortcut(byte code) =>
-            ShortcutsApply(code) && AllyModel.Current is { } ally
-            && HoldShortcuts.SlotFor(code) is { } slot && HoldShortcuts.SlotCanHold(slot, ally.HasXboxButton)
-            && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+            DeviceButtonApplies(code) && ControllerMap.DeviceFamily is { } family
+            && HoldShortcuts.SlotFor(code) is { } button && DeviceButtons.SlotExists(family, button, DeviceSlot.Hold);
 
         /// <summary>
-        /// Whether this button's hold and press shortcuts count now (see <see cref="HasHoldShortcut"/>). A third-party app
-        /// in control handles the Library button itself, so its shortcuts don't count then. Asked on the listener's thread.
+        /// Whether this button obeys its map now (DeviceButtons.Applies): on an Ally or a Legion Go that isn't a
+        /// living-room PC, while Scarlett is in control (the older Allys' Armoury Crate button always), and a
+        /// third-party app in control keeps the Library button. Asked on the listener's thread.
         /// </summary>
-        private static bool ShortcutsApply(byte code) =>
-            AllyModel.Current != null && !DeviceProfile.IsLivingRoom
-            && !(PowerService.ThirdPartyHasButtons && (code is AllyButtons.LibraryPress or AllyButtons.LegacyAcPress))
-            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl));
+        private static bool DeviceButtonApplies(byte code) =>
+            DeviceButtons.Applies(code, ControllerMap.DeviceFamily, PowerService.ScarlettControl, PowerService.ThirdPartyHasButtons);
 
         private void OnAllyButtonHeld(byte code)
         {
-            if (HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) is not { } action) return;
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
-            Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
-            DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: true));
+        }
+
+        /// <summary>
+        /// The library game or app whose map the device buttons follow now, by its key: the game the in-game menu is
+        /// open over, else the game or app in front. Null: nothing from the library is in front (Scarlett's home, the
+        /// desktop, anything else), which is the Outside games map.
+        /// </summary>
+        private string? DeviceButtonContext()
+        {
+            if (ShellPageControl.GameMenuOpen) return ShellPageControl.GameMenuGame?.Key;
+            if (GameSession.IsForeground(_hwnd)) return null;
+            return PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key;
+        }
+
+        /// <summary>
+        /// Run a device button's press or hold as its map says (DeviceButtons decides, by the map in front and whether a
+        /// Secondary-function paddle is held). On the UI thread.
+        /// </summary>
+        private void RunDeviceButton(byte code, bool held)
+        {
+            if (_shuttingDown || ControllerMap.DeviceFamily is not { } family || HoldShortcuts.SlotFor(code) is not { } button) return;
+            // The welcome tour asks for a Command Center press at Scarlett's home and shows the in-game menu for it.
+            if (!held && button == DeviceButtons.CommandCenter && SettingsStore.Data.InGameMenu && !UpdatePageControl.IsShowing
+                && GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;
+            var settings = SettingsStore.Data.DeviceButtons;
+            string? context = DeviceButtonContext();
+            var function = held ? DeviceButtons.ForHold(settings, family, button, context)
+                : DeviceButtons.ForPress(settings, family, button, context, GameControllerMapping.SecondaryLayerHeld);
+            if (function is not { } run) return;
+            if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
+            RunDeviceFunction(run);
+        }
+
+        private void RunDeviceFunction(DeviceFunction function)
+        {
+            if (function.IsKey)
+            {
+                TapKeys(function.Key);
+                return;
+            }
+            switch (function.Action)
+            {
+                case DeviceButtons.Menu:
+                    // The in-game menu over a game; where there is none to open (no game in front, or the menu is
+                    // turned off in Settings) the Command Center widget instead.
+                    HandleMenuRequest(openWidgetInLauncher: true);
+                    break;
+                case DeviceButtons.Widget:
+                    if (UpdatePageControl.IsShowing) return;
+                    // Not over a game that is still starting, as the press never did while the in-game menu is on.
+                    if (ShellPageControl.GameStarting && SettingsStore.Data.InGameMenu) return;
+                    // Over the in-game menu: the menu closes and the game stays paused.
+                    if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+                    OpenWidget();
+                    break;
+                case DeviceButtons.OpenLibrary:
+                    if (UpdatePageControl.IsShowing) return;
+                    // Other apps may react to the same press and grab the screen, so take the foreground back a
+                    // moment later too.
+                    App.ShowTabFromRedirect("library");
+                    _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect("library"));
+                    break;
+                case { } action when action != DeviceButtons.Nothing:
+                    RunHoldAction(action);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Type a key or combination once for whatever is in front: the device buttons report a click, never how long
+        /// they are held, so the keys go down (modifiers first), stay for a moment (games read the keyboard once per
+        /// frame) and come up in reverse.
+        /// </summary>
+        private static async void TapKeys(int keyCombo)
+        {
+            var keys = KeyCombo.Keys(keyCombo);
+            try
+            {
+                foreach (ushort key in keys) GameSession.SetMappedKey(key, down: true);
+                await Task.Delay(60);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] sending keys failed: {ex.Message}"); }
+            finally
+            {
+                for (int i = keys.Count - 1; i >= 0; i--) GameSession.SetMappedKey(keys[i], down: false);
+            }
         }
 
         /// <summary>A secondary function's Windows action (paddle held + button): run as a hold shortcut's action runs.</summary>

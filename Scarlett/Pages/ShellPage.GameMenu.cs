@@ -80,6 +80,8 @@ namespace Scarlett.Pages
         private DispatcherQueueTimer? _menuHudTimer;
 
         public bool GameMenuOpen => _menuOpen;
+        /// <summary>The game the in-game menu is open over, or null while it is closed.</summary>
+        internal Game? GameMenuGame => _menuOpen ? _menuGame : null;
 
         // Dropdown (resolution, refresh rate…): a list over the menu; Up / Down, A picks, B closes.
         private List<(string Label, bool Current, Action Pick)>? _picker;

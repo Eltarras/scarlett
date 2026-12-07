@@ -60,7 +60,7 @@ namespace Scarlett.Pages
             var pulses = PulseRingsWhileShown(panel);
 
             var head = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 0, 16), HorizontalAlignment = HorizontalAlignment.Center };
-            head.Children.Add(new StickMeter(null, () => DeadZones(ControllerMap.Editing), size: 170, emphasis: () => SelectedDeadZone(panel), sticks: pulses));
+            head.Children.Add(new StickMeter(null, () => DeadZones(ControllerMap.PadMap), size: 170, emphasis: () => SelectedDeadZone(panel), sticks: pulses));
             head.Children.Add(new TextBlock
             {
                 Text = L10n.Get("StickDeadZonesPageHint"), FontSize = 15, FontWeight = FontWeights.SemiBold,
@@ -74,9 +74,9 @@ namespace Scarlett.Pages
             panel.Extra = head;
 
             var shape = new List<string>();
-            void Build() => SetRowsKeepingFocus(panel, shape, DeadZoneRows(ControllerMap.Editing), null);
+            void Build() => SetRowsKeepingFocus(panel, shape, DeadZoneRows(ControllerMap.PadMap), null);
             // The first build records the rows; the value to start on is then selected (the heading is row 0).
-            var rows = DeadZoneRows(ControllerMap.Editing);
+            var rows = DeadZoneRows(ControllerMap.PadMap);
             SetRowsKeepingFocus(panel, shape, rows, null);
             panel.List.SetRows(rows, 1 + ControllerFeel.FirstDeadZone(left));
             RebuildOnChange(panel, Build);
@@ -347,7 +347,7 @@ namespace Scarlett.Pages
         {
             string triggers = TriggersSummary();
             if (!FeelAdjustable) return triggers;
-            string vibration = L10n.Format("VibrationSummary", VibrationText(Vibration(ControllerMap.Editing)));
+            string vibration = L10n.Format("VibrationSummary", VibrationText(Vibration(ControllerMap.PadMap)));
             return triggers.Length > 0 ? triggers + " · " + vibration : vibration;
         }
     }

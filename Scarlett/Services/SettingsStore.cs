@@ -41,6 +41,15 @@ namespace Scarlett.Services
                     Write(_data);
                     DebugLogger.Log("[Settings] moved back button shortcuts to secondary functions");
                 }
+                // Button shortcuts from before the device buttons had maps applied everywhere: into both base maps.
+                if (_data.PressShortcuts != null || _data.HoldShortcuts != null)
+                {
+                    _data.DeviceButtons = DeviceButtons.Migrate(_data.PressShortcuts, _data.HoldShortcuts, _data.DeviceButtons);
+                    _data.PressShortcuts = null;
+                    _data.HoldShortcuts = null;
+                    Write(_data);
+                    DebugLogger.Log("[Settings] moved button shortcuts to the device buttons' maps");
+                }
                 return _data;
             }
         }

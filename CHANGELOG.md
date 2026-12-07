@@ -3,6 +3,29 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **The device buttons are now part of the button map in Settings → Controller.** The two extra front buttons
+  (Armoury Crate and Library on the ROG Xbox Ally models, Command Center and Armoury Crate on the ROG Ally and Ally
+  X, Legion L and Legion R on the Legion Go) each have a label under the back paddles, and **Settings → In game →
+  Button shortcuts** is gone. Each button has a **Press** and a **Hold**, and each can do nothing, open the in-game
+  menu, the Command Center widget or Scarlett's Library, run a Windows action (Task View, Game Bar, Screenshot,
+  Record what happened, On-screen keyboard, Task Manager), or type a keyboard key or combination.
+- **The device buttons can do different things in and outside games.** There are two base maps: **In games**, used
+  while a game or app from your library is in front, and **Outside games**, used at Scarlett's home, on the desktop
+  and everywhere else. A game or an app can also have its own map, which overrides the In games map for the slots
+  it sets. Until changed, Command Center opens the in-game menu in games and the Command Center widget outside
+  them, and Game Bar on a hold; Library opens Scarlett's Library, and Task View on a hold. Shortcuts you had already
+  set under Button shortcuts are kept: they applied everywhere, so they are now in both base maps.
+- **The device buttons have a secondary function**, like the other buttons: while a back paddle set to Secondary
+  function is held, a press runs the secondary function instead. It is the same in and outside games, and it needs
+  a controller Scarlett can remap (ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).
+- The map that Settings → Controller called **Default map** is now **In games**, which is where it has always
+  applied. In the new Outside games map and in an app's map only the device buttons can be changed: outside games
+  the other buttons are themselves, as before.
+- On the Legion Go the Legion buttons have a press only for now, no hold or secondary function. On the ROG Ally and
+  Ally X, holding Command Center is still the device's own Ctrl+Alt+Del and can't be changed.
+
 ## 0.2.1 (2026-12-07)
 
 - **Enhanced sleep no longer leaves the power button dead on the ROG Ally and Ally X.** On these models, the ones without an Xbox button, Enhanced

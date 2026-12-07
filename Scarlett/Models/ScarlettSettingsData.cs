@@ -179,17 +179,19 @@ namespace Scarlett.Models
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
-        /// What holding the Ally's buttons does, per slot ("library", "commandCenter") → a hold action id (see
-        /// <see cref="Scarlett.Services.HoldShortcuts"/>). Only slots changed from their default are kept; null: all default.
-        /// Replaced, never changed in place: the button listener reads it on its own thread.
+        /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
+        /// R): press and hold per map, one secondary per button (see <see cref="Scarlett.Services.DeviceButtons"/>).
+        /// Null: everything at its default. Replaced as a whole, never changed in place.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DeviceButtonSettings? DeviceButtons { get; set; }
+        /// <summary>
+        /// Until 0.2.1: what holding the Ally's buttons did everywhere, per slot ("library", "commandCenter") → a hold
+        /// action id. Read only to move it into <see cref="DeviceButtons"/> on load (DeviceButtons.Migrate), then dropped.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? HoldShortcuts { get; set; }
-        /// <summary>
-        /// What a single press of those buttons does, per slot (as <see cref="HoldShortcuts"/>) → a hold action id or
-        /// "none" (see <see cref="Scarlett.Services.PressShortcuts"/>). Only slots changed from their default are kept; null:
-        /// all default. Replaced, never changed in place: the button listener reads it on its own thread.
-        /// </summary>
+        /// <summary>Until 0.2.1: what a press of those buttons did everywhere ("default", "none" or a hold action id). Moved like <see cref="HoldShortcuts"/>.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? PressShortcuts { get; set; }
         /// <summary>Living-room PC: the Xbox button is the menu button instead of View + Menu.</summary>
