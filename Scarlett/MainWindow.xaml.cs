@@ -861,8 +861,8 @@ namespace Scarlett
         /// <summary>Run a HoldShortcuts action on the UI thread, minding the in-game menu.</summary>
         private void RunHoldAction(string action)
         {
-            // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
-            // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
+            // A screenshot over the in-game menu: the game resumes and the shot follows once the menu has faded, so it
+            // shows the game rather than the menu or a pause screen.
             if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
             {
                 ShellPageControl.ResumeFromMenu();

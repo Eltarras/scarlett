@@ -35,6 +35,8 @@ namespace Scarlett.Services
         private static volatile bool _gyroInput;
         // Desktop controls: everything, both sticks included, while an app that isn't a game is in front.
         private static volatile bool _desktopInput;
+        // Button keys and secondary functions (GameControllerMapping): the buttons, while any is set up.
+        private static volatile bool _mappingInput;
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
         private static bool _registered;
@@ -67,6 +69,13 @@ namespace Scarlett.Services
             UpdateActive();
         }
 
+        /// <summary>Button keys and secondary functions read the buttons while any is set up (GameControllerMapping).</summary>
+        internal static void SetMappingActive(bool active)
+        {
+            _mappingInput = active;
+            UpdateActive();
+        }
+
         /// <summary>
         /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
         /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
@@ -83,7 +92,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput;
             if (_active == active) return;
             _active = active;
             if (!active)

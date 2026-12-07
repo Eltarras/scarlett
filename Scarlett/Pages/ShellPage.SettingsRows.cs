@@ -526,6 +526,12 @@ namespace Scarlett.Pages
                     Preview = () => SettingsHub.Schematic(SettingsHubLayout),
                     PreviewOption = i => SettingsHub.Schematic(i == 1),
                     Choose = i => SetSettingsLayout(i == 1) },
+                new() { Label = L10n.Get("MenuLayout"), Glyph = "\uE8A9", Detail = L10n.Get("MenuLayoutDescription"),
+                    Options = new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },
+                    Selected = () => GameMenuRailLayout ? 1 : 0,
+                    Preview = () => GameMenuSchematic.Draw(GameMenuRailLayout),
+                    PreviewOption = i => GameMenuSchematic.Draw(i == 1),
+                    Choose = i => SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; SaveAndApply(); } },
                 DeviceProfile.IsLivingRoom

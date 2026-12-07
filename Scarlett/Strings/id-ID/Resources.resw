@@ -847,10 +847,6 @@
     <value>Tombol Keyboard</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
-  <data name="LTPerformance17WRT" xml:space="preserve">
-    <value>LT  ·  Performa 17 W  ·  RT</value>
-    <comment>ShellPreview.cs</comment>
-  </data>
   <data name="LastPlayed" xml:space="preserve">
     <value>Terakhir Dimainkan</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -2946,18 +2942,6 @@
     <value>Tangguhkan</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="More" xml:space="preserve">
-    <value>Lainnya</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Screenshot" xml:space="preserve">
-    <value>Tangkapan Layar</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>Widget Command Center</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="ForceClose" xml:space="preserve">
     <value>Tutup Paksa</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3054,8 +3038,8 @@
     <value>Nyala: {0} menggunakan pengaturan terpisah. Mati: menggunakan pengaturan default Anda.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="WindowsSilent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>Windows · Senyap 13 W · Performa 17 W · Turbo 25 W · Manual</value>
+  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
+    <value>Senyap 13 W · Performa 17 W · Turbo 25 W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -5915,5 +5899,32 @@
   </data>
   <data name="Bottom" xml:space="preserve">
     <value>Bawah</value>
+  </data>
+  <data name="MenuLayout" xml:space="preserve">
+    <value>Tata Letak Menu</value>
+  </data>
+  <data name="MenuLayoutDescription" xml:space="preserve">
+    <value>Cara menu di atas game menampilkan bagiannya: tab di bilah atas, atau berjajar di rel sebelah kiri.</value>
+  </data>
+  <data name="TopBar" xml:space="preserve">
+    <value>Bilah Atas</value>
+  </data>
+  <data name="SideRail" xml:space="preserve">
+    <value>Rel Samping</value>
+  </data>
+  <data name="Adjust" xml:space="preserve">
+    <value>Sesuaikan</value>
+  </data>
+  <data name="NowDrawing0" xml:space="preserve">
+    <value>Konsumsi saat ini {0} W</value>
+  </data>
+  <data name="PerformanceShort" xml:space="preserve">
+    <value>Performa</value>
+  </data>
+  <data name="AutomaticShort" xml:space="preserve">
+    <value>Otomatis</value>
+  </data>
+  <data name="TriggerTest" xml:space="preserve">
+    <value>Uji pemicu</value>
   </data>
 </root>

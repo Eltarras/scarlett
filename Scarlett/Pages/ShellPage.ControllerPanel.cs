@@ -289,8 +289,10 @@ namespace Scarlett.Pages
                     actions.AddRange(PaddleRoleRows().Select(row => new ControllerSlotTable.ActionRow(row.Label, row.Glyph!, row.Invoke!)));
                 actions.Add(new ControllerSlotTable.ActionRow(L10n.Get("ResetTheseButtons"), "",
                     () => ConfirmMapping(L10n.Format("Reset0", label.Name), L10n.Get("Reset"), () => ResetButtons(label.Buttons))));
-                // Said once, under the buttons: why the secondary cells are greyed, or the layer's known limit.
-                string? note = !layer ? null : L10n.Get(active ? ControllerMap.SecondaryLimitKey : "SecondaryInactive");
+                // Said once, under the buttons: why the secondary cells are greyed, that another app has the paddles (Scarlett
+                // writes nothing to the controller then), or the layer's known limit.
+                string? note = !layer ? null
+                    : L10n.Get(!active ? "SecondaryInactive" : Scarlett.Services.Power.PowerService.ThirdPartyHasButtons ? "SecondaryAppInControl" : ControllerMap.SecondaryLimitKey);
                 table.SetContent(slots, actions, note, layer);
             }
             Build();
