@@ -103,6 +103,11 @@ namespace Scarlett.Models
         /// <summary>Gyro aiming (see <see cref="GyroSettings"/>): the default, off until turned on, and games with their own.</summary>
         public GyroSettings DefaultGyro { get; set; } = new();
         public Dictionary<string, GyroSettings> GameGyro { get; set; } = new();
+        /// <summary>
+        /// Desktop controls (see <see cref="DesktopControlsSettings"/>): the controller as mouse and keyboard while an app
+        /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
+        /// </summary>
+        public DesktopControlsSettings DesktopControls { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
         [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>

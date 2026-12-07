@@ -1,0 +1,231 @@
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+
+namespace Scarlett.Services
+{
+    /// <summary>
+    /// What DesktopControlsService knows about the window in front, gathered on the UI thread and handed to
+    /// <see cref="DesktopControls.Decide"/>. Plain values only, so the rules can be tested without Windows.
+    /// </summary>
+    internal sealed record DesktopFacts
+    {
+        /// <summary>A sleep is under way (SleepCoordinator.Active).</summary>
+        public bool Sleeping { get; init; }
+        /// <summary>First-run setup is finished; before that the controller belongs to Scarlett's own pages.</summary>
+        public bool OnboardingDone { get; init; } = true;
+        /// <summary>The app that has the controller instead of Scarlett (GyroAimService.ControllerHolder), or null.</summary>
+        public string? ControllerHolder { get; init; }
+        /// <summary>One of Scarlett's own windows is in front.</summary>
+        public bool ScarlettInFront { get; init; }
+        /// <summary>Scarlett's in-game menu is open (it leaves the game's window in front).</summary>
+        public bool MenuOpen { get; init; }
+        /// <summary>The name of the game in Scarlett's library that the process in front belongs to, or null.</summary>
+        public string? KnownGame { get; init; }
+        /// <summary>The process that owns the window in front (for a Store app, the app's own process rather than its frame host).</summary>
+        public int ProcessId { get; init; }
+        /// <summary>That process's program, or null when it can't be read.</summary>
+        public string? ProgramPath { get; init; }
+        /// <summary>The class name of the top-level window in front.</summary>
+        public string? WindowClass { get; init; }
+        /// <summary>The window in front covers its monitor exactly and has no caption (see <see cref="DesktopControls.CoversMonitor"/>).</summary>
+        public bool FullScreen { get; init; }
+    }
+
+    /// <summary>
+    /// Whether desktop controls are on for what is in front, and why (for the log). <see cref="App"/> is the app's name as
+    /// the off and on lists keep it, or null when nothing app-like is in front. <see cref="CountsAsGame"/>: the rules
+    /// alone (an app that takes the controller itself, or an unknown program full screen) keep it off, so turning it on by
+    /// hand puts it on the on list. <see cref="CanToggle"/>: the app may be turned on or off by hand (not a known game, not
+    /// Scarlett, Game Bar or nothing).
+    /// </summary>
+    internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle);
+
+    /// <summary>Which arrow keys a stick in arrow-keys mode holds.</summary>
+    [Flags]
+    internal enum StickArrows { None = 0, Up = 1, Down = 2, Left = 4, Right = 8 }
+
+    /// <summary>What View and Menu did this tick (see <see cref="ViewMenuPresses"/>).</summary>
+    [Flags]
+    internal enum ViewMenuEvents { None = 0, TapView = 1, TapMenu = 2, HoldMenu = 4 }
+
+    /// <summary>
+    /// The rules of desktop controls: the controller works as mouse and keyboard while an app that isn't a game is in
+    /// front. DesktopControlsService gathers the facts and runs the output; everything decided here is free of Windows
+    /// calls so it can be tested.
+    /// </summary>
+    internal static class DesktopControls
+    {
+        /// <summary>
+        /// Window classes of apps that read the controller themselves. Scarlett can't hide the controller from the app in
+        /// front, so in an app that already moves its focus with the stick or the D-pad every press would act twice.
+        /// "ApplicationFrameWindow" and "Windows.UI.Core.CoreWindow" are UWP and XAML apps (Windows Settings, Microsoft
+        /// Store, the Xbox app, the Start menu and search, which all navigate with a controller); WinUI 3 desktop apps use
+        /// "WinUIDesktopWin32WindowClass" and get controller focus navigation from XAML the same way.
+        /// </summary>
+        public static readonly IReadOnlySet<string> ControllerNativeClasses = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "ApplicationFrameWindow", "Windows.UI.Core.CoreWindow", "WinUIDesktopWin32WindowClass",
+        };
+
+        /// <summary>
+        /// Controller-first programs by file name, for the same reason: the Xbox app, Playnite's full-screen mode, Kodi
+        /// and Moonlight. Steam's Big Picture is steamwebhelper.exe shown full screen (the ordinary Steam window is the
+        /// same program, which stays a desktop app); see <see cref="ControllerNative"/>.
+        /// </summary>
+        public static readonly IReadOnlySet<string> ControllerNativePrograms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "xboxpcapp.exe", "playnite.fullscreenapp.exe", "kodi.exe", "moonlight.exe",
+        };
+
+        /// <summary>Steam's browser process, which draws Big Picture as well as the ordinary Steam window.</summary>
+        public const string SteamWebHelper = "steamwebhelper.exe";
+
+        /// <summary>
+        /// Programs that are known desktop apps even when they fill the screen (a video full screen in a browser or a
+        /// player, File Explorer and the desktop itself, whose window covers the monitor), so the full-screen rule doesn't
+        /// take them for an unknown game.
+        /// </summary>
+        public static readonly IReadOnlySet<string> DesktopPrograms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "msedge.exe", "chrome.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe",
+            "vlc.exe", "mpc-hc64.exe", "mpc-be64.exe", "mpv.exe",
+            "explorer.exe",
+        };
+
+        /// <summary>
+        /// Game Bar and its widgets (Scarlett's Command Center among them): an overlay over whatever was in front, which
+        /// navigates with the controller itself. Toggling while it is open acts on the app behind it.
+        /// </summary>
+        public static readonly IReadOnlySet<string> GameBarPrograms = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "gamebar.exe", "gamebarftserver.exe", "gamebarpresencewriter.exe", "xboxgamebarwidgets.exe", "scarlettwidget.exe",
+        };
+
+        /// <summary>The lock screen's program (the secure desktop shows no foreground window at all: process 0).</summary>
+        public const string LockScreen = "lockapp.exe";
+
+        /// <summary>The rules, in order; the first that applies decides. The reason is for the log ("off (reason)").</summary>
+        public static DesktopDecision Decide(DesktopControlsSettings settings, DesktopFacts facts)
+        {
+            string? app = DesktopMap.AppName(facts.ProgramPath);
+            bool countsAsGame = app != null && RulesKeepOff(app, facts);
+            bool appLike = app != null && facts.ProcessId > 4 && !facts.ScarlettInFront && facts.KnownGame == null
+                && !GameBarPrograms.Contains(app) && app != LockScreen;
+            DesktopDecision Off(string why) => new(false, why, appLike ? app : null, countsAsGame, appLike);
+
+            if (!settings.Enabled) return Off("turned off in Settings");
+            if (facts.Sleeping) return Off("sleep");
+            if (!facts.OnboardingDone) return Off("setup isn't finished");
+            if (facts.ControllerHolder != null) return Off($"{facts.ControllerHolder} has the controller");
+            if (facts.ScarlettInFront) return Off("Scarlett is in front");
+            if (facts.MenuOpen) return Off("menu open");
+            if (facts.KnownGame != null) return Off($"{facts.KnownGame} is a game");
+            if (facts.ProcessId <= 4 || app == null) return Off("nothing readable in front");
+            if (app == LockScreen) return Off("lock screen");
+            if (GameBarPrograms.Contains(app)) return Off("Game Bar");
+            if (Contains(settings.OffApps, app)) return Off($"turned off in {app}");
+            if (Contains(settings.OnApps, app)) return new(true, $"turned on in {app}", app, countsAsGame, true);
+            if (ControllerNative(app, facts)) return Off($"{app} takes the controller itself");
+            if (LikelyGame(app, facts)) return Off($"{app} is full screen, probably a game");
+            return new(true, app, app, countsAsGame, true);
+        }
+
+        /// <summary>
+        /// Whether desktop controls are set to be on in an app, by the settings alone (the switch, the off and on lists, and
+        /// whether the rules count it as a game): what the toggle and the Command Center show for it.
+        /// </summary>
+        public static bool OnFor(DesktopControlsSettings settings, string app, bool countsAsGame) =>
+            settings.Enabled && !Contains(settings.OffApps, app) && (Contains(settings.OnApps, app) || !countsAsGame);
+
+        /// <summary>Steps 8 and 9 of <see cref="Decide"/>: the app takes the controller itself, or looks like an unknown game.</summary>
+        public static bool RulesKeepOff(string app, DesktopFacts facts) => ControllerNative(app, facts) || LikelyGame(app, facts);
+
+        public static bool ControllerNative(string app, DesktopFacts facts) =>
+            (facts.WindowClass != null && ControllerNativeClasses.Contains(facts.WindowClass))
+            || ControllerNativePrograms.Contains(app)
+            || (app == SteamWebHelper && facts.FullScreen);
+
+        public static bool LikelyGame(string app, DesktopFacts facts) => facts.FullScreen && !DesktopPrograms.Contains(app);
+
+        /// <summary>
+        /// A window counts as full screen when its rectangle is exactly its monitor's and it has no caption (a maximized
+        /// window with a title bar is an ordinary app; a borderless window over the whole screen is how games show).
+        /// </summary>
+        public static bool CoversMonitor(int left, int top, int right, int bottom, int monitorLeft, int monitorTop, int monitorRight, int monitorBottom, bool hasCaption) =>
+            !hasCaption && left == monitorLeft && top == monitorTop && right == monitorRight && bottom == monitorBottom;
+
+        private static bool Contains(List<string>? apps, string app) => apps != null && apps.Contains(app);
+
+        /// <summary>
+        /// Whether a button's function is held back while the touch keyboard is showing: keys and Windows actions are (the
+        /// keyboard may take the controller itself, and the same press would type twice), mouse functions are not. The
+        /// sticks always keep working.
+        /// </summary>
+        public static bool HeldBackByKeyboard(DesktopFunctionKind kind) => kind is DesktopFunctionKind.Key or DesktopFunctionKind.Action;
+
+        /// <summary>How far a trigger must be pulled to count as pressed, as a button.</summary>
+        public const double TriggerPressed = 0.5;
+
+        /// <summary>XInput's buttons plus the trigger bits (<see cref="GyroAim"/>'s values) for triggers past half travel.</summary>
+        public static uint PressedMask(ushort buttons, double leftTrigger, double rightTrigger) =>
+            buttons
+            | (leftTrigger >= TriggerPressed ? 1u << 16 : 0)
+            | (rightTrigger >= TriggerPressed ? 1u << 17 : 0);
+    }
+
+    /// <summary>
+    /// View and Menu in the Desktop map. Their functions run as a tap when the button is let go, not when it goes down,
+    /// because both have other uses: pressed together they are the menu shortcut (MainWindow), so a press during which the
+    /// other one was down too runs nothing; a long press runs nothing either; and holding Menu for
+    /// <see cref="CardHold"/> opens the layout card. Times are seconds on one clock. Not thread-safe: one thread owns it.
+    /// </summary>
+    internal sealed class ViewMenuPresses
+    {
+        /// <summary>A press this long or longer is not a tap.</summary>
+        public const double LongPress = 0.5;
+        /// <summary>Holding Menu this long opens the layout card (once per press).</summary>
+        public const double CardHold = 0.6;
+
+        private double _viewAt = double.NaN, _menuAt = double.NaN;
+        private bool _chord, _cardOpened;
+
+        /// <summary>Forget any press under way (desktop controls turned off, the card closed).</summary>
+        public void Reset()
+        {
+            _viewAt = _menuAt = double.NaN;
+            _chord = _cardOpened = false;
+        }
+
+        /// <summary>The buttons' state now; what to do about it.</summary>
+        public ViewMenuEvents Update(bool view, bool menu, double now)
+        {
+            var events = ViewMenuEvents.None;
+            if (view && menu) _chord = true;
+
+            if (view && double.IsNaN(_viewAt)) _viewAt = now;
+            if (menu && double.IsNaN(_menuAt)) { _menuAt = now; _cardOpened = false; }
+
+            if (menu && !_chord && !_cardOpened && now - _menuAt >= CardHold)
+            {
+                _cardOpened = true;
+                events |= ViewMenuEvents.HoldMenu;
+            }
+
+            if (!view && !double.IsNaN(_viewAt))
+            {
+                if (!_chord && now - _viewAt < LongPress) events |= ViewMenuEvents.TapView;
+                _viewAt = double.NaN;
+            }
+            if (!menu && !double.IsNaN(_menuAt))
+            {
+                if (!_chord && !_cardOpened && now - _menuAt < LongPress) events |= ViewMenuEvents.TapMenu;
+                _menuAt = double.NaN;
+                _cardOpened = false;
+            }
+            // The chord lasts until both are up, so letting go of one first doesn't make the other a tap.
+            if (!view && !menu) _chord = false;
+            return events;
+        }
+    }
+}

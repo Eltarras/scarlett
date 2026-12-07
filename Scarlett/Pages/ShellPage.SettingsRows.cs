@@ -495,8 +495,8 @@ namespace Scarlett.Pages
 
         // ── Controller ──────────────────────────────────────────────────
 
-        /// <summary>The map being edited: "Default map", or "{game} · {n} changed" (the picture page's header).</summary>
-        private static string ControllerSummary() => ControllerMap.MapTitle(ControllerMap.Editing);
+        /// <summary>The map being edited: "Default map", "Desktop map", or "{game} · {n} changed" (the picture page's header).</summary>
+        private static string ControllerSummary() => ControllerMap.EditingTitle();
 
         // ── System ──────────────────────────────────────────────────────
 
