@@ -47,8 +47,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **The device buttons can do different things in and outside games.** There are two base maps: **In games**, used
   while a game or app from your library is in front, and **Outside games**, used at Scarlett's home, on the desktop
   and everywhere else. A game or an app can also have its own map, which overrides the In games map for the slots
-  it sets. Until changed, Command Center opens the in-game menu in games and the Command Center widget outside
-  them, and Game Bar on a hold; Library opens Scarlett's Library, and Task View on a hold. Shortcuts you had already
+  it sets. By default, Command Center opens Scarlett's menu at Home and over games, with the Command Center
+  widget as a fallback. Holding it opens Game Bar. Library opens Scarlett's Library, and Task View on a hold. Shortcuts you had already
   set under Button shortcuts are kept: they applied everywhere, so they are now in both base maps.
 - **The device buttons have a secondary function**, like the other buttons: while a back paddle set to Secondary
   function is held, a press runs the secondary function instead. It is the same in and outside games, and it needs
@@ -58,6 +58,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the other buttons are themselves, as before.
 - On the Legion Go the Legion buttons have a press only for now, no hold or secondary function. On the ROG Ally and
   Ally X, holding Command Center is still the device's own Ctrl+Alt+Del and can't be changed.
+- **The Command Center button opens Scarlett's menu in Scarlett too.** Until now it only opened the menu over a
+  game, and in Scarlett it opened the Command Center widget in Game Bar. Now it opens the same menu over Home as a
+  sidebar on the left, with Home still in view beside it, and so do the View button and the power button at the
+  top of Home, in place of the System panel. Its System tab has the panel's Sleep, Restart, Shut down and Switch to
+  desktop mode, each asking first where it should, and Scarlett's Settings; over a game they are there too. Over
+  Home the menu shows only the tabs that apply outside games (Performance, Display, System and Controller), and the
+  Performance tab sets the default power limits, on battery and plugged in, rather than a game's. On the Legion Go,
+  Legion R does the same. Suggested by Oye.5ive on Discord.
+- **The in-game menu is easier to read over bright games.** The game behind it is now lightly blurred and evenly
+  darkened, from a sharper copy of the screen taken as the menu opens, with a little more shade behind the menu's
+  text, so the game stays in view.
+- **FSR and frame generation in the menu's Display tab.** The AMD card no longer says "Coming soon": it switches
+  FSR (Radeon Super Resolution) and its sharpness, and AMD Fluid Motion Frames, as Settings and the Command Center
+  widget already could. Rows the graphics driver doesn't offer are left out.
 
 ## 0.2.1 (2026-12-07)
 

@@ -119,12 +119,12 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ reading
 
         /// <summary>
-        /// What a slot does until changed. Command Center: the in-game menu in games and the Command Center widget
-        /// outside them, Game Bar on a hold. Library: Scarlett's Library, Task View on a hold. No secondary.
+        /// What a slot does until changed. Command Center opens Scarlett's menu, with the widget as a fallback, and
+        /// opens Game Bar on a hold. Library: Scarlett's Library, Task View on a hold. No secondary.
         /// </summary>
-        internal static DeviceFunction Default(string button, DeviceSlot slot, bool inGames) => slot switch
+        internal static DeviceFunction Default(string button, DeviceSlot slot) => slot switch
         {
-            DeviceSlot.Press => DeviceFunction.Of(button == CommandCenter ? (inGames ? Menu : Widget) : OpenLibrary),
+            DeviceSlot.Press => DeviceFunction.Of(button == CommandCenter ? Menu : OpenLibrary),
             DeviceSlot.Hold => DeviceFunction.Of(HoldShortcuts.Default(button)),
             _ => DeviceFunction.None,
         };
@@ -143,7 +143,7 @@ namespace Scarlett.Services
 
         /// <summary>What a press or hold does in a base map: its own value, else the default.</summary>
         internal static DeviceFunction BaseValue(DeviceButtonSettings? settings, bool inGames, string button, DeviceSlot slot) =>
-            BaseOwn(settings, inGames, button, slot) ?? Default(button, slot, inGames);
+            BaseOwn(settings, inGames, button, slot) ?? Default(button, slot);
 
         /// <summary>A game's or app's own value for a press or hold, or null when it follows the In games map.</summary>
         internal static DeviceFunction? GameOwn(DeviceButtonSettings? settings, string gameKey, string button, DeviceSlot slot) =>
@@ -203,7 +203,7 @@ namespace Scarlett.Services
         internal static DeviceButtonSettings? WithBase(DeviceButtonSettings? settings, bool inGames, string button, DeviceSlot slot, DeviceFunction? value)
         {
             var next = Copy(settings);
-            if (value is { } v && v == Default(button, slot, inGames)) value = null;
+            if (value is { } v && v == Default(button, slot)) value = null;
             SetSlot(inGames ? next.InGames : next.OutsideGames, button, slot, value);
             return Trim(next);
         }
@@ -258,7 +258,7 @@ namespace Scarlett.Services
         /// <summary>
         /// Settings saved before the maps existed (Settings → In game → Button shortcuts): one press choice and one hold
         /// choice per button, which applied everywhere, so each goes into both base maps. A press left at "default"
-        /// (the in-game menu or the widget, the Library) is what the maps' defaults do, so nothing is written for it;
+        /// (Scarlett's menu with its widget fallback, or Scarlett's Library) is what the maps' defaults do, so nothing is written for it;
         /// neither for a value this version doesn't know. A slot the maps already set is kept. Returns the settings to
         /// save (null: all defaults); the caller drops the old entries.
         /// </summary>

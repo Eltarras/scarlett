@@ -444,7 +444,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CloseSystem" xml:space="preserve">
-    <value>Chiudi Sistema</value>
+    <value>Chiudi il menu</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="CloseThePanel" xml:space="preserve">
@@ -812,7 +812,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>Il pulsante Command Center apre il menu a schermo intero di Scarlett mentre un gioco è in esecuzione. Al di fuori di un gioco, apre la Game Bar.</value>
+    <value>Per impostazione predefinita, Command Center apre il menù a schermo intero di Scarlett durante il gioco. Disattiva questa opzione per aprire il widget di Game Bar durante il gioco. Il menù Scarlett resta disponibile dalla Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -1502,10 +1502,6 @@
   <data name="BatteryPercent" xml:space="preserve">
     <value>{0}%</value>
     <comment>ShellPage.Panels.cs — {0} is the charge left</comment>
-  </data>
-  <data name="BatteryCharging" xml:space="preserve">
-    <value>{0}% · in carica</value>
-    <comment>ShellPage.Panels.cs — {0} is the charge</comment>
   </data>
   <data name="AnotherHandheld" xml:space="preserve">
     <value>Altra handheld</value>
@@ -2264,7 +2260,7 @@
     <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
   </data>
   <data name="DeviceActionMenu" xml:space="preserve">
-    <value>Menù di gioco</value>
+    <value>Menù Scarlett</value>
     <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
   </data>
   <data name="DeviceActionWidget" xml:space="preserve">

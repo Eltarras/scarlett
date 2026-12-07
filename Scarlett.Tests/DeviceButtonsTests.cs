@@ -29,38 +29,34 @@ namespace Scarlett.Tests
         // ------------------------------------------------------------------ defaults
 
         [Fact]
-        public void CommandCenterPressIsTheMenuInGamesAndTheWidgetOutside()
+        public void CommandCenterPressDefaultsToScarlettsMenu()
         {
-            Assert.Equal(Of(DeviceButtons.Menu), DeviceButtons.Default(CC, DeviceSlot.Press, inGames: true));
-            Assert.Equal(Of(DeviceButtons.Widget), DeviceButtons.Default(CC, DeviceSlot.Press, inGames: false));
+            Assert.Equal(Of(DeviceButtons.Menu), DeviceButtons.Default(CC, DeviceSlot.Press));
         }
 
         [Fact]
         public void CommandCenterHoldIsGameBarEverywhere()
         {
-            Assert.Equal(Of(HoldShortcuts.GameBar), DeviceButtons.Default(CC, DeviceSlot.Hold, inGames: true));
-            Assert.Equal(Of(HoldShortcuts.GameBar), DeviceButtons.Default(CC, DeviceSlot.Hold, inGames: false));
+            Assert.Equal(Of(HoldShortcuts.GameBar), DeviceButtons.Default(CC, DeviceSlot.Hold));
         }
 
         [Fact]
         public void LibraryPressOpensScarlettsLibraryEverywhere()
         {
-            Assert.Equal(Of("library"), DeviceButtons.Default(Lib, DeviceSlot.Press, inGames: true));
-            Assert.Equal(Of(DeviceButtons.OpenLibrary), DeviceButtons.Default(Lib, DeviceSlot.Press, inGames: false));
+            Assert.Equal(Of(DeviceButtons.OpenLibrary), DeviceButtons.Default(Lib, DeviceSlot.Press));
         }
 
         [Fact]
         public void LibraryHoldIsTaskViewEverywhere()
         {
-            Assert.Equal(Of(HoldShortcuts.TaskView), DeviceButtons.Default(Lib, DeviceSlot.Hold, inGames: true));
-            Assert.Equal(Of(HoldShortcuts.TaskView), DeviceButtons.Default(Lib, DeviceSlot.Hold, inGames: false));
+            Assert.Equal(Of(HoldShortcuts.TaskView), DeviceButtons.Default(Lib, DeviceSlot.Hold));
         }
 
         [Fact]
         public void NoButtonHasASecondaryByDefault()
         {
-            Assert.Equal(DeviceFunction.None, DeviceButtons.Default(CC, DeviceSlot.Secondary, inGames: true));
-            Assert.Equal(DeviceFunction.None, DeviceButtons.Default(Lib, DeviceSlot.Secondary, inGames: false));
+            Assert.Equal(DeviceFunction.None, DeviceButtons.Default(CC, DeviceSlot.Secondary));
+            Assert.Equal(DeviceFunction.None, DeviceButtons.Default(Lib, DeviceSlot.Secondary));
             Assert.Equal(DeviceFunction.None, DeviceButtons.SecondaryOf(null, CC));
             Assert.Equal(DeviceFunction.None, DeviceButtons.SecondaryOf(null, Lib));
         }
@@ -71,7 +67,7 @@ namespace Scarlett.Tests
         public void NoSettingsResolveToTheDefaultsOfTheContext()
         {
             Assert.Equal(Of(DeviceButtons.Menu), Resolve(null, CC, DeviceSlot.Press, Game));
-            Assert.Equal(Of(DeviceButtons.Widget), Resolve(null, CC, DeviceSlot.Press, null));
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(null, CC, DeviceSlot.Press, null));
             Assert.Equal(Of(DeviceButtons.OpenLibrary), Resolve(null, Lib, DeviceSlot.Press, Game));
             Assert.Equal(Of(DeviceButtons.OpenLibrary), Resolve(null, Lib, DeviceSlot.Press, null));
             Assert.Equal(Of(HoldShortcuts.GameBar), Resolve(null, CC, DeviceSlot.Hold, Game));
@@ -86,7 +82,7 @@ namespace Scarlett.Tests
             var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Press, Of(HoldShortcuts.Screenshot));
             Assert.Equal(Of(HoldShortcuts.Screenshot), Resolve(s, CC, DeviceSlot.Press, Game));
             Assert.Equal(Of(HoldShortcuts.Screenshot), Resolve(s, CC, DeviceSlot.Press, OtherGame));
-            Assert.Equal(Of(DeviceButtons.Widget), Resolve(s, CC, DeviceSlot.Press, null));
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, null));
         }
 
         [Fact]
@@ -124,7 +120,7 @@ namespace Scarlett.Tests
         {
             var s = DeviceButtons.WithGame(null, Game, CC, DeviceSlot.Press, Of(HoldShortcuts.Record));
             s = DeviceButtons.WithGame(s, Game, Lib, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
-            Assert.Equal(Of(DeviceButtons.Widget), Resolve(s, CC, DeviceSlot.Press, null));
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, null));
             Assert.Equal(Of(HoldShortcuts.TaskView), Resolve(s, Lib, DeviceSlot.Hold, null));
         }
 
@@ -144,7 +140,7 @@ namespace Scarlett.Tests
 
             Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, Game));
             Assert.Equal(Of(HoldShortcuts.Record), Resolve(s, CC, DeviceSlot.Hold, Game));
-            Assert.Equal(Of(DeviceButtons.Widget), Resolve(s, CC, DeviceSlot.Press, null));
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, null));
             Assert.Null(DeviceButtons.GameOwn(s, Game, CC, DeviceSlot.Press));
             Assert.Null(DeviceButtons.BaseOwn(s, false, CC, DeviceSlot.Press));
             Assert.Equal(DeviceFunction.None, DeviceButtons.SecondaryOf(s, CC));
@@ -182,7 +178,7 @@ namespace Scarlett.Tests
         public void APressWithNothingSetRunsItsDefault()
         {
             Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Menu), DeviceButtons.ForPress(null, DeviceButtonFamily.XboxAlly, CC, Game, false));
-            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Widget), DeviceButtons.ForPress(null, DeviceButtonFamily.Ally, CC, null, false));
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Menu), DeviceButtons.ForPress(null, DeviceButtonFamily.Ally, CC, null, false));
             Assert.Equal<DeviceFunction?>(Of(DeviceButtons.OpenLibrary), DeviceButtons.ForPress(null, DeviceButtonFamily.LegionGo, Lib, Game, false));
         }
 
@@ -403,10 +399,19 @@ namespace Scarlett.Tests
         // ------------------------------------------------------------------ the menu warning
 
         [Fact]
-        public void ThePressOpensTheMenuInGamesByDefaultButNotOutside()
+        public void TheDefaultPressRunsTheMenuActionInBothMaps()
         {
             Assert.True(DeviceButtons.PressOpensMenu(null, Game));
-            Assert.False(DeviceButtons.PressOpensMenu(null, null));
+            Assert.True(DeviceButtons.PressOpensMenu(null, null));
+        }
+
+        [Fact]
+        public void AnExplicitWidgetShortcutOverridesTheMenuOutsideGames()
+        {
+            var settings = DeviceButtons.WithBase(null, false, CC, DeviceSlot.Press, Of(DeviceButtons.Widget));
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Widget),
+                DeviceButtons.ForPress(settings, DeviceButtonFamily.XboxAlly, CC, null, false));
+            Assert.True(DeviceButtons.PressOpensMenu(settings, Game));
         }
 
         [Fact]
@@ -433,7 +438,7 @@ namespace Scarlett.Tests
         public void ABaseValueEqualToTheDefaultIsNotStored()
         {
             Assert.Null(DeviceButtons.WithBase(null, true, CC, DeviceSlot.Press, Of(DeviceButtons.Menu)));
-            Assert.Null(DeviceButtons.WithBase(null, false, CC, DeviceSlot.Press, Of(DeviceButtons.Widget)));
+            Assert.Null(DeviceButtons.WithBase(null, false, CC, DeviceSlot.Press, Of(DeviceButtons.Menu)));
             Assert.Null(DeviceButtons.WithBase(null, true, Lib, DeviceSlot.Hold, Of(HoldShortcuts.TaskView)));
 
             var s = DeviceButtons.WithBase(null, true, Lib, DeviceSlot.Hold, Of(HoldShortcuts.Record));
@@ -663,7 +668,7 @@ namespace Scarlett.Tests
             var s = DeviceButtons.Migrate(Saved((CC, "default"), (Lib, "default")), null, null);
             Assert.Null(s);
             Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, Game));
-            Assert.Equal(Of(DeviceButtons.Widget), Resolve(s, CC, DeviceSlot.Press, null));
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, null));
             Assert.Equal(Of(DeviceButtons.OpenLibrary), Resolve(s, Lib, DeviceSlot.Press, Game));
         }
 
