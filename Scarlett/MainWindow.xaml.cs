@@ -109,10 +109,11 @@ namespace Scarlett
             _menuShortcut.Interval = TimeSpan.FromMilliseconds(50);
             _menuShortcut.Tick += (_, _) => PollMenuShortcut();
             SettingsStore.Changed += OnSettingsChanged;
-            _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            // The menu over Home takes nothing from a game: Scarlett is in front then anyway.
+            _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
-            _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
             DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
@@ -775,7 +776,8 @@ namespace Scarlett
                 _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
                 return;
             }
-            // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
+            // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget. Over
+            // Home the menu just closes (ResumeFromMenu has no game to resume there).
             if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
             CommandCenterBridge.RunAction(action);
         }
@@ -796,20 +798,26 @@ namespace Scarlett
         private void HandleMenuRequest(bool openWidgetInLauncher, bool keyboard = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
-            if (SettingsStore.Data.InGameMenu)
+            bool scarlettInFront = GameSession.IsForeground(_hwnd);
+            if (scarlettInFront && ShellPageControl.TryOpenTourMenu()) return;
+            bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = SettingsStore.Data.InGameMenu;
+            Game? game = null;
+            IntPtr target = IntPtr.Zero;
+            if (!menuOpen && !starting && inGameMenu)
             {
-                if (GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;
-                if (ShellPageControl.GameMenuOpen) { ShellPageControl.ResumeFromMenu(); return; }
-                if (!ShellPageControl.GameStarting)
-                {
-                    var target = LaunchMonitor.Foreground;
-                    var game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
-                    if (game != null && target == LaunchMonitor.Foreground) { OpenGameMenu(game, target, preferKeyboard: keyboard); return; }
-                }
-                else if (openWidgetInLauncher) return;
+                target = LaunchMonitor.Foreground;
+                game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
+                if (target != LaunchMonitor.Foreground) game = null;
             }
-            if (openWidgetInLauncher) OpenWidget();
-            else if (!GameSession.IsForeground(_hwnd)) ReturnLivingRoomHome();
+            switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, openWidgetInLauncher))
+            {
+                // Over Home the menu just closes; over a game the game resumes.
+                case MenuRequestStep.CloseMenu: ShellPageControl.ResumeFromMenu(); break;
+                case MenuRequestStep.OpenGameMenu: OpenGameMenu(game!, target, preferKeyboard: keyboard); break;
+                case MenuRequestStep.OpenHomeMenu: ShellPageControl.OpenHomeMenu(); break;
+                case MenuRequestStep.OpenWidget: OpenWidget(); break;
+                case MenuRequestStep.ReturnHome: ReturnLivingRoomHome(); break;
+            }
         }
 
         private static string WidgetDetails() =>
@@ -819,10 +827,10 @@ namespace Scarlett
         private void OpenWidget()
         {
             // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
-            // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own System panel instead.
+            // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own menu, on its System tab, instead.
             if (ArmouryCrateServices.WidgetInstalled == false)
             {
-                DebugLogger.Log($"[AllyButtons] Command Center: Scarlett's widget isn't installed, opening the System panel ({WidgetDetails()})");
+                DebugLogger.Log($"[AllyButtons] Command Center: Scarlett's widget isn't installed, opening Scarlett's menu ({WidgetDetails()})");
                 App.ShowTabFromRedirect("system");
                 return;
             }
@@ -844,7 +852,7 @@ namespace Scarlett
             }
         }
 
-        /// <summary>Send Game Bar the link that moves it to Scarlett's widget. False (and the System panel) when it can't be sent.</summary>
+        /// <summary>Send Game Bar the link that moves it to Scarlett's widget. False (and Scarlett's menu) when it can't be sent.</summary>
         private bool SendWidgetLink()
         {
             var uri = ArmouryCrateServices.WidgetUri;
@@ -941,7 +949,7 @@ namespace Scarlett
         /// Neither Win+G nor the Game Bar link gives a sign whether anything opened: on some Allys nothing does, on others
         /// Game Bar opens on ASUS's widget instead. Scarlett's widget touches widget-alive every second while Game Bar
         /// is up, so watch for a touch after the press and log how it went. If it never came and Game Bar isn't in front either,
-        /// the press would have done nothing: bring Scarlett up on its settings instead. Another press restarts the watch.
+        /// the press would have done nothing: bring Scarlett up with its menu instead. Another press restarts the watch.
         /// </summary>
         private void WatchWidgetOpening()
         {
@@ -996,8 +1004,19 @@ namespace Scarlett
             _menuOpening = true;
             bool paused = false;
             bool allowFreeze = false;
+            bool opened = false;
             try
             {
+                // The game behind the menu, copied before anything of Scarlett is on screen: the performance overlay steps
+                // aside first (it would be in the copy, and the menu hides it anyway), then the copy is taken before
+                // Escape brings up the game's own pause screen. Off the UI thread; the blur happens as the menu opens.
+                bool overlay = OverlayService.Showing;
+                if (overlay) OverlayService.HideForMenu(true);
+                var backdrop = await Task.Run(() =>
+                {
+                    if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
+                    return GameSession.IsForeground(hwnd) ? MenuBackdrop.Capture(hwnd) : null;
+                });
                 if (SettingsStore.Data.InGameMenuPause)
                     (paused, allowFreeze) = await Task.Run(() =>
                     {
@@ -1007,14 +1026,19 @@ namespace Scarlett
                         return (true, false);
                     });
                 if (!GameSession.IsForeground(hwnd)) return;
-                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard);
+                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard, backdrop);
+                opened = true;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[GameMenu] open failed: {ex}");
                 if (paused && GameSession.IsForeground(hwnd)) await Task.Run(() => GameSession.TapKey(GameSession.VkEscape));
             }
-            finally { _menuOpening = false; }
+            finally
+            {
+                _menuOpening = false;
+                if (!opened && !ShellPageControl.GameMenuOpen) OverlayService.HideForMenu(false); // stepped aside for nothing
+            }
         }
     }
 }

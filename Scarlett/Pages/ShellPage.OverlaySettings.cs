@@ -96,7 +96,7 @@ namespace Scarlett.Pages
             if (result is not FpsSetupResult r) return;
             ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), ms: 6000);
             ActiveSettings?.Rebuild();
-            if (_menuOpen && _menuTab == 1) FillMenuBody();
+            if (_menuOpen && _menuTab == MenuTab.Performance) FillMenuBody();
         }
 
         private void OpenOverlayItemsPage(string style, string label)

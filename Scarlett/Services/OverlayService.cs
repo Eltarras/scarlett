@@ -88,6 +88,9 @@ namespace Scarlett.Services
 
         private static volatile bool _hiddenForMenu;
 
+        /// <summary>The overlay is on screen now (read on any thread; it changes on the overlay's own).</summary>
+        public static bool Showing => _shown;
+
         /// <summary>The in-game menu is drawn over the game, which stays in front: step aside while it asks.</summary>
         public static void HideForMenu(bool hide)
         {

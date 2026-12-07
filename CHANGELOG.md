@@ -19,6 +19,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   is never pulled back into something it was leaving, only slowed a little on the way out (a quick overshoot that
   stops right after still settles back in), and things that overlap (a list row and the button in it) count as
   one. An outline can show what a click would land on.
+- **The Command Center button opens Scarlett's menu in Scarlett too.** Until now it only opened the menu over a
+  game, and in Scarlett it opened the Command Center widget in Game Bar. Now it opens the same menu over Home as a
+  sidebar on the left, with Home still in view beside it, and so do the View button and the power button at the
+  top of Home, in place of the System panel. Its System tab has the panel's Sleep, Restart, Shut down and Switch to
+  desktop mode, each asking first where it should, and Scarlett's Settings; over a game they are there too. Over
+  Home the menu shows only the tabs that apply outside games (Performance, Display, System and Controller), and the
+  Performance tab sets the default power limits, on battery and plugged in, rather than a game's. On the Legion Go,
+  Legion R does the same. Suggested by Oye.5ive on Discord.
+- **The in-game menu is easier to read over bright games.** The game behind it is now lightly blurred and evenly
+  darkened, from a sharper copy of the screen taken as the menu opens, with a little more shade behind the menu's
+  text, so the game stays in view.
+- **FSR and frame generation in the menu's Display tab.** The AMD card no longer says "Coming soon": it switches
+  FSR (Radeon Super Resolution) and its sharpness, and AMD Fluid Motion Frames, as Settings and the Command Center
+  widget already could. Rows the graphics driver doesn't offer are left out.
 
 ## 0.2.1 (2026-12-07)
 

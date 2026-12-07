@@ -18,7 +18,7 @@ using Windows.ApplicationModel.DataTransfer;
 
 namespace Scarlett.Pages
 {
-    // Panels: game options (≡), System (View), Settings, add pickers, text entry, confirmations.
+    // Panels: game options (≡), Settings, add pickers, text entry, confirmations.
     public sealed partial class ShellPage
     {
         private readonly List<PadPanel> _panels = new();
@@ -978,7 +978,6 @@ namespace Scarlett.Pages
             RefreshPowerViews();
         }
 
-        /// <param name="stepper">Drawn as a stepper (Settings); the System panel keeps its plain ‹ value › row.</param>
         private PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
         {
             Stepper = stepper,
@@ -1106,49 +1105,6 @@ namespace Scarlett.Pages
                 RefreshQuickResumeUi();
             }
             Rebuild();
-        }
-
-        // ── View: System panel (power + settings) ───────────────────────
-
-        private void OpenSystem()
-        {
-            var (pct, charging) = BatteryState();
-            var status = pct is int p
-                ? charging ? L10n.Format("BatteryCharging", p) : L10n.Format("BatteryPercent", p)
-                : L10n.Get("PluggedIn");
-            var panel = new PadPanel(PanelSide.Left, ClockString(), status, 380);
-            var rows = new List<PadRow>
-            {
-                PadRow.Section(L10n.Get("Power")),
-                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); } },
-                new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
-                new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
-                new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
-            };
-            if (PowerService.Supported)
-            {
-                rows.Add(PadRow.Section(L10n.Get("Performance")));
-                rows.Add(DefaultPowerRow(PowerSource.Battery));
-                rows.Add(DefaultPowerRow(PowerSource.Plugged));
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("PowerDrawNow"),
-                    Detail = L10n.Get("PowerDrawNowDescription"),
-                    Glyph = "\uE83E",
-                    Enabled = false,
-                    Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "—",
-                });
-            }
-            rows.Add(PadRow.Section("Scarlett"));
-            if (DeviceProfile.IsLivingRoom)
-            {
-                rows.Add(new PadRow { Label = L10n.Get("QuickSettings"), Glyph = "\uE713", Invoke = OpenLivingRoomQuickSettings });
-                rows.Add(new PadRow { Label = L10n.Get("RunningGames"), Glyph = "\uE737", Invoke = OpenRunningGames });
-            }
-            rows.Add(new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings });
-            panel.List.SetRows(rows);
-            panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
-            Push(panel);
         }
 
         private bool _epicSignedIn;

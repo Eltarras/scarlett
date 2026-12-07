@@ -444,7 +444,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CloseSystem" xml:space="preserve">
-    <value>Chiudi Sistema</value>
+    <value>Chiudi il menu</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="CloseThePanel" xml:space="preserve">
@@ -1502,10 +1502,6 @@
   <data name="BatteryPercent" xml:space="preserve">
     <value>{0}%</value>
     <comment>ShellPage.Panels.cs — {0} is the charge left</comment>
-  </data>
-  <data name="BatteryCharging" xml:space="preserve">
-    <value>{0}% · in carica</value>
-    <comment>ShellPage.Panels.cs — {0} is the charge</comment>
   </data>
   <data name="AnotherHandheld" xml:space="preserve">
     <value>Altra handheld</value>

@@ -21,10 +21,11 @@ using Windows.UI;
 namespace Scarlett.Pages
 {
     /// <summary>
-    /// The in-game menu: the Command Center button opens it full screen over a running game (design C).
-    /// Games are held in place while the overlay is open. Games that cannot be frozen use Escape to pause.
-    /// Tabs: Game (resume, home, close, screenshot, widget), Performance, Display, System. Settings go
-    /// through the same commands as the Game Bar widget (CommandCenterBridge).
+    /// Scarlett's menu: the Command Center button opens it full screen over a running game (design C), and over Home
+    /// when Scarlett itself is in front (as View does there). Games are held in place while the overlay is open. Games
+    /// that cannot be frozen use Escape to pause. Tabs: Game (resume, home, close, screenshot, widget; only over a game),
+    /// Performance, Display, System, Controller. Settings go through the same commands as the Game Bar widget
+    /// (CommandCenterBridge).
     /// </summary>
     public sealed partial class ShellPage
     {
@@ -42,11 +43,18 @@ namespace Scarlett.Pages
         }
 
         // Names live in resources, so they are read on first use: the type can be touched before the app's resources exist.
-        private static readonly Lazy<string[]> MenuTabsOnce = new(() => new[]
-        {
-            L10n.Get("Game"), L10n.Get("Performance"), L10n.Get("Display"), L10n.Get("System"), L10n.Get("Controller"),
-        });
+        private static readonly Lazy<string[]> MenuTabsOnce = new(() => ScarlettMenu.Tabs(home: false).Select(MenuTabName).ToArray());
+        /// <summary>The in-game menu's tab names, for previews of it (setup).</summary>
         internal static string[] MenuTabs => MenuTabsOnce.Value;
+
+        private static string MenuTabName(MenuTab tab) => tab switch
+        {
+            MenuTab.Game => L10n.Get("Game"),
+            MenuTab.Performance => L10n.Get("Performance"),
+            MenuTab.Display => L10n.Get("Display"),
+            MenuTab.System => L10n.Get("System"),
+            _ => L10n.Get("Controller"),
+        };
         private static readonly (string Id, int Watts, string Key)[] MenuModes = { ("windows", 0, "Windows"), ("silent", 13, "Silent"), ("perf", 17, "Performance"), ("turbo", 25, "Turbo"), ("manual", -1, "Manual") };
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
@@ -55,7 +63,10 @@ namespace Scarlett.Pages
         private Game? _menuGame;
         private IntPtr _menuHwnd;
         private bool _menuPaused;
-        private int _menuTab;
+        /// <summary>Opened over Home (Scarlett in front), with no game: no Game tab, and power changes are the defaults.</summary>
+        private bool _menuHome;
+        private IReadOnlyList<MenuTab> _menuTabs = ScarlettMenu.Tabs(home: false);
+        private MenuTab _menuTab;
         private int _menuFocus;
         private readonly List<MenuItem> _menuItems = new();
         private JsonObject? _menuState;
@@ -63,13 +74,16 @@ namespace Scarlett.Pages
         private TextBlock? _menuStatus;
         private TextBlock? _menuPauseLabel;
         private FontIcon? _menuPauseIcon;
-        private readonly List<Border> _menuTabEls = new();
+        // Each tab's look, current or not (the full-screen menu's text tabs, or the sidebar's icons).
+        private readonly List<Action<bool>> _menuTabMarks = new();
         private Grid? _menuBody;
         private string _menuClose = "";          // "" / ask / closing
         private DateTime _menuCloseAt;
         private Border? _menuDialog;
         private DateTime _menuLocalAt;
-        private SuspendedGame? _menuKill;   // waiting for A / B on "force close this suspended game?"
+        // A question over the menu waiting for A / B ("force close this suspended game?", "restart the device?").
+        private (string Title, string Text, string Yes, Color? YesColor, Action Confirm)? _menuAsk;
+        private Border? _menuAskEl;
         private Border? _menuModeChip;
         // Gameplay clips on the Switch to cards: the highlighted card plays its clip.
         private readonly Dictionary<Border, (ImageBrush Brush, ClipSheet Sheet)> _menuSheets = new();
@@ -80,6 +94,9 @@ namespace Scarlett.Pages
         private DispatcherQueueTimer? _menuHudTimer;
 
         public bool GameMenuOpen => _menuOpen;
+        internal bool HomeMenuOpen => _menuOpen && _menuHome;
+        /// <summary>The menu is open over a game (not over Home): the game's controller setup and Lossless Scaling wait.</summary>
+        internal bool GameMenuOverGame => _menuOpen && !_menuHome;
 
         // Dropdown (resolution, refresh rate…): a list over the menu; Up / Down, A picks, B closes.
         private List<(string Label, bool Current, Action Pick)>? _picker;
@@ -105,10 +122,12 @@ namespace Scarlett.Pages
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } } } });
             var box = new Border
             {
-                Width = 520, Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), Padding = new Thickness(26, 22, 26, 20), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = panel,
+                Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16), Padding = _menuSidebar != null ? new Thickness(20, 18, 20, 16) : new Thickness(26, 22, 26, 20),
+                VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
-            var scrim = new Grid { Background = Brush(0x99, 0, 0, 0) };
+            PlaceOverMenu(box, 520);
+            var scrim = MenuScrim();
             scrim.Tapped += (_, e) => { if (ReferenceEquals(e.OriginalSource, scrim)) ClosePicker(); };
             scrim.Children.Add(box);
             _pickerEl = new Border { Child = scrim };
@@ -169,17 +188,32 @@ namespace Scarlett.Pages
         private IDisposable? _menuFreeze;
         private bool _menuResuming;
         private static readonly TimeSpan MenuFade = TimeSpan.FromMilliseconds(200);
-        /// <summary>How much the softened copy of the game covers it behind the menu (0 = sharp game, 1 = fully soft).</summary>
-        private const double MenuBlurAmount = 1.0;
 
-        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard)
+        // The game behind the in-game menu, to tune on the device: enough for the buttons and text to stand out, not so
+        // much that the game seems hidden. The blur radius is in pixels of the half-size copy (MenuBackdrop), so about
+        // twice that on screen; three box passes make it close to a Gaussian. The darkening is black over the whole
+        // game, then a little more toward the left edge (behind the text column) and the bottom edge (the footer).
+        private const int MenuBlurRadius = 2;
+        private const byte MenuGameDarken = 0x5C;   // ≈ 36 % over everything
+        private const byte MenuTextShade = 0x73;    // ≈ 45 % more at the left edge, a third of that midway, none past three quarters
+        private const byte MenuFooterShade = 0x80;  // ≈ 50 % more at the bottom edge, fading out a third of the way up
+        /// <summary>The recorded frame used when no copy could be taken is a quarter size already: it needs less blur.</summary>
+        private const int MenuRecordedBlurRadius = 1;
+
+        private MenuBackdrop? _menuCapture;   // the copy of the game taken as the menu opened
+        private Image? _menuBackdrop;          // where it shows, behind the menu
+
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null)
         {
             HideWelcomeTour();
             CloseAllPanels();
+            _menuCapture = backdrop;
             _menuGame = g;
             _menuHwnd = hwnd;
             _menuPaused = paused;
-            _menuTab = 0;
+            _menuHome = false;
+            _menuTabs = ScarlettMenu.Tabs(home: false);
+            _menuTab = ScarlettMenu.Opening(home: false);
             _menuFocus = 0;
             _menuClose = "";
             _menuState = null;
@@ -206,6 +240,126 @@ namespace Scarlett.Pages
             {
                 HideGameMenu();
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// The menu over Home, with no game: View or the header's power button, and the Command Center button while
+        /// Scarlett is in front. Home stays visible, dimmed, behind it; nothing is paused or frozen. Opens on System
+        /// unless a tab is asked for.
+        /// </summary>
+        internal void OpenHomeMenu(MenuTab? tab = null)
+        {
+            if (!_shellActive || _tourMenuShowing) return;
+            // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
+            if (TourActive && CurrentTourStop != TourStop.System) return;
+            if (_menuOpen)
+            {
+                if (_menuHome && tab is MenuTab open && _menuTabs.Contains(open) && open != _menuTab) SetMenuTab(open);
+                return;
+            }
+            CloseAllPanels(); // panels take presses before the menu
+            _menuGame = null;
+            _menuHwnd = IntPtr.Zero;
+            _menuPaused = false;
+            _menuHome = true;
+            _menuTabs = ScarlettMenu.Tabs(home: true);
+            _menuTab = tab is MenuTab asked && _menuTabs.Contains(asked) ? asked : ScarlettMenu.Opening(home: true);
+            _menuFocus = 0;
+            _menuClose = "";
+            _menuState = null;
+            _homeMenuClosing = null;
+            _menuOpen = true;
+            GameControllerMapping.MenuContextChanged();
+            try
+            {
+                BuildGameMenu();
+                ShowHomeMenuInShell();
+                _ = PresentMenuAsync(_menuVisuals!, IntPtr.Zero, allowFreeze: false);
+                _menuTimer ??= CreateMenuTimer();
+                _menuTimer.Start();
+                RefreshMenuState();
+                UiSound.Play(ElementSoundKind.Show);
+                DebugLogger.Log($"[GameMenu] opened over Home on {_menuTab}");
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[GameMenu] opening over Home failed: {ex}");
+                HideGameMenu();
+            }
+        }
+
+        /// <summary>View at Home: open the menu, or close it if it is open over Home.</summary>
+        internal void ToggleHomeMenu()
+        {
+            if (HomeMenuOpen) CloseHomeMenu();
+            else if (!_menuOpen) OpenHomeMenu();
+        }
+
+        // The Home menu fading out: presses wait for it, and only this menu is closed once the fade ends.
+        private Grid? _homeMenuClosing;
+
+        /// <summary>Close the menu over Home: it fades out and Home has the focus again. No game comes to the front.</summary>
+        private async void CloseHomeMenu()
+        {
+            var visuals = _menuVisuals;
+            if (!HomeMenuOpen || visuals == null || _homeMenuClosing == visuals) return;
+            _homeMenuClosing = visuals;
+            try
+            {
+                visuals.Opacity = 0;
+                if (_menuSidebar != null) _menuSidebar.Translation = new System.Numerics.Vector3(-(float)_menuSidebarWidth, 0, 0);
+                UiSound.Play(ElementSoundKind.Hide);
+                await Task.Delay(SidebarSlide);
+                if (HomeMenuOpen && _menuVisuals == visuals) HideGameMenu();
+            }
+            catch (Exception ex) { DebugLogger.Log($"[GameMenu] closing over Home failed: {ex.Message}"); }
+            finally { if (_homeMenuClosing == visuals) _homeMenuClosing = null; }
+        }
+
+        /// <summary>
+        /// Over Home the menu is a sidebar in Scarlett's window, below the tour so the tour can talk about it. Its light dim
+        /// over the rest of Home is part of the menu's visuals (BuildHomeSidebar), so it fades in with the sidebar.
+        /// </summary>
+        private void ShowHomeMenuInShell()
+        {
+            if (_menuWindow != null)
+            {
+                _menuWindow.Hide();
+                _menuWindow.Content = null; // it may still hold the overlay from the last time over a game
+            }
+            _menuInShell = true;
+            RefreshPresentation();
+            GameMenuOverlay.Background = Brush(0, 0, 0, 0);
+            GameMenuOverlay.Children.Remove(Toast);
+            if (!Root.Children.Contains(Toast)) Root.Children.Add(Toast);
+            int below = Root.Children.IndexOf(WelcomeTour);
+            Root.Children.Insert(below >= 0 ? below : Root.Children.Count, GameMenuOverlay);
+            PlaceToast(overSidebar: true);
+            GameMenuOverlay.Focus(FocusState.Programmatic);
+        }
+
+        /// <summary>Toasts from the sidebar's rows show over the sidebar, not in the middle of Home; elsewhere they are centred.</summary>
+        private void PlaceToast(bool overSidebar)
+        {
+            var content = (FrameworkElement)ToastText.Parent;
+            if (overSidebar)
+            {
+                Toast.HorizontalAlignment = HorizontalAlignment.Left;
+                Toast.Margin = new Thickness(SidebarInset, 0, 0, 0);
+                Toast.Width = _menuSidebarWidth - 2 * SidebarInset;
+                content.HorizontalAlignment = HorizontalAlignment.Center;
+                ToastText.TextWrapping = TextWrapping.WrapWholeWords;
+                ToastText.MaxWidth = Math.Max(120, Toast.Width - 100); // the toast's padding and its spinner
+            }
+            else
+            {
+                Toast.HorizontalAlignment = HorizontalAlignment.Center;
+                Toast.Margin = new Thickness(0);
+                Toast.Width = double.NaN;
+                content.HorizontalAlignment = HorizontalAlignment.Stretch;
+                ToastText.TextWrapping = TextWrapping.NoWrap;
+                ToastText.MaxWidth = double.PositiveInfinity;
             }
         }
 
@@ -256,6 +410,7 @@ namespace Scarlett.Pages
                 _menuFreeze ??= GameSession.TryFreezeWindow(gameWindow);
             RefreshMenuPauseStatus();
             visuals.Opacity = 1;
+            if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // slides in from the left
             DebugLogger.Log($"[GameMenu] host={(_menuInShell ? "shell" : "overlay")}, frozen={_menuFreeze != null}");
         }
 
@@ -323,8 +478,12 @@ namespace Scarlett.Pages
 
         private void HideGameMenu()
         {
-            ClipRecorder.MenuOver = false;
-            OverlayService.HideForMenu(false);
+            bool home = _menuHome;
+            if (!home)
+            {
+                ClipRecorder.MenuOver = false;
+                OverlayService.HideForMenu(false);
+            }
             if (_menuInShell)
             {
                 Root.Children.Remove(GameMenuOverlay);
@@ -340,6 +499,9 @@ namespace Scarlett.Pages
             CloseAllPanels();
             ClosePicker();
             _menuOpen = false;
+            _menuHome = false;
+            _menuAsk = null;
+            _menuAskEl = null;
             GameControllerMapping.MenuContextChanged();
             RefreshPresentation();
             _menuTimer?.Stop();
@@ -348,6 +510,16 @@ namespace Scarlett.Pages
             GameMenuOverlay.Children.Clear();
             _menuVisuals = null;
             _menuItems.Clear();
+            // The copy of the game is a few MB: let it go with the menu.
+            if (_menuBackdrop != null) _menuBackdrop.Source = null;
+            _menuBackdrop = null;
+            _menuCapture = null;
+            _menuSidebar = null;
+            if (home)
+            {
+                PlaceToast(overSidebar: false);
+                Focus(FocusState.Programmatic); // back to Home, where the menu was opened
+            }
         }
 
         private void ThawMenuGame()
@@ -368,6 +540,7 @@ namespace Scarlett.Pages
         /// <summary>Back to the game: give it the screen again and unpause it.</summary>
         public async void ResumeFromMenu(bool unpause = true)
         {
+            if (HomeMenuOpen) { CloseHomeMenu(); return; } // no game to go back to
             if (!_menuOpen || _menuResuming) return;
             _menuResuming = true;
             try
@@ -483,6 +656,45 @@ namespace Scarlett.Pages
             catch (Exception ex) { DebugLogger.Log("[GameMenu] widget failed: " + ex.Message); }
         }
 
+        /// <summary>
+        /// One of Scarlett's own pages from the menu (Settings, Quick Settings…): over Home the menu closes; over a game
+        /// Scarlett goes Home first, as the Home button does, and the game stays as it is.
+        /// </summary>
+        private void OpenFromMenu(Action open)
+        {
+            if (_menuHome) HideGameMenu();
+            else MenuGoHome();
+            open();
+        }
+
+        /// <summary>Restart or shut down, after a question over the menu. Over a game, the question says the game closes unsaved.</summary>
+        private void MenuAskPower(string question, string yes, Action act)
+        {
+            string text = _menuHome ? "" : L10n.Format("GameClosesWithoutSaving0", _menuGame?.Name ?? "");
+            AskInMenu(question, text, yes, () =>
+            {
+                // The menu goes first: it thaws a frozen game, which could otherwise hold Windows up as it closes apps.
+                HideGameMenu();
+                act();
+            }, _menuHome ? null : Color.FromArgb(255, 0xEF, 0x44, 0x44));
+        }
+
+        /// <summary>
+        /// Desktop mode, after a question over the menu. Scarlett leaves Xbox mode (Windows may ask to confirm) and closes;
+        /// nothing closes a game, so over a game the menu first hands the game the screen, still paused, and the question
+        /// says the game keeps running.
+        /// </summary>
+        private void MenuAskDesktopMode()
+        {
+            string text = _menuHome ? "" : L10n.Format("DesktopModeGameKeepsRunning0", _menuGame?.Name ?? "");
+            AskInMenu(L10n.Get("SwitchToDesktopMode2"), text, L10n.Get("SwitchToDesktop"), () =>
+            {
+                if (_menuHome) HideGameMenu();
+                else ResumeFromMenu(unpause: false);
+                ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
+            });
+        }
+
         // ── Closing the game ────────────────────────────────────────────
 
         private void MenuAskClose()
@@ -565,31 +777,50 @@ namespace Scarlett.Pages
             GameMenuOverlay.Children.Add(_menuDialog);
         }
 
-        private Border? _killDialog;
-
-        /// <summary>"Force close …?" over the menu (A closes, B cancels).</summary>
-        private void ShowKillDialog()
+        /// <summary>
+        /// A question over the menu: A runs <paramref name="confirm"/>, B cancels. <paramref name="text"/> may be empty;
+        /// <paramref name="yesColor"/> marks a button that loses something (red), otherwise the button is white.
+        /// </summary>
+        private void AskInMenu(string title, string text, string yes, Action confirm, Color? yesColor = null)
         {
-            if (_killDialog != null) GameMenuOverlay.Children.Remove(_killDialog);
-            _killDialog = null;
-            if (_menuKill == null) return;
+            _menuAsk = (title, text, yes, yesColor, confirm);
+            ShowMenuAsk();
+            UiSound.Play(ElementSoundKind.Show);
+        }
+
+        /// <summary>"Force close …?" for a suspended game on the Switch to shelf.</summary>
+        private void AskKillSuspended(SuspendedGame entry) =>
+            AskInMenu(L10n.Format("Close0", entry.Name), L10n.Get("GameClosesRightAwayAnythingSince"), L10n.Get("CloseGame"), () =>
+            {
+                QuickResume.ForceCloseSuspended(entry);
+                ShowToast(L10n.Format("0WasClosed", entry.Name));
+                FillMenuBody();
+            }, Color.FromArgb(255, 0xEF, 0x44, 0x44));
+
+        private void ShowMenuAsk()
+        {
+            if (_menuAskEl != null) GameMenuOverlay.Children.Remove(_menuAskEl);
+            _menuAskEl = null;
+            if (_menuAsk is not { } ask) return;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(DialogButton("A", L10n.Get("CloseGame"), true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
+            buttons.Children.Add(DialogButton("A", ask.Yes, true, ask.YesColor));
             buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
-            panel.Children.Add(new TextBlock { Text = L10n.Format("Close0", _menuKill.Name), FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
-            panel.Children.Add(new TextBlock { Text = L10n.Get("GameClosesRightAwayAnythingSince"), FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
+            panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
+            if (ask.Text.Length > 0)
+                panel.Children.Add(new TextBlock { Text = ask.Text, FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
             panel.Children.Add(buttons);
             var box = new Border
             {
                 Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), Padding = new Thickness(30, 26, 30, 26), Width = 560,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = panel,
+                CornerRadius = new CornerRadius(16), Padding = _menuSidebar != null ? new Thickness(22, 20, 22, 20) : new Thickness(30, 26, 30, 26),
+                VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
-            var scrim = new Grid { Background = Brush(0x99, 0, 0, 0) };
+            PlaceOverMenu(box, 560);
+            var scrim = MenuScrim();
             scrim.Children.Add(box);
-            _killDialog = new Border { Child = scrim };
-            GameMenuOverlay.Children.Add(_killDialog);
+            _menuAskEl = new Border { Child = scrim };
+            GameMenuOverlay.Children.Add(_menuAskEl);
         }
 
         private Border DialogButton(string key, string label, bool primary, Color? color = null)
@@ -607,20 +838,15 @@ namespace Scarlett.Pages
 
         private void GameMenuInput(PadButton b)
         {
-            if (_menuResuming) return;
+            if (_menuResuming || (_homeMenuClosing != null && _homeMenuClosing == _menuVisuals)) return;
             if (_picker != null) { PickerInput(b); return; }
-            if (_menuKill != null)
+            if (_menuAsk is { } ask)
             {
-                var entry = _menuKill;
-                if (b == PadButton.A)
-                {
-                    _menuKill = null;
-                    QuickResume.ForceCloseSuspended(entry);
-                    ShowToast(L10n.Format("0WasClosed", entry.Name));
-                    FillMenuBody();
-                }
-                else if (b == PadButton.B) _menuKill = null;
-                if (_menuKill == null) ShowKillDialog();
+                if (b is not (PadButton.A or PadButton.B)) return;
+                _menuAsk = null;
+                ShowMenuAsk();
+                if (b == PadButton.A) { UiSound.Play(ElementSoundKind.Invoke); ask.Confirm(); }
+                else UiSound.Play(ElementSoundKind.GoBack);
                 return;
             }
             if (_menuClose == "ask")
@@ -642,9 +868,11 @@ namespace Scarlett.Pages
             {
                 case PadButton.LT: if (PowerService.Supported) StepPowerMode(-1); return;
                 case PadButton.RT: if (PowerService.Supported) StepPowerMode(+1); return;
-                case PadButton.B: ResumeFromMenu(); return;
-                case PadButton.LB: SetMenuTab((_menuTab + MenuTabs.Length - 1) % MenuTabs.Length); return;
-                case PadButton.RB: SetMenuTab((_menuTab + 1) % MenuTabs.Length); return;
+                case PadButton.B: if (_menuHome) CloseHomeMenu(); else ResumeFromMenu(); return;
+                // View closes the menu over Home, where it opened it; over a game it stays ignored.
+                case PadButton.View: if (_menuHome) CloseHomeMenu(); return;
+                case PadButton.LB: SetMenuTab(ScarlettMenu.Next(_menuTabs, _menuTab, -1)); return;
+                case PadButton.RB: SetMenuTab(ScarlettMenu.Next(_menuTabs, _menuTab, +1)); return;
             }
             if (_menuItems.Count == 0) return;
             var cur = _menuItems[Math.Clamp(_menuFocus, 0, _menuItems.Count - 1)];
@@ -654,8 +882,7 @@ namespace Scarlett.Pages
                     cur.Close();
                     return;
                 case PadButton.X when cur.Suspended != null:
-                    _menuKill = cur.Suspended;
-                    ShowKillDialog();
+                    AskKillSuspended(cur.Suspended);
                     return;
                 case PadButton.A:
                     if (cur.Activate != null) cur.Activate();
@@ -763,12 +990,12 @@ namespace Scarlett.Pages
 
         private void StopClip() => _sheetPlayer?.Stop();
 
-        private void SetMenuTab(int tab)
+        private void SetMenuTab(MenuTab tab)
         {
             _menuTab = tab;
             _menuFocus = 0;
             UiSound.Play(ElementSoundKind.MoveNext);
-            FillMenuBody();
+            FillMenuBody(switching: true);
         }
 
         // ── State ───────────────────────────────────────────────────────
@@ -778,12 +1005,20 @@ namespace Scarlett.Pages
             if (!_menuOpen) return;
             var started = DateTime.UtcNow;
             var visuals = _menuVisuals;
-            var displayWindow = _menuHwnd;
+            var displayWindow = MenuDisplayWindow;
+            bool home = _menuHome;
             _ = Task.Run(() =>
             {
                 JsonObject st;
                 try { st = CommandCenterBridge.Snapshot(displayWindow); }
                 catch (Exception ex) { DebugLogger.Log("[GameMenu] state failed: " + ex.Message); return; }
+                // Over Home the menu changes the defaults, never a game's own settings: the state names the game
+                // Scarlett last saw in front, which may still be running (or suspended) behind Home.
+                if (home)
+                {
+                    st.Remove("game");
+                    (st["watts"] as JsonObject)?.Remove("game");
+                }
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     if (!_menuOpen || _menuVisuals != visuals) return;
@@ -830,6 +1065,9 @@ namespace Scarlett.Pages
         private static string? Str(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
         private static JsonObject? Obj(JsonObject? o, string key) => o?[key] as JsonObject;
 
+        /// <summary>The window whose screen the Display tab shows and changes: the game's, or over Home, Scarlett's own.</summary>
+        private IntPtr MenuDisplayWindow => _menuHwnd != IntPtr.Zero ? _menuHwnd : App.MainHwnd;
+
         private async void ChangeMenuDisplay(int w, int h, int hz)
         {
             if (!DeviceProfile.IsLivingRoom)
@@ -839,7 +1077,7 @@ namespace Scarlett.Pages
                 RefreshMenuState();
                 return;
             }
-            if (CommandCenterBridge.PreviewDisplayMode(_menuHwnd, w, h, hz, out var finish) is { } error)
+            if (CommandCenterBridge.PreviewDisplayMode(MenuDisplayWindow, w, h, hz, out var finish) is { } error)
             {
                 ShowToast(error);
                 return;
@@ -916,6 +1154,7 @@ namespace Scarlett.Pages
                 Sub(Sub(w, "manual"), scope)[src] = manual && watts > 0;
             });
             CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = scope, ["src"] = src, ["w"] = watts, ["manual"] = manual });
+            if (_menuHome) UpdateHeroMeta(); // Home, behind the menu, shows the default limit
         }
 
         // ── Power mode on LT / RT ───────────────────────────────────────
@@ -1027,37 +1266,53 @@ namespace Scarlett.Pages
         private void BuildGameMenu(Border? previewHost = null)
         {
             if (previewHost == null) GameMenuOverlay.Children.Clear();
-            _menuKill = null; _killDialog = null;
+            _menuAsk = null; _menuAskEl = null;
             StopClip();
             _menuSheets.Clear();
             _menuHud = null;
-            _menuTabEls.Clear();
+            _menuTabMarks.Clear();
+            _menuCloseHint = null;
+            _menuPauseIcon = null;
+            _menuPauseLabel = null;
+            _menuSidebar = null;
+            _menuBackdrop = null;
 
-            // The compositor shows the game window beneath this transparent surface.
             var visuals = new Grid { Opacity = 0, OpacityTransition = new ScalarTransition { Duration = MenuFade } };
             _menuVisuals = visuals;
-            // A little blur behind the menu for contrast: the game's last frame from just before the menu opened
-            // (the game is frozen on it), blurred, fading in over the game with the menu.
-            if (previewHost != null)
-                visuals.Children.Add(new Image { Source = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill });
-            else if (_menuGame != null && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame)) is { } blurred)
+            if (_menuHome && previewHost == null) BuildHomeSidebar(visuals);
+            else BuildFullScreenMenu(visuals, previewHost);
+
+            if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
+            else
             {
-                try
-                {
-                    var bitmap = new WriteableBitmap(ClipRecorder.Width, ClipRecorder.Height);
-                    using (var buffer = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsStream(bitmap.PixelBuffer))
-                        buffer.Write(blurred, 0, blurred.Length);
-                    bitmap.Invalidate();
-                    visuals.Children.Add(new Image { Source = bitmap, Stretch = Stretch.UniformToFill, Opacity = MenuBlurAmount });
-                }
-                catch (Exception ex) { DebugLogger.Log("[GameMenu] blurred background failed: " + ex.Message); }
+                visuals.Width = 1140;
+                visuals.Height = 640;
+                previewHost.Child = new Viewbox { Child = visuals, StretchDirection = StretchDirection.DownOnly };
+                visuals.Opacity = 1;
             }
+            FillMenuBody();
+        }
+
+        /// <summary>Over a game (and the tour's preview of that): full screen, over a lightly blurred and darkened copy of the game.</summary>
+        private void BuildFullScreenMenu(Grid visuals, Border? previewHost)
+        {
+            // The game behind the menu: the copy taken as the menu opened, blurred off the UI thread and faded in when it
+            // is ready (the compositor shows the frozen game beneath meanwhile). Without a copy, the clip recorder's last
+            // frame; without that either, the darkening alone.
+            var backdrop = new Image { Stretch = Stretch.UniformToFill, Opacity = 0, OpacityTransition = new ScalarTransition { Duration = MenuFade } };
+            _menuBackdrop = backdrop;
+            visuals.Children.Add(backdrop);
+            if (previewHost != null) _ = ShowPreviewBackdropAsync(backdrop);
+            else if (_menuCapture is { } capture) _ = ShowBackdropAsync(backdrop, capture, MenuBlurRadius);
+            else if (_menuGame != null && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame), MenuRecordedBlurRadius) is { } recorded)
+                _ = ShowBackdropAsync(backdrop, new MenuBackdrop(ClipRecorder.Width, ClipRecorder.Height, recorded), 0);
+            visuals.Children.Add(new Border { Background = Brush(MenuGameDarken, 8, 9, 9) });
             visuals.Children.Add(new Border
             {
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0),
-                    GradientStops = { new GradientStop { Color = Color.FromArgb(0xE0, 8, 9, 9), Offset = 0 }, new GradientStop { Color = Color.FromArgb(0x99, 8, 9, 9), Offset = 0.55 }, new GradientStop { Color = Color.FromArgb(0x66, 8, 9, 9), Offset = 1 } },
+                    GradientStops = { new GradientStop { Color = Color.FromArgb(MenuTextShade, 8, 9, 9), Offset = 0 }, new GradientStop { Color = Color.FromArgb(MenuTextShade / 3, 8, 9, 9), Offset = 0.45 }, new GradientStop { Color = Color.FromArgb(0, 8, 9, 9), Offset = 0.75 } },
                 },
             });
             visuals.Children.Add(new Border
@@ -1065,7 +1320,7 @@ namespace Scarlett.Pages
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
-                    GradientStops = { new GradientStop { Color = Color.FromArgb(0xE6, 8, 9, 9), Offset = 0 }, new GradientStop { Color = Color.FromArgb(0, 8, 9, 9), Offset = 0.55 } },
+                    GradientStops = { new GradientStop { Color = Color.FromArgb(MenuFooterShade, 8, 9, 9), Offset = 0 }, new GradientStop { Color = Color.FromArgb(0, 8, 9, 9), Offset = 0.35 } },
                 },
             });
 
@@ -1095,14 +1350,18 @@ namespace Scarlett.Pages
 
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22, VerticalAlignment = VerticalAlignment.Center };
             tabs.Children.Add(TabGlyph("LB"));
-            for (int i = 0; i < MenuTabs.Length; i++)
+            foreach (var tab in _menuTabs)
             {
-                var label = new TextBlock { Text = MenuTabs[i], FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
+                var label = new TextBlock { Text = MenuTabName(tab), FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
                 var bar = new Border { Width = 26, Height = 3, CornerRadius = new CornerRadius(2), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Center };
                 var t = new Border { Background = Brush(0, 0, 0, 0), Child = new StackPanel { Spacing = 4, Children = { label, bar } }, Padding = new Thickness(0, 7, 0, 0) };
-                int idx = i;
-                if (previewHost == null) t.Tapped += (_, _) => SetMenuTab(idx);
-                _menuTabEls.Add(t);
+                if (previewHost == null) t.Tapped += (_, _) => SetMenuTab(tab);
+                _menuTabMarks.Add(on =>
+                {
+                    label.FontWeight = on ? FontWeights.Bold : FontWeights.Normal;
+                    label.Foreground = on ? Brush(0xFF, 0xFF, 0xFF, 0xFF) : Brush(0xFF, 0xB8, 0xBF, 0xBB);
+                    bar.Opacity = on ? 1 : 0;
+                });
                 tabs.Children.Add(t);
             }
             tabs.Children.Add(TabGlyph("RB"));
@@ -1132,37 +1391,314 @@ namespace Scarlett.Pages
             }
             Grid.SetRow(hints, 2);
             layout.Children.Add(hints);
-
             visuals.Children.Add(layout);
-            if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
-            else
-            {
-                visuals.Width = 1140;
-                visuals.Height = 640;
-                previewHost.Child = new Viewbox { Child = visuals, StretchDirection = StretchDirection.DownOnly };
-                visuals.Opacity = 1;
-            }
-            FillMenuBody();
         }
 
-        private void FillMenuBody()
+        /// <summary>Blur a copy of the game off the UI thread, then fade it in behind the menu if the menu is still the same.</summary>
+        private async Task ShowBackdropAsync(Image target, MenuBackdrop frame, int radius)
+        {
+            try
+            {
+                var started = System.Diagnostics.Stopwatch.StartNew();
+                await Task.Run(() => frame.Blur(radius));
+                if (!ReferenceEquals(target, _menuBackdrop)) return; // closed (or rebuilt) meanwhile
+                var bitmap = new WriteableBitmap(frame.Width, frame.Height);
+                using (var buffer = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsStream(bitmap.PixelBuffer))
+                    buffer.Write(frame.Pixels, 0, frame.Pixels.Length);
+                bitmap.Invalidate();
+                target.Source = bitmap;
+                target.Opacity = 1;
+                DebugLogger.Log($"[GameMenu] backdrop {frame.Width}x{frame.Height}, blur {radius}, ready in {started.ElapsedMilliseconds} ms");
+            }
+            catch (Exception ex) { DebugLogger.Log("[GameMenu] backdrop failed: " + ex.Message); }
+        }
+
+        /// <summary>The tour's preview: the sample game art at the size a copy of a 1080p game would be, given the same blur.</summary>
+        private async Task ShowPreviewBackdropAsync(Image target)
+        {
+            try
+            {
+                var file = await Windows.Storage.StorageFile.GetFileFromApplicationUriAsync(ShellPreview.SampleGameArt);
+                using var stream = await file.OpenReadAsync();
+                var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+                uint w = 960, h = Math.Max(1, (uint)Math.Round(decoder.PixelHeight * 960.0 / Math.Max(1, decoder.PixelWidth)));
+                var data = await decoder.GetPixelDataAsync(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore,
+                    new Windows.Graphics.Imaging.BitmapTransform { ScaledWidth = w, ScaledHeight = h, InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant },
+                    Windows.Graphics.Imaging.ExifOrientationMode.IgnoreExifOrientation, Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
+                if (!ReferenceEquals(target, _menuBackdrop)) return;
+                await ShowBackdropAsync(target, new MenuBackdrop((int)w, (int)h, data.DetachPixelData()), MenuBlurRadius);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[GameMenu] preview backdrop failed: " + ex.Message);
+                if (ReferenceEquals(target, _menuBackdrop)) { target.Source = new BitmapImage(ShellPreview.SampleGameArt); target.Opacity = 1; }
+            }
+        }
+
+        // ── Home: the sidebar ───────────────────────────────────────────
+
+        /// <summary>About a third of the screen, within these (in the shell's units, after Interface size).</summary>
+        private const double SidebarMinWidth = 400, SidebarMaxWidth = 520;
+        /// <summary>The sidebar's inner margin; the list, the dialogs and the toast keep to it.</summary>
+        private const double SidebarInset = 18;
+        /// <summary>How dark Home gets beside the sidebar: light, so its art stays easy to see.</summary>
+        private const byte SidebarHomeDim = 0x4D; // ≈ 30 %
+        private static readonly TimeSpan SidebarSlide = TimeSpan.FromMilliseconds(220);
+        private Border? _menuSidebar;
+        private double _menuSidebarWidth = SidebarMinWidth;
+
+        private static string MenuTabGlyph(MenuTab tab) => tab switch
+        {
+            MenuTab.Performance => "", // SpeedHigh
+            MenuTab.Display => "",     // TVMonitor
+            MenuTab.System => "",      // PowerButton
+            _ => "",                   // Game (a controller): the Controller and Game tabs
+        };
+
+        /// <summary>
+        /// The menu over Home: a sidebar on the left (as the app's side panels look and move), Home lightly dimmed to its
+        /// right. A tap on Home closes it. Its tabs are icons, the current one with its name; the rows are the same as the
+        /// full-screen menu's (BuildMenuSettings draws them narrower here).
+        /// </summary>
+        private void BuildHomeSidebar(Grid visuals)
+        {
+            double room = Root.ActualWidth > 0 ? Root.ActualWidth : 1280;
+            _menuSidebarWidth = Math.Clamp(room / 3, SidebarMinWidth, SidebarMaxWidth);
+
+            var dim = new Border { Background = Brush(SidebarHomeDim, 0, 0, 0) };
+            dim.Tapped += (_, e) => { e.Handled = true; CloseHomeMenu(); };
+            visuals.Children.Add(dim);
+
+            var layout = new Grid { Padding = new Thickness(SidebarInset, 30, SidebarInset, 18) };
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition());
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            // Clock and battery (ApplyMenuState fills them in), then the tabs.
+            _menuStatus = new TextBlock { FontSize = 15, FontWeight = FontWeights.Medium, Margin = new Thickness(6, 0, 6, 16) };
+            layout.Children.Add(_menuStatus);
+
+            var strip = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            strip.ColumnDefinitions.Add(new ColumnDefinition());
+            strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            strip.Children.Add(TabGlyph("LB"));
+            // Icons only; a dot under the current one (MoveTabDot) shows where you are.
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 26, HorizontalAlignment = HorizontalAlignment.Center };
+            _tabIcons.Clear();
+            _tabDotIndex = -1;
+            foreach (var tab in _menuTabs)
+            {
+                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = 20 };
+                var t = new Border { Background = Brush(0, 0, 0, 0), Padding = new Thickness(8, 6, 8, 6), Child = icon };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
+                t.Tapped += (_, _) => SetMenuTab(tab);
+                icon.OpacityTransition = new ScalarTransition { Duration = TabFade };
+                _menuTabMarks.Add(on => icon.Opacity = on ? 1 : 0.55);
+                _tabIcons.Add(t);
+                row.Children.Add(t);
+            }
+            _tabDotCanvas = new Canvas { Height = TabDotSize, Margin = new Thickness(0, 4, 0, 0) };
+            BuildTabDot(_tabDotCanvas);
+            var icons = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+            icons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            icons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            icons.Children.Add(row);
+            Grid.SetRow(_tabDotCanvas, 1);
+            icons.Children.Add(_tabDotCanvas);
+            // Placed once the icons have a size (and again if they are laid out anew), without the slide.
+            icons.SizeChanged += (_, _) => MoveTabDot(MenuTabIndex(), animate: false);
+            Grid.SetColumn(icons, 1);
+            strip.Children.Add(icons);
+            var rb = TabGlyph("RB");
+            Grid.SetColumn(rb, 2);
+            strip.Children.Add(rb);
+            Grid.SetRow(strip, 1);
+            layout.Children.Add(strip);
+
+            _menuBody = new Grid();
+            Grid.SetRow(_menuBody, 2);
+            layout.Children.Add(_menuBody);
+
+            var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new Thickness(6, 12, 0, 0) };
+            var prompts = new List<(string, string)> { ("A", L10n.Get("Select")) };
+            if (PowerService.Supported) prompts.Add(("LT / RT", L10n.Get("PowerMode")));
+            prompts.Add(("B", L10n.Get("Close")));
+            foreach (var (k, l) in prompts)
+                hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { PadPanel.Glyph(k), new TextBlock { Text = l, FontSize = 13, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center } } });
+            Grid.SetRow(hints, 3);
+            layout.Children.Add(hints);
+
+            _menuSidebar = new Border
+            {
+                Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
+                Background = Brush(0xF5, 0x17, 0x1A, 0x19), BorderBrush = Brush(0x14, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(0, 0, 1, 0),
+                Child = layout,
+                Translation = new System.Numerics.Vector3(-(float)_menuSidebarWidth, 0, 0),
+                TranslationTransition = new Vector3Transition { Duration = SidebarSlide },
+            };
+            visuals.Children.Add(_menuSidebar);
+        }
+
+        // The sidebar's tab dot: a dot under the current icon. On a tab change its leading edge sets off first and the
+        // trailing edge follows a moment later, so it draws out into a short line on the way and closes back into a dot.
+        // Both edges are compositor animations (and the dot a composition shape, so its ends stay round): they run at
+        // the display's rate whatever the UI thread is doing, such as building the next tab's rows.
+        private const float TabDotSize = 6;
+        private static readonly TimeSpan TabDotLead = TimeSpan.FromMilliseconds(260);   // the leading edge's move
+        private static readonly TimeSpan TabDotTrailDelay = TimeSpan.FromMilliseconds(55);
+        private static readonly TimeSpan TabDotTrail = TimeSpan.FromMilliseconds(300);  // the trailing edge's move
+        private static readonly TimeSpan TabFade = TimeSpan.FromMilliseconds(180);      // icons dimming, rows fading in
+        private const float TabRowsSlide = 14;                                          // how far the next tab's rows slide in
+        private readonly List<FrameworkElement> _tabIcons = new();
+        private Canvas? _tabDotCanvas;
+        private Microsoft.UI.Composition.CompositionPropertySet? _tabDotEdges;
+        private int _tabDotIndex = -1;
+        private float _tabDotCenter;
+
+        private int MenuTabIndex()
+        {
+            for (int i = 0; i < _menuTabs.Count; i++) if (_menuTabs[i] == _menuTab) return i;
+            return -1;
+        }
+
+        /// <summary>The dot: a rounded rectangle whose left and right edges (L, R) are two animatable numbers.</summary>
+        private void BuildTabDot(Canvas host)
+        {
+            var compositor = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(host).Compositor;
+            var shape = compositor.CreateRoundedRectangleGeometry();
+            shape.CornerRadius = new System.Numerics.Vector2(TabDotSize / 2);
+            var sprite = compositor.CreateSpriteShape(shape);
+            sprite.FillBrush = compositor.CreateColorBrush(Microsoft.UI.Colors.White);
+            var visual = compositor.CreateShapeVisual();
+            visual.RelativeSizeAdjustment = System.Numerics.Vector2.One;
+            visual.Shapes.Add(sprite);
+            _tabDotEdges = compositor.CreatePropertySet();
+            _tabDotEdges.InsertScalar("L", -100);
+            _tabDotEdges.InsertScalar("R", -100 + TabDotSize);
+            var offset = compositor.CreateExpressionAnimation("Vector2(e.L, 0)");
+            offset.SetReferenceParameter("e", _tabDotEdges);
+            shape.StartAnimation("Offset", offset);
+            var size = compositor.CreateExpressionAnimation("Vector2(Max(e.R - e.L, h), h)");
+            size.SetReferenceParameter("e", _tabDotEdges);
+            size.SetScalarParameter("h", TabDotSize);
+            shape.StartAnimation("Size", size);
+            Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(host, visual);
+            _tabDotIndex = -1;
+        }
+
+        /// <summary>Put the dot under the tab's icon: straight there, or drawn out into a line on the way.</summary>
+        private void MoveTabDot(int index, bool animate)
+        {
+            if (_menuSidebar == null || _tabDotCanvas == null || _tabDotEdges is not { } edges) return;
+            if (index < 0 || index >= _tabIcons.Count || _tabIcons[index].ActualWidth <= 0) return;
+            var icon = _tabIcons[index];
+            float center = (float)icon.TransformToVisual(_tabDotCanvas).TransformPoint(new Windows.Foundation.Point(icon.ActualWidth / 2, 0)).X;
+            float left = center - TabDotSize / 2, right = center + TabDotSize / 2;
+            bool slide = animate && _tabDotIndex >= 0 && _tabDotIndex != index;
+            _tabDotIndex = index;
+            // A move under way stops where it is (StopAnimation keeps the current value) and the next starts from there.
+            edges.StopAnimation("L");
+            edges.StopAnimation("R");
+            if (!slide)
+            {
+                edges.InsertScalar("L", left);
+                edges.InsertScalar("R", right);
+                _tabDotCenter = center;
+                return;
+            }
+            bool toRight = center > _tabDotCenter;
+            _tabDotCenter = center;
+            var compositor = edges.Compositor;
+            var lead = compositor.CreateScalarKeyFrameAnimation();
+            lead.InsertKeyFrame(1, toRight ? right : left, compositor.CreateCubicBezierEasingFunction(new(0.3f, 0f), new(0.1f, 1f)));
+            lead.Duration = TabDotLead;
+            var trail = compositor.CreateScalarKeyFrameAnimation();
+            trail.InsertKeyFrame(1, toRight ? left : right, compositor.CreateCubicBezierEasingFunction(new(0.45f, 0f), new(0.15f, 1f)));
+            trail.Duration = TabDotTrail;
+            trail.DelayTime = TabDotTrailDelay;
+            edges.StartAnimation(toRight ? "R" : "L", lead);
+            edges.StartAnimation(toRight ? "L" : "R", trail);
+        }
+
+        /// <summary>The dark layer under a dialog or dropdown: the whole screen over a game; over Home, only the sidebar.</summary>
+        private Grid MenuScrim() => _menuSidebar != null
+            ? new Grid { Background = Brush(0x99, 0, 0, 0), Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left }
+            : new Grid { Background = Brush(0x99, 0, 0, 0) };
+
+        /// <summary>Dialogs and dropdowns over the menu: centred over a game; over Home, inside the sidebar.</summary>
+        private void PlaceOverMenu(FrameworkElement box, double width)
+        {
+            if (_menuSidebar != null)
+            {
+                box.Width = _menuSidebarWidth - 2 * SidebarInset;
+                box.HorizontalAlignment = HorizontalAlignment.Left;
+                box.Margin = new Thickness(SidebarInset, 0, 0, 0);
+            }
+            else
+            {
+                box.Width = width;
+                box.HorizontalAlignment = HorizontalAlignment.Center;
+            }
+        }
+
+        private int _menuBodyBuild;
+
+        private void FillMenuBody() => FillMenuBody(switching: false);
+
+        /// <summary>
+        /// The current tab's rows. On a tab change in the sidebar the dot and icons start moving first; the rows are built
+        /// once that frame has gone out, then fade and slide in from the side the dot went, so the switch doesn't stall.
+        /// </summary>
+        private void FillMenuBody(bool switching)
         {
             if (_menuBody == null) return;
-            for (int i = 0; i < _menuTabEls.Count; i++)
+            for (int i = 0; i < _menuTabMarks.Count; i++)
+                _menuTabMarks[i](i < _menuTabs.Count && _menuTabs[i] == _menuTab);
+            float from = _tabDotCenter;
+            MoveTabDot(MenuTabIndex(), animate: true);
+            int build = ++_menuBodyBuild;
+            if (switching && _menuSidebar != null)
             {
-                bool on = i == _menuTab;
-                var parts = (StackPanel)_menuTabEls[i].Child;
-                var label = (TextBlock)parts.Children[0];
-                label.FontWeight = on ? FontWeights.Bold : FontWeights.Normal;
-                label.Foreground = on ? Brush(0xFF, 0xFF, 0xFF, 0xFF) : Brush(0xFF, 0xB8, 0xBF, 0xBB);
-                parts.Children[1].Opacity = on ? 1 : 0;
+                _menuItems.Clear(); // nothing to press until the next rows are there
+                float dir = _tabDotCenter >= from ? 1 : -1;
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                {
+                    if (build != _menuBodyBuild || !_menuOpen || _menuBody == null) return;
+                    FillMenuRows();
+                    if (_menuBody.Children.Count == 0) return;
+                    var rows = _menuBody.Children[0];
+                    rows.Opacity = 0;
+                    rows.Translation = new System.Numerics.Vector3(dir * TabRowsSlide, 0, 0);
+                    rows.OpacityTransition = new ScalarTransition { Duration = TabFade };
+                    rows.TranslationTransition = new Vector3Transition { Duration = TabFade };
+                    // Only once the rows have been drawn at their start (one frame out), or the change would skip the fade.
+                    int frames = 0;
+                    void Reveal(object? sender, object e)
+                    {
+                        if (++frames < 2) return;
+                        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= Reveal;
+                        rows.Opacity = 1;
+                        rows.Translation = System.Numerics.Vector3.Zero;
+                    }
+                    Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += Reveal;
+                });
+                return;
             }
+            FillMenuRows();
+        }
+
+        private void FillMenuRows()
+        {
+            if (_menuBody == null) return;
             _menuBody.Children.Clear();
             _menuItems.Clear();
             _menuList = null;
-            // The performance overlay would sit on the menu's top bar; it stays only where its own settings are.
-            OverlayService.HideForMenu(_menuOpen && _menuTab != 1);
-            if (_menuTab == 0) BuildMenuGameTab();
+            // The performance overlay would sit on the menu's top bar; it stays only where its own settings are. Over
+            // Home it is left alone: the menu isn't over a game there.
+            if (!_menuHome) OverlayService.HideForMenu(_menuOpen && _menuTab != MenuTab.Performance);
+            if (_menuTab == MenuTab.Game) BuildMenuGameTab();
             else BuildMenuSettings(_menuTab);
             _menuFocus = Math.Clamp(_menuFocus, 0, Math.Max(0, _menuItems.Count - 1));
             UpdateMenuFocus();
@@ -1295,7 +1831,7 @@ namespace Scarlett.Pages
                     row.Children.Add(card);
                     var item = AddItem(card, 1, col++, () => MenuSwitchTo(key));
                     item.Suspended = other;
-                    item.Close = () => { _menuKill = other; ShowKillDialog(); };
+                    item.Close = () => AskKillSuspended(other);
                 }
                 var home = SwitchCard(null, L10n.Get("Home"), L10n.Format("Suspends0", g.Name), "");
                 row.Children.Add(home);
@@ -1388,8 +1924,12 @@ namespace Scarlett.Pages
             },
         };
 
-        /// <summary>The settings list is as wide as the screen allows, up to 1040: a large Interface size leaves less room than that.</summary>
-        private double MenuListWidth => GameMenuOverlay.ActualWidth > 0 ? Math.Clamp(GameMenuOverlay.ActualWidth - 80, 320, 1040) : 1040;
+        /// <summary>
+        /// The settings list is as wide as the screen allows, up to 1040: a large Interface size leaves less room than that.
+        /// In the sidebar, its width inside the margins (and its 1 px edge).
+        /// </summary>
+        private double MenuListWidth => _menuSidebar != null ? _menuSidebarWidth - 2 * SidebarInset - 1
+            : GameMenuOverlay.ActualWidth > 0 ? Math.Clamp(GameMenuOverlay.ActualWidth - 80, 320, 1040) : 1040;
 
         private void FitMenuList()
         {
@@ -1397,19 +1937,34 @@ namespace Scarlett.Pages
         }
 
         // Settings tabs: one centred list (like Xbox settings) with section headings. Up / Down move,
-        // Left / Right change the value, A changes it too or runs the action.
-        private void BuildMenuSettings(int tab)
+        // Left / Right change the value, A changes it too or runs the action. In the Home sidebar the same rows are drawn
+        // denser: smaller type and padding, labels that wrap, and sliders on a line of their own under the label.
+        private void BuildMenuSettings(MenuTab tab)
         {
-            var cols = new StackPanel { Spacing = 6, Width = MenuListWidth, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(0, 20, 0, 40) };
+            bool narrow = _menuSidebar != null;
+            double listWidth = MenuListWidth;
+            var cols = new StackPanel
+            {
+                Spacing = narrow ? 5 : 6, Width = listWidth,
+                HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Center,
+                Padding = narrow ? new Thickness(0, 6, 0, 24) : new Thickness(0, 20, 0, 40),
+            };
             _menuList = cols;
             int row = 0;
+            double labelSize = narrow ? 15 : 16, detailSize = narrow ? 12.5 : 13;
+            var rowPadding = narrow ? new Thickness(14, 10, 14, 10) : new Thickness(20, 14, 20, 14);
+            const double knobSize = 16;
+            // The slider's track: fixed over a game; in the sidebar, the row's width less its padding, the focus border
+            // (3 px each side) and the − / + either side of the track.
+            double trackWidth = narrow ? Math.Max(120, listWidth - rowPadding.Left - rowPadding.Right - 6 - 2 * (12 + 10)) : 260;
             void AddCard(string title, Action<StackPanel> fill)
             {
-                var body = new StackPanel { Spacing = 6 };
+                var body = new StackPanel { Spacing = narrow ? 5 : 6 };
                 fill(body);
                 if (body.Children.Count == 0) return;
-                cols.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 80,
-                    Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(6, cols.Children.Count == 0 ? 0 : 22, 0, 4) });
+                cols.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = narrow ? 12 : 13, FontWeight = FontWeights.Bold, CharacterSpacing = 80,
+                    TextWrapping = TextWrapping.WrapWholeWords,
+                    Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(6, cols.Children.Count == 0 ? 0 : narrow ? 16 : 22, 0, 4) });
                 cols.Children.Add(body);
             }
             // A row: label (+ detail) on the left; on the right the value with ‹ › (Left / Right change it),
@@ -1417,30 +1972,49 @@ namespace Scarlett.Pages
             Border Row(StackPanel host, string label, Func<JsonObject, string> value, Action? activate, Action<int>? adjust,
                        string? detail = null, Func<JsonObject, bool>? enabled = null, Func<JsonObject, double?>? fraction = null, bool dropdown = false)
             {
-                var g = new Grid { ColumnSpacing = 16 };
+                var g = new Grid { ColumnSpacing = narrow ? 10 : 16 };
                 g.ColumnDefinitions.Add(new ColumnDefinition());
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-                text.Children.Add(new TextBlock { Text = label, FontSize = 16, FontWeight = FontWeights.SemiBold });
-                if (detail != null) text.Children.Add(new TextBlock { Text = detail, FontSize = 13, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords });
+                text.Children.Add(new TextBlock { Text = label, FontSize = labelSize, FontWeight = FontWeights.SemiBold, TextWrapping = narrow ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap });
+                // The sidebar is labels and values only: no descriptions under them.
+                if (detail != null && !narrow) text.Children.Add(new TextBlock { Text = detail, FontSize = detailSize, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords });
                 g.Children.Add(text);
-                var val = new TextBlock { FontSize = 16, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
-                var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
+                var val = new TextBlock { FontSize = labelSize, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
+                // A long value wraps in the sidebar rather than pushing the label out.
+                if (narrow) { val.MaxWidth = 150; val.TextWrapping = TextWrapping.WrapWholeWords; }
+                var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = narrow ? 8 : 12, VerticalAlignment = VerticalAlignment.Center };
                 Border? fill = null, knob = null;
                 FrameworkElement? slider = null;
                 if (fraction != null)
                 {
-                    var track = new Grid { Width = 260, Height = 16, VerticalAlignment = VerticalAlignment.Center };
+                    var track = new Grid { Width = trackWidth, Height = knobSize, VerticalAlignment = VerticalAlignment.Center };
                     track.Children.Add(new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0x33, 0xFF, 0xFF, 0xFF) });
                     fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
                     track.Children.Add(fill);
                     knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left };
                     track.Children.Add(knob);
                     slider = track;
-                    right.Children.Add(new TextBlock { Text = "−", FontSize = 18, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center });
-                    right.Children.Add(track);
-                    right.Children.Add(new TextBlock { Text = "+", FontSize = 18, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center });
-                    val.MinWidth = 64;
+                    var minus = new TextBlock { Text = "−", FontSize = 18, Width = narrow ? 12 : double.NaN, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center };
+                    var plus = new TextBlock { Text = "+", FontSize = 18, Width = narrow ? 12 : double.NaN, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center };
+                    if (narrow)
+                    {
+                        // The value beside the label, the slider on a second line across the row.
+                        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 8, 0, 0), Children = { minus, track, plus } };
+                        Grid.SetRow(bar, 1);
+                        Grid.SetColumnSpan(bar, 2);
+                        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                        g.Children.Add(bar);
+                        val.MinWidth = 48;
+                    }
+                    else
+                    {
+                        right.Children.Add(minus);
+                        right.Children.Add(track);
+                        right.Children.Add(plus);
+                        val.MinWidth = 64;
+                    }
                     right.Children.Add(val);
                 }
                 else if (dropdown)
@@ -1451,7 +2025,7 @@ namespace Scarlett.Pages
                 else if (adjust != null)
                 {
                     right.Children.Add(new TextBlock { Text = "‹", FontSize = 20, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center });
-                    val.MinWidth = 150;
+                    val.MinWidth = narrow ? 96 : 150;
                     val.TextAlignment = TextAlignment.Center;
                     right.Children.Add(val);
                     right.Children.Add(new TextBlock { Text = "›", FontSize = 20, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), VerticalAlignment = VerticalAlignment.Center });
@@ -1463,7 +2037,7 @@ namespace Scarlett.Pages
                 }
                 Grid.SetColumn(right, 1);
                 g.Children.Add(right);
-                var el = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(20, 14, 20, 14), Background = Brush(0x14, 0xFF, 0xFF, 0xFF), Child = g };
+                var el = new Border { CornerRadius = new CornerRadius(10), Padding = rowPadding, Background = Brush(0x14, 0xFF, 0xFF, 0xFF), Child = g };
                 host.Children.Add(el);
                 // Show the change straight away (not when Command Center next reports), and knock against the end when
                 // the value can't go further.
@@ -1488,20 +2062,13 @@ namespace Scarlett.Pages
                     bool on = enabled?.Invoke(st) ?? true;
                     el.Opacity = on ? 1 : 0.45;
                     if (fill != null)
-                        SliderMotion.To(fill, 260 * Math.Clamp(fraction!(st) ?? 0, 0, 1), w =>
+                        SliderMotion.To(fill, trackWidth * Math.Clamp(fraction!(st) ?? 0, 0, 1), w =>
                         {
                             fill.Width = w;
-                            knob!.Margin = new Thickness(Math.Clamp(w - 8, 0, 244), 0, 0, 0);
+                            knob!.Margin = new Thickness(Math.Clamp(w - knobSize / 2, 0, trackWidth - knobSize), 0, 0, 0);
                         });
                 });
                 return el;
-            }
-            void Soon(StackPanel host, string label)
-            {
-                var g = new Grid();
-                g.Children.Add(new TextBlock { Text = label, FontSize = 16, FontWeight = FontWeights.SemiBold, Opacity = 0.5 });
-                g.Children.Add(new TextBlock { Text = L10n.Get("ComingSoon"), FontSize = 13, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
-                host.Children.Add(new Border { Padding = new Thickness(23, 10, 23, 10), Child = g });
             }
             static T Step<T>(IList<T> list, T cur, int dir)
             {
@@ -1511,46 +2078,61 @@ namespace Scarlett.Pages
             }
             JsonObject? St() => _menuState;
 
-            if (tab == 1)
+            if (tab == MenuTab.Performance)
             {
                 if (PowerService.Supported)
-                    AddCard(L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
+                    AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                 {
                     var st0 = St();
-                    bool hasGame = st0 == null || Obj(st0, "game") != null;
+                    bool hasGame = !_menuHome && (st0 == null || Obj(st0, "game") != null);
                     bool scarlett = st0 == null || Bool(st0, "scarlett") == true;
                     if (!scarlett)
                     {
                         body.Children.Add(new TextBlock { Text = PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 0, 0, 0) });
                         return;
                     }
-                    if (hasGame)
-                        Row(body, L10n.Get("GameProfile"), st => MenuProfileOn(st) ? L10n.Get("On") : L10n.Get("Off"), null, _ =>
+                    if (_menuHome)
+                    {
+                        // Over Home, both defaults (as Settings → Performance has them): what Scarlett sets outside games
+                        // and for games without their own limit. The one for the power source in use now says so.
+                        foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
+                            Row(body, L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
+                                _ => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
+                                dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); UpdateHeroMeta(); RefreshMenuState(); },
+                                L10n.Get("OutsideGamesAndForGamesWithoutLimit"));
+                        Row(body, L10n.Get("PowerDrawNow"), _ => PowerService.SystemDrawWatts is double draw ? $"{draw:0.0} W" : "—", null, null,
+                            L10n.Get("PowerDrawNowDescription"));
+                    }
+                    else
+                    {
+                        if (hasGame)
+                            Row(body, L10n.Get("GameProfile"), st => MenuProfileOn(st) ? L10n.Get("On") : L10n.Get("Off"), null, _ =>
+                            {
+                                var st = St(); if (st == null) return;
+                                bool on = !MenuProfileOn(st);
+                                var d = Obj(Obj(st, "watts"), "default");
+                                var dm = Obj(Obj(Obj(st, "watts"), "manual"), "default");
+                                foreach (var src in new[] { "battery", "plugged" })
+                                    CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = "game", ["src"] = src, ["w"] = on ? (int)(Num(d, src) ?? 0) : -1, ["manual"] = on && Bool(dm, src) == true });
+                                RefreshMenuState();
+                            }, L10n.Format("On0KeepsItsOwnSettingsOffUsesYourDefaults", _menuGame?.Name ?? ""));
+                        Row(body, L10n.Get("OperatingMode"), st =>
+                        {
+                            int w = MenuWatts(st);
+                            return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
+                        }, null, dir =>
                         {
                             var st = St(); if (st == null) return;
-                            bool on = !MenuProfileOn(st);
-                            var d = Obj(Obj(st, "watts"), "default");
-                            var dm = Obj(Obj(Obj(st, "watts"), "manual"), "default");
-                            foreach (var src in new[] { "battery", "plugged" })
-                                CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = "game", ["src"] = src, ["w"] = on ? (int)(Num(d, src) ?? 0) : -1, ["manual"] = on && Bool(dm, src) == true });
-                            RefreshMenuState();
-                        }, L10n.Format("On0KeepsItsOwnSettingsOffUsesYourDefaults", _menuGame?.Name ?? ""));
-                    Row(body, L10n.Get("OperatingMode"), st =>
-                    {
-                        int w = MenuWatts(st);
-                        return L10n.Get(MenuModes.First(x => x.Id == MenuMode(st)).Key) + (w > 0 ? $" · {w} W" : "");
-                    }, null, dir =>
-                    {
-                        var st = St(); if (st == null) return;
-                        var next = Step(MenuModes.Select(x => x.Id).ToList(), MenuMode(st), dir);
-                        int w = MenuWatts(st);
-                        if (next == "manual") MenuSetWatts(w > 0 ? w : 15, true);
-                        else MenuSetWatts(MenuModes.First(x => x.Id == next).Watts, false);
-                    }, L10n.Get("WindowsSilent13WPerformance17WTurbo25WManual"));
-                    Row(body, L10n.Get("ManualPowerLimit"), st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
-                        dir => { var st = St(); if (st == null) return; int w = MenuWatts(st); MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, 7, 35), true); },
-                        L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
-                        fraction: st => MenuMode(st) == "manual" ? (MenuWatts(st) - 7) / 28.0 : 0);
+                            var next = Step(MenuModes.Select(x => x.Id).ToList(), MenuMode(st), dir);
+                            int w = MenuWatts(st);
+                            if (next == "manual") MenuSetWatts(w > 0 ? w : 15, true);
+                            else MenuSetWatts(MenuModes.First(x => x.Id == next).Watts, false);
+                        }, L10n.Get("WindowsSilent13WPerformance17WTurbo25WManual"));
+                        Row(body, L10n.Get("ManualPowerLimit"), st => MenuMode(st) == "manual" ? MenuWatts(st) + " W" : "—", null,
+                            dir => { var st = St(); if (st == null) return; int w = MenuWatts(st); MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, 7, 35), true); },
+                            L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
+                            fraction: st => MenuMode(st) == "manual" ? (MenuWatts(st) - 7) / 28.0 : 0);
+                    }
                     // Armoury Crate's other performance controls, Scarlett's while it controls performance. Each is one
                     // choice for the device, not per game (CpuBoost, FanProfiles).
                     if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
@@ -1615,7 +2197,7 @@ namespace Scarlett.Pages
                             Text = L10n.Get("FrameCounterSetUpSignOutOrRestart") });
                 });
             }
-            else if (tab == 2)
+            else if (tab == MenuTab.Display)
             {
                 AddCard(L10n.Get("Screen"), body =>
                 {
@@ -1652,9 +2234,30 @@ namespace Scarlett.Pages
                 });
                 // A living-room PC may have any graphics card.
                 if (!DeviceProfile.IsLivingRoom)
-                    AddCard("AMD", body => { Soon(body, L10n.Get("Fsr41Upscaling")); Soon(body, L10n.Get("FluidMotionFrames")); Soon(body, L10n.Get("RadeonSuperResolution")); });
+                    AddCard(L10n.Get("AMDRadeon"), body =>
+                    {
+                        // The driver's FSR and frame generation, as Settings → Graphics and the Command Center widget set
+                        // them (AmdGraphics). What the driver doesn't offer is left out; with neither, so is the card.
+                        var amd = AmdGraphics.Read();
+                        string OnOff(bool on) => L10n.Get(on ? "On" : "Off");
+                        void Report(string? error) { if (error != null) ShowToast(error); ApplyMenuState(); }
+                        if (amd.Fsr.Supported)
+                        {
+                            Row(body, L10n.Get("FSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Read().Fsr.On), null,
+                                _ => Report(AmdGraphics.SetFsr(!AmdGraphics.Read().Fsr.On, null)), L10n.Get("FSRRadeonSuperResolutionDescription"));
+                            static double? Share(AmdGraphics.Feature f) => f.On && f.Max > f.Min ? (double)(f.Sharpness - f.Min) / (f.Max - f.Min) : null;
+                            Row(body, L10n.Get("FSRSharpness"), _ => Share(AmdGraphics.Read().Fsr) is double v ? $"{Math.Round(100 * v):0}%" : "—", null, dir =>
+                            {
+                                var f = AmdGraphics.Read().Fsr;
+                                if (f.On) Report(AmdGraphics.SetFsr(null, Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max)));
+                            }, enabled: _ => AmdGraphics.Read().Fsr.On, fraction: _ => Share(AmdGraphics.Read().Fsr) ?? 0);
+                        }
+                        if (amd.FrameGen.Supported)
+                            Row(body, L10n.Get("FrameGenerationAFMF"), _ => OnOff(AmdGraphics.Read().FrameGen.On), null,
+                                _ => Report(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On)), L10n.Get("FrameGenerationAFMFDescription"));
+                    });
             }
-            else if (tab == 4)
+            else if (tab == MenuTab.Controller)
             {
                 AddCard(L10n.Get("ControllerMapping"), body =>
                 {
@@ -1668,14 +2271,16 @@ namespace Scarlett.Pages
                     AddCard(_menuGame is { } tg ? L10n.Format("Triggers0", tg.Name) : L10n.Get("Triggers"), body =>
                     {
                         var tgame = _menuGame;
-                        body.Children.Add(new TriggerMeter(null, () => TriggerPoints(tgame), height: 130, hint: false) { Margin = new Thickness(0, 4, 0, 4) });
-                        // With the game in front, Windows only shares one combined trigger reading with Scarlett.
-                        body.Children.Add(new TextBlock
-                        {
-                            Text = L10n.Get("OverGameScarlettSeesOneTrigger"),
-                            FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center,
-                            TextAlignment = TextAlignment.Center, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(0, 0, 0, 8),
-                        });
+                        body.Children.Add(new TriggerMeter(null, () => TriggerPoints(tgame), height: narrow ? 110 : 130, hint: false) { Margin = new Thickness(0, 4, 0, 4) });
+                        // With the game in front, Windows only shares one combined trigger reading with Scarlett. Over Home
+                        // Scarlett is in front and reads both.
+                        if (!_menuHome)
+                            body.Children.Add(new TextBlock
+                            {
+                                Text = L10n.Get("OverGameScarlettSeesOneTrigger"),
+                                FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center,
+                                TextAlignment = TextAlignment.Center, Foreground = Brush(0xFF, 0x8F, 0x98, 0x92), Margin = new Thickness(0, 0, 0, 8),
+                            });
                         foreach (var left in new[] { true, false })
                             Row(body, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => TriggerValue(tgame, left), null,
                                 dir => AdjustTrigger(tgame, left, dir),
@@ -1690,7 +2295,7 @@ namespace Scarlett.Pages
             {
                 if (DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("QuickSettings"), body => Row(body, L10n.Get("AudioDisplayAndConnections"),
-                        _ => "", () => { MenuGoHome(); OpenLivingRoomQuickSettings(); }, null));
+                        _ => "", () => OpenFromMenu(OpenLivingRoomQuickSettings), null));
                 AddCard(L10n.Get("Sound"), body =>
                 {
                     Row(body, L10n.Get("Volume"), st => Num(Obj(st, "sys"), "vol") is double v ? $"{v:0}" : "—", null, dir =>
@@ -1720,9 +2325,21 @@ namespace Scarlett.Pages
                 });
                 AddCard(L10n.Get("PowerCard"), body =>
                 {
-                    Row(body, L10n.Get("Sleep"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }, null,
-                        L10n.Get("TheGameStaysPausedWhileThePcSleeps"));
+                    if (_menuHome)
+                        Row(body, L10n.Get("Sleep"), _ => "", () => { HideGameMenu(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); }, null);
+                    else
+                        Row(body, L10n.Get("Sleep"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }, null,
+                            L10n.Get("TheGameStaysPausedWhileThePcSleeps"));
+                    Row(body, L10n.Get("Restart"), _ => "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null);
+                    Row(body, L10n.Get("ShutDown"), _ => "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null);
+                    Row(body, L10n.Get("SwitchToDesktopMode"), _ => "", MenuAskDesktopMode, null, L10n.Get("LeaveXboxModeAndCloseScarlett"));
                     Row(body, L10n.Get("TaskManager"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null);
+                });
+                AddCard("Scarlett", body =>
+                {
+                    if (_menuHome && DeviceProfile.IsLivingRoom)
+                        Row(body, L10n.Get("RunningGames"), _ => "", () => OpenFromMenu(OpenRunningGames), null);
+                    Row(body, L10n.Get("Settings"), _ => "", () => OpenFromMenu(OpenSettings), null);
                 });
             }
             _menuBody!.Children.Add(new ScrollViewer { Content = cols, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
