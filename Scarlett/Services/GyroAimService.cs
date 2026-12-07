@@ -617,7 +617,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>Windows.Gaming.Input's buttons as XInput's bits (the ones GameControllerMapping.Buttons uses).</summary>
-        private static ushort XInputButtons(GamepadButtons b)
+        internal static ushort XInputButtons(GamepadButtons b)
         {
             ushort bits = 0;
             if ((b & GamepadButtons.DPadUp) != 0) bits |= 0x0001;

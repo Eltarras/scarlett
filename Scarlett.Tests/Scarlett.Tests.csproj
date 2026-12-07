@@ -36,6 +36,7 @@
     <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
     <Compile Include="../Scarlett/Services/PressShortcuts.cs" Link="Services/PressShortcuts.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
+    <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
     <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />
@@ -85,5 +86,10 @@
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
     <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
+    <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
+    <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />
+    <Compile Include="../Scarlett/Services/DesktopControls.cs" Link="Services/DesktopControls.cs" />
+    <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
+    <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
   </ItemGroup>
 </Project>

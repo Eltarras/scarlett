@@ -5626,13 +5626,21 @@
     <value>{0} of {1}</value>
     <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
   </data>
-  <data name="Combine" xml:space="preserve">
-    <value>Combine</value>
-    <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
+  <data name="HoldKey0" xml:space="preserve">
+    <value>Hold {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
   </data>
-  <data name="ForACombinationPressMenuOnAModifier" xml:space="preserve">
-    <value>For a combination, press ≡ on Ctrl, Shift, Alt or Win, then A on the key.</value>
-    <comment>ShellPage.ControllerMaps.cs — key picker subtitle, after the map sentence</comment>
+  <data name="ReleaseKey0" xml:space="preserve">
+    <value>Release {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="SaveKey0" xml:space="preserve">
+    <value>Save {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>
+  <data name="ForACombinationPickAModifierFirst" xml:space="preserve">
+    <value>For a combination, pick Ctrl, Shift, Alt or Win first, then the key.</value>
+    <comment>ShellPage.ControllerPanel.cs — key picker subtitle, after the map sentence</comment>
   </data>
   <data name="KeyboardTab" xml:space="preserve">
     <value>Keyboard</value>
@@ -6707,6 +6715,198 @@
   <data name="SetUpNow" xml:space="preserve">
     <value>Set up now</value>
     <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="DesktopControls" xml:space="preserve">
+    <value>Desktop controls</value>
+    <comment>DesktopControls</comment>
+  </data>
+  <data name="HoldActionDesktopControls" xml:space="preserve">
+    <value>Desktop controls on or off</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="DesktopButtonView" xml:space="preserve">
+    <value>View</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopButtonMenu" xml:space="preserve">
+    <value>Menu</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseLeftClick" xml:space="preserve">
+    <value>Left click</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseRightClick" xml:space="preserve">
+    <value>Right click</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseMiddleClick" xml:space="preserve">
+    <value>Middle click</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseSlowPointer" xml:space="preserve">
+    <value>Slow pointer while held</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickPointer" xml:space="preserve">
+    <value>Pointer</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickScroll" xml:space="preserve">
+    <value>Scroll</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickArrows" xml:space="preserve">
+    <value>Arrow keys</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopPillOn" xml:space="preserve">
+    <value>Right stick moves the pointer · hold Menu for the layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOnNoPointer" xml:space="preserve">
+    <value>Hold Menu for the layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOffIn0" xml:space="preserve">
+    <value>Off in {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOnIn0" xml:space="preserve">
+    <value>On in {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOff" xml:space="preserve">
+    <value>Desktop controls off</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardLeftStick" xml:space="preserve">
+    <value>L stick</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardRightStick" xml:space="preserve">
+    <value>R stick</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardDPad" xml:space="preserve">
+    <value>D-pad</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardPaddles" xml:space="preserve">
+    <value>Paddles</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardHoldMenu" xml:space="preserve">
+    <value>hold: this card</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardChange" xml:space="preserve">
+    <value>Change the layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardOffHere" xml:space="preserve">
+    <value>Off in this app</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopMap" xml:space="preserve">
+    <value>Desktop map</value>
+    <comment>ControllerMap.cs</comment>
+  </data>
+  <data name="DesktopMapDescription" xml:space="preserve">
+    <value>Used in apps that aren't games: pointer, scroll and keys.</value>
+    <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="OutsideGames" xml:space="preserve">
+    <value>Outside games</value>
+    <comment>ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
+  </data>
+  <data name="PointerAndSticks" xml:space="preserve">
+    <value>Pointer and sticks</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopSpeedSummary" xml:space="preserve">
+    <value>Pointer {0}%  ·  Scroll {1}%</value>
+    <comment>ShellPage.DesktopControls.cs — {0} and {1} are percentages</comment>
+  </data>
+  <data name="DesktopButton0" xml:space="preserve">
+    <value>{0} · Desktop map</value>
+    <comment>ShellPage.DesktopControls.cs — {0} is a button such as A or View</comment>
+  </data>
+  <data name="DesktopMouse" xml:space="preserve">
+    <value>Mouse</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopControlsDetail" xml:space="preserve">
+    <value>The controller works as mouse and keyboard in apps that aren't games. It switches off by itself in games, in Scarlett and in apps that take the controller themselves.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopPointerSpeed" xml:space="preserve">
+    <value>Pointer speed</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopScrollSpeed" xml:space="preserve">
+    <value>Scroll speed</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopLeftStick" xml:space="preserve">
+    <value>Left stick</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopRightStick" xml:space="preserve">
+    <value>Right stick</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopEditMap" xml:space="preserve">
+    <value>Edit the Desktop map</value>
+    <comment>ShellPage.DesktopControls.cs: Settings → Desktop controls, the row that opens the controller picture on the Desktop map</comment>
+  </data>
+  <data name="DesktopViewAndMenu" xml:space="preserve">
+    <value>View and Menu</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffApps" xml:space="preserve">
+    <value>Off in these apps</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffAppsEmpty" xml:space="preserve">
+    <value>Hold Menu in an app and press Y to switch desktop controls off there.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnApps" xml:space="preserve">
+    <value>On in these apps</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffAppDetail" xml:space="preserve">
+    <value>Desktop controls stay off while this app is in front. Remove it to let them switch on there again.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnAppDetail" xml:space="preserve">
+    <value>Desktop controls stay on in this app, though it looks like a game. Remove it to have them switch off there again.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="ClearDesktopMapDescription" xml:space="preserve">
+    <value>Puts every button of the Desktop map back to the default layout. Speeds, sticks and the app lists stay as they are.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopAimAssist" xml:space="preserve">
+    <value>Aim assist (experimental)</value>
+    <comment>ShellPage.DesktopControls.cs — marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="DesktopAimAssistDetail" xml:space="preserve">
+    <value>The pointer slows over things you can click and leans toward them. It never moves the pointer by itself.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopAimAssistOutline" xml:space="preserve">
+    <value>Outline the target</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
   </data>
   <data name="Storage" xml:space="preserve">
     <value>Storage</value>

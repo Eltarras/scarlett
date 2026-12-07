@@ -40,7 +40,7 @@ namespace Scarlett.Pages
         {
             _storageSort = StorageSort.Size;
             _storageDrive = null;
-            OpenSettingsAt(StorageId);
+            OpenSettingsAt(new SettingsView.Position(StorageId, null, InCategory: true, new Dictionary<string, string>()));
         }
 
         /// <summary>The Storage page is showing: measure the games again in the background (largest known first).</summary>

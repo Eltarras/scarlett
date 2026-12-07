@@ -144,6 +144,9 @@ namespace Scarlett.Pages
             // Pictures of this device for Controller settings, downloaded once in the background.
             DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
             CommandCenterBridge.Start(DispatcherQueue);
+            // "Change the layout" on desktop controls' layout card: Settings → Controller on the Desktop map. The page
+            // lives as long as the app, like the other service events wired here.
+            DesktopControlsService.LayoutRequested += OnDesktopLayoutRequested;
             QuickResume.Init(DispatcherQueue);
             OverlayService.Start();
             QuickResume.Prune();
@@ -1185,7 +1188,7 @@ namespace Scarlett.Pages
             LayoutHomeRow();
         }
 
-        /// <summary>Go to Home or Library from outside (Game Bar buttons).</summary>
+        /// <summary>Go to Home or Library from outside (Game Bar buttons), or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)
         {
             if (_menuOpen)
@@ -1198,6 +1201,7 @@ namespace Scarlett.Pages
             if (where == "library") { if (InDownloads) { _libRailIndex = 0; _libraryDirty = true; } ShowTab(Tab.Library); }
             else if (where == "home") ShowTab(Tab.Home);
             else if (where == "system") { ShowTab(Tab.Home); OpenSystem(); }
+            else if (where == DesktopMapPlace) { ShowTab(Tab.Home); OpenDesktopMapSettings(); }
         }
 
         // ── Shared ──────────────────────────────────────────────────────

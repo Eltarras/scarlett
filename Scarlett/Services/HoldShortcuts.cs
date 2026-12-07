@@ -16,10 +16,11 @@ namespace Scarlett.Services
     {
         internal const string LibrarySlot = "library", CommandCenterSlot = "commandCenter";
         internal const string Nothing = "none", TaskView = "taskview", GameBar = "gamebar", Screenshot = "screenshot",
-            Record = "record", Keyboard = "keyboard", TaskManager = "taskmgr";
+            Record = "record", Keyboard = "keyboard", TaskManager = "taskmgr",
+            DesktopControls = "desktop";
 
         /// <summary>Every choice, in the order the setting steps through them.</summary>
-        internal static readonly string[] Actions = { Nothing, TaskView, GameBar, Screenshot, Record, Keyboard, TaskManager };
+        internal static readonly string[] Actions = { Nothing, TaskView, GameBar, Screenshot, Record, Keyboard, TaskManager, DesktopControls };
 
         /// <summary>The slot a button's hold uses (by press code), or null for a button without one.</summary>
         internal static string? SlotFor(byte code) => code switch
