@@ -14,7 +14,8 @@ namespace Scarlett.Tests
         public void AnAllyHandheldGetsEveryPageInItsPlace() => Assert.Equal(new[]
         {
             Step.Device, Step.DeviceControl, Step.HoldShortcuts, Step.QuickResume, Step.EnhancedSleep, Step.Hibernate, Step.SleepAnimation,
-            Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.Updates, Step.SteamGridDb, Step.Accounts, Step.EmulatedGames, Step.Community,
+            Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.AchievementPopups, Step.Updates, Step.SteamGridDb, Step.Accounts,
+            Step.EmulatedGames, Step.Community,
         }, SetupFlow.Order(AllyHandheld));
 
         [Fact]
@@ -26,7 +27,19 @@ namespace Scarlett.Tests
                 var order = SetupFlow.Order(facts);
                 Assert.Single(order, step => step == Step.SettingsLayout);
                 Assert.Equal(order.IndexOf(Step.Pages) + 1, order.IndexOf(Step.SettingsLayout));
-                Assert.Equal(order.IndexOf(Step.SettingsLayout) + 1, order.IndexOf(Step.Updates));
+            }
+        }
+
+        [Fact]
+        public void EveryDeviceChoosesItsAchievementPopUpsAfterTheSettingsLayout()
+        {
+            var none = new SetupFlow.Facts(false, false, false, false, false, false, false);
+            foreach (var facts in new[] { AllyHandheld, AllyHandheld with { LivingRoom = true }, none, none with { LivingRoom = true } })
+            {
+                var order = SetupFlow.Order(facts);
+                Assert.Single(order, step => step == Step.AchievementPopups);
+                Assert.Equal(order.IndexOf(Step.SettingsLayout) + 1, order.IndexOf(Step.AchievementPopups));
+                Assert.Equal(order.IndexOf(Step.AchievementPopups) + 1, order.IndexOf(Step.Updates));
             }
         }
 

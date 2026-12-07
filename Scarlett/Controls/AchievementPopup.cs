@@ -39,7 +39,8 @@ namespace Scarlett.Controls
             Glass = ColorHelper.FromArgb(0xF0, 0x17, 0x1A, 0x19), Well = ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x2B),
             Edging = ColorHelper.FromArgb(0x24, 255, 255, 255), Grey = ColorHelper.FromArgb(255, 0xA9, 0xB7, 0xAE);
 
-        private sealed record Item(Game Game, Achievement Achievement, DateTime Queued, Task<string?>? Icon);
+        /// <param name="Progress">A sample's made-up progress for the card (<see cref="Sample"/>); null: the game's own.</param>
+        private sealed record Item(Game Game, Achievement Achievement, DateTime Queued, Task<string?>? Icon, (int Unlocked, int Total)? Progress = null);
 
         /// <summary>A pop-up on screen: what the window holds, what moves, and its size in design units.</summary>
         private sealed record Shown(string Style, bool AtTop, UIElement Root, FrameworkElement Body, UIElement? Text, ScaleTransform? Bar,
@@ -153,6 +154,34 @@ namespace Scarlett.Controls
             }
         }
 
+        // ── A still, for previews ──────────────────────────────────────
+
+        /// <summary>
+        /// The pop-up as it looks fully open, for a preview of a 1280 × 720 screen (the update screen's and first-run
+        /// setup's Achievement pop-ups page): built as over a game, in <paramref name="style"/>, aligned and kept from the
+        /// edges as <paramref name="position"/> puts it, without its window or motion. The art is the star it shows
+        /// until an achievement's picture loads; the card shows <paramref name="progress"/> as the game's.
+        /// </summary>
+        internal static FrameworkElement Sample(string style, string position, string gameName, string name, (int Unlocked, int Total) progress)
+        {
+            var achievement = new Achievement("sample", name, "", Unlocked: true, UnlockedAt: null, Hidden: false);
+            var shown = Build(new Item(new Game { Name = gameName }, achievement, DateTime.UtcNow, null, progress), style, position, waiting: 0);
+            // Where Animate leaves it open: the capsule at its full width, its words shown.
+            shown.Body.Width = shown.Width;
+            if (shown.Text != null) shown.Text.Opacity = 1;
+            var root = (FrameworkElement)shown.Root;
+            root.Width = shown.Width;
+            root.Height = shown.Height;
+            bool atTop = AchievementPopupLook.AtTop(position);
+            int side = AchievementPopupLook.Side(position);
+            root.VerticalAlignment = atTop ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+            root.HorizontalAlignment = side switch { -1 => HorizontalAlignment.Left, 1 => HorizontalAlignment.Right, _ => HorizontalAlignment.Center };
+            // As GameSurfaceWindow.ShowPopup keeps it from the edges.
+            root.Margin = new Thickness(side == -1 ? Side : 0, atTop ? Edge : 0, side == 1 ? Side : 0, atTop ? 0 : Edge);
+            root.IsHitTestVisible = false;
+            return root;
+        }
+
         // ── The four styles ────────────────────────────────────────────
 
         private static Shown Build(Item item, string style, string position, int waiting)
@@ -190,7 +219,7 @@ namespace Scarlett.Controls
             const double width = 460, height = 92, art = 64;
             string detail = item.Achievement.Hidden && item.Achievement.Description.Length > 0
                 ? item.Achievement.Description
-                : PlayStats.AchievementSummary(item.Game) is { } s ? $"{item.Game.Name} · {L10n.Format("AchievementsCount", s.Unlocked, s.Total)}" : item.Game.Name;
+                : (item.Progress ?? PlayStats.AchievementSummary(item.Game)) is { } s ? $"{item.Game.Name} · {L10n.Format("AchievementsCount", s.Unlocked, s.Total)}" : item.Game.Name;
             var text = Lines(Label(item), 13, item.Achievement.Name, 18, detail);
             var row = Row(16, Art(item, art, round: false, radius: 10), text);
             text.Width = width - 14 - art - 16 - 20 - WaitingWidth(waiting) - 2;

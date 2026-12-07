@@ -6620,30 +6620,6 @@
     <value>On this ROG Ally, turning it on asks Windows once for administrator approval, so Scarlett can follow the power button. Until then the power button works the normal Windows way.</value>
     <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
   </data>
-  <data name="EnhancedSleepApprovalTitle" xml:space="preserve">
-    <value>Enhanced sleep needs one approval</value>
-    <comment>FeatureSteps.cs — update screen page</comment>
-  </data>
-  <data name="EnhancedSleepApprovalBody" xml:space="preserve">
-    <value>On this ROG Ally, Scarlett can only follow the power button after Windows asks once for administrator approval. Until then the power button works the normal Windows way.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalWhat" xml:space="preserve">
-    <value>What it changes</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalWhatDescription" xml:space="preserve">
-    <value>Accounts in Windows' Performance Log Users group may read Windows' power events, and your account is added to that group. The frame counter needs the same group, so it is set up too.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalAfter" xml:space="preserve">
-    <value>After approving</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalAfterDescription" xml:space="preserve">
-    <value>Sign out and back in, or restart. Your first power button press after that still sleeps the normal Windows way; from then on, Enhanced sleep takes over.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
   <data name="EnhancedSleepApprovalLater" xml:space="preserve">
     <value>You can also set it up later in {0} → Enhanced sleep.</value>
     <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
@@ -6651,6 +6627,82 @@
   <data name="SetUpNow" xml:space="preserve">
     <value>Set up now</value>
     <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
+    <value>Enhanced sleep compatibility update</value>
+    <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepCompatBody" xml:space="preserve">
+    <value>In 0.2.0, Enhanced sleep didn't work with this ROG Ally's power button: it left the button doing nothing. This update adds a version made for it.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
+    <value>What Enhanced sleep does</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
+    <value>The power button suspends your games, shows “Going to sleep”, then sleeps the device. With downloads running, it can keep downloading at low power first.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApproval" xml:space="preserve">
+    <value>One approval</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApprovalDescription" xml:space="preserve">
+    <value>Scarlett follows the power button through Windows' power events, which needs administrator approval once. The same approval sets up the frame counter.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatFinish" xml:space="preserve">
+    <value>After approving, sign out and back in, or restart, to finish. Until then the power button sleeps the normal Windows way.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatAlreadySetUp" xml:space="preserve">
+    <value>The approval it needs is already done on this ROG Ally.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep compatibility page when the approval is already done</comment>
+  </data>
+  <data name="EnhancedSleepCompatTurnOnAndSetUp" xml:space="preserve">
+    <value>Turn on and set up</value>
+    <comment>FeatureSteps.cs — button: turns Enhanced sleep on and asks for the administrator approval right away</comment>
+  </data>
+  <data name="UpdateAchievementPopupsBody" xml:space="preserve">
+    <value>Your Steam and Epic achievements are now in Library → Achievements, and Scarlett notices unlocks as they happen. Choose whether a pop-up shows over the game, and how it looks.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
+  </data>
+  <data name="SetupAchievementPopupsBody" xml:space="preserve">
+    <value>Scarlett shows your Steam and Epic achievements in Library → Achievements and notices unlocks as they happen. Choose whether a pop-up shows over the game, and how it looks.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
+  </data>
+  <data name="ShowAchievementPopups" xml:space="preserve">
+    <value>Show pop-ups</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
+  </data>
+  <data name="ShowAchievementPopupsDetail" xml:space="preserve">
+    <value>Steam and the Epic launcher show their own over the games they start.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
+  </data>
+  <data name="AchievementPopupStyleDetail" xml:space="preserve">
+    <value>How the pop-up looks.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up style</comment>
+  </data>
+  <data name="AchievementPopupPositionDetail" xml:space="preserve">
+    <value>Where it shows over the game.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up position</comment>
+  </data>
+  <data name="AchievementPopupsOffNote" xml:space="preserve">
+    <value>Pop-ups are off. Your unlocks still show in Library → Achievements.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
+  </data>
+  <data name="AchievementSampleName" xml:space="preserve">
+    <value>Off the Beaten Path</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+  </data>
+  <data name="AchievementPopupsLater" xml:space="preserve">
+    <value>Left / Right  Change   ·   You can change these later in {0}.</value>
+    <comment>Keep the numbered placeholders when translating.  FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="DiscordDontAskAgain" xml:space="preserve">
+    <value>Don’t ask again</value>
+    <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
   </data>
   <data name="DesktopControls" xml:space="preserve">
     <value>Desktop controls</value>

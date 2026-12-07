@@ -5,24 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.1 (2026-12-07)
+
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked
   achievements in, the latest first, with how far along each is, and a **Recent unlocks** list across them. A game's
   achievement list now shows each achievement's picture, and progress on locked ones where Steam keeps it; hidden
   achievements keep their name and picture to themselves until unlocked. Scarlett keeps its own record of unlocks
   per store account, so the page shows without asking the store. While a game runs Scarlett notices new unlocks as
-  they happen (from Steam's stats file at once, from Epic every minute).
+  they happen (from Steam's stats file at once, from Epic every minute). Suggested by [u/surdas13b](https://www.reddit.com/user/surdas13b) on Reddit.
 - **Achievement pop-ups over games.** When you unlock an achievement Scarlett can show its own pop-up over the game.
   By default it only does where the store shows none (Epic games started without the Epic launcher), or set it to
   Always or Off in **Settings → Home → Achievement pop-ups**. Pick from four styles (Capsule, Card, Chip and Tile) and
   six positions; bottom centre is the default. Several unlocks at once queue up, with a count of those waiting.
-
 - **Desktop controls: the controller as mouse and keyboard outside games.** In apps that aren't games (a browser,
   File Explorer, the Windows desktop) the right stick moves the pointer, the left stick scrolls, the triggers click,
   A is Enter, B is Escape, X opens the touch keyboard, the bumpers go back and forward and the D-pad is the arrow
   keys. Desktop controls switch on by themselves outside games and off in games, in Scarlett and in apps that take
   the controller themselves. Holding Menu shows the layout, and each app can be turned on or off from there, from
   the Command Center widget, or with a hold shortcut. Every button can be changed on the new **Desktop map**, and
-  speeds, stick modes and the per-app lists are in **Settings → Desktop controls**. Suggested by C on Discord.
+  speeds, stick modes and the per-app lists are in **Settings → Desktop controls**. Suggested by C on Discord and
+  [u/Eminenze2](https://www.reddit.com/user/Eminenze2) on Reddit.
 - **Aim assist for desktop controls (experimental, off by default).** A strength slider in **Settings → Desktop
   controls** makes small things easier to hit: the pointer slows over things you can click, leans toward the one it
   is heading for, and when the stick comes to rest just short of or just past one, glides into it. Things packed
@@ -41,12 +43,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   games by size, by when you last played them (the ones you haven't played for longest first) or by name. Pick a
   game and press A to uninstall it, right there with the controller. When a download fails because the drive is
   full, press Y on it in **Library → Downloads**, or tap **Free up space**, to go straight to Storage with the
-  biggest games first. Suggested by Ziryaj on Discord.
+  biggest games first. Suggested and prototyped by Ziryaj on Discord.
 - **The frame counter turns on right after the administrator approval.** No sign-out or restart any more: Scarlett
   now reads Windows' graphics events itself, and the one-time approval lets your account read them at once. Scarlett
   no longer bundles Intel's PresentMon. If an earlier setup is still waiting for you to sign out, **Set up frame
   counter** in **Settings → Overlay** and on the in-game menu's **Performance overlay** card finishes it now. The
-  counter also follows the game in front, rather than whichever app draws the most frames.
+  counter also follows the game in front, rather than whichever app draws the most frames. Frame counter trouble
+  reported by C and fool on Discord and [u/d4rk_m4n](https://www.reddit.com/user/d4rk_m4n) on Reddit.
 - With Lossless Scaling's frame generation on, the overlay shows the game's frame rate and the one on screen as
   **60/120** instead of **60 → 120**.
 - **The device buttons are now part of the button map in Settings → Controller.** The two extra front buttons
@@ -101,47 +104,48 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   XInput, which gave it nothing on the devices tested, in games and on Home alike, so a button's keyboard key or a
   secondary function never fired. It now also reads the controller the way the in-game menu and gyro aim do, which
   works whatever is in front. When another app (G-Helper, Handheld Companion) is in control of the controller, the
-  Controller map now says that secondary functions can't work while it runs.
-
-## 0.2.1 (2026-12-07)
-
+  Controller map now says that secondary functions can't work while it runs. Reported by TigerBeanst on Discord.
 - **Enhanced sleep no longer leaves the power button dead on the ROG Ally and Ally X.** On these models, the ones without an Xbox button, Enhanced
   sleep in 0.2.0 left the power button doing nothing. Fixed: Scarlett now only takes over the power button once it
   has confirmed it can follow it, on every device, and until then the button sleeps the normal Windows way. Reported
-  by COP and SpaceAgeSanta on Discord.
+  by C and SpaceAgeSanta on Discord, and confirmed by mirotaro.
 - **On the ROG Ally and Ally X, Enhanced sleep needs one administrator approval.** Scarlett can only follow these
   models' power button through Windows' power events, so it asks once: **Set up Enhanced sleep**, under Enhanced
-  sleep in Settings, and the screen after this update offer it, and turning Enhanced sleep on asks right away. The
+  sleep in Settings, and the **Enhanced sleep compatibility update** page after this update offer it, and turning
+  Enhanced sleep on asks right away. Turning it on from that page then asks for a sleep animation and the Hibernate
+  setting, if you didn't have Enhanced sleep on before. The
   approval lets accounts in Windows' Performance Log Users group read Windows' power events, and adds your account
   to that group; it is the same approval the frame counter needs, so one approval sets up both, and it is included
   when Scarlett takes device control. Sign out and back in, or restart, to finish. The first power button press
   after that still sleeps the normal Windows way; after that sleep or wake, Enhanced sleep takes over.
-- **The frame counter can be set up from Scarlett.** The in-game frame counter needs a one-time step that adds
-  your Windows account to the Performance Log Users group, and until now only the Command Center widget offered it,
-  so if the widget didn't open there was no way to set it up. **Set up frame counter** is now in **Settings →
-  Overlay** and on the in-game menu's **Performance overlay** card while it is needed. Windows asks for administrator
-  approval, then the frame counter turns on after you sign out and back in, or restart. The setup now checks that it
-  worked and says so when it didn't, or when the admin prompt was declined, instead of always reporting success; it
-  adds your own account even when the prompt is approved with another administrator's password. If an earlier setup
-  never took, Scarlett offers it again. Reported by COP on Discord.
+- **The frame counter can be set up from Scarlett.** The in-game frame counter needs a one-time administrator
+  approval, and until now only the Command Center widget offered it, so if the widget didn't open there was no way to
+  set it up. **Set up frame counter** is now in **Settings → Overlay** and on the in-game menu's **Performance
+  overlay** card while it is needed. The setup now checks that it worked and says so when it didn't, or when the
+  admin prompt was declined, instead of always reporting success; it covers your own account even when the prompt is
+  approved with another administrator's password. If an earlier setup never took, Scarlett offers it again.
+  Reported by C on Discord.
 - Holding **Command Center** on the ROG Ally and Ally X, which have no Xbox button, is the device's own Ctrl+Alt+Del
   and can't be remapped. 0.2.0 said that holding it opens Game Bar while Scarlett controls performance; it doesn't,
-  so Scarlett no longer offers a hold shortcut for that button. **Settings → In game → Button shortcuts** and the
-  setup screens say so, and the button's short press can still open Game Bar. Reported by SpaceAgeSanta on Discord.
+  so Scarlett no longer offers a hold for that button. The device buttons in **Settings → Controller** and the setup
+  screens say so, and the button's press can still be set to anything. Reported by SpaceAgeSanta on Discord.
 - Fixed a **Command Center** press not opening Scarlett's widget, most often outside a game. The press asked Game
   Bar for the widget, and Game Bar started it without coming on screen, so nothing appeared until Game Bar was opened
   some other way. A press now opens Game Bar itself, on Scarlett's widget, and pressing again closes it, the way a
-  second press closes the in-game menu. Reported by COP on Discord.
+  second press closes the in-game menu. Reported by C on Discord.
 - Pressing **Command Center** when Scarlett's widget doesn't open no longer does nothing: Scarlett notices after a
-  few seconds and brings up its own System panel instead, unless Game Bar or a game is in front, and its log says
-  whether the widget opened, whether it is installed and what is in Game Bar's device slot. Reported by COP and Reba
-  on Discord.
+  few seconds and opens Scarlett's menu instead, unless Game Bar or a game is in front, and its log says whether the
+  widget opened, whether it is installed and what is in Game Bar's device slot. Reported by C and Reba on Discord.
 - Fixed **Command Center** opening Armoury Crate's widget instead of Scarlett's. Scarlett was meant to notice when
   Armoury Crate's widget is back in Game Bar's device slot and offer to switch it off again, but the check for its
   own widget never passed on current Windows 11, so it never did. It does now, and when Scarlett's widget isn't
-  installed at all the button opens Scarlett's System panel straight away. Reported by Reba on Discord.
+  installed at all the button opens Scarlett's menu straight away. Reported by Reba on Discord.
 - Fixed Scarlett's widget not taking Game Bar's device slot when the admin prompt for switching performance control
   was approved with a different administrator account.
+- The screen after an update now only asks about what is new in it: here the Enhanced sleep compatibility update on
+  the ROG Ally and Ally X, and how achievement pop-ups should look. The Discord invitation at its end has a **Don't
+  ask again** button, on the setup screens too.
+- **Scarlett speaks Italian and Indonesian.** Italian translated by MontAle, Indonesian by trubus155-bit.
 
 ## 0.2.0 (2026-12-06)
 

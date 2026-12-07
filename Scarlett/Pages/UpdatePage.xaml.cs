@@ -16,7 +16,7 @@ namespace Scarlett.Pages
     /// <summary>
     /// "Scarlett updated": the first time Scarlett starts after an update, before the launcher, what changed since the
     /// version last seen (from CHANGELOG.md, built into the app), then a setup step for each new feature that needs a
-    /// choice (see FeatureSteps.cs). Looks and works like first-run setup. Answers are only applied when the last
+    /// choice, and the Discord invitation until it is turned off (see FeatureSteps.cs, UpdateFlow.Offered). Looks and works like first-run setup. Answers are only applied when the last
     /// page is done, so Back changes nothing and closing Scarlett part-way brings the whole screen back next time.
     /// </summary>
     public sealed partial class UpdatePage : UserControl, IFeatureStepHost
@@ -41,7 +41,7 @@ namespace Scarlett.Pages
         private Action? _pendingPreview;
         /// <summary>Finished, or found nothing to show, in this run: the launcher comes next from now on.</summary>
         private bool _handled;
-        /// <summary>The dev-update-screen preview (see DevPreview): every step, the unreleased notes, not marked as seen.</summary>
+        /// <summary>The dev-update-screen preview (see DevPreview): the steps whatever the device, the unreleased notes, not marked as seen.</summary>
         private bool _preview;
         private Version _from = UpdateFlow.Baseline;
         private Version _to = UpdateFlow.Baseline;
@@ -110,10 +110,11 @@ namespace Scarlett.Pages
             _from = UpdateFlow.LastSeen(from);
             _fromKnown = Version.TryParse(from?.Trim(), out _);
             _notes = LoadNotes(_from, _to, includeUnreleased: _preview);
-            var pending = _preview ? StepIds.ToList() : UpdateFlow.Pending(StepIds, settings.SeenUpdateSteps);
+            // What is new since then (setup-only steps never), and the Discord invitation unless turned off (UpdateFlow.Offered).
+            var pending = UpdateFlow.Offered(StepIds, _preview ? UpdateFlow.SeenBy(previewFrom) : settings.SeenUpdateSteps, settings.DiscordInviteOff);
             _offered = FeatureSteps.Catalogue.Where(step => pending.Contains(step.Id) && (_preview || step.AppliesHere(_features))).ToList();
-            _features.Load(settings, asksEnhancedSleep: Offers(FeatureSteps.EnhancedSleepId), _preview);
-            if (!_preview && Offers(FeatureSteps.EmulatedGamesId)) _features.LookForEmulators();
+            _features.Load(settings, asksEnhancedSleep: false, preview: _preview,
+                asksSleepCompat: _offered.Any(step => step.Id == FeatureSteps.EnhancedSleepCompatId));
             _current = "";
             var pages = PageOrder();
             if (pages.Count == 0)
@@ -160,8 +161,6 @@ namespace Scarlett.Pages
 
         /// <summary>After <see cref="Completed"/>: open "Add emulated games" over Home.</summary>
         internal bool OpenEmulatedGames => _features.OpenEmulatedGames;
-
-        private bool Offers(string id) => _offered.Any(step => step.Id == id);
 
         /// <summary>The notes from the changelog built into the app, newest release first; none if it can't be read.</summary>
         private static IReadOnlyList<ReleaseSection> LoadNotes(Version from, Version to, bool includeUnreleased)

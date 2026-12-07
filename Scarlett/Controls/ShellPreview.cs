@@ -17,7 +17,7 @@ namespace Scarlett.Controls
     internal static class ShellPreview
     {
         private const double Width = 540, Height = 304;
-        private const string GameName = "Trailbound";
+        internal const string GameName = "Trailbound";
         internal static readonly Uri SampleGameArt = new("ms-appx:///Assets/Onboarding/Trailbound.jpg");
         private static readonly SolidColorBrush Surface = Color(255, 24, 33, 30);
         private static readonly SolidColorBrush Stroke = Color(100, 203, 224, 213);

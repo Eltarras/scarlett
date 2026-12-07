@@ -2187,30 +2187,6 @@
     <value>Su questa ROG Ally, attivarlo chiede una volta a Windows l'approvazione di amministratore, così Scarlett può seguire il tasto di accensione. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
     <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
   </data>
-  <data name="EnhancedSleepApprovalTitle" xml:space="preserve">
-    <value>Enhanced sleep richiede un'approvazione</value>
-    <comment>FeatureSteps.cs — update screen page</comment>
-  </data>
-  <data name="EnhancedSleepApprovalBody" xml:space="preserve">
-    <value>Su questa ROG Ally, Scarlett può seguire il tasto di accensione solo dopo che Windows ha chiesto una volta l'approvazione di amministratore. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalWhat" xml:space="preserve">
-    <value>Cosa cambia</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalWhatDescription" xml:space="preserve">
-    <value>Gli account del gruppo Performance Log Users di Windows possono leggere gli eventi di alimentazione di Windows, e il tuo account viene aggiunto a quel gruppo. Il contatore FPS richiede lo stesso gruppo, quindi viene configurato anche lui.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalAfter" xml:space="preserve">
-    <value>Dopo l'approvazione</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
-  <data name="EnhancedSleepApprovalAfterDescription" xml:space="preserve">
-    <value>Esci e rientra nell'account, o riavvia. La prima pressione del tasto di accensione dopo di ciò mette ancora in sospensione nel modo normale di Windows; da lì in poi subentra Enhanced sleep.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
   <data name="EnhancedSleepApprovalLater" xml:space="preserve">
     <value>Puoi configurarlo anche più tardi in {0} → Enhanced sleep.</value>
     <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
@@ -2218,6 +2194,82 @@
   <data name="SetUpNow" xml:space="preserve">
     <value>Configura ora</value>
     <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
+    <value>Aggiornamento di compatibilità di Enhanced sleep</value>
+    <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepCompatBody" xml:space="preserve">
+    <value>Nella 0.2.0, Enhanced sleep non funzionava con il tasto di accensione di questa ROG Ally: il tasto non faceva nulla. Questo aggiornamento aggiunge una versione fatta apposta.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
+    <value>Cosa fa Enhanced sleep</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
+    <value>Il tasto di accensione sospende i tuoi giochi, mostra “Sospensione in corso”, poi mette in sospensione il dispositivo. Con dei download in corso, può prima continuare a scaricare a basso consumo.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApproval" xml:space="preserve">
+    <value>Un'approvazione</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApprovalDescription" xml:space="preserve">
+    <value>Scarlett segue il tasto di accensione tramite gli eventi di alimentazione di Windows, il che richiede una volta l'approvazione di amministratore. La stessa approvazione configura il contatore FPS.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatFinish" xml:space="preserve">
+    <value>Dopo l'approvazione, esci e rientra nell'account, o riavvia, per completare. Fino ad allora il tasto di accensione mette in sospensione nel modo normale di Windows.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatAlreadySetUp" xml:space="preserve">
+    <value>L'approvazione necessaria è già stata data su questa ROG Ally.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep compatibility page when the approval is already done</comment>
+  </data>
+  <data name="EnhancedSleepCompatTurnOnAndSetUp" xml:space="preserve">
+    <value>Attiva e configura</value>
+    <comment>FeatureSteps.cs — button: turns Enhanced sleep on and asks for the administrator approval right away</comment>
+  </data>
+  <data name="UpdateAchievementPopupsBody" xml:space="preserve">
+    <value>I tuoi obiettivi di Steam ed Epic ora sono in Raccolta → Achievements, e Scarlett nota gli sblocchi appena avvengono. Scegli se mostrare un avviso sopra il gioco e che aspetto deve avere.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
+  </data>
+  <data name="SetupAchievementPopupsBody" xml:space="preserve">
+    <value>Scarlett mostra i tuoi obiettivi di Steam ed Epic in Raccolta → Achievements e nota gli sblocchi appena avvengono. Scegli se mostrare un avviso sopra il gioco e che aspetto deve avere.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
+  </data>
+  <data name="ShowAchievementPopups" xml:space="preserve">
+    <value>Mostra gli avvisi</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
+  </data>
+  <data name="ShowAchievementPopupsDetail" xml:space="preserve">
+    <value>Steam e il launcher Epic mostrano i propri nei giochi che avviano.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
+  </data>
+  <data name="AchievementPopupStyleDetail" xml:space="preserve">
+    <value>L’aspetto dell’avviso.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up style</comment>
+  </data>
+  <data name="AchievementPopupPositionDetail" xml:space="preserve">
+    <value>Dove appare sopra il gioco.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up position</comment>
+  </data>
+  <data name="AchievementPopupsOffNote" xml:space="preserve">
+    <value>Gli avvisi sono disattivati. Gli sblocchi restano visibili in Raccolta → Achievements.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
+  </data>
+  <data name="AchievementSampleName" xml:space="preserve">
+    <value>Fuori dai sentieri battuti</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+  </data>
+  <data name="AchievementPopupsLater" xml:space="preserve">
+    <value>Sinistra / Destra  Cambia   ·   Puoi cambiarli più tardi in {0}.</value>
+    <comment>Keep the numbered placeholders when translating.  FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="DiscordDontAskAgain" xml:space="preserve">
+    <value>Non chiedere più</value>
+    <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
   </data>
   <data name="DeviceButtonArmouryCrate" xml:space="preserve">
     <value>Armoury Crate</value>

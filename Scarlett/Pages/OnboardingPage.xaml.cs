@@ -676,6 +676,7 @@ namespace Scarlett.Pages
             Step.SleepAnimation => FeatureSteps.SleepAnimationId,
             Step.EmulatedGames => FeatureSteps.EmulatedGamesId,
             Step.SettingsLayout => FeatureSteps.SettingsLayoutId,
+            Step.AchievementPopups => FeatureSteps.AchievementPopupsId,
             Step.Community => FeatureSteps.DiscordId,
             _ => null,
         };

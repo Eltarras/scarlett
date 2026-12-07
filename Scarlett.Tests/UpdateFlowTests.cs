@@ -91,8 +91,29 @@ namespace Scarlett.Tests
         /// <summary>The feature steps' ids, in FeatureSteps.Catalogue's order.</summary>
         private static readonly string[] StepIds =
         {
-            FeatureStepIds.EnhancedSleep, FeatureStepIds.EnhancedSleepApproval, FeatureStepIds.Hibernate, FeatureStepIds.SleepAnimation, FeatureStepIds.HoldShortcuts,
-            FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout, FeatureStepIds.Discord,
+            FeatureStepIds.EnhancedSleep, FeatureStepIds.HoldShortcuts, FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout,
+            FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate, FeatureStepIds.AchievementPopups,
+            FeatureStepIds.Discord,
+        };
+
+        /// <summary>Every 0.2.0 step, as an update from 0.2.0 has them saved.</summary>
+        private static readonly string[] Seen020 =
+            { "enhanced-sleep", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" };
+
+        /// <summary>0.2.0's steps that are first-run setup only from 0.2.1 on.</summary>
+        private static readonly string[] SetupOnly020 = { "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout" };
+
+        /// <summary>0.2.0's sleep animation and Hibernate: on the update screen only with the compatibility page.</summary>
+        private static readonly string[] AfterSleepCompat = { "sleep-animation", "hibernate" };
+
+        /// <summary>
+        /// What the update screen to 0.2.1 offers (each where it applies and is wanted: FeatureSteps; the sleep animation
+        /// and Hibernate after the compatibility page turns Enhanced sleep on), the invitation last.
+        /// </summary>
+        private static readonly string[] New021 =
+        {
+            FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate, FeatureStepIds.AchievementPopups,
+            FeatureStepIds.Discord,
         };
 
         [Fact]
@@ -100,46 +121,122 @@ namespace Scarlett.Tests
         {
             // Saved in SeenUpdateSteps: a renamed id would ask its step again of everyone who has answered it.
             Assert.Equal(
-                new[] { "enhanced-sleep", "enhanced-sleep-approval", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" },
+                new[]
+                {
+                    "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "enhanced-sleep-compat",
+                    "sleep-animation", "hibernate", "achievement-popups", "discord",
+                },
                 StepIds);
             Assert.Equal(StepIds.Length, StepIds.Distinct().Count());
         }
 
         [Fact]
-        public void TheSettingsLayoutStepIsOfferedAfterAnUpdateFrom019()
+        public void TheRetiredApprovalIdIsNeverUsedAgain()
         {
-            // 0.1.9 saved no version and no seen steps.
-            Assert.True(UpdateFlow.IsUpdate(null, new Version(0, 2, 0)));
-            Assert.Contains(FeatureStepIds.SettingsLayout, UpdateFlow.Pending(StepIds, null));
+            // 0.2.1's test builds saved it for the approval page; the compatibility page took over under a new id.
+            Assert.Equal("enhanced-sleep-approval", FeatureStepIds.EnhancedSleepApproval);
+            Assert.DoesNotContain(FeatureStepIds.EnhancedSleepApproval, StepIds);
         }
 
         [Fact]
-        public void TheSettingsLayoutStepIsOfferedToThoseWhoHaveSeenOnlyTheEarlierSteps()
+        public void EveryStepSaysWhichReleaseItCameInAndWhichScreensItIsOn()
         {
-            var seen = new[] { "enhanced-sleep", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "discord" };
-            Assert.Equal(new[] { FeatureStepIds.EnhancedSleepApproval, FeatureStepIds.SettingsLayout }, UpdateFlow.Pending(StepIds, seen));
+            Assert.Equal(StepIds.OrderBy(id => id), FeatureStepIds.Introduced.Select(step => step.Id).OrderBy(id => id));
+            Assert.Equal(SetupOnly020, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.SetupOnly));
+            Assert.Equal(new[] { FeatureStepIds.Discord }, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.EveryUpdate));
+            Assert.Equal(AfterSleepCompat, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.AfterSleepCompat));
+            Assert.Equal(
+                new[] { FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.AchievementPopups },
+                StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.Update));
+            Assert.All(new[] { FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.AchievementPopups },
+                id => Assert.Equal(new Version(0, 2, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
         }
 
         [Fact]
-        public void TheHibernateStepIsOfferedToThoseWhoAnsweredEnhancedSleepBeforeItExisted()
+        public void AnIdWithoutAnEntryCountsAsAnUpdateScreenStep() =>
+            Assert.Equal(StepScreen.Update, FeatureStepIds.ScreenOf("some-later-step"));
+
+        public static TheoryData<string[]?> SeenBefore021 => new()
         {
-            var seen = new[] { "enhanced-sleep", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" };
-            Assert.Equal(new[] { FeatureStepIds.EnhancedSleepApproval, FeatureStepIds.Hibernate }, UpdateFlow.Pending(StepIds, seen));
+            null,                           // 0.1.9: nothing saved
+            Array.Empty<string>(),          // a dev build that saved nothing
+            new[] { "enhanced-sleep", "hibernate" },                       // a dev build part-way through 0.2.0
+            new[] { "enhanced-sleep", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" },
+            Seen020,                        // 0.2.0
+            Seen020.Append(FeatureStepIds.EnhancedSleepApproval).ToArray(), // 0.2.1's test builds
+        };
+
+        [Theory]
+        [MemberData(nameof(SeenBefore021))]
+        public void TheUpdateTo021OffersOnlyWhatIsNewInIt(string[]? seen)
+        {
+            var offered = UpdateFlow.Offered(StepIds, seen, inviteOff: false);
+            Assert.Equal(New021, offered);
+            Assert.All(SetupOnly020, id => Assert.DoesNotContain(id, offered));
         }
 
         [Fact]
-        public void AfterUpdatingFrom020OnlyEnhancedSleepsApprovalIsLeft()
+        public void SetupOnlyStepsAreNeverOfferedWhateverWasSeen()
         {
-            // Every 0.2.0 step seen: 0.2.1 has only the approval page (shown where it applies: FeatureSteps).
-            var seen = new[] { "enhanced-sleep", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" };
-            Assert.Equal(new[] { FeatureStepIds.EnhancedSleepApproval }, UpdateFlow.Pending(StepIds, seen));
+            foreach (var seen in new string[]?[] { null, Array.Empty<string>(), Seen020, StepIds })
+                Assert.All(SetupOnly020, id => Assert.DoesNotContain(id, UpdateFlow.Offered(StepIds, seen, inviteOff: false)));
         }
 
         [Fact]
-        public void TheSettingsLayoutStepIsAskedOnce()
+        public void A021StepIsStillOfferedToSomeoneWhoSkips021()
         {
-            // Finishing (or setup on a fresh install) records every step as seen.
-            Assert.Empty(UpdateFlow.Pending(StepIds, StepIds));
+            // Updating from 0.2.0 straight to a later release: 0.2.1's steps were never offered, so they still are.
+            var offered = UpdateFlow.Offered(StepIds, Seen020, inviteOff: false);
+            Assert.Contains(FeatureStepIds.EnhancedSleepCompat, offered);
+            Assert.Contains(FeatureStepIds.AchievementPopups, offered);
+        }
+
+        [Fact]
+        public void The021StepsAreAskedOnce()
+        {
+            // Finishing (or setup on a fresh install) records every step as seen: only the invitation comes again.
+            Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, StepIds, inviteOff: false));
+            Assert.Empty(UpdateFlow.Offered(StepIds, StepIds, inviteOff: true));
+        }
+
+        [Fact]
+        public void TheDiscordInvitationEndsEveryUpdateScreenUntilTurnedOff()
+        {
+            // Not once per install: 0.2.0 saved "discord" as seen, and it is offered all the same.
+            foreach (var seen in new string[]?[] { null, Seen020, StepIds })
+            {
+                var offered = UpdateFlow.Offered(StepIds, seen, inviteOff: false);
+                Assert.Equal(FeatureStepIds.Discord, offered.Last());
+                Assert.DoesNotContain(FeatureStepIds.Discord, UpdateFlow.Offered(StepIds, seen, inviteOff: true));
+            }
+            Assert.Equal(New021.Where(id => id != FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, Seen020, inviteOff: true));
+        }
+
+        [Fact]
+        public void TheSleepAnimationAndHibernateComeOnlyRightAfterTheCompatibilityPage()
+        {
+            // Whether or not 0.2.0 saved them as seen: someone that page turns Enhanced sleep on for may never have chosen.
+            foreach (var seen in new string[]?[] { null, Seen020 })
+            {
+                var offered = UpdateFlow.Offered(StepIds, seen, inviteOff: true).ToList();
+                int compat = offered.IndexOf(FeatureStepIds.EnhancedSleepCompat);
+                Assert.Equal(AfterSleepCompat, offered.Skip(compat + 1).Take(2));
+            }
+            // Once the compatibility page has been offered, neither comes back.
+            var after = Seen020.Append(FeatureStepIds.EnhancedSleepCompat);
+            Assert.All(AfterSleepCompat, id => Assert.DoesNotContain(id, UpdateFlow.Offered(StepIds, after, inviteOff: false)));
+        }
+
+        [Fact]
+        public void ThePreviewShowsWhatAnUpdateFromThatVersionWould()
+        {
+            Assert.Equal(Seen020.OrderBy(id => id), UpdateFlow.SeenBy("0.2.0").OrderBy(id => id));
+            Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.0"), inviteOff: false));
+            // Empty means 0.1.9: still none of 0.2.0's steps.
+            Assert.Empty(UpdateFlow.SeenBy(""));
+            Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(""), inviteOff: false));
+            Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.1.8"), inviteOff: false));
+            Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.1"), inviteOff: false));
         }
     }
 }
