@@ -32,6 +32,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   few seconds and brings up its own System panel instead, unless Game Bar or a game is in front, and its log says
   whether the widget opened, whether it is installed and what is in Game Bar's device slot. Reported by COP and Reba
   on Discord.
+- Fixed **Command Center** opening Armoury Crate's widget instead of Scarlett's. Scarlett was meant to notice when
+  Armoury Crate's widget is back in Game Bar's device slot and offer to switch it off again, but the check for its
+  own widget never passed on current Windows 11, so it never did. It does now, and when Scarlett's widget isn't
+  installed at all the button opens Scarlett's System panel straight away. Reported by Reba on Discord.
 - Fixed Scarlett's widget not taking Game Bar's device slot when the admin prompt for switching performance control
   was approved with a different administrator account.
 

@@ -72,7 +72,7 @@ namespace Scarlett.Services.Power
                 }
                 using var config = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration");
                 if (config?.GetValue("OEMGameBarWidget") is string slot
-                    && string.Equals(slot, ArmouryCrateWidget, StringComparison.OrdinalIgnoreCase) && WidgetInstalled)
+                    && string.Equals(slot, ArmouryCrateWidget, StringComparison.OrdinalIgnoreCase) && WidgetInstalled == true)
                     return "the Command Center button opens Armoury Crate's widget";
             }
             catch (Exception ex)
@@ -105,18 +105,44 @@ namespace Scarlett.Services.Power
             }
         }
 
-        /// <summary>True when Scarlett's Game Bar widget is installed for this user (false when that can't be read).</summary>
-        internal static bool WidgetInstalled
+        private const string AppModelRepository = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository";
+
+        /// <summary>
+        /// Whether Scarlett's Game Bar widget is installed for this user; null when that can't be read. Windows lists
+        /// this account's packages by full name under Repository\Packages. Until 0.2.1 this looked for a
+        /// Repository\Families key, which current Windows 11 doesn't have (checked on a ROG Xbox Ally X on 2026-12-07,
+        /// with the widget installed), so it always said no; that key still counts where it exists.
+        /// </summary>
+        internal static bool? WidgetInstalled
         {
             get
             {
                 try
                 {
-                    using var key = Registry.CurrentUser.OpenSubKey(
-                        @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Families\" + WidgetFamily);
-                    return key != null && key.SubKeyCount > 0;
+                    string family = WidgetFamily;
+                    using (var families = Registry.CurrentUser.OpenSubKey(AppModelRepository + @"\Families\" + family))
+                        if (families != null && families.SubKeyCount > 0) return true;
+                    using var packages = Registry.CurrentUser.OpenSubKey(AppModelRepository + @"\Packages");
+                    if (packages == null) return null;
+                    foreach (var name in packages.GetSubKeyNames())
+                        if (ArmouryCrateScripts.PackageInFamily(name, family)) return true;
+                    return false;
                 }
-                catch { return false; }
+                catch { return null; }
+            }
+        }
+
+        /// <summary>Whether Windows loads sideloaded packages (Developer Mode), which Game Bar needs for Scarlett's widget: for the log.</summary>
+        internal static string DeveloperMode
+        {
+            get
+            {
+                try
+                {
+                    using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock");
+                    return key?.GetValue("AllowDevelopmentWithoutDevLicense") is int on && on != 0 ? "on" : "off";
+                }
+                catch { return "(unreadable)"; }
             }
         }
 
@@ -158,7 +184,9 @@ namespace Scarlett.Services.Power
         /// </summary>
         internal static string SlotScript(bool scarlett, string? makersWidget = ArmouryCrateWidget)
         {
-            bool installed = scarlett && WidgetInstalled;
+            // Unknown counts as installed: the installer puts the widget in with Scarlett, and a slot left on the
+            // maker's widget is the worse mistake (the Command Center button then opens that one).
+            bool installed = scarlett && WidgetInstalled != false;
             if (scarlett && !installed) DebugLogger.Log("[Power] Scarlett's widget isn't installed for this user: the Game Bar slot stays as it is");
             return ArmouryCrateScripts.SlotScript(scarlett, installed, WidgetFamily, makersWidget);
         }

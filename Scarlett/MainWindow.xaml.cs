@@ -799,8 +799,20 @@ namespace Scarlett
             else if (!GameSession.IsForeground(_hwnd)) ReturnLivingRoomHome();
         }
 
+        private static string WidgetDetails() =>
+            $"widget installed: {ArmouryCrateServices.WidgetInstalled switch { true => "yes", false => "no", _ => "unknown" }}, " +
+            $"Game Bar slot: {ArmouryCrateServices.WidgetSlot}, Developer Mode: {ArmouryCrateServices.DeveloperMode}";
+
         private void OpenWidget()
         {
+            // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
+            // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own System panel instead.
+            if (ArmouryCrateServices.WidgetInstalled == false)
+            {
+                DebugLogger.Log($"[AllyButtons] Command Center: Scarlett's widget isn't installed, opening the System panel ({WidgetDetails()})");
+                App.ShowTabFromRedirect("system");
+                return;
+            }
             var uri = ArmouryCrateServices.WidgetUri;
             DebugLogger.Log($"[AllyButtons] Command Center -> {uri}");
             // Opened through the shell (like Start-Process), which Game Bar accepts; Launcher.LaunchUriAsync didn't.
@@ -841,7 +853,7 @@ namespace Scarlett
             bool opened = CommandCenterBridge.LastWidgetHeartbeat >= _widgetLaunchedAt;
             if (!opened && elapsed < WidgetOpenTimeoutMs && !_shuttingDown) return;
             _widgetWatch?.Stop();
-            string details = $"widget installed: {(ArmouryCrateServices.WidgetInstalled ? "yes" : "no")}, Game Bar slot: {ArmouryCrateServices.WidgetSlot}";
+            string details = WidgetDetails();
             if (opened)
             {
                 DebugLogger.Log($"[AllyButtons] Command Center widget opened after {elapsed} ms ({details})");

@@ -103,6 +103,20 @@ namespace Scarlett.Tests
             Assert.Contains(@"if (-not (Test-Path 'HKLM:\SOFTWARE\Scarlett')) { New-Item 'HKLM:\SOFTWARE\Scarlett' -Force | Out-Null }", slot);
         }
 
+        [Theory]
+        // The names as Windows lists them on a ROG Xbox Ally X (Repository\Packages).
+        [InlineData("ScarlettWidget_0.1.9.5_x64__yzt3y8c8yzts0", "ScarlettWidget_yzt3y8c8yzts0", true)]
+        [InlineData("scarlettwidget_0.2.1.0_X64__YZT3Y8C8YZTS0", "ScarlettWidget_yzt3y8c8yzts0", true)]
+        [InlineData("Scarlett_0.2.1.112_x64__yzt3y8c8yzts0", "ScarlettWidget_yzt3y8c8yzts0", false)] // the launcher itself
+        [InlineData("ScarlettWidget_0.1.9.5_x64__yzt3y8c8yzts0", "Scarlett_yzt3y8c8yzts0", false)]
+        [InlineData("ScarlettWidget_0.1.9.5_x64__33vtajdqryaqa", "ScarlettWidget_yzt3y8c8yzts0", false)] // another publisher
+        [InlineData("ScarlettWidget_yzt3y8c8yzts0", "ScarlettWidget_yzt3y8c8yzts0", false)] // a family, not a full name
+        [InlineData("", "ScarlettWidget_yzt3y8c8yzts0", false)]
+        [InlineData("ScarlettWidget_0.1.9.5_x64__yzt3y8c8yzts0", "", false)]
+        [InlineData("ScarlettWidget_0.1.9.5_x64__yzt3y8c8yzts0", "NoPublisher", false)]
+        public void APackageIsMatchedToItsFamily(string fullName, string family, bool expected) =>
+            Assert.Equal(expected, ArmouryCrateScripts.PackageInFamily(fullName, family));
+
         [Fact]
         public void WithoutTheWidgetTheSlotStaysAsItIs()
         {

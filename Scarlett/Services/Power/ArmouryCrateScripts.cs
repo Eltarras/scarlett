@@ -1,3 +1,4 @@
+using System;
 namespace Scarlett.Services.Power
 {
     /// <summary>
@@ -18,6 +19,21 @@ namespace Scarlett.Services.Power
         internal const string ArmouryCrateWidget = "B9ECED6F.ASUSCommandCenter_qmba6cd70vzyy";
         private const string GamingKey = @"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\GamingConfiguration";
         private const string SaveKey = @"HKLM:\SOFTWARE\Scarlett";
+
+        /// <summary>
+        /// Whether a package full name (Name_Version_Architecture_ResourceId_PublisherId) belongs to a package family
+        /// (Name_PublisherId).
+        /// </summary>
+        internal static bool PackageInFamily(string? packageFullName, string? family)
+        {
+            if (string.IsNullOrEmpty(packageFullName) || string.IsNullOrEmpty(family)) return false;
+            int split = family.LastIndexOf('_');
+            if (split <= 0 || split == family.Length - 1) return false;
+            string name = family[..split], publisher = family[(split + 1)..];
+            return packageFullName.Length > name.Length + publisher.Length + 2
+                && packageFullName.StartsWith(name + "_", StringComparison.OrdinalIgnoreCase)
+                && packageFullName.EndsWith("_" + publisher, StringComparison.OrdinalIgnoreCase);
+        }
 
         /// <summary>
         /// The device widget slot left of Home in Game Bar is the OEMGameBarWidget setting. Scarlett's widget goes there
