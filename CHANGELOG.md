@@ -19,6 +19,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   is never pulled back into something it was leaving, only slowed a little on the way out (a quick overshoot that
   stops right after still settles back in), and things that overlap (a list row and the button in it) count as
   one. An outline can show what a click would land on.
+- **Key combinations are easier to build.** On the on-screen keyboard for a button's keyboard key, **A** on Ctrl,
+  Shift, Alt or Win now holds that key instead of picking it, and **A** on any other key saves it with everything
+  held, so Ctrl + Shift + I is three presses of **A**. A strip beside the tabs shows the combination as you build
+  it, and the hints say what **A** will do. To send a modifier by itself, such as Left Shift, hold it and press
+  **X**. The **More keys** tab has its own Ctrl, Shift, Alt and Win, and the keys can be tapped. Suggested by
+  TigerBeanst on Discord.
 
 ## 0.2.1 (2026-12-07)
 

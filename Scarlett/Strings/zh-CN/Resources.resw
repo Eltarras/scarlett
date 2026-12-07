@@ -5887,4 +5887,16 @@
     <value>立即设置</value>
     <comment>FeatureSteps.cs — button</comment>
   </data>
+  <data name="HoldKey0" xml:space="preserve">
+    <value>按住 {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="ReleaseKey0" xml:space="preserve">
+    <value>松开 {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="SaveKey0" xml:space="preserve">
+    <value>保存 {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>
 </root>
