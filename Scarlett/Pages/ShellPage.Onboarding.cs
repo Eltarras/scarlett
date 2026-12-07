@@ -27,11 +27,12 @@ namespace Scarlett.Pages
             && (DeviceProfile.IsLivingRoom || (PowerService.Supported && PowerService.ScarlettControl && CommandCenterOpensMenu));
 
         /// <summary>
-        /// The Command Center press still opens the menu. On an Ally it can be set to something else (Settings → In game →
-        /// Button shortcuts), and then the tour's in-game menu stop would ask for a press that does something else.
+        /// The Command Center press still opens the menu in games. On an Ally it can be set to something else (Settings →
+        /// Controller, the In games map), and then the tour's in-game menu stop would ask for a press that does
+        /// something else.
         /// </summary>
         private static bool CommandCenterOpensMenu => AllyModel.Current == null
-            || PressShortcuts.ActionFor(HoldShortcuts.CommandCenterSlot, SettingsStore.Data.PressShortcuts) == PressShortcuts.Default;
+            || DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, "");
 
         private List<TourStop> _tourStops = new();
         private int _tourIndex;

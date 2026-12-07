@@ -403,7 +403,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>Rimuove ogni modifica di chiavi e bottoni nel mapping in corso. Il mapping del gioco tornerà al default; i bottoni posteriori torneranno al mapping default.</value>
+    <value>Rimuove ogni modifica nella mappatura in corso. La mappatura di un gioco o di un'app torna a seguire Nei giochi; i pulsanti posteriori mantengono la loro impostazione nella mappatura Nei giochi.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -749,7 +749,7 @@
   </data>
   <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
     <value>Su questo dispositivo, tenere premuto Command Center apre Ctrl+Alt+Del e non si può cambiare. In alternativa, la pressione del pulsante può aprire la Game Bar.</value>
-    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — under the Command Center button's rows on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.ControllerPanel.cs, FeatureSteps.cs — under the Command Center button's hold on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
   </data>
   <data name="Home" xml:space="preserve">
     <value>Home</value>
@@ -2226,5 +2226,117 @@
   <data name="SetUpNow" xml:space="preserve">
     <value>Configura ora</value>
     <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>
+  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>Raccolta</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>
+  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>
+  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>
+  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>
+  <data name="MapInGames" xml:space="preserve">
+    <value>Nei giochi</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>
+  <data name="MapOutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>
+  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi ogni pulsante fa sé stesso e i pulsanti posteriori fanno quello che dice la mappatura Nei giochi. Qui si possono cambiare solo i pulsanti del dispositivo.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>
+  <data name="PadFixedInApps" xml:space="preserve">
+    <value>Nelle app il controller funziona come fuori dai giochi. Nella mappatura di un'app si possono cambiare solo i pulsanti del dispositivo.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>Menù di gioco</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>
+  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>Widget del Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>
+  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Raccolta di Scarlett</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceButtons" xml:space="preserve">
+    <value>Pulsanti del dispositivo</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>
+  <data name="DevicePress" xml:space="preserve">
+    <value>Pressione</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>
+  <data name="DeviceHold" xml:space="preserve">
+    <value>Tieni premuto</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>
+  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  tenuto: {1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>
+  <data name="0Press" xml:space="preserve">
+    <value>{0} · Pressione</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="0Hold" xml:space="preserve">
+    <value>{0} · Tieni premuto</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="UseInGames0" xml:space="preserve">
+    <value>Usa Nei giochi: {0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>
+  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>
+  <data name="KeyboardSection" xml:space="preserve">
+    <value>Tastiera</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>
+  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>Il tasto o la combinazione viene premuto una volta per ogni pressione.</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>
+  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>Qualsiasi altra scelta lascia il menù di gioco senza un pulsante.</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="BaseMaps" xml:space="preserve">
+    <value>Mappature di base</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>
+  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>Usata quando in primo piano c'è un gioco o un'app della tua raccolta senza una mappatura propria.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>
+  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>Usata nella Home di Scarlett, sul desktop e in tutto ciò che non è nella tua raccolta.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>
+  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>App con una mappatura propria</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>
+  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>Crea una mappatura per un'app</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
 </root>

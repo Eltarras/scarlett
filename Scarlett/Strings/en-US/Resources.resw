@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>Removes every key and button change in the map being edited. A game's map goes back to following the default; the back buttons keep their setting in the default map.</value>
+    <value>Removes every change in the map being edited. A game's or app's map goes back to following In games; the back buttons keep their setting in the In games map.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -685,17 +685,9 @@
     <value>What holding the Armoury Crate button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="HoldCommandCenter" xml:space="preserve">
-    <value>Hold Command Center</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>What holding the Command Center button for a second does.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
     <value>Holding Command Center opens Ctrl+Alt+Del on this device, and that can't be changed. Its press can open Game Bar instead.</value>
-    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — under the Command Center button's rows on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.ControllerPanel.cs, FeatureSteps.cs — under the Command Center button's hold on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>Hold Library</value>
@@ -3551,8 +3543,8 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="DefaultGameMap" xml:space="preserve">
-    <value>Default game map</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>In games map</value>
+    <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>
   <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
     <value>Assign keyboard keys to controller buttons.</value>
@@ -4043,15 +4035,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="PickTheDefaultMapOrAGame" xml:space="preserve">
-    <value>Pick the default map or a game.</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="DefaultMap" xml:space="preserve">
-    <value>Default map</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="UsedByEveryGameWithoutItsOwnMap" xml:space="preserve">
-    <value>Used by every game without its own map.</value>
+    <value>Pick a base map, or a game's or app's own map.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="0Set" xml:space="preserve">
@@ -5446,45 +5430,9 @@
     <value>Updates and about</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
-  <data name="HoldShortcuts" xml:space="preserve">
-    <value>Button shortcuts</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game section heading over the Press … and Hold … rows</comment>
-  </data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Needs Scarlett performance control</value>
-    <comment>ShellPage.SettingsRows.cs — why Press / Hold Library and Press / Hold Command Center can't be changed while Armoury Crate controls performance</comment>
-  </data>
-  <data name="PressArmouryCrate" xml:space="preserve">
-    <value>Press Armoury Crate</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Armoury Crate button does (ROG Ally / Ally X)</comment>
-  </data>
-  <data name="PressArmouryCrateDescription" xml:space="preserve">
-    <value>What a short press of the Armoury Crate button does.</value>
-    <comment>ShellPage.SettingsRows.cs — detail under Press Armoury Crate</comment>
-  </data>
-  <data name="PressLibrary" xml:space="preserve">
-    <value>Press Library</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Library button does (ROG Xbox Ally)</comment>
-  </data>
-  <data name="PressLibraryDescription" xml:space="preserve">
-    <value>What a short press of the Library button does.</value>
-    <comment>ShellPage.SettingsRows.cs — detail under Press Library</comment>
-  </data>
-  <data name="PressCommandCenter" xml:space="preserve">
-    <value>Press Command Center</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Command Center button does (ROG Xbox Ally)</comment>
-  </data>
-  <data name="PressCommandCenterDescription" xml:space="preserve">
-    <value>What a short press does; any other choice leaves no button for the in-game menu.</value>
-    <comment>ShellPage.SettingsRows.cs — detail under Press Command Center; that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="PressActionOpenLibrary" xml:space="preserve">
-    <value>Open Scarlett's Library</value>
-    <comment>ShellPage.SettingsRows.cs — Press Armoury Crate / Press Library choice: what the press does unless changed</comment>
-  </data>
-  <data name="PressActionMenuOrWidget" xml:space="preserve">
-    <value>In-game menu or widget</value>
-    <comment>ShellPage.SettingsRows.cs — Press Command Center choice, what the press does unless changed: the in-game menu over a game, otherwise the Command Center widget in Game Bar</comment>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
   </data>
   <data name="FsrOn" xml:space="preserve">
     <value>FSR on</value>
@@ -5501,10 +5449,6 @@
   <data name="MenuOff" xml:space="preserve">
     <value>Menu off</value>
     <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is off</comment>
-  </data>
-  <data name="Hold0" xml:space="preserve">
-    <value>Hold: {0}</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part; {0} is what holding the button does, e.g. Task View</comment>
   </data>
   <data name="Clips0" xml:space="preserve">
     <value>Clips: {0}</value>
@@ -5971,7 +5915,7 @@
     <comment>Controller panel — label menu, default map</comment>
   </data>
   <data name="ResetThisButtonInGameDescription" xml:space="preserve">
-    <value>This game follows the default map for this button again. Secondary functions are the same in every game and stay.</value>
+    <value>This game follows the In games map for this button again. Secondary functions are the same in every game and stay.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
   <data name="ResetTheseButtons" xml:space="preserve">
@@ -6408,7 +6352,7 @@
   </data>
   <data name="UpdateHoldTitle" xml:space="preserve">
     <value>Button shortcuts</value>
-    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
+    <comment>FeatureSteps.cs. The device buttons' holds, set per map in Settings → Controller</comment>
   </data>
   <data name="UpdateHoldBody" xml:space="preserve">
     <value>Holding one of these buttons for a second runs a shortcut, and a short rumble tells you the hold registered. Short presses work as before.</value>
@@ -6419,7 +6363,7 @@
     <comment>FeatureSteps.cs — first-run setup's version of UpdateHoldBody</comment>
   </data>
   <data name="UpdateHoldLater" xml:space="preserve">
-    <value>Left / Right  Change   ·   Holds and presses can be changed later in Settings → In game → Button shortcuts.</value>
+    <value>Left / Right  Change   ·   Holds and presses can be changed later in Settings → Controller.</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="UpdateEmulatedTitle" xml:space="preserve">
@@ -7007,5 +6951,117 @@
   <data name="FreeUpSpace" xml:space="preserve">
     <value>Free up space</value>
     <comment>ShellPage.Library.cs — opens Settings → Storage from a download that ran out of disk space</comment>
+  </data>
+  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>
+  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>Library</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>
+  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>
+  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>
+  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>
+  <data name="MapInGames" xml:space="preserve">
+    <value>In games</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>
+  <data name="MapOutsideGames" xml:space="preserve">
+    <value>Outside games</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>
+  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>Outside games every button is itself, and the back paddles do what the In games map says. Only the device buttons can be changed here.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>
+  <data name="PadFixedInApps" xml:space="preserve">
+    <value>In apps the controller works as it does outside games. Only the device buttons can be changed in an app's map.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>In-game menu</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>
+  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>Command Center widget</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>
+  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Scarlett's Library</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceButtons" xml:space="preserve">
+    <value>Device buttons</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>
+  <data name="DevicePress" xml:space="preserve">
+    <value>Press</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>
+  <data name="DeviceHold" xml:space="preserve">
+    <value>Hold</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>
+  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  hold: {1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>
+  <data name="0Press" xml:space="preserve">
+    <value>{0} · Press</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="0Hold" xml:space="preserve">
+    <value>{0} · Hold</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="UseInGames0" xml:space="preserve">
+    <value>Use In games: {0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>
+  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>
+  <data name="KeyboardSection" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>
+  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>The key or combination is tapped once per press.</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>
+  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>Any other choice leaves no button for the in-game menu.</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="BaseMaps" xml:space="preserve">
+    <value>Base maps</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>
+  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>Used while a game or app from your library is in front and has no map of its own.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>
+  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>Used at Scarlett's home, on the desktop and in anything that isn't in your library.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>
+  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>Apps with their own map</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>
+  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>Make a map for an app</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
 </root>

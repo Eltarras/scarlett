@@ -122,6 +122,7 @@ namespace Scarlett.Pages
         /// <summary>Off, standard or adaptive (HibernatePlanner).</summary>
         private string _hibernate = HibernatePlanner.Off;
         private Dictionary<string, string>? _holds;
+        private Dictionary<string, string>? _holdsBefore;
         private bool _findEmulated;
         private bool? _findEmulatedAnswer;
         /// <summary>Settings in tiles (SettingsPlaces.HubLayout) rather than the sidebar.</summary>
@@ -145,7 +146,7 @@ namespace Scarlett.Pages
             _asksEnhancedSleep = asksEnhancedSleep;
             _sleepAnimation = SleepAnimations.FromId(settings.SleepAnimation);
             _hibernate = HibernatePlanner.ModeFor(settings.Hibernate);
-            _holds = settings.HoldShortcuts;
+            _holds = _holdsBefore = DeviceButtons.SetupHolds(settings.DeviceButtons);
             _findEmulated = false;
             _findEmulatedAnswer = null;
             _settingsHub = SettingsPlaces.IsHub(settings.SettingsLayout);
@@ -446,10 +447,10 @@ namespace Scarlett.Pages
             ShellPage.HoldShortcutSlots(_host.LivingRoom, _host.ScarlettControl);
 
         /// <summary>
-        /// Each hold this device has, with what it does; Left and Right (or A) step through the same actions as
-        /// Settings → In game → Button shortcuts. Only the holds: a press keeps doing what it does (on a handheld the
-        /// Command Center press is the only way into the in-game menu), and is changed in Settings. In the dev preview
-        /// on a PC without the Ally's buttons, the Xbox Allys' two are shown.
+        /// Each hold this device has, with what it does; Left and Right (or A) step through the Windows actions a
+        /// device button can have in Settings → Controller. Only the holds: a press keeps doing what it does (on a
+        /// handheld the Command Center press is the only way into the in-game menu), and is changed in Settings. In
+        /// the dev preview on a PC without the Ally's buttons, the Xbox Allys' two are shown.
         /// </summary>
         private UIElement RenderHoldShortcuts()
         {
@@ -507,8 +508,12 @@ namespace Scarlett.Pages
             return OnboardingPage.Split(page, ShellPreview.Device(picture));
         }
 
-        /// <summary>Replaces the saved map, never changes it in place (see ScarlettSettingsData.HoldShortcuts).</summary>
-        private void ApplyHoldShortcuts() => SettingsStore.Data.HoldShortcuts = _holds;
+        /// <summary>
+        /// A hold changed here applies everywhere, so it goes into both base maps of the device buttons (In games and
+        /// Outside games); a game's own map keeps its own. Replaces the saved maps, never changes them in place.
+        /// </summary>
+        private void ApplyHoldShortcuts() =>
+            SettingsStore.Data.DeviceButtons = DeviceButtons.WithSetupHolds(SettingsStore.Data.DeviceButtons, _holdsBefore, _holds);
 
         // ── Emulated games ──────────────────────────────────────────────
 

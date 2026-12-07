@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>移除当前正在编辑的映射中的所有按键和按钮更改。游戏的映射将恢复为遵循默认映射；背键则保留其在默认映射中的设置。</value>
+    <value>移除当前正在编辑的映射中的所有更改。游戏或应用的映射将恢复为遵循「游戏中」映射；背键则保留其在「游戏中」映射中的设置。</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -685,17 +685,9 @@
     <value>长按 Armoury Crate 按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="HoldCommandCenter" xml:space="preserve">
-    <value>长按控制中心按钮</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>长按控制中心按钮一秒时执行的操作。</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
     <value>在此设备上长按控制中心按钮会打开 Ctrl+Alt+Del，且无法更改。可以改为让短按打开 Game Bar。</value>
-    <comment>ShellPage.SettingsRows.cs, FeatureSteps.cs — under the Command Center button's rows on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.ControllerPanel.cs, FeatureSteps.cs — under the Command Center button's hold on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>长按游戏库按钮</value>
@@ -708,18 +700,15 @@
   <data name="UpdatesAndAbout" xml:space="preserve">
     <value>更新和关于</value>
   </data>
-  <data name="HoldShortcuts" xml:space="preserve">
-    <value>按键快捷方式</value>
-  </data>
   <data name="DownloadMode" xml:space="preserve">
     <value>下载模式</value>
   </data>
   <data name="UpdateHoldTitle" xml:space="preserve">
     <value>按键快捷方式</value>
-    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
+    <comment>FeatureSteps.cs. The device buttons' holds, set per map in Settings → Controller</comment>
   </data>
   <data name="UpdateHoldLater" xml:space="preserve">
-    <value>左 / 右  更改   ·   长按操作和单按操作可稍后在 设置 → 游戏内 → 按键快捷方式 中更改。</value>
+    <value>左 / 右  更改   ·   长按操作和单按操作可稍后在 设置 → 控制器 中更改。</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">
@@ -3301,8 +3290,8 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="DefaultGameMap" xml:space="preserve">
-    <value>默认游戏映射</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>「游戏中」映射</value>
+    <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>
   <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
     <value>把键盘按键分配给控制器按键。</value>
@@ -3901,15 +3890,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="PickTheDefaultMapOrAGame" xml:space="preserve">
-    <value>选择默认映射或某个游戏。</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="DefaultMap" xml:space="preserve">
-    <value>默认映射</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="UsedByEveryGameWithoutItsOwnMap" xml:space="preserve">
-    <value>用于所有没有单独映射的游戏。</value>
+    <value>选择基础映射，或某个游戏或应用自己的映射。</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="0Set" xml:space="preserve">
@@ -5890,5 +5871,117 @@
   <data name="SaveKey0" xml:space="preserve">
     <value>保存 {0}</value>
     <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>
+  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>
+  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>游戏库</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>
+  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>控制中心</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>
+  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>
+  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>
+  <data name="MapInGames" xml:space="preserve">
+    <value>游戏中</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>
+  <data name="MapOutsideGames" xml:space="preserve">
+    <value>游戏外</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>
+  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>在游戏外，每个按键都保持原本功能，背键执行「游戏中」映射的设置。此处只能更改设备按键。</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>
+  <data name="PadFixedInApps" xml:space="preserve">
+    <value>在应用中，控制器的工作方式与游戏外相同。应用的映射中只能更改设备按键。</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>游戏内菜单</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>
+  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>控制中心小组件</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>
+  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Scarlett 游戏库</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceButtons" xml:space="preserve">
+    <value>设备按键</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>
+  <data name="DevicePress" xml:space="preserve">
+    <value>按下</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>
+  <data name="DeviceHold" xml:space="preserve">
+    <value>长按</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>
+  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  长按：{1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>
+  <data name="0Press" xml:space="preserve">
+    <value>{0} · 按下</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="0Hold" xml:space="preserve">
+    <value>{0} · 长按</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="UseInGames0" xml:space="preserve">
+    <value>使用「游戏中」：{0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>
+  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>
+  <data name="KeyboardSection" xml:space="preserve">
+    <value>键盘</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>
+  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>每按一次，就发送一次该按键或组合键。</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>
+  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>选择其他操作后，将没有按键可以打开游戏内菜单。</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="BaseMaps" xml:space="preserve">
+    <value>基础映射</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>
+  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>当您游戏库中的游戏或应用位于前台且没有自己的映射时使用。</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>
+  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>用于 Scarlett 主页、桌面以及不在您游戏库中的任何内容。</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>
+  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>拥有独立映射的应用</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>
+  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>为应用创建映射</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
   </data>
 </root>

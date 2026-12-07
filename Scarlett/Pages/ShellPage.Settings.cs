@@ -137,7 +137,8 @@ namespace Scarlett.Pages
         }
 
         /// <summary>
-        /// The holds Settings → In game has a row for, where one can work (MainWindow.HasHoldShortcut), left button first.
+        /// The holds first-run setup and the update screen offer, where one can work (MainWindow.HasHoldShortcut), left
+        /// button first; Settings → Controller has them per map, with the presses (ControllerMap.DeviceButtonList).
         /// The same two buttons have different names on the two generations. The Allys without an Xbox button have
         /// Command Center on the left and Armoury Crate on the right; the Xbox Allys have Armoury Crate on the left
         /// (where Command Center was) and Library on the right. The left one's hold opens Game Bar and the right one's
@@ -145,7 +146,6 @@ namespace Scarlett.Pages
         /// always; the holds the Xbox Allys' chip types as keys only count while Scarlett is in charge: Armoury Crate
         /// acts on those keys otherwise. The older Allys' left button (Command Center) has no hold here at all: held for
         /// about three seconds, the device itself types Ctrl+Alt+Del, which no app can catch (HoldShortcuts.SlotCanHold).
-        /// Also what the update screen and first-run setup offer (FeatureSteps).
         /// </summary>
         internal static (string Slot, string Label, string Detail)[] HoldShortcutSlots() =>
             HoldShortcutSlots(DeviceProfile.IsLivingRoom, PowerService.ScarlettControl);
