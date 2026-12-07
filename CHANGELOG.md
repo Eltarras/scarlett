@@ -28,6 +28,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   and can't be remapped. 0.2.0 said that holding it opens Game Bar while Scarlett controls performance; it doesn't,
   so Scarlett no longer offers a hold shortcut for that button. **Settings → In game → Button shortcuts** and the
   setup screens say so, and the button's short press can still open Game Bar. Reported by SpaceAgeSanta on Discord.
+- Fixed a **Command Center** press not opening Scarlett's widget, most often outside a game. The press asked Game
+  Bar for the widget, and Game Bar started it without coming on screen, so nothing appeared until Game Bar was opened
+  some other way. A press now opens Game Bar itself and then moves it to Scarlett's widget. Reported by COP on
+  Discord.
 - Pressing **Command Center** when Scarlett's widget doesn't open no longer does nothing: Scarlett notices after a
   few seconds and brings up its own System panel instead, unless Game Bar or a game is in front, and its log says
   whether the widget opened, whether it is installed and what is in Game Bar's device slot. Reported by COP and Reba
