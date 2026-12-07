@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -10,18 +9,23 @@ using System.Threading.Tasks;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Frame rate of the game in front, from Intel PresentMon (bundled in Tools\PresentMon, MIT licence).
-    /// PresentMon reads the Windows graphics event trace, which needs admin rights or membership of the
-    /// "Performance Log Users" group (set up once). It runs only while the overlay is on.
+    /// Frame rate of the game in front, read from Windows' graphics events by Scarlett's own trace (<see cref="FrameTrace"/>),
+    /// which runs only while the overlay shows frames. Windows lets an ordinary account read them once the one-time
+    /// setup gave it the trace's rights (<see cref="FpsSetup.TraceFragment"/>), which counts at once; the same setup
+    /// still adds it to "Performance Log Users", which Enhanced sleep needs and which works from the next sign-in.
+    /// Whether this account may trace is observed (the reader runs, or a probe passed), never guessed from the group.
     /// </summary>
     public static class FpsService
     {
         private static readonly object Gate = new();
-        private static Process? _proc;
+        private static FrameTrace? _trace;
         private static DateTime _retryAt;
-        private static volatile bool _sessionFailed;
-        private static Task _ending = Task.CompletedTask;
-        private static readonly Dictionary<int, (string Name, Queue<(DateTime At, double Ms)> Frames)> _byPid = new();
+        private static int _lastFailure;
+        private static volatile bool _endedOnItsOwn;
+        private static bool _closed;
+        // Whether this account may trace now, as last observed; null until first asked.
+        private static bool? _mayTrace;
+        private static readonly Dictionary<int, string> Names = new();
 
         /// <summary>Why there is no frame rate (null when it works or hasn't been tried).</summary>
         public static string? Problem { get; private set; }
@@ -35,7 +39,10 @@ namespace Scarlett.Services
 
         private const string PerfLogUsers = FpsSetup.PerfLogUsers;
 
-        /// <summary>This sign-in can read frame times: admin, or in "Performance Log Users".</summary>
+        /// <summary>
+        /// This sign-in is an administrator's or in "Performance Log Users" (its token, so from sign-in on). Enhanced sleep
+        /// reads it; the frame counter goes by what it observes instead (<see cref="Status"/>).
+        /// </summary>
         public static bool Ready { get; } = CheckReady();
 
         private static bool CheckReady()
@@ -55,17 +62,42 @@ namespace Scarlett.Services
         private static bool _memberRead;
 
         /// <summary>
-        /// ok / setup (needs the one-time admin step) / signin (done; takes effect after signing in again). Read from
-        /// the group itself where possible, so a setup that never worked (0.2.0 reported success either way) shows as
-        /// still needed.
+        /// ok (this account may read frame times now) / signin (in the group, or set up before: it counts from the next
+        /// sign-in, and one more approval turns it on now) / setup (the one-time admin step is needed). The first time
+        /// it is asked, and after a setup, a probe tells (a few system calls).
         /// </summary>
-        public static string Status
+        public static string Status => FpsSetup.Status(MayTrace(), MemberNow, SettingsStore.Data.FpsSetupDone);
+
+        /// <summary>Whether this account may trace now: the reader runs, or the last observation said so; probed when unknown.</summary>
+        private static bool MayTrace()
         {
-            get
+            lock (Gate)
             {
-                if (Ready) return "ok";
-                return FpsSetup.Status(false, MemberNow, SettingsStore.Data.FpsSetupDone);
+                if (_trace?.Running == true) return true;
+                return _mayTrace ?? ProbeLocked();
             }
+        }
+
+        private static FrameTrace Trace()
+        {
+            if (_trace != null) return _trace;
+            _trace = new FrameTrace();
+            _trace.Ended += _ => _endedOnItsOwn = true; // on the trace's thread: no lock here
+            return _trace;
+        }
+
+        /// <summary>Start, turn on and stop the trace once, and remember what Windows said. Under <see cref="Gate"/>.</summary>
+        private static bool ProbeLocked()
+        {
+            var (outcome, error) = Trace().Probe();
+            _mayTrace = outcome == FrameTraceOutcome.Running;
+            DebugLogger.Log(outcome switch
+            {
+                FrameTraceOutcome.Running => "[FPS] this account may read the graphics events",
+                FrameTraceOutcome.NoAccess => "[FPS] this account may not read the graphics events yet (5)",
+                _ => $"[FPS] couldn't try the graphics events ({error})",
+            });
+            return _mayTrace.Value;
         }
 
         /// <summary>Whether the account is in "Performance Log Users" now (read once, and again after a setup); null when unknown.</summary>
@@ -78,8 +110,19 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>The group may have changed outside the setup (a device-control handoff adds the account too): read it again next time.</summary>
-        internal static void ForgetMembership() => _memberRead = false;
+        /// <summary>
+        /// The group and the trace rules may have changed outside the setup (a device-control handoff carries both): read
+        /// the group again next time, and ask again whether this account may trace.
+        /// </summary>
+        internal static void ForgetMembership()
+        {
+            _memberRead = false;
+            lock (Gate)
+            {
+                if (_trace?.Running != true) _mayTrace = null;
+                _retryAt = DateTime.MinValue;
+            }
+        }
 
         private static int _setupRunning;
 
@@ -87,18 +130,20 @@ namespace Scarlett.Services
         public static bool SetupRunning => Volatile.Read(ref _setupRunning) != 0;
 
         /// <summary>
-        /// One-time setup: add this account to "Performance Log Users" (Windows asks for admin), then check that it is
-        /// there. The account is named by its identifier, read here unelevated: whoever approves the prompt, it is the
-        /// player who is added. On the ROG Allys whose power button only Windows' power events show, the same prompt
-        /// also lets Enhanced sleep follow the button (PowerButtonAccess); that part failing is logged, and is not the
-        /// frame counter's failure. Null when a setup is already running.
+        /// One-time setup (Windows asks for admin): give this account the trace's rights, which work at once, and add it
+        /// to "Performance Log Users"; then probe the trace, which decides. The account is named by its identifier, read
+        /// here unelevated: whoever approves the prompt, it is the player who is let in. On the ROG Allys whose power
+        /// button only Windows' power events show, the same prompt also lets Enhanced sleep follow the button
+        /// (PowerButtonAccess); that part failing is logged, and is not the frame counter's failure. Null when a setup
+        /// is already running.
         /// </summary>
         public static async Task<FpsSetupResult?> SetupAsync()
         {
             bool grant = Sleep.PowerButtonAccessService.GrantWanted;
             if (await RunAccessSetupAsync(grant) is not { } run) return null;
             var (startError, exitCode) = run;
-            var result = FpsSetup.Result(startError, exitCode, MemberNow);
+            bool mayTrace = startError != FpsSetup.PromptDeclined && await Task.Run(() => { lock (Gate) return ProbeLocked(); });
+            var result = FpsSetup.Result(startError, exitCode, mayTrace, MemberNow);
             if (exitCode == FpsSetup.GrantFailedExit) DebugLogger.Log("[FPS] setup: the account is in the group, but the power button permission for Enhanced sleep couldn't be given");
             DebugLogger.Log($"[FPS] setup: {result}{(grant ? " (with the power button permission)" : "")}");
             if (grant && startError == null && exitCode == FpsSetup.MemberExit)
@@ -108,9 +153,10 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The one elevated script behind both the frame counter's setup and Enhanced sleep's (PowerButtonAccess.SetupScript):
-        /// the group, and the power button permission when <paramref name="grant"/>. Returns the Windows error when it
-        /// couldn't start (1223: the prompt was declined) or its exit code; null when a setup is already running.
-        /// Afterwards the group is read again, and a setup that put the account there is remembered.
+        /// the group, the trace's rights, and the power button permission when <paramref name="grant"/>. Returns the
+        /// Windows error when it couldn't start (1223: the prompt was declined) or its exit code; null when a setup is
+        /// already running. Afterwards the group is read again, a setup that put the account there is remembered, and
+        /// whether this account may trace is asked again (the next <see cref="Status"/> or <see cref="Ensure"/> finds out).
         /// </summary>
         internal static async Task<(int? StartError, int? ExitCode)?> RunAccessSetupAsync(bool grant)
         {
@@ -126,6 +172,11 @@ namespace Scarlett.Services
                     SettingsStore.Data.FpsSetupDone = true;
                     SettingsStore.Save();
                 }
+                lock (Gate)
+                {
+                    if (_trace?.Running != true) _mayTrace = null;
+                    _retryAt = DateTime.MinValue;
+                }
                 return outcome;
             }
             finally { Volatile.Write(ref _setupRunning, 0); }
@@ -138,7 +189,7 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null); }
             if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null); }
             string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(Sleep.PowerButtonAccess.SetupScript(sid!, grant)));
-            DebugLogger.Log($"[FPS] asking for admin to add this account to Performance Log Users{(grant ? " and let it follow the power button" : "")}");
+            DebugLogger.Log($"[FPS] asking for admin to let this account read the graphics events and add it to Performance Log Users{(grant ? " and let it follow the power button" : "")}");
             try
             {
                 // Off the UI thread (the widget's command arrives there): Process.Start waits for the admin prompt.
@@ -196,130 +247,105 @@ namespace Scarlett.Services
         [DllImport("netapi32.dll")]
         private static extern int NetApiBufferFree(IntPtr buffer);
 
+        /// <summary>
+        /// Keep the reader running while the overlay shows frames (<paramref name="wanted"/>), stopped otherwise. Called
+        /// on every overlay tick, so it must not hammer Windows: without access it tries again every 10 seconds (a setup
+        /// run makes it try at once), after another failure every 5, and a failure is logged once until it changes.
+        /// </summary>
         public static void Ensure(bool wanted)
         {
             lock (Gate)
             {
-                if (!wanted || !Ready) { Stop(); return; }
-                if (_proc is { HasExited: false } || DateTime.UtcNow < _retryAt) return;
-                if (!_ending.IsCompleted) return; // the overlay asks again on its next tick
-                Start();
+                if (!wanted || _closed) { StopLocked(); return; }
+                var trace = Trace();
+                if (trace.Running) return;
+                var now = DateTime.UtcNow;
+                if (_endedOnItsOwn)
+                {
+                    _endedOnItsOwn = false;
+                    _retryAt = now.AddSeconds(5);
+                }
+                if (now < _retryAt) return;
+                var (outcome, error) = trace.Start();
+                switch (outcome)
+                {
+                    case FrameTraceOutcome.Running:
+                        _mayTrace = true;
+                        Problem = null;
+                        _lastFailure = 0;
+                        DebugLogger.Log("[FPS] reading the graphics events");
+                        break;
+                    case FrameTraceOutcome.NoAccess:
+                        _mayTrace = false;
+                        Problem = "no access to the graphics events";
+                        _retryAt = now.AddSeconds(10);
+                        if (_lastFailure != error) DebugLogger.Log("[FPS] Windows didn't let this account read the graphics events (5); the one-time setup is needed");
+                        _lastFailure = error;
+                        break;
+                    default:
+                        Problem = $"the graphics events couldn't be read ({error})";
+                        _retryAt = now.AddSeconds(5);
+                        if (_lastFailure != error) DebugLogger.Log($"[FPS] couldn't start reading the graphics events ({error})");
+                        _lastFailure = error;
+                        break;
+                }
             }
         }
 
-        private static void Start()
+        /// <summary>Stop the reader for good: Scarlett is closing. A session left running would only be stopped by the next start.</summary>
+        public static void Shutdown()
         {
-            var exe = Path.Combine(AppContext.BaseDirectory, "Tools", "PresentMon", "PresentMon.exe");
-            if (!File.Exists(exe)) { Problem = "PresentMon is missing"; _retryAt = DateTime.MaxValue; return; }
-            var args = "--output_stdout --no_console_stats --session_name " + SessionName + " --stop_existing_session --no_track_input --no_track_gpu"
-                     + string.Concat(Ignore.Select(n => " --exclude " + n));
+            lock (Gate)
+            {
+                _closed = true; // the overlay may tick once more before the app is gone
+                StopLocked();
+            }
+        }
+
+        private static void StopLocked()
+        {
+            if (_trace?.Running == true)
+            {
+                _trace.Stop();
+                DebugLogger.Log($"[FPS] stopped reading the graphics events ({_trace.ReadSummary})");
+            }
+            Names.Clear();
+        }
+
+        /// <summary>A process's file name ("game.exe"), by its id, remembered while it presents; "&lt;unknown&gt;" when it can't be read.</summary>
+        private static string NameOf(int pid)
+        {
+            if (Names.TryGetValue(pid, out var name)) return name;
             try
             {
-                var p = new Process
-                {
-                    StartInfo = new ProcessStartInfo(exe, args)
-                    {
-                        UseShellExecute = false, CreateNoWindow = true,
-                        RedirectStandardOutput = true, RedirectStandardError = true,
-                    },
-                    EnableRaisingEvents = true,
-                };
-                p.Start();
-                _proc = p;
-                Problem = null;
-                _ = Task.Run(() => ReadOutput(p));
-                _ = Task.Run(() => ReadErrors(p));
-                DebugLogger.Log("[FPS] PresentMon started");
+                using var p = Process.GetProcessById(pid);
+                name = p.ProcessName + ".exe";
             }
-            catch (Exception ex)
-            {
-                Problem = ex.Message;
-                _retryAt = DateTime.UtcNow.AddMinutes(1);
-                DebugLogger.Log("[FPS] couldn't start PresentMon: " + ex.Message);
-            }
+            catch { name = "<unknown>"; }
+            Names[pid] = name;
+            return name;
         }
 
-        private static void Stop()
+        /// <summary>
+        /// What the trace holds now, per process with frames in the last two seconds: its name, its frame times of the
+        /// last two seconds and every kept one (oldest first). Names of processes that stopped presenting are forgotten
+        /// (a process id can be used again).
+        /// </summary>
+        private static List<(int Pid, string Name, IReadOnlyList<double> Recent, IReadOnlyList<double> All)> Presenters()
         {
-            bool killed = false;
-            try { if (_proc is { HasExited: false }) { _proc.Kill(); killed = true; } } catch { }
-            _proc = null;
-            lock (_byPid) _byPid.Clear();
-            // Killing PresentMon leaves its trace session running, and the next start then failed to replace it
-            // ("failed to start trace session: error code 4201") and waited 30 s. End the session properly.
-            if (killed) _ending = Task.Run(EndSession);
-        }
-
-        private const string SessionName = "ScarlettFps";
-
-        private static void EndSession()
-        {
-            var exe = Path.Combine(AppContext.BaseDirectory, "Tools", "PresentMon", "PresentMon.exe");
-            if (!File.Exists(exe)) return;
-            try
+            lock (Gate)
             {
-                using var p = Process.Start(new ProcessStartInfo(exe, $"--terminate_existing_session --session_name {SessionName}")
+                if (_trace is not { } trace || !trace.Running) return new();
+                long now = Stopwatch.GetTimestamp();
+                var frames = trace.Read(t =>
                 {
-                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                    t.Prune(now);
+                    return t.Processes(now).Select(pid => (Pid: pid, Recent: t.RecentFramesOf(pid, now), All: t.FramesOf(pid, now))).ToList();
                 });
-                p?.WaitForExit(5000);
-            }
-            catch (Exception ex) { DebugLogger.Log("[FPS] couldn't end the trace session: " + ex.Message); }
-        }
-
-        private static void ReadOutput(Process p)
-        {
-            try
-            {
-                var header = p.StandardOutput.ReadLine();
-                if (header == null) return;
-                var cols = header.Split(',');
-                int iApp = Array.IndexOf(cols, "Application"), iPid = Array.IndexOf(cols, "ProcessID"), iMs = Array.IndexOf(cols, "MsBetweenPresents");
-                if (iApp < 0 || iPid < 0 || iMs < 0) { DebugLogger.Log("[FPS] unexpected columns: " + header); return; }
-                string? line;
-                while ((line = p.StandardOutput.ReadLine()) != null)
-                {
-                    var f = line.Split(',');
-                    if (f.Length <= Math.Max(iMs, Math.Max(iApp, iPid))) continue;
-                    if (!int.TryParse(f[iPid], out var pid) ||
-                        !double.TryParse(f[iMs], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms) || ms <= 0) continue;
-                    var now = DateTime.UtcNow;
-                    lock (_byPid)
-                    {
-                        if (!_byPid.TryGetValue(pid, out var e)) _byPid[pid] = e = (f[iApp], new Queue<(DateTime, double)>());
-                        e.Frames.Enqueue((now, ms));
-                        while (e.Frames.Count > 2000 || (e.Frames.Count > 0 && now - e.Frames.Peek().At > TimeSpan.FromSeconds(20))) e.Frames.Dequeue();
-                    }
-                }
-            }
-            catch (Exception ex) { DebugLogger.Log("[FPS] read failed: " + ex.Message); }
-            finally
-            {
-                // A session that couldn't start (an old one still closing) is worth trying again soon.
-                lock (Gate) { if (_proc == p) { _proc = null; _retryAt = DateTime.UtcNow.AddSeconds(_sessionFailed ? 3 : 30); _sessionFailed = false; } }
+                foreach (var pid in Names.Keys.Where(pid => !frames.Any(f => f.Pid == pid)).ToList()) Names.Remove(pid);
+                return frames.Select(f => (f.Pid, NameOf(f.Pid), f.Recent, f.All)).ToList();
             }
         }
-
-        private static void ReadErrors(Process p)
-        {
-            try
-            {
-                string? line;
-                while ((line = p.StandardError.ReadLine()) != null)
-                {
-                    if (string.IsNullOrWhiteSpace(line)) continue;
-                    DebugLogger.Log("[FPS] " + line.Trim());
-                    if (line.Contains("failed to start trace session", StringComparison.OrdinalIgnoreCase)) _sessionFailed = true;
-                    if (line.Contains("access", StringComparison.OrdinalIgnoreCase) || line.Contains("privilege", StringComparison.OrdinalIgnoreCase) || line.Contains("admin", StringComparison.OrdinalIgnoreCase))
-                    {
-                        Problem = "needs setup";
-                        lock (Gate) _retryAt = DateTime.UtcNow.AddMinutes(2);
-                    }
-                }
-            }
-            catch { }
-        }
-
         /// <summary>
         /// Lossless Scaling presents its scaled (and generated) frames from its own window: never "the game", even though
         /// it presents the most frames while it generates them. Its own rate is <see cref="LosslessFps"/>.
@@ -329,37 +355,35 @@ namespace Scarlett.Services
         /// <summary>Frames per second Lossless Scaling put on screen over the last two seconds, or null when it isn't presenting.</summary>
         public static int? LosslessFps()
         {
-            lock (_byPid)
-            {
-                var now = DateTime.UtcNow;
-                var frames = _byPid.Values.Where(e => string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase))
-                    .Select(e => e.Frames.Where(x => now - x.At < TimeSpan.FromSeconds(2)).Select(x => x.Ms).ToList())
-                    .OrderByDescending(f => f.Count).FirstOrDefault();
-                if (frames == null || frames.Count < 5) return null;
-                var last = frames.Skip(Math.Max(0, frames.Count - 120)).ToList();
-                return (int)Math.Round(1000 / last.Average());
-            }
+            var frames = Presenters().Where(e => string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase))
+                .Select(e => e.Recent).OrderByDescending(f => f.Count).FirstOrDefault();
+            if (frames == null || frames.Count < 5) return null;
+            var last = frames.Skip(Math.Max(0, frames.Count - 120)).ToList();
+            return (int)Math.Round(1000 / last.Average());
         }
 
-        /// <summary>FPS and 1% low of the busiest presenting process (the game), or null if nothing is presenting.</summary>
+        /// <summary>
+        /// FPS and 1% low of the game: among the processes with at least 5 frames in the last two seconds (never
+        /// Windows' own presenters or Lossless Scaling), the one that owns the window in front, else the busiest. Null
+        /// if nothing is presenting. The rate is from the last 60 frame times, the 1% low from all kept ones.
+        /// </summary>
         public static (int Fps, int Low, double FrameMs, string App)? Current()
         {
-            lock (_byPid)
-            {
-                var now = DateTime.UtcNow;
-                var best = _byPid.Values
-                    .Where(e => !string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase))
-                    .Select(e => (e.Name, Recent: e.Frames.Where(x => now - x.At < TimeSpan.FromSeconds(2)).ToList(), All: e.Frames))
-                    .Where(e => e.Recent.Count >= 5)
-                    .OrderByDescending(e => e.Recent.Count)
-                    .FirstOrDefault();
-                if (best.Recent == null) return null;
-                var last = best.All.Skip(Math.Max(0, best.All.Count - 60)).Select(x => x.Ms).ToList();
-                double avg = last.Average();
-                var sorted = best.All.Select(x => x.Ms).OrderByDescending(x => x).ToList();
-                double worst = sorted[Math.Min(sorted.Count - 1, Math.Max(0, sorted.Count / 100))];
-                return ((int)Math.Round(1000 / avg), (int)Math.Round(1000 / worst), avg, best.Name);
-            }
+            var candidates = Presenters()
+                .Where(e => e.Recent.Count >= 5 && !string.Equals(e.Name, LosslessApp, StringComparison.OrdinalIgnoreCase)
+                    && !Ignore.Contains(e.Name, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+            if (candidates.Count == 0) return null;
+            int front = 0;
+            try { front = GameSession.ForegroundProcessId; } catch { }
+            var best = candidates.FirstOrDefault(e => e.Pid == front);
+            if (best.All == null) best = candidates.OrderByDescending(e => e.Recent.Count).First();
+            var all = best.All;
+            var last = all.Skip(Math.Max(0, all.Count - 60)).ToList();
+            double avg = last.Average();
+            var sorted = all.OrderByDescending(x => x).ToList();
+            double worst = sorted[Math.Min(sorted.Count - 1, Math.Max(0, sorted.Count / 100))];
+            return ((int)Math.Round(1000 / avg), (int)Math.Round(1000 / worst), avg, best.Name);
         }
     }
 }

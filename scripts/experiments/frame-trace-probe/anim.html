@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>frames</title>
+<body style="margin:0;background:#111"><canvas id="c" width="800" height="450"></canvas>
+<script>
+// Something that presents every refresh, for the probe to count.
+const c = document.getElementById('c').getContext('2d'); let t = 0;
+(function draw() { t++; c.fillStyle = '#111'; c.fillRect(0, 0, 800, 450); c.fillStyle = '#3ddc84'; c.fillRect((t * 7) % 800, 200, 60, 60); requestAnimationFrame(draw); })();
+</script>

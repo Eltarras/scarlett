@@ -3,6 +3,16 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## Unreleased
+
+- **The frame counter turns on right after the administrator approval.** No sign-out or restart any more: Scarlett
+  now reads Windows' graphics events itself, and the one-time approval lets your account read them at once. Scarlett
+  no longer bundles Intel's PresentMon. If an earlier setup is still waiting for you to sign out, **Set up frame
+  counter** in **Settings → Overlay** and on the in-game menu's **Performance overlay** card finishes it now. The
+  counter also follows the game in front, rather than whichever app draws the most frames.
+- With Lossless Scaling's frame generation on, the overlay shows the game's frame rate and the one on screen as
+  **60/120** instead of **60 → 120**.
+
 ## 0.2.1 (2026-12-07)
 
 - **Enhanced sleep no longer leaves the power button dead on the ROG Ally and Ally X.** On these models, the ones without an Xbox button, Enhanced

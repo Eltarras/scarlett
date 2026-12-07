@@ -124,6 +124,7 @@ namespace Scarlett.Tests
                 (PowerButtonAccess.GrantFragment(), "$grantOk"),
                 (PowerButtonAccess.RevokeFragment(), "$revokeOk"),
                 (FpsSetup.MemberFragment(Player), "$memberOk"),
+                (FpsSetup.TraceFragment(Player), "$traceOk"),
             })
             {
                 Assert.DoesNotMatch(@"\bexit\b", fragment);
@@ -168,7 +169,8 @@ namespace Scarlett.Tests
         public void WithoutTheGrantTheSetupIsTheFrameCountersAlone()
         {
             string setup = PowerButtonAccess.SetupScript(Player, grant: false);
-            Assert.DoesNotContain("WMI\\Security", setup);
+            Assert.DoesNotContain(PowerButtonAccess.ProviderValue, setup);
+            Assert.DoesNotContain("$grantOk = $false", setup);
             Assert.Contains("$grantOk = $true", setup);
             Assert.Contains($"$player = '{Player}'", setup);
         }
@@ -185,7 +187,7 @@ namespace Scarlett.Tests
             Assert.EndsWith("} catch { }", text);
             // The player only by identifier; the permission only where asked for.
             Assert.DoesNotContain("$player", PowerButtonAccess.HandoffScript("DESKTOP\\player", grant: true));
-            Assert.DoesNotContain("WMI\\Security", PowerButtonAccess.HandoffScript(Player, grant: false));
+            Assert.DoesNotContain(PowerButtonAccess.ProviderValue, PowerButtonAccess.HandoffScript(Player, grant: false));
             Assert.Equal("", PowerButtonAccess.HandoffScript(null, grant: false));
         }
 
@@ -222,7 +224,7 @@ namespace Scarlett.Tests
         [InlineData(3, FpsSetupResult.Failed)]
         [InlineData(5, FpsSetupResult.Failed)]
         public void TheFrameCounterOnlyCaresAboutTheGroup(int exitCode, FpsSetupResult expected) =>
-            Assert.Equal(expected, FpsSetup.Result(null, exitCode));
+            Assert.Equal(expected, FpsSetup.Result(null, exitCode, mayTrace: false));
 
         [Fact]
         public void OnlyTheAllysWithoutAnXboxButtonNeedIt()

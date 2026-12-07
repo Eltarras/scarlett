@@ -5763,10 +5763,6 @@
     <value>设置帧率计数器</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="SetUpFrameCounterDescription" xml:space="preserve">
-    <value>让叠加层显示每秒帧数。Windows 会请求一次管理员批准，之后注销并重新登录。</value>
-    <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
   <data name="FrameCounterSetupStatus" xml:space="preserve">
     <value>设置</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
@@ -5785,10 +5781,6 @@
   </data>
   <data name="FrameCounterSetupDeclined" xml:space="preserve">
     <value>帧率计数器未设置：管理员提示被拒绝。</value>
-    <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FrameCounterSetupFailed" xml:space="preserve">
-    <value>帧率计数器未设置：Windows 未将你的账户加入 Performance Log Users 组。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="SetUpEnhancedSleep" xml:space="preserve">

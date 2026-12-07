@@ -260,9 +260,9 @@ namespace Scarlett.Services
             return FpsService.LosslessFps() is int shown ? shown.ToString() : "~" + gameFps * x;
         }
 
-        /// <summary>The game's frame rate, then Lossless Scaling's after an arrow when it generates frames ("60 → 120").</summary>
+        /// <summary>The game's frame rate, then Lossless Scaling's after a slash when it generates frames ("60/120").</summary>
         private static string FpsText((int Fps, int Low, double FrameMs, string App) f) =>
-            LosslessRate(f.Fps) is string shown ? $"{f.Fps} → {shown}" : f.Fps.ToString();
+            LosslessRate(f.Fps) is string shown ? $"{f.Fps}/{shown}" : f.Fps.ToString();
 
         /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
         private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m)
