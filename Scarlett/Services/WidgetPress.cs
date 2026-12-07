@@ -5,8 +5,8 @@ namespace Scarlett.Services
     {
         /// <summary>An earlier press is still being settled: another Win+G now would close what it opened.</summary>
         Ignore,
-        /// <summary>Game Bar is on screen: its link moves it to Scarlett's widget. Win+G now would close it.</summary>
-        SendLink,
+        /// <summary>Game Bar is on screen: the press closes it, as a second press closes the in-game menu.</summary>
+        CloseGameBar,
         /// <summary>Game Bar isn't on screen: open it with Win+G, with the link before and after.</summary>
         OpenGameBar,
     }
@@ -18,10 +18,11 @@ namespace Scarlett.Services
     ///     activated within 20 ms of every press while nothing appeared.
     ///   - Win+G brings Game Bar on screen, but on whatever it showed last (its Home, on that Ally), and it is a
     ///     toggle: sent while Game Bar is up it closes it.
-    /// So a press sends Win+G only while Game Bar is not on screen, never twice for one opening, and sends the link
-    /// whenever Game Bar is up. Whether Game Bar is up comes from Scarlett's widget: it reports every second while
-    /// Game Bar is on screen, whichever of its tabs is showing. Windows itself is no help: in Xbox mode the foreground
-    /// window stayed Scarlett's while Game Bar was open over it, and Game Bar's own windows never counted as visible.
+    /// So a press that opens Game Bar sends both, and never Win+G twice for one opening; a press while Game Bar is up
+    /// closes it with Win+G alone, the way a second press closes the in-game menu. Whether Game Bar is up comes from
+    /// Scarlett's widget: it reports every second while Game Bar is on screen, whichever of its tabs is showing (so the
+    /// press closes Game Bar from any tab). Windows itself is no help: in Xbox mode the foreground window stayed
+    /// Scarlett's while Game Bar was open over it, and Game Bar's own windows never counted as visible.
     /// </summary>
     internal static class WidgetPress
     {
@@ -34,11 +35,15 @@ namespace Scarlett.Services
         /// <summary>The widget reports every second while Game Bar is up: a report this recent means it is on screen.</summary>
         internal const int ReportFreshMs = 1500;
 
+        /// <summary>How long Game Bar gets to leave the screen after a closing Win+G; presses meanwhile are ignored.</summary>
+        internal const int CloseSettleMs = 700;
+
         /// <summary>
-        /// How long after a press over an open Game Bar to look for a newer report. None means the last one was from
-        /// just before Game Bar closed, and the press should open it after all.
+        /// How long after a closing press to look at the widget's reports again. One from after <see cref="CloseSettleMs"/>
+        /// means Game Bar is up: it had already been closed some other way (B, the Xbox button) while the widget's last
+        /// report was still fresh, so the Win+G opened it, and the link is still owed.
         /// </summary>
-        internal const int StillShowingCheckMs = 1500;
+        internal const int CloseCheckMs = CloseSettleMs + 1100;
 
         /// <summary>
         /// At Scarlett's home the link goes out first, so Game Bar has the widget picked before Win+G shows it: this
@@ -51,14 +56,18 @@ namespace Scarlett.Services
         internal static bool IsGameBar(string? processName) =>
             processName is "GameBar" or "GameBarFTServer" or "XboxGameBarWidgets" or "ScarlettWidget";
 
-        /// <summary>Whether the widget's last report is recent enough to mean Game Bar is on screen.</summary>
-        internal static bool GameBarShowing(double msSinceReport) => msSinceReport >= 0 && msSinceReport < ReportFreshMs;
+        /// <summary>
+        /// Whether Game Bar is on screen: the widget's last report is recent, and it is not from before Scarlett's own
+        /// last closing press had settled (such a report says nothing about now).
+        /// </summary>
+        internal static bool GameBarShowing(double msSinceReport, bool reportedSinceOwnClose = true) =>
+            reportedSinceOwnClose && msSinceReport >= 0 && msSinceReport < ReportFreshMs;
 
         /// <summary>The next step for a press.</summary>
         internal static WidgetPressStep Decide(bool busy, bool gameBarShowing)
         {
             if (busy) return WidgetPressStep.Ignore;
-            return gameBarShowing ? WidgetPressStep.SendLink : WidgetPressStep.OpenGameBar;
+            return gameBarShowing ? WidgetPressStep.CloseGameBar : WidgetPressStep.OpenGameBar;
         }
 
         /// <summary>While waiting after Win+G: whether the wait is over (the widget reported, or it took too long).</summary>

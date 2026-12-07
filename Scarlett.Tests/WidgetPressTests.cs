@@ -13,11 +13,25 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void APressOverAnOpenGameBarOnlySendsTheLink()
+        public void APressOverAnOpenGameBarClosesIt()
         {
-            // Win+G is a toggle: sent now it would close Game Bar. The link moves it to Scarlett's widget.
-            Assert.Equal(WidgetPressStep.SendLink, WidgetPress.Decide(busy: false, gameBarShowing: true));
+            // As a second press closes the in-game menu.
+            Assert.Equal(WidgetPressStep.CloseGameBar, WidgetPress.Decide(busy: false, gameBarShowing: true));
         }
+
+        [Fact]
+        public void AReportFromBeforeScarlettsOwnClosingPressSaysNothing()
+        {
+            // The widget reported half a second ago, but Scarlett closed Game Bar since: the next press opens it.
+            Assert.False(WidgetPress.GameBarShowing(500, reportedSinceOwnClose: false));
+            Assert.True(WidgetPress.GameBarShowing(500, reportedSinceOwnClose: true));
+            Assert.False(WidgetPress.GameBarShowing(5000, reportedSinceOwnClose: true));
+        }
+
+        [Fact]
+        public void TheCheckAfterAClosingPressLeavesRoomForOneReport() =>
+            // The widget reports every second: a full second after the settle time must have passed before looking.
+            Assert.True(WidgetPress.CloseCheckMs - WidgetPress.CloseSettleMs >= 1000);
 
         [Theory]
         [InlineData(false)]

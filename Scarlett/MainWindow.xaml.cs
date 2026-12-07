@@ -814,15 +814,16 @@ namespace Scarlett
                 return;
             }
             string foreground = ProcessName(GameSession.ForegroundProcessId);
-            bool showing = WidgetPress.GameBarShowing((DateTime.UtcNow - CommandCenterBridge.LastWidgetHeartbeat).TotalMilliseconds);
+            var lastReport = CommandCenterBridge.LastWidgetHeartbeat;
+            bool showing = WidgetPress.GameBarShowing((DateTime.UtcNow - lastReport).TotalMilliseconds,
+                reportedSinceOwnClose: lastReport > _gameBarClosedAt.AddMilliseconds(WidgetPress.CloseSettleMs));
             switch (WidgetPress.Decide(_widgetPressBusy, showing))
             {
                 case WidgetPressStep.Ignore:
                     DebugLogger.Log("[AllyButtons] Command Center: still settling the last press");
                     return;
-                case WidgetPressStep.SendLink:
-                    DebugLogger.Log($"[AllyButtons] Command Center: Game Bar is on screen, moving it to Scarlett's widget (foreground: {foreground})");
-                    if (SendWidgetLink()) CheckGameBarStillShowing();
+                case WidgetPressStep.CloseGameBar:
+                    CloseGameBar();
                     return;
                 default:
                     OpenGameBarForWidget(foreground);
@@ -853,6 +854,7 @@ namespace Scarlett
         private async void OpenGameBarForWidget(string foreground)
         {
             _widgetPressBusy = true;
+            _widgetPressCount++;
             bool home = GameSession.IsForeground(_hwnd);
             DebugLogger.Log($"[AllyButtons] Command Center -> Game Bar with Win+G{(home ? ", link first" : "")} (foreground: {foreground})");
             if (home)
@@ -890,19 +892,30 @@ namespace Scarlett
             SendWidgetLink();
         }
 
+        private DateTime _gameBarClosedAt;
+        private int _widgetPressCount;
+
         /// <summary>
-        /// A press over an open Game Bar only sends the link, but the widget's last report may be from just before Game
-        /// Bar closed. Look again shortly: without a newer report Game Bar is gone, and the press opens it after all.
+        /// A press while Game Bar is up closes it: Win+G again. The widget's last report may be from just before Game
+        /// Bar was closed some other way, in which case this Win+G opened it instead: look again shortly, and if the
+        /// widget reports after all, send the link the opening still needs.
         /// </summary>
-        private async void CheckGameBarStillShowing()
+        private async void CloseGameBar()
         {
+            DebugLogger.Log("[AllyButtons] Command Center: Game Bar is on screen, closing it with Win+G");
+            _widgetWatch?.Stop();
             _widgetPressBusy = true;
-            var pressedAt = DateTime.UtcNow;
-            try { await Task.Delay(WidgetPress.StillShowingCheckMs); }
+            int press = ++_widgetPressCount;
+            var closedAt = _gameBarClosedAt = DateTime.UtcNow;
+            try { CommandCenterBridge.RunAction(HoldShortcuts.GameBar); }
+            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] Win+G failed: {ex.Message}"); }
+            try { await Task.Delay(WidgetPress.CloseSettleMs); }
             finally { _widgetPressBusy = false; }
-            if (_shuttingDown || CommandCenterBridge.LastWidgetHeartbeat >= pressedAt) return;
-            DebugLogger.Log("[AllyButtons] Command Center: Game Bar had just closed, opening it after all");
-            OpenGameBarForWidget(ProcessName(GameSession.ForegroundProcessId));
+            await Task.Delay(WidgetPress.CloseCheckMs - WidgetPress.CloseSettleMs);
+            if (_shuttingDown || press != _widgetPressCount) return;
+            if (CommandCenterBridge.LastWidgetHeartbeat <= closedAt.AddMilliseconds(WidgetPress.CloseSettleMs)) return;
+            DebugLogger.Log("[AllyButtons] Command Center: Game Bar had already been closed, so that opened it; moving it to Scarlett's widget");
+            SendWidgetLink();
         }
 
         // How long a launched widget gets to come alive. Generous: a cold Game Bar start on the Xbox Ally X can take
