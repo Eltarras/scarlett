@@ -15,6 +15,11 @@ namespace Scarlett.Models
         public string? LastSeenVersion { get; set; }
         /// <summary>The update screen's setup steps already offered on this install (FeatureSteps), so each is asked once.</summary>
         public List<string> SeenUpdateSteps { get; set; } = new();
+        /// <summary>
+        /// "Don't ask again" on the Discord invitation: it no longer ends every update screen (UpdateFlow.Offered). Set
+        /// from that page, in first-run setup or after an update.
+        /// </summary>
+        public bool DiscordInviteOff { get; set; }
         public string? DeviceProfile { get; set; }
         public ulong LivingRoomDisplay { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
