@@ -282,14 +282,26 @@ namespace Scarlett.Tests
             Assert.False(PowerButtonOwnership.IsTrusted(true, traceOverride: true));
         }
 
-        [Fact]
-        public void TheRuleHoldsOverEverySequence()
+        [Theory]
+        [InlineData(false, false, (int)PowerButtonSource.None)]
+        [InlineData(false, false, (int)PowerButtonSource.Hid)]
+        [InlineData(false, false, (int)PowerButtonSource.Trace)]
+        [InlineData(false, true, (int)PowerButtonSource.None)]
+        [InlineData(false, true, (int)PowerButtonSource.Hid)]
+        [InlineData(false, true, (int)PowerButtonSource.Trace)]
+        [InlineData(true, false, (int)PowerButtonSource.None)]
+        [InlineData(true, false, (int)PowerButtonSource.Hid)]
+        [InlineData(true, false, (int)PowerButtonSource.Trace)]
+        [InlineData(true, true, (int)PowerButtonSource.None)]
+        [InlineData(true, true, (int)PowerButtonSource.Hid)]
+        [InlineData(true, true, (int)PowerButtonSource.Trace)]
+        public void TheRuleHoldsOverEverySequence(bool trusted, bool ignoreHid, int savedSource)
         {
             // Plans are only ever taken while a source is known to hear the button: owning HID, or owning a running trace.
             var random = new Random(55);
-            for (int run = 0; run < 500; run++)
+            for (int run = 0; run < 42; run++)
             {
-                var o = new PowerButtonOwnership(random.Next(3) == 0, random.Next(4) == 0, (PowerButtonSource)random.Next(3));
+                var o = new PowerButtonOwnership(trusted, ignoreHid, (PowerButtonSource)savedSource);
                 bool taken = false;
                 void Apply(IEnumerable<OwnershipAction> actions)
                 {
