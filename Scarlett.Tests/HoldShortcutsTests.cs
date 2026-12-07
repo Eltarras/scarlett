@@ -53,6 +53,16 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void CommandCenterHasNoHoldOnTheAllysWithoutAnXboxButton()
+        {
+            // The Ally and Ally X type Ctrl+Alt+Del themselves on a Command Center hold.
+            Assert.False(HoldShortcuts.SlotCanHold(HoldShortcuts.CommandCenterSlot, hasXboxButton: false));
+            Assert.True(HoldShortcuts.SlotCanHold(HoldShortcuts.LibrarySlot, hasXboxButton: false));
+            Assert.True(HoldShortcuts.SlotCanHold(HoldShortcuts.CommandCenterSlot, hasXboxButton: true));
+            Assert.True(HoldShortcuts.SlotCanHold(HoldShortcuts.LibrarySlot, hasXboxButton: true));
+        }
+
+        [Fact]
         public void OtherButtonsHaveNoHoldShortcut()
         {
             Assert.Null(HoldShortcuts.ActionForButton(165, null));

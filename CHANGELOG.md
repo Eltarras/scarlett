@@ -3,6 +3,46 @@
 All notable changes to Scarlett are listed here. Versions follow [Semantic Versioning](https://semver.org);
 release tags are `v<version>` (for example `v0.1.0`), which the in-app update check reads.
 
+## 0.2.1 (2026-12-07)
+
+- **Enhanced sleep no longer leaves the power button dead on the ROG Ally and Ally X.** On these models, the ones without an Xbox button, Enhanced
+  sleep in 0.2.0 left the power button doing nothing. Fixed: Scarlett now only takes over the power button once it
+  has confirmed it can follow it, on every device, and until then the button sleeps the normal Windows way. Reported
+  by COP and SpaceAgeSanta on Discord.
+- **On the ROG Ally and Ally X, Enhanced sleep needs one administrator approval.** Scarlett can only follow these
+  models' power button through Windows' power events, so it asks once: **Set up Enhanced sleep**, under Enhanced
+  sleep in Settings, and the screen after this update offer it, and turning Enhanced sleep on asks right away. The
+  approval lets accounts in Windows' Performance Log Users group read Windows' power events, and adds your account
+  to that group; it is the same approval the frame counter needs, so one approval sets up both, and it is included
+  when Scarlett takes device control. Sign out and back in, or restart, to finish. The first power button press
+  after that still sleeps the normal Windows way; after that sleep or wake, Enhanced sleep takes over.
+- **The frame counter can be set up from Scarlett.** The in-game frame counter needs a one-time step that adds
+  your Windows account to the Performance Log Users group, and until now only the Command Center widget offered it,
+  so if the widget didn't open there was no way to set it up. **Set up frame counter** is now in **Settings →
+  Overlay** and on the in-game menu's **Performance overlay** card while it is needed. Windows asks for administrator
+  approval, then the frame counter turns on after you sign out and back in, or restart. The setup now checks that it
+  worked and says so when it didn't, or when the admin prompt was declined, instead of always reporting success; it
+  adds your own account even when the prompt is approved with another administrator's password. If an earlier setup
+  never took, Scarlett offers it again. Reported by COP on Discord.
+- Holding **Command Center** on the ROG Ally and Ally X, which have no Xbox button, is the device's own Ctrl+Alt+Del
+  and can't be remapped. 0.2.0 said that holding it opens Game Bar while Scarlett controls performance; it doesn't,
+  so Scarlett no longer offers a hold shortcut for that button. **Settings → In game → Button shortcuts** and the
+  setup screens say so, and the button's short press can still open Game Bar. Reported by SpaceAgeSanta on Discord.
+- Fixed a **Command Center** press not opening Scarlett's widget, most often outside a game. The press asked Game
+  Bar for the widget, and Game Bar started it without coming on screen, so nothing appeared until Game Bar was opened
+  some other way. A press now opens Game Bar itself, on Scarlett's widget, and pressing again closes it, the way a
+  second press closes the in-game menu. Reported by COP on Discord.
+- Pressing **Command Center** when Scarlett's widget doesn't open no longer does nothing: Scarlett notices after a
+  few seconds and brings up its own System panel instead, unless Game Bar or a game is in front, and its log says
+  whether the widget opened, whether it is installed and what is in Game Bar's device slot. Reported by COP and Reba
+  on Discord.
+- Fixed **Command Center** opening Armoury Crate's widget instead of Scarlett's. Scarlett was meant to notice when
+  Armoury Crate's widget is back in Game Bar's device slot and offer to switch it off again, but the check for its
+  own widget never passed on current Windows 11, so it never did. It does now, and when Scarlett's widget isn't
+  installed at all the button opens Scarlett's System panel straight away. Reported by Reba on Discord.
+- Fixed Scarlett's widget not taking Game Bar's device slot when the admin prompt for switching performance control
+  was approved with a different administrator account.
+
 ## 0.2.0 (2026-12-06)
 
 - **Featured games in Store and Game Pass.** The Store highlights a top seller with prices side by side, plus free

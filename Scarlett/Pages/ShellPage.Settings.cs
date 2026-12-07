@@ -141,9 +141,10 @@ namespace Scarlett.Pages
         /// Command Center on the left and Armoury Crate on the right; the Xbox Allys have Armoury Crate on the left
         /// (where Command Center was) and Library on the right. The left one's hold opens Game Bar and the right one's
         /// Task View until changed (HoldShortcuts.Default). The right button's hold code on the older Allys counts
-        /// always; every hold the chip types as a key (both on the Xbox Allys, and the left one on the older Allys if
-        /// their chip types it too, which hasn't been seen yet) only counts while Scarlett is in charge: Armoury Crate
-        /// acts on those keys otherwise. Also what the update screen and first-run setup offer (FeatureSteps).
+        /// always; the holds the Xbox Allys' chip types as keys only count while Scarlett is in charge: Armoury Crate
+        /// acts on those keys otherwise. The older Allys' left button (Command Center) has no hold here at all: held for
+        /// about three seconds, the device itself types Ctrl+Alt+Del, which no app can catch (HoldShortcuts.SlotCanHold).
+        /// Also what the update screen and first-run setup offer (FeatureSteps).
         /// </summary>
         internal static (string Slot, string Label, string Detail)[] HoldShortcutSlots() =>
             HoldShortcutSlots(DeviceProfile.IsLivingRoom, PowerService.ScarlettControl);
@@ -153,10 +154,7 @@ namespace Scarlett.Pages
         {
             if (livingRoom || AllyModel.Current is not { } ally) return [];
             if (ally.HasXboxButton) return scarlettControl ? XboxAllyHoldSlots() : [];
-            var armouryCrate = (HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription"));
-            return scarlettControl
-                ? [(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription")), armouryCrate]
-                : [armouryCrate];
+            return [(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription"))];
         }
 
         /// <summary>The Xbox Allys' two holds: Armoury Crate (their name for the left button) and Library.</summary>

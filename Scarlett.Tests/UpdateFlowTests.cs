@@ -91,7 +91,7 @@ namespace Scarlett.Tests
         /// <summary>The feature steps' ids, in FeatureSteps.Catalogue's order.</summary>
         private static readonly string[] StepIds =
         {
-            FeatureStepIds.EnhancedSleep, FeatureStepIds.Hibernate, FeatureStepIds.SleepAnimation, FeatureStepIds.HoldShortcuts,
+            FeatureStepIds.EnhancedSleep, FeatureStepIds.EnhancedSleepApproval, FeatureStepIds.Hibernate, FeatureStepIds.SleepAnimation, FeatureStepIds.HoldShortcuts,
             FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout, FeatureStepIds.Discord,
         };
 
@@ -100,7 +100,7 @@ namespace Scarlett.Tests
         {
             // Saved in SeenUpdateSteps: a renamed id would ask its step again of everyone who has answered it.
             Assert.Equal(
-                new[] { "enhanced-sleep", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" },
+                new[] { "enhanced-sleep", "enhanced-sleep-approval", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" },
                 StepIds);
             Assert.Equal(StepIds.Length, StepIds.Distinct().Count());
         }
@@ -117,14 +117,22 @@ namespace Scarlett.Tests
         public void TheSettingsLayoutStepIsOfferedToThoseWhoHaveSeenOnlyTheEarlierSteps()
         {
             var seen = new[] { "enhanced-sleep", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "discord" };
-            Assert.Equal(new[] { FeatureStepIds.SettingsLayout }, UpdateFlow.Pending(StepIds, seen));
+            Assert.Equal(new[] { FeatureStepIds.EnhancedSleepApproval, FeatureStepIds.SettingsLayout }, UpdateFlow.Pending(StepIds, seen));
         }
 
         [Fact]
         public void TheHibernateStepIsOfferedToThoseWhoAnsweredEnhancedSleepBeforeItExisted()
         {
             var seen = new[] { "enhanced-sleep", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" };
-            Assert.Equal(new[] { FeatureStepIds.Hibernate }, UpdateFlow.Pending(StepIds, seen));
+            Assert.Equal(new[] { FeatureStepIds.EnhancedSleepApproval, FeatureStepIds.Hibernate }, UpdateFlow.Pending(StepIds, seen));
+        }
+
+        [Fact]
+        public void AfterUpdatingFrom020OnlyEnhancedSleepsApprovalIsLeft()
+        {
+            // Every 0.2.0 step seen: 0.2.1 has only the approval page (shown where it applies: FeatureSteps).
+            var seen = new[] { "enhanced-sleep", "hibernate", "sleep-animation", "hold-shortcuts", "emulated-games", "settings-layout", "discord" };
+            Assert.Equal(new[] { FeatureStepIds.EnhancedSleepApproval }, UpdateFlow.Pending(StepIds, seen));
         }
 
         [Fact]

@@ -6,6 +6,7 @@ using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Sleep;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Scarlett.Pages
@@ -25,14 +26,15 @@ namespace Scarlett.Pages
         {
             if (!PowerButtonService.CanRun) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
-            var rows = new PadRow[]
-            {
+            PadRow[] rows =
+            [
                 new() { Label = L10n.Get("EnhancedSleep"), Glyph = "",
                     Detail = L10n.Get("EnhancedSleepDescription"),
                     IsOn = () => d.EnhancedSleep,
-                    Adjust = _ => { d.EnhancedSleep = !d.EnhancedSleep; SettingsStore.Save(); PowerButtonService.Apply(); Hibernation.Apply(); },
+                    Adjust = _ => { d.EnhancedSleep = !d.EnhancedSleep; SettingsStore.Save(); PowerButtonService.Apply(); Hibernation.Apply(); EnhancedSleepSwitched(); },
                     Preview = () => SleepPreview(SleepAnimations.FromId(d.SleepAnimation)),
                     ExtraLabel = SleepPreviewSwitchLabel, ExtraAction = SwitchSleepPreview },
+                .. EnhancedSleepAccessRows(),
                 new() { Label = L10n.Get("DownloadMode"), Glyph = "", Indent = true,
                     Detail = L10n.Get("DownloadModeDescription"),
                     Blocked = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
@@ -66,7 +68,7 @@ namespace Scarlett.Pages
                     Preview = () => SleepPreview(SleepAnimations.FromId(d.SleepAnimation)),
                     PreviewOption = i => SleepPreview(SleepAnimations.All[i]),
                     ExtraLabel = SleepPreviewSwitchLabel, ExtraAction = SwitchSleepPreview },
-            };
+            ];
             if (!header) return rows;
             return [PadRow.Section(L10n.Get("Sleep")), .. rows];
 
@@ -76,6 +78,76 @@ namespace Scarlett.Pages
                 return 0;
             }
         }
+
+        /// <summary>
+        /// Under Enhanced sleep, on the Allys whose power button only Windows' power events show
+        /// (PowerButtonAccessService.NeedsTrace) while it is on: the one-time setup while it is needed, a fact while it
+        /// waits for a sign-out, while the daemon waits for its first power-button sleep or wake, or when it couldn't
+        /// follow the button; nothing once it owns the button. Built with the page: Settings rebuilds after a setup.
+        /// </summary>
+        private IEnumerable<PadRow> EnhancedSleepAccessRows()
+        {
+            if (!SettingsStore.Data.EnhancedSleep || !PowerButtonAccessService.NeedsTrace) yield break;
+            var state = PowerButtonAccessService.State;
+            var daemon = PowerButtonService.DaemonState;
+            if (state == PowerButtonAccessState.NeedsSetup)
+                yield return new() { Label = L10n.Get("SetUpEnhancedSleep"), Glyph = "\uE7EF", Indent = true,
+                    Detail = L10n.Get("SetUpEnhancedSleepDescription"),
+                    Invoke = RunEnhancedSleepSetup };
+            else if (state == PowerButtonAccessState.NeedsSignOut)
+                yield return Fact("EnhancedSleepSignOutNeeded", "EnhancedSleepSetUpSignOut");
+            else if (state == PowerButtonAccessState.Ready && daemon == PowerButtonDaemonState.Listening)
+                yield return Fact("PowerButtonWaitingForFirstPress", "PowerButtonListeningDescription");
+            else if (state == PowerButtonAccessState.Ready && daemon is PowerButtonDaemonState.Failed or PowerButtonDaemonState.NoAccess)
+                yield return Fact("PowerButtonWindowsHandlesIt", "PowerButtonFailedDescription");
+
+            static PadRow Fact(string value, string detail) => new()
+            {
+                Label = L10n.Get("PowerButton"), Glyph = "\uE7E8", Indent = true, Fact = true,
+                Value = () => L10n.Get(value), Detail = L10n.Get(detail),
+            };
+        }
+
+        /// <summary>
+        /// Enhanced sleep was switched on or off in Settings: the rows under it follow, and switched on where the one-time
+        /// setup is still needed, the setup starts right away (its admin prompt) rather than waiting to be found.
+        /// </summary>
+        private void EnhancedSleepSwitched()
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                ActiveSettings?.Rebuild();
+                if (SettingsStore.Data.EnhancedSleep && PowerButtonAccessService.NeedsTrace
+                    && PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup) RunEnhancedSleepSetup();
+            });
+        }
+
+        /// <summary>
+        /// Run Enhanced sleep's one-time setup (the Set up Enhanced sleep row, or switching it on where it is needed). How
+        /// it went is shown by <see cref="OnEnhancedSleepSetupFinished"/>, which every announced setup reaches.
+        /// </summary>
+        private async void RunEnhancedSleepSetup()
+        {
+            if (PowerButtonAccessService.SetupRunning) return;
+            ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), spinner: true, ms: 120000);
+            try
+            {
+                if (await PowerButtonAccessService.SetupAsync() == null) ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), ms: 3000);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[Sleep] Enhanced sleep setup crashed: " + ex.Message);
+                ShowToast(L10n.Get("EnhancedSleepSetupFailed"), ms: 6000);
+            }
+        }
+
+        /// <summary>A setup for Enhanced sleep finished (from Settings or from first-run setup's answer): say how, and rebuild the rows.</summary>
+        private void OnEnhancedSleepSetupFinished(PowerButtonAccessResult result, PowerButtonAccessState state) => DispatcherQueue.TryEnqueue(() =>
+        {
+            ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
+            ActiveSettings?.Rebuild();
+            if (_menuOpen && _menuTab == 1) FillMenuBody();
+        });
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
         private static string SleepSummary()

@@ -37,8 +37,9 @@ namespace Scarlett.Pages
                     Options = Labels(OverlayService.Sizes),
                     Selected = () => IndexOf(OverlayService.Sizes, d.OverlaySize),
                     Choose = i => { d.OverlaySize = OverlayService.Sizes[i].Id; Changed(); } },
-                PadRow.Section(L10n.Get("WhatEachStyleShows")),
             };
+            rows.AddRange(FrameCounterSetupRows());
+            rows.Add(PadRow.Section(L10n.Get("WhatEachStyleShows")));
             foreach (var (id, key) in OverlayService.Styles.Where(s => s.Id != "off"))
             {
                 string label = L10n.Get(key);
@@ -56,6 +57,46 @@ namespace Scarlett.Pages
                 items.Count == 0 ? L10n.Get("Nothing") : items.Count <= 3
                     ? string.Join(", ", items.Select(i => OverlayService.Catalog.Label(i)))
                     : L10n.Format("0Items", items.Count);
+        }
+
+        /// <summary>
+        /// The frame counter's one-time setup while this sign-in can't read frame times (FpsService.Status): the action
+        /// while it is needed, a fact while it waits for a sign-out, nothing once it works.
+        /// </summary>
+        private IEnumerable<PadRow> FrameCounterSetupRows()
+        {
+            switch (FpsService.Status)
+            {
+                case "setup":
+                    yield return PadRow.Section(L10n.Get("FrameCounter"));
+                    yield return new() { Label = L10n.Get("SetUpFrameCounter"), Glyph = "\uEC4A",
+                        Detail = L10n.Get("SetUpFrameCounterDescription"),
+                        Invoke = RunFpsSetup };
+                    break;
+                case "signin":
+                    yield return PadRow.Section(L10n.Get("FrameCounter"));
+                    yield return new() { Label = L10n.Get("FrameCounterSetupStatus"), Glyph = "\uEC4A", Fact = true,
+                        Value = () => L10n.Get("FrameCounterSignOutNeeded"),
+                        Detail = L10n.Get("FrameCounterSetUpSignOutOrRestart") };
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: set up
+        /// (sign out and back in), the admin prompt declined, or not done. The rows that offered it follow the new status.
+        /// </summary>
+        private async void RunFpsSetup()
+        {
+            if (FpsService.SetupRunning) return;
+            ShowToast(L10n.Get("ApproveAdminPromptFrameCounter"), spinner: true, ms: 120000);
+            FpsSetupResult? result;
+            try { result = await FpsService.SetupAsync(); }
+            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = FpsSetupResult.Failed; }
+            if (result is not FpsSetupResult r) return;
+            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), ms: 6000);
+            ActiveSettings?.Rebuild();
+            if (_menuOpen && _menuTab == 1) FillMenuBody();
         }
 
         private void OpenOverlayItemsPage(string style, string label)

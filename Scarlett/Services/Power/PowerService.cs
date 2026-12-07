@@ -353,7 +353,12 @@ namespace Scarlett.Services.Power
             var steps = new SwitchSteps(StepsFor(plan, target), progress);
 
             // The maker's software is the backend's to switch; the third-party apps ride along in the same prompt.
-            var (script, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
+            var (others, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
+            // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
+            // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
+            // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
+            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript() : "";
+            string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
             bool makerOn = !scarlett && into.Maker;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}");
             steps.Reach(ControlSwitchStep.Approve);
@@ -378,6 +383,7 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
             SettingsStore.Save();
             Backend?.ControlChanged();
+            if (access.Length > 0) Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back.
             if (!scarlett) CpuBoost.Release();
             await ControlApps.RefreshAsync();

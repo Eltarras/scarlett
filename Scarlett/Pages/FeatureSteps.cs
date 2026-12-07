@@ -72,13 +72,18 @@ namespace Scarlett.Pages
 
         internal const string EnhancedSleepId = FeatureStepIds.EnhancedSleep, SleepAnimationId = FeatureStepIds.SleepAnimation,
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
-            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate;
+            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
+            EnhancedSleepApprovalId = FeatureStepIds.EnhancedSleepApproval;
 
         internal static readonly Step[] Catalogue =
         {
             // 0.2.0
             new(EnhancedSleepId, steps => steps.SleepCanRun(steps._host.LivingRoom), _ => true,
                 steps => steps.RenderEnhancedSleep(), steps => steps.ApplyEnhancedSleep()),
+            // 0.2.1: on the Allys without an Xbox button, Enhanced sleep needs one administrator approval. Asked of those
+            // who have it on (0.2.0 left the button doing nothing there) or turn it on here; it runs on A, not in Apply.
+            new(EnhancedSleepApprovalId, steps => steps.ApprovalCanRun(steps._host.LivingRoom), steps => steps.WantsSleepAnimation,
+                steps => steps.RenderEnhancedSleepApproval(), _ => { }),
             // Enhanced sleep's Hibernate setting (experimental): comes with Enhanced sleep, where the PC can hibernate.
             new(HibernateId, steps => steps.HibernateCanRun(steps._host.LivingRoom), steps => steps.WantsHibernate,
                 steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
@@ -186,9 +191,24 @@ namespace Scarlett.Pages
             var turnOff = _host.AddAction(wasOn ? L10n.Get("UpdateSleepTurnOff") : L10n.Get("NotNow"), () => AnswerSleep(false), primary: !on);
             _host.InitialFocus = on ? turnOn : turnOff;
             _host.AddBack();
+            // On the Allys whose power button only Windows' power events show, it needs one approval first: said up front.
+            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepNeedsApproval"), 14, OnboardingPage.Muted));
             _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
         }
+
+        /// <summary>This device needs Enhanced sleep's one-time setup, and it isn't done (PowerButtonAccessService).</summary>
+        private static bool ApprovalNeeded
+        {
+            get
+            {
+                try { return PowerButtonAccessService.NeedsTrace && PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup; }
+                catch (Exception ex) { DebugLogger.Log($"[Sleep] couldn't tell whether Enhanced sleep needs its setup: {ex.Message}"); return false; }
+            }
+        }
+
+        /// <summary>Where the approval page belongs: Enhanced sleep can run here and its setup is still needed (never in a dev preview's VM).</summary>
+        internal bool ApprovalCanRun(bool livingRoom) => PowerButtonService.CanRunAs(livingRoom) && ApprovalNeeded;
 
         private void AnswerSleep(bool on)
         {
@@ -205,14 +225,85 @@ namespace Scarlett.Pages
         /// </summary>
         internal bool WantsSleepAnimation => _sleepAnswer ?? (_enhancedSleep || _asksEnhancedSleep);
 
-        /// <summary>As the Enhanced sleep row in Settings does it.</summary>
+        /// <summary>
+        /// As the Enhanced sleep row in Settings does it, setup included: first-run setup turning it on where its
+        /// one-time setup is still needed starts it now (the admin prompt comes as the launcher opens; the launcher says
+        /// how it went). Checked only now, so a device-control handoff chosen earlier in setup, which gives the same
+        /// access, isn't asked again. The update screen asks on its own page instead (<see cref="RenderEnhancedSleepApproval"/>).
+        /// </summary>
         private void ApplyEnhancedSleep()
         {
             var settings = SettingsStore.Data;
-            if (settings.EnhancedSleep == _enhancedSleep) return;
-            settings.EnhancedSleep = _enhancedSleep;
-            SettingsStore.Save();
-            PowerButtonService.Apply();
+            if (settings.EnhancedSleep != _enhancedSleep)
+            {
+                settings.EnhancedSleep = _enhancedSleep;
+                SettingsStore.Save();
+                PowerButtonService.Apply();
+            }
+            if (_setup && _enhancedSleep && ApprovalNeeded)
+            {
+                DebugLogger.Log($"{_log} Enhanced sleep needs its one-time setup: asking now");
+                _ = PowerButtonAccessService.SetupAsync();
+            }
+        }
+
+        // ── Enhanced sleep's approval (0.2.1) ───────────────────────────
+
+        private bool _approvalRunning;
+
+        /// <summary>
+        /// After an update, on an Ally whose power button only Windows' power events show, with Enhanced sleep on (or
+        /// just turned on): what the one approval is for, with Set up now (the admin prompt, right away) and Not now.
+        /// Done goes on to the next page and the launcher says how it went; declined or failed stays here and says so.
+        /// </summary>
+        private UIElement RenderEnhancedSleepApproval()
+        {
+            var page = Heading(L10n.Get("EnhancedSleepApprovalTitle"), L10n.Get("EnhancedSleepApprovalBody"));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("EnhancedSleepApprovalWhat"), L10n.Get("EnhancedSleepApprovalWhatDescription")));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("EnhancedSleepApprovalAfter"), L10n.Get("EnhancedSleepApprovalAfterDescription")));
+            var setUp = _host.AddAction(L10n.Get("SetUpNow"), () => _ = ApproveAsync(), primary: true);
+            _host.AddAction(L10n.Get("NotNow"), () =>
+            {
+                DebugLogger.Log($"{_log} Enhanced sleep setup: not now");
+                _host.Next();
+            });
+            _host.InitialFocus = setUp;
+            _host.AddBack();
+            _host.SetHint(L10n.Format("EnhancedSleepApprovalLater", SleepSettingsPlace()));
+            return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
+        }
+
+        private async Task ApproveAsync()
+        {
+            if (_approvalRunning) return;
+            _approvalRunning = true;
+            try
+            {
+                if (_preview)
+                {
+                    // Only ever seen by a developer: never an admin prompt or a registry change from a preview.
+                    DebugLogger.Log($"{_log} dev preview: would ask for admin to set up Enhanced sleep");
+                    _host.Next();
+                    return;
+                }
+                _host.SetHint(L10n.Get("ApproveAdminPromptEnhancedSleep"));
+                DebugLogger.Log($"{_log} Enhanced sleep setup: asking for admin");
+                if (await PowerButtonAccessService.SetupAsync(announce: false) is not { } outcome) return;
+                var (result, state) = outcome;
+                DebugLogger.Log($"{_log} Enhanced sleep setup: {result}");
+                if (result == PowerButtonAccessResult.Done)
+                {
+                    PowerButtonAccessService.Announce(result, state);
+                    if (_host.IsOnScreen(EnhancedSleepApprovalId)) _host.Next();
+                }
+                else if (_host.IsOnScreen(EnhancedSleepApprovalId)) _host.SetHint(PowerButtonAccessService.Message(result, state));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} Enhanced sleep setup crashed: {ex.Message}");
+                if (_host.IsOnScreen(EnhancedSleepApprovalId)) _host.SetHint(L10n.Get("EnhancedSleepSetupFailed"));
+            }
+            finally { _approvalRunning = false; }
         }
 
         // ── Hibernate ───────────────────────────────────────────────────
@@ -396,6 +487,9 @@ namespace Scarlett.Pages
                 rows.Children.Add(OnboardingPage.DetailRow(label, detail, "", button));
             }
             page.Children.Add(rows);
+            // The Allys without an Xbox button have no Command Center hold (HoldShortcuts.SlotCanHold): say why.
+            if (AllyModel.Current is { HasXboxButton: false })
+                page.Children.Add(OnboardingPage.Text(L10n.Get("HoldCommandCenterCtrlAltDel"), 14, OnboardingPage.Muted));
             // Continue has the focus: the holds already do something sensible, and A on a row changes it.
             var done = _host.AddAction(L10n.Get("Continue"), () =>
             {

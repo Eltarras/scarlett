@@ -254,7 +254,8 @@ namespace Scarlett.Pages
 
             // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut), left button first and named as each
             // generation names them (see HoldShortcutSlots): Command Center and Armoury Crate on the Allys without an
-            // Xbox button, Armoury Crate and Library on the Xbox Allys. The older Allys' Armoury Crate button counts
+            // Xbox button (whose Command Center hold is the device's own Ctrl+Alt+Del, shown as a fact), Armoury Crate
+            // and Library on the Xbox Allys. The older Allys' Armoury Crate button counts
             // always; the others only count while Scarlett is in charge (Armoury Crate acts on them otherwise), so
             // they are shown blocked under Armoury Crate, to be found.
             PadRow Hold(string slot, string label, string detail, Func<string?>? blocked = null) => new()
@@ -280,7 +281,9 @@ namespace Scarlett.Pages
                 if (!ally.HasXboxButton)
                 {
                     holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressCommandCenter"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
-                    holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription"), NeedsControl));
+                    // Its hold is the device's own Ctrl+Alt+Del (HoldShortcuts.SlotCanHold): said, not offered.
+                    holds.Add(new() { Label = L10n.Get("HoldCommandCenter"), Glyph = "", Fact = true,
+                        Value = () => "Ctrl+Alt+Del", Detail = L10n.Get("HoldCommandCenterCtrlAltDel") });
                     holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressArmouryCrate"), L10n.Get("PressArmouryCrateDescription"), L10n.Get("PressActionOpenLibrary")));
                     holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
                 }

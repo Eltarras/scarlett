@@ -56,11 +56,13 @@ namespace Scarlett.Services.Power
         /// <param name="user">The signed-in user (DOMAIN\name): the helper task runs as them, elevated.</param>
         /// <param name="helperPath">Where the helper script is kept: a folder only administrators can write to.</param>
         /// <param name="slotScript">Puts Scarlett's widget in Game Bar's device slot, or what was there before back.</param>
+        /// <param name="others">Runs after Legion Space's own change, inside the same rollback, as on the Allys
+        /// (ArmouryCrateScripts.ChangeScript): what Scarlett adds when it takes the device.</param>
         /// <remarks>
         /// Legion Space's services are switched with <see cref="ServiceScripts"/>, which never waits on their cooperation
         /// (as for Armoury Crate); its programs are ended with them when switching off.
         /// </remarks>
-        internal static string ChangeScript(bool enabled, string user, string helperPath, string helperScript, string slotScript)
+        internal static string ChangeScript(bool enabled, string user, string helperPath, string helperScript, string slotScript, string others = "")
         {
             return $$"""
                 $ErrorActionPreference = 'Stop'
@@ -89,6 +91,7 @@ namespace Scarlett.Services.Power
                         $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances Queue -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
                         Register-ScheduledTask -TaskName '{{HelperTask}}' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
                     }
+                    {{others}}
                 } catch {
                     {{ServiceScripts.Rollback}}
                     exit 1

@@ -36,6 +36,33 @@ namespace Scarlett.Services.Sleep
         /// </summary>
         public const string PanelOffMarkerFileName = "panel-off";
 
+        /// <summary>
+        /// In the state folder once the daemon has heard the power button: <c>hid</c> (raw input) or <c>trace</c> (the
+        /// kernel's power events). Later starts take the button through that source; without it the daemon listens first.
+        /// </summary>
+        public const string SourceFileName = "power-button-source";
+
+        /// <summary>
+        /// In the state folder, rewritten by the daemon whenever its state changes: one word, <c>hid</c>, <c>trace</c>,
+        /// <c>listening</c>, <c>no-access</c> or <c>failed</c> (see <see cref="PowerButtonDaemonState"/>). It describes
+        /// the running daemon, or the last one: check that a daemon is running before relying on it.
+        /// </summary>
+        public const string StateFileName = "power-button-state";
+
+        /// <summary>Developer override read by the daemon: <c>trace</c> treats the device as an untrusted model and ignores raw input.</summary>
+        public const string SourceOverrideVariable = "SCARLETT_POWER_BUTTON_SOURCE";
+
+        /// <summary>The daemon's state from <see cref="StateFileName"/>; Unknown when there is none or it can't be read.</summary>
+        public static PowerButtonDaemonState ReadDaemonState(string stateFolder)
+        {
+            try
+            {
+                string path = System.IO.Path.Combine(stateFolder, StateFileName);
+                return System.IO.File.Exists(path) ? PowerButtonOwnership.ParseState(System.IO.File.ReadAllText(path)) : PowerButtonDaemonState.Unknown;
+            }
+            catch { return PowerButtonDaemonState.Unknown; }
+        }
+
         /// <summary>Held by the running daemon; also how Scarlett tells whether one is running.</summary>
         public const string MutexName = @"Local\Scarlett.PowerButton.Daemon";
 
