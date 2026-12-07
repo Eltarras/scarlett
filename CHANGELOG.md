@@ -63,13 +63,27 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   sidebar on the left, with Home still in view beside it, and so do the View button and the power button at the
   top of Home, in place of the System panel. Its System tab has the panel's Sleep, Restart, Shut down and Switch to
   desktop mode, each asking first where it should, and Scarlett's Settings; over a game they are there too. Over
-  Home the menu shows only the tabs that apply outside games (Performance, Display, System and Controller), and the
+  Home the menu shows only the tabs that apply outside games (Performance, Controller and System), and the
   Performance tab sets the default power limits, on battery and plugged in, rather than a game's. On the Legion Go,
   Legion R does the same. Suggested by Oye.5ive on Discord.
-- **The in-game menu is easier to read over bright games.** The game behind it is now lightly blurred and evenly
-  darkened, from a sharper copy of the screen taken as the menu opens, with a little more shade behind the menu's
-  text, so the game stays in view.
-- **FSR and frame generation in the menu's Display tab.** The AMD card no longer says "Coming soon": it switches
+- **A new look for the in-game menu, with a choice of two layouts.** The tabs are Game, Performance, Controller
+  and System, with power at the far end; the Display tab's screen and graphics settings are now on Performance.
+  Along the top bar the tabs are icons, and a marker glides to the current one, as in the menu over Home. The Game
+  tab leads with a wide Resume button, with Home, Suspend and Close game as tiles under it; the More button is gone.
+  Beside them are quick tiles for brightness, volume, the performance overlay, FSR and AFMF, led by a wide power
+  tile showing the mode, its watts and where it sits among Silent, Performance, Turbo and Manual (LT and RT
+  change it while the Game tab is open; the menu no longer offers Windows). A switches a toggle, or takes hold of a slider so
+  Left and Right adjust it until A or B lets go. On the other tabs each section is a card, in up to
+  three columns that page sideways when they don't all fit: switches for settings that are on or off, a row of
+  buttons for a short list of choices, sliders that A takes hold of, dropdowns for longer lists, action buttons, and
+  tiles for sleep, restart and shut down. The focused setting's description shows along the bottom, and the power
+  draw shows on the power card. **Settings → System → Menu layout**, or the menu's own System tab, switches between
+  the top bar and a side rail with the tabs down the left edge.
+- **The in-game menu is easier to read over bright games.** The game behind it is now blurred and evenly darkened,
+  from a sharper copy of the screen taken as the menu opens, and the menu's cards, tiles, top bar, description and
+  button hints sit on dark panels of their own, so their text reads whatever the game shows while the game stays
+  in view around them.
+- **FSR and frame generation in the menu's Performance tab.** The AMD card no longer says "Coming soon": it switches
   FSR (Radeon Super Resolution) and its sharpness, and AMD Fluid Motion Frames, as Settings and the Command Center
   widget already could. Rows the graphics driver doesn't offer are left out.
 - **Keyboard keys and secondary functions on controller buttons now work.** Scarlett read the buttons through

@@ -8,7 +8,7 @@ namespace Scarlett.Tests
         [Fact]
         public void OverAGameTheMenuHasEveryTabAndOpensOnTheGame()
         {
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Display, MenuTab.System, MenuTab.Controller }, ScarlettMenu.Tabs(home: false));
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, ScarlettMenu.Tabs(home: false));
             Assert.Equal(MenuTab.Game, ScarlettMenu.Opening(home: false));
         }
 
@@ -16,7 +16,7 @@ namespace Scarlett.Tests
         public void OverHomeThereIsNoGameTabAndItOpensOnSystem()
         {
             // System holds what the View button's panel had: power and Settings.
-            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Display, MenuTab.System, MenuTab.Controller }, ScarlettMenu.Tabs(home: true));
+            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, ScarlettMenu.Tabs(home: true));
             Assert.Equal(MenuTab.System, ScarlettMenu.Opening(home: true));
         }
 
@@ -24,11 +24,12 @@ namespace Scarlett.Tests
         public void BumpersGoRoundTheEnds()
         {
             var home = ScarlettMenu.Tabs(home: true);
-            Assert.Equal(MenuTab.Controller, ScarlettMenu.Next(home, MenuTab.System, +1));
-            Assert.Equal(MenuTab.Performance, ScarlettMenu.Next(home, MenuTab.Controller, +1));
-            Assert.Equal(MenuTab.Controller, ScarlettMenu.Next(home, MenuTab.Performance, -1));
-            Assert.Equal(MenuTab.Display, ScarlettMenu.Next(home, MenuTab.System, -1));
-            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(ScarlettMenu.Tabs(home: false), MenuTab.Controller, +1));
+            Assert.Equal(MenuTab.System, ScarlettMenu.Next(home, MenuTab.Controller, +1));
+            Assert.Equal(MenuTab.Performance, ScarlettMenu.Next(home, MenuTab.System, +1));
+            Assert.Equal(MenuTab.System, ScarlettMenu.Next(home, MenuTab.Performance, -1));
+            Assert.Equal(MenuTab.Controller, ScarlettMenu.Next(home, MenuTab.System, -1));
+            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(ScarlettMenu.Tabs(home: false), MenuTab.System, +1));
+            Assert.Equal(MenuTab.System, ScarlettMenu.Next(ScarlettMenu.Tabs(home: false), MenuTab.Game, -1));
         }
 
         [Fact]
@@ -73,6 +74,90 @@ namespace Scarlett.Tests
         {
             Assert.Equal(MenuRequestStep.OpenWidget, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: false, scarlettInFront: false, openWidgetInLauncher: true));
             Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: false, scarlettInFront: false, openWidgetInLauncher: false));
+        }
+
+        // MenuLayout is internal, so the cases say whether the side rail is expected.
+        [Theory]
+        [InlineData(null, false)]
+        [InlineData("", false)]
+        [InlineData("top", false)]
+        [InlineData("hub", false)]
+        [InlineData("Rail", false)]
+        [InlineData("rail", true)]
+        public void TheMenuLayoutIsTheTopBarUnlessTheRailIsSaved(string? saved, bool rail) =>
+            Assert.Equal(rail ? MenuLayout.SideRail : MenuLayout.TopBar, ScarlettMenu.LayoutFor(saved));
+
+        [Fact]
+        public void ASavedLayoutReadsBackTheSame()
+        {
+            Assert.Equal(MenuLayout.TopBar, ScarlettMenu.LayoutFor(ScarlettMenu.LayoutValue(MenuLayout.TopBar)));
+            Assert.Equal(MenuLayout.SideRail, ScarlettMenu.LayoutFor(ScarlettMenu.LayoutValue(MenuLayout.SideRail)));
+            Assert.Equal("top", ScarlettMenu.LayoutValue(MenuLayout.TopBar));
+        }
+
+        [Fact]
+        public void PercentTilesStepByFiveAndStopAtTheEnds()
+        {
+            Assert.Equal(55, ScarlettMenu.StepPercent(50, +1));
+            Assert.Equal(45, ScarlettMenu.StepPercent(50, -1));
+            Assert.Equal(100, ScarlettMenu.StepPercent(98, +1));
+            Assert.Equal(0, ScarlettMenu.StepPercent(3, -1));
+            Assert.Equal(100, ScarlettMenu.StepPercent(100, +3));
+        }
+
+        [Fact]
+        public void CyclingTilesGoRoundAndStartOverFromAnUnknownChoice()
+        {
+            Assert.Equal(1, ScarlettMenu.NextInCycle(5, 0));
+            Assert.Equal(0, ScarlettMenu.NextInCycle(5, 4));
+            Assert.Equal(1, ScarlettMenu.NextInCycle(5, -1));
+            Assert.Equal(-1, ScarlettMenu.NextInCycle(0, 0));
+        }
+
+        [Fact]
+        public void SettingsBoardTakesUpToThreeColumnsAsTheWidthAllows()
+        {
+            Assert.Equal(3, ScarlettMenu.BoardColumns(1184, 340, 20));   // 720p, top bar
+            Assert.Equal(2, ScarlettMenu.BoardColumns(928, 340, 20));    // 125% interface size
+            Assert.Equal(3, ScarlettMenu.BoardColumns(1824, 340, 20));   // never more than three
+            Assert.Equal(1, ScarlettMenu.BoardColumns(200, 340, 20));    // never fewer than one
+            Assert.Equal(1, ScarlettMenu.BoardColumns(double.NaN, 340, 20));
+            Assert.Equal(2, ScarlettMenu.BoardColumns(700, 340, 20));    // exactly two
+            Assert.Equal(1, ScarlettMenu.BoardColumns(699, 340, 20));
+        }
+
+        [Fact]
+        public void BoardColumnsShareTheWidthUpToAMaximum()
+        {
+            Assert.Equal(380, ScarlettMenu.BoardColumnWidth(1180, 3, 20, 520), 3);
+            Assert.Equal(520, ScarlettMenu.BoardColumnWidth(1824, 3, 20, 520), 3);
+            Assert.Equal(454, ScarlettMenu.BoardColumnWidth(928, 2, 20, 520), 3);
+        }
+
+        [Fact]
+        public void CardsGoToTheShortestColumnInOrder()
+        {
+            // Three columns: the first three cards one each, the fourth under the shortest (the second), the fifth under
+            // the third, which is then the shortest.
+            Assert.Equal(new[] { 0, 1, 2, 1, 2 }, ScarlettMenu.PlaceCards(new double[] { 300, 100, 150, 120, 80 }, 3, 500, 16));
+            // Equal columns: the first of them.
+            Assert.Equal(new[] { 0, 1, 0 }, ScarlettMenu.PlaceCards(new double[] { 100, 100, 100 }, 2, 500, 16));
+            // Fewer cards than columns: the rest stay empty.
+            Assert.Equal(new[] { 0 }, ScarlettMenu.PlaceCards(new double[] { 400 }, 3, 500, 16));
+            Assert.Empty(ScarlettMenu.PlaceCards(new double[0], 3, 500, 16));
+        }
+
+        [Fact]
+        public void CardsThatDoNotFitStartAColumnPastTheScreen()
+        {
+            // Two columns of 300 in a room of 400: the third card fits under neither, so it goes in a third column (the
+            // board pages sideways), and the fourth goes under it there while it is the shortest.
+            Assert.Equal(new[] { 0, 1, 2, 2 }, ScarlettMenu.PlaceCards(new double[] { 300, 300, 200, 100 }, 2, 400, 16));
+            // A card taller than the room still gets a column, alone.
+            Assert.Equal(new[] { 0, 1, 2 }, ScarlettMenu.PlaceCards(new double[] { 600, 100, 450 }, 2, 500, 16));
+            // Just fits: the gap counts.
+            Assert.Equal(new[] { 0, 0 }, ScarlettMenu.PlaceCards(new double[] { 200, 184 }, 1, 400, 16));
+            Assert.Equal(new[] { 0, 1 }, ScarlettMenu.PlaceCards(new double[] { 200, 185 }, 1, 400, 16));
         }
     }
 }

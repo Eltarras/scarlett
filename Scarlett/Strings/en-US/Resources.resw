@@ -837,10 +837,6 @@
     <value>Keyboard key</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
-  <data name="LTPerformance17WRT" xml:space="preserve">
-    <value>LT  ·  Performance 17 W  ·  RT</value>
-    <comment>ShellPreview.cs</comment>
-  </data>
   <data name="LastPlayed" xml:space="preserve">
     <value>Last played</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -3202,18 +3198,6 @@
     <value>Suspend</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="More" xml:space="preserve">
-    <value>More</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Screenshot" xml:space="preserve">
-    <value>Screenshot</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>Command Center widget</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="ForceClose" xml:space="preserve">
     <value>Force close</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3310,8 +3294,8 @@
     <value>On: {0} keeps its own settings. Off: it uses your defaults.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="WindowsSilent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>Windows · Silent 13 W · Performance 17 W · Turbo 25 W · Manual</value>
+  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
+    <value>Silent 13 W · Performance 17 W · Turbo 25 W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -7063,5 +7047,41 @@
   <data name="MakeAMapForAnApp" xml:space="preserve">
     <value>Make a map for an app</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
+  </data>
+  <data name="MenuLayout" xml:space="preserve">
+    <value>Menu layout</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="MenuLayoutDescription" xml:space="preserve">
+    <value>How the menu over a game shows its sections: tabs along a bar at the top, or down a rail on the left.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="TopBar" xml:space="preserve">
+    <value>Top bar</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="SideRail" xml:space="preserve">
+    <value>Side rail</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="Adjust" xml:space="preserve">
+    <value>Adjust</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="NowDrawing0" xml:space="preserve">
+    <value>Now drawing {0} W</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="PerformanceShort" xml:space="preserve">
+    <value>Perf.</value>
+    <comment>ShellPage.GameMenu.cs: a short label on a choice button where the full one won't fit</comment>
+  </data>
+  <data name="AutomaticShort" xml:space="preserve">
+    <value>Auto</value>
+    <comment>ShellPage.GameMenu.cs: a short label on a choice button where the full one won't fit</comment>
+  </data>
+  <data name="TriggerTest" xml:space="preserve">
+    <value>Trigger test</value>
+    <comment>ShellPage.GameMenu.cs: the card with the trigger meter, when it is apart from the actuation sliders</comment>
   </data>
 </root>
