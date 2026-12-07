@@ -198,7 +198,7 @@ namespace Scarlett.Controls
             {
                 for (int c = 0; c < Columns; c++) body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 for (int r = 0; r < 3; r++) body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                for (int i = 0; i < 11; i++)
+                for (int i = 0; i < 12; i++)
                 {
                     var tile = Block(1, focused: i == 0, radius: 4);
                     var icon = new Border

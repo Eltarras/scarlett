@@ -7,6 +7,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
+using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -178,11 +179,11 @@ namespace Scarlett.Pages
 
         // Category ids: stable (not localized), shared by both layouts. SettingsView.Rebuild finds the current category by them.
         internal const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
-            QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", AccountsId = "accounts",
+            QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", StorageId = "storage", AccountsId = "accounts",
             ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", UpdatesId = "updates";
 
         /// <summary>
-        /// The rail layout: eleven categories in this order, so no setting is farther away than before the regrouping.
+        /// The rail layout: twelve categories in this order, so no setting is farther away than before the regrouping.
         /// Each category is made of the row groups in ShellPage.SettingsRows.cs; Sleep is a section of Quick Resume here.
         /// Called again by <see cref="SettingsView.Rebuild"/>; categories without rows are left out by SettingsView.
         /// </summary>
@@ -194,6 +195,7 @@ namespace Scarlett.Pages
             new(OverlayId, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary),
             new(QuickResumeId, L10n.Get("QuickResume"), "\uE768", [.. QuickResumeRows(), .. SleepSettingsRows()], QuickResumeSummary),
             new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
+            StorageCategory(),
             new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
             new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
             new(DesktopControlsId, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
@@ -202,7 +204,7 @@ namespace Scarlett.Pages
         };
 
         /// <summary>
-        /// The hub layout (twelve tiles; drawn by the hub view): the same groups, names and summaries as the rail, except
+        /// The hub layout (thirteen tiles; drawn by the hub view): the same groups, names and summaries as the rail, except
         /// that Sleep is a tile of its own (only where the Sleep rows apply) instead of a section of Quick Resume.
         /// Categories without rows are left out by SettingsView, as in the rail.
         /// </summary>
@@ -217,6 +219,7 @@ namespace Scarlett.Pages
             new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
             new(DesktopControlsId, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
             new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
+            StorageCategory(),
             new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
             new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
             new(UpdatesId, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
@@ -238,6 +241,8 @@ namespace Scarlett.Pages
             // SettingsView draws its own head ("Settings", the layout switch, the hub's device and page heads).
             panel.HideHead();
             ShowSettingsView(panel, start);
+            // Storage measures game folders only while Settings is open.
+            panel.Closed += StorageService.CancelPending;
             // Control apps that start or stop while Settings is open show in the Performance control row.
             PowerService.ControlStatusChanged -= OnControlStatusChanged;
             PowerService.ControlStatusChanged += OnControlStatusChanged;
