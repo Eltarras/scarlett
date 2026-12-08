@@ -216,16 +216,24 @@ namespace Scarlett.Services.Power
         /// runs, starting with "approved" once the prompt is answered. An elevated process has no easy way to talk back,
         /// so the marker goes into HKLM\SOFTWARE\Scarlett: only an administrator can write there, and anyone can read it.
         /// A random number tags this run's markers, so one left from an earlier handoff is never taken for this one's.
+        /// The script goes in compressed (<see cref="ElevatedCommand"/>), so a long one still fits on the command line.
         /// </summary>
         internal static async Task<bool> RunElevatedAsync(string script, Action<string>? onStep = null)
         {
             string nonce = Random.Shared.NextInt64(1, long.MaxValue).ToString(CultureInfo.InvariantCulture);
-            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(StepPrologue(nonce) + script));
+            string full = StepPrologue(nonce) + script;
+            string? arguments = ElevatedCommand.Arguments(full);
+            if (arguments == null)
+            {
+                DebugLogger.Log($"[Power] the handoff script ({full.Length} characters) is too long for Windows to start, even compressed");
+                return false;
+            }
+            DebugLogger.Log($"[Power] handoff script: {full.Length} characters, {arguments.Length} on the command line");
             try
             {
                 // Off the UI thread: Process.Start doesn't return until the admin prompt is answered, and pumps messages
                 // meanwhile, so the caller's handler (a controller press) would still be running under the prompt.
-                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
+                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
                 {
                     UseShellExecute = true,
                     Verb = "runas",
