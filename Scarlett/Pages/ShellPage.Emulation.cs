@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -312,8 +313,7 @@ namespace Scarlett.Pages
                 {
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
-                    _pendingLibraryRail = RailKind.Emulated;
-                    _libraryDirty = true;
+                    _librarySurface.ShowNext(LibrarySection.Emulated);
                     // Back to the emulator's page, past the file browser, ready for the next game.
                     p.Back?.Invoke();
                     browser.Back?.Invoke();
@@ -403,8 +403,7 @@ namespace Scarlett.Pages
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
             // Show them where they landed the next time the Library is in view.
-            _pendingLibraryRail = RailKind.Emulated;
-            _libraryDirty = true;
+            _librarySurface.ShowNext(LibrarySection.Emulated);
             ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
         }
     }

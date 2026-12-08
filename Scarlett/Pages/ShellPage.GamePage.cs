@@ -11,6 +11,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -50,13 +51,13 @@ namespace Scarlett.Pages
 
         // ── Opening ─────────────────────────────────────────────────────
 
-        private void OpenLaunch(Game g) => OpenLaunchEntry(EntryFor(g), g);
+        private void OpenLaunch(Game g) => OpenLaunchEntry(_libraryFeed.EntryFor(g), g);
 
         private void OpenLaunchEntry(LibraryEntry e, Game? preferred = null) => OpenGamePage(e, null, preferred);
 
         private void OpenStoreProduct(StoreGame g)
         {
-            var entry = EntryForTitle(g.Title);
+            var entry = _libraryFeed.EntryForTitle(g.Title);
             OpenGamePage(entry, g, null);
         }
 
@@ -156,7 +157,7 @@ namespace Scarlett.Pages
         {
             var previousCopy = _pageOpen ? CurrentCopy : null;
             var copies = new List<GameCopy>();
-            var e = _pageEntry != null ? Entries.FirstOrDefault(x => x.Key == _pageEntry.Key) ?? _pageEntry : null;
+            var e = _pageEntry != null ? _libraryFeed.Entries.FirstOrDefault(x => x.Key == _pageEntry.Key) ?? _pageEntry : null;
             _pageEntry = e;
             if (e != null)
             {
@@ -199,7 +200,7 @@ namespace Scarlett.Pages
         private void RefreshGamePage()
         {
             if (!_pageOpen) return;
-            if (!_launching && _pageEntry != null && Entries.FirstOrDefault(x => x.Key == _pageEntry.Key) is LibraryEntry fresh && fresh != _pageEntry)
+            if (!_launching && _pageEntry != null && _libraryFeed.Entries.FirstOrDefault(x => x.Key == _pageEntry.Key) is LibraryEntry fresh && fresh != _pageEntry)
             {
                 _pageEntry = fresh;
                 BuildCopies(_launchGame); // an install finished, or the library changed
@@ -269,7 +270,7 @@ namespace Scarlett.Pages
                 GpStoreText.Text = StoreName(c.Source) + (c == cheapest && _copies.Count(x => x.State == CopyState.NotOwned) > 1 ? L10n.Get("Lowest") : "")
                                    + (_copies.Count > 1 ? L10n.Format("0Options", _copies.Count) : "");
                 GpStoreIcon.Source = null;
-                if (StoreIconUrls.TryGetValue(c.Source, out var url))
+                if (LibraryFeed.StoreIconUrls.TryGetValue(c.Source, out var url))
                     _ = ArtworkService.GetUrlAsync(url, $"storeicon_{c.Source}").ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
                     {
                         if (t.Result != null && CurrentCopy == c) GpStoreIcon.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = 32 };

@@ -9,49 +9,11 @@ using System.Linq;
 
 namespace Scarlett.Pages
 {
-    // Library → Achievements: the games you've unlocked achievements in, the latest first, with how far along each is,
-    // and the newest unlocks across them. Built from the record of unlocks (PlayStats.Live.cs), so it shows without
-    // asking any store.
+    // What Library → Achievements opens: a game's achievements, and the newest unlocks across every game. Built from the
+    // record of unlocks (PlayStats.Live.cs), so it shows without asking any store. The page itself is the Library's
+    // (Surfaces/Library).
     public sealed partial class ShellPage
     {
-        /// <summary>A game's tile on the Achievements page.</summary>
-        private sealed record AchievementTile(Game Game);
-
-        private const string RecentUnlocksTag = "achievements:recent";
-
-        /// <summary>The record's games that are in the library (for their art and their achievement list), the latest first.</summary>
-        private static List<(Game Game, AchievementGameSummary Summary)> AchievementGamesInLibrary()
-        {
-            var byKey = new Dictionary<string, Game>();
-            foreach (var g in LibraryService.Games)
-                if (PlayStats.AchievementKey(g) is string key) byKey.TryAdd(key, g);
-            var shown = new List<(Game, AchievementGameSummary)>();
-            var seen = new HashSet<string>();
-            foreach (var s in PlayStats.AchievementGames())
-                if (byKey.TryGetValue(s.GameKey, out var g) && seen.Add(s.GameKey)) shown.Add((g, s));
-            return shown;
-        }
-
-        /// <summary>The page's tiles: Recent unlocks first, then each game with its count of unlocked achievements.</summary>
-        private int AddAchievementTiles(List<CoverItem> items, List<(Game Game, AchievementGameSummary Summary)> games, string query)
-        {
-            if (query.Length == 0)
-                items.Add(new CoverItem { Title = L10n.Get("RecentUnlocks"), Icon = "", Tag = RecentUnlocksTag });
-            int count = 0;
-            foreach (var (g, s) in games)
-            {
-                if (!LibraryCatalog.MatchesSearch(g.Name, query)) continue;
-                items.Add(new CoverItem
-                {
-                    Title = g.Name, Tag = new AchievementTile(g),
-                    Badge = s.Total > 0 ? L10n.Format("AchievementsCount", s.Unlocked, s.Total) : L10n.Format("Unlocked0", s.Unlocked),
-                    Artwork = () => CoverArtAsync(g),
-                });
-                count++;
-            }
-            return count;
-        }
-
         /// <summary>A game's list from the Achievements page. Epic's and Xbox's may still be on their way the first time they're asked for.</summary>
         private void OpenAchievementsFromLibrary(Game g)
         {

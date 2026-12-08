@@ -120,7 +120,7 @@ namespace Scarlett.Pages
             {
                 new() { Label = L10n.Get("RefreshOwnedGames"), Detail = L10n.Get("UseThisAfterCompletingCheckout"), Invoke = async () =>
                     {
-                        await LoadOwnedAsync(force: true);
+                        await _libraryFeed.LoadOwnedAsync(force: true);
                         await LibraryService.ForceRefreshAsync();
                         panel.Back?.Invoke();
                         if (_pageOpen) RefreshGamePage();

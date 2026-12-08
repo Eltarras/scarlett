@@ -27,7 +27,7 @@ namespace Scarlett.Pages
     /// <summary>
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
-    /// This file holds the frame, input routing and Home; see ShellPage.Library.cs and ShellPage.Panels.cs.
+    /// This file holds the frame, input routing and Home; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -104,6 +104,10 @@ namespace Scarlett.Pages
             _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
                 GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner);
             _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
+            _libraryFeed = new LibraryFeed();
+            _librarySurface = new LibrarySurface(this, _libraryFeed, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
+                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList);
+            _libraryFeed.OwnedChanged += () => { if (_pageOpen) RefreshGamePage(); };
             _tabSurfaces = CreateTabSurfaces();
             _views = _tabSurfaces.Select(s => s.View).ToArray();
 
@@ -125,7 +129,7 @@ namespace Scarlett.Pages
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             InitAmbient();
-            foreach (var el in new UIElement[] { TabLine, LibRailIndicator, StoreRailIndicator })
+            foreach (var el in new UIElement[] { TabLine, StoreRailIndicator })
                 el.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
 
             foreach (var name in TabNames)
@@ -161,7 +165,7 @@ namespace Scarlett.Pages
             };
             TabStrip.SizeChanged += (_, _) => PlaceTabLine();
 
-            InitLibraryAndStores();
+            _ = _libraryFeed.LoadOwnedAsync();
             // Pictures of this device for Controller settings, downloaded once in the background.
             DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
             CommandCenterBridge.Start(DispatcherQueue);
@@ -191,7 +195,7 @@ namespace Scarlett.Pages
             {
                 UpdateHeroMeta();
                 if (_pageOpen) RefreshGamePage();
-                if (InAchievements) BuildLibrary(); // new unlocks in the record
+                _librarySurface.RefreshAchievements(); // new unlocks in the record
             });
             LibraryService.LoadCache();
             PowerService.Start(DispatcherQueue);
@@ -357,10 +361,8 @@ namespace Scarlett.Pages
             bool browse = launcher && !_pageOpen && (!_menuOpen || _menuHome) && !_mediaOpen;
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
-            LibGrid.SetActive(browse && _tab == Tab.Library && !InDownloads, keepArtwork: launcher);
             foreach (var surface in _tabSurfaces)
-                if (surface is IShelfSurface shelves) shelves.Present(browse && SurfaceOf(_tab) == surface, launcher);
-            if (browse && _tab == Tab.Library && _libraryDirty) BuildLibrary();
+                if (surface is IArtSurface art) art.Present(browse && SurfaceOf(_tab) == surface, launcher);
 
             bool home = browse && _tab == Tab.Home;
             if (home == _homePresenting) return;
@@ -473,7 +475,7 @@ namespace Scarlett.Pages
             if (epicLinked)
             {
                 _epicSignedIn = true;
-                _ = LoadOwnedAsync(force: true);
+                _ = _libraryFeed.LoadOwnedAsync(force: true);
             }
         }
 
@@ -560,20 +562,6 @@ namespace Scarlett.Pages
             if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
         }
 
-        private void AddLibraryHints(List<(string, string)> hints)
-        {
-            if (InDownloads)
-            {
-                hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
-                hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
-                hints.Add(("B", L10n.Get("Home")));
-                return;
-            }
-            hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
-            if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
-            hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home")));
-        }
-
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
         private void NextTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(+1);
         private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => OpenOptions();
@@ -594,9 +582,9 @@ namespace Scarlett.Pages
         private void RebuildCore()
         {
             _homeDirty = true;
-            _entries = null;
+            _libraryFeed.Invalidate();
             if (_homePresenting) RebuildHome();
-            BuildLibrary();
+            _librarySurface.Build();
             UpdateFooter();
             if (_pageOpen && LauncherIsActive) RefreshGamePage();
         }
@@ -640,7 +628,7 @@ namespace Scarlett.Pages
                     }
                 };
                 var tile = AddTile(root, game);
-                if (CartridgeFor(game) is { } cartridge)
+                if (LibraryFeed.CartridgeFor(game) is { } cartridge)
                 {
                     // The cartridge or case is the tile: no rectangle behind it, no change of art when focused.
                     tile.Cartridge = cartridge;
@@ -1221,7 +1209,7 @@ namespace Scarlett.Pages
             }
             CloseAllPanels();
             CloseLaunch();
-            if (where == "library") { if (InDownloads) { _libRailIndex = 0; _libraryDirty = true; } ShowTab(Tab.Library); }
+            if (where == "library") { _librarySurface.LeaveDownloads(); ShowTab(Tab.Library); }
             else if (where == "home") ShowTab(Tab.Home);
             else if (where == "system") { ShowTab(Tab.Home); OpenHomeMenu(MenuTab.System); }
             else if (where == DesktopMapPlace) { ShowTab(Tab.Home); OpenDesktopMapSettings(); }

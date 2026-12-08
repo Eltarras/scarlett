@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -201,7 +202,7 @@ namespace Scarlett.Pages
             {
                 try
                 {
-                    if (await CoverArtAsync(game) is { } path)
+                    if (await LibraryFeed.CoverArtAsync(game) is { } path)
                         image.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 360 };
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Storage] cover for {game.Key}: {ex.Message}"); }
