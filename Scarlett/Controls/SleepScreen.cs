@@ -42,7 +42,9 @@ namespace Scarlett.Controls
         private const int QueueRows = 3;
 
         // Black behind everything. A child, not the Background, so it can fade in over the game (and it takes touch).
-        private readonly Rectangle _veil = new() { Fill = new SolidColorBrush(Colors.Black), Opacity = 0 };
+        // It reaches a little past every edge: the screen is laid out at Scarlett's interface size and drawn scaled to
+        // the display, and rounding there could leave a line of the game showing at the right or bottom edge.
+        private readonly Rectangle _veil = new() { Fill = new SolidColorBrush(Colors.Black), Opacity = 0, Margin = new Thickness(-8) };
         private readonly Grid _content = new();
         private readonly List<Storyboard> _running = new();
 

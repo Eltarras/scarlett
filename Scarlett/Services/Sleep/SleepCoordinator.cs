@@ -87,6 +87,7 @@ namespace Scarlett.Services.Sleep
             _ui = ui;
             PowerButtonService.Pressed += OnPowerButton;
             PowerButtonService.Down += () => _screen?.SetPowerButtonPressed(true);
+            GameSurfaceWindow.DisplayChanged += RefitAfterDisplayChange;
             DownloadManager.Changed += OnDownloadsChanged;
             UserActivity.Input += OnUserInput;
             try { PanelOff.Init(Windows.Storage.ApplicationData.Current.LocalFolder.Path); }
@@ -361,7 +362,27 @@ namespace Scarlett.Services.Sleep
             _surface.Content = screen;
             _surfaceOver = over != IntPtr.Zero ? over : App.MainHwnd;
             _surface.ShowOver(_surfaceOver);
+            var b = _surface.Bounds;
+            DebugLogger.Log($"[Sleep] sleep screen over the display at {b.X},{b.Y} {b.Width}x{b.Height}");
             return screen;
+        }
+
+        /// <summary>
+        /// The display changed mode while the sleep screen is up (a game's own resolution giving way to the desktop's, or
+        /// the screen coming back after sleep): fit it to the display again, so none of the game shows past its edge.
+        /// A switch to or from the virtual display is left to <see cref="RefitWindowsSoon"/>. UI thread.
+        /// </summary>
+        private static void RefitAfterDisplayChange()
+        {
+            if (_screen == null || _surface == null || _previewing || PanelOff.IgnoringDisplayNotices) return;
+            var display = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
+                Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_surfaceOver), Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
+            var now = DevPreview.DemoBounds ?? display.OuterBounds;
+            var was = _surface.Bounds;
+            if (now.X == was.X && now.Y == was.Y && now.Width == was.Width && now.Height == was.Height) return;
+            DebugLogger.Log($"[Sleep] the display changed under the sleep screen ({was.Width}x{was.Height} → {now.Width}x{now.Height}); fitting it again");
+            try { _surface.ShowOver(_surfaceOver); }
+            catch (Exception ex) { DebugLogger.Log($"[Sleep] fitting the sleep screen again failed: {ex.Message}"); }
         }
 
         /// <summary>
