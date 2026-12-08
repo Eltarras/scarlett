@@ -60,6 +60,20 @@ namespace Scarlett.Tests
             var message = PowerButtonProtocol.Parse(line);
             Assert.Equal(kind, message.Kind.ToString());
             Assert.Equal(value, message.Value);
+            Assert.Equal(0, message.Press);
+        }
+
+        [Theory]
+        [InlineData("up 212 3", "Up", 212, 3)]
+        [InlineData(" up  0  1 ", "Up", 0, 1)]
+        [InlineData("ack 7", "Ack", 0, 7)]
+        [InlineData("ACK 2147483647", "Ack", 0, int.MaxValue)]
+        public void ParsesPressNumbers(string line, string kind, long value, int press)
+        {
+            var message = PowerButtonProtocol.Parse(line);
+            Assert.Equal(kind, message.Kind.ToString());
+            Assert.Equal(value, message.Value);
+            Assert.Equal(press, message.Press);
         }
 
         [Theory]
@@ -72,13 +86,27 @@ namespace Scarlett.Tests
         [InlineData("hello 1 2")]
         [InlineData("down 3")]
         [InlineData("sleep")]
+        [InlineData("ack 0")]
+        [InlineData("ack -1")]
+        [InlineData("ack x")]
+        [InlineData("ack 1 2")]
+        [InlineData("ack 2147483648")]
+        [InlineData("up 5 0")]
+        [InlineData("up 5 -1")]
+        [InlineData("up 5 x")]
+        [InlineData("up x 5")]
+        [InlineData("up 5 1 1")]
+        [InlineData("up 5 2147483648")]
         public void RejectsMalformedMessages(string? line) =>
             Assert.Equal(PowerButtonProtocol.Kind.Unknown, PowerButtonProtocol.Parse(line).Kind);
 
         [Fact]
         public void FormattedMessagesParseBack()
         {
-            Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Up, 95), PowerButtonProtocol.Parse(PowerButtonProtocol.Up(95)));
+            Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Up, 95, 4), PowerButtonProtocol.Parse(PowerButtonProtocol.Up(95, 4)));
+            Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Ack, 0, 4), PowerButtonProtocol.Parse(PowerButtonProtocol.Ack(4)));
+            // No number (press 0) is a plain ack, which no press matches.
+            Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Ack), PowerButtonProtocol.Parse(PowerButtonProtocol.Ack(0)));
             Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Hello, 8), PowerButtonProtocol.Parse(PowerButtonProtocol.Hello(8)));
             Assert.Equal(PowerButtonProtocol.Kind.Ready, PowerButtonProtocol.Parse(PowerButtonProtocol.Ready(9)).Kind);
         }
@@ -453,6 +481,28 @@ namespace Scarlett.Tests
         [InlineData("Idle", true, false)]
         public void OnlyBCancelsAndOnlyOnTheDownloadScreen(string state, bool isB, bool cancels) =>
             Assert.Equal(cancels, SleepModeDecision.PadCancelsDownloadMode(Enum.Parse<SleepFlowState>(state), isB));
+
+        [Fact]
+        public void TheGameInFrontWaitsForInputAfterTheSleep()
+        {
+            // Slept at 1000: the game this flow froze comes back with input after that.
+            Assert.Equal<(string, long)?>(("game", 1000L), SleepModeDecision.ResumeAfterFlow("game", 1000, null, 0));
+            // Never slept (download mode left, the screen never went off): at once, as before.
+            Assert.Equal<(string, long)?>(("game", 0L), SleepModeDecision.ResumeAfterFlow("game", 0, null, 0));
+            // Nothing frozen and nothing waiting: nothing to bring back.
+            Assert.Null(SleepModeDecision.ResumeAfterFlow(null, 1000, null, 0));
+        }
+
+        [Fact]
+        public void AGameStillWaitingFromAnEarlierSleepKeepsWaiting()
+        {
+            // Another sleep while it waited (it was already frozen, so this flow froze nothing): input after this sleep.
+            Assert.Equal<(string, long)?>(("earlier", 2000L), SleepModeDecision.ResumeAfterFlow(null, 2000, "earlier", 1000));
+            // A flow that didn't sleep: still input after its own sleep (the press that started the flow counts).
+            Assert.Equal<(string, long)?>(("earlier", 1000L), SleepModeDecision.ResumeAfterFlow(null, 0, "earlier", 1000));
+            // A game this flow froze in front is the one to bring back.
+            Assert.Equal<(string, long)?>(("now", 2000L), SleepModeDecision.ResumeAfterFlow("now", 2000, "earlier", 1000));
+        }
     }
 
     public sealed class LivenessWatchTests

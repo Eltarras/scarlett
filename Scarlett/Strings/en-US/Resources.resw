@@ -7239,6 +7239,54 @@
     <value>Trigger test</value>
     <comment>ShellPage.GameMenu.cs: the card with the trigger meter, when it is apart from the actuation sliders</comment>
   </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>Sleep when idle on battery</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep row under Enhanced sleep: how long without input before the device sleeps by itself, on battery</comment>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>Sleep when idle plugged in</value>
+    <comment>ShellPage.Sleep.cs — the same, plugged in</comment>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>After this long without a button press, a touch or a key, the device goes to sleep through Enhanced sleep: games are suspended first, and download mode works as set. A video or anything else keeping the screen on holds it off, except while a game is running. A notice gives you 30 seconds to stay awake first. Windows' own screen and sleep timers are left as they are.</value>
+    <comment>ShellPage.Sleep.cs — detail under both Sleep when idle rows</comment>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>ShellPage.Sleep.cs — Sleep when idle choice or Windows timeout; {0} is a number of minutes</comment>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>ShellPage.Sleep.cs — Sleep when idle choice or Windows timeout; {0} is a number of hours</comment>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>ShellPage.Sleep.cs — a Windows timeout under a minute; {0} is a number of seconds</comment>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>Windows turns the screen off after {0} on battery, before this</value>
+    <comment>ShellPage.Sleep.cs — note under Sleep when idle on battery when Windows' own screen timeout is shorter; {0} = a time such as "15 min"</comment>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>Windows turns the screen off after {0} plugged in, before this</value>
+    <comment>ShellPage.Sleep.cs — the same, plugged in</comment>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>Windows puts the device to sleep after {0} on battery, before this</value>
+    <comment>ShellPage.Sleep.cs — note under Sleep when idle on battery when Windows' own sleep timeout is shorter; {0} = a time such as "15 min"</comment>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>Windows puts the device to sleep after {0} plugged in, before this</value>
+    <comment>ShellPage.Sleep.cs — the same, plugged in</comment>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>Going to sleep in {0} s</value>
+    <comment>IdleSleepNotice.cs — the notice over games and Scarlett before an idle sleep, counting down; {0} is seconds</comment>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>Press any button to stay awake</value>
+    <comment>IdleSleepNotice.cs — under the countdown</comment>
+  </data>
   <data name="Colors" xml:space="preserve">
     <value>Colors</value>
     <comment>ShellPage.SettingsRows.cs: the group at the top of Settings → System with the accent and highlight colors</comment>

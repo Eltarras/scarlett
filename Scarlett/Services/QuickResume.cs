@@ -203,25 +203,49 @@ namespace Scarlett.Services
             return null;
         }
 
-        /// <summary>Freeze the game and page it out. Returns an error, or null on success.</summary>
-        public static string? Suspend(Game g, bool paused) => Suspend(g, paused, forSleep: false, inFront: true);
+        /// <summary>Freeze the game and page it out. Returns an error, or null on success. UI thread.</summary>
+        public static string? Suspend(Game g, bool paused)
+        {
+            if (IsSuspended(g.Key)) return null;
+            Prune();
+            var (entry, error) = Freeze(g, paused, forSleep: false, inFront: true);
+            if (entry != null) Keep(entry);
+            return error;
+        }
 
         /// <summary>
         /// Freeze a game because the device is going to sleep (Enhanced sleep). Like <see cref="Suspend(Game, bool)"/>, but
         /// its memory stays in RAM: paging 8–10 GB out on every sleep wastes battery and makes waking slow. The entry is
         /// marked <see cref="SuspendedGame.FrozenForSleep"/> and shows in Quick Resume like any other. Only the game in
         /// front gets a clip, since the recorder only has frames of the game in front.
+        /// Called on the UI thread: the freezing runs on a worker, the Quick Resume list only changes back on the UI thread.
         /// </summary>
-        public static string? FreezeForSleep(Game g, bool inFront) => Suspend(g, paused: false, forSleep: true, inFront);
-
-        private static string? Suspend(Game g, bool paused, bool forSleep, bool inFront)
+        public static async Task<string?> FreezeForSleepAsync(Game g, bool inFront)
         {
-            if (Blocker(g) is string why) return why;
             if (IsSuspended(g.Key)) return null;
-            var pids = PowerService.GameProcessIds(g);
-            if (pids.Count == 0) return L10n.Get("TheGameIsNotRunning");
-
             Prune();
+            var (entry, error) = await Task.Run(() => Freeze(g, paused: false, forSleep: true, inFront));
+            if (entry != null) Keep(entry);
+            return error;
+        }
+
+        /// <summary>The Quick Resume list takes a newly frozen game. UI thread, like every change to the list.</summary>
+        private static void Keep(SuspendedGame entry)
+        {
+            SettingsStore.Data.Suspended.Add(entry);
+            SettingsStore.Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The freezing itself: the game's processes suspended, its still and clip kept. Touches nothing of Quick Resume's
+        /// own state, so it may run on any thread. Returns the entry for <see cref="Keep"/>, or an error.
+        /// </summary>
+        private static (SuspendedGame? Entry, string? Error) Freeze(Game g, bool paused, bool forSleep, bool inFront)
+        {
+            if (Blocker(g) is string why) return (null, why);
+            var pids = PowerService.GameProcessIds(g);
+            if (pids.Count == 0) return (null, L10n.Get("TheGameIsNotRunning"));
 
             // Fullscreen games often keep their window "always on top". A frozen game can't let go of that, so
             // it would stay over Scarlett: ask it to drop it first (asynchronously, never blocking Scarlett).
@@ -251,16 +275,13 @@ namespace Scarlett.Services
                 }
                 finally { CloseHandle(h); }
             }
-            if (entry.Pids.Count == 0) return L10n.Get("WindowsDidnTAllowScarlettToFreeze");
+            if (entry.Pids.Count == 0) return (null, L10n.Get("WindowsDidnTAllowScarlettToFreeze"));
             entry.FreedBytes = Math.Max(0, before - after);
             entry.Thumb = KeepFrame(g.Key, ClipRecorder.LatestFrame(pids));
             entry.Clip = inFront ? ClipRecorder.SaveClip(g.Key) : null;
             entry.HeroFrame = entry.Thumb != null ? BlurFrame(entry.Thumb) : null;
-            SettingsStore.Data.Suspended.Add(entry);
-            SettingsStore.Save();
             DebugLogger.Log($"[QuickResume] {(forSleep ? "froze for sleep" : "suspended")} {g.Name}: {entry.Pids.Count} processes, working set {before / 1048576} MB → {after / 1048576} MB, commit {entry.CommitBytes / 1048576} MB, in {sw.ElapsedMilliseconds} ms");
-            Changed?.Invoke();
-            return null; // nothing to make room for yet: that happens when the next game launches
+            return (entry, null); // nothing to make room for yet: that happens when the next game launches
         }
 
         /// <summary>
@@ -468,7 +489,9 @@ namespace Scarlett.Services
             {
                 if (GetExitCodeProcess(h, out uint code) && code != 259 /*STILL_ACTIVE*/)
                 {
-                    if (_loggedExits.Add(pid)) DebugLogger.Log($"[QuickResume] process {pid} has ended (exit code 0x{code:X8})");
+                    bool first;
+                    lock (_loggedExits) first = _loggedExits.Add(pid); // also used while freezing for sleep, off the UI thread
+                    if (first) DebugLogger.Log($"[QuickResume] process {pid} has ended (exit code 0x{code:X8})");
                     return 0;
                 }
                 return GetProcessTimes(h, out var created, out _, out _, out _) ? DateTime.FromFileTimeUtc(created).Ticks : 0;

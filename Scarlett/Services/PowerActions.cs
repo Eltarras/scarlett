@@ -36,8 +36,22 @@ namespace Scarlett.Services
             return PostMessage(ownWindow, WM_SYSCOMMAND, SC_MONITORPOWER, new IntPtr(2));
         }
 
+        /// <summary>
+        /// The broadcast, but never stuck: a hung window is skipped and none holds it longer than <paramref name="perWindow"/>.
+        /// Still not for when games are frozen: a frozen game keeps the request even after the wait for it is over, and
+        /// acts on it when it is resumed. Off the UI thread.
+        /// </summary>
+        public static void SleepBounded(TimeSpan perWindow)
+        {
+            DebugLogger.Log("[Power] sleep (every window, bounded)");
+            SendMessageTimeout(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, new IntPtr(2), 0x0002 /*SMTO_ABORTIFHUNG*/, (uint)perWindow.TotalMilliseconds, out _);
+        }
+
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
 
         /// <summary>Whether this PC can hibernate at all (the hibernation file exists and the firmware supports it).</summary>
         public static bool CanHibernate

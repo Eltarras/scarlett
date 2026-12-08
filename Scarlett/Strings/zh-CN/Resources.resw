@@ -6122,6 +6122,42 @@
   <data name="TriggerTest" xml:space="preserve">
     <value>扳机测试</value>
   </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>使用电池时闲置睡眠</value>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>插电时闲置睡眠</value>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>在这段时间内没有按键、触摸或键盘操作时，设备会通过增强睡眠进入睡眠：先暂停游戏，下载模式按其设置运行。视频或其他让屏幕保持开启的内容会推迟睡眠，但游戏运行时除外。进入睡眠前会先显示提示，给你 30 秒时间保持唤醒。Windows 自身的屏幕和睡眠计时器保持不变。</value>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} 小时</value>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>使用电池时 Windows 会在 {0} 后关闭屏幕，早于此设置</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>插电时 Windows 会在 {0} 后关闭屏幕，早于此设置</value>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>使用电池时 Windows 会在 {0} 后使设备睡眠，早于此设置</value>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>插电时 Windows 会在 {0} 后使设备睡眠，早于此设置</value>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>{0} 秒后进入睡眠</value>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>按任意键保持唤醒</value>
+  </data>
   <data name="DesktopInGame" xml:space="preserve">
     <value>在此游戏中使用桌面控制</value>
   </data>
