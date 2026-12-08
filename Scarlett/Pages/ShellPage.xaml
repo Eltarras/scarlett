@@ -89,7 +89,7 @@
 
         <!-- ── Home ────────────────────────────────────────────────── -->
         <Grid x:Name="HomeView">
-            <!-- Quick Resume panel beside the hero (layout "dock", ShellPage.HomeQuickResume.cs) -->
+            <!-- Quick Resume panel beside the hero (layout "dock", Surfaces/Home/HomeSurface.cs) -->
             <StackPanel x:Name="QrDock" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,92,48,0" Width="360" Spacing="8" Visibility="Collapsed">
                 <Grid>
                     <TextBlock x:Uid="ShellPageQuickResume" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{StaticResource Muted}"/>
@@ -123,7 +123,7 @@
                 <TextBlock x:Name="HeroMeta" FontSize="{x:Bind t:TypeRamp.BodyLarge}" Foreground="{StaticResource Muted}"/>
                 <TextBlock x:Name="HeroFriendActivity" FontSize="{x:Bind t:TypeRamp.BodyLarge}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
-                    <Border x:Name="PlayButton" Height="46" Padding="20,0" CornerRadius="{x:Bind t:Shape.CornerMedium}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent" Tapped="PlayButton_Tapped">
+                    <Border x:Name="PlayButton" Height="46" Padding="20,0" CornerRadius="{x:Bind t:Shape.CornerMedium}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Style="{StaticResource RoundGlyph}" BorderBrush="{x:Bind t:Palette.Paint(t:Palette.Background)}"><TextBlock x:Name="PlayGlyph" Text="A" Style="{StaticResource GlyphText}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Background)}"/></Border>
                             <TextBlock x:Name="PlayLabel" x:Uid="ShellPagePlayLabel" FontWeight="{x:Bind t:TypeRamp.Bold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Background)}" VerticalAlignment="Center"/>
@@ -141,7 +141,7 @@
             </StackPanel>
 
             <StackPanel Margin="0,0,0,52" VerticalAlignment="Bottom" Spacing="10">
-                <!-- Quick Resume strip: the game running in the background + suspended games (ShellPage.HomeQuickResume.cs) -->
+                <!-- Quick Resume strip: the game running in the background + suspended games (Surfaces/Home/HomeSurface.cs) -->
                 <Grid x:Name="QrStripRow" Margin="64,0,0,6" ColumnSpacing="14" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -157,8 +157,7 @@
                     </ScrollViewer>
                 </Grid>
                 <TextBlock x:Name="JumpLabel" x:Uid="ShellPageJumpLabel" Margin="64,0,0,0" FontSize="{x:Bind t:TypeRamp.Body}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" Foreground="{StaticResource Muted}"/>
-                <Grid x:Name="RowHost" Height="232" Background="Transparent" ManipulationMode="TranslateX,TranslateInertia"
-                      ManipulationStarted="RowHost_ManipulationStarted" ManipulationDelta="RowHost_ManipulationDelta">
+                <Grid x:Name="RowHost" Height="232" Background="Transparent" ManipulationMode="TranslateX,TranslateInertia">
                     <Grid.Clip>
                         <RectangleGeometry x:Name="RowClip"/>
                     </Grid.Clip>

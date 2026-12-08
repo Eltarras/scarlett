@@ -41,7 +41,7 @@ namespace Scarlett.Pages
             var panel = new PadPanel(PanelSide.Left, L10n.Get("RunningGame"), game.Name, 440);
             panel.List.SetRows(new PadRow[]
             {
-                new() { Label = L10n.Get("ReturnToGame"), Invoke = () => { CloseAllPanels(); ReturnToRunning(game); } },
+                new() { Label = L10n.Get("ReturnToGame"), Invoke = () => { CloseAllPanels(); _homeFeed.ReturnToRunning(game); } },
                 new() { Label = L10n.Get("AskGameToClose"), Invoke = () => { GameSession.RequestClose(game); ShowToast(L10n.Get("SentACloseRequest")); } },
                 new() { Label = L10n.Get("ForceCloseGame"), Invoke = () => Confirm(PanelSide.Left,
                     L10n.Format("Close0ImmediatelyUnsavedProgressLost", game.Name), L10n.Get("ForceClose"),

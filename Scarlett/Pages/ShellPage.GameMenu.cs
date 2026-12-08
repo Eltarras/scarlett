@@ -545,7 +545,7 @@ namespace Scarlett.Pages
             {
                 if (_menuFreeze != null && !MenuOwnsFocus && !_menuResuming)
                 {
-                    _pausedKey = _menuPaused ? _menuGame?.Key : null;
+                    _homeFeed.PausedKey = _menuPaused ? _menuGame?.Key : null;
                     HideGameMenu();
                     return;
                 }
@@ -652,7 +652,7 @@ namespace Scarlett.Pages
 
         private void MenuGoHome()
         {
-            _pausedKey = _menuPaused ? _menuGame?.Key : null; // Return to game presses Esc again
+            _homeFeed.PausedKey = _menuPaused ? _menuGame?.Key : null; // Return to game presses Esc again
             ReturnHomeFromGameMenu();
         }
 
@@ -673,8 +673,8 @@ namespace Scarlett.Pages
             if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), ms: 4500); return; }
             var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             ReturnHomeFromGameMenu();
-            RefreshQuickResumeUi();
-            FocusLastQuickResume();
+            _homeSurface.RefreshQuickResume();
+            _homeSurface.FocusLastQuickResume();
             ShowToast(freed > 0
                 ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
                 : L10n.Format("0Suspended", g.Name), ms: 3500);
@@ -691,7 +691,7 @@ namespace Scarlett.Pages
                     var error = SuspendMenuGame(g);
                     if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), ms: 4500); return; }
                 }
-                else if (_menuPaused) _pausedKey = g.Key;
+                else if (_menuPaused) _homeFeed.PausedKey = g.Key;
             }
             HideGameMenu();
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
@@ -1354,7 +1354,7 @@ namespace Scarlett.Pages
                 Sub(Sub(w, "manual"), scope)[src] = manual && watts > 0;
             });
             CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = scope, ["src"] = src, ["w"] = watts, ["manual"] = manual });
-            if (_menuHome) UpdateHeroMeta(); // Home, behind the menu, shows the default limit
+            if (_menuHome) _homeSurface.UpdateHeroMeta(); // Home, behind the menu, shows the default limit
         }
 
         // ── Commands the settings rows and the Game tab's quick tiles share ──
@@ -3384,7 +3384,7 @@ namespace Scarlett.Pages
                             foreach (var source in new[] { PowerSource.Battery, PowerSource.Plugged })
                                 Row(body, RowKind.Slider, L10n.Get(source == PowerSource.Battery ? "OnBattery" : "PluggedIn"),
                                     _ => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""), null,
-                                    dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); UpdateHeroMeta(); RefreshMenuState(); },
+                                    dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
                             Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.SystemDrawWatts is double draw ? $"{draw:0.0} W" : "—", null, null,

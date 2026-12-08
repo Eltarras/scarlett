@@ -148,7 +148,7 @@ namespace Scarlett.Pages
         {
             object? focused = (object?)_launchGame ?? CurrentVersionItem ?? _product?.Cheapest?.Item ?? _tab switch
             {
-                Tab.Home => HeroGame,
+                Tab.Home => _homeSurface.HeroGame,
                 Tab.Library => _librarySurface.FocusedItem,
                 Tab.GamePass => _gamePassSurface.FocusedItem,
                 Tab.Store => _storeSurface.FocusedGame?.Cheapest?.Item,
@@ -376,8 +376,7 @@ namespace Scarlett.Pages
             if (hidden) CloseLaunch();
             CloseAllPanels();
             LibraryService.SetHidden(copies, hidden);
-            _heroKey = null;
-            _heroPath = null;
+            _homeSurface.ForgetHeroArt();
             Rebuild();
             ShowToast(hidden ? L10n.Format("Hid0FindItUnderLibraryHidden", g.Name) : L10n.Format("0IsBackInYourLibrary", g.Name));
         }
@@ -389,8 +388,7 @@ namespace Scarlett.Pages
             LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
             foreach (var c in copies.Where(c => c.Source is GameSource.Manual or GameSource.Emulated)) ArtworkService.Forget(c); // its art follows its name
             CloseAllPanels();
-            _heroKey = null;
-            _heroPath = null;
+            _homeSurface.ForgetHeroArt();
             Rebuild();
             if (_pageOpen && _pageEntry != null && _pageEntry.Games.Intersect(copies).Any())
             {
@@ -1019,7 +1017,7 @@ namespace Scarlett.Pages
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
             Enabled = PowerService.Supported,
             Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
-            Adjust = dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); UpdateHeroMeta(); },
+            Adjust = dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); },
         };
 
         /// <summary>A game's power limits: one for battery, one for plugged in. Left/right changes, A resets to default.</summary>
@@ -1033,8 +1031,8 @@ namespace Scarlett.Pages
                 Value = () => PowerService.GameWatts(g, source) is int w && w >= 0
                     ? PowerService.Describe(w)
                     : L10n.Format("Default0", PowerService.Describe(PowerService.DefaultWatts(source))),
-                Adjust = dir => { PowerService.SetGameWatts(g, source, PowerService.StepGame(PowerService.GameWatts(g, source), dir)); UpdateHeroMeta(); },
-                Invoke = () => { PowerService.SetGameWatts(g, source, -1); UpdateHeroMeta(); },
+                Adjust = dir => { PowerService.SetGameWatts(g, source, PowerService.StepGame(PowerService.GameWatts(g, source), dir)); _homeSurface.UpdateHeroMeta(); },
+                Invoke = () => { PowerService.SetGameWatts(g, source, -1); _homeSurface.UpdateHeroMeta(); },
             };
             if (!PowerService.ScarlettControl)
             {
@@ -1129,13 +1127,8 @@ namespace Scarlett.Pages
 
         private void RefreshArtworkViews()
         {
-            _heroKey = null;
-            _heroPath = null;
-            if (!RowLayout)
-            {
-                QrStrip.Tag = null;
-                RefreshQuickResumeUi();
-            }
+            _homeSurface.ForgetHeroArt();
+            _homeSurface.RedrawQuickResume();
             Rebuild();
         }
 

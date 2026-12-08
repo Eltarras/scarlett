@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -96,7 +97,7 @@ namespace Scarlett.Pages
         /// <summary>Stops that don't fit the current state (no game to show options for) are passed over.</summary>
         private bool TourStopApplies(TourStop stop) => stop switch
         {
-            TourStop.Options or TourStop.CloseOptions => HeroGame != null,
+            TourStop.Options or TourStop.CloseOptions => _homeSurface.HeroGame != null,
             _ => true,
         };
 
@@ -105,7 +106,7 @@ namespace Scarlett.Pages
             while (_tourIndex < _tourStops.Count - 1 && !TourStopApplies(CurrentTourStop)) _tourIndex++;
             _tourMoves = 0;
             var stop = CurrentTourStop;
-            bool hasGame = HeroGame != null;
+            bool hasGame = _homeSurface.HeroGame != null;
             bool moreTabs = IsTabVisible(Tab.GamePass) || IsTabVisible(Tab.Store) || IsTabVisible(Tab.Friends);
 
             (string title, string body, (string Glyph, string Text)[] prompt) = stop switch
@@ -183,8 +184,8 @@ namespace Scarlett.Pages
 
         private string QuickResumeExplainer()
         {
-            string where = DockLayout ? L10n.Get("QuickResumeInThePanelOnTheRight")
-                : RowLayout ? L10n.Get("QuickResumeAtTheStartOfTheRow") : L10n.Get("QuickResumeInTheStripAboveTheRow");
+            string where = HomeSurface.DockLayout ? L10n.Get("QuickResumeInThePanelOnTheRight")
+                : HomeSurface.RowLayout ? L10n.Get("QuickResumeAtTheStartOfTheRow") : L10n.Get("QuickResumeInTheStripAboveTheRow");
             return SettingsStore.Data.AutoSuspendOnSwitch
                 ? L10n.Format("TourQuickResumeAutoSuspendBody", where)
                 : L10n.Format("TourQuickResumeManualBody", where);
@@ -200,7 +201,7 @@ namespace Scarlett.Pages
             TourStop.CloseSystem => HomeMenuOpen ? _menuSidebar : null,
             TourStop.Library => TabStripHost,
             TourStop.BackHome => LibraryView,
-            TourStop.QuickResume => DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
+            TourStop.QuickResume => HomeSurface.DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
                 : QrStripRow.Visibility == Visibility.Visible ? QrStripRow : RowHost,
             _ => null,
         };

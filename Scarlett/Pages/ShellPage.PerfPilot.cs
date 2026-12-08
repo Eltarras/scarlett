@@ -75,9 +75,9 @@ namespace Scarlett.Pages
                 await Seg("menu-home", async () => { await Press(PadButton.View, 1, 600); await Press(PadButton.Down, 4, 150); await Press(PadButton.RB, 1, 400); await Press(PadButton.Down, 3, 150); await Press(PadButton.B, 1, 600); });
                 await Seg("panel-options", async () => { await Press(PadButton.Menu, 1, 600); await Press(PadButton.Down, 4, 150); await Press(PadButton.B, 1, 600); });
 
-                if (_recent.Count > 0)
+                if (_homeSurface.Games.Count > 0)
                 {
-                    var game = _recent[Math.Min(1, _recent.Count - 1)];
+                    var game = _homeSurface.Games[Math.Min(1, _homeSurface.Games.Count - 1)];
                     await Seg("gamepage", async () =>
                     {
                         for (int i = 0; i < 2; i++)
