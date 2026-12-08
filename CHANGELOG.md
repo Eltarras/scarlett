@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Desktop controls in a game.** A game can use desktop controls instead of its own controls, so a browser added
+  to the Games tab can be frozen and switched to with Quick Resume like any game and still be driven with the
+  controller. Turn it on with **Desktop controls in this game** in the game's options or below its map in
+  **Settings → Controller**, or from the Command Center widget or the desktop controls hold shortcut while it is in
+  front; games stay off by default, and the ones turned on are listed in **Settings → Desktop controls**. Scarlett
+  doesn't press Esc to pause such a game when its menu opens, since in a browser Esc leaves full screen. Freezing
+  Chrome freezes every Chrome window, not just one tab. Suggested by C on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked

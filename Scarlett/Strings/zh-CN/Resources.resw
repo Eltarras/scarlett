@@ -6118,4 +6118,16 @@
   <data name="TriggerTest" xml:space="preserve">
     <value>扳机测试</value>
   </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>在此游戏中使用桌面控制</value>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>此游戏在前台时，控制器用作鼠标和键盘，代替游戏自身的控制。适用于添加到“游戏”标签页的浏览器或其他应用。</value>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>此游戏已开启桌面控制，代替其自身的控制。移除后游戏将恢复使用自身的控制。</value>
+  </data>
+  <data name="DesktopCardOffInGame" xml:space="preserve">
+    <value>在此游戏中关闭</value>
+  </data>
 </root>
