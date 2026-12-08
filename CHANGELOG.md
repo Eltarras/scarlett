@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The touch keyboard comes up when docked.** Pressing Y (or A) on a search bar while docked with an external
+  controller focused the box but left the keyboard closed: Windows agreed to show it and then didn't. Scarlett now
+  checks a moment later and opens the keyboard itself when it isn't there. Reported by JuJoAr on Discord.
 - **Updates clean up after themselves.** Each update from inside Scarlett left its downloaded setup file (about
   110 MB) behind, so Scarlett grew with every update. Scarlett now deletes those files when it starts, including the
   ones earlier updates left. Reported by C on Discord.
