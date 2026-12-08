@@ -10,6 +10,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   of its apps is, Epic and the Microsoft Store mark their add-ons, and a deal from another store goes by its title.
 - **Scrolling up to the featured block is smooth.** On the Store and Game Pass, moving up from the first shelf to the
   big featured game at the top now scrolls there like every other move between shelves, instead of jumping.
+- **Y on a search bar keeps the touch keyboard up.** On the Library, Game Pass and Store, the keyboard came up and
+  closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
+  leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
+  listens to Windows saying the keyboard is up before it does.
 
 ## 0.2.2 (2026-12-08)
 
