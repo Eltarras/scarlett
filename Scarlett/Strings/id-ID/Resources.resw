@@ -5927,4 +5927,16 @@
   <data name="TriggerTest" xml:space="preserve">
     <value>Uji pemicu</value>
   </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>Kontrol desktop di game ini</value>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard saat game ini di depan, menggantikan kontrolnya sendiri. Untuk browser atau aplikasi lain yang ditambahkan ke tab Game.</value>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>Kontrol desktop aktif di game ini menggantikan kontrolnya sendiri. Hapus agar game ini memakai kontrolnya sendiri lagi.</value>
+  </data>
+  <data name="DesktopCardOffInGame" xml:space="preserve">
+    <value>Mati di game ini</value>
+  </data>
 </root>
