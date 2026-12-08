@@ -309,6 +309,18 @@ Progress (one PR per screen, each tested on the Ally before the next):
   presses there and is told when the cursor moves. Home's elements stay in ShellPage.xaml, handed over as `HomeParts`.
   The game page, the resume screen, ≡ Options and the panels stay the shell's, reached through `IShellHost`. Every tab
   is a surface now, so `LegacyTab` is gone.
+- **Game page** (branch `surface-gamepage`), the first overlay. `SurfaceStack` (now its own file, over `IStackedSurface`,
+  the part of `ISurface` without the view, so it's tested without WinUI) pushes overlays above the tab: OnPad routes to
+  the top one when something is open there, in place of the game page's and media viewer's flags, and removing the top
+  one tells the screen below to redraw its ring. Panels and the game menu keep their checks ahead of the stack until
+  they move. `GamePageViewModel` (no XAML; linked into the tests) has the title, its copies in order (installed, owned,
+  Game Pass, for sale cheapest first) with the copy picked kept across a rebuild, the main button for it, the buttons
+  in their order (Pause and Cancel while it downloads), the cursor, and the screenshots and trailers. `GamePageSurface`
+  is the view and `MediaViewerSurface` the viewer, an overlay of its own above the page that moves the page's pick. No
+  feed: only the shell reads the page's state (≡ Options, renames, refreshes). The page covers the frame's footer and
+  draws its own hints from its `AddHints`; the frame's footer keeps the tab's, which show through as the page fades.
+  The loading screen and the hand-over to the game, the resume screen, ≡ Options, the panels and the View all grid stay
+  the shell's, reached through `IShellHost`.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
