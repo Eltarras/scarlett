@@ -5927,6 +5927,42 @@
   <data name="TriggerTest" xml:space="preserve">
     <value>Uji pemicu</value>
   </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>Tidur Saat Tidak Digunakan (Baterai)</value>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>Tidur Saat Tidak Digunakan (Terhubung Daya Listrik)</value>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>Setelah selama ini tanpa tombol ditekan, layar disentuh, atau keyboard digunakan, perangkat masuk ke mode tidur melalui Tidur Lanjutan: game ditangguhkan terlebih dahulu, dan mode unduhan berjalan sesuai pengaturannya. Video atau apa pun yang membuat layar tetap menyala akan menundanya, kecuali saat game sedang berjalan. Sebuah pemberitahuan memberi Anda 30 detik untuk tetap terjaga terlebih dahulu. Pengatur waktu layar dan tidur milik Windows tetap dibiarkan seperti semula.</value>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} menit</value>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} detik</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>Windows mematikan layar setelah {0} saat menggunakan baterai, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>Windows mematikan layar setelah {0} saat terhubung ke daya listrik, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>Windows menidurkan perangkat setelah {0} saat menggunakan baterai, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>Windows menidurkan perangkat setelah {0} saat terhubung ke daya listrik, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>Masuk ke mode tidur dalam {0} detik</value>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>Tekan tombol apa saja untuk tetap terjaga</value>
+  </data>
   <data name="DesktopInGame" xml:space="preserve">
     <value>Kontrol desktop di game ini</value>
   </data>

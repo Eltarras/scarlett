@@ -142,6 +142,7 @@ namespace Scarlett
             Services.Sleep.SleepCoordinator.Init(DispatcherQueue);
             Services.Sleep.Hibernation.Init();
             Services.Sleep.PowerButtonService.Start(DispatcherQueue);
+            Services.Sleep.IdleSleep.Start(DispatcherQueue);
         }
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>

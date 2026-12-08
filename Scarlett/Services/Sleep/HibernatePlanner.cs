@@ -25,8 +25,9 @@ namespace Scarlett.Services.Sleep
     /// What the next sleep does. Sleep always begins as standby, and Windows hibernates the device after a timeout:
     /// <paramref name="TimeoutSeconds"/> on battery for a sleep Windows starts by itself (in the power plans whenever
     /// Scarlett runs), <paramref name="OwnSleepSeconds"/> for a sleep Scarlett starts (written right before it and
-    /// taken back on wake), plugged in too when <paramref name="OwnSleepPluggedIn"/>. <paramref name="Reason"/> is
-    /// for the log.
+    /// taken back once someone uses the device again), plugged in too when <paramref name="OwnSleepPluggedIn"/> or
+    /// when the sleep began on battery (<see cref="HibernatePlanner.OwnSleepPluggedInSeconds"/>). <paramref name="Reason"/>
+    /// is for the log.
     /// </summary>
     internal readonly record struct HibernatePlan(int TimeoutSeconds, int OwnSleepSeconds, bool OwnSleepPluggedIn, string Reason);
 
@@ -163,6 +164,14 @@ namespace Scarlett.Services.Sleep
                 ? new(timeout, SoonSeconds, false, $"adaptive: battery at {p:0}%, hibernate after {SoonSeconds} s of standby")
                 : new(timeout, timeout, false, $"adaptive: hibernate after {timeout / 60} min of standby ({why})");
         }
+
+        /// <summary>
+        /// The plugged-in timeout for a sleep Scarlett starts, in seconds: its own when the plan has it plugged in too
+        /// (Standard), or when the sleep began on battery, so plugging the charger in while it sleeps doesn't take it
+        /// away. Null: the plan's own plugged-in value stays (a sleep that begins on the charger, Adaptive).
+        /// </summary>
+        public static int? OwnSleepPluggedInSeconds(HibernatePlan plan, bool beganOnBattery) =>
+            plan.OwnSleepPluggedIn || beganOnBattery ? plan.OwnSleepSeconds : null;
 
         /// <summary>The largest step that doesn't exceed <paramref name="minutes"/>, so small changes don't rewrite the plans.</summary>
         public static int Quantize(double minutes)

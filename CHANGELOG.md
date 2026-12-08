@@ -5,6 +5,26 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Sleep when idle.** Enhanced sleep can now put the device to sleep by itself after a while without input, with
+  separate times on battery and plugged in (Off, 5, 10, 15 or 30 min, or 1 h; 10 min on battery and 30 min plugged in
+  to start with), in **Settings → Enhanced sleep**. Before it sleeps, a notice counts down 30 seconds over Scarlett or
+  the game, and any button, stick, touch or key keeps the device awake. It is Scarlett's own sleep: games are frozen
+  with Quick Resume, download mode starts when downloads are running, and the Hibernate setting applies. A video or
+  stream that asks Windows to keep the screen on keeps the device awake; in a game only input counts. Windows' own
+  screen-off and sleep timers are left as they are, and the setting says when one of them comes first.
+- **A sleep keeps its plan until you use the device.** After a sleep Scarlett started, a wake nobody asked for, such
+  as plugging in the charger, no longer ends it: the game stays frozen until a button is pressed, and when Windows
+  sleeps the device again the Hibernate setting's timeout still applies. A sleep that began on battery now keeps its
+  hibernate timeout after the charger goes in.
+- Fixed the power button sometimes sleeping the device twice after Scarlett had once been slow to answer a press.
+- Fixed a way the power button could stop working on the ROG Ally and Ally X: a press Scarlett can't read now gives
+  the button back to Windows instead of being dropped.
+- Fixed turning Enhanced sleep off right after Scarlett started leaving the power button with the background helper.
+- Fixed a game frozen for sleep that could put the device back to sleep when it was resumed.
+- Fixed a rare mix-up in Quick Resume when several games were frozen for sleep at once.
+- Fixed a sleep that couldn't start leaving its short hibernate timeout in the power plans.
+- Fixed the Hibernate setting's backup of Windows' own timeouts: a power plan copied while Scarlett runs, or one that
+  can't be read for a moment, now gets its own timeout back when Scarlett closes.
 - **A new look, in your colors.** Scarlett now uses the same colors as Windows, Game Bar and the Xbox full screen
   experience: neutral greys instead of slightly green ones. Choose the **accent color** (what's on, running or chosen)
   and the **highlight color** (the ring around whatever the controller is on) on the first page after this update, or

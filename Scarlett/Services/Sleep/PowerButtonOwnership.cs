@@ -26,7 +26,10 @@ namespace Scarlett.Services.Sleep
         ForwardDown,
         /// <summary>Tell Scarlett the button was released after <see cref="OwnershipAction.Value"/> ms (or sleep if it doesn't answer).</summary>
         ForwardRelease,
-        /// <summary>Remember the source in <see cref="OwnershipAction.Value"/> (a <see cref="PowerButtonSource"/>) for later starts.</summary>
+        /// <summary>
+        /// Remember the source in <see cref="OwnershipAction.Value"/> (a <see cref="PowerButtonSource"/>) for later starts;
+        /// None forgets the saved one.
+        /// </summary>
         SaveHeard,
         Log,
     }
@@ -84,7 +87,8 @@ namespace Scarlett.Services.Sleep
     /// both listen. A press heard then is only evidence (Windows is handling it): it is saved, and from then on the
     /// daemon owns the button through that source. HID wins over the trace. A saved source is honoured on later starts:
     /// HID takes the button at once, the trace takes it once the session runs. Losing the trace while owning through it
-    /// gives the button straight back to Windows.
+    /// gives the button straight back to Windows. So does a press (555) whose power action can't be read: the trace
+    /// can't tell presses apart then, so the saved source is forgotten and the trace isn't used again by this daemon.
     /// Every input returns the commands to run, in order. Times are milliseconds on the performance counter.
     /// </summary>
     internal sealed class PowerButtonOwnership
@@ -104,6 +108,8 @@ namespace Scarlett.Services.Sleep
         private long _takenAtMs = long.MaxValue;
         private long _lastTracePressMs = long.MinValue / 2;
         private bool _swallowHidUp, _loggedHid, _loggedTrace, _loggedIgnoredHid;
+        // A 555 came without a readable power action: the trace can't hear presses, so it is never used again.
+        private bool _traceUnusable;
 
         public enum TraceFailure { None, NotStarted, AccessDenied, Other }
 
@@ -166,6 +172,7 @@ namespace Scarlett.Services.Sleep
             TraceRunning = true;
             _traceFailure = TraceFailure.None;
             if (Owner == PowerButtonSource.Hid) StopTraceIfRunning(); // not needed any more
+            else if (_traceUnusable) StopTraceIfRunning(); // it couldn't read a press before
             else if (Owner == PowerButtonSource.None && _heard == PowerButtonSource.Trace)
             {
                 Log("trace running; it heard the button before, so taking the button");
@@ -218,7 +225,7 @@ namespace Scarlett.Services.Sleep
         {
             _out.Clear();
             if (Owner != PowerButtonSource.None) Emit(OwnershipCommand.TakePlans);
-            else if (!_trusted && !TraceRunning) Emit(OwnershipCommand.StartTrace);
+            else if (!_trusted && !TraceRunning && !_traceUnusable) Emit(OwnershipCommand.StartTrace);
             return Result();
         }
 
@@ -293,7 +300,7 @@ namespace Scarlett.Services.Sleep
         public IReadOnlyList<OwnershipAction> TraceStandby(ushort eventId, uint? reason, long nowMs)
         {
             _out.Clear();
-            if (reason != 1 || !TraceRunning || Owner != PowerButtonSource.None) return Result();
+            if (reason != 1 || !TraceRunning || Owner != PowerButtonSource.None || _traceUnusable) return Result();
             _loggedTrace = true;
             Log($"heard the button through the trace (event {eventId}: Windows {(eventId == StandbyEnterId ? "slept" : "woke")} by the power button); taking the button through the trace");
             _heard = PowerButtonSource.Trace;
@@ -302,11 +309,24 @@ namespace Scarlett.Services.Sleep
             return Result();
         }
 
-        /// <summary>Event 555: a press Windows did nothing about, at <paramref name="eventMs"/>.</summary>
+        /// <summary>
+        /// Event 555 at <paramref name="eventMs"/>: a press, which Windows did nothing about when the power action is 0.
+        /// Null is a power action that couldn't be read.
+        /// </summary>
         public IReadOnlyList<OwnershipAction> TracePress(uint? powerAction, long eventMs, long nowMs)
         {
             _out.Clear();
-            if (powerAction != 0 || Owner != PowerButtonSource.Trace || !TraceRunning) return Result();
+            if (Owner != PowerButtonSource.Trace || !TraceRunning) return Result();
+            if (powerAction is not uint action)
+            {
+                GiveUpTrace();
+                return Result();
+            }
+            if (action != 0)
+            {
+                Log($"trace press ignored: Windows acted on it (power action {action})");
+                return Result();
+            }
             if (eventMs < _takenAtMs)
             {
                 Log("trace press ignored: it happened before the button was taken");
@@ -327,6 +347,24 @@ namespace Scarlett.Services.Sleep
         }
 
         // ── Helpers ───────────────────────────────────────────────────────
+
+        /// <summary>
+        /// A press came through the trace but its power action couldn't be read, so no press can be told apart: give
+        /// the button back to Windows, forget the saved source (a restart would take it again), and stop using the trace.
+        /// </summary>
+        private void GiveUpTrace()
+        {
+            Owner = PowerButtonSource.None;
+            _takenAtMs = long.MaxValue;
+            _traceUnusable = true;
+            _traceFailure = TraceFailure.Other;
+            Log("a power button press came through the trace without a readable power action: giving the button back to Windows, " +
+                "forgetting the trace as the source, and not using the trace again until the daemon restarts");
+            Emit(OwnershipCommand.RestorePlans, text: "a power button press through the trace couldn't be read");
+            StopTraceIfRunning();
+            _heard = PowerButtonSource.None;
+            Emit(OwnershipCommand.SaveHeard, (long)PowerButtonSource.None);
+        }
 
         private void Own(PowerButtonSource source, long nowMs)
         {

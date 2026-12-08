@@ -338,7 +338,8 @@ namespace Scarlett.Services.Sleep
                 _seen.TryGetValue(id, out seen);
                 _seen[id] = seen + 1;
             }
-            if (seen < _settings.DiagnosticEventsPerId) LogEvent(record, arrived);
+            // A press whose power action couldn't be read gives the button back: always log what it carried.
+            if (seen < _settings.DiagnosticEventsPerId || (id == PressId && powerAction == null)) LogEvent(record, arrived);
 
             try { Received?.Invoke(new PowerButtonTraceEvent(id, version, record->EventHeader.TimeStamp, arrived, powerAction, reason)); }
             catch (Exception ex) { PowerButtonLog.Log($"trace: event handler failed: {ex.Message}"); }

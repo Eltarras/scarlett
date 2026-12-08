@@ -186,10 +186,55 @@ namespace Scarlett.Tests
             var press = o.TracePress(0, 5000, 5080);
             Assert.Equal(new[] { ForwardDown, ForwardRelease }, Commands(press));
             Assert.Equal(0, press.Single(a => a.Command == ForwardRelease).Value);
-            // Another power action isn't a "do nothing" press.
-            Assert.Empty(Commands(o.TracePress(1, 9000, 9050)));
-            Assert.Empty(Commands(o.TracePress(null, 9000, 9050)));
             Assert.True(o.WantsFastFlush);
+        }
+
+        [Fact]
+        public void TracePressWindowsActedOnIsIgnored()
+        {
+            var o = OwningTrace(takenAt: 1000);
+            // Another power action isn't a "do nothing" press: logged, nothing else, and the button stays taken.
+            var acted = o.TracePress(1, 9000, 9050);
+            Assert.Empty(Commands(acted));
+            Assert.Contains(acted, a => a.Command == Log);
+            Assert.Equal(PowerButtonSource.Trace, o.Owner);
+            Assert.Equal(new[] { ForwardDown, ForwardRelease }, Commands(o.TracePress(0, 10_000, 10_050)));
+        }
+
+        [Fact]
+        public void UnreadableTracePressGivesTheButtonBackForGood()
+        {
+            var o = OwningTrace(takenAt: 1000);
+            var unreadable = o.TracePress(null, 9000, 9050);
+            var commands = Commands(unreadable);
+            Assert.Equal(new[] { RestorePlans, StopTrace, SaveHeard }, commands);
+            Assert.Equal((long)PowerButtonSource.None, unreadable.Single(a => a.Command == SaveHeard).Value);
+            Assert.Contains(unreadable, a => a.Command == Log);
+            Assert.Equal(PowerButtonSource.None, o.Owner);
+            Assert.False(o.TraceRunning);
+            Assert.Equal(PowerButtonDaemonState.Failed, o.State);
+            Assert.False(o.WantsFastFlush);
+            // Never through the trace again in this daemon: no restart on the recheck, no take on a 506 or a start.
+            Assert.Empty(Commands(o.Recheck()));
+            Assert.Empty(Commands(o.PlansChanged()));
+            Assert.Empty(Commands(o.TraceStandby(506, 1, 20_000)));
+            Assert.Equal(new[] { StopTrace }, Commands(o.TraceStarted(21_000)));
+            Assert.Empty(Commands(o.TraceStandby(506, 1, 22_000)));
+            Assert.Empty(Commands(o.TracePress(0, 23_000, 23_050)));
+            Assert.Equal(PowerButtonSource.None, o.Owner);
+            // Raw input still listens and can still take the button.
+            Assert.Contains(TakePlans, Commands(o.Hid(Edge.Down, 0, false, 30_000)));
+            Assert.Equal(PowerButtonSource.Hid, o.Owner);
+        }
+
+        [Fact]
+        public void UnreadableTracePressWhileListeningChangesNothing()
+        {
+            var o = Untrusted();
+            o.Start(0);
+            o.TraceStarted(10);
+            Assert.Empty(o.TracePress(null, 100, 110));
+            Assert.Contains(TakePlans, Commands(o.TraceStandby(506, 1, 500)));
         }
 
         [Fact]
@@ -321,7 +366,7 @@ namespace Scarlett.Tests
                         case 2: Apply(o.Recheck()); break;
                         case 3: Apply(o.Hid((Edge)random.Next(3), random.Next(500), random.Next(5) == 0, now)); break;
                         case 4: Apply(o.TraceStandby((ushort)(506 + random.Next(2)), (uint)random.Next(3), now)); break;
-                        case 5: Apply(o.TracePress((uint)random.Next(2), now - random.Next(200), now)); break;
+                        case 5: Apply(o.TracePress(random.Next(20) == 0 ? (uint?)null : (uint)random.Next(2), now - random.Next(200), now)); break;
                         case 6: o.Guard.OnDisplay(random.Next(2) == 0, now); break;
                         case 7: Apply(o.PlansChanged()); break;
                         case 8: o.Guard.OnResume(now); break;
@@ -366,8 +411,8 @@ namespace Scarlett.Tests
         [Fact]
         public void AZeroHoldIsAShortPressForScarlett()
         {
-            // A trace press reaches Scarlett as "up 0".
-            Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Up, 0), PowerButtonProtocol.Parse(PowerButtonProtocol.Up(0)));
+            // A trace press reaches Scarlett as "up 0 <press>".
+            Assert.Equal(new PowerButtonProtocol.Message(PowerButtonProtocol.Kind.Up, 0, 1), PowerButtonProtocol.Parse(PowerButtonProtocol.Up(0, 1)));
             Assert.Equal(SleepPressAction.Start, SleepModeDecision.ForPowerButton(SleepFlowState.Idle, 0, justWoke: false, sawScreenOff: false));
             Assert.Equal(SleepPressAction.LeaveDownloadMode, SleepModeDecision.ForPowerButton(SleepFlowState.DownloadDark, 0, false, false));
         }

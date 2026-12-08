@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace Scarlett.Services.Sleep
 {
@@ -14,8 +15,19 @@ namespace Scarlett.Services.Sleep
     {
         private const int DisplayRequired = 0, SystemRequired = 1;
         private IntPtr _handle;
+        private static int _held;
 
-        private StayAwakeRequest(IntPtr handle) => _handle = handle;
+        private StayAwakeRequest(IntPtr handle)
+        {
+            _handle = handle;
+            Interlocked.Increment(ref _held);
+        }
+
+        /// <summary>
+        /// Scarlett holds one of these now. Sleep when idle doesn't count Scarlett's own request as something keeping
+        /// the screen on (Windows only tells whether anyone holds one).
+        /// </summary>
+        public static bool AnyHeld => Volatile.Read(ref _held) > 0;
 
         /// <summary>The request, or null when Windows refused it (logged).</summary>
         public static StayAwakeRequest? Create(string reason)
@@ -45,6 +57,7 @@ namespace Scarlett.Services.Sleep
             PowerClearRequest(_handle, SystemRequired);
             CloseHandle(_handle);
             _handle = IntPtr.Zero;
+            Interlocked.Decrement(ref _held);
         }
 
         [StructLayout(LayoutKind.Sequential)]
