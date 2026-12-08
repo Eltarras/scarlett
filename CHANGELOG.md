@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The touch keyboard comes up when docked.** Pressing Y (or A) on a search bar while docked with an external
+  controller focused the box but left the keyboard closed: Windows agreed to show it and then didn't. Scarlett now
+  checks a moment later and opens the keyboard itself when it isn't there. Reported by JuJoAr on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked

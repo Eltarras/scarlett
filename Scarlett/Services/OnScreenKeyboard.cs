@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.UI.Dispatching;
 using Windows.UI.ViewManagement;
 
 namespace Scarlett.Services
@@ -8,9 +9,23 @@ namespace Scarlett.Services
     /// <summary>
     /// The touch keyboard. In a desktop app InputPane has to be fetched for Scarlett's window (GetForCurrentView has no
     /// view to use); if that's refused, the keyboard's own toggle opens it.
+    ///
+    /// InputPane.TryShow follows Windows' own rule for when the touch keyboard may appear, and it can say yes without
+    /// showing anything: docked to a TV with an external controller the keyboard stayed closed although TryShow
+    /// succeeded. So Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's keyboard
+    /// button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is closed
+    /// the same way if InputPane.TryHide leaves it up.
     /// </summary>
     internal static class OnScreenKeyboard
     {
+        /// <summary>How long Windows gets to bring the keyboard up (or take it down) before Scarlett looks.</summary>
+        private const int CheckAfterMs = 400;
+
+        /// <summary>Bumped by every Show and Hide, so a late look acts only for the latest request.</summary>
+        private static int _request;
+        /// <summary>The keyboard showing now was opened with the toggle, not by InputPane.</summary>
+        private static bool _toggledOpen;
+
         private static InputPane? Pane()
         {
             try { return App.MainHwnd != IntPtr.Zero ? InputPaneInterop.GetForWindow(App.MainHwnd) : null; }
@@ -19,21 +34,44 @@ namespace Scarlett.Services
 
         public static void Show()
         {
+            int request = ++_request;
             var pane = Pane();
-            try { if (pane != null && (pane.Visible || pane.TryShow())) return; }
+            bool asked = false;
+            try { asked = pane != null && (pane.Visible || pane.TryShow()); }
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] show failed: {ex.Message}"); }
-            if (pane?.Visible != true) Toggle();
+            if (!asked)
+            {
+                OpenWithToggle(pane, "Windows refused to show it");
+                return;
+            }
+            Later(() =>
+            {
+                if (request != _request || Showing(pane, out string how)) return;
+                OpenWithToggle(pane, $"Windows agreed to show it but it isn't there ({how})");
+            });
         }
 
         public static void Hide()
         {
-            try { Pane()?.TryHide(); }
+            int request = ++_request;
+            bool toggledOpen = _toggledOpen;
+            _toggledOpen = false;
+            var pane = Pane();
+            try { pane?.TryHide(); }
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] hide failed: {ex.Message}"); }
+            if (!toggledOpen) return;
+            Later(() =>
+            {
+                if (request != _request || !Showing(pane, out string how)) return;
+                DebugLogger.Log($"[Keyboard] still up after hiding it ({how}); closing it with its toggle");
+                Toggle();
+            });
         }
 
         /// <summary>Opens the keyboard if it's closed, closes it if it's open (Command Center's keyboard button).</summary>
         public static void Toggle()
         {
+            _toggledOpen = false;
             try
             {
                 var type = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376"));
@@ -44,9 +82,89 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] toggle failed: {ex.Message}"); }
         }
 
+        /// <summary>The toggle closes an open keyboard, so it's used only once Scarlett is sure the keyboard isn't up.</summary>
+        private static void OpenWithToggle(InputPane? pane, string why)
+        {
+            if (Showing(pane, out _)) return;
+            DebugLogger.Log($"[Keyboard] {why}; opening it with its toggle");
+            Toggle();
+            _toggledOpen = true;
+        }
+
+        private static bool Showing(InputPane? pane, out string how)
+        {
+            bool visible = false;
+            try { visible = pane?.Visible == true; } catch { }
+            bool window = WindowShowing(out how);
+            how = $"input pane visible {visible}, {how}";
+            return visible || window;
+        }
+
+        /// <summary>Runs on the UI thread a moment from now; Show and Hide are called from it.</summary>
+        private static void Later(Action action)
+        {
+            var queue = DispatcherQueue.GetForCurrentThread();
+            if (queue == null) return;
+            var timer = queue.CreateTimer();
+            timer.Interval = TimeSpan.FromMilliseconds(CheckAfterMs);
+            timer.IsRepeating = false;
+            timer.Tick += (t, _) =>
+            {
+                t.Stop();
+                try { action(); }
+                catch (Exception ex) { DebugLogger.Log($"[Keyboard] check failed: {ex.Message}"); }
+            };
+            timer.Start();
+        }
+
+        /// <summary>
+        /// Whether the Windows touch keyboard is showing, from any thread and without Scarlett's own window: InputPane
+        /// answers only for the window it was fetched for, and IFrameworkInputPane is a COM object whose threading on the
+        /// desktop controls' output thread is unknown. So this looks at the keyboard's host window, which costs two window
+        /// lookups. On Windows 11 the keyboard lives in TextInputHost's CoreWindow ("Microsoft Text Input Application"),
+        /// which stays visible and is cloaked while the keyboard is hidden; on Windows 10 TabTip's "IPTip_Main_Window" is
+        /// visible and not disabled while it shows. Unverified on a device: callers log what it reports.
+        /// </summary>
+        public static bool WindowShowing(out string how)
+        {
+            try
+            {
+                var host = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Windows.UI.Core.CoreWindow", "Microsoft Text Input Application");
+                if (host != IntPtr.Zero)
+                {
+                    bool cloaked = DwmGetWindowAttribute(host, 14 /*DWMWA_CLOAKED*/, out int value, sizeof(int)) == 0 && value != 0;
+                    bool sized = GetWindowRect(host, out var r) && r.Bottom - r.Top > 0 && r.Right - r.Left > 0;
+                    how = $"TextInputHost window: visible {IsWindowVisible(host)}, cloaked {cloaked}";
+                    return IsWindowVisible(host) && !cloaked && sized;
+                }
+                var tip = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "IPTip_Main_Window", null);
+                if (tip != IntPtr.Zero)
+                {
+                    bool disabled = (GetWindowLong(tip, -16 /*GWL_STYLE*/) & 0x08000000 /*WS_DISABLED*/) != 0;
+                    how = $"TabTip window: visible {IsWindowVisible(tip)}, disabled {disabled}";
+                    return IsWindowVisible(tip) && !disabled;
+                }
+                how = "no keyboard window";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                how = "can't be read: " + ex.Message;
+                return false;
+            }
+        }
+
         [ComImport, Guid("37c994e7-432b-4834-a2f7-dce1f13b834b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface ITipInvocation { void Toggle(IntPtr hwnd); }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect { public int Left, Top, Right, Bottom; }
+
         [DllImport("user32.dll")] private static extern IntPtr GetDesktopWindow();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr hwnd, int index);
+        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
     }
 }

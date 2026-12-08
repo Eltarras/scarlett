@@ -681,7 +681,7 @@ namespace Scarlett.Services
         /// <summary>B was pressed with the touch keyboard up and it is still up: close it (UI thread, looking once more first).</summary>
         private void HideKeyboard() => _dispatcher.TryEnqueue(() =>
         {
-            if (!TouchKeyboard.Showing()) { DebugLogger.Log("[Desktop] the touch keyboard closed by itself after B"); return; }
+            if (!OnScreenKeyboard.WindowShowing(out _)) { DebugLogger.Log("[Desktop] the touch keyboard closed by itself after B"); return; }
             DebugLogger.Log("[Desktop] closing the touch keyboard after B");
             OnScreenKeyboard.Toggle();
         });
@@ -1331,7 +1331,7 @@ namespace Scarlett.Services
             /// <summary>Whether the touch keyboard shows, logging what it reports the first time and when that changes (a few times).</summary>
             private bool KeyboardShowing()
             {
-                bool showing = TouchKeyboard.Showing(out string how);
+                bool showing = OnScreenKeyboard.WindowShowing(out string how);
                 if (_keyboardSeen != showing && _keyboardLogs < 8)
                 {
                     _keyboardLogs++;
@@ -1385,50 +1385,6 @@ namespace Scarlett.Services
             }
         }
 
-        // ------------------------------------------------------------------ the touch keyboard
-
-        /// <summary>
-        /// Whether the Windows touch keyboard is showing, from any thread and without Scarlett's own window: InputPane
-        /// answers only for the window it was fetched for, and IFrameworkInputPane is a COM object whose threading on the
-        /// output thread is unknown. So this looks at the keyboard's host window, which costs two window lookups. On
-        /// Windows 11 the keyboard lives in TextInputHost's CoreWindow ("Microsoft Text Input Application"), which stays
-        /// visible and is cloaked while the keyboard is hidden; on Windows 10 TabTip's "IPTip_Main_Window" is visible and
-        /// not disabled while it shows. Unverified on a device: DesktopControlsService logs what it reports.
-        /// </summary>
-        private static class TouchKeyboard
-        {
-            public static bool Showing() => Showing(out _);
-
-            public static bool Showing(out string how)
-            {
-                try
-                {
-                    var host = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Windows.UI.Core.CoreWindow", "Microsoft Text Input Application");
-                    if (host != IntPtr.Zero)
-                    {
-                        bool cloaked = DwmGetWindowAttribute(host, 14 /*DWMWA_CLOAKED*/, out int value, sizeof(int)) == 0 && value != 0;
-                        bool sized = GetWindowRect(host, out var r) && r.Bottom - r.Top > 0 && r.Right - r.Left > 0;
-                        how = $"TextInputHost window: visible {IsWindowVisible(host)}, cloaked {cloaked}";
-                        return IsWindowVisible(host) && !cloaked && sized;
-                    }
-                    var tip = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "IPTip_Main_Window", null);
-                    if (tip != IntPtr.Zero)
-                    {
-                        bool disabled = (GetWindowLong(tip, -16 /*GWL_STYLE*/) & 0x08000000 /*WS_DISABLED*/) != 0;
-                        how = $"TabTip window: visible {IsWindowVisible(tip)}, disabled {disabled}";
-                        return IsWindowVisible(tip) && !disabled;
-                    }
-                    how = "no keyboard window";
-                    return false;
-                }
-                catch (Exception ex)
-                {
-                    how = "can't be read: " + ex.Message;
-                    return false;
-                }
-            }
-        }
-
         public void Dispose()
         {
             if (_disposed) return;
@@ -1475,11 +1431,9 @@ namespace Scarlett.Services
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
-        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr hwnd, int index);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] private static extern bool SystemParametersInfo(uint action, uint param, ref int value, uint ini);
-        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
     }
 }
