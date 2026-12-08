@@ -123,7 +123,9 @@ namespace Scarlett.Controls
             SelectedWithPointer?.Invoke();
         }
 
-        private void ScrollToHeader() => _scroll.ChangeView(null, 0, null, disableAnimation: true);
+        /// <param name="animate">Moving up from the shelves glides there like every other move between rows; the header
+        /// appearing (a load, or search cleared) puts the page straight back at the top.</param>
+        private void ScrollToHeader(bool animate = false) => _scroll.ChangeView(null, 0, null, disableAnimation: !animate);
 
         public void SetShelves(IEnumerable<Shelf> shelves, string emptyText, Func<StoreItem, string?> badge)
         {
@@ -432,7 +434,7 @@ namespace Scarlett.Controls
                     // Read the tile's place before the page scrolls back to the top; sideways it stays the same.
                     if (FocusX() is double x) _header?.EnterFromBelow(x, _scroll);
                     _inHeader = true;
-                    ScrollToHeader();
+                    ScrollToHeader(animate: true);
                     break;
                 case PadButton.Up: return false;
                 case PadButton.Down when _row < _data.Count - 1: EnterRow(_row + 1, FocusX()); break;

@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scrolling up to the featured block is smooth.** On the Store and Game Pass, moving up from the first shelf to the
+  big featured game at the top now scrolls there like every other move between shelves, instead of jumping.
+
 ## 0.2.2 (2026-12-08)
 
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
