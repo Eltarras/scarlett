@@ -246,6 +246,30 @@ namespace Scarlett.Services.Sleep
             return System.Text.RegularExpressions.Regex.IsMatch(eventsXml, @"Name\s*=\s*['""]TargetState['""]\s*>\s*5\s*<");
         }
 
+        /// <summary>
+        /// Whether the latest wake (the newest event in <see cref="WakeQueryArguments"/>'s XML) was the power button:
+        /// Kernel-Power 507, leaving Modern Standby, with Reason 1 (the button; 12 is the idle timeout), or 107, back
+        /// from hibernate, which only the button does on these devices. Null when there is no such event or no Reason.
+        /// </summary>
+        public static bool? WakeByPowerButton(string? eventsXml)
+        {
+            if (eventsXml == null) return null;
+            var newest = System.Text.RegularExpressions.Regex.Match(eventsXml, @"<Event[\s>].*?</Event>", System.Text.RegularExpressions.RegexOptions.Singleline);
+            if (!newest.Success) return null;
+            var id = System.Text.RegularExpressions.Regex.Match(newest.Value, @"<EventID[^>]*>\s*(\d+)\s*<");
+            if (!id.Success) return null;
+            if (id.Groups[1].Value == "107") return true;
+            if (id.Groups[1].Value != "507") return null;
+            var reason = System.Text.RegularExpressions.Regex.Match(newest.Value, @"Name\s*=\s*['""]Reason['""]\s*>\s*(\d+)\s*<");
+            return reason.Success ? reason.Groups[1].Value == "1" : null;
+        }
+
+        /// <summary>The query for the wake events (Kernel-Power 507 and 107) since <paramref name="sinceUtc"/>: the newest only.</summary>
+        public static string WakeQueryArguments(DateTime sinceUtc) =>
+            "qe System /q:\"*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=507 or EventID=107) and TimeCreated[@SystemTime>='"
+            + sinceUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture)
+            + "']]]\" /f:xml /c:1 /rd:true";
+
         /// <summary>The query for those events since <paramref name="sinceUtc"/>, newest first.</summary>
         public static string HibernateQueryArguments(DateTime sinceUtc) =>
             "qe System /q:\"*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=42) and TimeCreated[@SystemTime>='"

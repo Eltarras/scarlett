@@ -847,11 +847,11 @@ namespace Scarlett.Pages
 
         /// <summary>"Force close …?" for a suspended game on the Switch to shelf.</summary>
         private void AskKillSuspended(SuspendedGame entry) =>
-            AskInMenu(L10n.Format("Close0", entry.Name), L10n.Get("GameClosesRightAwayAnythingSince"), L10n.Get("CloseGame"), () =>
+            AskInMenu(L10n.Format("Close0", entry.Name), L10n.Get("GameClosesRightAwayAnythingSince"), L10n.Get("CloseGame"), async () =>
             {
-                QuickResume.ForceCloseSuspended(entry);
-                ShowToast(L10n.Format("0WasClosed", entry.Name));
-                FillMenuBody();
+                bool closed = await QuickResume.ForceCloseSuspendedAsync(entry);
+                ShowToast(closed ? L10n.Format("0WasClosed", entry.Name) : L10n.Format("WindowsDidntLetScarlettClose0", entry.Name), ms: closed ? 3000 : 4500);
+                if (_menuOpen) FillMenuBody();
             }, Palette.Danger);
 
         private void ShowMenuAsk()

@@ -175,7 +175,6 @@ namespace Scarlett.Services.Library
                 await EmulatedLibrary.FindAgainAsync(game);
                 if (EmulatedLibrary.Problem(game) is string problem) throw new InvalidOperationException(problem);
             }
-            QuickResume.MakeRoom(); // keep enough memory free for this game
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _played[game.Key] = now;
             game.LastPlayed = now;

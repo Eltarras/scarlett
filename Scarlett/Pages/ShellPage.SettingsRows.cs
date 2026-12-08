@@ -337,6 +337,7 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("SuspendWhenSwitchingGames"), Glyph = "",
                     Detail = L10n.Get("SuspendWhenSwitchingGamesDescription"),
                     IsOn = () => d.AutoSuspendOnSwitch, Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; SaveAndApply(); } },
+                .. ControllerReconnectRows(),
                 PadRow.Section(L10n.Get("OnHome")),
                 new() { Label = L10n.Get("Position"), Glyph = "",
                     PreviewDetail = L10n.Get("PositionDescription"),
@@ -368,6 +369,46 @@ namespace Scarlett.Pages
                         SaveAndApply();
                     } },
             ];
+        }
+
+        private bool _settingUpGamepadRestart;
+
+        /// <summary>
+        /// On an Ally: how Scarlett switches the controller around sleep (and reconnects it for a resumed Steam game).
+        /// Switching the whole controller needs nothing; switching only the gamepad needs one admin approval (<see cref="GamepadRestart"/>).
+        /// </summary>
+        private PadRow[] ControllerReconnectRows()
+        {
+            if (!GamepadRestart.Available) return [];
+            return
+            [
+                new() { Label = L10n.Get("ControllerReconnect"), Glyph = "\uE7FC",
+                    Detail = L10n.Get("ControllerReconnectDescription"),
+                    Options = new[] { L10n.Get("WholeController"), L10n.Get("GamepadOnly") },
+                    Selected = () => GamepadRestart.Installed ? 1 : 0,
+                    Choose = i => { if ((i == 1) != GamepadRestart.Installed) _ = ChangeGamepadRestartAsync(i == 1); } },
+            ];
+        }
+
+        private async Task ChangeGamepadRestartAsync(bool install)
+        {
+            if (_settingUpGamepadRestart) return;
+            _settingUpGamepadRestart = true;
+            try
+            {
+                if (install)
+                {
+                    switch (await GamepadRestart.SetUpAsync())
+                    {
+                        case GamepadRestart.SetupResult.Done: ShowToast(L10n.Get("ScarlettNowSwitchesOnlyTheGamepad")); break;
+                        case GamepadRestart.SetupResult.NoGamepad: ShowToast(L10n.Get("ScarlettCouldntFindTheBuiltInGamepad")); break;
+                        case GamepadRestart.SetupResult.Failed: ShowToast(L10n.Get("CouldntSetUpTheGamepadRestart")); break;
+                    }
+                }
+                else if (!await GamepadRestart.RemoveAsync()) ShowToast(L10n.Get("CouldntRemoveTheGamepadRestart"));
+            }
+            finally { _settingUpGamepadRestart = false; }
+            Rebuild();
         }
 
         /// <summary>"Row · Clips: Home and menu".</summary>

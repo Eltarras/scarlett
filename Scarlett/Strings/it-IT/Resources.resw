@@ -1587,6 +1587,10 @@
     <value>{0} è stato chiuso</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="WindowsDidntLetScarlettClose0" xml:space="preserve">
+    <value>Windows non ha permesso a Scarlett di chiudere {0}</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
     <value>7-35 W (modificando si passa in Manuale)</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -2461,6 +2465,30 @@
   </data>
   <data name="Bottom" xml:space="preserve">
     <value>In basso</value>
+  </data>
+  <data name="ControllerReconnect" xml:space="preserve">
+    <value>Riconnessione del controller dopo la sospensione</value>
+  </data>
+  <data name="ControllerReconnectDescription" xml:space="preserve">
+    <value>Come Scarlett disconnette e riconnette il controller intorno alla sospensione, così un gioco ripreso lo vede tornare. Controller intero spegne e riaccende il controller, che può connettersi due volte. Solo gamepad agisce solo sul gamepad, quindi si connette una volta, e chiede l'approvazione dell'amministratore una volta.</value>
+  </data>
+  <data name="WholeController" xml:space="preserve">
+    <value>Controller intero</value>
+  </data>
+  <data name="GamepadOnly" xml:space="preserve">
+    <value>Solo gamepad</value>
+  </data>
+  <data name="ScarlettNowSwitchesOnlyTheGamepad" xml:space="preserve">
+    <value>Scarlett ora agisce solo sul gamepad</value>
+  </data>
+  <data name="ScarlettCouldntFindTheBuiltInGamepad" xml:space="preserve">
+    <value>Scarlett non ha trovato il gamepad integrato</value>
+  </data>
+  <data name="CouldntSetUpTheGamepadRestart" xml:space="preserve">
+    <value>Impossibile configurare il riavvio del gamepad</value>
+  </data>
+  <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
+    <value>Impossibile rimuovere il riavvio del gamepad</value>
   </data>
   <data name="SleepWhenIdleOnBattery" xml:space="preserve">
     <value>Sospensione per inattività a batteria</value>

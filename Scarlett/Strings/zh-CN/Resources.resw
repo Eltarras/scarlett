@@ -3005,6 +3005,10 @@
     <value>已关闭 {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="WindowsDidntLetScarlettClose0" xml:space="preserve">
+    <value>Windows 不允许 Scarlett 关闭 {0}</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
   <data name="Suspended0Ago" xml:space="preserve">
     <value>已挂起 {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -6121,6 +6125,30 @@
   </data>
   <data name="TriggerTest" xml:space="preserve">
     <value>扳机测试</value>
+  </data>
+  <data name="ControllerReconnect" xml:space="preserve">
+    <value>睡眠后重新连接控制器</value>
+  </data>
+  <data name="ControllerReconnectDescription" xml:space="preserve">
+    <value>Scarlett 在睡眠前后如何断开并重新连接控制器，让恢复的游戏看到它重新连接。“整个控制器”会将控制器关闭再打开，可能会连接两次。“仅手柄”只切换手柄，因此只连接一次，并且只需管理员批准一次。</value>
+  </data>
+  <data name="WholeController" xml:space="preserve">
+    <value>整个控制器</value>
+  </data>
+  <data name="GamepadOnly" xml:space="preserve">
+    <value>仅手柄</value>
+  </data>
+  <data name="ScarlettNowSwitchesOnlyTheGamepad" xml:space="preserve">
+    <value>Scarlett 现在只切换手柄</value>
+  </data>
+  <data name="ScarlettCouldntFindTheBuiltInGamepad" xml:space="preserve">
+    <value>Scarlett 找不到内置手柄</value>
+  </data>
+  <data name="CouldntSetUpTheGamepadRestart" xml:space="preserve">
+    <value>无法设置手柄重启</value>
+  </data>
+  <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
+    <value>无法移除手柄重启</value>
   </data>
   <data name="SleepWhenIdleOnBattery" xml:space="preserve">
     <value>使用电池时闲置睡眠</value>

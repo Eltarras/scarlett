@@ -363,11 +363,14 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>Windows' own record of hibernating since <paramref name="sinceUtc"/> (the System event log), or null when it can't be read.</summary>
-        private static string? QueryHibernateEvents(DateTime sinceUtc)
+        private static string? QueryHibernateEvents(DateTime sinceUtc) => QueryEventLog(SleepEvidence.HibernateQueryArguments(sinceUtc.AddSeconds(-5)));
+
+        /// <summary>Events from Windows' event log as XML (wevtutil with these arguments), or null when they can't be read.</summary>
+        internal static string? QueryEventLog(string arguments)
         {
             try
             {
-                var start = new ProcessStartInfo("wevtutil.exe", SleepEvidence.HibernateQueryArguments(sinceUtc.AddSeconds(-5)))
+                var start = new ProcessStartInfo("wevtutil.exe", arguments)
                 {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
                 };
@@ -383,7 +386,7 @@ namespace Scarlett.Services.Sleep
             }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[Sleep] hibernate: the event log couldn't be read: {ex.Message}");
+                DebugLogger.Log($"[Sleep] the event log couldn't be read: {ex.Message}");
                 return null;
             }
         }

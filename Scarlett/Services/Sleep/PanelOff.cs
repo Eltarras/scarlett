@@ -382,49 +382,15 @@ namespace Scarlett.Services.Sleep
             connected is { } c ? $"{c.BuiltIn} built-in + {c.Other} other" : "unreadable";
 
         /// <summary>schtasks /query: the task exists for this user. Bounded.</summary>
-        private static bool TaskExists(string name) => Schtasks(out _, "/query", "/tn", name) == 0;
+        private static bool TaskExists(string name) => Schtasks.Run(out _, TaskLimit, "/query", "/tn", name) == 0;
 
         /// <summary>schtasks /run: starts the task (elevated, in this desktop session) and returns at once. Bounded.</summary>
         private static bool RunTask(string name)
         {
             var clock = Stopwatch.StartNew();
-            int code = Schtasks(out string output, "/run", "/tn", name);
+            int code = Schtasks.Run(out string output, TaskLimit, "/run", "/tn", name);
             DebugLogger.Log($"[Sleep] panel: task {name}: exit {code} in {clock.ElapsedMilliseconds} ms{(code != 0 && output.Length > 0 ? " (" + output + ")" : "")}");
             return code == 0;
-        }
-
-        /// <summary>Runs schtasks.exe without a window. Its exit code, or -1 when it couldn't run or took too long.</summary>
-        private static int Schtasks(out string output, params string[] args)
-        {
-            output = "";
-            try
-            {
-                var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"))
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
-                using var process = Process.Start(start);
-                if (process == null) return -1;
-                var stdout = process.StandardOutput.ReadToEndAsync();
-                var stderr = process.StandardError.ReadToEndAsync();
-                if (!process.WaitForExit(TaskLimit))
-                {
-                    try { process.Kill(); } catch { }
-                    output = "timed out";
-                    return -1;
-                }
-                output = string.Join(" ", (stderr.Result + " " + stdout.Result).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim())).Trim();
-                return process.ExitCode;
-            }
-            catch (Exception ex)
-            {
-                output = ex.Message;
-                return -1;
-            }
         }
 
         /// <summary>

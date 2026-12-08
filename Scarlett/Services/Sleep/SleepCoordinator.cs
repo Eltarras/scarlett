@@ -78,6 +78,11 @@ namespace Scarlett.Services.Sleep
         /// </summary>
         private static string? _pendingResume;
         private static long _pendingSince;
+        /// <summary>
+        /// The controller is off for <see cref="_pendingResume"/>: it comes on with the game's resume, or as soon as the
+        /// game won't be resumed (see ControllerOffBeforeFreezeAsync). UI thread.
+        /// </summary>
+        private static bool _pendingControllerOff;
         /// <summary>A game frozen for a sleep waits for the first input to come back (the controller is watched for it).</summary>
         internal static bool ResumePending => _pendingResume != null;
 
@@ -90,6 +95,7 @@ namespace Scarlett.Services.Sleep
             GameSurfaceWindow.DisplayChanged += RefitAfterDisplayChange;
             DownloadManager.Changed += OnDownloadsChanged;
             UserActivity.Input += OnUserInput;
+            QuickResume.Changed += OnQuickResumeChanged;
             try { PanelOff.Init(Windows.Storage.ApplicationData.Current.LocalFolder.Path); }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] panel: not available: {ex.Message}"); }
             // Undo a dark download mode left behind by a crash (each does nothing if it wasn't left off): the picture on
@@ -176,13 +182,21 @@ namespace Scarlett.Services.Sleep
         public static void ShutDown()
         {
             UserActivity.Input -= OnUserInput;
+            QuickResume.Changed -= OnQuickResumeChanged;
             if (_pendingResume is string waiting)
             {
                 DebugLogger.Log($"[Sleep] Scarlett is closing: {FrozenName(waiting)} stays frozen in Quick Resume");
                 _pendingResume = null;
             }
+            _pendingControllerOff = false;
             _cancel?.Cancel();
             _ = LeavePowerSaving();
+            // The controller never stays off without Scarlett (off for a frozen game, or by a sleep flow cut short).
+            if (ControlsPower.IsOff)
+            {
+                var ui = _ui;
+                _hardwareWork = _hardwareWork.ContinueWith(_ => Safely("turning the controls on", () => ControlsPower.TurnOn(ui)), TaskScheduler.Default);
+            }
             ResumePausedDownloads();
             try { _hardwareWork.Wait(TimeSpan.FromSeconds(4)); } catch { }
             // Long enough to get the Off task started; it finishes on its own after Scarlett is gone, and anything left
@@ -248,6 +262,8 @@ namespace Scarlett.Services.Sleep
             var clock = _flowClock = Stopwatch.StartNew();
             // When the device went to sleep (Stopwatch timestamp); 0 while it hasn't, or if it never does.
             long sleptAt = 0;
+            // The game in front, once frozen: resumed after the sleep.
+            string? resumeKey = null;
             // The Hibernate setting plans this sleep now, while the animation runs: the battery as it is, the timeout
             // into the plans. Download mode can be hours long, so there it is planned when the sleep itself comes.
             var hibernate = download ? null : Hibernation.PrepareAsync();
@@ -267,7 +283,9 @@ namespace Scarlett.Services.Sleep
                 return;
             }
 
-            string? resumeKey = null;
+            bool controllerOff = false;
+            // When the device was asked to sleep, for Windows' own record of the wake.
+            var sleepUtc = DateTime.UtcNow;
             try
             {
                 try
@@ -281,9 +299,10 @@ namespace Scarlett.Services.Sleep
                     {
                         if (pauseDownloads) PauseDownloadsForSleep();
                         screen.ShowGoingToSleep(downloadsPaused: pauseDownloads);
+                        controllerOff = await ControllerOffBeforeFreezeAsync(frontGame);
                     }
                     resumeKey = await FreezeGamesAsync(frontGame);
-                    if (download && await DownloadModeAsync(screen, clock, cancel.Token, sleepNow.Token))
+                    if (download && await DownloadModeAsync(screen, clock, HoldControls(), cancel.Token, sleepNow.Token))
                     {
                         // Power press during the download screen: pause the downloads and sleep like the sleep path.
                         Current = State.SleepAnimating;
@@ -292,14 +311,18 @@ namespace Scarlett.Services.Sleep
                         await Task.Delay(SleepScreen.SleepTime);
                     }
                     else if (!download && SleepScreen.SleepTime - clock.Elapsed is var left && left > TimeSpan.Zero) await Task.Delay(left);
+                    // The controller drops at standby and comes back at wake: never with a frozen game waiting and the
+                    // controller on (download mode keeps it on for B until dark, a power press there sleeps at once).
+                    if (resumeKey != null && !ControlsPower.IsOff) await Task.Run(() => Safely("turning the controls off", () => { if (AllyController.Present) ControlsPower.TurnOff(); }));
                     Current = State.Asleep;
                     await HibernatePlannedAsync(hibernate ?? Hibernation.PrepareAsync());
+                    sleepUtc = DateTime.UtcNow;
                     sleptAt = await SleepUntilWakeAsync();
                 }
                 catch (OperationCanceledException) { DebugLogger.Log("[Sleep] download mode cancelled"); }
                 finally
                 {
-                    _ = LeavePowerSaving();
+                    _ = LeavePowerSaving(HoldControls());
                     // Never asleep: the sleep's own hibernate timeout leaves the plans now. Awake again: it stays
                     // until someone uses the device, so a sleep Windows starts again by itself hibernates the same.
                     Hibernation.FlowOver(sleptAt);
@@ -311,28 +334,46 @@ namespace Scarlett.Services.Sleep
             catch (Exception ex) { DebugLogger.Log($"[Sleep] sleep flow failed: {ex}"); }
             finally { Finish(); }
 
+            // Power saving's own way back first (the controls stay off for a frozen game), so what's off is known.
+            var back = LeavePowerSaving(HoldControls());
+            if (await Task.WhenAny(back, Task.Delay(TimeSpan.FromSeconds(8))) != back) DebugLogger.Log("[Sleep] leaving power saving is taking long; going on anyway");
+            bool controlsOff = controllerOff || ControlsPower.IsOff || _pendingControllerOff;
+
             // The game that was in front comes back with the first input after the device went to sleep, which may
             // already have come (the press that woke it), or at once when it never slept. Otherwise it stays frozen
             // until someone uses the device (OnUserInput). A game still waiting from an earlier sleep waits on.
             var waiting = _pendingResume;
             _pendingResume = null;
-            if (SleepModeDecision.ResumeAfterFlow(resumeKey, sleptAt, waiting, _pendingSince) is not var (key, since)) return;
+            _pendingControllerOff = false;
+            if (SleepModeDecision.ResumeAfterFlow(resumeKey, sleptAt, waiting, _pendingSince) is not var (key, since))
+            {
+                if (controlsOff) await TurnControlsOnAsync("no frozen game to resume");
+                return;
+            }
+            // With the controller off, the press that woke the device is the only input there was, and Scarlett
+            // doesn't see it: Windows' own record of the wake says whether it was the power button.
+            if (since != 0 && controlsOff && !UserActivity.InputSince(since) && await WokenByPowerButtonAsync(sleepUtc)) UserActivity.Note();
             if (since != 0 && !UserActivity.InputSince(since))
             {
                 _pendingResume = key;
                 _pendingSince = since;
+                // Off until the game runs again: it would get the controller's return as soon as it's unfrozen.
+                _pendingControllerOff = controlsOff;
                 IdleSleep.UpdateControllerWatch();
                 DebugLogger.Log(sleptAt != 0
-                    ? $"[Sleep] woke without anyone using the device: {FrozenName(key)} stays frozen until a button is pressed"
+                    ? $"[Sleep] woke without anyone using the device: {FrozenName(key)} stays frozen until a button is pressed{(controlsOff ? " (the controller stays off)" : "")}"
                     : $"[Sleep] {FrozenName(key)} stays frozen until a button is pressed");
                 return;
             }
             if (since != 0) DebugLogger.Log($"[Sleep] input after waking: resuming {FrozenName(key)}");
-            await ResumeFrozenAsync(key);
+            await ResumeFrozenAsync(key, controlsOff);
+
+            // Leaving power saving keeps the controls off while a frozen game waits for them (this flow's, or an earlier one's).
+            bool HoldControls() => resumeKey != null || _pendingControllerOff;
 
             void Finish()
             {
-                _ = LeavePowerSaving();
+                _ = LeavePowerSaving(HoldControls());
                 // Every way out, also before the sleep screen was up: a sleep that never happened gives its hibernate
                 // timeout back (does nothing when the flow already said how it ended).
                 Hibernation.FlowOver(sleptAt);
@@ -366,6 +407,29 @@ namespace Scarlett.Services.Sleep
             DebugLogger.Log($"[Sleep] sleep screen over the display at {b.X},{b.Y} {b.Width}x{b.Height}");
             return screen;
         }
+
+        /// <summary>
+        /// Before the game in front is frozen for sleep: switch the Ally's controller off, and give the game a moment to
+        /// take that while it runs. Otherwise the controller drops at standby and comes back at wake while the game is
+        /// frozen, and Windows hands the game those changes right after it's unfrozen: Unity games crashed on exactly
+        /// that (Haste, Silksong: a null read in UnityPlayer.dll under a Windows.Gaming.Input device event, 2026-12-08,
+        /// with and without a controller reset by Scarlett). It stays off while the game waits for the first input after
+        /// waking, and the resume switches it on again once the game runs, which is also the reconnect Steam Input needs:
+        /// one connect. Not in download mode, where B on the controller cancels
+        /// the download screen: there the controls go off when it goes dark (or right before standby), with the game
+        /// already frozen, and stay off until it runs again. The game then only sees the controller gone, as it is.
+        /// True when it went off.
+        /// </summary>
+        private static async Task<bool> ControllerOffBeforeFreezeAsync(Game? front)
+        {
+            if (front == null || front.IsApp || !SettingsStore.Data.AutoSuspendOnSwitch || QuickResume.IsSuspended(front.Key)) return false;
+            bool off = await Task.Run(() => AllyController.Present && ControlsPower.TurnOff());
+            if (off) await Task.Delay(ControllerOffSettle);
+            return off;
+        }
+
+        /// <summary>How long a game runs after the controller went off, before it's frozen for sleep.</summary>
+        private static readonly TimeSpan ControllerOffSettle = TimeSpan.FromMilliseconds(500);
 
         /// <summary>
         /// The display changed mode while the sleep screen is up (a game's own resolution giving way to the desktop's, or
@@ -410,7 +474,7 @@ namespace Scarlett.Services.Sleep
         /// power press during the download screen asked to pause and sleep now; throws OperationCanceledException when
         /// download mode was left (B, or a press while dark).
         /// </summary>
-        private static async Task<bool> DownloadModeAsync(SleepScreen screen, Stopwatch clock, CancellationToken cancel, CancellationToken sleepNow)
+        private static async Task<bool> DownloadModeAsync(SleepScreen screen, Stopwatch clock, bool holdControls, CancellationToken cancel, CancellationToken sleepNow)
         {
             using var screenUp = CancellationTokenSource.CreateLinkedTokenSource(cancel, sleepNow);
             try
@@ -447,7 +511,7 @@ namespace Scarlett.Services.Sleep
                 cancel.ThrowIfCancellationRequested();
             }
             DebugLogger.Log("[Sleep] downloads finished: going to sleep");
-            await LeaveBeforeSleepAsync(cancel);
+            await LeaveBeforeSleepAsync(holdControls, cancel);
             return false;
         }
 
@@ -457,9 +521,9 @@ namespace Scarlett.Services.Sleep
         /// returns as soon as the screen and controls are back, as before. Throws OperationCanceledException (no sleep)
         /// when the panel isn't verified back.
         /// </summary>
-        private static async Task LeaveBeforeSleepAsync(CancellationToken cancel)
+        private static async Task LeaveBeforeSleepAsync(bool holdControls, CancellationToken cancel)
         {
-            var leave = LeavePowerSaving();
+            var leave = LeavePowerSaving(holdControls);
             if (await Task.WhenAny(leave, Task.Delay(LeaveBeforeSleep, cancel)) != leave && !cancel.IsCancellationRequested)
                 DebugLogger.Log($"[Sleep] leaving power saving took over {LeaveBeforeSleep.TotalSeconds:0} s");
             cancel.ThrowIfCancellationRequested();
@@ -598,22 +662,80 @@ namespace Scarlett.Services.Sleep
             _ui.TryEnqueue(() =>
             {
                 if (_pendingResume is not string key || Active || _previewing || !UserActivity.InputSince(_pendingSince)) return;
+                bool controlsOff = _pendingControllerOff;
                 _pendingResume = null;
+                _pendingControllerOff = false;
                 DebugLogger.Log($"[Sleep] input after waking: resuming {FrozenName(key)}");
-                _ = ResumeFrozenAsync(key);
+                _ = ResumeFrozenAsync(key, controlsOff);
             });
         }
 
-        /// <summary>Thaw the game frozen for a sleep and bring it to the front, unless Quick Resume already resumed or closed it.</summary>
-        private static async Task ResumeFrozenAsync(string key)
+        /// <summary>
+        /// Quick Resume changed: if the game waiting for input left it (closed, ended, resumed from Quick Resume), there
+        /// is nothing to resume, and a controller held off for it comes back on.
+        /// </summary>
+        private static void OnQuickResumeChanged()
+        {
+            if (_pendingResume == null || _ui == null) return;
+            _ui.TryEnqueue(() =>
+            {
+                if (_pendingResume is not string key || QuickResume.IsSuspended(key)) return;
+                bool controlsOff = _pendingControllerOff;
+                _pendingResume = null;
+                _pendingControllerOff = false;
+                DebugLogger.Log($"[Sleep] {key} left Quick Resume while it waited for input; nothing to resume");
+                if (controlsOff) _ = TurnControlsOnAsync("the frozen game left Quick Resume");
+            });
+        }
+
+        /// <summary>
+        /// Thaw the game frozen for a sleep and bring it to the front, unless Quick Resume already resumed or closed it.
+        /// With the controller off for it, the resume switches it on once the game runs; any way that doesn't happen, it
+        /// comes on here.
+        /// </summary>
+        private static async Task ResumeFrozenAsync(string key, bool controlsOff)
         {
             if (!QuickResume.IsSuspended(key))
-            {
                 DebugLogger.Log($"[Sleep] {key} isn't frozen any more (resumed or closed from Quick Resume); nothing to resume");
-                return;
+            else
+            {
+                try { await QuickResume.ResumeAsync(key, controllerOff: controlsOff); }
+                catch (Exception ex) { DebugLogger.Log($"[Sleep] resuming after sleep failed: {ex.Message}"); }
             }
-            try { await QuickResume.ResumeAsync(key); }
-            catch (Exception ex) { DebugLogger.Log($"[Sleep] resuming after sleep failed: {ex.Message}"); }
+            if (controlsOff || ControlsPower.IsOff) await TurnControlsOnAsync("after the resume");
+        }
+
+        /// <summary>The controller on again (does nothing if it's on), off the UI thread.</summary>
+        private static Task TurnControlsOnAsync(string why)
+        {
+            if (!ControlsPower.IsOff) return Task.CompletedTask;
+            DebugLogger.Log($"[Sleep] turning the controls on: {why}");
+            var ui = _ui;
+            return Task.Run(() => Safely("turning the controls on", () => ControlsPower.TurnOn(ui)));
+        }
+
+        /// <summary>
+        /// Whether the device last woke through the power button, from Windows' own record (Kernel-Power 507, leaving
+        /// Modern Standby, with Reason 1; or 107, back from hibernate, which only the button does). The record may come
+        /// a moment after the screen is back, so it is looked for a few times. True also when it can't be told (no record,
+        /// the log unreadable): the game then comes back as it did before waiting for input. False only for a wake with
+        /// another reason (the charger, a timer).
+        /// </summary>
+        private static async Task<bool> WokenByPowerButtonAsync(DateTime sleepUtc)
+        {
+            for (int look = 0; look < 3; look++)
+            {
+                if (look > 0) await Task.Delay(TimeSpan.FromMilliseconds(600));
+                var xml = await Task.Run(() => Hibernation.QueryEventLog(SleepEvidence.WakeQueryArguments(sleepUtc.AddSeconds(-5))));
+                if (xml == null) break;
+                if (SleepEvidence.WakeByPowerButton(xml) is bool button)
+                {
+                    DebugLogger.Log(button ? "[Sleep] Windows says the power button woke the device" : "[Sleep] Windows says something other than the power button woke the device");
+                    return button;
+                }
+            }
+            DebugLogger.Log("[Sleep] Windows' record of the wake can't be read; taking it as the power button");
+            return true;
         }
 
         private static string FrozenName(string key) => QuickResume.Games.FirstOrDefault(g => g.Key == key)?.Name ?? key;
@@ -663,7 +785,7 @@ namespace Scarlett.Services.Sleep
                 Safely("turning the screen off", ScreenPower.TurnOff);
                 // The stick lights go dark with the screen, while the controller still listens (only lights Scarlett set).
                 Safely("turning the lights off", () => AllyLighting.SetDark(true));
-                Safely("turning the controls off", ControlsPower.TurnOff);
+                Safely("turning the controls off", () => ControlsPower.TurnOff());
                 // Brightness 0 is already there: the panel switch only goes further, and falls back to it.
                 Safely("turning the panel off", () => PanelOff.Enter(panelCancel.Token));
             }, TaskScheduler.Default);
@@ -696,9 +818,10 @@ namespace Scarlett.Services.Sleep
         /// <summary>
         /// The one way out of power saving. Safe to call any number of times, from every exit. Returns the hardware work
         /// that puts things back: the desktop on the built-in panel first, then the controls and the brightness, then
-        /// (in the background, see <see cref="PanelOff.TurningOff"/>) the virtual display off.
+        /// (in the background, see <see cref="PanelOff.TurningOff"/>) the virtual display off. With
+        /// <paramref name="holdControls"/> the controls stay off: a frozen game waits to get them back as it runs.
         /// </summary>
-        private static Task LeavePowerSaving()
+        private static Task LeavePowerSaving(bool holdControls = false)
         {
             if (!_powerSaving) return _hardwareWork;
             _powerSaving = false;
@@ -724,7 +847,8 @@ namespace Scarlett.Services.Sleep
             {
                 var panel = PanelRestore.NotNeeded;
                 Safely("putting the desktop back on the built-in panel", () => panel = PanelOff.RestoreLayout("leaving download mode"));
-                Safely("turning the controls on", () => ControlsPower.TurnOn(ui));
+                if (holdControls) DebugLogger.Log("[Sleep] the controls stay off until the frozen game has resumed");
+                else Safely("turning the controls on", () => ControlsPower.TurnOn(ui));
                 Safely("turning the lights on", () => AllyLighting.SetDark(false));
                 Safely("turning the screen on", ScreenPower.TurnOn);
                 Safely("releasing the power request", () => stayAwake?.Dispose());

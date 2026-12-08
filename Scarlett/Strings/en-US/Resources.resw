@@ -3258,6 +3258,10 @@
     <value>{0} was closed</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="WindowsDidntLetScarlettClose0" xml:space="preserve">
+    <value>Windows didn't let Scarlett close {0}</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
   <data name="Suspended0Ago" xml:space="preserve">
     <value>Suspended {0} ago</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -7238,6 +7242,38 @@
   <data name="TriggerTest" xml:space="preserve">
     <value>Trigger test</value>
     <comment>ShellPage.GameMenu.cs: the card with the trigger meter, when it is apart from the actuation sliders</comment>
+  </data>
+  <data name="ControllerReconnect" xml:space="preserve">
+    <value>Controller reconnect after sleep</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="ControllerReconnectDescription" xml:space="preserve">
+    <value>How Scarlett disconnects and reconnects the controller around sleep, so a resumed game sees it come back. Whole controller switches the controller off and on, and it can connect twice. Gamepad only switches just the gamepad, so it connects once, and asks for admin approval once.</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="WholeController" xml:space="preserve">
+    <value>Whole controller</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="GamepadOnly" xml:space="preserve">
+    <value>Gamepad only</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="ScarlettNowSwitchesOnlyTheGamepad" xml:space="preserve">
+    <value>Scarlett now switches only the gamepad</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="ScarlettCouldntFindTheBuiltInGamepad" xml:space="preserve">
+    <value>Scarlett couldn't find the built-in gamepad</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="CouldntSetUpTheGamepadRestart" xml:space="preserve">
+    <value>Couldn't set up the gamepad restart</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
+    <value>Couldn't remove the gamepad restart</value>
+    <comment>ShellPage.SettingsRows.cs</comment>
   </data>
   <data name="SleepWhenIdleOnBattery" xml:space="preserve">
     <value>Sleep when idle on battery</value>
