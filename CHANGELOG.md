@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Updates clean up after themselves.** Each update from inside Scarlett left its downloaded setup file (about
+  110 MB) behind, so Scarlett grew with every update. Scarlett now deletes those files when it starts, including the
+  ones earlier updates left. Reported by C on Discord.
 - Fixed the charge limit staying at a limit set in Armoury Crate. The device can't tell Scarlett its limit, so
   until you set one in Scarlett, **Settings → Performance → Charge limit** shows 100%, and choosing 100% there
   changed nothing because it was already shown as current. Choosing an option now always sends it to the device.
