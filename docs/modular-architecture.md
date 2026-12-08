@@ -281,6 +281,14 @@ Progress (one PR per screen, each tested on the Ally before the next):
   Its search box is `ISearchable`: the shell keeps the search-bar cursor the Library and Game Pass share. The game page
   and View all grid stay overlays in ShellPage, reached through `IShellHost`. The ambient wash and artwork release
   still read the Store's shelves from ShellPage, next to Game Pass's, until Game Pass moves.
+- **Game Pass** (branch `surface-gamepass`). `GamePassFeed` is the shared store: the catalog, the curated lists' IDs and
+  the list games not in the catalog yet, and their loading; the Store's Game Pass shelf takes the catalog from it, and
+  downloads ask it to refresh the badges. `GamePassViewModel` (no XAML; linked into the tests) builds the shelves
+  (recommended from the games you play, "Because you played", the lists, the biggest genres, every game) and the
+  featured block, matches the search, and opens a tile or every game. `GamePassSurface` is the view, and `ISearchable`
+  like the Store's. Both are `IShelfSurface`s: the shell asks the showing one for the ambient wash's art and tells
+  each when its art is on screen, so ShellPage no longer names either's shelves. The game page and View all grid stay
+  overlays in ShellPage.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
