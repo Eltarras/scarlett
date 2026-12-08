@@ -124,7 +124,7 @@ namespace Scarlett.Pages
         {
             var detail = new List<string> { L10n.SourceLabel(game) };
             if (StorageCatalog.DriveOf(game) is { } letter) detail.Add(letter);
-            detail.Add(game.LastPlayed > 0 ? L10n.Format("Played0", AgoLower(DateTimeOffset.FromUnixTimeSeconds(game.LastPlayed))) : L10n.Get("NeverPlayed"));
+            detail.Add(game.LastPlayed > 0 ? L10n.Format("Played0", RelativeTime.AgoLower(DateTimeOffset.FromUnixTimeSeconds(game.LastPlayed))) : L10n.Get("NeverPlayed"));
             return new PadRow
             {
                 Label = game.Name, Glyph = "",
