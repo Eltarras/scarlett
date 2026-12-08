@@ -100,7 +100,7 @@ namespace Scarlett.Pages
                 steps => steps.RenderEmulatedGames(), steps => steps.OpenEmulatedGames = steps._findEmulated),
             // The tile layout for Settings, or the sidebar; in setup simply the choice between the two.
             new(SettingsLayoutId, _ => true, _ => true, steps => steps.RenderSettingsLayout(), steps => steps.ApplySettingsLayout()),
-            // 0.2.1: the accent and highlight colors, the update screen's first page after the notes (in setup, right
+            // 0.2.2: the accent and highlight colors, the update screen's first page after the notes (in setup, right
             // after the device pages: SetupFlow), so the pages after it already show the colors chosen. Every device.
             // Shown everywhere as they are chosen, saved in Apply; PutBackColors undoes the showing if the screen goes
             // away unfinished.
@@ -880,7 +880,7 @@ namespace Scarlett.Pages
             SettingsStore.Save();
         }
 
-        // ── Colors (0.2.1) ──────────────────────────────────────────────
+        // ── Colors (0.2.2) ──────────────────────────────────────────────
 
         /// <summary>The answers: ids from ColorChoices.Accents and .Highlights, starting from the saved ones.</summary>
         private string _accent = Palette.WindowsAccentChoice, _highlight = Palette.WhiteHighlight;

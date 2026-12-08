@@ -5,8 +5,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-## 0.2.1 (2026-12-07)
-
 - **A new look, in your colors.** Scarlett now uses the same colors as Windows, Game Bar and the Xbox full screen
   experience: neutral greys instead of slightly green ones. Choose the **accent color** (what's on, running or chosen)
   and the **highlight color** (the ring around whatever the controller is on) on the first page after this update, or
@@ -14,6 +12,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Scarlett's: Scarlett green, Xbox green, blue, teal, purple, pink, red or orange. The highlight is white, the accent,
   or one of the same colors. Both change at once everywhere, including the sleep screen, and the Command Center widget
   in Game Bar takes the highlight. The performance overlay now uses Windows 11's Segoe UI Variable font.
+- **One set of design tokens, the groundwork for themes.** Scarlett's colours, text sizes, corners and animation
+  speeds now come from one place instead of being set screen by screen. Near-identical values were merged, so a few
+  corners and text sizes move by a pixel or two, onboarding's white is a touch softer, and the window behind
+  Scarlett while it starts is now the same dark as Home.
+
+## 0.2.1 (2026-12-07)
+
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked
   achievements in, the latest first, with how far along each is, and a **Recent unlocks** list across them. A game's
   achievement list now shows each achievement's picture, and progress on locked ones where Steam keeps it; hidden
