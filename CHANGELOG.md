@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- Fixed the charge limit staying at a limit set in Armoury Crate. The device can't tell Scarlett its limit, so
+  until you set one in Scarlett, **Settings → Performance → Charge limit** shows 100%, and choosing 100% there
+  changed nothing because it was already shown as current. Choosing an option now always sends it to the device.
+  Reported by OFgeo on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked
