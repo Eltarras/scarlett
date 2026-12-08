@@ -12,48 +12,6 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Services.Library
 {
-    /// <summary>One way to get a game: a store, its price there, and how to buy or install it.</summary>
-    public sealed class StoreOffer
-    {
-        public GameSource Source { get; init; }
-        public decimal? Price { get; set; }            // in your currency; null = unknown
-        public string? PriceText { get; set; }
-        public decimal? Regular { get; set; }
-        public string? RegularText { get; set; }       // before discount
-        public string? CheckoutUri { get; set; }
-        public StoreItem? Item { get; set; }           // for installing (owned / Game Pass)
-        public bool GamePass { get; set; }
-    }
-
-    /// <summary>A game in the unified store: listed once, with offers from every store that sells it.</summary>
-    public sealed class StoreGame
-    {
-        public required string Key { get; init; }
-        public required string Title { get; set; }
-        public string? SteamAppId { get; set; }
-        public string? WideUrl { get; set; }
-        public string? HeroUrl { get; set; }
-        public string? CoverUrl { get; set; }
-        public string? Description { get; set; }
-        public List<StoreOffer> Offers { get; } = new();
-        public List<string> Screenshots { get; } = new();
-        public List<(string Name, string Thumb, string Url)> Videos { get; } = new();
-        public bool Enriched { get; set; }
-        public bool IsHardware { get; set; }
-        public (GameSource Source, string? Price, int? Savings)? FeaturedDeal { get; set; }
-        public string? EpicPromotion { get; set; }
-
-        public StoreOffer? Cheapest => Offers.Where(o => o.Price != null).OrderBy(o => o.Price).FirstOrDefault()
-                                       ?? Offers.FirstOrDefault(o => o.GamePass) ?? Offers.FirstOrDefault();
-
-        public StoreOffer Offer(GameSource s)
-        {
-            var o = Offers.FirstOrDefault(x => x.Source == s);
-            if (o == null) Offers.Add(o = new StoreOffer { Source = s });
-            return o;
-        }
-    }
-
     /// <summary>
     /// The unified store: shelves built from Steam's featured lists, cross-store deals, Epic's free games and
     /// Game Pass; each game appears once. Opening a game gathers every store's offer (Steam and Xbox prices in
@@ -110,6 +68,13 @@ namespace Scarlett.Services.Library
             "Free soon" => L10n.Get("PriceFreeSoon"),
             null => "",
             _ => text,
+        };
+
+        /// <summary>A store's name for people: on tiles, price chips and the game page.</summary>
+        public static string StoreName(GameSource s) => s switch
+        {
+            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG",
+            GameSource.Emulated => L10n.Get("Emulated"), _ => L10n.Get("AddedByYou"),
         };
 
         private static bool Blocked(string host) => BlockedUntil.TryGetValue(host, out var until) && DateTime.UtcNow < until;

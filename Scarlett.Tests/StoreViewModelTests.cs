@@ -1,0 +1,226 @@
+using Scarlett.Services.Library;
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    public sealed class StoreViewModelTests
+    {
+        private static StoreGame Game(string title) => new() { Key = title.Replace(" ", "").ToLowerInvariant(), Title = title };
+
+        private static List<StoreGame> Games(string prefix, int count) =>
+            Enumerable.Range(1, count).Select(i => Game($"{prefix} {i}")).ToList();
+
+        private sealed class Harness
+        {
+            public readonly List<(string Title, List<StoreGame> Games)> Shelves = new();
+            public readonly Dictionary<string, StoreGame> Known = new();
+            public bool Loading;
+            public Func<string, List<StoreGame>> Search = _ => new();
+            public readonly List<string> Searched = new();
+            public readonly List<StoreGame> Opened = new();
+            public readonly List<StoreSection> OpenedSections = new();
+            public int ResultsChanged, StatusChanged;
+            public readonly StoreViewModel Model;
+
+            public Harness(params (string Title, List<StoreGame> Games)[] shelves)
+            {
+                Shelves.AddRange(shelves);
+                foreach (var (_, games) in shelves) foreach (var g in games) Known[g.Key] = g;
+                Model = new StoreViewModel(() => Shelves, () => Loading, Known, q =>
+                {
+                    Searched.Add(q);
+                    return Task.FromResult(Search(q));
+                }, Opened.Add, OpenedSections.Add);
+                Model.ResultsChanged += () => ResultsChanged++;
+                Model.StatusChanged += () => StatusChanged++;
+                Model.PickFront();
+            }
+
+            public string[] Shown(int section) => Model.Sections()[section].Shown.Select(g => g.Title).ToArray();
+        }
+
+        /// <summary>Top sellers 1–8, New releases 1–3 and one free game: the front takes Top sellers 1, the free game and New releases 1.</summary>
+        private static Harness Store() =>
+            new(("Top sellers", Games("Top", 8)), ("New releases", Games("New", 3)), ("Free games", Games("Free", 1)));
+
+        [Fact]
+        public void TheContractIdsNeverChange()
+        {
+            // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
+            var model = new Harness().Model;
+            Assert.Equal(
+                new[] { "store.front", "store.loading", "store.search.status", "store.sections" },
+                model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal(
+                new[] { "store.open", "store.search", "store.search.typed" },
+                model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal("viewall:3", StoreViewModel.ViewAllId(3));
+        }
+
+        [Fact]
+        public void UnderTheFrontTheShelvesSkipItsGamesAndPreviewFive()
+        {
+            var h = Store();
+            Assert.Equal("Top 1", h.Model.Front?.Feature?.Game.Title);
+            Assert.Equal("Free 1", h.Model.Front?.TopSpot?.Game.Title);
+            Assert.Equal("New 1", h.Model.Front?.BottomSpot?.Game.Title);
+            Assert.True(h.Model.ShowsFront);
+
+            var sections = h.Model.Sections();
+            Assert.Equal(new[] { "Top sellers", "New releases", "Free games" }, sections.Select(s => s.Title));
+            Assert.Equal(new[] { 0, 1, 2 }, sections.Select(s => s.Index));
+            Assert.Equal(new[] { "Top 2", "Top 3", "Top 4", "Top 5", "Top 6" }, h.Shown(0));
+            Assert.Equal(new[] { "New 2", "New 3" }, h.Shown(1));
+            Assert.Empty(h.Shown(2));
+            // View all is there whenever the row shows fewer games than the shelf has.
+            Assert.All(sections, s => Assert.True(s.ViewAll));
+            Assert.Same(h.Shelves[0].Games, sections[0].Games);
+
+            // Prices are fetched for the front first, then the previews.
+            Assert.Equal(new[] { "Top 1", "Free 1", "New 1", "Top 2", "Top 3", "Top 4", "Top 5", "Top 6", "New 2", "New 3" },
+                h.Model.Previewed(h.Shelves).Select(g => g.Title));
+        }
+
+        [Fact]
+        public void WhileLoadingTheShelvesShowTheirFirstGames()
+        {
+            var h = Store();
+            h.Loading = true;
+            Assert.False(h.Model.ShowsFront);
+            Assert.True(h.Model.Read(StoreViewModel.LoadingFeed) is true);
+            Assert.Equal(new[] { "Top 1", "Top 2", "Top 3", "Top 4", "Top 5" }, h.Shown(0));
+            Assert.Equal(new[] { "New 1", "New 2", "New 3" }, h.Shown(1));
+            var sections = h.Model.Sections();
+            Assert.True(sections[0].ViewAll);
+            Assert.False(sections[1].ViewAll);
+            Assert.False(sections[2].ViewAll);
+        }
+
+        [Fact]
+        public async Task ResultsComeFirstAlwaysWithViewAllAndHideTheFront()
+        {
+            var h = Store();
+            h.Search = _ => new() { Game("Hades"), Game("Hades II") };
+            await h.Model.SearchAsync("  hades ", 0);
+
+            Assert.Equal(new[] { "hades" }, h.Searched);
+            Assert.Equal("hades", h.Model.Results?.Query);
+            Assert.False(h.Model.ShowsFront);
+            var results = h.Model.Sections()[0];
+            Assert.True(results.IsResults);
+            Assert.Equal("hades", results.Title);
+            Assert.Equal(new[] { "Hades", "Hades II" }, results.Shown.Select(g => g.Title));
+            Assert.True(results.ViewAll);
+            // Without the front, the shelves start from their first game again.
+            Assert.Equal(new[] { "Top 1", "Top 2", "Top 3", "Top 4", "Top 5" }, h.Shown(1));
+            Assert.True(h.Known.ContainsKey("hadesii"));
+            Assert.Equal(new StoreSearchState(StoreSearchStatus.Done, "hades", 2), h.Model.Read(StoreViewModel.SearchStatusFeed));
+            Assert.Equal(1, h.ResultsChanged);
+            Assert.Equal(2, h.StatusChanged); // searching, then found
+        }
+
+        [Fact]
+        public async Task TheSameQueryOrAShortOneDoesNotSearchAgainAndAnEmptyBoxClears()
+        {
+            var h = Store();
+            h.Search = _ => new() { Game("Celeste") };
+            await h.Model.SearchAsync("celeste", 0);
+            await h.Model.SearchAsync("celeste ", 0); // already showing
+            await h.Model.SearchAsync("c", 0); // too short: the results stay
+            Assert.Equal(new[] { "celeste" }, h.Searched);
+            Assert.Equal("celeste", h.Model.Results?.Query);
+
+            await h.Model.SearchAsync(" ", 0); // an empty box goes back to the shelves
+            Assert.Null(h.Model.Results);
+            Assert.True(h.Model.ShowsFront);
+            Assert.Equal(StoreSearchStatus.None, h.Model.SearchState.Status);
+            Assert.Equal(2, h.ResultsChanged);
+        }
+
+        [Fact]
+        public async Task TypingAgainCancelsTheSearchWaitingForAPause()
+        {
+            var h = Store();
+            h.Search = q => new() { Game(q) };
+            var typed = h.Model.SearchAsync("celeste", StoreViewModel.TypingPauseMs);
+            await h.Model.SearchAsync("hades", 0);
+            await typed;
+            Assert.Equal(new[] { "hades" }, h.Searched);
+            Assert.Equal("hades", h.Model.Results?.Query);
+        }
+
+        [Fact]
+        public async Task AFailedSearchSaysSoAndKeepsTheLastResults()
+        {
+            var h = Store();
+            h.Search = _ => new() { Game("Tunic") };
+            await h.Model.SearchAsync("tunic", 0);
+            h.Search = _ => throw new InvalidOperationException("offline");
+            await h.Model.SearchAsync("balatro", 0);
+            Assert.Equal(StoreSearchStatus.Failed, h.Model.SearchState.Status);
+            Assert.Equal("tunic", h.Model.Results?.Query);
+        }
+
+        [Fact]
+        public async Task AFrontTileKeepsTheShelfsGameWhenASearchListsItAgain()
+        {
+            var h = Store();
+            var shelfCopy = h.Shelves[0].Games[0];
+            var searchCopy = Game("Top 1");
+            h.Search = _ => new() { searchCopy };
+            await h.Model.SearchAsync("top", 0);
+
+            Assert.Same(shelfCopy, h.Model.GameFor(new StoreTile("top1", Front: true)));
+            Assert.Same(searchCopy, h.Model.GameFor(new StoreTile("top1", Front: false)));
+            Assert.True(h.Model.Run(StoreViewModel.Open, new StoreTile("top1", Front: true)));
+            Assert.True(h.Model.Run(StoreViewModel.Open, new StoreTile("new2", Front: false)));
+            Assert.Equal(new[] { shelfCopy, h.Shelves[1].Games[1] }, h.Opened);
+        }
+
+        [Fact]
+        public async Task ViewAllOpensItsRowAndTheResultsFallBackToTheFirstShelf()
+        {
+            var h = Store();
+            Assert.True(h.Model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(1), Front: false)));
+            Assert.Equal("New releases", h.OpenedSections[0].Title);
+            Assert.Same(h.Shelves[1].Games, h.OpenedSections[0].Games);
+
+            h.Search = _ => new() { Game("Hades") };
+            await h.Model.SearchAsync("hades", 0);
+            Assert.True(h.Model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(-1), Front: false)));
+            Assert.True(h.OpenedSections[1].IsResults);
+            Assert.Equal("hades", h.OpenedSections[1].Title);
+
+            // The results' tile after the results went away.
+            await h.Model.SearchAsync("", 0);
+            Assert.True(h.Model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(-1), Front: false)));
+            Assert.Equal("Top sellers", h.OpenedSections[2].Title);
+
+            Assert.False(h.Model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(3), Front: false)));
+            Assert.False(h.Model.Run(StoreViewModel.Open, new StoreTile("viewall:x", Front: false)));
+            Assert.False(h.Model.Run(StoreViewModel.Open, new StoreTile("unknown", Front: false)));
+            Assert.False(h.Model.Run(StoreViewModel.Open, "top1")); // not a tile
+            Assert.False(h.Model.Run(StoreViewModel.Search, 42));
+            Assert.False(h.Model.Run("store.unknown"));
+            Assert.Equal(3, h.OpenedSections.Count);
+            Assert.Empty(h.Opened);
+        }
+
+        [Fact]
+        public void NoShelvesMeansNoFrontNoRowsAndNothingToOpen()
+        {
+            var h = new Harness();
+            Assert.Null(h.Model.Front?.Feature);
+            Assert.Empty(h.Model.Sections());
+            Assert.Empty(h.Model.Previewed(h.Shelves));
+            Assert.Null(h.Model.GameFor(new StoreTile("top1", Front: true)));
+            Assert.False(h.Model.Run(StoreViewModel.Open, new StoreTile(StoreViewModel.ViewAllId(0), Front: false)));
+            Assert.Equal(new StoreSearchState(StoreSearchStatus.None), h.Model.Read(StoreViewModel.SearchStatusFeed));
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
@@ -65,6 +66,49 @@ namespace Scarlett.Surfaces
         Task LoadSquareArtAsync(Game game, Grid tile);
 
         void OpenUri(string uri);
+
+        /// <summary>A Store game's page, with every store's offer (an overlay over the screen).</summary>
+        void OpenStoreProduct(StoreGame game);
+
+        /// <summary>A full grid of games over the screen (a shelf's View all). Picking one calls <paramref name="open"/> with its tag.</summary>
+        void OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open);
+
+        /// <summary>Redraws every focus ring (a search box gained or lost the keyboard focus).</summary>
+        void RefreshFocus();
+
+        /// <summary>The cursor is in the content, on neither the header nor a search bar.</summary>
+        bool CursorInContent { get; }
+
+        /// <summary>The cursor is on the screen's search bar, typing or not.</summary>
+        bool SearchHasCursor(ISurface surface);
+
+        /// <summary>The cursor moves onto the showing screen's search bar (Up from the top of its content).</summary>
+        void SelectSearch();
+
+        /// <summary>The cursor moves onto the search bar and typing starts (Y).</summary>
+        void BeginSearch();
+
+        /// <summary>Off the search bar: back to the content, or on up to the header.</summary>
+        void LeaveSearch(bool toHeader);
+
+        /// <summary>Something in the content was picked with the pointer: the cursor moves there.</summary>
+        void SelectContentWithPointer();
+    }
+
+    /// <summary>
+    /// A screen with a search bar. The shell keeps the bar's cursor, which the Library's and Game Pass's bars share:
+    /// moving onto a bar only puts the cursor there; A starts typing and brings up the keyboard, Y does both.
+    /// </summary>
+    internal interface ISearchable
+    {
+        /// <summary>The box has the keyboard focus.</summary>
+        bool SearchEditing { get; }
+
+        /// <summary>Starts typing in the box, with the touch keyboard.</summary>
+        void BeginTyping();
+
+        /// <summary>A while typing: search now rather than after the pause.</summary>
+        void SubmitSearch();
     }
 
     /// <summary>

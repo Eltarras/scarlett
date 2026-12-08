@@ -18,7 +18,6 @@ namespace Scarlett.Pages
         private Zone _zone = Zone.Content;
         private int _zoneIndex;
         private List<FrameworkElement> _libRailRows = new();
-        private List<FrameworkElement> _storeRailRows = new();
 
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -50,21 +49,17 @@ namespace Scarlett.Pages
 
             for (int i = 0; i < _libRailRows.Count; i++)
                 SetRing(_libRailRows[i], _zone == Zone.Rail && _tab == Tab.Library && i == _libRailIndex);
-            for (int i = 0; i < _storeRailRows.Count; i++)
-                SetRing(_storeRailRows[i], _zone == Zone.Rail && _tab == Tab.Store && i == _storeIndex);
 
             RefreshStripRing();
             // One cursor: while a search box has it, the page's own highlight steps aside.
             bool onSearch = _zone == Zone.Content && CursorOnSearch;
             LibrarySearch.Selected = onSearch && _tab == Tab.Library;
             GamePassSearch.Selected = onSearch && _tab == Tab.GamePass;
-            StoreSearchFrame.BorderBrush = onSearch && _tab == Tab.Store ? RingBrush : NoRing;
             bool content = _zone == Zone.Content && !onSearch;
             UpdateRowRing();
             LibGrid.SetRingVisible(content);
             GpShelves.SetRingVisible(content);
             GpSearchResults.SetRingVisible(content);
-            StoreShelves.SetRingVisible(content);
             foreach (var surface in _tabSurfaces) surface.RefreshFocus();
             if (InDownloads) UpdateDownloadRows();
         }
@@ -120,14 +115,13 @@ namespace Scarlett.Pages
                     return StripInput(b);
                 case Zone.Rail:
                 {
-                    bool lib = _tab == Tab.Library;
-                    int count = lib ? _libRail.Count : Stores.Length;
-                    int index = lib ? _libRailIndex : _storeIndex;
+                    // Only the Library has a rail: switching tabs puts the cursor back in the content.
+                    int index = _libRailIndex;
                     switch (b)
                     {
-                        case PadButton.Up when index > 0: SelectRail(lib, index - 1); break;
+                        case PadButton.Up when index > 0: SelectRail(index - 1); break;
                         case PadButton.Up: SetZone(Zone.Header, HeaderItems().Count - 1); break;
-                        case PadButton.Down when index < count - 1: SelectRail(lib, index + 1); break;
+                        case PadButton.Down when index < _libRail.Count - 1: SelectRail(index + 1); break;
                         case PadButton.Right or PadButton.A: SetZone(Zone.Content); break;
                         case PadButton.B: SetZone(Zone.Content); ShowTab(Tab.Home); break;
                     }
@@ -137,10 +131,10 @@ namespace Scarlett.Pages
             return false;
         }
 
-        private void SelectRail(bool library, int index)
+        private void SelectRail(int index)
         {
-            if (library) { _libRailIndex = index; BuildLibrary(); }
-            else { _storeIndex = index; ShowStore(); }
+            _libRailIndex = index;
+            BuildLibrary();
             RefreshFocusVisuals();
             UiSound.Play(ElementSoundKind.Focus);
         }

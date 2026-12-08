@@ -10,6 +10,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -65,11 +66,7 @@ namespace Scarlett.Pages
             return _storeIcons[source] = icon;
         }
 
-        private static string StoreName(GameSource s) => s switch
-        {
-            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG",
-            GameSource.Emulated => L10n.Get("Emulated"), _ => L10n.Get("AddedByYou"),
-        };
+        private static string StoreName(GameSource s) => UnifiedStore.StoreName(s);
 
         /// <summary>A Library rail entry: a games filter (by source), Apps, or Downloads.</summary>
         private sealed record RailEntry(string LabelKey, RailKind Kind, GameSource? Source)
@@ -87,14 +84,7 @@ namespace Scarlett.Pages
         private int _libRailIndex;
         private LibrarySort _sort = LibrarySort.Recent;
 
-        private static readonly (string Label, GameSource? Source, string StoreUri)[] Stores =
-        {
-            ("Xbox", GameSource.Xbox, "msxbox://"),
-            ("Steam", GameSource.Steam, "steam://open/bigpicture/store"),
-            ("Epic Games", GameSource.Epic, "com.epicgames.launcher://store"),
-        };
-        private int _storeIndex;
-        private bool _gpLoaded, _storeLoaded;
+        private bool _gpLoaded;
         private List<StoreItem> _gamePass = new();
         private readonly Dictionary<GameSource, List<StoreItem>> _owned = new();
 
@@ -110,16 +100,9 @@ namespace Scarlett.Pages
                 else if (item.Tag is string s2 && s2.StartsWith("add:")) OpenAddPicker(isApp: s2 == "add:app");
             };
             GpShelves.SetHeader(_gpFront);
-            StoreShelves.SetHeader(_storeFront);
             GpShelves.SelectedWithPointer += SelectCatalogContent;
-            StoreShelves.SelectedWithPointer += SelectCatalogContent;
-            StoreHeaderTitle.Text = L10n.Get("Store");
-            StoreHeaderTitle.SizeChanged += (_, _) => AlignStoreInfo();
-            StoreInfoText.SizeChanged += (_, _) => AlignStoreInfo();
-            UpdateStoreInfo();
             GpShelves.Activated += OnGpActivated;
             GpSearchResults.Activated += item => { if (item.Tag is StoreItem game) OpenGamePassItem(game); };
-            StoreShelves.Activated += OnShelfActivated;
             LibrarySearch.Placeholder = L10n.Get("SearchLibrary");
             GamePassSearch.Placeholder = L10n.Get("SearchPCGamePass");
             LibrarySearch.QueryChanged += BuildLibrary;
@@ -726,7 +709,7 @@ namespace Scarlett.Pages
             {
                 var (title, items) = shelves[n];
                 bool ranked = ReferenceEquals(items, popular);
-                int limit = ranked ? 10 : ShelfPreview;
+                int limit = ranked ? 10 : StoreViewModel.ShelfPreview;
                 var tiles = items.Take(limit).ToList();
                 if (ranked || items.Count > limit) tiles.Add(GpViewAllTile(n, items.Count));
                 view.Add(new Shelf(title, tiles, RankedCovers: ranked));
@@ -808,10 +791,10 @@ namespace Scarlett.Pages
         {
             var key = UnifiedStore.Key(s.Title);
             bool inCatalog = _gamePass.Any(i => i.Id == s.Id);
-            if (!_storeGames.TryGetValue(key, out var g))
+            if (!_storeFeed.Games.TryGetValue(key, out var g))
             {
                 g = new StoreGame { Key = key, Title = s.Title, CoverUrl = s.CoverUrl, HeroUrl = s.HeroUrl, WideUrl = s.WideUrl, Description = s.Description };
-                _storeGames[key] = g;
+                _storeFeed.Games[key] = g;
             }
             if (inCatalog && !g.Offers.Any(o => o.GamePass))
                 g.Offers.Add(new StoreOffer { Source = GameSource.Xbox, GamePass = true, PriceText = "Game Pass", Item = s });
@@ -871,6 +854,7 @@ namespace Scarlett.Pages
 
         // ── Search bars (Library, Game Pass, Store) ─────────────────────
         // Moving onto a search bar only puts the cursor there; A starts typing and brings up the keyboard. Y does both.
+        // A screen moved out of ShellPage keeps its own box (ISearchable); the cursor on it is still kept here.
 
         private bool _searchSelected;
 
@@ -878,12 +862,11 @@ namespace Scarlett.Pages
         {
             Tab.Library => LibrarySearch.IsEditing,
             Tab.GamePass => GamePassSearch.IsEditing,
-            Tab.Store => SearchFocused,
-            _ => false,
+            _ => SurfaceOf(_tab) is ISearchable search && search.SearchEditing,
         };
 
         /// <summary>The cursor is on the current page's search bar (typing or not), so the page's own ring steps aside.</summary>
-        private bool CursorOnSearch => (_searchSelected || SearchEditing) && _tab is Tab.Library or Tab.GamePass or Tab.Store;
+        private bool CursorOnSearch => (_searchSelected || SearchEditing) && (_tab is Tab.Library or Tab.GamePass || SurfaceOf(_tab) is ISearchable);
 
         private void SelectSearch()
         {
@@ -901,7 +884,7 @@ namespace Scarlett.Pages
             {
                 case Tab.Library: LibrarySearch.Begin(); break;
                 case Tab.GamePass: GamePassSearch.Begin(); break;
-                case Tab.Store: OpenStoreSearch(); break;
+                default: (SurfaceOf(_tab) as ISearchable)?.BeginTyping(); break;
             }
             UpdateFooter();
         }
@@ -942,7 +925,7 @@ namespace Scarlett.Pages
             if (SearchEditing)
             {
                 if (button is PadButton.LB or PadButton.RB) return false;
-                if (_tab == Tab.Store && button == PadButton.A) _ = RunSearchAsync(StoreSearchBox.Text, 0);
+                if (button == PadButton.A && SurfaceOf(_tab) is ISearchable search) search.SubmitSearch();
                 if (button is PadButton.A or PadButton.B or PadButton.Down) LeaveSearch(false);
                 else if (button == PadButton.Up) LeaveSearch(true);
                 return true;
@@ -1002,7 +985,7 @@ namespace Scarlett.Pages
             var installed = InstalledStoreIds();
             GpShelves.UpdateBadges(item => GpBadge(item, installed));
             RefreshGamePassFront(installed);
-            RefreshStorePrices();
+            _storeFeed.RefreshPrices();
             if (_product != null) UpdateProductButtons();
             if (!LauncherIsActive || _tab != Tab.Library) _libraryDirty = true;
             else if (InDownloads)

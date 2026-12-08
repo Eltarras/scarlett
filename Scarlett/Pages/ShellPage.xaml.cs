@@ -99,6 +99,8 @@ namespace Scarlett.Pages
             _input.Pressed += OnPad;
             _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
             _friendsFeed.Changed += () => { if (_tab == Tab.Home) UpdateHeroMeta(); };
+            _storeFeed = new StoreFeed(force => _gpLoaded && _gpReady ? Task.FromResult(_gamePass) : LoadGamePassCatalogAsync(force), InstalledStoreIds);
+            _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
             _tabSurfaces = CreateTabSurfaces();
             _views = _tabSurfaces.Select(s => s.View).ToArray();
 
@@ -575,11 +577,6 @@ namespace Scarlett.Pages
         {
             hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
             hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home")));
-        }
-
-        private void AddStoreHints(List<(string, string)> hints)
-        {
-            hints.Add(("A", L10n.Get("Open"))); hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get("Home")));
         }
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);

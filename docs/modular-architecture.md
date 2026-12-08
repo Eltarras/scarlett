@@ -274,6 +274,13 @@ Progress (one PR per screen, each tested on the Ally before the next):
   ShowTab no longer switch on the tab. Friends is `FriendsFeed` (the shared store: refresh, history, Home's "is
   playing" line), `FriendsViewModel` (no XAML; linked into the tests) and `FriendsSurface` (the view). The `Tab` enum
   stays until every tab has moved.
+- **Store** (branch `surface-store`). `StoreFeed` is the shared store: the shelves and their loading, and every game
+  the Store knows by key, which the game page and Game Pass read and add to; other screens ask it to refresh the tiles'
+  prices. `StoreViewModel` (no XAML; linked into the tests) has the featured picks, what each shelf previews, the search
+  and its status line, and opening a tile; moving along the shelves stays `ShelfView`'s. `StoreSurface` is the view.
+  Its search box is `ISearchable`: the shell keeps the search-bar cursor the Library and Game Pass share. The game page
+  and View all grid stay overlays in ShellPage, reached through `IShellHost`. The ambient wash and artwork release
+  still read the Store's shelves from ShellPage, next to Game Pass's, until Game Pass moves.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
