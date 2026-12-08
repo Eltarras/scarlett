@@ -1,13 +1,15 @@
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
+using Scarlett.Services.Downloads;
+using System;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The contribution points the shell fills from the registry (docs/modular-architecture.md, "Contribution registry"), with
-    /// what their contributions carry. Scarlett's own tabs and Settings categories are registered on them at startup
-    /// (ShellPage), the way plugins' will be.
+    /// what their contributions carry. Scarlett's own tabs, Settings categories and ≡ Options rows are registered on them at
+    /// startup (ShellPage), the way plugins' will be.
     /// </summary>
     internal static class ShellContributions
     {
@@ -17,8 +19,20 @@ namespace Scarlett.Surfaces
         /// <summary>Settings' categories. Visible for the layout (true: the hub's tiles; false: the rail).</summary>
         public static readonly ContributionPoint<SettingsCategoryContribution<SettingsView.Category>, bool> SettingsCategories =
             new(SettingsViewModel.PointId);
+
+        /// <summary>The rows of ≡ Options above its details. Visible for what it's open for.</summary>
+        public static readonly ContributionPoint<GameAction, GameActionTarget> GameActions = new("game.action");
     }
 
     /// <summary>nav.tab: a tab along the header, the screen it shows (its ID is the tab's) and its name.</summary>
     internal sealed record NavTab(ISurface Surface, string Label);
+
+    /// <summary>
+    /// What ≡ Options is open for: a game of the library, or a game of a store with the copy installed and its download, if
+    /// any (looked up once, as the menu opens).
+    /// </summary>
+    internal sealed record GameActionTarget(Game? Game, StoreItem? Item, Game? Installed, DownloadJob? Job);
+
+    /// <summary>game.action: a row of ≡ Options, built for what the menu is open for each time it opens.</summary>
+    internal sealed record GameAction(Func<GameActionTarget, PadRow> Row);
 }

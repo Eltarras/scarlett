@@ -103,6 +103,7 @@ namespace Scarlett.Pages
             _tour.Finished += OnWelcomeTourFinished;
             RegisterTabs();
             RegisterSettingsCategories();
+            RegisterGameActions();
             _tabs = _contributions.All(ShellContributions.Tabs);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
