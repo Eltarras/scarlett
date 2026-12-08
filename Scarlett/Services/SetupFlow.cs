@@ -9,7 +9,7 @@ namespace Scarlett.Services
     {
         internal enum Step
         {
-            Device, DeviceControl, LivingRoom, HoldShortcuts, QuickResume, EnhancedSleep, Hibernate, SleepAnimation,
+            Device, DeviceControl, LivingRoom, Colors, HoldShortcuts, QuickResume, EnhancedSleep, Hibernate, SleepAnimation,
             Home, Theme, Pages, SettingsLayout, AchievementPopups, Updates, SteamGridDb, Accounts, EmulatedGames, Community,
         }
 
@@ -33,6 +33,9 @@ namespace Scarlett.Services
             }
             Add(Step.LivingRoom, facts.LivingRoom);
             Add(Step.DeviceControl, !facts.LivingRoom && facts.DeviceControl);
+            // Colors: every device, right after the pages about the device itself (which decide the rest) and before the
+            // other choices, so every page after it already shows the colors chosen.
+            steps.Add(Step.Colors);
             Add(Step.HoldShortcuts, facts.HoldShortcuts);
             steps.Add(Step.QuickResume);
             Add(Step.EnhancedSleep, facts.EnhancedSleep);

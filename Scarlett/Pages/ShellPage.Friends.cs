@@ -332,7 +332,7 @@ namespace Scarlett.Pages
                 list.Children.Add(new TextBlock
                 {
                     Text = $"{title} · {group.Count}", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(12, 10, 0, 4),
-                    Foreground = green ? new SolidColorBrush(Palette.Accent) : new SolidColorBrush(Palette.TextSecondary),
+                    Foreground = green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
                 });
                 foreach (var p in group) list.Children.Add(FriendRow(p));
             }
@@ -459,7 +459,7 @@ namespace Scarlett.Pages
                 about.Children.Add(new TextBlock
                 {
                     Text = L10n.Get(p.Game != null ? "PlayingNowUpper" : "LastPlayedUpper"), FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, CharacterSpacing = TypeRamp.OverlineSpacing,
-                    Foreground = p.Game != null ? new SolidColorBrush(Palette.Accent) : new SolidColorBrush(Palette.TextSecondary),
+                    Foreground = p.Game != null ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
                 });
                 about.Children.Add(new TextBlock { Text = shown, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis });
                 about.Children.Add(new TextBlock
@@ -477,7 +477,7 @@ namespace Scarlett.Pages
             who.Children.Add(new Border
             {
                 CornerRadius = Theming.Shape.PillCorner(78), Padding = new Thickness(3), Child = face,
-                BorderThickness = new Thickness(3), BorderBrush = p.Online ? new SolidColorBrush(Palette.Accent) : NoRing,
+                BorderThickness = new Thickness(3), BorderBrush = p.Online ? Palette.AccentBrush : NoRing,
             });
             var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
             name.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -575,7 +575,7 @@ namespace Scarlett.Pages
                 {
                     Width = 12, Height = 12, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
                     Margin = new Thickness(0, 0, -1, -1),
-                    Fill = new SolidColorBrush(Palette.Accent), Stroke = new SolidColorBrush(Palette.TextOnLight), StrokeThickness = 2,
+                    Fill = Palette.AccentBrush, Stroke = new SolidColorBrush(Palette.TextOnLight), StrokeThickness = 2,
                 });
             return face;
         }

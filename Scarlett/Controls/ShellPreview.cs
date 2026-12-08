@@ -23,7 +23,7 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush Surface = new(Palette.Surface);
         private static readonly SolidColorBrush Stroke = new(Palette.Alpha(Palette.OverlayLight, 0x64));
         private static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
-        private static readonly SolidColorBrush Green = new(Palette.Accent);
+        private static SolidColorBrush Green => Palette.AccentBrush;
         private static readonly SolidColorBrush Ink = new(Palette.TextOnAccent);
 
         // Made-up game art for the sample games and the device photo's backdrop: sample data, not theme colors.

@@ -149,7 +149,7 @@
                     </Grid.ColumnDefinitions>
                     <!-- The label stays put; the cards scroll -->
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Border Width="8" Height="8" CornerRadius="{x:Bind t:Shape.PillCorner(8)}" Background="{x:Bind t:Palette.Paint(t:Palette.Accent)}"/>
+                        <Border Width="8" Height="8" CornerRadius="{x:Bind t:Shape.PillCorner(8)}" Background="{StaticResource TokenAccentBrush}"/>
                         <TextBlock x:Uid="ShellPageQuickResumeStripHeading" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.Bold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{StaticResource Muted}"/>
                     </StackPanel>
                     <ScrollViewer x:Name="QrStripScroll" Grid.Column="1" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Padding="4,4,40,4">
@@ -164,7 +164,7 @@
                     </Grid.Clip>
                     <Canvas x:Name="RowCanvas"/>
                     <Canvas x:Name="RowLabels" IsHitTestVisible="False">
-                        <Border x:Name="RowRing" BorderBrush="{x:Bind t:Palette.Paint(t:Palette.FocusRing)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerXL}" Canvas.ZIndex="10"/>
+                        <Border x:Name="RowRing" BorderBrush="{StaticResource TokenFocusRingBrush}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerXL}" Canvas.ZIndex="10"/>
                     </Canvas>
                 </Grid>
             </StackPanel>
@@ -348,7 +348,7 @@
                     <Grid>
                         <FontIcon Glyph="&#xE713;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/>
                         <!-- A new version is out (Settings → Updates). -->
-                        <Ellipse x:Name="UpdateDot" Width="9" Height="9" Fill="{x:Bind t:Palette.Paint(t:Palette.Accent)}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0" Visibility="Collapsed"/>
+                        <Ellipse x:Name="UpdateDot" Width="9" Height="9" Fill="{StaticResource TokenAccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0" Visibility="Collapsed"/>
                     </Grid>
                 </Border>
                 <Border x:Name="HeaderPower" Style="{StaticResource IconButton}" Tapped="Power_Tapped"><FontIcon Glyph="&#xE7E8;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/></Border>
@@ -509,7 +509,7 @@
         <!-- ── Guided tour (ShellPage.Onboarding.cs): dims everything but the part being explained ── -->
         <Grid x:Name="WelcomeTour" Visibility="Collapsed">
             <Path x:Name="TourDim" Fill="{x:Bind t:Palette.PaintAlpha(t:Palette.Background, 179)}" IsHitTestVisible="False"/>
-            <Border x:Name="TourRing" BorderBrush="{x:Bind t:Palette.Paint(t:Palette.FocusRing)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerXL}" IsHitTestVisible="False"
+            <Border x:Name="TourRing" BorderBrush="{StaticResource TokenFocusRingBrush}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerXL}" IsHitTestVisible="False"
                     HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
             <Border x:Name="WelcomeTourMenuHost" IsHitTestVisible="False"/>
             <Border x:Name="TourCard" Width="580" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,64"

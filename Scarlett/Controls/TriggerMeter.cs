@@ -21,9 +21,8 @@ namespace Scarlett.Controls
     /// </summary>
     internal sealed class TriggerMeter : Grid
     {
-        private static readonly Color Accent = Palette.Accent;
-        private static readonly SolidColorBrush FullBrush = new(Accent), PullBrush = new(Palette.Text),
-            MutedBrush = new(Palette.TextTertiary);
+        private static readonly SolidColorBrush PullBrush = new(Palette.Text), MutedBrush = new(Palette.TextTertiary);
+        private static SolidColorBrush FullBrush => Palette.AccentBrush;
         private readonly Bar _left, _right;
         private readonly Func<(int Left, int Right)> _points;
         private bool _rendering;
@@ -40,7 +39,8 @@ namespace Scarlett.Controls
             public DateTime PopUntil;
         }
 
-        private static readonly SolidColorBrush FrameBrush = new(Palette.LightAt(Theming.Opacity.Strong)), SelectedBrush = new(Palette.FocusRing);
+        private static readonly SolidColorBrush FrameBrush = new(Palette.LightAt(Theming.Opacity.Strong));
+        private static SolidColorBrush SelectedBrush => Palette.FocusRingBrush;
         private DateTime _buzzUntil;
 
         /// <param name="selected">The trigger being changed (highlighted); null for neither.</param>

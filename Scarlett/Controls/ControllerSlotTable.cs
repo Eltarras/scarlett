@@ -28,7 +28,7 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush CardBrush = new(Palette.Surface);
         private static readonly SolidColorBrush FocusedBrush = new(Palette.SurfaceFocused);
         private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
-        private static readonly SolidColorBrush White = new(Palette.FocusRing);
+        private static SolidColorBrush White => Palette.FocusRingBrush;
 
         private readonly Grid _grid = new() { ColumnSpacing = 8, RowSpacing = 6 };
         private readonly ScrollViewer _scroll;

@@ -176,6 +176,9 @@ namespace ScarlettWidget
             if (Window.Current == null || Window.Current.Visible) Bridge.Heartbeat();
             var s = Bridge.ReadState();
             _state = s;
+            // Scarlett's color choices: the focus ring is the highlight the user picked (Settings → System → Colors).
+            // Older Scarlett versions don't send them, which counts as the defaults.
+            if (s != null) Palette.ApplyChoices(s.Str("accent"), s.Str("highlight"));
 
             var game = s?.Obj("game");
             string key = s == null ? "none" : (s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
@@ -191,6 +194,8 @@ namespace ScarlettWidget
             // Desktop controls, while there is an app behind Game Bar they can be turned on or off for.
             if (s?.Obj("desk") != null) key += "|desk";
             if (DisplayLocked(s)) key += "|displayLocked";
+            // The rings are built with the highlight's color: rebuild when it changes.
+            key += "|" + Palette.FocusRing;
             if (key != _layoutKey)
             {
                 _layoutKey = key;
@@ -645,11 +650,11 @@ namespace ScarlettWidget
             return new Border { CornerRadius = new CornerRadius(16), Background = CardBack, Padding = new Thickness(16, 14, 16, 14), Child = content };
         }
 
-        /// <summary>Scarlett's focus: a 3 px white ring around whatever the controller is on.</summary>
+        /// <summary>Scarlett's focus: a 3 px ring in the highlight color (white by default) around whatever the controller is on.</summary>
         private static T Ring<T>(T c) where T : Control
         {
             c.UseSystemFocusVisuals = true;
-            c.FocusVisualPrimaryBrush = White;
+            c.FocusVisualPrimaryBrush = Paint(Palette.FocusRing);
             c.FocusVisualPrimaryThickness = new Thickness(3);
             c.FocusVisualSecondaryThickness = new Thickness(0);
             c.FocusVisualMargin = new Thickness(-3);

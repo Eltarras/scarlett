@@ -20,7 +20,7 @@ namespace Scarlett.Pages
         private List<FrameworkElement> _libRailRows = new();
         private List<FrameworkElement> _storeRailRows = new();
 
-        private static readonly SolidColorBrush RingBrush = new(Palette.FocusRing);
+        private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
         private List<Border> HeaderItems() =>
@@ -45,7 +45,7 @@ namespace Scarlett.Pages
             foreach (var b in new[] { DownloadIndicator, HeaderSettings, HeaderPower })
                 b.BorderBrush = _zone == Zone.Header && header.IndexOf(b) == _zoneIndex ? RingBrush : NoRing;
 
-            PlayButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 0 ? new SolidColorBrush(Palette.Accent) : NoRing;
+            PlayButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 0 ? Palette.AccentBrush : NoRing;
             OptionsButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 1 ? RingBrush : NoRing;
 
             for (int i = 0; i < _libRailRows.Count; i++)

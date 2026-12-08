@@ -38,8 +38,8 @@ namespace Scarlett.Controls
             Between = TimeSpan.FromMilliseconds(400), GiveUp = TimeSpan.FromMinutes(10);
 
         // Home's colours: near-black glass, a lighter well for art, white type, grey detail, the Quick Resume green.
-        private static readonly Windows.UI.Color Green = Palette.Accent,
-            Glass = Palette.Alpha(Palette.Surface, 0xF0), Well = Palette.SurfaceRaised,
+        private static SolidColorBrush Green => Palette.AccentBrush;
+        private static readonly Windows.UI.Color Glass = Palette.Alpha(Palette.Surface, 0xF0), Well = Palette.SurfaceRaised,
             Edging = Palette.LightAt(Opacity.Fill), Grey = Palette.TextTertiary;
 
         /// <param name="Progress">A sample's made-up progress for the card (<see cref="Sample"/>); null: the game's own.</param>
@@ -237,7 +237,7 @@ namespace Scarlett.Controls
             const double height = 48, art = 36;
             var name = new TextBlock { Text = item.Achievement.Name, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 };
             var word = new TextBlock { Text = L10n.Get(item.Achievement.Hidden ? "HiddenAchievementUnlocked" : "AchievementChipUnlocked"), FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Grey), VerticalAlignment = VerticalAlignment.Center };
-            var dot = new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(Green), VerticalAlignment = VerticalAlignment.Center };
+            var dot = new Ellipse { Width = 8, Height = 8, Fill = Green, VerticalAlignment = VerticalAlignment.Center };
             var row = Row(10, Art(item, art, round: true), dot, name, word);
             AddWaiting(row, waiting);
             name.Measure(new Windows.Foundation.Size(420, height));
@@ -260,7 +260,7 @@ namespace Scarlett.Controls
             AddWaiting(row, waiting);
             row.Margin = new Thickness(14, 0, 14, 0);
             var scale = new ScaleTransform { ScaleX = 1 };
-            var fill = new Rectangle { Height = barHeight, RadiusX = Theming.Shape.Pill(barHeight), RadiusY = Theming.Shape.Pill(barHeight), Fill = new SolidColorBrush(Green), RenderTransform = scale };
+            var fill = new Rectangle { Height = barHeight, RadiusX = Theming.Shape.Pill(barHeight), RadiusY = Theming.Shape.Pill(barHeight), Fill = Green, RenderTransform = scale };
             // Inset from the tile's rounded corners, so nothing has to be clipped to them.
             var bar = new Grid { Height = barHeight, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 0, 14, 7) };
             bar.Children.Add(new Rectangle { RadiusX = Theming.Shape.Pill(barHeight), RadiusY = Theming.Shape.Pill(barHeight), Fill = new SolidColorBrush(Well) });
@@ -282,7 +282,7 @@ namespace Scarlett.Controls
             var art = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
             Microsoft.UI.Xaml.Shapes.Shape MakeShape(Brush fill) => round ? new Ellipse { Fill = fill } : new Rectangle { Fill = fill, RadiusX = radius, RadiusY = radius };
             art.Children.Add(MakeShape(new SolidColorBrush(Well)));
-            art.Children.Add(new FontIcon { Glyph = "", FontSize = size * 0.46, Foreground = new SolidColorBrush(Green) });
+            art.Children.Add(new FontIcon { Glyph = "", FontSize = size * 0.46, Foreground = Green });
             string? source = item.Icon is { IsCompletedSuccessfully: true } fetched && fetched.Result is string file ? file : item.Achievement.IconUrl;
             if (source != null && Uri.TryCreate(source, UriKind.Absolute, out var uri))
                 art.Children.Add(MakeShape(new ImageBrush { ImageSource = new BitmapImage(uri) { DecodePixelWidth = (int)(size * 2) }, Stretch = Stretch.UniformToFill }));
@@ -293,7 +293,7 @@ namespace Scarlett.Controls
         private static StackPanel Lines(string label, double labelSize, string title, double titleSize, string? detail)
         {
             var lines = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            lines.Children.Add(new TextBlock { Text = label, FontSize = labelSize, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(Green), TextTrimming = TextTrimming.CharacterEllipsis });
+            lines.Children.Add(new TextBlock { Text = label, FontSize = labelSize, FontWeight = TypeRamp.SemiBold, Foreground = Green, TextTrimming = TextTrimming.CharacterEllipsis });
             lines.Children.Add(new TextBlock { Text = title, FontSize = titleSize, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             if (detail != null)
                 lines.Children.Add(new TextBlock { Text = detail, FontSize = TypeRamp.Body, Foreground = new SolidColorBrush(Grey), TextTrimming = TextTrimming.CharacterEllipsis });

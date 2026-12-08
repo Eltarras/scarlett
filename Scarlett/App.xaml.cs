@@ -73,6 +73,7 @@ namespace Scarlett
             // Before any window is built: pages look these keys up while they load. (Here and not in the
             // constructor, where WinUI refuses to hand out the application's resources.)
             Theming.TokenResources.Install(Resources);
+            Theming.Appearance.Start();
             PowerService.RestoreDesktopPreviewPlan();
             XboxMode.Watch();
             bool inXboxMode = XboxMode.IsOn;

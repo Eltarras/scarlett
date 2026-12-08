@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using Windows.UI;
 using Windows.UI.ViewManagement;
@@ -63,13 +64,15 @@ namespace Scarlett.Theming
         public static Color Black { get; internal set; } = Rgb(0x000000);
 
         // Focus
-        /// <summary>Windows: FocusStrokeColorOuter.</summary>
+        /// <summary>The highlight: the ring around whatever has focus. White by default, like Windows' FocusStrokeColorOuter;
+        /// the user can pick the accent or a swatch instead (ApplyChoices).</summary>
         public static Color FocusRing { get; internal set; } = Rgb(0xFFFFFF);
         /// <summary>The fill behind a focused list row.</summary>
         public static Color FocusFill { get; internal set; } = Argb(0x26FFFFFF);
 
-        // Accent and states. The accent is the one the user picked in Windows (Settings → Personalization → Colors),
-        // read once at start, in the shades Windows' dark theme uses. Scarlett's own greens are the fallback.
+        // Accent and states. The accent is the user's choice in Settings → System → Colors (ApplyChoices): by default the
+        // one picked in Windows (Settings → Personalization → Colors), in the shades Windows' dark theme uses, or one of
+        // the AccentSwatches. Scarlett's own greens are the fallback when Windows can't say.
         /// <summary>Running state, selection, toggles, progress, update dot. Windows: SystemAccentColorLight2
         /// (AccentFillColorDefault in the dark theme).</summary>
         public static Color Accent { get; internal set; } = WindowsAccent(UIColorType.AccentLight2, 0x84E08C);
@@ -89,8 +92,8 @@ namespace Scarlett.Theming
         public static Color DangerText { get; internal set; } = Rgb(0xFF99A4);
         /// <summary>Windows: SystemFillColorCaution.</summary>
         public static Color Warning { get; internal set; } = Rgb(0xFCE100);
-        /// <summary>Sale and achievement chips.</summary>
-        public static Color Highlight { get; internal set; } = Rgb(0xFACC15);
+        /// <summary>Sale and achievement chips; the HUD's yellow. (Not the highlight: that is <see cref="FocusRing"/>.)</summary>
+        public static Color Callout { get; internal set; } = Rgb(0xFACC15);
 
         /// <summary>Store colors on the game page. Fixed: themes don't change them, so a store stays recognizable.</summary>
         public static class Store
@@ -105,7 +108,7 @@ namespace Scarlett.Theming
         public static Color[] Avatars { get; internal set; } =
             { Rgb(0x6F5BD6), Rgb(0x3E8E5E), Rgb(0xB0563E), Rgb(0x2F6F8F), Rgb(0x8F6A2F), Rgb(0x7A3E6E) };
 
-        /// <summary>Performance HUD metric colors: one per graph, so they stay apart (it also uses Accent, Highlight,
+        /// <summary>Performance HUD metric colors: one per graph, so they stay apart (it also uses Accent, Callout,
         /// white at 0xB0 and black at 0x96).</summary>
         public static class Hud
         {
@@ -128,8 +131,8 @@ namespace Scarlett.Theming
             public static Color Status { get; internal set; } = Rgb(0x7C7C7C);
             public static Color Track { get; internal set; } = Rgb(0x727272);
             public static Color Faint { get; internal set; } = Rgb(0x5C5C5C);
-            public static Color Accent { get; internal set; } = AccentMuted;
-            public static Color Progress { get; internal set; } = AccentDim;
+            public static Color Accent => AccentMuted;
+            public static Color Progress => AccentDim;
         }
 
         /// <summary>Line drawings of controllers and devices.</summary>
@@ -150,7 +153,69 @@ namespace Scarlett.Theming
         {
             public static Color GradientStart { get; internal set; } = Rgb(0x131313);
             public static Color GradientMiddle { get; internal set; } = Rgb(0x1C1C1C);
-            public static Color GradientEnd { get; internal set; } = Mix(Rgb(0x2C2C2C), AccentDim, 0.15);
+            public static Color GradientEnd => Mix(Rgb(0x2C2C2C), AccentDim, 0.15);
+        }
+
+        // The user's choices (ScarlettSettingsData.AccentColor and HighlightColor)
+        /// <summary>The accent choice that follows Windows' accent color (the default).</summary>
+        public const string WindowsAccentChoice = "windows";
+        /// <summary>Highlight choices besides a swatch: white (the default) and the accent.</summary>
+        public const string WhiteHighlight = "white", AccentHighlight = "accent";
+
+        /// <summary>The colors offered for the accent and the highlight, in the order Settings shows them. Ids are saved:
+        /// never rename one. Scarlett green keeps Scarlett's old greens; the others are Windows accent colors.</summary>
+        public static readonly AccentSwatch[] AccentSwatches =
+        {
+            new AccentSwatch("scarlett-green", Rgb(0x84E08C), Rgb(0x73BD83), Rgb(0x3C9A4A)),
+            AccentSwatch.FromBase("xbox-green", 0x107C10),
+            AccentSwatch.FromBase("blue", 0x0078D4),
+            AccentSwatch.FromBase("teal", 0x00B7C3),
+            AccentSwatch.FromBase("purple", 0x8764B8),
+            AccentSwatch.FromBase("pink", 0xE3008C),
+            AccentSwatch.FromBase("red", 0xE81123),
+            AccentSwatch.FromBase("orange", 0xF7630C),
+        };
+
+        /// <summary>The swatch with this id, or null.</summary>
+        public static AccentSwatch FindSwatch(string id)
+        {
+            foreach (var swatch in AccentSwatches)
+                if (swatch.Id == id) return swatch;
+            return null;
+        }
+
+        /// <summary>Raised after <see cref="ApplyChoices"/> changed the accent or the highlight, on the caller's thread.</summary>
+        public static event Action Changed;
+
+        /// <summary>
+        /// Sets <see cref="Accent"/>, <see cref="AccentMuted"/>, <see cref="AccentDim"/> and <see cref="FocusRing"/> from the
+        /// saved choices: <paramref name="accent"/> is <see cref="WindowsAccentChoice"/> or a swatch id (anything else
+        /// counts as Windows), <paramref name="highlight"/> is <see cref="WhiteHighlight"/>, <see cref="AccentHighlight"/>
+        /// or a swatch id (anything else counts as white). Windows' accent is read again, so this also picks up a change
+        /// made in Windows.
+        /// </summary>
+        public static void ApplyChoices(string accent, string highlight)
+        {
+            Resolve(accent, highlight, out Color light2, out Color light1, out Color dark1, out Color ring);
+            bool changed = !Accent.Equals(light2) || !AccentMuted.Equals(light1) || !AccentDim.Equals(dark1) || !FocusRing.Equals(ring);
+            Accent = light2;
+            AccentMuted = light1;
+            AccentDim = dark1;
+            FocusRing = ring;
+            if (changed) Changed?.Invoke();
+        }
+
+        /// <summary>The colors a choice gives (as <see cref="ApplyChoices"/> would set them), without applying it: for
+        /// previews of a choice not made yet.</summary>
+        public static void Resolve(string accent, string highlight, out Color accentColor, out Color muted, out Color dim, out Color ring)
+        {
+            var swatch = accent == null ? null : FindSwatch(accent);
+            accentColor = swatch?.Accent ?? WindowsAccent(UIColorType.AccentLight2, 0x84E08C);
+            muted = swatch?.Muted ?? WindowsAccent(UIColorType.AccentLight1, 0x73BD83);
+            dim = swatch?.Dim ?? WindowsAccent(UIColorType.AccentDark1, 0x3C9A4A);
+            ring = highlight == AccentHighlight ? accentColor
+                : highlight != null && FindSwatch(highlight) is AccentSwatch ringSwatch ? ringSwatch.Accent
+                : Rgb(0xFFFFFF);
         }
 
         // Helpers
@@ -179,6 +244,64 @@ namespace Scarlett.Theming
             }
             catch (Exception) { }
             return Rgb(fallback);
+        }
+    }
+
+    /// <summary>A color offered for the accent and the highlight, in the three shades the accent is used in.</summary>
+    public sealed class AccentSwatch
+    {
+        /// <summary>Saved in settings: never renamed.</summary>
+        public string Id { get; }
+        /// <summary>The bright shade: <see cref="Palette.Accent"/>, the highlight ring, and the swatch Settings shows.</summary>
+        public Color Accent { get; }
+        public Color Muted { get; }
+        public Color Dim { get; }
+
+        public AccentSwatch(string id, Color accent, Color muted, Color dim)
+        {
+            Id = id;
+            Accent = accent;
+            Muted = muted;
+            Dim = dim;
+        }
+
+        /// <summary>
+        /// The shades of a Windows accent color for a dark background, the way Windows makes SystemAccentColorLight2,
+        /// Light1 and Dark1: the same hue at fixed lightness steps, so every swatch reads alike on Scarlett's greys.
+        /// </summary>
+        public static AccentSwatch FromBase(string id, uint rgb)
+        {
+            ToHsl(Palette.Rgb(rgb), out double h, out double s, out _);
+            s = Math.Min(s, 0.8);
+            return new AccentSwatch(id, FromHsl(h, s, 0.72), FromHsl(h, s, 0.6), FromHsl(h, s, 0.4));
+        }
+
+        private static void ToHsl(Color c, out double h, out double s, out double l)
+        {
+            double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+            l = (max + min) / 2;
+            if (max == min) { h = s = 0; return; }
+            double d = max - min;
+            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+            if (max == r) h = (g - b) / d + (g < b ? 6 : 0);
+            else if (max == g) h = (b - r) / d + 2;
+            else h = (r - g) / d + 4;
+            h /= 6;
+        }
+
+        private static Color FromHsl(double h, double s, double l)
+        {
+            double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+            return Color.FromArgb(0xFF, Channel(p, q, h + 1.0 / 3), Channel(p, q, h), Channel(p, q, h - 1.0 / 3));
+        }
+
+        private static byte Channel(double p, double q, double t)
+        {
+            if (t < 0) t += 1;
+            if (t > 1) t -= 1;
+            double v = t < 1.0 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2.0 / 3 ? p + (q - p) * (2.0 / 3 - t) * 6 : p;
+            return (byte)Math.Round(v * 255);
         }
     }
 

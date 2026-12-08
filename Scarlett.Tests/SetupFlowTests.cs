@@ -13,7 +13,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AnAllyHandheldGetsEveryPageInItsPlace() => Assert.Equal(new[]
         {
-            Step.Device, Step.DeviceControl, Step.HoldShortcuts, Step.QuickResume, Step.EnhancedSleep, Step.Hibernate, Step.SleepAnimation,
+            Step.Device, Step.DeviceControl, Step.Colors, Step.HoldShortcuts, Step.QuickResume, Step.EnhancedSleep, Step.Hibernate, Step.SleepAnimation,
             Step.Home, Step.Theme, Step.Pages, Step.SettingsLayout, Step.AchievementPopups, Step.Updates, Step.SteamGridDb, Step.Accounts,
             Step.EmulatedGames, Step.Community,
         }, SetupFlow.Order(AllyHandheld));
@@ -40,6 +40,22 @@ namespace Scarlett.Tests
                 Assert.Single(order, step => step == Step.AchievementPopups);
                 Assert.Equal(order.IndexOf(Step.SettingsLayout) + 1, order.IndexOf(Step.AchievementPopups));
                 Assert.Equal(order.IndexOf(Step.AchievementPopups) + 1, order.IndexOf(Step.Updates));
+            }
+        }
+
+        [Fact]
+        public void EveryDeviceChoosesItsColorsRightAfterTheDevicePages()
+        {
+            // After the Device, Living room and Device control pages, which decide the rest; before every other choice, so
+            // the pages after it show the colors chosen.
+            var none = new SetupFlow.Facts(false, false, false, false, false, false, false);
+            foreach (var facts in new[] { AllyHandheld, AllyHandheld with { LivingRoom = true }, AllyHandheld with { DeviceControl = false }, none, none with { LivingRoom = true } })
+            {
+                var order = SetupFlow.Order(facts);
+                Assert.Single(order, step => step == Step.Colors);
+                int colors = order.IndexOf(Step.Colors);
+                Assert.All(order.Take(colors), step => Assert.Contains(step, new[] { Step.Device, Step.LivingRoom, Step.DeviceControl }));
+                Assert.Equal(facts.HoldShortcuts ? Step.HoldShortcuts : Step.QuickResume, order[colors + 1]);
             }
         }
 

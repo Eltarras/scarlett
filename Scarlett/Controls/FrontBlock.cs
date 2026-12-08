@@ -29,8 +29,10 @@ namespace Scarlett.Controls
 
     internal sealed class FrontBlock(string? artworkPrefix = null) : Grid
     {
-        private static readonly SolidColorBrush White = new(Palette.Text), Transparent = new(Colors.Transparent), RingBrush = new(Palette.FocusRing);
-        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary), Accent = new(Palette.Accent);
+        private static readonly SolidColorBrush White = new(Palette.Text), Transparent = new(Colors.Transparent);
+        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
+        private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
+        private static SolidColorBrush Accent => Palette.AccentBrush;
         private static readonly SolidColorBrush Ink = new(Palette.Background), Light = new(Palette.ButtonPrimary);
         private static readonly SolidColorBrush LabelBrush = new(Palette.TextStrong);
         private static readonly SolidColorBrush PanelFill = new(Palette.LightAt(Theming.Opacity.Subtle)), DateFill = new(Palette.LightAt(Theming.Opacity.Hairline));

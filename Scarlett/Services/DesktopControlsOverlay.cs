@@ -247,7 +247,9 @@ namespace Scarlett.Services
 
         // The performance overlay's look: dark translucent rounded shapes, light text.
         private static readonly Color Back = GdiPalette.From(Palette.Background, 215), CapLine = GdiPalette.From(Palette.OverlayLight, Opacity.Text),
-            Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text), Accent = GdiPalette.From(Palette.Accent);
+            Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text);
+        // Read when the pill is drawn, so it's in the accent chosen now (this runs on the overlay's own thread).
+        private static Color Accent => GdiPalette.From(Palette.Accent);
 
         private static Bitmap RenderPill(string title, string message, float scale)
         {

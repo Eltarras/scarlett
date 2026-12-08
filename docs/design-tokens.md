@@ -92,7 +92,7 @@ says how opaque it is. For example, the fades over hero art are all `background`
 | `danger` | `#EF4444` | 4 | — | Close game, force close. |
 | `dangerText` | `#F08A7E` | 1 | — | Failure message text (performance control switch). |
 | `warning` | `#F59E0B` | 1 | — | Warnings in the in-game menu. |
-| `highlight` | `#FACC15` | 4 | — | Sale and achievement chips. |
+| `callout` (was `highlight`) | `#FACC15` | 4 | — | Sale and achievement chips. |
 
 ### Palettes
 
@@ -194,7 +194,7 @@ widget compiles the same file. `scripts/check-tokens.py` checks the widget's col
   brightness, and the sleep screen's two greens are `accentMuted` and `accentDim`. The onboarding gradient is neutral,
   with a trace of `accentDim` at the bottom.
 - **Kept apart on purpose.** Store colors, friend avatar colors and the HUD's graph colors: each tells things apart.
-  `highlight` (sale and achievement chips) stays as it is for now.
+  `callout` (sale and achievement chips, named `highlight` before 2026-12-08) stays as it is for now.
 - **Command Center widget.** Its 14 brushes and the page's colors come from the palette.
 - **GDI+ font.** The HUD, the desktop-controls overlay and the cartridge art use Segoe UI Variable, like WinUI text,
   with Segoe UI where it isn't installed.

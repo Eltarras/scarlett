@@ -85,7 +85,8 @@ namespace Scarlett.Pages
         internal const string EnhancedSleepId = FeatureStepIds.EnhancedSleep, SleepAnimationId = FeatureStepIds.SleepAnimation,
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
             SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
-            EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups;
+            EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
+            ColorsId = FeatureStepIds.Colors;
 
         internal static readonly Step[] Catalogue =
         {
@@ -99,6 +100,11 @@ namespace Scarlett.Pages
                 steps => steps.RenderEmulatedGames(), steps => steps.OpenEmulatedGames = steps._findEmulated),
             // The tile layout for Settings, or the sidebar; in setup simply the choice between the two.
             new(SettingsLayoutId, _ => true, _ => true, steps => steps.RenderSettingsLayout(), steps => steps.ApplySettingsLayout()),
+            // 0.2.2: the accent and highlight colors, the update screen's first page after the notes (in setup, right
+            // after the device pages: SetupFlow), so the pages after it already show the colors chosen. Every device.
+            // Shown everywhere as they are chosen, saved in Apply; PutBackColors undoes the showing if the screen goes
+            // away unfinished.
+            new(ColorsId, _ => true, _ => true, steps => steps.RenderColors(), steps => steps.ApplyColors()),
             // 0.2.1: the Enhanced sleep compatibility update, on the Allys without an Xbox button (the ROG Ally and Ally
             // X), whose power button 0.2.0's Enhanced sleep left doing nothing. Update screen only: setup's Enhanced sleep
             // page says the same. Shown whether Enhanced sleep is on or off (those who turned it off should hear that it
@@ -171,6 +177,7 @@ namespace Scarlett.Pages
         /// </summary>
         internal void Load(ScarlettSettingsData settings, bool asksEnhancedSleep, bool preview = false, bool asksSleepCompat = false)
         {
+            PutBackColors();
             _enhancedSleep = settings.EnhancedSleep;
             _sleepAnswer = null;
             _asksEnhancedSleep = asksEnhancedSleep;
@@ -189,6 +196,8 @@ namespace Scarlett.Pages
             _popupStyle = AchievementPopupLook.StyleFor(settings.AchievementPopupStyle);
             _popupPosition = AchievementPopupLook.PositionFor(settings.AchievementPopupPosition);
             _inviteOff = settings.DiscordInviteOff;
+            _accent = ColorChoices.Accents[ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent)];
+            _highlight = ColorChoices.Highlights[ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight)];
             OpenEmulatedGames = false;
         }
 
@@ -775,26 +784,11 @@ namespace Scarlett.Pages
             var rows = new StackPanel { Spacing = 7, Margin = new Thickness(0, 8, 0, 0) };
             Button AddRow(string label, string detail, string glyph, bool look, Func<string> valueText, Action<int> step)
             {
-                var value = OnboardingPage.Text(valueText(), 16, strong: true);
-                value.VerticalAlignment = VerticalAlignment.Center;
-                value.TextAlignment = TextAlignment.Center;
-                value.MaxWidth = 210;
-                var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-                content.Children.Add(new FontIcon { Glyph = "\uE76B", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
-                content.Children.Add(value);
-                content.Children.Add(new FontIcon { Glyph = "\uE76C", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
-                var button = _host.MakeButton(content, () => Cycle(1));
-                button.MinWidth = 230;
-                button.HorizontalContentAlignment = HorizontalAlignment.Center;
-                AutomationProperties.SetName(button, label);
-                void Cycle(int direction)
+                var (row, button) = CyclingRow(label, detail, glyph, valueText, direction =>
                 {
                     step(direction);
-                    value.Text = valueText();
                     ShowSample();
-                }
-                _host.AddCycle(button, Cycle);
-                var row = OnboardingPage.DetailRow(label, detail, glyph, button);
+                });
                 if (look) lookRows.Add(row);
                 rows.Children.Add(row);
                 return button;
@@ -839,11 +833,40 @@ namespace Scarlett.Pages
             return OnboardingPage.Split(page, ShellPreview.Device(preview));
 
             static string NameFor(string[] values, string[] names, string value) => names[Math.Max(0, Array.IndexOf(values, value))];
-            static string Cycled(string[] values, string value, int direction)
+        }
+
+        /// <summary>The value after <paramref name="value"/> in <paramref name="values"/> (before it for -1), wrapping round.</summary>
+        private static string Cycled(string[] values, string value, int direction)
+        {
+            int at = Math.Max(0, Array.IndexOf(values, value));
+            return values[((at + direction) % values.Length + values.Length) % values.Length];
+        }
+
+        /// <summary>
+        /// A row whose value Left and Right (or A) step through, shown between ‹ and ›, as on the hold shortcuts page:
+        /// <paramref name="step"/> moves the answer by one either way, then the value is read again.
+        /// </summary>
+        private (Border Row, Button Button) CyclingRow(string label, string detail, string glyph, Func<string> valueText, Action<int> step)
+        {
+            var value = OnboardingPage.Text(valueText(), 16, strong: true);
+            value.VerticalAlignment = VerticalAlignment.Center;
+            value.TextAlignment = TextAlignment.Center;
+            value.MaxWidth = 210;
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+            content.Children.Add(new FontIcon { Glyph = "\uE76B", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
+            content.Children.Add(value);
+            content.Children.Add(new FontIcon { Glyph = "\uE76C", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
+            var button = _host.MakeButton(content, () => Cycle(1));
+            button.MinWidth = 230;
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+            AutomationProperties.SetName(button, label);
+            void Cycle(int direction)
             {
-                int at = Math.Max(0, Array.IndexOf(values, value));
-                return values[((at + direction) % values.Length + values.Length) % values.Length];
+                step(direction);
+                value.Text = valueText();
             }
+            _host.AddCycle(button, Cycle);
+            return (OnboardingPage.DetailRow(label, detail, glyph, button), button);
         }
 
         /// <summary>As the three Achievement pop-up rows in Settings → Home save them.</summary>
@@ -855,6 +878,88 @@ namespace Scarlett.Pages
             settings.AchievementPopupStyle = _popupStyle;
             settings.AchievementPopupPosition = _popupPosition;
             SettingsStore.Save();
+        }
+
+        // ── Colors (0.2.2) ──────────────────────────────────────────────
+
+        /// <summary>The answers: ids from ColorChoices.Accents and .Highlights, starting from the saved ones.</summary>
+        private string _accent = Palette.WindowsAccentChoice, _highlight = Palette.WhiteHighlight;
+        /// <summary>The screen shows the answers rather than the saved colors (Appearance.Preview) until Apply or PutBackColors.</summary>
+        private bool _colorsShown;
+
+        /// <summary>
+        /// The accent and the highlight, as in Settings → System → Colors: two rows that Left and Right (or A) step through,
+        /// as on the achievement pop-ups page, with a sample of the two on the right. Each step shows the colors on the whole
+        /// screen at once (Appearance.Preview), this page's focus ring and the background included, without saving them;
+        /// Apply saves them once the screen is done.
+        /// </summary>
+        private UIElement RenderColors()
+        {
+            var page = Heading(L10n.Get("Colors"), L10n.Get(_setup ? "SetupColorsBody" : "UpdateColorsBody"));
+            var sample = new ContentControl
+            {
+                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center, IsTabStop = false,
+            };
+            void ShowColors()
+            {
+                sample.Content = ColorSample.Create(_accent, _highlight);
+                // Nothing chosen yet: the saved colors are the ones on screen.
+                if (!_colorsShown && _accent == Appearance.Accent && _highlight == Appearance.Highlight) return;
+                _colorsShown = true;
+                Appearance.Preview(_accent, _highlight);
+            }
+
+            var rows = new StackPanel { Spacing = 7, Margin = new Thickness(0, 8, 0, 0) };
+            Button AddRow(string label, string detail, string glyph, Func<string> value, Action<int> step)
+            {
+                var (row, button) = CyclingRow(label, detail, glyph, value, direction =>
+                {
+                    step(direction);
+                    ShowColors();
+                });
+                rows.Children.Add(row);
+                return button;
+            }
+            AddRow(L10n.Get("AccentColor"), L10n.Get("ColorsAccentDetail"), "\uE790", () => ColorChoices.Name(_accent),
+                direction => _accent = Cycled(ColorChoices.Accents, _accent, direction));
+            var lastRow = AddRow(L10n.Get("HighlightColor"), L10n.Get("HighlightColorDescription"), "\uE7E6", () => ColorChoices.Name(_highlight),
+                direction => _highlight = Cycled(ColorChoices.Highlights, _highlight, direction));
+            page.Children.Add(rows);
+            ShowColors();
+
+            // Continue has the focus, as on the achievement pop-ups page: the colors Scarlett has are a fine answer, and Up
+            // reaches the rows.
+            var done = _host.AddAction(L10n.Get(_host.OnLastPage ? "GoToHome" : "Continue"), () =>
+            {
+                DebugLogger.Log($"{_log} colors: accent {_accent}, highlight {_highlight}");
+                _host.Next();
+            }, primary: true);
+            _host.InitialFocus = done;
+            // Down from the rows goes to Continue. Left to itself it lands on Back, which sits nearer under them.
+            lastRow.XYFocusDown = done;
+            _host.AddBack();
+            _host.SetHint(L10n.Get("ColorsHint"));
+            return OnboardingPage.Split(page, ShellPreview.Device(sample, padding: 24));
+        }
+
+        /// <summary>As the two Colors rows in Settings → System save them, and shown everywhere from now on.</summary>
+        private void ApplyColors()
+        {
+            _colorsShown = false;
+            // The saved colors kept: nothing to save, and they are on screen again (Appearance.Preview showed them last).
+            if (_accent == Appearance.Accent && _highlight == Appearance.Highlight) return;
+            Appearance.Choose(accent: _accent, highlight: _highlight);
+        }
+
+        /// <summary>
+        /// The screen went away without finishing (Scarlett's own setup screen took over, or the update screen failed):
+        /// the colors shown on the way go, and the saved ones come back. Nothing to do once Apply has run.
+        /// </summary>
+        internal void PutBackColors()
+        {
+            if (!_colorsShown) return;
+            _colorsShown = false;
+            Appearance.Apply();
         }
 
         // ── Discord ─────────────────────────────────────────────────────

@@ -64,7 +64,7 @@ namespace Scarlett.Pages
         private StackPanel? _qrLabel;
         private TextBlock? _jumpLabel;
 
-        private static readonly SolidColorBrush Green = new(Palette.Accent);
+        private static SolidColorBrush Green => Palette.AccentBrush;
 
         /// <summary>State badge on individual Quick Resume covers.</summary>
         private static Border RunBadge(Game g)
@@ -240,7 +240,7 @@ namespace Scarlett.Pages
                                 Children =
                                 {
                                     new TextBlock { Text = g.Name, FontSize = dock ? TypeRamp.Body : TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, MaxWidth = dock ? 170 : 180, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = dock ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap, MaxLines = dock ? 2 : 1 },
-                                    new TextBlock { Text = sub, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(state == GameRunState.Running ? Palette.Accent : Palette.TextSecondary) },
+                                    new TextBlock { Text = sub, FontSize = TypeRamp.Label, Foreground = state == GameRunState.Running ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary) },
                                 },
                             },
                         },
@@ -326,6 +326,14 @@ namespace Scarlett.Pages
         {
             var t = DateTime.Now - at;
             return t.TotalMinutes < 1 ? "just now" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} ago" : $"{(int)t.TotalMinutes} min ago";
+        }
+
+        /// <summary>A new accent or highlight: the running game's card edge is a see-through copy of the accent, so it's
+        /// painted again (everything else here uses the shared brushes, which follow by themselves).</summary>
+        private void OnColorsChanged()
+        {
+            for (int i = 0; i < _qrCards.Count && i < _qrStates.Count; i++)
+                if (!(_zone == Zone.Strip && i == _qrIndex)) _qrCards[i].Card.BorderBrush = RestBorder(_qrStates[i]);
         }
 
         private void RefreshStripRing()
@@ -485,7 +493,7 @@ namespace Scarlett.Pages
             var state = RunState(g);
             PlayLabel.Text = state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") };
             bool green = state == GameRunState.Running;
-            PlayButton.Background = new SolidColorBrush(green ? Palette.Accent : Palette.ButtonPrimary);
+            PlayButton.Background = green ? Palette.AccentBrush : new SolidColorBrush(Palette.ButtonPrimary);
         }
     }
 }

@@ -129,7 +129,7 @@ namespace Scarlett.Controls
         private static double RowHeight => Metrics.List.RowHeight;
         private static double HeaderHeight => Metrics.List.HeaderHeight;
         private static double IndentWidth => Metrics.List.IndentWidth;
-        private static readonly Color Accent = ControllerMapPreview.Accent, AccentDark = ControllerMapPreview.AccentDark;
+        private static readonly Color AccentDark = ControllerMapPreview.AccentDark;
 
         private readonly ScrollViewer _scroll = new()
         {
@@ -141,7 +141,7 @@ namespace Scarlett.Controls
         {
             CornerRadius = Shape.CornerMedium,
             Background = new SolidColorBrush(Palette.FocusFill),
-            BorderBrush = new SolidColorBrush(Palette.FocusRing),
+            BorderBrush = Palette.FocusRingBrush,
             BorderThickness = Shape.FocusRingThickness,
             VerticalAlignment = VerticalAlignment.Top,
             Height = RowHeight,
@@ -220,8 +220,7 @@ namespace Scarlett.Controls
         {
             _highlight.Opacity = focused || rail ? 1 : 0;
             _highlight.BorderThickness = focused ? Shape.FocusRingThickness : new Thickness(Shape.FocusRingWidth, 0, 0, 0);
-            _highlight.BorderBrush = new SolidColorBrush(focused && !_editingValue
-                ? Palette.FocusRing : Palette.AccentMuted);
+            _highlight.BorderBrush = focused && !_editingValue ? Palette.FocusRingBrush : Palette.AccentMutedBrush;
         }
 
         internal void SetValueEditing(bool editing)
@@ -625,8 +624,8 @@ namespace Scarlett.Controls
             {
                 bool on = row.IsOn!();
                 parts.SwitchText!.Text = L10n.Get(on ? "On" : "Off");
-                parts.Track.Background = new SolidColorBrush(on ? Accent : Colors.Transparent);
-                parts.Track.BorderBrush = new SolidColorBrush(on ? Accent : Palette.LightAt(Theming.Opacity.Half));
+                parts.Track.Background = on ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
+                parts.Track.BorderBrush = on ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half));
                 parts.Knob!.Background = new SolidColorBrush(on ? AccentDark : Palette.OverlayLight);
                 parts.Knob.Translation = new Vector3(on ? 20 : 0, 0, 0);
             }
@@ -636,7 +635,7 @@ namespace Scarlett.Controls
                 for (int s = 0; s < parts.Segments.Length; s++)
                 {
                     var (box, label) = parts.Segments[s];
-                    box.Background = new SolidColorBrush(s == selected ? Accent : Colors.Transparent);
+                    box.Background = s == selected ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
                     label.Foreground = new SolidColorBrush(s == selected ? AccentDark : Palette.LightAt(Theming.Opacity.Text));
                 }
             }

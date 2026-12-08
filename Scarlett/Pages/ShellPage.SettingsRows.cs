@@ -501,6 +501,20 @@ namespace Scarlett.Pages
             var detectedDevice = DeviceProfile.Detected;
             var rows = new List<PadRow>
             {
+                // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
+                PadRow.Section(L10n.Get("Colors")),
+                new() { Label = L10n.Get("AccentColor"), Glyph = "\uE790", Detail = L10n.Get("AccentColorDescription"),
+                    Options = ColorChoices.Accents.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(ColorChoices.Accents[i], Appearance.Highlight),
+                    Choose = i => Appearance.Choose(accent: ColorChoices.Accents[i]) },
+                new() { Label = L10n.Get("HighlightColor"), Glyph = "\uE7E6", Detail = L10n.Get("HighlightColorDescription"),
+                    Options = ColorChoices.Highlights.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(Appearance.Accent, ColorChoices.Highlights[i]),
+                    Choose = i => Appearance.Choose(highlight: ColorChoices.Highlights[i]) },
                 PadRow.Section(L10n.Get("Device")),
                 new() { Label = L10n.Get("HardwareDetected"), Glyph = "", Fact = true,
                     Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC") },

@@ -5,15 +5,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A new look, in your colors.** Scarlett now uses the same colors as Windows, Game Bar and the Xbox full screen
+  experience: neutral greys instead of slightly green ones. Choose the **accent color** (what's on, running or chosen)
+  and the **highlight color** (the ring around whatever the controller is on) on the first page after this update, or
+  any time in **Settings → System → Colors**. The accent follows the color picked in Windows unless you choose one of
+  Scarlett's: Scarlett green, Xbox green, blue, teal, purple, pink, red or orange. The highlight is white, the accent,
+  or one of the same colors. Both change at once everywhere, including the sleep screen, and the Command Center widget
+  in Game Bar takes the highlight. The performance overlay now uses Windows 11's Segoe UI Variable font.
 - **One set of design tokens, the groundwork for themes.** Scarlett's colours, text sizes, corners and animation
   speeds now come from one place instead of being set screen by screen. Near-identical values were merged, so a few
   corners and text sizes move by a pixel or two, onboarding's white is a touch softer, and the window behind
   Scarlett while it starts is now the same dark as Home.
-- **Scarlett matches Windows, Game Bar and the Xbox full screen experience.** Scarlett's greys are now neutral, the
-  same ones Windows' dark theme uses, instead of slightly green, and the accent is the color you picked in Windows
-  (Settings → Personalization → Colors) instead of Scarlett's own green. The sleep screen, onboarding, the controller
-  drawings and the Command Center widget in Game Bar follow the same colors, and the performance overlay uses Windows
-  11's Segoe UI Variable font.
 - **Desktop controls in a game.** A game can use desktop controls instead of its own controls, so a browser added
   to the Games tab can be frozen and switched to with Quick Resume like any game and still be driven with the
   controller. Turn it on with **Desktop controls in this game** in the game's options or below its map in
