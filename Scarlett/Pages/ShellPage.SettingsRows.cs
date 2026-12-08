@@ -248,6 +248,10 @@ namespace Scarlett.Pages
                 Selected = () => Math.Max(0, Array.IndexOf(ChargeLimits, Current())),
                 // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
                 Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = ChargeLimits[i] }),
+                // The device can't be asked for its limit, and one set elsewhere (Armoury Crate, before Scarlett had the
+                // device) stays in force: until Scarlett sets one the row shows 100% and could be at 80%. So the option
+                // shown as current is sent again too; otherwise choosing 100% there would change nothing.
+                ChooseAgain = _ => true,
             };
         }
 
