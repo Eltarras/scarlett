@@ -12,7 +12,7 @@ namespace Scarlett.Services.Library
 
     /// <summary>
     /// One achievement as its store has it. <see cref="Id"/> is the store's own name for it (Steam's API name, Epic's
-    /// name), the same in every language, so a record of it never changes with the display language.
+    /// name, Xbox's id), the same in every language, so a record of it never changes with the display language.
     /// <see cref="Current"/> and <see cref="Target"/> are the store's progress towards it, only where the store keeps one.
     /// </summary>
     internal sealed record Achievement(string Id, string Name, string Description, bool Unlocked, DateTimeOffset? UnlockedAt, bool Hidden,
@@ -225,12 +225,149 @@ namespace Scarlett.Services.Library
         private static string? Url(string? s) => s != null && Uri.TryCreate(s, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" ? s : null;
     }
 
+    /// <summary>
+    /// What Xbox Live said about an Xbox game's package (xbox-titles.json, by package family name). A package with no
+    /// Xbox title, or one without achievements, is asked about again only after a week: a game can gain them in an update.
+    /// </summary>
+    internal sealed class XboxTitleLookup
+    {
+        /// <summary>The Xbox title's id, or null when Xbox Live knows no title for the package.</summary>
+        public string? TitleId { get; set; }
+        public bool HasAchievements { get; set; }
+        public DateTimeOffset CheckedAt { get; set; }
+
+        public static readonly TimeSpan AskAgainAfter = TimeSpan.FromDays(7);
+
+        /// <summary>Whether the achievements service is worth asking about this title.</summary>
+        public bool Usable => TitleId != null && HasAchievements;
+
+        /// <summary>Whether to ask titlehub again: never for a usable title (a package's title doesn't change).</summary>
+        public bool Stale(DateTimeOffset now) => !Usable && now - CheckedAt > AskAgainAfter;
+    }
+
+    /// <summary>
+    /// Xbox Live's achievement answers (titlehub's title lookup and the achievements service, contract 2), read without
+    /// trusting their shape. Modern titles only: Xbox 360 titles (contract 1) aren't read.
+    /// </summary>
+    internal static class XboxAchievementData
+    {
+        /// <summary>
+        /// A titlehub answer for the packages <paramref name="asked"/>: what it says about each, by package family name.
+        /// A package the answer doesn't name has no Xbox title. Null when the answer can't be used.
+        /// </summary>
+        public static Dictionary<string, XboxTitleLookup>? ParseTitles(string json, IReadOnlyList<string> asked, DateTimeOffset now)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("titles", out var titles) || titles.ValueKind != JsonValueKind.Array) return null;
+                var result = new Dictionary<string, XboxTitleLookup>(StringComparer.OrdinalIgnoreCase);
+                foreach (var t in titles.EnumerateArray())
+                {
+                    if (t.ValueKind != JsonValueKind.Object || Id(t, "titleId") is not string titleId) continue;
+                    // An answer for a single package that doesn't repeat its name is still about that package.
+                    string? pfn = Str(t, "pfn") ?? (asked.Count == 1 && titles.GetArrayLength() == 1 ? asked[0] : null);
+                    if (pfn == null || !asked.Contains(pfn, StringComparer.OrdinalIgnoreCase)) continue;
+                    result[pfn] = new XboxTitleLookup { TitleId = titleId, HasAchievements = HasAchievements(t), CheckedAt = now };
+                }
+                foreach (var pfn in asked)
+                    result.TryAdd(pfn, new XboxTitleLookup { CheckedAt = now });
+                return result;
+            }
+            catch (JsonException) { return null; }
+        }
+
+        /// <summary>
+        /// Whether a title has achievements to read. Not given: assumed so (the achievements service then decides). An
+        /// Xbox 360 title (sourceVersion 1) has none Scarlett reads. A count of none is only believed with no gamerscore
+        /// either, as titlehub may leave the count at 0 for a game not played yet.
+        /// </summary>
+        private static bool HasAchievements(JsonElement title)
+        {
+            if (!title.TryGetProperty("achievement", out var a) || a.ValueKind != JsonValueKind.Object) return true;
+            if (Number(a, "sourceVersion") is double version && version < 2) return false;
+            return !(Number(a, "totalAchievements") is 0 && Number(a, "totalGamerscore") is null or 0);
+        }
+
+        /// <summary>
+        /// One page of the achievements service's answer, and the token for the next page (null: the last). Null when the
+        /// answer can't be used.
+        /// </summary>
+        public static (List<Achievement> List, string? Continuation)? ParseAchievements(string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("achievements", out var items) || items.ValueKind != JsonValueKind.Array) return null;
+                var list = new List<Achievement>();
+                foreach (var item in items.EnumerateArray())
+                    if (item.ValueKind == JsonValueKind.Object && FromItem(item) is Achievement a) list.Add(a);
+                string? next = root.TryGetProperty("pagingInfo", out var paging) && paging.ValueKind == JsonValueKind.Object ? Str(paging, "continuationToken") : null;
+                return (list, next);
+            }
+            catch (JsonException) { return null; }
+        }
+
+        /// <summary>
+        /// An achievement: the locked text until it's unlocked (Xbox keeps both), the icon among its media, and progress
+        /// only where its first requirement gives both numbers.
+        /// </summary>
+        private static Achievement? FromItem(JsonElement item)
+        {
+            if (Id(item, "id") is not string id) return null;
+            bool unlocked = string.Equals(Str(item, "progressState"), "Achieved", StringComparison.OrdinalIgnoreCase);
+            string unlockedText = Str(item, "description") ?? "", lockedText = Str(item, "lockedDescription") ?? "";
+            string description = unlocked || lockedText.Length == 0 ? unlockedText : lockedText;
+            bool hidden = item.TryGetProperty("isSecret", out var secret) && secret.ValueKind == JsonValueKind.True;
+
+            DateTimeOffset? at = null;
+            double? current = null, target = null;
+            if (item.TryGetProperty("progression", out var progression) && progression.ValueKind == JsonValueKind.Object)
+            {
+                // "0001-01-01T00:00:00…" is Xbox's way of saying not unlocked.
+                if (unlocked && Str(progression, "timeUnlocked") is string time
+                    && DateTimeOffset.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) && t.Year > 1) at = t;
+                if (progression.TryGetProperty("requirements", out var reqs) && reqs.ValueKind == JsonValueKind.Array && reqs.GetArrayLength() > 0
+                    && reqs[0].ValueKind == JsonValueKind.Object && Number(reqs[0], "current") is double c && Number(reqs[0], "target") is double max && max > 0)
+                    (current, target) = (Math.Clamp(c, 0, max), max);
+            }
+
+            string? icon = null;
+            if (item.TryGetProperty("mediaAssets", out var media) && media.ValueKind == JsonValueKind.Array)
+                foreach (var m in media.EnumerateArray())
+                    if (m.ValueKind == JsonValueKind.Object && string.Equals(Str(m, "type"), "Icon", StringComparison.OrdinalIgnoreCase) && Url(Str(m, "url")) is string url) { icon = url; break; }
+
+            return new Achievement(id, Str(item, "name") ?? id, description, unlocked, at, hidden, icon, null, current, target);
+        }
+
+        /// <summary>An id Xbox may send as a string or a number.</summary>
+        private static string? Id(JsonElement e, string name) =>
+            !e.TryGetProperty(name, out var v) ? null
+            : v.ValueKind == JsonValueKind.String ? (v.GetString() is { Length: > 0 } s ? s : null)
+            : v.ValueKind == JsonValueKind.Number ? v.GetRawText() : null;
+
+        /// <summary>A number Xbox may send as a number or as text ("12"); anything else is none.</summary>
+        private static double? Number(JsonElement e, string name)
+        {
+            if (!e.TryGetProperty(name, out var v)) return null;
+            if (v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d)) return d;
+            if (v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var p) && double.IsFinite(p)) return p;
+            return null;
+        }
+
+        private static string? Str(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
+
+        private static string? Url(string? s) => s != null && Uri.TryCreate(s, UriKind.Absolute, out var u) && u.Scheme is "https" or "http" ? s : null;
+    }
+
     // ── The record of unlocks ─────────────────────────────────────────
 
     /// <summary>
     /// Every unlock Scarlett has seen, kept for good (achievements.json): by store account ("steam:&lt;account id&gt;",
-    /// "epic:&lt;Epic account id&gt;"), then game ("steam:&lt;app id&gt;", "epic:&lt;AppName&gt;"). Keyed by account so a
-    /// second player's profile can sit beside the first.
+    /// "epic:&lt;Epic account id&gt;", "xbox:&lt;XUID&gt;"), then game ("steam:&lt;app id&gt;", "epic:&lt;AppName&gt;",
+    /// "xbox:&lt;package family name&gt;"). Keyed by account so a second player's profile can sit beside the first.
     /// </summary>
     internal sealed class AchievementLedgerData
     {
@@ -377,12 +514,14 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// Whether the store shows its own pop-up for this session: Steam's overlay does for Steam games (and Steam
-        /// shortcuts); the Epic launcher's overlay does for games it started, but not for those Legendary started.
+        /// shortcuts); the Epic launcher's overlay does for games it started, but not for those Legendary started; Xbox
+        /// Game Bar does for Xbox games, however they were started.
         /// </summary>
         public static bool StoreShowsOwn(GameSource source, bool steamShortcut, bool viaLegendary) => source switch
         {
             GameSource.Steam => true,
             GameSource.Epic => !viaLegendary,
+            GameSource.Xbox => true,
             _ => steamShortcut,
         };
 

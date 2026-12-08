@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Xbox achievements and Xbox friends.** Sign in to Xbox in **Settings → Xbox account** (a code to enter at
+  microsoft.com/link, or scan the QR code with your phone) and your Xbox games show their achievements beside Steam's
+  and Epic's: on Home, on the **Achievements** page, with progress and pictures. While an Xbox game runs Scarlett checks
+  for new unlocks every minute. Xbox Game Bar shows its own unlock notification, so Scarlett's pop-up only shows for
+  Xbox games when **Achievement pop-ups** is set to Always. The same sign-in fills the **Friends** page with your Xbox
+  friends and what they're playing. This sign-in isn't approved by Microsoft and may stop working; Xbox games still
+  use the Xbox app's account.
 - **Sleep when idle.** Enhanced sleep can now put the device to sleep by itself after a while without input, with
   separate times on battery and plugged in (Off, 5, 10, 15 or 30 min, or 1 h; 10 min on battery and 30 min plugged in
   to start with), in **Settings → Enhanced sleep**. Before it sleeps, a notice counts down 30 seconds over Scarlett or
