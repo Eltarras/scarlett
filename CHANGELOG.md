@@ -9,6 +9,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   speeds now come from one place instead of being set screen by screen. Near-identical values were merged, so a few
   corners and text sizes move by a pixel or two, onboarding's white is a touch softer, and the window behind
   Scarlett while it starts is now the same dark as Home.
+- **Scarlett matches Windows, Game Bar and the Xbox full screen experience.** Scarlett's greys are now neutral, the
+  same ones Windows' dark theme uses, instead of slightly green, and the accent is the color you picked in Windows
+  (Settings → Personalization → Colors) instead of Scarlett's own green. The sleep screen, onboarding, the controller
+  drawings and the Command Center widget in Game Bar follow the same colors, and the performance overlay uses Windows
+  11's Segoe UI Variable font.
 
 ## 0.2.1 (2026-12-07)
 

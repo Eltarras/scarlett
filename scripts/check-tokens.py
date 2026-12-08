@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check that the launcher draws only with design tokens (Scarlett/Theming, docs/design-tokens.md).
 
-Reports every color, font size, corner radius and animation-duration literal outside Scarlett/Theming, and every
+Reports every color, font size, corner radius and animation-duration literal outside Scarlett/Theming (and every color
+literal in the Command Center widget, which shares Palette.cs), and every
 {StaticResource} key a XAML file uses that neither that file nor Theming/TokenResources.cs defines (a missing key
 only fails at runtime, when the page is parsed).
 
@@ -16,13 +17,16 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Scarlett")
+# The Command Center widget compiles Scarlett/Theming/Palette.cs, so its colors are checked too (only colors: type and
+# shapes aren't shared with it).
+WIDGET = os.path.join(ROOT, "..", "ScarlettWidget")
 SKIP_DIRS = {"obj", "bin", "Theming"}
 ALLOW = "tokens: local"
 
 NUM = r"(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?)"
 CS_RULES = [
     ("color", re.compile(r"\b(?:Color|ColorHelper)\.FromArgb\(\s*" + NUM)),
-    ("color", re.compile(r"(?<![\w.])(?:Brush|C|Paint|Solid|Rgb|Argb)\(\s*" + NUM + r"\s*,\s*" + NUM)),
+    ("color", re.compile(r"(?<![\w.])(?:Brush|C|Paint|Solid|Rgb|Argb|Rgba)\(\s*" + NUM + r"\s*,\s*" + NUM)),
     ("color", re.compile(r"\bColors\.(?!Transparent\b)[A-Z]\w*")),
     ("font size", re.compile(r"\bFontSize\s*=\s*" + NUM + r"\b")),
     ("animation duration", re.compile(r"(?:Transition\s*\{\s*Duration|Duration)\s*=\s*TimeSpan\.FromMilliseconds\(\s*" + NUM)),
@@ -79,36 +83,42 @@ def token_resource_keys():
         return set()
 
 
+def check_file(path, kinds, installed, problems):
+    """Adds the file's literals to problems. kinds, when given, limits the check to those kinds of literal."""
+    xaml = path.endswith(".xaml")
+    rel = os.path.relpath(path, os.path.join(ROOT, "..")).replace(os.sep, "/")
+    text = open(path, encoding="utf-8-sig").read()
+    rules = XAML_RULES if xaml else CS_RULES
+    for number, line in enumerate(text.splitlines(), 1):
+        if ALLOW in line or is_comment(line, xaml):
+            continue
+        code = line.split("//")[0] if not xaml else line
+        for kind, rule in rules:
+            if kinds and kind not in kinds:
+                continue
+            for match in rule.finditer(code):
+                problems.append((rel, number, kind, match.group(0).strip()))
+        if not xaml and not kinds:
+            for text_ in corner_radius_literals(code):
+                problems.append((rel, number, "corner radius", text_))
+    if xaml and not kinds:
+        defined = set(DEFINED_KEY.findall(text)) | installed | PLATFORM_KEYS
+        for number, line in enumerate(text.splitlines(), 1):
+            for key in STATIC_KEY.findall(line):
+                if key not in defined:
+                    problems.append((rel, number, "unknown resource", key))
+
+
 def main():
     summary = "--summary" in sys.argv
     installed = token_resource_keys()
     problems = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-        for name in sorted(filenames):
-            if not name.endswith((".cs", ".xaml")):
-                continue
-            xaml = name.endswith(".xaml")
-            path = os.path.join(dirpath, name)
-            rel = os.path.relpath(path, os.path.join(ROOT, "..")).replace(os.sep, "/")
-            text = open(path, encoding="utf-8-sig").read()
-            rules = XAML_RULES if xaml else CS_RULES
-            for number, line in enumerate(text.splitlines(), 1):
-                if ALLOW in line or is_comment(line, xaml):
-                    continue
-                code = line.split("//")[0] if not xaml else line
-                for kind, rule in rules:
-                    for match in rule.finditer(code):
-                        problems.append((rel, number, kind, match.group(0).strip()))
-                if not xaml:
-                    for text_ in corner_radius_literals(code):
-                        problems.append((rel, number, "corner radius", text_))
-            if xaml:
-                defined = set(DEFINED_KEY.findall(text)) | installed | PLATFORM_KEYS
-                for number, line in enumerate(text.splitlines(), 1):
-                    for key in STATIC_KEY.findall(line):
-                        if key not in defined:
-                            problems.append((rel, number, "unknown resource", key))
+    for root, kinds in ((ROOT, None), (WIDGET, {"color"})):
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            for name in sorted(filenames):
+                if name.endswith((".cs", ".xaml")):
+                    check_file(os.path.join(dirpath, name), kinds, installed, problems)
 
     if summary:
         counts = {}

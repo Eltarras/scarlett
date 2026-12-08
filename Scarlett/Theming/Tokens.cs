@@ -4,7 +4,8 @@ using System;
 using Windows.UI;
 using Windows.UI.Text;
 
-// Scarlett's design tokens: every color, type size, radius, timing and component measurement the launcher draws with.
+// Scarlett's design tokens: every type size, radius, timing and component measurement the launcher draws with.
+// The colors are in Palette.cs, which the Command Center widget shares.
 // These hold Scarlett Default's values. Themes (docs/modular-architecture.md, phase 5) load their own values into
 // the same properties before the shell is built; nothing outside this folder writes a color or size literal
 // (scripts/check-tokens.py enforces that). Names follow docs/design-tokens.md.
@@ -16,175 +17,15 @@ using Windows.UI.Text;
 // with xmlns:t="using:Scarlett.Theming".
 namespace Scarlett.Theming
 {
-    /// <summary>Colors. A token is a color; each use says how opaque it is (<see cref="Alpha"/>, <see cref="Opacity"/>).</summary>
-    public static class Palette
+    /// <summary>Brushes for the colors in Palette.cs (kept here because they're WinUI types; the widget has its own).</summary>
+    public static partial class Palette
     {
-        // Backgrounds and surfaces
-        /// <summary>App background behind every screen; also the fades over hero art.</summary>
-        public static Color Background { get; internal set; } = Rgb(0x0D0F0E);
-        /// <summary>Home backdrop when the game has no hero art.</summary>
-        public static Color BackgroundPlain { get; internal set; } = Rgb(0x16181A);
-        /// <summary>Darker than <see cref="Surface"/>: Settings preview pane, Quick Resume dock, game menu toast.</summary>
-        public static Color SurfaceSunken { get; internal set; } = Rgb(0x111412);
-        /// <summary>Side panels, Settings, cards, toasts, the welcome tour card.</summary>
-        public static Color Surface { get; internal set; } = Rgb(0x1A1D1B);
-        /// <summary>Dialogs and controls in the in-game menu, Friends detail, the achievement pop-up well.</summary>
-        public static Color SurfaceRaised { get; internal set; } = Rgb(0x232625);
-        /// <summary>Solid fill of a focused row in Settings and the controller editors.</summary>
-        public static Color SurfaceFocused { get; internal set; } = Rgb(0x3A3F3B);
-        /// <summary>Game tile before its artwork loads.</summary>
-        public static Color ArtPlaceholder { get; internal set; } = Rgb(0x2A2E31);
-
-        // Lines
-        public static Color Divider { get; internal set; } = Rgb(0x2C312D);
-        /// <summary>Card and window outlines.</summary>
-        public static Color Border { get; internal set; } = Rgb(0x4A524D);
-
-        // Text
-        /// <summary>Primary text and icons.</summary>
-        public static Color Text { get; internal set; } = Rgb(0xFFFFFF);
-        /// <summary>Text on artwork and cards.</summary>
-        public static Color TextStrong { get; internal set; } = Rgb(0xE6E6E6);
-        /// <summary>Long text: descriptions, tour body, game menu status.</summary>
-        public static Color TextBody { get; internal set; } = Rgb(0xDCDCDC);
-        /// <summary>Secondary text (what the XAML resource Muted was).</summary>
-        public static Color TextSecondary { get; internal set; } = Rgb(0xC9CFCB);
-        /// <summary>Hints, button glyph labels, section labels.</summary>
-        public static Color TextTertiary { get; internal set; } = Rgb(0xA3ABA6);
-        /// <summary>Section headings in the in-game menu, steppers, Coming soon.</summary>
-        public static Color TextDim { get; internal set; } = Rgb(0x8F9892);
-        /// <summary>Text on light fills: selected rows, light buttons.</summary>
-        public static Color TextOnLight { get; internal set; } = Rgb(0x111111);
-        /// <summary>Text and icons on accent fills.</summary>
-        public static Color TextOnAccent { get; internal set; } = Rgb(0x0B1A0C);
-
-        // Overlays: use with an Opacity step (or a gradient stop's own opacity) through Alpha, LightAt or ShadeAt.
-        /// <summary>White at low opacity: control fills, hairlines, progress tracks.</summary>
-        public static Color OverlayLight { get; internal set; } = Rgb(0xFFFFFF);
-        /// <summary>Black at partial opacity: scrims, badges and pills on art, art gradients.</summary>
-        public static Color Shade { get; internal set; } = Rgb(0x000000);
-        /// <summary>Opaque black: sleep veil, media viewer, shadows.</summary>
-        public static Color Black { get; internal set; } = Rgb(0x000000);
-
-        // Focus
-        public static Color FocusRing { get; internal set; } = Rgb(0xFFFFFF);
-        /// <summary>The fill behind a focused list row.</summary>
-        public static Color FocusFill { get; internal set; } = Argb(0x26FFFFFF);
-
-        // Accent and states
-        /// <summary>Scarlett green: running state, selection, toggles, progress, update dot.</summary>
-        public static Color Accent { get; internal set; } = Rgb(0x84E08C);
-        /// <summary>Accent on a value that is not focused.</summary>
-        public static Color AccentMuted { get; internal set; } = Rgb(0x73BD83);
-        /// <summary>Play button focus ring in the Home hero; Game Pass actions.</summary>
-        public static Color XboxGreen { get; internal set; } = Rgb(0x107C10);
-        /// <summary>Play button fill.</summary>
-        public static Color ButtonPrimary { get; internal set; } = Rgb(0xF2F2F2);
-        /// <summary>Light fill of a selected tab, menu option, segment or switch knob.</summary>
-        public static Color Selection { get; internal set; } = Rgb(0xECEEED);
-        public static Color Danger { get; internal set; } = Rgb(0xEF4444);
-        /// <summary>Failure message text.</summary>
-        public static Color DangerText { get; internal set; } = Rgb(0xF08A7E);
-        public static Color Warning { get; internal set; } = Rgb(0xF59E0B);
-        /// <summary>Sale and achievement chips.</summary>
-        public static Color Highlight { get; internal set; } = Rgb(0xFACC15);
-
-        /// <summary>Store colors on the game page. Fixed: themes don't change them, so a store stays recognizable.</summary>
-        public static class Store
-        {
-            public static Color Steam { get; } = Rgb(0x66C0F4);
-            public static Color Xbox { get; } = Rgb(0x3CB043);
-            public static Color Gog { get; } = Rgb(0xB388FF);
-            public static Color Epic { get; } = Rgb(0xE5E5E5);
-        }
-
-        /// <summary>Initials background for friends without a picture.</summary>
-        public static Color[] Avatars { get; internal set; } =
-            { Rgb(0x6F5BD6), Rgb(0x3E8E5E), Rgb(0xB0563E), Rgb(0x2F6F8F), Rgb(0x8F6A2F), Rgb(0x7A3E6E) };
-
-        /// <summary>Performance HUD metric colors (it also uses Accent, Highlight, white at 0xB0 and black at 0x96).</summary>
-        public static class Hud
-        {
-            public static Color Blue { get; internal set; } = Rgb(0x60A5FA);
-            public static Color Pink { get; internal set; } = Rgb(0xF472B6);
-            public static Color Orange { get; internal set; } = Rgb(0xFB923C);
-            public static Color Purple { get; internal set; } = Rgb(0xC084FC);
-            public static Color Slate { get; internal set; } = Rgb(0x94A3B8);
-        }
-
-        /// <summary>The sleep and download screen's deliberately dim palette, brightest first.</summary>
-        public static class Sleep
-        {
-            public static Color Pale { get; internal set; } = Rgb(0xDDE4DF);
-            public static Color Light { get; internal set; } = Rgb(0xD5DBD7);
-            public static Color Title { get; internal set; } = Rgb(0xB4BDB7);
-            public static Color GlowEnd { get; internal set; } = Rgb(0x9AA49E);
-            public static Color Hint { get; internal set; } = Rgb(0x8A948D);
-            public static Color JobTitle { get; internal set; } = Rgb(0x869089);
-            public static Color Status { get; internal set; } = Rgb(0x747F78);
-            public static Color Track { get; internal set; } = Rgb(0x6B756E);
-            public static Color Faint { get; internal set; } = Rgb(0x555F58);
-            public static Color Accent { get; internal set; } = Rgb(0x4E9F5A);
-            public static Color Progress { get; internal set; } = Rgb(0x3C9A4A);
-        }
-
-        /// <summary>Line drawings of controllers and devices.</summary>
-        public static class Illustration
-        {
-            public static Color Glass { get; internal set; } = Rgb(0x0A0D0B);
-            public static Color Body { get; internal set; } = Rgb(0x121714);
-            public static Color Idle { get; internal set; } = Rgb(0x1A201D);
-            public static Color Mapped { get; internal set; } = Rgb(0x323D38);
-            public static Color Detail { get; internal set; } = Rgb(0x6F7B75);
-            public static Color Label { get; internal set; } = Rgb(0x8A948E);
-            public static Color Line { get; internal set; } = Rgb(0xB8C4BD);
-            public static Color Bright { get; internal set; } = Rgb(0xE6EBE8);
-        }
-
-        /// <summary>Onboarding background gradient, top to bottom.</summary>
-        public static class Onboarding
-        {
-            public static Color GradientStart { get; internal set; } = Rgb(0x111414);
-            public static Color GradientMiddle { get; internal set; } = Rgb(0x171D1A);
-            public static Color GradientEnd { get; internal set; } = Rgb(0x25312A);
-        }
-
-        // Helpers
-        /// <summary>The color at the given opacity (0–255), e.g. Alpha(Background, 0xE0) for a gradient stop.</summary>
-        public static Color Alpha(Color color, int alpha) => Color.FromArgb((byte)alpha, color.R, color.G, color.B);
-        /// <summary><see cref="OverlayLight"/> at an <see cref="Opacity"/> step.</summary>
-        public static Color LightAt(int alpha) => Alpha(OverlayLight, alpha);
-        /// <summary><see cref="Shade"/> at an <see cref="Opacity"/> step (or a gradient stop's opacity).</summary>
-        public static Color ShadeAt(int alpha) => Alpha(Shade, alpha);
         /// <summary>A new brush of the color (brushes aren't shared, so code that changes a brush changes only its own).</summary>
         public static SolidColorBrush Paint(Color color) => new(color);
         /// <summary>A new brush of the color at the given opacity.</summary>
         public static SolidColorBrush PaintAlpha(Color color, int alpha) => new(Alpha(color, alpha));
         /// <summary>The transparent color, for gradient ends and "no fill". Not a theme token.</summary>
         public static Color Clear => Microsoft.UI.Colors.Transparent;
-
-        internal static Color Rgb(uint rgb) => Color.FromArgb(0xFF, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
-        internal static Color Argb(uint argb) => Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
-    }
-
-    /// <summary>Opacity steps for <see cref="Palette.OverlayLight"/> and <see cref="Palette.Shade"/> (0–255).
-    /// Gradient stops over artwork keep their own opacity instead.</summary>
-    public static class Opacity
-    {
-        // White (OverlayLight)
-        public const byte Subtle = 0x14;
-        public const byte Hairline = 0x1A;
-        public const byte Fill = 0x24;
-        public const byte Strong = 0x33;
-        public const byte Stronger = 0x40;
-        public const byte FocusDim = 0x60;
-        public const byte Half = 0x80;
-        public const byte Text = 0xB0;
-        public const byte Glyph = 0xE6;
-        // Black (Shade)
-        public const byte Pill = 0x8C;
-        public const byte Scrim = 0x99;
-        public const byte Badge = 0xD9;
     }
 
     /// <summary>Type sizes (effective pixels), weights and spacing.</summary>
@@ -216,9 +57,33 @@ namespace Scarlett.Theming
         /// <summary>Letter spacing of the small uppercase section labels (CharacterSpacing units).</summary>
         public static int OverlineSpacing { get; internal set; } = 80;
 
-        /// <summary>Font for surfaces drawn with GDI+ (HUD, desktop-controls overlay, cartridge art).</summary>
-        public static string GdiFamily { get; internal set; } = "Segoe UI";
-        public static string GdiFamilySemibold { get; internal set; } = "Segoe UI Semibold";
+        /// <summary>Font for surfaces drawn with GDI+ (HUD, desktop-controls overlay, cartridge art): Windows 11's
+        /// Segoe UI Variable, which WinUI text uses too, or Segoe UI where it isn't installed.</summary>
+        public static string GdiFamily
+        {
+            get => _gdiFamily ??= GdiInstalled("Segoe UI Variable Text", "Segoe UI");
+            internal set => _gdiFamily = value;
+        }
+        public static string GdiFamilySemibold
+        {
+            get => _gdiFamilySemibold ??= GdiInstalled("Segoe UI Variable Text Semibold", "Segoe UI Semibold");
+            internal set => _gdiFamilySemibold = value;
+        }
+        private static string? _gdiFamily, _gdiFamilySemibold;
+
+        // GDI+ quietly draws a missing family in Microsoft Sans Serif, so check first. Looked up on first use, not at
+        // start: listing the installed fonts takes a moment, and only the HUD and overlays need it.
+        private static string GdiInstalled(string family, string fallback)
+        {
+            try
+            {
+                using var fonts = new System.Drawing.Text.InstalledFontCollection();
+                foreach (var f in fonts.Families)
+                    if (string.Equals(f.Name, family, StringComparison.OrdinalIgnoreCase)) return family;
+            }
+            catch (Exception) { }
+            return fallback;
+        }
     }
 
     /// <summary>Corner radii and focus ring geometry.</summary>
