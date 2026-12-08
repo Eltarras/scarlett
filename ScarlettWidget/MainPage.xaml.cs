@@ -18,12 +18,13 @@ using Windows.UI.Xaml.Navigation;
 namespace ScarlettWidget
 {
     /// <summary>
-    /// Scarlett Command Center: quick, on-the-fly changes in Scarlett's own look. The game and its profile
-    /// switch on top, then the operating mode card (a button per mode; LT / RT step Silent → Performance → Turbo →
-    /// Manual), quick-setting tiles (A turns desktop controls on or off for the app behind Game Bar, steps resolution,
-    /// refresh rate, overlay style, FSR, frame generation, then, where the device and Scarlett have them, fan mode and CPU boost (while Scarlett controls performance), Lossless Scaling
-    /// (A asks it to scale the game) and stick lighting (A turns the lights on or off); the Menu button opens a tile's
-    /// options), system sliders and a row of actions.
+    /// Scarlett Command Center: quick, on-the-fly changes, laid out like Scarlett's in-game menu. The Power tile first,
+    /// full width: LT / RT step Silent → Performance → Turbo → Manual from anywhere, and A holds it so Left / Right set the
+    /// watts (Manual). Then quick tiles two across: Brightness and Volume (A holds them, Left / Right change them), then
+    /// tiles that change on A: overlay style, RSR, FSR 4.1, AFMF, the frame rate limit, the game profile and desktop
+    /// controls for the app behind Game Bar. The Menu button opens a tile's options. More settings, under the tiles,
+    /// opens the rarer ones as a list (display, cooling, CPU boost, Lossless Scaling, stick lighting, charge limit and a
+    /// few Windows tools). Battery and the button hints run along the foot.
     /// Values come from Scarlett every second (state.json); changes go back as commands.
     /// </summary>
     public sealed partial class MainPage : Page
@@ -71,21 +72,30 @@ namespace ScarlettWidget
         // Brushes are made fresh for each use: Game Bar opens the widget in a new view, on a new UI thread, each time,
         // and a brush made on an earlier view's thread can't be used there (InvalidComObjectException, RPC_E_WRONG_THREAD).
         // Static ones crashed the widget when it was opened a second time.
-        // The colors are Scarlett's own tokens (Scarlett/Theming/Palette.cs), so the widget matches the launcher.
+        // The colors are Scarlett's own tokens (Scarlett/Theming/Palette.cs). The page is Game Bar's title bar color; tiles
+        // are a light step above it, as Game Bar's own controls are, and a sheet's rows a step lighter than the sheet.
         private static SolidColorBrush Muted => Paint(Palette.TextTertiary);
         private static SolidColorBrush Soft => Paint(Palette.TextSecondary);
         private static SolidColorBrush Caption => Paint(Palette.TextDim);
-        private static SolidColorBrush CardBack => Paint(Palette.LightAt(OpacityStep.Subtle));
+        /// <summary>The Power tile, quick tiles and More settings.</summary>
         private static SolidColorBrush TileBack => Paint(Palette.LightAt(OpacityStep.Subtle));
-        private static SolidColorBrush ActionBack => Paint(Palette.LightAt(OpacityStep.Fill));
+        /// <summary>The page, and the dark marks drawn on a light fill.</summary>
+        private static SolidColorBrush PageBack => Paint(Palette.GameBarChrome);
+        /// <summary>The faint edge round a tile; its focus ring takes its place.</summary>
+        private static SolidColorBrush Edge => Paint(Palette.LightAt(OpacityStep.Subtle));
         private static SolidColorBrush ChipBack => Paint(Palette.LightAt(OpacityStep.Subtle));
+        private static SolidColorBrush SecondaryBack => Paint(Palette.LightAt(OpacityStep.Fill));
         private static SolidColorBrush Track => Paint(Palette.LightAt(OpacityStep.Strong));
-        private static SolidColorBrush Cover => Paint(Palette.ArtPlaceholder);
-        private static SolidColorBrush Surface => Paint(Palette.Surface);
-        private static SolidColorBrush White => Paint(Palette.Text);
-        private static SolidColorBrush Text => Paint(Palette.TextStrong);
+        private static SolidColorBrush Mark => Paint(Palette.LightAt(OpacityStep.Stronger));
+        private static SolidColorBrush GlyphLine => Paint(Palette.LightAt(OpacityStep.Glyph));
+        private static SolidColorBrush LightFill => Paint(Palette.OverlayLight);
+        private static SolidColorBrush Accent => Paint(Palette.Accent);
+        private static SolidColorBrush Text => Paint(Palette.Text);
         private static SolidColorBrush Ink => Paint(Palette.TextOnLight);
-        private static SolidColorBrush Clear => Rgba(0, 0, 0, 0); // tokens: local (transparent: no fill, not a color)
+        private static SolidColorBrush Clear => Paint(Colors.Transparent);
+
+        /// <summary>A tile or row that doesn't apply now (no reading from Scarlett, not supported), as the in-game menu dims them.</summary>
+        private const double Dimmed = 0.45;
 
         public MainPage()
         {
@@ -95,7 +105,11 @@ namespace ScarlettWidget
             // (LB / RB belong to Game Bar, which uses them to switch widgets.)
             PreviewKeyDown += OnPreviewKeyDown;
             AddHandler(KeyDownEvent, new KeyEventHandler(OnKeyDown), true);
-            SheetScrim.Tapped += (s, e) => CloseSheet();
+            // The hints that depend on the focused control (A holds or selects, Menu has options).
+            Root.GotFocus += (s, e) => UpdateHints(e.OriginalSource as DependencyObject);
+            // Values glide only once the user has done something: a press with touch or the mouse, or a key (below).
+            AddHandler(PointerPressedEvent, new PointerEventHandler((s, e) => _motion = true), true);
+            SheetScrim.Tapped += (s, e) => CloseSheet(all: true);
             _timer.Tick += (s, e) => Refresh();
             Loaded += (s, e) =>
             {
@@ -119,44 +133,54 @@ namespace ScarlettWidget
 
         protected override void OnNavigatedTo(NavigationEventArgs e) => _widget = e.Parameter as XboxGameBarWidget;
 
-        private static SolidColorBrush Rgba(byte a, byte r, byte g, byte b) => new SolidColorBrush(Color.FromArgb(a, r, g, b));
         private static SolidColorBrush Paint(Color color) => new SolidColorBrush(color);
 
-        // The page's own colors, set here rather than in MainPage.xaml so they come from the palette.
+        // The page's own colors and type, set here rather than in MainPage.xaml so they come from the tokens.
         private void ApplyPalette()
         {
-            Root.Background = Paint(Palette.Alpha(Palette.Surface, 0xF2));
-            Header.BorderBrush = Paint(Palette.LightAt(OpacityStep.Subtle));
-            Footer.BorderBrush = Paint(Palette.LightAt(OpacityStep.Subtle));
+            // The page is Game Bar's title bar color, so the title bar above and the widget read as one panel. Game Bar
+            // draws next to nothing behind a widget, so a clear page showed the game through it.
+            Root.Background = PageBack;
+            Body.Padding = new Thickness(Metrics.GameMenu.CardPadX, Metrics.GameMenu.CardPadY, Metrics.GameMenu.CardPadX, Metrics.GameMenu.CardPadY);
+            Body.Spacing = Metrics.GameMenu.QuickTileGap;
+            // The foot has no band of its own, only a faint hairline above it.
+            Foot.BorderBrush = Paint(Palette.LightAt(OpacityStep.Hairline));
+            Foot.Padding = new Thickness(Metrics.GameMenu.CardPadX, 0, Metrics.GameMenu.CardPadX, 0);
+            Status.FontSize = Error.FontSize = TypeRamp.BodySmall;
             Status.Foreground = Soft;
             Error.Foreground = Paint(Palette.Warning);
             SheetScrim.Background = Paint(Palette.ShadeAt(OpacityStep.Scrim));
             SheetPanel.Background = Paint(Palette.SurfaceRaised);
             SheetPanel.BorderBrush = Paint(Palette.LightAt(OpacityStep.Hairline));
-            // Read by the buttons' templates when they are built, which is after this.
+            SheetPanel.CornerRadius = new CornerRadius(Shape.RadiusXXL, Shape.RadiusXXL, 0, 0);
+            // Read by the buttons' templates when they are built, which is after this. A tile keeps its faint edge under
+            // the pointer; buttons without a border don't show these.
             Resources["ButtonBackgroundPointerOver"] = Paint(Palette.LightAt(OpacityStep.Fill));
             Resources["ButtonBackgroundPressed"] = Paint(Palette.LightAt(OpacityStep.Stronger));
             Resources["ButtonForegroundPointerOver"] = Paint(Palette.Text);
             Resources["ButtonForegroundPressed"] = Paint(Palette.Text);
+            Resources["ButtonBorderBrushPointerOver"] = Edge;
+            Resources["ButtonBorderBrushPressed"] = Edge;
         }
 
         // ── Input ───────────────────────────────────────────────────────
 
         private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (_editingPower)
+            _motion = true;
+            if (_grabbed != null)
             {
                 switch (e.Key)
                 {
                     case VirtualKey.GamepadDPadLeft: case VirtualKey.GamepadLeftThumbstickLeft: case VirtualKey.Left:
-                        NudgePower(-1); e.Handled = true; return;
+                        _grabStep?.Invoke(-1); e.Handled = true; return;
                     case VirtualKey.GamepadDPadRight: case VirtualKey.GamepadLeftThumbstickRight: case VirtualKey.Right:
-                        NudgePower(+1); e.Handled = true; return;
+                        _grabStep?.Invoke(+1); e.Handled = true; return;
                     case VirtualKey.GamepadDPadUp: case VirtualKey.GamepadDPadDown: case VirtualKey.GamepadLeftThumbstickUp:
                     case VirtualKey.GamepadLeftThumbstickDown: case VirtualKey.Up: case VirtualKey.Down:
-                        e.Handled = true; return; // stay on the slider while adjusting
+                        e.Handled = true; return; // stay on the tile while adjusting
                     case VirtualKey.GamepadB: case VirtualKey.Escape:
-                        SetEditingPower(false); e.Handled = true; return;
+                        LetGo(); e.Handled = true; return;
                 }
             }
             if (e.Key != VirtualKey.GamepadLeftTrigger && e.Key != VirtualKey.GamepadRightTrigger) return;
@@ -199,6 +223,7 @@ namespace ScarlettWidget
         private void BeginOpen(string why)
         {
             _openedUtc = DateTime.UtcNow;
+            _motion = false;
             _freshSinceOpen = false;
             _paintedSinceOpen = false;
             Log.Write(why + " " + Log.Since());
@@ -251,41 +276,38 @@ namespace ScarlettWidget
             // Older Scarlett versions don't send them, which counts as the defaults.
             if (s != null) Palette.ApplyChoices(s.Str("accent"), s.Str("highlight"));
 
-            var game = s?.Obj("game");
-            string key = s == null ? (_waiting ? "waiting" : "none") :(s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
-            // Who is in control and who else runs are shown in the mode card: rebuild it when they change.
-            if (s != null) key += "|" + s.Str("owner") + "|" + string.Join(",", AlsoRunning(s));
-            if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
-            // Fan mode and CPU boost are only there on devices (and power plans) that have them.
-            if (s?.Obj("sys")?.Str("fanMode") != null) key += "|fan";
-            if (s?.Obj("sys")?.Bool("boost") != null) key += "|boost";
-            // Stick lighting where Scarlett can set it on this device; Lossless Scaling where it's installed.
-            if (s?.Obj("lighting") != null) key += "|lighting";
-            if (s?.Obj("lossless") != null) key += "|lossless";
-            // Desktop controls, while there is an app behind Game Bar they can be turned on or off for.
-            if (s?.Obj("desk") != null) key += "|desk";
-            if (DisplayLocked(s)) key += "|displayLocked";
-            // The rings are built with the highlight's color: rebuild when it changes.
-            key += "|" + Palette.FocusRing;
+            string key = LayoutKey(s);
             if (key != _layoutKey)
             {
                 _layoutKey = key;
                 Build();
             }
-            if (s == null) { Status.Text = _waiting ? "Connecting to Scarlett…" : ""; return; }
+            else if (!Palette.FocusRing.Equals(_ringColor) || !Palette.Accent.Equals(_accentColor))
+            {
+                // A new highlight or accent: repaint in place (the marks and chevrons take it from the next update).
+                _ringColor = Palette.FocusRing;
+                _accentColor = Palette.Accent;
+                RepaintRings(Body);
+                if (_sheet != null) FillSheet();
+            }
+            if (s == null)
+            {
+                Status.Text = "";
+                SetError("");
+                return;
+            }
             if (!_paintedSinceOpen)
             {
                 _paintedSinceOpen = true;
                 Log.Write("first paint (" + (fresh && written >= _openedUtc ? "fresh" : "stale, " + (long)(now - written).TotalSeconds + " s old") + ") " + Log.Since());
             }
 
+            // Battery, as the in-game menu's top line has it: the charge, and the time left or that it's charging.
             var m = s.Obj("m");
-            var parts = new List<string>();
-            if (m.Num("apu") is double apu) parts.Add("APU " + apu.ToString("0.0") + " W");
-            if (m.Int("bat") is int bat)
-                parts.Add(bat + "%" + (m.Bool("charging") == true ? " · charging" : m.Int("leftMin") is int left ? " · " + Duration(left) : ""));
-            Status.Text = string.Join("    ", parts);
-            Error.Text = s.Str("err") ?? "";
+            Status.Text = m.Int("bat") is int bat
+                ? bat + "%" + (m.Bool("charging") == true ? " · charging" : m.Int("leftMin") is int left ? " · " + Duration(left) + " left" : "")
+                : "";
+            SetError(s.Str("err") ?? "");
             Apply(s);
         }
 
@@ -293,6 +315,15 @@ namespace ScarlettWidget
         {
             if (s == null) return;
             foreach (var u in _updaters) u(s);
+            foreach (var u in _sheetUpdaters) u(s);
+            UpdateHints(FocusManager.GetFocusedElement() as DependencyObject);
+        }
+
+        /// <summary>An error from Scarlett (or a step to take) takes the status's place in the foot while it shows.</summary>
+        private void SetError(string text)
+        {
+            Error.Text = text;
+            Status.Visibility = text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private static string Duration(int minutes) => minutes >= 60 ? (minutes / 60) + " h " + (minutes % 60).ToString("00") : minutes + " min";
@@ -393,13 +424,17 @@ namespace ScarlettWidget
             else SetWatts(Modes.First(m => m.Id == id).Watts, false);
         }
 
-        /// <summary>LT / RT: one step along Silent → Performance → Turbo → Manual, applied right away; stops at the ends.</summary>
-        private void StepMode(int dir)
+        /// <summary>
+        /// LT / RT (and Left / Right on the held Power tile): one step along Silent → Performance → Turbo → Manual, applied
+        /// right away; stops at the ends. False when it was at an end already.
+        /// </summary>
+        private bool StepMode(int dir)
         {
             int i = Array.IndexOf(QuickModes, EditMode(_state));
             int next = i < 0 ? (dir > 0 ? 0 : QuickModes.Length - 1) : Math.Max(0, Math.Min(QuickModes.Length - 1, i + dir));
-            if (next == i) return;
+            if (next == i) return false;
             SetMode(QuickModes[next]);
+            return true;
         }
 
         /// <summary>The display's resolutions at the standard steps (720p, 1080p, 1440p, 4K…), smallest first.</summary>
@@ -417,15 +452,19 @@ namespace ScarlettWidget
             return d?.Int("w") is int w && d.Int("h") is int h ? (w, h) : ((int, int)?)null;
         }
 
-        /// <summary>Resolution tile: next step up, wrapping to the smallest (720p ↔ 1080p on the Ally, more on a bigger display).</summary>
-        private void CycleResolution()
+        /// <summary>
+        /// Resolution in More settings: the next step up (or down), wrapping round (720p ↔ 1080p on the Ally, more on a
+        /// bigger display). With fewer than two steps, the display sheet instead.
+        /// </summary>
+        private void CycleResolution(int dir)
         {
             var steps = ResolutionCycle(_state);
             if (steps.Count < 2) { OpenSheet("display"); return; }
             var cur = CurrentResolution(_state);
             int i = cur.HasValue ? steps.FindIndex(m => m.H == cur.Value.H) : -1;
-            var next = i < 0 ? steps.FirstOrDefault(m => cur == null || m.H > cur.Value.H) : steps[(i + 1) % steps.Count];
-            if (next.H == 0) next = steps[0];
+            var next = i >= 0 ? steps[(i + dir + steps.Count) % steps.Count]
+                : dir > 0 ? steps.FirstOrDefault(m => cur == null || m.H > cur.Value.H) : steps.LastOrDefault(m => cur == null || m.H < cur.Value.H);
+            if (next.H == 0) next = dir > 0 ? steps[0] : steps[steps.Count - 1];
             Hold("res", next.W + "x" + next.H);
             Bridge.Send(Bridge.Cmd("display").With("w", next.W).With("h", next.H).With("hz", _state.Obj("disp")?.Int("hz") ?? 0));
             Apply(_state);
@@ -439,7 +478,7 @@ namespace ScarlettWidget
             SendOverlay("style", OverlayStyles[(i + 1) % OverlayStyles.Length].Id);
         }
 
-        /// <summary>An AMD driver feature ("fsr", "framegen", "sharpen") from Scarlett, preferring a change just made here.</summary>
+        /// <summary>An AMD driver feature ("rsr", "fsr4", "framegen", "sharpen") from Scarlett, preferring a change just made here.</summary>
         private (bool Supported, bool On, int Sharp, int Min, int Max) Gfx(JsonObject s, string what)
         {
             var f = s?.Obj("gfx")?.Obj(what);
@@ -456,6 +495,32 @@ namespace ScarlettWidget
             Bridge.Send(cmd);
             Apply(_state);
             if (_sheet != null) FillSheet();
+        }
+
+        /// <summary>The frame rate cap in force (0 = off), preferring a change just made here.</summary>
+        private int FrameLimit(JsonObject s)
+        {
+            var frtc = s?.Obj("gfx")?.Obj("frtc");
+            return Pending("gfx.frtc") as int? ?? (frtc?.Bool("on") == true ? frtc.Int("fps") ?? 0 : 0);
+        }
+
+        /// <summary>
+        /// The caps the tile and the sheet offer: Off, then 30, 40, 45 and 60 FPS and the refresh rate, inside the driver's
+        /// range, and the cap in force if it is another.
+        /// </summary>
+        private List<int> FrameCaps(JsonObject s)
+        {
+            var frtc = s?.Obj("gfx")?.Obj("frtc");
+            int min = frtc?.Int("min") ?? 0, max = frtc?.Int("max") ?? 0, hz = s?.Obj("disp")?.Int("hz") ?? 0;
+            var caps = new[] { 30, 40, 45, 60, hz, FrameLimit(s) }.Where(v => v > 0 && (max <= 0 || (v >= min && v <= max))).Distinct().OrderBy(v => v);
+            return new[] { 0 }.Concat(caps).ToList();
+        }
+
+        /// <summary>FPS limit tile: the next cap, wrapping from the highest back to Off.</summary>
+        private void StepFrameLimit()
+        {
+            var caps = FrameCaps(_state);
+            SetFrameLimit(caps[(caps.IndexOf(FrameLimit(_state)) + 1) % caps.Count]);
         }
 
         private void SetFrameLimit(int fps)
@@ -484,11 +549,11 @@ namespace ScarlettWidget
         /// <summary>Whether CPU boost is on, preferring a change just made here.</summary>
         private bool Boost(JsonObject s) => Pending("boost") as bool? ?? s?.Obj("sys")?.Bool("boost") == true;
 
-        /// <summary>Fan mode tile: Automatic → Silent → Performance → Turbo → Automatic.</summary>
-        private void StepFanMode()
+        /// <summary>Fan mode in More settings: Automatic → Silent → Performance → Turbo, wrapping round either way.</summary>
+        private void StepFanMode(int dir)
         {
             int i = Array.FindIndex(FanModes, x => x.Id == FanMode(_state));
-            SetFanMode(FanModes[(i + 1) % FanModes.Length].Id);
+            SetFanMode(FanModes[(Math.Max(0, i) + dir + FanModes.Length) % FanModes.Length].Id);
         }
 
         // ── Desktop controls ──
@@ -658,7 +723,7 @@ namespace ScarlettWidget
         private void LosslessScalePlain()
         {
             if (!HasGame(_state) || _state.Obj("lossless")?.Bool("canPress") == false) return;
-            if (_sheet != null) CloseSheet();
+            if (_sheet != null) CloseSheet(all: true);
             Bridge.Send(Bridge.Cmd("lossless").With("op", "scale"));
         }
 
@@ -673,41 +738,74 @@ namespace ScarlettWidget
 
         // ── Layout ──────────────────────────────────────────────────────
 
+        // The in-game menu's measurements: its quick tiles (here two across, to fit the widget) and their gap.
+        private static double QuickTileGap => Metrics.GameMenu.QuickTileGap;
+        private static double QuickTileHeight => (Metrics.GameMenu.ResumeHeight + Metrics.GameMenu.ActionTileHeight) / 2;
+        private const int QuickTileColumns = 2;
+        // Fixed drawing sizes, as the in-game menu has them.
+        private const double TileBarHeight = 4, MarkWidth = 22, MarkGap = 6, RowHeight = 46, KnobSize = 14, DotSize = 6, TrackHeight = 6;
+        private const double GlyphStroke = 1.5, HintGlyphSize = 22, SmallGlyphWidth = 28, SmallGlyphHeight = 20;
+        private const double CardRowGap = 8;
+        /// <summary>Room for ‹ and › beside a held tile's value: a chevron and the gap to it.</summary>
+        private const double ChevronRoom = 12 + 8;
+        /// <summary>How far above or below a slider's bar a press still counts as on the bar.</summary>
+        private const double BarReach = 12;
+        private const string TakeControlName = "Use Scarlett performance control";
+
+        /// <summary>
+        /// What decides which controls the page has, and only that: values, notes and colors change in place. So the page is
+        /// built once as it opens, and again only when a tile comes or goes (a game starts with Scarlett in control, an app
+        /// comes in behind Game Bar…). The state painted while opening is Scarlett's last, which has the same parts as the
+        /// fresh state that follows, so opening doesn't build the page twice.
+        /// </summary>
+        private string LayoutKey(JsonObject s)
+        {
+            // No state at all (the first run ever): the common tiles, with "—" for their values, while Scarlett answers.
+            if (s == null) return _waiting ? "default" : "none";
+            string key = "state";
+            if (s.Bool("supported") == true) key += "|power";
+            if (s.Obj("disp")?.Int("bright") != null) key += "|brightness";
+            // FSR 4.1 only where the driver has it (the AMD preview drivers with FSR 4 so far), and the frame rate limit.
+            if (Gfx(s, "fsr4").Supported) key += "|fsr4";
+            if (s.Obj("gfx")?.Obj("frtc")?.Bool("sup") == true) key += "|fps";
+            // The game profile, while a game runs and Scarlett controls performance.
+            if (HasGame(s) && CanSetModes(s)) key += "|profile";
+            // Desktop controls, while there is an app behind Game Bar they can be turned on or off for.
+            if (s.Obj("desk") != null) key += "|desk";
+            return key;
+        }
+
         private void Build()
         {
-            // A rebuild (a game starts or ends, an app comes in behind Game Bar, Scarlett answers...) used to drop you back
-            // at the top with any option sheet closed. Remember where you were, to put you back there.
+            // A rebuild (a game starts or ends, an app comes in behind Game Bar...) used to drop you back at the top with
+            // any option sheet closed. Remember where you were, to put you back there.
             string focusName = FocusManager.GetFocusedElement() is Control had && IsInside(had, Body) ? AutomationProperties.GetName(had) : null;
-            string sheet = _sheet;
+            string sheet = _sheet, back = _sheetBack, backFocus = _sheetBackFocus;
             if (sheet != null) focusName = _sheetOpener != null ? AutomationProperties.GetName(_sheetOpener) : null;
             double offset = Scroll.VerticalOffset;
 
             _updaters.Clear();
-            _editingPower = false;
-            _showEditing = null;
+            LetGo();
+            _tileSheets.Clear();
+            _holdable.Clear();
             Body.Children.Clear();
             Hints.Children.Clear();
-            CloseSheet();
+            _hintsNormal = _hintsHeld = _powerHint = _optionsHint = null;
+            _selectLabel = null;
+            CloseSheet(all: true);
+            _ringColor = Palette.FocusRing;
+            _accentColor = Palette.Accent;
             var s = _state;
-            if (s == null)
+            if (s == null && !_waiting)
             {
-                Body.Children.Add(new Border { Padding = new Thickness(4, 14, 4, 0), Child = Note(_waiting
-                    ? "Connecting to Scarlett…"
-                    : "Scarlett isn't running or hasn't answered yet. The Command Center works together with the Scarlett app.") });
+                Body.Children.Add(new Border { Padding = new Thickness(4, 14, 4, 0), Child = Note("Scarlett isn't running or hasn't answered yet. The Command Center works together with the Scarlett app.") });
                 return;
             }
 
-            _tileSheets.Clear();
-            Body.Children.Add(GameRow(s));
-            if (s.Bool("supported") == true) Body.Children.Add(ModeCard(s));
-            Body.Children.Add(QuickCard(s));
-            Body.Children.Add(SystemCard());
-            Body.Children.Add(Actions());
-
-            if (CanSetModes(s)) Hint("Mode", "LT", "RT");
-            Hint("Change", "A");
-            Hint("Options", "☰");
-            Hint("Close", "B");
+            if (s == null || s.Bool("supported") == true) Body.Children.Add(PowerTile());
+            Body.Children.Add(QuickTiles(s));
+            Body.Children.Add(MoreRow());
+            BuildHints();
             Apply(s);
 
             // Once the new controls are laid out: the same scroll position, focus on the same control, and its sheet
@@ -715,350 +813,370 @@ namespace ScarlettWidget
             if (focusName == null && sheet == null && offset <= 0) return;
             _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () =>
             {
-                if (_state == null) return;
                 Scroll.ChangeView(null, offset, null, true);
                 var again = focusName == null ? null : FindByName(Body, focusName);
                 if (again == null || !again.Focus(FocusState.Keyboard)) return;
-                if (sheet != null && _sheet == null) OpenSheet(sheet);
+                if (sheet == null || _sheet != null || _state == null) return;
+                if (back != null)
+                {
+                    OpenSheet(back);
+                    SheetButtons(Sheet).FirstOrDefault(x => AutomationProperties.GetName(x) == backFocus)?.Focus(FocusState.Keyboard);
+                }
+                OpenSheet(sheet);
             });
         }
 
-        private void Hint(string label, params string[] keys)
+        // ── Colors and motion ───────────────────────────────────────────
+
+        private Color _ringColor, _accentColor;   // the highlight and accent the page is drawn with
+
+        /// <summary>The highlight or accent changed in Scarlett: the rings follow in place (a held tile's stays the accent).</summary>
+        private void RepaintRings(DependencyObject root)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            foreach (var k in keys) row.Children.Add(Glyph(k));
-            row.Children.Add(new TextBlock { Text = label, FontSize = 13, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(1, 0, 0, 0) });
-            Hints.Children.Add(row);
+            int n = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < n; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is Control c && c.UseSystemFocusVisuals) c.FocusVisualPrimaryBrush = Paint(c == _grabbed ? Palette.Accent : Palette.FocusRing);
+                RepaintRings(child);
+            }
         }
 
-        /// <summary>A controller button: round for A / B / X / Y, a rounded pill for LT / RT.</summary>
-        private static Border Glyph(string key) => new Border
+        /// <summary>
+        /// Bars and knobs glide only after the user changes something (a key or a press since the widget opened); before
+        /// that they jump to their values, so the page doesn't move as it opens.
+        /// </summary>
+        private bool _motion;
+
+        private void ScaleTo(UIElement el, double fraction)
         {
-            MinWidth = key.Length > 1 ? 30 : 21, Height = 21, CornerRadius = new CornerRadius(key.Length > 1 ? 6 : 11),
-            BorderBrush = Muted, BorderThickness = new Thickness(1.5), Padding = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            if (_motion != (el.ScaleTransition != null)) el.ScaleTransition = _motion ? new Vector3Transition { Duration = Motion.Fast } : null;
+            el.Scale = new System.Numerics.Vector3((float)Math.Max(0, Math.Min(1, fraction)), 1, 1);
+        }
+
+        private void MoveTo(UIElement el, double x)
+        {
+            if (_motion != (el.TranslationTransition != null)) el.TranslationTransition = _motion ? new Vector3Transition { Duration = Motion.Fast } : null;
+            el.Translation = new System.Numerics.Vector3((float)x, 0, 0);
+        }
+
+        // ── Hints ───────────────────────────────────────────────────────
+
+        private FrameworkElement _hintsNormal, _hintsHeld, _powerHint, _optionsHint;
+        private TextBlock _selectLabel;
+        /// <summary>The tiles A takes hold of (while the function says it can), for the A hint: Hold rather than Select.</summary>
+        private readonly Dictionary<Button, Func<bool>> _holdable = new Dictionary<Button, Func<bool>>();
+
+        /// <summary>
+        /// The foot's button hints, as the in-game menu's: LT / RT for power (while Scarlett controls it), A (Hold on a tile
+        /// A takes hold of, else Select), and Menu for options while the focused tile has some; while a tile is held, how
+        /// to adjust it and let go instead.
+        /// </summary>
+        private void BuildHints()
+        {
+            var normal = HintLine();
+            _powerHint = Hint("Power", "LT / RT", out _);
+            normal.Children.Add(_powerHint);
+            normal.Children.Add(Hint("Select", "A", out _selectLabel));
+            _optionsHint = Hint("Options", "☰", out _);
+            normal.Children.Add(_optionsHint);
+            var held = HintLine();
+            held.Children.Add(Hint("Adjust", "‹ ›", out _));
+            held.Children.Add(Hint("Done", "A", out _));
+            _hintsNormal = normal;
+            _hintsHeld = held;
+            Hints.Children.Add(normal);
+            Hints.Children.Add(held);
+            UpdateHints(FocusManager.GetFocusedElement() as DependencyObject);
+        }
+
+        private void UpdateHints(DependencyObject focused)
+        {
+            if (_hintsNormal == null || _hintsHeld == null) return;
+            bool held = _grabbed != null;
+            _hintsNormal.Visibility = held ? Visibility.Collapsed : Visibility.Visible;
+            _hintsHeld.Visibility = held ? Visibility.Visible : Visibility.Collapsed;
+            _powerHint.Visibility = CanSetModes(_state) ? Visibility.Visible : Visibility.Collapsed;
+            var button = focused as Button;
+            _selectLabel.Text = button != null && _holdable.TryGetValue(button, out var can) && can() ? "Hold" : "Select";
+            _optionsHint.Visibility = button != null && _tileSheets.ContainsKey(button) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static StackPanel HintLine() => new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 14, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
         };
 
-        /// <summary>A card: rounded, faintly lit, with a spaced-caps title.</summary>
-        private static Border Card(string title, out StackPanel content, double spacing = 12)
+        private static FrameworkElement Hint(string label, string key, out TextBlock text)
         {
-            content = new StackPanel { Spacing = spacing };
-            content.Children.Add(Caps(title));
-            return new Border { CornerRadius = new CornerRadius(16), Background = CardBack, Padding = new Thickness(16, 14, 16, 14), Child = content };
+            text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = Soft, VerticalAlignment = VerticalAlignment.Center };
+            return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Children = { HintGlyph(key), text } };
         }
 
-        /// <summary>Scarlett's focus: a 3 px ring in the highlight color (white by default) around whatever the controller is on.</summary>
-        private static T Ring<T>(T c) where T : Control
+        /// <summary>A controller button in the hints, as the in-game menu draws them: round for one letter, a rounded box for longer labels.</summary>
+        private static Border HintGlyph(string key) => new Border
+        {
+            MinWidth = HintGlyphSize, Height = HintGlyphSize, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(HintGlyphSize) : Shape.RadiusSmall),
+            BorderThickness = new Thickness(GlyphStroke), BorderBrush = GlyphLine, Padding = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = key, FontSize = TypeRamp.Caption, FontWeight = FontWeights.SemiBold, Foreground = Text,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight,
+            },
+        };
+
+        /// <summary>LT / RT on the Power tile, as the in-game menu's: a small outlined box.</summary>
+        private static Border SmallGlyph(string key) => new Border
+        {
+            MinWidth = SmallGlyphWidth, Height = SmallGlyphHeight, CornerRadius = new CornerRadius(Shape.RadiusSmall), BorderThickness = new Thickness(GlyphStroke),
+            BorderBrush = GlyphLine, Padding = new Thickness(5, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = key, FontSize = TypeRamp.Caption, FontWeight = FontWeights.Bold, Foreground = Text,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight,
+            },
+        };
+
+        // ── Focus and holding ───────────────────────────────────────────
+
+        /// <summary>
+        /// Scarlett's focus: a ring in the highlight color (white by default) round whatever the controller is on. Tiles
+        /// and rows carry it on their own edge, as the in-game menu draws it; small controls (choices) just outside.
+        /// </summary>
+        private static T Ring<T>(T c, bool outside = false) where T : Control
         {
             c.UseSystemFocusVisuals = true;
             c.FocusVisualPrimaryBrush = Paint(Palette.FocusRing);
-            c.FocusVisualPrimaryThickness = new Thickness(3);
+            c.FocusVisualPrimaryThickness = new Thickness(Shape.FocusRingWidthLarge);
             c.FocusVisualSecondaryThickness = new Thickness(0);
-            c.FocusVisualMargin = new Thickness(-3);
+            c.FocusVisualMargin = new Thickness(outside ? -Shape.RingGap : 0);
             return c;
         }
 
-        // ── Game and its profile switch ─────────────────────────────────
+        /// <summary>The ring in the accent instead: on a light fill, where a white ring wouldn't show, and on a held tile.</summary>
+        private static void AccentRing(Control c, bool on) => c.FocusVisualPrimaryBrush = Paint(on ? Palette.Accent : Palette.FocusRing);
 
-        private FrameworkElement GameRow(JsonObject s)
+        private Button _grabbed;            // the tile A holds: Left / Right change it
+        private Action<int> _grabStep;
+        private Action<bool> _grabShow;
+
+        /// <summary>Take hold of a tile: its ‹ › light up and its ring turns to the accent; the foot says how to adjust it.</summary>
+        private void Grab(Button b, Action<int> step, Action<bool> show)
         {
-            var g = new Grid { Padding = new Thickness(4, 12, 4, 4), ColumnSpacing = 14 };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var name = s.Obj("game")?.Str("name");
-            g.Children.Add(new Border
-            {
-                Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Background = Cover,
-                Child = new TextBlock { Text = string.IsNullOrEmpty(name) ? "—" : name.Substring(0, 1).ToUpperInvariant(), FontSize = 19, FontWeight = FontWeights.ExtraBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-            });
-
-            var title = new TextBlock { Text = name ?? "No game running", FontSize = 16, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
-            var sub = new TextBlock { FontSize = 12.5, Foreground = Muted, TextTrimming = TextTrimming.CharacterEllipsis };
-            var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { title, sub } };
-            Grid.SetColumn(text, 1);
-            g.Children.Add(text);
-
-            if (name == null || !CanSetModes(s))
-            {
-                sub.Text = name == null ? "Changes apply to your default settings" : "Game profiles need Scarlett performance control";
-                return g;
-            }
-
-            var sw = Switch("Use game profile", () => SetProfile(!ProfileOn(_state)), out var setOn);
-            Grid.SetColumn(sw, 2);
-            g.Children.Add(sw);
-            _updaters.Add(st =>
-            {
-                bool on = ProfileOn(st);
-                setOn(on);
-                sub.Text = on ? "Game profile on · saved for this game" : "Game profile off · using your defaults";
-            });
-            return g;
+            LetGo();
+            _grabbed = b;
+            _grabStep = step;
+            _grabShow = show;
+            show(true);
+            UpdateHints(b);
         }
 
-        /// <summary>An on / off switch drawn in Scarlett's style: white track and dark knob when on, outlined when off.</summary>
-        private static Button Switch(string name, Action toggle, out Action<bool> setOn)
+        private void LetGo()
         {
-            var knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center };
-            var b = Ring(new Button
-            {
-                Width = 44, Height = 24, Padding = new Thickness(0), CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Center,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
-                BorderThickness = new Thickness(1.5), Content = knob,
-            });
-            AutomationProperties.SetName(b, name);
-            b.Click += (o, e) => toggle();
-            setOn = on =>
-            {
-                b.Background = on ? White : Clear;
-                b.BorderBrush = on ? White : Caption;
-                knob.Background = on ? Surface : Muted;
-                knob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-                knob.Margin = new Thickness(on ? 0 : 2.5, 0, on ? 2.5 : 0, 0);
-            };
-            return b;
+            if (_grabbed == null) return;
+            var show = _grabShow;
+            _grabbed = null;
+            _grabStep = null;
+            _grabShow = null;
+            show?.Invoke(false);
+            UpdateHints(FocusManager.GetFocusedElement() as DependencyObject);
         }
-
-        // ── Operating mode ──────────────────────────────────────────────
-
-        /// <summary>The other device control apps Scarlett reports running (G-Helper...); empty from an older Scarlett.</summary>
-        private static List<string> AlsoRunning(JsonObject s) =>
-            s?.Arr("also")?.Where(x => x.ValueType == JsonValueType.String).Select(x => x.GetString()).ToList() ?? new List<string>();
-
-        private FrameworkElement ModeCard(JsonObject s)
-        {
-            var card = Card("Operating mode", out var panel);
-            if (s.Bool("scarlett") != true)
-            {
-                // Whatever has the device: Armoury Crate, or an app run in its place (G-Helper...).
-                string owner = s.Str("owner");
-                if (string.IsNullOrEmpty(owner)) owner = "Armoury Crate"; // an older Scarlett doesn't say
-                var others = AlsoRunning(s);
-                panel.Children.Add(Note(owner + " is in control, so modes and game profiles can't be set from here."
-                    + (others.Count > 0 ? " Also running: " + string.Join(", ", others) + "." : "")));
-                var b = Ring(new Button { Content = "Use Scarlett performance control", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10), Background = White, Foreground = Ink, FontWeight = FontWeights.SemiBold });
-                b.Click += (o, e) => Bridge.Send(Bridge.Cmd("scarlettControl").With("on", true));
-                panel.Children.Add(b);
-                return card;
-            }
-
-            // Another control app running under Scarlett control can change power or the controls behind its back.
-            var alsoRunning = AlsoRunning(s);
-            if (alsoRunning.Count > 0)
-                panel.Children.Add(Note("Also running: " + string.Join(", ", alsoRunning) + "." + (alsoRunning.Count == 1 ? " It" : " They") + " can change what Scarlett sets."));
-
-            // "Performance  17 W"
-            var modeName = new TextBlock { FontSize = 26, FontWeight = FontWeights.ExtraBold, VerticalAlignment = VerticalAlignment.Bottom };
-            var modeWatts = new TextBlock { FontSize = 15, Foreground = Muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 4) };
-            panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { modeName, modeWatts } });
-
-            panel.Children.Add(PowerSlider());
-
-            // LT · a button per mode (the one in use is white) · RT
-            var modes = new Grid { ColumnSpacing = 6 };
-            modes.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var modeButtons = new List<(string Id, Button B, TextBlock Name, TextBlock Watts)>();
-            for (int k = 0; k < QuickModes.Length; k++)
-            {
-                var m = Modes.First(x => x.Id == QuickModes[k]);
-                modes.ColumnDefinitions.Add(new ColumnDefinition());
-                var n = new TextBlock { Text = m.Label, FontSize = 12.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-                var wt = new TextBlock { Text = m.Watts > 0 ? m.Watts + " W" : "Custom", FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center };
-                var b = Ring(new Button
-                {
-                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
-                    Height = 50, Padding = new Thickness(4, 0, 4, 0), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0),
-                    Content = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { n, wt } },
-                });
-                AutomationProperties.SetName(b, m.Label);
-                string id = m.Id;
-                b.Click += (o, e) => SetMode(id);
-                Grid.SetColumn(b, k + 1);
-                modes.Children.Add(b);
-                modeButtons.Add((id, b, n, wt));
-            }
-            modes.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var lt = Glyph("LT");
-            var rt = Glyph("RT");
-            Grid.SetColumn(rt, QuickModes.Length + 1);
-            modes.Children.Add(lt);
-            modes.Children.Add(rt);
-            panel.Children.Add(modes);
-
-            _updaters.Add(st =>
-            {
-                int w = EditWatts(st);
-                string mode = EditMode(st);
-                modeName.Text = Modes.First(x => x.Id == mode).Label;
-                modeWatts.Text = w > 0 ? w + " W" : "Windows decides";
-                foreach (var mb in modeButtons)
-                {
-                    bool on = mb.Id == mode;
-                    mb.B.Background = on ? White : ChipBack;
-                    mb.Name.Foreground = on ? Ink : Text;
-                    mb.Watts.Foreground = on ? Surface : Caption;
-                }
-            });
-            return card;
-        }
-
-        // ── Power limit slider ──────────────────────────────────────────
-
-        private bool _editingPower;
-        private Action _showEditing;
-
-        private double Fraction(int watts) => (watts - MinWatts) / (double)(MaxWatts - MinWatts);
 
         /// <summary>
-        /// The power limit: a track from MinWatts to MaxWatts with a dot where each preset mode sits, a dot at the last
-        /// Manual watts, and a knob at the current watts. Focus it and press A to adjust: left / right change it 1 W at a time (switching to Manual),
-        /// A or B finish. With touch or a mouse, tapping the track sets the watts there.
+        /// Makes a tile a slider: A takes hold of it (Left / Right then change it; A, B or moving the focus away let go).
+        /// With touch or a mouse, pressing on its bar (or near it) and dragging sets the value under the pointer, through
+        /// <paramref name="setAt"/> (the pointer's x on the bar, and the bar's width); a tap elsewhere on the tile goes to
+        /// <paramref name="tap"/> (where across the tile, 0 to 1) or does nothing, so a click can't change the value by
+        /// surprise. <paramref name="instead"/> can take A (and taps) for something else first: true when it did.
         /// </summary>
-        private FrameworkElement PowerSlider()
+        private void Grabbable(Button b, FrameworkElement bar, Action<double, double> setAt, Action<int> step, Action<bool> show,
+                               Action<double> tap = null, Func<bool> instead = null)
         {
-            const double knobSize = 18, dotSize = 8, edge = knobSize / 2;
-            var host = new Grid { Height = 24 };
-            var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Track, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(edge, 0, edge, 0) };
-            var fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            host.Children.Add(track);
-            host.Children.Add(fill);
-            var presets = Modes.Where(m => m.Watts > 0).ToList();
-            var dots = presets.Select(_ => new Border { Width = dotSize, Height = dotSize, CornerRadius = new CornerRadius(dotSize / 2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center }).ToList();
-            foreach (var d in dots) host.Children.Add(d);
-            // Manual's dot sits at the last Manual watts for this profile, so it moves as you adjust.
-            var manualDot = new Border { Width = dotSize, Height = dotSize, CornerRadius = new CornerRadius(dotSize / 2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            host.Children.Add(manualDot);
-            var knob = new Border { Width = knobSize, Height = knobSize, CornerRadius = new CornerRadius(knobSize / 2), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            host.Children.Add(knob);
-
-            int watts = 0, manualWatts = 0;
-            double X(double f) => edge + Math.Max(0, host.ActualWidth - knobSize) * Math.Max(0, Math.Min(1, f));
-            // The knob and fill glide to the new watts; the dots and labels follow the value straight away.
-            Glider glide = null;
-            glide = new Glider(_ => LayoutNow());
-            void Layout() => glide.To(watts > 0 ? Fraction(watts) : 0);
-            _powerTrack = host;
-            void LayoutNow()
+            bool pointer = false, onBar = false, dragging = false;
+            double pressAt = 0;
+            void SetFrom(PointerRoutedEventArgs e)
             {
-                if (host.ActualWidth <= 0) return;
-                double f = glide.Current;
-                fill.Margin = new Thickness(edge, 0, 0, 0);
-                fill.Width = Math.Max(0, X(f) - edge);
-                knob.Margin = new Thickness(X(f) - knobSize / 2, 0, 0, 0);
-                knob.Visibility = watts > 0 ? Visibility.Visible : Visibility.Collapsed;
-                for (int k = 0; k < dots.Count; k++)
-                {
-                    double df = Fraction(presets[k].Watts);
-                    dots[k].Margin = new Thickness(X(df) - dotSize / 2, 0, 0, 0);
-                    dots[k].Background = watts > 0 && presets[k].Watts <= watts ? Surface : Caption; // dark on the white fill
-                }
-                manualDot.Visibility = manualWatts > 0 ? Visibility.Visible : Visibility.Collapsed;
-                if (manualWatts > 0)
-                {
-                    manualDot.Margin = new Thickness(X(Fraction(manualWatts)) - dotSize / 2, 0, 0, 0);
-                    manualDot.Background = watts > 0 && manualWatts <= watts ? Surface : Caption;
-                }
+                double w = bar.ActualWidth;
+                if (w > 0 && _state != null) setAt(e.GetCurrentPoint(bar).Position.X, w);
             }
-            host.SizeChanged += (o, e) => Layout();
-
-            var caption = new TextBlock { FontSize = 11.5, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed, Text = "◀ ▶  1 W at a time   ·   A  done" };
-            var b = Ring(new Button
+            b.AddHandler(PointerPressedEvent, new PointerEventHandler((o, e) =>
             {
-                Content = new StackPanel { Spacing = 4, Children = { host, caption } },
-                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(10, 8, 10, 8), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0), Background = Clear,
-            });
-            AutomationProperties.SetName(b, "Power limit");
-
-            // A tap on the track sets the watts at that point; it doesn't toggle adjusting.
-            bool tapped = false;
-            host.AddHandler(PointerReleasedEvent, new PointerEventHandler((o, e) =>
-            {
-                var point = e.GetCurrentPoint(host);
-                if (e.Pointer.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Mouse && point.Properties.PointerUpdateKind != Windows.UI.Input.PointerUpdateKind.LeftButtonReleased) return;
-                double f = (point.Position.X - edge) / Math.Max(1, host.ActualWidth - knobSize);
-                int w = (int)Math.Round(MinWatts + Math.Max(0, Math.Min(1, f)) * (MaxWatts - MinWatts));
-                SetWatts(w, true);
-                tapped = true;
+                var point = e.GetCurrentPoint(bar);
+                if (e.Pointer.PointerDeviceType == Windows.Devices.Input.PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed) return;
+                pointer = true;
+                pressAt = b.ActualWidth > 0 ? e.GetCurrentPoint(b).Position.X / b.ActualWidth : 0.5;
+                onBar = bar.ActualHeight > 0 && point.Position.Y >= -BarReach && point.Position.Y <= bar.ActualHeight + BarReach;
+                dragging = onBar;
+                if (dragging) SetFrom(e);
             }), true);
+            b.AddHandler(PointerMovedEvent, new PointerEventHandler((o, e) => { if (dragging) SetFrom(e); }), true);
+            b.AddHandler(PointerReleasedEvent, new PointerEventHandler((o, e) => dragging = false), true);
+            b.AddHandler(PointerCaptureLostEvent, new PointerEventHandler((o, e) => dragging = false), true);
+            // A (or Enter / Space) clicks the button too, after this: only those take hold.
+            b.PreviewKeyDown += (o, e) => pointer = false;
             b.Click += (o, e) =>
             {
-                if (tapped) { tapped = false; return; }
-                SetEditingPower(!_editingPower);
+                bool tapped = pointer, barTap = onBar;
+                pointer = false;
+                if (_state == null || (instead != null && instead())) return;
+                if (tapped) { if (!barTap) tap?.Invoke(pressAt); return; }
+                if (_grabbed == b) LetGo();
+                else Grab(b, step, show);
             };
-            b.LostFocus += (o, e) => SetEditingPower(false);
+            b.LostFocus += (o, e) => { if (_grabbed == b) LetGo(); };
+        }
 
-            _showEditing = () =>
+        /// <summary>‹ or ›, beside a value that Left / Right change while its tile is held.</summary>
+        private static TextBlock Chevron(string c, double size) => new TextBlock
+        {
+            Text = c, FontSize = size, FontWeight = FontWeights.Bold, Foreground = Caption,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0),
+        };
+
+        // ── Tiles ───────────────────────────────────────────────────────
+
+        /// <summary>A tile's button: the in-game menu's quick tile surface, with a faint edge where the focus ring goes.</summary>
+        private static Button TileButton(UIElement content, Thickness padding) => Ring(new Button
+        {
+            Content = content, Padding = padding, CornerRadius = new CornerRadius(Shape.RadiusXL),
+            HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
+            Background = TileBack, Foreground = Text, BorderBrush = Edge, BorderThickness = new Thickness(Shape.FocusRingWidthLarge),
+        });
+
+        /// <summary>A control in a sheet's list, as the in-game menu's rows: a step lighter than the sheet; the focus ring on its edge.</summary>
+        private static Button Row(UIElement content) => Ring(new Button
+        {
+            Content = content, MinHeight = RowHeight, Padding = new Thickness(12, 8, 12, 8), CornerRadius = new CornerRadius(Shape.RadiusLarge),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center,
+            Background = ChipBack, Foreground = Text, BorderBrush = Clear, BorderThickness = new Thickness(Shape.FocusRingWidthLarge),
+        });
+
+        private static TextBlock RowName(string label) => new TextBlock
+        {
+            Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+
+        /// <summary>The parts of a quick tile that change: its value, the ‹ › shown while A holds it, and its bar for a range.</summary>
+        private sealed class TileView
+        {
+            public Button Button;
+            public TextBlock Value, Less, More;
+            public Border Fill;
+            public FrameworkElement Bar;
+
+            public void Held(bool on)
             {
-                caption.Visibility = _editingPower ? Visibility.Visible : Visibility.Collapsed;
-                b.Background = _editingPower ? ActionBack : Clear;
-                knob.Width = knob.Height = _editingPower ? knobSize + 4 : knobSize;
-                knob.CornerRadius = new CornerRadius(knob.Width / 2);
-                Layout();
+                Less.Visibility = More.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+                Less.Foreground = More.Foreground = Paint(Palette.Accent);
+                AccentRing(Button, on);
+                Fit();
+            }
+
+            /// <summary>The value trims with an ellipsis inside the tile, and makes room for ‹ › while the tile is held.</summary>
+            public void Fit()
+            {
+                if (Button.ActualWidth <= 0) return;
+                bool held = Less.Visibility == Visibility.Visible;
+                double room = Button.ActualWidth - Button.Padding.Left - Button.Padding.Right - Button.BorderThickness.Left - Button.BorderThickness.Right;
+                Value.MaxWidth = Math.Max(30, room - (held ? 2 * ChevronRoom : 0));
+            }
+        }
+
+        /// <summary>
+        /// A quick tile as the in-game menu draws them: its icon and name small at the top, its value large under them ("—"
+        /// until Scarlett says), and a thin bar under that for a value with a range.
+        /// </summary>
+        private static TileView NewTile(string glyph, string label, bool bar)
+        {
+            var view = new TileView();
+            var head = new Grid { ColumnSpacing = 8 };
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            head.ColumnDefinitions.Add(new ColumnDefinition());
+            head.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodyLarge, Foreground = Soft, VerticalAlignment = VerticalAlignment.Center });
+            var name = new TextBlock
+            {
+                Text = label, FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Foreground = Soft,
+                TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
             };
-            _updaters.Add(st => { watts = EditWatts(st); manualWatts = LastManual(st); Layout(); });
-            return b;
+            Grid.SetColumn(name, 1);
+            head.Children.Add(name);
+
+            view.Value = new TextBlock { Text = "—", FontSize = TypeRamp.TitleSmall, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            view.Less = Chevron("‹", TypeRamp.Title);
+            view.More = Chevron("›", TypeRamp.Title);
+            view.Less.Visibility = view.More.Visibility = Visibility.Collapsed;
+            var valueRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { view.Less, view.Value, view.More } };
+
+            var content = new Grid { RowSpacing = 4 };
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.RowDefinitions.Add(new RowDefinition());
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            content.Children.Add(head);
+            Grid.SetRow(valueRow, 2);
+            content.Children.Add(valueRow);
+            if (bar)
+            {
+                view.Fill = new Border
+                {
+                    CornerRadius = new CornerRadius(Shape.Pill(TileBarHeight)), Background = LightFill, Scale = new System.Numerics.Vector3(0, 1, 1),
+                };
+                var track = new Grid
+                {
+                    Height = TileBarHeight,
+                    Children = { new Border { CornerRadius = new CornerRadius(Shape.Pill(TileBarHeight)), Background = Track }, view.Fill },
+                };
+                Grid.SetRow(track, 3);
+                content.Children.Add(track);
+                view.Bar = track;
+            }
+            view.Button = TileButton(content, new Thickness(14, 7, 14, 9));
+            AutomationProperties.SetName(view.Button, label);
+            view.Button.SizeChanged += (o, e) => view.Fit();
+            return view;
         }
 
-        private void SetEditingPower(bool on)
+        /// <summary>
+        /// The tiles under the Power tile, two across: Brightness and Volume (held with A), Overlay, RSR, FSR 4.1, AFMF, the
+        /// frame rate limit, the game profile and desktop controls. Each is left out where the device or Scarlett doesn't
+        /// have it; with no state at all yet, the common ones.
+        /// </summary>
+        private FrameworkElement QuickTiles(JsonObject s)
         {
-            if (_editingPower == on) return;
-            _editingPower = on;
-            _showEditing?.Invoke();
-        }
+            var grid = new Grid { RowSpacing = QuickTileGap, ColumnSpacing = QuickTileGap };
+            for (int c = 0; c < QuickTileColumns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
+            int cell = 0;
+            void Place(FrameworkElement el)
+            {
+                if (grid.RowDefinitions.Count <= cell / QuickTileColumns) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(QuickTileHeight) });
+                Grid.SetRow(el, cell / QuickTileColumns);
+                Grid.SetColumn(el, cell % QuickTileColumns);
+                grid.Children.Add(el);
+                cell++;
+            }
 
-        /// <summary>While adjusting: one watt left or right, switching to Manual (from Windows mode it starts at 15 W).</summary>
-        private void NudgePower(int dir)
-        {
-            int w = EditWatts(_state);
-            int from = w > 0 ? w : 15;
-            int to = Math.Max(MinWatts, Math.Min(MaxWatts, from + dir));
-            if (to == from && w > 0) { Bump(_powerTrack, dir); return; }
-            SetWatts(to, true);
-        }
-
-        // ── Quick settings ──────────────────────────────────────────────
-
-        private FrameworkElement QuickCard(JsonObject s)
-        {
-            var card = Card("Quick settings", out var panel);
-            var tiles = new List<Button>();
-            // Desktop controls first: the controller as mouse and keyboard in the app behind Game Bar.
+            if (s == null || s.Obj("disp")?.Int("bright") != null)
+                Place(SliderTile("\uE706", "Brightness", "brightness", st => st.Obj("disp")?.Int("bright"), 10, v => v + "%",
+                    v => Bridge.Send(Bridge.Cmd("brightness").With("v", v))));
+            Place(SliderTile("\uE767", "Volume", "volume", st => st.Obj("sys")?.Int("vol"), 5, v => v.ToString(),
+                v => Bridge.Send(Bridge.Cmd("volume").With("v", v))));
+            Place(Tile("\uE9D9", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), CycleOverlay, "overlay"));
+            if (s == null) return grid;
+            Place(Tile("\uE740", "RSR", st => GfxValue(st, "rsr"), () => ToggleGfx("rsr"), "gfx", st => Gfx(st, "rsr").Supported));
+            if (Gfx(s, "fsr4").Supported)
+                Place(Tile("\uE740", "FSR 4.1", st => GfxValue(st, "fsr4"), () => ToggleGfx("fsr4"), "gfx"));
+            Place(Tile("\uE786", "AFMF", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx", st => Gfx(st, "framegen").Supported));
+            if (s.Obj("gfx")?.Obj("frtc")?.Bool("sup") == true)
+                Place(Tile("\uE916", "FPS limit", st => FrameLimit(st) > 0 ? FrameLimit(st) + " FPS" : "Off", StepFrameLimit, "gfx"));
+            // The game's own power settings: on, it keeps them (for both power sources); off, it uses your defaults.
+            if (HasGame(s) && CanSetModes(s))
+                Place(Tile("\uE7FC", "Game profile", st => ProfileOn(st) ? "On" : "Off", () => SetProfile(!ProfileOn(_state)), null));
+            // The controller as mouse and keyboard in the app behind Game Bar.
             if (s.Obj("desk") != null)
-                tiles.Add(Tile("\uE962", "Desktop controls", st => DesktopOn(st) ? "On" : "Off", ToggleDesktop, "desk"));
-            if (!DisplayLocked(s))
-            {
-                tiles.Add(Tile("\uE7F4", "Resolution", st => CurrentResolution(st)?.H is int h ? h + "p" : "—", CycleResolution, "display"));
-                tiles.Add(Tile("\uE916", "Refresh rate", st => (st.Obj("disp")?.Int("hz") ?? 0) + " Hz", ToggleRefresh, "display"));
-            }
-            tiles.Add(Tile("\uE9D9", "Overlay", st => OverlayName(Ov(st, "style") as string ?? "off"), CycleOverlay, "overlay"));
-            tiles.Add(Tile("\uE740", "FSR", st => GfxValue(st, "fsr"), () => ToggleGfx("fsr"), "gfx"));
-            tiles.Add(Tile("\uE8B2", "Frame gen", st => GfxValue(st, "framegen"), () => ToggleGfx("framegen"), "gfx"));
-            // Fan mode and CPU boost: Scarlett's only while it controls performance (as the mode card's controls), each one
-            // choice for the device, not per game. Only where Scarlett reports them.
-            var sys = s.Obj("sys");
-            if (CanSetModes(s) && sys?.Str("fanMode") != null)
-                tiles.Add(Tile("\uEC4A", "Fan mode", st => FanModeLabel(FanMode(st)), StepFanMode, "fan"));
-            if (CanSetModes(s) && sys?.Bool("boost") != null)
-                tiles.Add(Tile("\uE945", "CPU boost", st => Boost(st) ? "On" : "Off", () => SetBoost(!Boost(_state)), "boost"));
-            if (s.Obj("lossless") != null)
-                tiles.Add(Tile("\uE9A6", "Lossless Scaling", LosslessValue, LosslessScale, "lossless"));
-            if (s.Obj("lighting") != null)
-                tiles.Add(Tile("\uEA80", "Stick lighting", LightingValue, ToggleLighting, "lighting"));
-
-            var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
-            for (int c = 0; c < 3; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-            for (int i = 0; i < tiles.Count; i++)
-            {
-                if (i % 3 == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                Grid.SetColumn(tiles[i], i % 3);
-                Grid.SetRow(tiles[i], i / 3);
-                grid.Children.Add(tiles[i]);
-            }
-            panel.Children.Add(grid);
-            return card;
+                Place(Tile("\uE962", "Desktop controls", st => DesktopOn(st) ? "On" : "Off", ToggleDesktop, "desk"));
+            return grid;
         }
 
         private string GfxValue(JsonObject st, string what)
@@ -1067,30 +1185,78 @@ namespace ScarlettWidget
             return !g.Supported ? "Not available" : g.On ? "On" : "Off";
         }
 
-        /// <summary>A quick-setting tile: A runs press (step to the next value); Menu (or right-click) opens its options sheet.</summary>
-        private Button Tile(string glyph, string label, Func<JsonObject, string> value, Action press, string sheet)
+        /// <summary>
+        /// A quick tile that changes on A (steps to the next value, or turns on or off); Menu (or a right click) opens its
+        /// options sheet, where it has one. It dims while <paramref name="enabled"/> says it doesn't apply.
+        /// </summary>
+        private Button Tile(string glyph, string label, Func<JsonObject, string> value, Action press, string sheet, Func<JsonObject, bool> enabled = null)
         {
-            var g = new Grid { RowSpacing = 6 };
-            g.RowDefinitions.Add(new RowDefinition());
-            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            g.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Soft, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top });
-            g.Children.Add(new FontIcon { Glyph = "\uE700", FontSize = 11, Foreground = Caption, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
-            var val = new TextBlock { FontSize = 14.5, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
-            var text = new StackPanel { Children = { new TextBlock { Text = label, FontSize = 12, Foreground = Muted, TextTrimming = TextTrimming.CharacterEllipsis }, val } };
-            Grid.SetRow(text, 1);
-            g.Children.Add(text);
-            var b = Ring(new Button
+            var view = NewTile(glyph, label, bar: false);
+            var b = view.Button;
+            b.Click += (o, e) => { if (_state != null) press(); };
+            if (sheet != null)
             {
-                Content = g, Height = 72, HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
-                Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(0),
-                Background = TileBack, Foreground = Text,
+                b.RightTapped += (o, e) => { if (_state != null) OpenSheet(sheet); e.Handled = true; };
+                _tileSheets[b] = sheet;
+            }
+            _updaters.Add(st =>
+            {
+                view.Value.Text = value(st);
+                b.Opacity = enabled == null || enabled(st) ? 1 : Dimmed;
             });
-            AutomationProperties.SetName(b, label);
-            b.Click += (o, e) => press();
-            b.RightTapped += (o, e) => { OpenSheet(sheet); e.Handled = true; };
-            _tileSheets[b] = sheet;
-            _updaters.Add(st => val.Text = value(st));
+            return b;
+        }
+
+        /// <summary>
+        /// A quick tile for a value from 0 to 100 (brightness, volume) with a bar under it: A takes hold of it, Left / Right
+        /// change it by <paramref name="step"/> (knocking against the ends), A or B let go. With touch or a mouse,
+        /// pressing on the bar and dragging sets the value there.
+        /// </summary>
+        private Button SliderTile(string glyph, string label, string key, Func<JsonObject, int?> get, int step, Func<int, string> format, Action<int> set)
+        {
+            var view = NewTile(glyph, label, bar: true);
+            int Current() => Pending(key) as int? ?? get(_state) ?? 50;
+            void SetTo(int v)
+            {
+                if (v == Current()) return;
+                Hold(key, v);
+                set(v);
+                Apply(_state);
+            }
+            void Change(int d)
+            {
+                int cur = Current();
+                int v = Math.Max(0, Math.Min(100, cur + d));
+                if (v == cur) { Bump(view.Value, d); return; }
+                SetTo(v);
+            }
+            Grabbable(view.Button, view.Bar, (x, width) => SetTo((int)Math.Round(Math.Max(0, Math.Min(1, x / width)) * 100)), dir => Change(dir * step), view.Held);
+            _holdable[view.Button] = () => _state != null;
+            _updaters.Add(st =>
+            {
+                int? v = Pending(key) as int? ?? get(st);
+                view.Value.Text = v is int x ? format(x) : "—";
+                ScaleTo(view.Fill, (v ?? 0) / 100.0);
+                view.Button.Opacity = v.HasValue ? 1 : Dimmed;
+            });
+            return view.Button;
+        }
+
+        /// <summary>The way to the rarer settings, under the tiles: a card-style row whose A opens them in a sheet.</summary>
+        private Button MoreRow()
+        {
+            var g = new Grid { ColumnSpacing = 10 };
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.Children.Add(RowName("More settings"));
+            var chev = new FontIcon { Glyph = "\uE76C", FontSize = TypeRamp.Label, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(chev, 1);
+            g.Children.Add(chev);
+            var b = TileButton(g, new Thickness(14, 8, 14, 8));
+            b.MinHeight = RowHeight;
+            b.VerticalContentAlignment = VerticalAlignment.Center;
+            AutomationProperties.SetName(b, "More settings");
+            b.Click += (o, e) => { if (_state != null) OpenSheet("more"); };
             return b;
         }
 
@@ -1104,230 +1270,303 @@ namespace ScarlettWidget
             Bridge.Send(Bridge.Cmd("display").With("hz", next));
         }
 
-        // ── System ──────────────────────────────────────────────────────
+        // ── Power ───────────────────────────────────────────────────────
 
-        private FrameworkElement SystemCard()
+        /// <summary>The other device control apps Scarlett reports running (G-Helper...); empty from an older Scarlett.</summary>
+        private static List<string> AlsoRunning(JsonObject s) =>
+            s?.Arr("also")?.Where(x => x.ValueType == JsonValueType.String).Select(x => x.GetString()).ToList() ?? new List<string>();
+
+        /// <summary>Whatever has the device while Scarlett doesn't: Armoury Crate, or an app run in its place (G-Helper...).</summary>
+        private static string Owner(JsonObject s)
         {
-            var card = Card("System", out var panel, 6);
-            if (_state?.Obj("disp")?.Int("bright") != null)
-                panel.Children.Add(Slider_("", "Brightness", "brightness", st => st.Obj("disp")?.Int("bright"), 10, v => v + "%",
-                    v => Bridge.Send(Bridge.Cmd("brightness").With("v", v))));
-            panel.Children.Add(Slider_("", "Volume", "volume", st => st.Obj("sys")?.Int("vol"), 5, v => v.ToString(),
-                v => Bridge.Send(Bridge.Cmd("volume").With("v", v))));
-
-            if (_state?.Bool("supported") != true) return card;
-
-            // Charge limit: a row that opens its sheet
-            panel.Children.Add(SheetRow("\uE83E", "Charge limit", st => ChargeLimit(st) + "%", "charge"));
-            return card;
+            string owner = s?.Str("owner");
+            return string.IsNullOrEmpty(owner) ? "Armoury Crate" : owner; // an older Scarlett doesn't say
         }
 
-        /// <summary>A setting row in a card (icon, name, value, chevron) that opens its sheet.</summary>
-        private Button SheetRow(string glyph, string label, Func<JsonObject, string> value, string sheet)
+        private double Fraction(int watts) => (watts - MinWatts) / (double)(MaxWatts - MinWatts);
+
+        /// <summary>
+        /// The Power tile, full width at the top: LT · Power · RT across its head, the mode large with a mark per mode (the
+        /// one in use lit in the accent), then the watts between ‹ › and the power limit's track: a dot where each preset mode
+        /// sits, one at the last Manual watts, and a knob at the watts in force. LT / RT step the mode from anywhere. A holds
+        /// the tile: Left / Right then change the watts 1 W at a time (switching to Manual), A or B let go. With touch or a
+        /// mouse, pressing on the track sets the watts there, and a tap elsewhere on its left or right half steps the mode.
+        /// While another app controls performance the tile names it, and A opens the choice to hand control to Scarlett.
+        /// </summary>
+        private Button PowerTile()
         {
-            var row = new Grid { ColumnSpacing = 12 };
-            foreach (var w in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
-            var name = new TextBlock { Text = label, FontSize = 14.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            var val = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
-            var chev = new FontIcon { Glyph = "\uE76C", FontSize = 11, Foreground = Caption, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(name, 1); Grid.SetColumn(val, 2); Grid.SetColumn(chev, 3);
-            row.Children.Add(name); row.Children.Add(val); row.Children.Add(chev);
-            var b = Ring(new Button
+            var head = new Grid();
+            var lt = SmallGlyph("LT");
+            lt.HorizontalAlignment = HorizontalAlignment.Left;
+            var rt = SmallGlyph("RT");
+            rt.HorizontalAlignment = HorizontalAlignment.Right;
+            head.Children.Add(lt);
+            head.Children.Add(new TextBlock
             {
-                Content = row, Height = 42, Margin = new Thickness(-8, 2, -8, 0), Padding = new Thickness(8, 0, 8, 0), CornerRadius = new CornerRadius(10),
-                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center,
-                Background = Clear, BorderThickness = new Thickness(0),
+                Text = "Power", FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Foreground = Soft,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             });
-            AutomationProperties.SetName(b, label);
-            b.Click += (o, e) => OpenSheet(sheet);
-            _updaters.Add(st => val.Text = value(st));
+            head.Children.Add(rt);
+
+            var mode = new TextBlock
+            {
+                Text = "—", FontSize = TypeRamp.Title, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            var marks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = MarkGap, HorizontalAlignment = HorizontalAlignment.Center };
+            var markEls = new List<Border>();
+            foreach (var id in QuickModes)
+            {
+                var mark = new Border { Width = MarkWidth, Height = TileBarHeight, CornerRadius = new CornerRadius(Shape.Pill(TileBarHeight)), Background = Mark };
+                AutomationProperties.SetName(mark, Modes.First(m => m.Id == id).Label);
+                markEls.Add(mark);
+                marks.Children.Add(mark);
+            }
+
+            // "‹ 25 W ›": the chevrons say Left / Right change the watts, and light up while the tile is held.
+            var watts = new TextBlock { Text = "—", FontSize = TypeRamp.Subtitle, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+            var less = Chevron("‹", TypeRamp.TitleSmall);
+            var more = Chevron("›", TypeRamp.TitleSmall);
+            var wattsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Children = { less, watts, more } };
+
+            var track = new Grid { Height = KnobSize + 2 };
+            track.Children.Add(new Border { Height = TrackHeight, CornerRadius = new CornerRadius(Shape.Pill(TrackHeight)), Background = Track, VerticalAlignment = VerticalAlignment.Center });
+            var fill = new Border
+            {
+                Height = TrackHeight, CornerRadius = new CornerRadius(Shape.Pill(TrackHeight)), Background = LightFill, VerticalAlignment = VerticalAlignment.Center,
+                Scale = new System.Numerics.Vector3(0, 1, 1),
+            };
+            track.Children.Add(fill);
+            Border Dot() => new Border
+            {
+                Width = DotSize, Height = DotSize, CornerRadius = new CornerRadius(Shape.Pill(DotSize)),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+            };
+            var presets = Modes.Where(m => m.Watts > 0).ToList();
+            var dots = presets.Select(_ => Dot()).ToList();
+            foreach (var d in dots) track.Children.Add(d);
+            // Manual's dot sits at the last Manual watts for this profile, so it moves as you adjust.
+            var manualDot = Dot();
+            track.Children.Add(manualDot);
+            var knob = new Border
+            {
+                Width = KnobSize, Height = KnobSize, CornerRadius = new CornerRadius(Shape.Pill(KnobSize)), Background = LightFill,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
+            };
+            track.Children.Add(knob);
+
+            // The power limit, hidden while another app controls performance; then other control apps, or who is in control.
+            var limit = new StackPanel { Spacing = 4, Children = { wattsRow, track } };
+            var note = new TextBlock
+            {
+                FontSize = TypeRamp.Label, Foreground = Muted, TextWrapping = TextWrapping.WrapWholeWords, TextAlignment = TextAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed,
+            };
+            var content = new StackPanel { Spacing = 6, Children = { head, mode, marks, limit, note } };
+            var b = TileButton(content, new Thickness(14, 8, 14, 12));
+            AutomationProperties.SetName(b, "Power");
+
+            int w = 0, manualW = 0;
+            double X(double f) => KnobSize / 2 + Math.Max(0, track.ActualWidth - KnobSize) * Math.Max(0, Math.Min(1, f));
+            // The knob and fill glide to new watts (once the user has changed something); the dots follow straight away.
+            void Place()
+            {
+                double width = track.ActualWidth;
+                if (width <= 0) return;
+                double at = X(w > 0 ? Fraction(w) : 0);
+                ScaleTo(fill, w > 0 ? at / width : 0);
+                MoveTo(knob, at - KnobSize / 2);
+                knob.Visibility = w > 0 ? Visibility.Visible : Visibility.Collapsed;
+                for (int k = 0; k < dots.Count; k++)
+                {
+                    dots[k].Margin = new Thickness(X(Fraction(presets[k].Watts)) - DotSize / 2, 0, 0, 0);
+                    dots[k].Background = w > 0 && presets[k].Watts <= w ? PageBack : Caption; // dark on the light fill
+                }
+                manualDot.Visibility = manualW > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (manualW > 0)
+                {
+                    manualDot.Margin = new Thickness(X(Fraction(manualW)) - DotSize / 2, 0, 0, 0);
+                    manualDot.Background = w > 0 && manualW <= w ? PageBack : Caption;
+                }
+            }
+            track.SizeChanged += (o, e) => Place();
+
+            Grabbable(b, track, (x, width) =>
+            {
+                if (!CanSetModes(_state)) return;
+                double f = (x - KnobSize / 2) / Math.Max(1, width - KnobSize);
+                int to = (int)Math.Round(MinWatts + Math.Max(0, Math.Min(1, f)) * (MaxWatts - MinWatts));
+                if (to != EditWatts(_state) || !EditManual(_state)) SetWatts(to, true);
+            }, dir => { if (CanSetModes(_state)) NudgePower(dir, watts); }, on =>
+            {
+                less.Foreground = more.Foreground = on ? Accent : Caption;
+                AccentRing(b, on);
+            }, tap: at => StepMode(at < 0.5 ? -1 : 1), instead: () =>
+            {
+                if (CanSetModes(_state)) return false;
+                OpenSheet("control");
+                return true;
+            });
+            _holdable[b] = () => CanSetModes(_state);
+
+            _updaters.Add(st =>
+            {
+                bool ours = st.Bool("scarlett") == true;
+                var others = AlsoRunning(st);
+                string also = others.Count > 0 ? "Also running: " + string.Join(", ", others) + "." : "";
+                mode.Text = ours ? Modes.First(x => x.Id == EditMode(st)).Label : Owner(st);
+                marks.Visibility = limit.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
+                note.Text = ours
+                    ? (also.Length > 0 ? also + (others.Count == 1 ? " It" : " They") + " can change what Scarlett sets." : "")
+                    : "In control of performance. A lets Scarlett control it instead." + (also.Length > 0 ? " " + also : "");
+                note.Visibility = note.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+                string lit = ours ? EditMode(st) : null;
+                for (int i = 0; i < QuickModes.Length; i++) markEls[i].Background = QuickModes[i] == lit ? Accent : Mark;
+                w = EditWatts(st);
+                manualW = LastManual(st);
+                watts.Text = w > 0 ? w + " W" : "—"; // Windows mode: Windows sets the limit
+                Place();
+            });
             return b;
         }
 
-        private int ChargeLimit(JsonObject st) => Pending("charge") as int? ?? st.Obj("sys")?.Int("charge") ?? 100;
-
-        private FrameworkElement Slider_(string glyph, string name, string key, Func<JsonObject, int?> get, int step, Func<int, string> format, Action<int> set)
+        /// <summary>While held: one watt left or right, switching to Manual (from Windows mode it starts at 15 W).</summary>
+        private void NudgePower(int dir, UIElement bumpOn)
         {
-            var g = new Grid { ColumnSpacing = 6, Height = 38 };
-            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(40) })
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-            g.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
-            int Current() => Pending(key) as int? ?? get(_state) ?? 50;
-            FrameworkElement bar = null;
-            void Change(int d)
-            {
-                int cur = Current();
-                int v = Math.Max(0, Math.Min(100, cur + d));
-                if (v == cur) { Bump(bar, d); return; }
-                SetTo(v);
-            }
-            void SetTo(int v)
-            {
-                if (v == Current()) return;
-                Hold(key, v); set(v); Apply(_state);
-            }
-            var minus = SmallButton("−", () => Change(-step));
-            var plus = SmallButton("+", () => Change(step));
-            AutomationProperties.SetName(minus, name + " down");
-            AutomationProperties.SetName(plus, name + " up");
-            bar = Bar(out var setBar);
-            // The bar itself can be selected (moving down from the row above lands on it): left / right move it, and
-            // tapping or dragging it sets the value where you touch. − and + still step it.
-            var track = Ring(new Button
-            {
-                Content = bar, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 4, 6, 4), CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(0), Background = Clear, MinHeight = 30,
-            });
-            AutomationProperties.SetName(track, name);
-            track.PreviewKeyDown += (o, e) =>
-            {
-                switch (e.Key)
-                {
-                    case VirtualKey.GamepadDPadLeft: case VirtualKey.GamepadLeftThumbstickLeft: case VirtualKey.Left:
-                        Change(-step); e.Handled = true; break;
-                    case VirtualKey.GamepadDPadRight: case VirtualKey.GamepadLeftThumbstickRight: case VirtualKey.Right:
-                        Change(step); e.Handled = true; break;
-                }
-            };
-            bool dragging = false;
-            void SetFromPointer(PointerRoutedEventArgs e)
-            {
-                double w = bar.ActualWidth;
-                if (w <= 0) return;
-                double f = Math.Max(0, Math.Min(1, e.GetCurrentPoint(bar).Position.X / w));
-                SetTo((int)Math.Round(f * 100));
-            }
-            track.AddHandler(PointerPressedEvent, new PointerEventHandler((o, e) => { dragging = true; track.CapturePointer(e.Pointer); SetFromPointer(e); }), true);
-            track.AddHandler(PointerMovedEvent, new PointerEventHandler((o, e) => { if (dragging) SetFromPointer(e); }), true);
-            track.AddHandler(PointerReleasedEvent, new PointerEventHandler((o, e) => { if (dragging) SetFromPointer(e); dragging = false; track.ReleasePointerCapture(e.Pointer); }), true);
-            track.AddHandler(PointerCaptureLostEvent, new PointerEventHandler((o, e) => dragging = false), true);
-            var text = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(minus, 1); Grid.SetColumn(track, 2); Grid.SetColumn(plus, 3); Grid.SetColumn(text, 4);
-            g.Children.Add(minus); g.Children.Add(track); g.Children.Add(plus); g.Children.Add(text);
-            _updaters.Add(st =>
-            {
-                int? v = Pending(key) as int? ?? get(st);
-                text.Text = v is int x ? format(x) : "—";
-                setBar((v ?? 0) / 100.0);
-            });
-            return g;
+            int w = EditWatts(_state);
+            int from = w > 0 ? w : 15;
+            int to = Math.Max(MinWatts, Math.Min(MaxWatts, from + dir));
+            if (to == from && w > 0) { Bump(bumpOn, dir); return; }
+            SetWatts(to, true);
         }
 
-        /// <summary>A track with a white fill and knob; setFraction moves it (0…1).</summary>
-        private static FrameworkElement Bar(out Action<double> setFraction)
-        {
-            var host = new Grid { Height = 18, VerticalAlignment = VerticalAlignment.Center };
-            var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Track, VerticalAlignment = VerticalAlignment.Center };
-            var fillBar = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = White, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
-            var knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = White, HorizontalAlignment = HorizontalAlignment.Left };
-            host.Children.Add(track); host.Children.Add(fillBar); host.Children.Add(knob);
-            Glider glide = null;
-            void Layout()
-            {
-                double w = host.ActualWidth, fraction = glide.Current;
-                fillBar.Width = Math.Max(0, w * fraction);
-                knob.Margin = new Thickness(Math.Max(0, Math.Min(w - 16, w * fraction - 8)), 0, 0, 0);
-            }
-            glide = new Glider(_ => Layout());
-            host.SizeChanged += (o, e) => Layout();
-            setFraction = f => glide.To(Math.Max(0, Math.Min(1, f)));
-            return host;
-        }
-
-        private FrameworkElement _powerTrack;
-
-        /// <summary>Pushed past an end: the slider knocks against it and springs back.</summary>
+        /// <summary>Pushed past an end: the value knocks against it and springs back.</summary>
         private static void Bump(UIElement el, int dir)
         {
             if (el == null) return;
-            if (el.TranslationTransition == null) el.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(90) };
+            if (el.TranslationTransition == null) el.TranslationTransition = new Vector3Transition { Duration = Motion.Quick };
             el.Translation = new System.Numerics.Vector3(dir * 6, 0, 0);
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(95) };
+            var timer = new DispatcherTimer { Interval = Motion.Quick };
             timer.Tick += (o, e) => { timer.Stop(); el.Translation = System.Numerics.Vector3.Zero; };
             timer.Start();
             ElementSoundPlayer.Play(ElementSoundKind.Hide);
         }
 
+        // ── More settings ───────────────────────────────────────────────
+
+        private int ChargeLimit(JsonObject st) => Pending("charge") as int? ?? st.Obj("sys")?.Int("charge") ?? 100;
+
+        private static readonly int[] ChargeLimits = { 60, 80, 100 };
+
+        private void SetCharge(int v)
+        {
+            Hold("charge", v);
+            Bridge.Send(Bridge.Cmd("charge").With("v", v));
+            Apply(_state);
+            if (_sheet != null) FillSheet();
+        }
+
+        private void StepCharge(int dir)
+        {
+            int i = Array.IndexOf(ChargeLimits, ChargeLimit(_state));
+            int next = i < 0 ? ChargeLimits.Length - 1 : Math.Max(0, Math.Min(ChargeLimits.Length - 1, i + dir));
+            if (next != i) SetCharge(ChargeLimits[next]);
+        }
+
         /// <summary>
-        /// Moves a 0–1 value towards its target a little every frame (most of the way in about 80 ms), so sliders
-        /// glide but keep up with held buttons. The first value is shown straight away.
+        /// A row in the More settings sheet: its name and value (kept current), then › where A opens its options. Left /
+        /// Right change it in place where <paramref name="step"/> can; without options, A changes it too.
         /// </summary>
-        private sealed class Glider
+        private void MoreSetting(StackPanel list, string label, Func<JsonObject, string> value, Action<int> step, string sheet)
         {
-            private readonly Action<double> _apply;
-            private double _target;
-            private bool _started, _running;
-            private TimeSpan _last;
-            public double Current { get; private set; }
-
-            public Glider(Action<double> apply) { _apply = apply; }
-
-            public void To(double target)
+            var g = new Grid { ColumnSpacing = 10 };
+            foreach (var width in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            g.Children.Add(RowName(label));
+            var val = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            Grid.SetColumn(val, 1);
+            g.Children.Add(val);
+            if (sheet != null)
             {
-                _target = target;
-                if (!_started || Math.Abs(target - Current) < 0.002)
-                {
-                    _started = true;
-                    Current = target;
-                    _apply(Current);
-                    return;
-                }
-                if (_running) return;
-                _running = true;
-                _last = TimeSpan.Zero;
-                CompositionTarget.Rendering += Frame;
+                var chev = new FontIcon { Glyph = "\uE76C", FontSize = TypeRamp.Label, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(chev, 2);
+                g.Children.Add(chev);
             }
-
-            private void Frame(object sender, object e)
+            var b = Row(g);
+            b.Tag = "chip";
+            AutomationProperties.SetName(b, label);
+            b.Click += (o, e) =>
             {
-                var now = e is RenderingEventArgs r ? r.RenderingTime : TimeSpan.Zero;
-                double dt = _last == TimeSpan.Zero || now <= _last ? 1 / 60.0 : Math.Min(0.05, (now - _last).TotalSeconds);
-                _last = now;
-                Current += (_target - Current) * (1 - Math.Exp(-dt / 0.035));
-                if (Math.Abs(_target - Current) < 0.002)
+                if (sheet != null) OpenSheet(sheet);
+                else step?.Invoke(1);
+            };
+            if (step != null)
+                b.PreviewKeyDown += (o, e) =>
                 {
-                    Current = _target;
-                    CompositionTarget.Rendering -= Frame;
-                    _running = false;
-                }
-                _apply(Current);
-            }
-        }
-
-        private static Button SmallButton(string glyph, Action click)
-        {
-            var b = Ring(new Button { Content = glyph, Width = 30, Height = 28, Padding = new Thickness(0), CornerRadius = new CornerRadius(7), Background = ChipBack, BorderThickness = new Thickness(0), FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
-            b.Click += (o, e) => click();
-            return b;
-        }
-
-        // ── Actions ─────────────────────────────────────────────────────
-
-        private FrameworkElement Actions()
-        {
-            var grid = new Grid { ColumnSpacing = 8 };
-            var items = new[] { ("", "Keyboard", "keyboard"), ("", "Screenshot", "screenshot"), ("", "Task Manager", "taskmgr") };
-            for (int i = 0; i < items.Length; i++)
-            {
-                var (glyph, label, action) = items[i];
-                grid.ColumnDefinitions.Add(new ColumnDefinition());
-                var b = Ring(new Button
-                {
-                    Height = 44, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(10), Background = ActionBack, BorderThickness = new Thickness(0), Padding = new Thickness(6, 0, 6, 0),
-                    Content = new StackPanel
+                    switch (e.Key)
                     {
-                        Orientation = Orientation.Horizontal, Spacing = 8,
-                        Children = { new FontIcon { Glyph = glyph, FontSize = 15, VerticalAlignment = VerticalAlignment.Center }, new TextBlock { Text = label, FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis } },
-                    },
-                });
-                b.Click += (o, e) => Action_(action);
-                Grid.SetColumn(b, i);
-                grid.Children.Add(b);
+                        case VirtualKey.GamepadDPadLeft: case VirtualKey.GamepadLeftThumbstickLeft: case VirtualKey.Left:
+                            step(-1); e.Handled = true; break;
+                        case VirtualKey.GamepadDPadRight: case VirtualKey.GamepadLeftThumbstickRight: case VirtualKey.Right:
+                            step(1); e.Handled = true; break;
+                    }
+                };
+            Action<JsonObject> update = st => val.Text = value(st);
+            update(_state);
+            _sheetUpdaters.Add(update);
+            list.Children.Add(b);
+        }
+
+        /// <summary>An action in the More settings sheet (Keyboard, Screenshot, Task Manager): icon, name, and A to run it.</summary>
+        private void MoreAction(StackPanel list, string glyph, string label, string action)
+        {
+            var g = new Grid { ColumnSpacing = 12 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.TitleSmall, Foreground = Soft, VerticalAlignment = VerticalAlignment.Center });
+            var name = RowName(label);
+            Grid.SetColumn(name, 1);
+            g.Children.Add(name);
+            var b = Row(g);
+            b.Tag = "chip";
+            AutomationProperties.SetName(b, label);
+            b.Click += (o, e) => Action_(action);
+            list.Children.Add(b);
+        }
+
+        /// <summary>
+        /// The rarer settings, as a list in a sheet: the display, cooling and boost, Lossless Scaling, stick lighting, the
+        /// charge limit, then Windows tools. Each is left out where the device or Scarlett doesn't have it, as their tiles were.
+        /// </summary>
+        private void FillMoreSheet(JsonObject st)
+        {
+            SheetHeader("\uE713", "More settings");
+            Sheet.Children.Add(Note("Left and Right change a setting here; A opens its options."));
+            var list = new StackPanel { Spacing = CardRowGap };
+            if (!DisplayLocked(st))
+            {
+                MoreSetting(list, "Resolution", s => CurrentResolution(s)?.H is int h ? h + "p" : "—", CycleResolution, "display");
+                MoreSetting(list, "Refresh rate", s => (s.Obj("disp")?.Int("hz") ?? 0) + " Hz", _ => ToggleRefresh(), "display");
             }
-            return grid;
+            // Fan mode and CPU boost: Scarlett's only while it controls performance, each one choice for the device, not
+            // per game. Only where Scarlett reports them.
+            var sys = st.Obj("sys");
+            if (CanSetModes(st) && sys?.Str("fanMode") != null)
+                MoreSetting(list, "Fan mode", s => FanModeLabel(FanMode(s)), StepFanMode, "fan");
+            if (CanSetModes(st) && sys?.Bool("boost") != null)
+                MoreSetting(list, "CPU boost", s => Boost(s) ? "On" : "Off", _ => SetBoost(!Boost(_state)), "boost");
+            if (st.Obj("lossless") != null)
+                MoreSetting(list, "Lossless Scaling", LosslessValue, _ => LosslessScale(), "lossless");
+            if (st.Obj("lighting") != null)
+                MoreSetting(list, "Stick lighting", LightingValue, _ => ToggleLighting(), "lighting");
+            if (st.Bool("supported") == true)
+                MoreSetting(list, "Charge limit", s => ChargeLimit(s) + "%", StepCharge, "charge");
+            Sheet.Children.Add(list);
+
+            var tools = new StackPanel { Spacing = CardRowGap };
+            MoreAction(tools, "\uE765", "Keyboard", "keyboard");
+            MoreAction(tools, "\uE722", "Screenshot", "screenshot");
+            MoreAction(tools, "\uE9F9", "Task Manager", "taskmgr");
+            Sheet.Children.Add(new StackPanel { Spacing = CardRowGap, Children = { Caps("Tools"), tools } });
         }
 
         // ── Sheets ──────────────────────────────────────────────────────
@@ -1372,10 +1611,24 @@ namespace ScarlettWidget
         }
 
         private Control _sheetOpener;
+        /// <summary>The More settings list, while one of its option sheets is open over it, and the row that opened that.</summary>
+        private string _sheetBack, _sheetBackFocus;
+        /// <summary>Keep the open sheet's values current (More settings' rows), as _updaters do the page's.</summary>
+        private readonly List<Action<JsonObject>> _sheetUpdaters = new List<Action<JsonObject>>();
 
         private void OpenSheet(string id)
         {
-            _sheetOpener = FocusManager.GetFocusedElement() as Control;
+            // From More settings an option sheet takes its place, and B goes back to the list (on the row it came from).
+            if (_sheet == "more" && id != "more")
+            {
+                _sheetBack = _sheet;
+                _sheetBackFocus = FocusManager.GetFocusedElement() is Control from ? AutomationProperties.GetName(from) : null;
+            }
+            else
+            {
+                if (_sheet == null) _sheetOpener = FocusManager.GetFocusedElement() as Control;
+                _sheetBack = _sheetBackFocus = null;
+            }
             _sheet = id;
             SheetHost.Visibility = Visibility.Visible;
             // Everything behind the sheet is off limits until it closes, so focus can't wander out of it.
@@ -1384,10 +1637,26 @@ namespace ScarlettWidget
             FindFirstButton(Sheet)?.Focus(FocusState.Programmatic);
         }
 
-        private void CloseSheet()
+        /// <summary>
+        /// B (or Done): an option sheet opened from More settings goes back to the list; otherwise, or with
+        /// <paramref name="all"/>, the sheet closes and focus goes back to what opened it.
+        /// </summary>
+        private void CloseSheet(bool all = false)
         {
             if (_sheet == null) return;
+            if (!all && _sheetBack != null)
+            {
+                string focus = _sheetBackFocus;
+                _sheet = _sheetBack;
+                _sheetBack = _sheetBackFocus = null;
+                FillSheet();
+                var row = SheetButtons(Sheet).FirstOrDefault(x => AutomationProperties.GetName(x) == focus) ?? FindFirstButton(Sheet);
+                row?.Focus(FocusState.Keyboard);
+                return;
+            }
             _sheet = null;
+            _sheetBack = _sheetBackFocus = null;
+            _sheetUpdaters.Clear();
             SheetHost.Visibility = Visibility.Collapsed;
             Sheet.Children.Clear();
             Scroll.IsEnabled = true;
@@ -1465,10 +1734,32 @@ namespace ScarlettWidget
         private void FillSheetContent()
         {
             Sheet.Children.Clear();
+            _sheetUpdaters.Clear();
             var st = _state;
-            if (st == null) { CloseSheet(); return; }
+            if (st == null) { CloseSheet(all: true); return; }
             switch (_sheet)
             {
+                case "more":
+                    FillMoreSheet(st);
+                    break;
+                case "control":
+                {
+                    // Another app has performance: A on the Power tile opens this, the choice to let Scarlett control it.
+                    SheetHeader("\uE7E8", "Power");
+                    if (CanSetModes(st)) { Sheet.Children.Add(Note("Scarlett controls performance.")); break; }
+                    string owner = Owner(st);
+                    var others = AlsoRunning(st);
+                    Sheet.Children.Add(Note(owner + " is in control, so modes and game profiles can't be set from here. Scarlett can take over power modes and game profiles from it."
+                        + (others.Count > 0 ? " Also running: " + string.Join(", ", others) + "." : "")));
+                    var take = Wide(TakeControlName, () =>
+                    {
+                        Bridge.Send(Bridge.Cmd("scarlettControl").With("on", true));
+                        CloseSheet(all: true);
+                    });
+                    AutomationProperties.SetName(take, TakeControlName);
+                    Sheet.Children.Add(take);
+                    break;
+                }
                 case "overlay":
                 {
                     SheetHeader("", "Performance overlay");
@@ -1480,9 +1771,7 @@ namespace ScarlettWidget
                         Sheet.Children.Add(Note(fps == "setup"
                             ? "The frame counter needs a one-time setup: Windows asks for admin permission once."
                             : "Frame counter set up. Sign out and back in (or restart) to turn it on, or approve once more to turn it on now."));
-                        var setup = Ring(new Button { Content = "Set up frame counter", Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10), Background = White, Foreground = Ink, FontWeight = FontWeights.SemiBold });
-                        setup.Click += (o, e) => { Bridge.Send(Bridge.Cmd("fpsSetup")); Error.Text = "Approve the admin prompt on screen…"; };
-                        Sheet.Children.Add(setup);
+                        Sheet.Children.Add(Wide("Set up frame counter", () => { Bridge.Send(Bridge.Cmd("fpsSetup")); SetError("Approve the admin prompt on screen…"); }));
                     }
                     string style = Ov(st, "style") as string ?? "off";
                     Group("Style", OverlayStyles.Select(x => Chip(x.Label, style == x.Id, () => SendOverlay("style", x.Id))));
@@ -1501,21 +1790,27 @@ namespace ScarlettWidget
                 case "gfx":
                 {
                     SheetHeader("\uE740", "AMD graphics");
-                    var fsr = Gfx(st, "fsr");
+                    var rsr = Gfx(st, "rsr");
+                    var fsr4 = Gfx(st, "fsr4");
                     var fg = Gfx(st, "framegen");
                     var ris = Gfx(st, "sharpen");
                     var frtc = st.Obj("gfx")?.Obj("frtc");
                     bool limits = frtc?.Bool("sup") == true;
-                    if (!fsr.Supported && !fg.Supported && !ris.Supported && !limits)
+                    if (!rsr.Supported && !fsr4.Supported && !fg.Supported && !ris.Supported && !limits)
                     {
                         Sheet.Children.Add(Note("These need an AMD Radeon graphics driver with ADLX support."));
                         break;
                     }
-                    if (fsr.Supported)
+                    if (fsr4.Supported)
                     {
-                        Sheet.Children.Add(Note("FSR (Radeon Super Resolution) upscales games that run full screen at a lower resolution than the display. Lower the game's resolution, or use the Resolution tile."));
-                        Group("FSR", new[] { Chip("On", fsr.On, () => SetGfx("fsr", on: true)), Chip("Off", !fsr.On, () => SetGfx("fsr", on: false)) });
-                        if (fsr.On) Group("FSR sharpness", Levels(fsr.Min, fsr.Max).Select(v => Chip(Percent(v, fsr.Min, fsr.Max) + "%", Near(fsr.Sharp, v, fsr.Min, fsr.Max), () => SetGfx("fsr", sharp: v))));
+                        Sheet.Children.Add(Note("FSR 4.1 upgrades games made with FSR 3.1 or newer to AMD's FSR 4.1 upscaler, for a sharper picture. Turn on FSR in the game's own settings too. It can cost a few frames."));
+                        Group("FSR 4.1", new[] { Chip("On", fsr4.On, () => SetGfx("fsr4", on: true)), Chip("Off", !fsr4.On, () => SetGfx("fsr4", on: false)) });
+                    }
+                    if (rsr.Supported)
+                    {
+                        Sheet.Children.Add(Note("RSR (Radeon Super Resolution) upscales games that run full screen at a lower resolution than the display. Lower the game's resolution, or change Resolution in More settings."));
+                        Group("RSR", new[] { Chip("On", rsr.On, () => SetGfx("rsr", on: true)), Chip("Off", !rsr.On, () => SetGfx("rsr", on: false)) });
+                        if (rsr.On) Group("RSR sharpness", Levels(rsr.Min, rsr.Max).Select(v => Chip(Percent(v, rsr.Min, rsr.Max) + "%", Near(rsr.Sharp, v, rsr.Min, rsr.Max), () => SetGfx("rsr", sharp: v))));
                     }
                     if (fg.Supported)
                         Group("Frame generation (AFMF)", new[] { Chip("On", fg.On, () => SetGfx("framegen", on: true)), Chip("Off", !fg.On, () => SetGfx("framegen", on: false)) });
@@ -1526,11 +1821,9 @@ namespace ScarlettWidget
                     }
                     if (limits)
                     {
-                        // The driver's frame rate limit: Off, the usual handheld caps and the screen's refresh rate, inside the driver's range.
-                        int cur = Pending("gfx.frtc") as int? ?? (frtc.Bool("on") == true ? frtc.Int("fps") ?? 0 : 0);
-                        int min = frtc.Int("min") ?? 0, max = frtc.Int("max") ?? 0, hz = st.Obj("disp")?.Int("hz") ?? 0;
-                        var caps = new[] { 30, 40, 45, 60, hz, cur }.Where(v => v > 0 && (max <= 0 || (v >= min && v <= max))).Distinct().OrderBy(v => v);
-                        Group("Frame rate limit", new[] { 0 }.Concat(caps).Select(v => Chip(v == 0 ? "Off" : v + " FPS", v == cur, () => SetFrameLimit(v))));
+                        // The driver's frame rate limit, with the same caps the FPS limit tile steps through.
+                        int cur = FrameLimit(st);
+                        Group("Frame rate limit", FrameCaps(st).Select(v => Chip(v == 0 ? "Off" : v + " FPS", v == cur, () => SetFrameLimit(v))));
                     }
                     break;
                 }
@@ -1618,7 +1911,7 @@ namespace ScarlettWidget
                     // Driver frame generation on top of Lossless Scaling's generates frames twice over (as the in-game menu warns).
                     if (Gfx(st, "framegen").On)
                         Sheet.Children.Add(Note("AMD Fluid Motion Frames is on as well. Generating frames with both at once usually looks worse: turn one of them off."));
-                    Sheet.Children.Add(Wide("Open Lossless Scaling", () => { CloseSheet(); Bridge.Send(Bridge.Cmd("lossless").With("op", "open")); }, primary: false));
+                    Sheet.Children.Add(Wide("Open Lossless Scaling", () => { CloseSheet(all: true); Bridge.Send(Bridge.Cmd("lossless").With("op", "open")); }, primary: false));
                     break;
                 }
                 case "display":
@@ -1642,13 +1935,7 @@ namespace ScarlettWidget
                     SheetHeader("", "Battery care");
                     Sheet.Children.Add(Note("Stops charging at this level to keep the battery healthy when you play plugged in."));
                     int cur = ChargeLimit(st);
-                    Group("Charge limit", new[] { 100, 80, 60 }.Select(v => Chip(v + "%", v == cur, () =>
-                    {
-                        Hold("charge", v);
-                        Bridge.Send(Bridge.Cmd("charge").With("v", v));
-                        Apply(_state);
-                        FillSheet();
-                    })));
+                    Group("Charge limit", ChargeLimits.Reverse().Select(v => Chip(v + "%", v == cur, () => SetCharge(v))));
                     break;
                 }
             }
@@ -1661,41 +1948,56 @@ namespace ScarlettWidget
 
         private static bool Near(int current, int level, int min, int max) => Math.Abs(current - level) <= Math.Max(1, (max - min) / 8);
 
+        /// <summary>A sheet's title, as the in-game menu's pickers have it, with Done (B) at its end for touch and the mouse.</summary>
         private void SheetHeader(string glyph, string title)
         {
             var g = new Grid();
             g.Children.Add(new StackPanel
             {
-                Orientation = Orientation.Horizontal, Spacing = 9, VerticalAlignment = VerticalAlignment.Center,
-                Children = { new FontIcon { Glyph = glyph, FontSize = 18 }, new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeights.Bold } },
+                Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new FontIcon { Glyph = glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = title, FontSize = TypeRamp.Title, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center },
+                },
             });
             var done = Ring(new Button
             {
-                HorizontalAlignment = HorizontalAlignment.Right, Height = 30, CornerRadius = new CornerRadius(6), Background = ChipBack, Padding = new Thickness(8, 0, 10, 0),
-                Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Glyph("B"), new TextBlock { Text = "Done", FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } } },
-            });
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Height = SheetDoneHeight, CornerRadius = new CornerRadius(Shape.RadiusMedium),
+                Background = ChipBack, Foreground = Text, BorderThickness = new Thickness(0), Padding = new Thickness(6, 0, 10, 0),
+                Content = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 6,
+                    Children = { HintGlyph("B"), new TextBlock { Text = "Done", FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center } },
+                },
+            }, outside: true);
             done.Click += (o, e) => CloseSheet();
             g.Children.Add(done);
             Sheet.Children.Add(g);
         }
 
+        private const double SheetDoneHeight = 32, ChoiceHeight = 40, ChoiceWidth = 113, WideChoiceWidth = 150, ChoiceGap = 6, WideHeight = 44, SwatchSize = 12;
+
+        /// <summary>A labelled set of choices, wrapping across the sheet.</summary>
         private void Group(string label, IEnumerable<Button> chips)
         {
             var list = chips.ToList();
             bool wide = list.Any(c => c.Tag as string == "chip" && (c.Content as string)?.Length > 12);
-            var wrap = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemHeight = 40, ItemWidth = wide ? 150 : 113 };
+            var wrap = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemHeight = ChoiceHeight, ItemWidth = wide ? WideChoiceWidth : ChoiceWidth };
             foreach (var c in list) wrap.Children.Add(c);
-            Sheet.Children.Add(new StackPanel { Spacing = 7, Children = { Caps(label), wrap } });
+            Sheet.Children.Add(new StackPanel { Spacing = CardRowGap, Children = { Caps(label), wrap } });
         }
 
+        /// <summary>A choice, as the in-game menu's choice bars draw them: the one in use on the light selection fill (its ring in the accent).</summary>
         private static Button Chip(string label, bool on, Action pick, bool wide = false)
         {
             var b = Ring(new Button
             {
-                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, 6, 6),
-                CornerRadius = new CornerRadius(8), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Padding = new Thickness(6, 0, 6, 0),
-                Background = on ? White : ChipBack, Foreground = on ? Ink : Text, BorderThickness = new Thickness(0),
-            });
+                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(0, 0, ChoiceGap, ChoiceGap),
+                CornerRadius = new CornerRadius(Shape.RadiusMedium), FontSize = TypeRamp.BodySmall, FontWeight = FontWeights.SemiBold, Padding = new Thickness(6, 0, 6, 0),
+                Background = on ? Paint(Palette.Selection) : ChipBack, Foreground = on ? Ink : Text, BorderThickness = new Thickness(0),
+            }, outside: true);
+            AccentRing(b, on);
             b.Click += (o, e) => pick();
             return b;
         }
@@ -1709,7 +2011,11 @@ namespace ScarlettWidget
                 Orientation = Orientation.Horizontal, Spacing = 7, HorizontalAlignment = HorizontalAlignment.Center,
                 Children =
                 {
-                    new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Background = Rgba(0xFF, r, g, b), BorderBrush = Caption, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center },
+                    new Border
+                    {
+                        Width = SwatchSize, Height = SwatchSize, CornerRadius = new CornerRadius(Shape.Pill(SwatchSize)), BorderBrush = Caption, BorderThickness = new Thickness(1),
+                        Background = Paint(Color.FromArgb(0xFF, r, g, b)), VerticalAlignment = VerticalAlignment.Center, // tokens: local (the lighting colour itself, as the app's palette)
+                    },
                     new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center },
                 },
             };
@@ -1717,22 +2023,29 @@ namespace ScarlettWidget
             return chip;
         }
 
-        /// <summary>A full-width action button in a sheet: white for the main action, like "Set up frame counter".</summary>
+        /// <summary>A full-width action button: the light fill of Scarlett's main buttons for the main action, like "Set up frame counter".</summary>
         private static Button Wide(string label, Action click, bool primary = true)
         {
             var b = Ring(new Button
             {
-                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = 44, CornerRadius = new CornerRadius(10),
-                Background = primary ? White : ActionBack, Foreground = primary ? Ink : Text, FontWeight = FontWeights.SemiBold, BorderThickness = new Thickness(0),
-            });
+                Content = label, Tag = "chip", HorizontalAlignment = HorizontalAlignment.Stretch, Height = WideHeight, CornerRadius = new CornerRadius(Shape.RadiusLarge),
+                Background = primary ? Paint(Palette.ButtonPrimary) : SecondaryBack, Foreground = primary ? Ink : Text,
+                FontSize = TypeRamp.Body, FontWeight = FontWeights.SemiBold, BorderThickness = new Thickness(0),
+            }, outside: true);
+            AccentRing(b, primary);
             b.Click += (o, e) => click();
             return b;
         }
 
         // ── Small pieces ────────────────────────────────────────────────
 
-        private static TextBlock Caps(string text) => new TextBlock { Text = text.ToUpperInvariant(), FontSize = 11.5, FontWeight = FontWeights.Bold, CharacterSpacing = 80, Foreground = Caption };
+        /// <summary>A section label in small capitals, as the in-game menu titles its cards.</summary>
+        private static TextBlock Caps(string text) => new TextBlock
+        {
+            Text = text.ToUpperInvariant(), FontSize = TypeRamp.Label, FontWeight = FontWeights.Bold, CharacterSpacing = TypeRamp.OverlineSpacing,
+            Foreground = Muted, TextTrimming = TextTrimming.CharacterEllipsis,
+        };
 
-        private static TextBlock Note(string text) => new TextBlock { Text = text, TextWrapping = TextWrapping.WrapWholeWords, Foreground = Muted, FontSize = 12.5, Margin = new Thickness(0, 0, 0, 2) };
+        private static TextBlock Note(string text) => new TextBlock { Text = text, TextWrapping = TextWrapping.WrapWholeWords, Foreground = Muted, FontSize = TypeRamp.BodySmall, Margin = new Thickness(0, 0, 0, 2) };
     }
 }

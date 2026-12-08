@@ -30,6 +30,9 @@ namespace Scarlett.Theming
         public static Color SurfaceFocused { get; internal set; } = Rgb(0x3A3A3A);
         /// <summary>Game tile before its artwork loads. Windows: SolidBackgroundFillColorQuarternary.</summary>
         public static Color ArtPlaceholder { get; internal set; } = Rgb(0x2C2C2C);
+        /// <summary>Game Bar's widget title bar in its dark theme, as measured on a ROG Xbox Ally X. The Command Center widget's
+        /// background, so Game Bar's frame and the widget read as one panel (Game Bar draws next to nothing behind a widget).</summary>
+        public static Color GameBarChrome { get; internal set; } = Rgb(0x25282C);
 
         // Lines
         /// <summary>Windows: DividerStrokeColorDefault (white at 0x15) over <see cref="Surface"/>.</summary>
