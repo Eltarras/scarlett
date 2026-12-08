@@ -3326,7 +3326,7 @@ namespace Scarlett.Pages
                                 if (CommandCenterBridge.Run(new JsonObject { ["t"] = "boost", ["on"] = !b }) != null) ShowToast(L10n.Get("CpuBoostNotChanged"));
                                 else Local(s2 => Sub(s2, "sys")["boost"] = !b);
                             }, L10n.Get("CpuBoostDescription"), st => Bool(Obj(st, "sys"), "boost") != null, on: st => Bool(Obj(st, "sys"), "boost") == true);
-                        if (AllyPower.FanProfilesAvailable)
+                        if (Services.Devices.Handheld.Current.Thermal?.Available == true)
                         {
                             var fans = FanProfiles.Choices;
                             Segments(body, L10n.Get("FanMode"), fans.Select(x => L10n.Get(x.Key)).ToArray(),
@@ -3596,7 +3596,7 @@ namespace Scarlett.Pages
                 if (PowerService.Supported)
                     AddCard(L10n.Get("Battery"), body =>
                     {
-                        var limits = new[] { 60, 80, 100 };
+                        var limits = Services.Devices.Handheld.ChargeLimitChoices;
                         Segments(body, L10n.Get("ChargeLimit"), limits.Select(x => $"{x}%").ToArray(),
                             st => Array.IndexOf(limits, (int)(Num(Obj(st, "sys"), "charge") ?? 100)),
                             i =>

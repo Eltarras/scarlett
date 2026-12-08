@@ -164,13 +164,13 @@ namespace Scarlett.Pages
         }
 
         /// <summary>The button that opens Scarlett's menu over a game: the Ally's Command Center, the Legion Go's Legion R.</summary>
-        private static string MenuButton => LegionModel.Current != null ? "Legion R" : "Command Center";
+        private static string MenuButton => Services.Devices.Handheld.Current.DeviceButtons?.MenuButtonName ?? "Command Center";
 
         /// <summary>
         /// That button opens the menu in Scarlett too: on an Ally or a Legion Go that isn't a living-room PC, while Scarlett
         /// is in control (otherwise the button is Armoury Crate's or Legion Space's) and its press isn't set to something else.
         /// </summary>
-        private static bool MenuButtonAtHome => !DeviceProfile.IsLivingRoom && (AllyModel.Current != null || LegionModel.Current != null)
+        private static bool MenuButtonAtHome => !DeviceProfile.IsLivingRoom && Services.Devices.Handheld.Current.DeviceButtons != null
             && PowerService.ScarlettControl && CommandCenterOpensMenu;
 
         /// <summary>Where the Command Center button is on this model, in words.</summary>

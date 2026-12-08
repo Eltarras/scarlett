@@ -680,7 +680,7 @@ namespace Scarlett.Pages
             foreach (var app in PowerService.ControlChoices)
                 if (app.Maker) return app.Name;
             if (PowerService.ControlOwner is { Maker: true } owner) return owner.Name;
-            return LegionModel.Current != null ? "Legion Space" : "Armoury Crate";
+            return Services.Devices.Handheld.Current.OemSoftware ?? "Armoury Crate";
         }
 
         /// <summary>Rows in Settings follow power control (power defaults, hold shortcuts, the living-room row): build them again.</summary>

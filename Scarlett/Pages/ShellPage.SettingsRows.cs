@@ -145,7 +145,7 @@ namespace Scarlett.Pages
                 rows.Add(DefaultPowerRow(PowerSource.Battery, stepper: true));
                 rows.Add(DefaultPowerRow(PowerSource.Plugged, stepper: true));
                 rows.Add(CpuBoostRow());
-                if (AllyPower.FanProfilesAvailable) rows.Add(FanModeRow());
+                if (Services.Devices.Handheld.Current.Thermal?.Available == true) rows.Add(FanModeRow());
                 rows.Add(ChargeLimitRow());
             }
             return rows.ToArray();
@@ -235,7 +235,7 @@ namespace Scarlett.Pages
             }
         }
 
-        private static readonly int[] ChargeLimits = { 60, 80, 100 };
+        private static int[] ChargeLimits => Services.Devices.Handheld.ChargeLimitChoices;
 
         /// <summary>Charge limit, through the same command the in-game menu and the Command Center widget use.</summary>
         private static PadRow ChargeLimitRow()
@@ -379,14 +379,14 @@ namespace Scarlett.Pages
         /// </summary>
         private PadRow[] ControllerReconnectRows()
         {
-            if (!GamepadRestart.Available) return [];
+            if (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksAvailable != true) return [];
             return
             [
                 new() { Label = L10n.Get("ControllerReconnect"), Glyph = "\uE7FC",
                     Detail = L10n.Get("ControllerReconnectDescription"),
                     Options = new[] { L10n.Get("WholeController"), L10n.Get("GamepadOnly") },
-                    Selected = () => GamepadRestart.Installed ? 1 : 0,
-                    Choose = i => { if ((i == 1) != GamepadRestart.Installed) _ = ChangeGamepadRestartAsync(i == 1); } },
+                    Selected = () => Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true ? 1 : 0,
+                    Choose = i => { if ((i == 1) != (Services.Devices.Handheld.Current.ControllerPower?.RestartTasksInstalled == true)) _ = ChangeGamepadRestartAsync(i == 1); } },
             ];
         }
 

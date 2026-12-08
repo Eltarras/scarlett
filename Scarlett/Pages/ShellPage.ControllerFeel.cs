@@ -19,7 +19,7 @@ namespace Scarlett.Pages
     public sealed partial class ShellPage
     {
         /// <summary>Whether this Ally's controller chip takes dead zones and vibration strength from Scarlett.</summary>
-        private static bool FeelAdjustable => GameControllerMapping.ControllerFeelAvailable && AllyController.Present;
+        private static bool FeelAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.Feel == true;
 
         /// <summary>While the app in control has the button mapping, it sets these too; Scarlett's apply once it's back.</summary>
         private static string? FeelNote() => PowerService.ThirdPartyHasButtons ? L10n.Get("FeelSetByAppInControl") : null;

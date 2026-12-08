@@ -3,6 +3,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Linq;
@@ -711,7 +712,7 @@ namespace Scarlett
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
             // On a Legion Go the two Legion buttons belong to Legion Space while it runs: it opens itself on them,
             // and Scarlett taking the screen right after would fight it. They are Scarlett's once it is in control.
-            if (LegionModel.Current != null && !PowerService.ScarlettControl) return;
+            if (Handheld.Current.DeviceButtons?.OemOwnsButtonsWhileOemInControl == true && !PowerService.ScarlettControl) return;
             // With Scarlett in charge of performance, the Command Center button opens Scarlett's Command Center
             // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home). The same while a
             // third-party app has the device and Armoury Crate is off: the widget is still Scarlett's, and it says
