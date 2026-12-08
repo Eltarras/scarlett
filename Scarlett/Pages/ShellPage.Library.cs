@@ -65,11 +65,7 @@ namespace Scarlett.Pages
             return _storeIcons[source] = icon;
         }
 
-        private static string StoreName(GameSource s) => s switch
-        {
-            GameSource.Steam => "Steam", GameSource.Xbox => "Xbox", GameSource.Epic => "Epic Games", GameSource.Gog => "GOG",
-            GameSource.Emulated => L10n.Get("Emulated"), _ => L10n.Get("AddedByYou"),
-        };
+        private static string StoreName(GameSource s) => UnifiedStore.StoreName(s);
 
         /// <summary>A Library rail entry: a games filter (by source), Apps, or Downloads.</summary>
         private sealed record RailEntry(string LabelKey, RailKind Kind, GameSource? Source)

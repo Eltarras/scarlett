@@ -1,0 +1,48 @@
+using Scarlett.Models;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>One way to get a game: a store, its price there, and how to buy or install it.</summary>
+    public sealed class StoreOffer
+    {
+        public GameSource Source { get; init; }
+        public decimal? Price { get; set; }            // in your currency; null = unknown
+        public string? PriceText { get; set; }
+        public decimal? Regular { get; set; }
+        public string? RegularText { get; set; }       // before discount
+        public string? CheckoutUri { get; set; }
+        public StoreItem? Item { get; set; }           // for installing (owned / Game Pass)
+        public bool GamePass { get; set; }
+    }
+
+    /// <summary>A game in the unified store: listed once, with offers from every store that sells it.</summary>
+    public sealed class StoreGame
+    {
+        public required string Key { get; init; }
+        public required string Title { get; set; }
+        public string? SteamAppId { get; set; }
+        public string? WideUrl { get; set; }
+        public string? HeroUrl { get; set; }
+        public string? CoverUrl { get; set; }
+        public string? Description { get; set; }
+        public List<StoreOffer> Offers { get; } = new();
+        public List<string> Screenshots { get; } = new();
+        public List<(string Name, string Thumb, string Url)> Videos { get; } = new();
+        public bool Enriched { get; set; }
+        public bool IsHardware { get; set; }
+        public (GameSource Source, string? Price, int? Savings)? FeaturedDeal { get; set; }
+        public string? EpicPromotion { get; set; }
+
+        public StoreOffer? Cheapest => Offers.Where(o => o.Price != null).OrderBy(o => o.Price).FirstOrDefault()
+                                       ?? Offers.FirstOrDefault(o => o.GamePass) ?? Offers.FirstOrDefault();
+
+        public StoreOffer Offer(GameSource s)
+        {
+            var o = Offers.FirstOrDefault(x => x.Source == s);
+            if (o == null) Offers.Add(o = new StoreOffer { Source = s });
+            return o;
+        }
+    }
+}
