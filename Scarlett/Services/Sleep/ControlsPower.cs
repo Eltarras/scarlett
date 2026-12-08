@@ -22,6 +22,16 @@ namespace Scarlett.Services.Sleep
     {
         private const string FileName = "sleep-controller-off", GamepadFlag = "gamepad";
 
+        /// <summary>Scarlett switched the controller off and hasn't switched it on again (the flag file is there).</summary>
+        public static bool IsOff
+        {
+            get
+            {
+                try { return File.Exists(StateFile); }
+                catch { return false; }
+            }
+        }
+
         /// <summary>Switch the controller off. True when it went off (it stays off until <see cref="TurnOn"/>).</summary>
         public static bool TurnOff()
         {
