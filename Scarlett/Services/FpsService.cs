@@ -188,12 +188,17 @@ namespace Scarlett.Services
             try { sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value; }
             catch (Exception ex) { DebugLogger.Log("[FPS] couldn't read this account: " + ex.Message); return (-1, null); }
             if (!FpsSetup.IsSid(sid)) { DebugLogger.Log("[FPS] couldn't read this account's identifier"); return (-1, null); }
-            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(Sleep.PowerButtonAccess.SetupScript(sid!, grant)));
+            string script = Sleep.PowerButtonAccess.SetupScript(sid!, grant);
+            if (ElevatedCommand.Arguments(script) is not { } arguments)
+            {
+                DebugLogger.Log($"[FPS] the setup script ({script.Length} characters) is too long for Windows to start, even compressed");
+                return (-1, null);
+            }
             DebugLogger.Log($"[FPS] asking for admin to let this account read the graphics events and add it to Performance Log Users{(grant ? " and let it follow the power button" : "")}");
             try
             {
                 // Off the UI thread (the widget's command arrives there): Process.Start waits for the admin prompt.
-                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
+                using var p = await Task.Run(() => Process.Start(new ProcessStartInfo("powershell.exe", arguments)
                 {
                     UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
                 }));
