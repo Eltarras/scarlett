@@ -54,6 +54,9 @@ namespace Scarlett.Pages
         /// <summary>Settings, a panel on <see cref="_panels"/>: the shell opens it and builds its categories' rows.</summary>
         private readonly SettingsSurface _settings;
 
+        /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
+        private readonly WelcomeTourSurface _tour;
+
         /// <summary>The tabs, in <see cref="ShellTabs.Order"/>: the header's labels and the views go by their place here.</summary>
         private readonly ISurface[] _tabSurfaces;
 
@@ -100,7 +103,7 @@ namespace Scarlett.Pages
         {
             if (!_shellActive || _gameMenu.TourPreviewShowing) return;
             // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
-            if (TourActive && CurrentTourStop != TourStop.System) return;
+            if (TourActive && _tour.Stop != TourStop.System) return;
             _gameMenu.OpenHomeMenu(tab);
         }
 
@@ -115,6 +118,22 @@ namespace Scarlett.Pages
         public void ResumeFromMenu(bool unpause = true) => _gameMenu.ResumeFromMenu(unpause);
 
         internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
+
+        // ── The welcome tour, as the rest of the shell and MainWindow ask for it ──
+
+        private bool TourActive => _tour.TourActive;
+
+        /// <summary>Start the tour the first time the launcher shows Home after setup; keep it on screen while it runs.</summary>
+        private void ShowWelcomeTourIfNeeded() => _tour.ShowWelcomeTourIfNeeded();
+
+        /// <summary>Take the tour off screen without finishing it (the launcher went away); it starts over next time.</summary>
+        private void HideWelcomeTour() => _tour.HideWelcomeTour();
+
+        /// <summary>Settings → Updates and about → Take the tour.</summary>
+        private void RestartWelcomeTour() => _tour.RestartWelcomeTour();
+
+        /// <summary>The Command Center button while the tour asks for it: the tour shows its preview of the menu.</summary>
+        internal bool TryOpenTourMenu() => _tour.TryOpenTourMenu();
 
         // ── What the shell offers its screens ──
 
@@ -261,6 +280,14 @@ namespace Scarlett.Pages
         void IShellHost.AdjustTrigger(Game? game, bool left, int step) => AdjustTrigger(game, left, step);
 
         void IShellHost.RunFpsSetup() => RunFpsSetup();
+
+        bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
+
+        FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;
+
+        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
+
+        bool IShellHost.IsTabVisible(string id) => IsTabVisible(id);
 
         void IShellHost.FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             FillLosslessScalingCard(body, game, row);

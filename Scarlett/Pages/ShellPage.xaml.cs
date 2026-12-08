@@ -86,6 +86,15 @@ namespace Scarlett.Pages
             {
                 Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
             });
+            _tour = new WelcomeTourSurface(this, _surfaces, _homeSurface, _librarySurface, _gameMenu, new WelcomeTourParts
+            {
+                WelcomeTour = WelcomeTour, TourDim = TourDim, TourRing = TourRing, WelcomeTourMenuHost = WelcomeTourMenuHost,
+                TourCard = TourCard, TourPrompt = TourPrompt, TourSkipBar = TourSkipBar, WelcomeTourCount = WelcomeTourCount,
+                WelcomeTourTitle = WelcomeTourTitle, WelcomeTourBody = WelcomeTourBody, TourPromptRow = TourPromptRow,
+                WelcomeTourSkip = WelcomeTourSkip, RowHost = RowHost, OptionsButton = OptionsButton, HeaderPower = HeaderPower,
+                TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
+            });
+            _tour.Finished += OnWelcomeTourFinished;
             _tabSurfaces = CreateTabSurfaces();
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
@@ -308,11 +317,7 @@ namespace Scarlett.Pages
             bool launcher = LauncherIsActive;
             if (launcher && !_clock.IsEnabled) { UpdateStatus(); _clock.Start(); }
             else if (!launcher) _clock.Stop();
-            if (TourActive && _tourTimer != null)
-            {
-                if (launcher && !_tourTimer.IsEnabled) _tourTimer.Start();
-                else if (!launcher) { _tourTimer.Stop(); _tourSkipSince = null; }
-            }
+            _tour.Present(launcher);
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
@@ -348,7 +353,8 @@ namespace Scarlett.Pages
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
             // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
             if (_switchWindow != null) { _switchWindow.Handle(b); return; }
-            if (HandleWelcomeTour(b)) return;
+            // The welcome tour, while it runs, is the stack's guide: it has each press first and holds back what it doesn't allow.
+            if (_surfaces.Intercept(b)) return;
             // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).

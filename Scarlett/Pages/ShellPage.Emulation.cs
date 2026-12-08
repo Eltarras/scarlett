@@ -144,7 +144,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// First-run setup's "Look for emulated games": setup is followed by the welcome tour, so the panel opens when
-        /// the tour is finished or skipped (FinishWelcomeTour), or straight away if there is no tour. Kept for this run
+        /// the tour is finished or skipped (OnWelcomeTourFinished), or straight away if there is no tour. Kept for this run
         /// only: closing Scarlett first drops it, and the panel is in Library → Emulated and Settings.
         /// </summary>
         internal void OpenAddEmulatedGamesAfterTour()
@@ -156,6 +156,16 @@ namespace Scarlett.Pages
             }
             _addEmulatedAfterTour = true;
             DebugLogger.Log("[Onboarding] Add emulated games opens when the welcome tour is over");
+        }
+
+        /// <summary>The welcome tour was finished or skipped: the panel setup asked for opens now.</summary>
+        private void OnWelcomeTourFinished()
+        {
+            if (_addEmulatedAfterTour)
+            {
+                _addEmulatedAfterTour = false;
+                OpenAddEmulatedGames();
+            }
         }
 
         /// <summary>One platform's games. A adds a game and stays in the list, so several can be added in a row.</summary>

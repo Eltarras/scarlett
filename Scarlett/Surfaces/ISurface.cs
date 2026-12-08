@@ -13,13 +13,14 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// One screen of the launcher (a tab, or an overlay over it: the game page, its media viewer and the game menu; the
-    /// panels are a layer of their own over them, <see cref="PanelStack"/>). It keeps its own state and reaches the rest
+    /// panels are a layer of their own over them, <see cref="PanelStack"/>, and the welcome tour a guide over everything,
+    /// <see cref="WelcomeTourSurface"/>). It keeps its own state and reaches the rest
     /// of Scarlett only through <see cref="IShellHost"/> and the shared stores. What the surface stack drives is
     /// <see cref="IStackedSurface"/>.
     /// </summary>
     internal interface ISurface : IStackedSurface
     {
-        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", "game-page", "media-viewer", "game-menu", …</summary>
+        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", "game-page", "media-viewer", "game-menu", "tour", …</summary>
         string Id { get; }
 
         FrameworkElement View { get; }
@@ -244,6 +245,18 @@ namespace Scarlett.Surfaces
 
         /// <summary>The frame counter's one-time setup.</summary>
         void RunFpsSetup();
+
+        /// <summary>The shell's page is shown (not first-run setup, the update screen or Xbox mode setup in its place).</summary>
+        bool ShellVisible { get; }
+
+        /// <summary>The panel on top, while one is open.</summary>
+        FrameworkElement? TopPanel { get; }
+
+        /// <summary>The button is held down on the controller.</summary>
+        bool ButtonHeld(PadButton button);
+
+        /// <summary>The tab shows in the header, by its ID (<see cref="ShellTabs"/>): Game Pass, the Store and Friends can be hidden.</summary>
+        bool IsTabVisible(string id);
 
         /// <summary>Lossless Scaling's rows for a game, built with the menu's own <paramref name="row"/> (label, value, A, Left / Right, description).</summary>
         void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row);
