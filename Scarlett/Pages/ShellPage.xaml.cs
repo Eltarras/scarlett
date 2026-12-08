@@ -27,7 +27,7 @@ namespace Scarlett.Pages
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
     /// page, the loading screen, the Quick Resume screen, the game menu, the living room's menus, the panel stack, the
-    /// Settings root and the welcome tour moved out.
+    /// Settings root, the welcome tour and the control switch's window moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -48,6 +48,7 @@ namespace Scarlett.Pages
             InitializeComponent();
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
             _settings = new SettingsSurface(this, _panels, SettingsCategory);
+            _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
             _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
@@ -359,9 +360,9 @@ namespace Scarlett.Pages
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
-            // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
-            if (_switchWindow != null) { _switchWindow.Handle(b); return; }
-            // The welcome tour, while it runs, is the stack's guide: it has each press first and holds back what it doesn't allow.
+            // A device control switch running (or showing why it failed) is the stack's modal window: nothing behind it can be
+            // driven. Otherwise the welcome tour, while it runs, is the stack's guide: it has each press first and holds back
+            // what it doesn't allow.
             if (_surfaces.Intercept(b)) return;
             // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens

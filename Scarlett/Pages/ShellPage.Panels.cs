@@ -485,8 +485,6 @@ namespace Scarlett.Pages
         }
 
         private bool _switchingControl;
-        /// <summary>The progress window of the switch running now (null when none). It takes every button (OnPad).</summary>
-        private ControlSwitchWindow? _switchWindow;
 
         /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate.</summary>
         internal void HandPowerBackForLivingRoom()
@@ -559,12 +557,12 @@ namespace Scarlett.Pages
             var closed = new TaskCompletionSource();
             window.Closed += () =>
             {
-                if (_switchWindow == window) _switchWindow = null;
+                _controlSwitch.Closed(window);
                 if (_panels.Count == 0 && _gameMenu.IsOpen) _gameMenu.Overlay.Focus(FocusState.Programmatic);
                 else Focus(FocusState.Programmatic);
                 closed.TrySetResult();
             };
-            ShowSwitchWindow(window);
+            _controlSwitch.Show(window);
 
             // Created here, on the UI thread, so the reports arrive here; each one is a step starting.
             var progress = new Progress<ControlSwitchStep>(step =>
@@ -583,18 +581,6 @@ namespace Scarlett.Pages
             if (ok) window.Succeed(success);
             else window.Fail(L10n.Get("NotChangedAdminPromptDeclined"));
             await closed.Task;
-        }
-
-        /// <summary>Over everything but the toast, wherever Scarlett is (Settings in either layout, another panel, Home).</summary>
-        private void ShowSwitchWindow(ControlSwitchWindow window)
-        {
-            _switchWindow = window;
-            int toast = Root.Children.IndexOf(Toast);
-            if (toast >= 0) Root.Children.Insert(toast, window);
-            else Root.Children.Add(window);
-            // Keys reach OnKeyDown (and so the window), not a text box behind it.
-            Focus(FocusState.Programmatic);
-            UiSound.Play(ElementSoundKind.Show);
         }
 
         /// <summary>A step's line in the progress window, and the help shown under the list while it runs.</summary>
@@ -656,7 +642,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void OnControlStatusChanged()
         {
-            if (_switchWindow != null || _switchingControl || ActiveSettings is not { } settings) return;
+            if (_controlSwitch.Window != null || _switchingControl || ActiveSettings is not { } settings) return;
             if (_controlChoicesShown != null && _controlChoicesShown != ControlChoicesKey()) settings.Rebuild();
             else settings.Refresh();
         }

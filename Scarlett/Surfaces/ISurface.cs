@@ -13,8 +13,9 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// One screen of the launcher (a tab, or an overlay over it: the game page, its media viewer and the game menu; the
-    /// panels are a layer of their own over them, <see cref="PanelStack"/>, and the welcome tour a guide over everything,
-    /// <see cref="WelcomeTourSurface"/>). It keeps its own state and reaches the rest
+    /// panels are a layer of their own over them, <see cref="PanelStack"/>, the welcome tour a guide over everything,
+    /// <see cref="WelcomeTourSurface"/>, and the control switch's window a modal layer over that,
+    /// <see cref="ControlSwitchSurface"/>). It keeps its own state and reaches the rest
     /// of Scarlett only through <see cref="IShellHost"/> and the shared stores. What the surface stack drives is
     /// <see cref="IStackedSurface"/>.
     /// </summary>

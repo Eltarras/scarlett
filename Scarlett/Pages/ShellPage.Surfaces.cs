@@ -51,6 +51,9 @@ namespace Scarlett.Pages
         /// <summary>The Quick Resume screen, which Home, the game page and the game menu put up while a game wakes.</summary>
         private readonly ResumeTransition _resume;
 
+        /// <summary>The control switch's progress window, the surface stack's modal layer while it is up.</summary>
+        private readonly ControlSwitchSurface _controlSwitch;
+
         /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
         private readonly LivingRoomPanels _livingRoom;
 
