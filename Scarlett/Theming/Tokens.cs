@@ -1,0 +1,182 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using System;
+using Windows.UI;
+using Windows.UI.Text;
+
+// Scarlett's design tokens: every type size, radius, timing and component measurement the launcher draws with.
+// The colors are in Palette.cs; type sizes, radii, timings and the in-game menu's measurements are in SharedTokens.cs.
+// The Command Center widget compiles both.
+// These hold Scarlett Default's values. Themes (docs/modular-architecture.md, phase 5) load their own values into
+// the same properties before the shell is built; nothing outside this folder writes a color or size literal
+// (scripts/check-tokens.py enforces that). Names follow docs/design-tokens.md.
+//
+// The classes are public so XAML can reach them with x:Bind, e.g.
+//   Background="{x:Bind t:Palette.Paint(t:Palette.Surface)}"
+//   Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 224)}"
+//   FontSize="{x:Bind t:TypeRamp.Body}"  CornerRadius="{x:Bind t:Shape.CornerMedium}"
+// with xmlns:t="using:Scarlett.Theming".
+namespace Scarlett.Theming
+{
+    /// <summary>Brushes for the colors in Palette.cs (kept here because they're WinUI types; the widget has its own).</summary>
+    public static partial class Palette
+    {
+        /// <summary>A new brush of the color (brushes aren't shared, so code that changes a brush changes only its own).</summary>
+        public static SolidColorBrush Paint(Color color) => new(color);
+        /// <summary>A new brush of the color at the given opacity.</summary>
+        public static SolidColorBrush PaintAlpha(Color color, int alpha) => new(Alpha(color, alpha));
+        /// <summary>The transparent color, for gradient ends and "no fill". Not a theme token.</summary>
+        public static Color Clear => Microsoft.UI.Colors.Transparent;
+
+        // Shared brushes that follow the accent and highlight choices: every element that uses one changes the moment the
+        // choice does (TokenResources keeps their colors current). Brushes belong to the UI thread that made them, so
+        // these are for Scarlett's main window only; windows on other threads, and GDI+ surfaces, read the colors and
+        // listen to Palette.Changed instead.
+        /// <summary>Follows <see cref="Accent"/>.</summary>
+        public static SolidColorBrush AccentBrush => TokenResources.Shared(TokenResources.AccentBrushKey);
+        /// <summary>Follows <see cref="AccentMuted"/>.</summary>
+        public static SolidColorBrush AccentMutedBrush => TokenResources.Shared(TokenResources.AccentMutedBrushKey);
+        /// <summary>Follows <see cref="AccentDim"/>.</summary>
+        public static SolidColorBrush AccentDimBrush => TokenResources.Shared(TokenResources.AccentDimBrushKey);
+        /// <summary>Follows <see cref="FocusRing"/>: the highlight.</summary>
+        public static SolidColorBrush FocusRingBrush => TokenResources.Shared(TokenResources.FocusRingBrushKey);
+    }
+
+    /// <summary>Type weights and the GDI+ font (sizes are in SharedTokens.cs).</summary>
+    public static partial class TypeRamp
+    {
+        public static FontWeight Regular { get; internal set; } = Microsoft.UI.Text.FontWeights.Normal;
+        public static FontWeight Medium { get; internal set; } = Microsoft.UI.Text.FontWeights.Medium;
+        public static FontWeight SemiBold { get; internal set; } = Microsoft.UI.Text.FontWeights.SemiBold;
+        public static FontWeight Bold { get; internal set; } = Microsoft.UI.Text.FontWeights.Bold;
+        /// <summary>Large titles (hero, game page).</summary>
+        public static FontWeight DisplayWeight { get; internal set; } = Microsoft.UI.Text.FontWeights.ExtraBold;
+
+        /// <summary>Font for surfaces drawn with GDI+ (HUD, desktop-controls overlay, cartridge art): Windows 11's
+        /// Segoe UI Variable, which WinUI text uses too, or Segoe UI where it isn't installed.</summary>
+        public static string GdiFamily
+        {
+            get => _gdiFamily ??= GdiInstalled("Segoe UI Variable Text", "Segoe UI");
+            internal set => _gdiFamily = value;
+        }
+        public static string GdiFamilySemibold
+        {
+            get => _gdiFamilySemibold ??= GdiInstalled("Segoe UI Variable Text Semibold", "Segoe UI Semibold");
+            internal set => _gdiFamilySemibold = value;
+        }
+        private static string? _gdiFamily, _gdiFamilySemibold;
+
+        // GDI+ quietly draws a missing family in Microsoft Sans Serif, so check first. Looked up on first use, not at
+        // start: listing the installed fonts takes a moment, and only the HUD and overlays need it.
+        private static string GdiInstalled(string family, string fallback)
+        {
+            try
+            {
+                using var fonts = new System.Drawing.Text.InstalledFontCollection();
+                foreach (var f in fonts.Families)
+                    if (string.Equals(f.Name, family, StringComparison.OrdinalIgnoreCase)) return family;
+            }
+            catch (Exception) { }
+            return fallback;
+        }
+    }
+
+    /// <summary>XAML forms of the radii and ring widths in SharedTokens.cs.</summary>
+    public static partial class Shape
+    {
+        public static CornerRadius CornerSmall => new(RadiusSmall);
+        public static CornerRadius CornerMedium => new(RadiusMedium);
+        public static CornerRadius CornerLarge => new(RadiusLarge);
+        public static CornerRadius CornerXL => new(RadiusXL);
+        public static CornerRadius CornerXXL => new(RadiusXXL);
+        public static CornerRadius CornerFocusRing => new(FocusRingRadius);
+
+        /// <summary>Fully rounded ends for an element of this height (or a circle of this diameter).</summary>
+        public static CornerRadius PillCorner(double height) => new(height / 2);
+        public static Thickness FocusRingThickness => new(FocusRingWidth);
+        public static Thickness FocusRingThicknessLarge => new(FocusRingWidthLarge);
+    }
+
+    /// <summary>Blur and glow amounts.</summary>
+    public static class Effects
+    {
+        public static int MenuBlurRadius { get; internal set; } = 3;
+        public static int MenuRecordedBlurRadius { get; internal set; } = 1;
+        public static double HeroFrost { get; internal set; } = 0.5;
+        public static double CardGlowResting { get; internal set; } = 0.5;
+        public static double CardGlowFocused { get; internal set; } = 1;
+    }
+
+    /// <summary>Measurements of shared components. Margins and padding elsewhere stay in place until layouts take them
+    /// over (phase 4); these are the ones the smart primitives will expose as parameters.</summary>
+    public static partial class Metrics
+    {
+        public static class HomeRow
+        {
+            public static double FocusHeight { get; internal set; } = 210;
+            public static double WideTileHeight { get; internal set; } = 126;
+            public static double TileSquare { get; internal set; } = 150;
+            public static double PortraitTileHeight { get; internal set; } = 180;
+            public static double TileGap { get; internal set; } = 14;
+            public static double RowLeft { get; internal set; } = 64;
+            public static double RingPad { get; internal set; } = 6;
+            public static double CartridgeLift { get; internal set; } = 2;
+            /// <summary>Gap between Quick Resume groups.</summary>
+            public static double GroupGap { get; internal set; } = 44;
+        }
+
+        public static class Shelf
+        {
+            public static double TileWidth { get; internal set; } = 230;
+            public static double TileHeight { get; internal set; } = 129;
+            public static double CoverWidth { get; internal set; } = 158;
+            public static double CoverHeight { get; internal set; } = 237;
+            public static double TileGap { get; internal set; } = 7;
+            public static double Bleed { get; internal set; } = 32;
+            public static double GlowTop { get; internal set; } = 14;
+            public static double GlowBottom { get; internal set; } = 40;
+        }
+
+        public static class CoverGrid
+        {
+            public static double CardInsets { get; internal set; } = 12;
+            public static double SideBleed { get; internal set; } = 28;
+            public static double TopBleed { get; internal set; } = 12;
+        }
+
+        public static class List
+        {
+            public static double RowHeight { get; internal set; } = 52;
+            public static double HeaderHeight { get; internal set; } = 44;
+            public static double IndentWidth { get; internal set; } = 30;
+        }
+
+        public static class Settings
+        {
+            public static double RailPlainRow { get; internal set; } = 52;
+            public static double RailSummaryRow { get; internal set; } = 50;
+            public static double RailMinRow { get; internal set; } = 36;
+            public static double RailMaxRow { get; internal set; } = 54;
+            public static double HubCompactRow { get; internal set; } = 150;
+        }
+
+        public static class LibraryRail
+        {
+            public static double Row { get; internal set; } = 42;
+            public static double Gap { get; internal set; } = 6;
+            public static double Header { get; internal set; } = 34;
+        }
+
+        public static class AchievementPopup
+        {
+            public static double Edge { get; internal set; } = 28;
+            public static double Side { get; internal set; } = 24;
+        }
+
+        public static class KeyPicker
+        {
+            public static double KeySize { get; internal set; } = 58;
+            public static double Gap { get; internal set; } = 6;
+        }
+    }
+}

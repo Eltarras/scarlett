@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Threading;
 
@@ -21,8 +22,8 @@ namespace Scarlett.Pages
                 {
                     XboxFriends.SignOut();
                     settings.Refresh();
-                    _nextFriendsRefresh = DateTimeOffset.MinValue;
-                    _ = RefreshFriendsAsync();
+                    _friendsFeed.RefreshSoon();
+                    _ = _friendsFeed.RefreshAsync();
                 });
                 return;
             }
@@ -30,15 +31,15 @@ namespace Scarlett.Pages
             var panel = new PadPanel(PanelSide.Full, "Xbox", L10n.Get("SignInToXbox"));
             panel.List.Visibility = Visibility.Collapsed;
             var body = new StackPanel { Spacing = 18, MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var step = new TextBlock { Text = L10n.Get("GettingASignInCode"), FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
-            var code = new TextBlock { FontSize = 48, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, IsTextSelectionEnabled = true, CharacterSpacing = 200 };
+            var step = new TextBlock { Text = L10n.Get("GettingASignInCode"), FontSize = TypeRamp.TitleSmall, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+            var code = new TextBlock { FontSize = TypeRamp.Hero, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, IsTextSelectionEnabled = true, CharacterSpacing = 200 };
             var note = new TextBlock
             {
                 Text = L10n.Get("ScarlettUsesXboxSignOnlyShow"),
-                FontSize = 13, Foreground = (Microsoft.UI.Xaml.Media.Brush)Resources["Muted"], TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
+                FontSize = TypeRamp.BodySmall, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             };
             body.Children.Add(step);
-            var phone = new Image { Width = 140, Height = 140, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
+            var phone = new Image { Width = 220, Height = 220, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
             body.Children.Add(phone);
             body.Children.Add(code);
             body.Children.Add(note);
@@ -63,14 +64,17 @@ namespace Scarlett.Pages
                 settings.Refresh();
                 if (!ok) { ShowToast(L10n.Get("XboxSignInDidntFinishTryAgain")); return; }
                 ShowToast(XboxFriends.Gamertag is string tag ? L10n.Format("SignedInToXboxAs0", tag) : L10n.Get("SignedInToXbox"));
-                _nextFriendsRefresh = DateTimeOffset.MinValue;
-                _ = RefreshFriendsAsync();
+                _friendsFeed.RefreshSoon();
+                _ = _friendsFeed.RefreshAsync();
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Xbox] sign-in failed: {ex.GetType().Name} {ex.Message}");
-                step.Text = L10n.Get("CouldnReachMicrosoftSignCheckConnection");
+                // An answer from Microsoft that says no (a sign-in Microsoft no longer accepts, or a broken app registration) isn't
+                // a connection problem: say so, rather than send the player to check their Wi-Fi.
+                step.Text = L10n.Get(ex is System.Net.Http.HttpRequestException { StatusCode: not null }
+                    ? "MicrosoftRefusedXboxSignIn" : "CouldnReachMicrosoftSignCheckConnection");
                 code.Text = "";
             }
         }

@@ -5,6 +5,104 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.2 (2026-12-08)
+
+- **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
+  and has fresh ones within half a second, instead of "Connecting…" for a few seconds, and nothing pops in or moves
+  while it loads. It now matches Game Bar's own title bar colour. Power leads as one tile: LT / RT change the mode and
+  the watts slider sits right in it (hold A, then Left / Right), so power is set in one place. Below it are two-column
+  tiles for Brightness and Volume (hold A to slide), Overlay, RSR, FSR 4.1, AFMF, FPS limit, Game profile and Desktop
+  controls, and **More settings** holds resolution, refresh rate, fan, CPU boost, Lossless Scaling, stick lighting,
+  charge limit and the tools.
+- **FSR 4.1 (AMD drivers with FSR 4, such as the ROG Xbox Ally X preview driver).** A new switch in the Command
+  Center, the in-game menu and Settings → Graphics upgrades games made with FSR 3.1 or newer to FSR 4.1. Turn on FSR
+  in the game's own settings too.
+- **"FSR" is now called RSR.** The switch was always Radeon Super Resolution, the driver's upscaler for any full-screen
+  game, which AMD calls RSR. Only the name changed.
+- **Games no longer crash or lose the controller when they resume after sleep.** Haste and Hollow Knight: Silksong
+  could crash a few seconds after waking: the controller dropped at sleep and came back at wake while the game was
+  frozen, and the game got those changes all at once right after it was unfrozen. Scarlett now disconnects the
+  controller just before it freezes the game for sleep, and connects it again once the game has resumed, so the game
+  sees both while it runs. That reconnect is also what Steam Input needs to work in the game again.
+- **Controller reconnect after sleep (Settings → Quick Resume, ROG Ally).** **Whole controller** switches the
+  controller off and on, which needs nothing set up but can make it connect twice. **Gamepad only** disconnects just
+  the gamepad in Windows, so your mapping and lights stay and it connects once; it asks for admin approval once.
+- **Quick Resume reconnects the controller only for Steam games, and only when needed.** If Steam already found the
+  controller again after the game was unfrozen, nothing is reset. Otherwise Scarlett reconnects it once, and once
+  more only if Steam gave it to another app. Xbox and other games are left alone.
+- **Quick Resume fixes.**
+  - Old games closed to make room for a new one now get time to save first, and the new game doesn't start if you
+    back out meanwhile. A game that doesn't close in time goes back into Quick Resume instead of being lost.
+  - Two games on the same emulator no longer take each other's frozen process.
+  - When Windows doesn't let Scarlett force close a suspended game, Scarlett says so, and the game stays in Quick
+    Resume.
+  - When the part of a game that holds its window can't be frozen, the rest is unfrozen again rather than left
+    half-frozen.
+  - Resuming waits properly for a game to answer again before bringing its window to the front.
+- **Xbox achievements and Xbox friends.** Sign in to Xbox in **Settings → Xbox account** (a code to enter at
+  microsoft.com/link, or scan the QR code with your phone) and your Xbox games show their achievements beside Steam's
+  and Epic's: on Home, on the **Achievements** page, with progress and pictures. While an Xbox game runs Scarlett checks
+  for new unlocks every minute. Xbox Game Bar shows its own unlock notification, so Scarlett's pop-up only shows for
+  Xbox games when **Achievement pop-ups** is set to Always. The same sign-in fills the **Friends** page with your Xbox
+  friends and what they're playing. This sign-in isn't approved by Microsoft and may stop working; Xbox games still
+  use the Xbox app's account.
+- **Sleep when idle.** Enhanced sleep can now put the device to sleep by itself after a while without input, with
+  separate times on battery and plugged in (Off, 5, 10, 15 or 30 min, or 1 h; 10 min on battery and 30 min plugged in
+  to start with), in **Settings → Enhanced sleep**. Before it sleeps, a notice counts down 30 seconds over Scarlett or
+  the game, and any button, stick, touch or key keeps the device awake. It is Scarlett's own sleep: games are frozen
+  with Quick Resume, download mode starts when downloads are running, and the Hibernate setting applies. A video or
+  stream that asks Windows to keep the screen on keeps the device awake; in a game only input counts. Windows' own
+  screen-off and sleep timers are left as they are, and the setting says when one of them comes first.
+- **A sleep keeps its plan until you use the device.** After a sleep Scarlett started, a wake nobody asked for, such
+  as plugging in the charger, no longer ends it: the game stays frozen until a button is pressed, and when Windows
+  sleeps the device again the Hibernate setting's timeout still applies. A sleep that began on battery now keeps its
+  hibernate timeout after the charger goes in.
+- Fixed the power button sometimes sleeping the device twice after Scarlett had once been slow to answer a press.
+- Fixed a way the power button could stop working on the ROG Ally and Ally X: a press Scarlett can't read now gives
+  the button back to Windows instead of being dropped.
+- Fixed turning Enhanced sleep off right after Scarlett started leaving the power button with the background helper.
+- Fixed a game frozen for sleep that could put the device back to sleep when it was resumed.
+- Fixed a rare mix-up in Quick Resume when several games were frozen for sleep at once.
+- Fixed a sleep that couldn't start leaving its short hibernate timeout in the power plans.
+- Fixed the Hibernate setting's backup of Windows' own timeouts: a power plan copied while Scarlett runs, or one that
+  can't be read for a moment, now gets its own timeout back when Scarlett closes.
+- **A new look, in your colors.** Scarlett now uses the same colors as Windows, Game Bar and the Xbox full screen
+  experience: neutral greys instead of slightly green ones. Choose the **accent color** (what's on, running or chosen)
+  and the **highlight color** (the ring around whatever the controller is on) on the first page after this update, or
+  any time in **Settings → System → Colors**. The accent follows the color picked in Windows unless you choose one of
+  Scarlett's: Scarlett green, Xbox green, blue, teal, purple, pink, red or orange. The highlight is white, the accent,
+  or one of the same colors. Both change at once everywhere, including the sleep screen, and the Command Center widget
+  in Game Bar takes the highlight. The performance overlay now uses Windows 11's Segoe UI Variable font.
+- **One set of design tokens, the groundwork for themes.** Scarlett's colours, text sizes, corners and animation
+  speeds now come from one place instead of being set screen by screen. Near-identical values were merged, so a few
+  corners and text sizes move by a pixel or two, onboarding's white is a touch softer, and the window behind
+  Scarlett while it starts is now the same dark as Home.
+- **Desktop controls in a game.** A game can use desktop controls instead of its own controls, so a browser added
+  to the Games tab can be frozen and switched to with Quick Resume like any game and still be driven with the
+  controller. Turn it on with **Desktop controls in this game** in the game's options or below its map in
+  **Settings → Controller**, or from the Command Center widget or the desktop controls hold shortcut while it is in
+  front; games stay off by default, and the ones turned on are listed in **Settings → Desktop controls**. Scarlett
+  doesn't press Esc to pause such a game when its menu opens, since in a browser Esc leaves full screen. Freezing
+  Chrome freezes every Chrome window, not just one tab. Suggested by C on Discord.
+- **The in-game menu shows over games in exclusive full screen.** In a game running in exclusive full screen (such
+  as Batman: Arkham Knight), pressing the menu button froze the picture and the menu never appeared, though it
+  still took presses. Scarlett now notices exclusive full screen and opens the menu in its own window instead,
+  which brings the game out of exclusive full screen while the menu is up. Reported by fool on Discord.
+- **The touch keyboard comes up when docked.** Pressing Y (or A) on a search bar while docked with an external
+  controller focused the box but left the keyboard closed: Windows agreed to show it and then didn't. Scarlett now
+  checks a moment later and opens the keyboard itself when it isn't there. Reported by JuJoAr on Discord.
+- **Updates clean up after themselves.** Each update from inside Scarlett left its downloaded setup file (about
+  110 MB) behind, so Scarlett grew with every update. Scarlett now deletes those files when it starts, including the
+  ones earlier updates left. Reported by C on Discord.
+- Fixed the charge limit staying at a limit set in Armoury Crate. The device can't tell Scarlett its limit, so
+  until you set one in Scarlett, **Settings → Performance → Charge limit** shows 100%, and choosing 100% there
+  changed nothing because it was already shown as current. Choosing an option now always sends it to the device.
+  Reported by OFgeo on Discord.
+- Fixed switching performance control to Scarlett on the ROG Ally and Ally X (the models without an Xbox button):
+  Scarlett asked you to approve the Windows prompt, but none came. Since 0.2.1 the switch also sets up the frame
+  counter and Enhanced sleep, and on these models that made the admin command too long for Windows to start.
+  Scarlett now sends it compressed, and the frame counter's setup the same way. Reported by Reba on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked

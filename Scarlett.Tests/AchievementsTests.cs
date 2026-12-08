@@ -166,6 +166,150 @@ namespace Scarlett.Tests
         public void PlayerErrorsAreNull() => Assert.Null(EpicAchievementData.ParsePlayer("""{"errors":[{"message":"no"}]}"""));
     }
 
+    public sealed class XboxAchievementDataTests
+    {
+        private static readonly DateTimeOffset Now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+
+        [Fact]
+        public void ReadsUnlockedInProgressAndSecretAchievements()
+        {
+            var json = """
+                {"achievements":[
+                  {"id":"1","name":"First Steps","description":"You took them.","lockedDescription":"Take your first steps.","isSecret":false,
+                   "progressState":"Achieved","progression":{"requirements":[{"id":"r","current":null,"target":"1"}],"timeUnlocked":"2026-12-01T10:00:00.1234567Z"},
+                   "mediaAssets":[{"name":"x","type":"Icon","url":"https://images.xboxlive.com/1.png"}],"rewards":[{"type":"Gamerscore","value":"10"}]},
+                  {"id":"2","name":"Collector","description":"All 50 found.","lockedDescription":"Find 50 relics.","isSecret":false,
+                   "progressState":"InProgress","progression":{"requirements":[{"id":"r","current":"12","target":"50"}],"timeUnlocked":"0001-01-01T00:00:00.0000000Z"},
+                   "mediaAssets":[{"name":"x","type":"Icon","url":"https://images.xboxlive.com/2.png"}]},
+                  {"id":"3","name":"The Ending","description":"You saw it.","lockedDescription":"","isSecret":true,
+                   "progressState":"NotStarted","progression":{"requirements":[],"timeUnlocked":"0001-01-01T00:00:00.0000000Z"},"mediaAssets":[]}
+                ],"pagingInfo":{"continuationToken":null,"totalRecords":3}}
+                """;
+            var (list, next) = XboxAchievementData.ParseAchievements(json)!.Value;
+            Assert.Null(next);
+            Assert.Equal(new[] { "1", "2", "3" }, list.Select(a => a.Id));
+
+            var won = list[0];
+            Assert.True(won.Unlocked);
+            Assert.Equal("You took them.", won.Description);
+            Assert.Equal(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero).AddTicks(1234567), won.UnlockedAt);
+            Assert.Equal("https://images.xboxlive.com/1.png", won.IconUrl);
+            Assert.Null(won.LockedIconUrl);
+            // Its requirement's current isn't a number: no progress.
+            Assert.Null(won.Current);
+
+            var collecting = list[1];
+            Assert.False(collecting.Unlocked);
+            Assert.Null(collecting.UnlockedAt);
+            Assert.Equal("Find 50 relics.", collecting.Description);
+            Assert.Equal(12, collecting.Current);
+            Assert.Equal(50, collecting.Target);
+            Assert.True(collecting.ShowsProgress);
+
+            // Secret, locked, with no locked text: the unlocked text is all there is.
+            var secret = list[2];
+            Assert.True(secret.Hidden);
+            Assert.False(secret.Unlocked);
+            Assert.Equal("You saw it.", secret.Description);
+            Assert.Null(secret.IconUrl);
+            Assert.Null(secret.Target);
+        }
+
+        [Fact]
+        public void AnUnlockWithTheZeroDateHasNoTime()
+        {
+            var json = """{"achievements":[{"id":7,"name":"N","progressState":"Achieved","progression":{"timeUnlocked":"0001-01-01T00:00:00Z"}}]}""";
+            var a = Assert.Single(XboxAchievementData.ParseAchievements(json)!.Value.List);
+            Assert.Equal("7", a.Id);
+            Assert.True(a.Unlocked);
+            Assert.Null(a.UnlockedAt);
+        }
+
+        [Fact]
+        public void OddShapesAreSkippedNotThrown()
+        {
+            var json = """
+                {"achievements":[
+                  {"name":"No id"},
+                  "not an object",
+                  {"id":"4","progressState":5,"progression":"none","mediaAssets":[{"type":"Icon","url":"not a link"}],"isSecret":"yes"},
+                  {"id":"5","progressState":"InProgress","progression":{"requirements":[{"current":"3","target":"0"}]}},
+                  {"id":"6","progressState":"InProgress","progression":{"requirements":[{"current":"abc","target":"10"}]}},
+                  {"id":"7","progressState":"InProgress","progression":{"requirements":[{"current":80,"target":50}]}}
+                ],"pagingInfo":{"continuationToken":"next-page"}}
+                """;
+            var (list, next) = XboxAchievementData.ParseAchievements(json)!.Value;
+            Assert.Equal("next-page", next);
+            Assert.Equal(new[] { "4", "5", "6", "7" }, list.Select(a => a.Id));
+            var odd = list[0];
+            Assert.Equal("4", odd.Name);
+            Assert.False(odd.Unlocked);
+            Assert.False(odd.Hidden);
+            Assert.Null(odd.IconUrl);
+            // A target of 0, or a current that isn't a number: no progress. Past the target: held at it.
+            Assert.Null(list[1].Target);
+            Assert.Null(list[2].Current);
+            Assert.Equal(50, list[3].Current);
+            Assert.Equal(50, list[3].Target);
+        }
+
+        [Theory]
+        [InlineData("""{"code":"NotFound"}""")]
+        [InlineData("""{"achievements":null}""")]
+        [InlineData("""[]""")]
+        [InlineData("<html>")]
+        public void AnUnusableListIsNull(string json) => Assert.Null(XboxAchievementData.ParseAchievements(json));
+
+        [Fact]
+        public void TitlesAreMatchedToTheirPackages()
+        {
+            var json = """
+                {"titles":[
+                  {"titleId":"1234","pfn":"Studio.Game_8wekyb3d8bbwe","name":"Game","achievement":{"currentAchievements":3,"totalAchievements":40,"currentGamerscore":30,"totalGamerscore":1000,"sourceVersion":2}},
+                  {"titleId":5678,"pfn":"studio.oldgame_8wekyb3d8bbwe","achievement":{"currentAchievements":0,"totalAchievements":0,"totalGamerscore":0,"sourceVersion":2}},
+                  {"titleId":"9","pfn":"Studio.Other_x","achievement":{"totalAchievements":5}}
+                ]}
+                """;
+            var asked = new[] { "Studio.Game_8wekyb3d8bbwe", "Studio.OldGame_8wekyb3d8bbwe", "Studio.Missing_x" };
+            var titles = XboxAchievementData.ParseTitles(json, asked, Now)!;
+            Assert.Equal(3, titles.Count);
+            Assert.Equal("1234", titles["Studio.Game_8wekyb3d8bbwe"].TitleId);
+            Assert.True(titles["Studio.Game_8wekyb3d8bbwe"].Usable);
+            // A package name in another case is the same package; none and no gamerscore: no achievements.
+            Assert.Equal("5678", titles["Studio.OldGame_8wekyb3d8bbwe"].TitleId);
+            Assert.False(titles["Studio.OldGame_8wekyb3d8bbwe"].HasAchievements);
+            // Not in the answer: no Xbox title. A title that wasn't asked about isn't kept.
+            Assert.Null(titles["Studio.Missing_x"].TitleId);
+            Assert.False(titles.ContainsKey("Studio.Other_x"));
+        }
+
+        [Theory]
+        // A count of none with gamerscore to earn is a game not played yet: still worth asking.
+        [InlineData("""{"totalAchievements":0,"totalGamerscore":1000,"sourceVersion":2}""", true)]
+        [InlineData("""{"totalAchievements":12,"sourceVersion":1}""", false)]
+        [InlineData("""null""", true)]
+        public void WhichTitlesHaveAchievements(string achievement, bool has)
+        {
+            var json = $$"""{"titles":[{"titleId":"1","achievement":{{achievement}}}]}""";
+            // One package asked about, and an answer that doesn't repeat its name: it's that package's.
+            Assert.Equal(has, XboxAchievementData.ParseTitles(json, new[] { "A_b" }, Now)!["A_b"].HasAchievements);
+        }
+
+        [Fact]
+        public void AnUnusableTitleAnswerIsNull() => Assert.Null(XboxAchievementData.ParseTitles("""{"error":1}""", new[] { "A_b" }, Now));
+
+        [Fact]
+        public void OnlyNoAnswersAreAskedAgainAndOnlyAfterAWeek()
+        {
+            var title = new XboxTitleLookup { TitleId = "1", HasAchievements = true, CheckedAt = Now.AddYears(-1) };
+            var none = new XboxTitleLookup { CheckedAt = Now.AddDays(-1) };
+            Assert.False(title.Stale(Now));
+            Assert.False(none.Stale(Now));
+            Assert.True(none.Stale(Now.AddDays(7)));
+            Assert.True(new XboxTitleLookup { TitleId = "1", HasAchievements = false, CheckedAt = Now.AddDays(-8) }.Stale(Now));
+        }
+    }
+
     public sealed class AchievementLedgerTests
     {
         private static readonly DateTimeOffset Now = new(2026, 12, 7, 20, 0, 0, TimeSpan.Zero);
@@ -305,6 +449,7 @@ namespace Scarlett.Tests
         [InlineData(GameSource.Epic, false, false, true)]
         [InlineData(GameSource.Manual, true, false, true)]
         [InlineData(GameSource.Manual, false, false, false)]
+        [InlineData(GameSource.Xbox, false, false, true)]
         public void WhichStoresShowTheirOwn(GameSource source, bool steamShortcut, bool viaLegendary, bool own) =>
             Assert.Equal(own, AchievementPopupRule.StoreShowsOwn(source, steamShortcut, viaLegendary));
 
@@ -317,6 +462,9 @@ namespace Scarlett.Tests
         [InlineData("always", GameSource.Steam, false, true)]
         [InlineData("always", GameSource.Epic, false, true)]
         [InlineData("off", GameSource.Epic, true, false)]
+        // Xbox Game Bar shows its own: quiet by default, Scarlett's only when asked for always.
+        [InlineData("auto", GameSource.Xbox, false, false)]
+        [InlineData("always", GameSource.Xbox, false, true)]
         public void TheSettingDecides(string? saved, GameSource source, bool viaLegendary, bool shown) =>
             Assert.Equal(shown, AchievementPopupRule.Show(saved, false, AchievementPopupRule.StoreShowsOwn(source, false, viaLegendary)));
 

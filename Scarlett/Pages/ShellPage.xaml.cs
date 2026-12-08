@@ -11,6 +11,8 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -33,8 +35,16 @@ namespace Scarlett.Pages
         private static readonly string[] TabNames = { L10n.Get("Home"), L10n.Get("Library"), L10n.Get("GamePass"), L10n.Get("Store"), L10n.Get("Friends") };
 
         // Home row geometry (effective pixels) and animation speeds (exponential ease-out, per second)
-        private const double FocusH = 210, WideTileH = 126, TileSquare = 150, PortraitTileH = 180, TileGap = 14, RowLeft = 64, RingPad = 6;
-        private const double TileSpeed = 13, RingSpeed = 18, ScrollSpeed = 11;
+        private static double FocusH => Metrics.HomeRow.FocusHeight;
+        private static double WideTileH => Metrics.HomeRow.WideTileHeight;
+        private static double TileSquare => Metrics.HomeRow.TileSquare;
+        private static double PortraitTileH => Metrics.HomeRow.PortraitTileHeight;
+        private static double TileGap => Metrics.HomeRow.TileGap;
+        private static double RowLeft => Metrics.HomeRow.RowLeft;
+        private static double RingPad => Metrics.HomeRow.RingPad;
+        private static double TileSpeed => Motion.TileSpeed;
+        private static double RingSpeed => Motion.RingSpeed;
+        private static double ScrollSpeed => Motion.ScrollSpeed;
 
         private readonly ControllerInput _input;
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
@@ -82,11 +92,19 @@ namespace Scarlett.Pages
         public ShellPage()
         {
             InitializeComponent();
+            // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
+            // green that UpdatePlayButton may already have set by then.
+            PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
-            _views = new FrameworkElement[] { HomeView, LibraryView, GamePassView, StoreView, FriendsView };
+            _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
+            _friendsFeed.Changed += () => { if (_tab == Tab.Home) UpdateHeroMeta(); };
+            _storeFeed = new StoreFeed(force => _gpLoaded && _gpReady ? Task.FromResult(_gamePass) : LoadGamePassCatalogAsync(force), InstalledStoreIds);
+            _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
+            _tabSurfaces = CreateTabSurfaces();
+            _views = _tabSurfaces.Select(s => s.View).ToArray();
 
-            var fade = TimeSpan.FromMilliseconds(260);
+            var fade = Motion.Normal;
             for (int i = 1; i < _views.Length; i++)
             {
                 _views[i].Visibility = Visibility.Collapsed;
@@ -101,15 +119,15 @@ namespace Scarlett.Pages
             }
             foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast, HeroLogo, GamePageOverlay, GpLogo })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
-            HeroA.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(400) };
-            HeroB.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(400) };
+            HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
+            HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             InitAmbient();
             foreach (var el in new UIElement[] { TabLine, LibRailIndicator, StoreRailIndicator })
-                el.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(180) };
+                el.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
 
             foreach (var name in TabNames)
             {
-                var label = new TextBlock { Text = name, FontSize = 17, Padding = new Thickness(0, 6, 0, 6) };
+                var label = new TextBlock { Text = name, FontSize = TypeRamp.Subtitle, Padding = new Thickness(0, 6, 0, 6) };
                 int index = _tabLabels.Count;
                 label.Tapped += (_, _) => ShowTab((Tab)index);
                 _tabLabels.Add(label);
@@ -148,6 +166,7 @@ namespace Scarlett.Pages
             // lives as long as the app, like the other service events wired here.
             DesktopControlsService.LayoutRequested += OnDesktopLayoutRequested;
             QuickResume.Init(DispatcherQueue);
+            GamepadRestart.Init();
             OverlayService.Start();
             QuickResume.Prune();
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
@@ -156,6 +175,7 @@ namespace Scarlett.Pages
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
+            Palette.Changed += OnColorsChanged;
             Services.Downloads.DownloadManager.Finished += job =>
             {
                 if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title), ms: 4000);
@@ -374,6 +394,8 @@ namespace Scarlett.Pages
         private void OnPad(PadButton b)
         {
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
+            // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
+            if (Services.Sleep.IdleSleep.TakesPadPress()) return;
             // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
             if (_switchWindow != null) { _switchWindow.Handle(b); return; }
             if (HandleWelcomeTour(b)) return;
@@ -390,14 +412,7 @@ namespace Scarlett.Pages
                 case PadButton.View: ToggleHomeMenu(); return;
             }
             if (_zone != Zone.Content && ZoneInput(b)) return;
-            switch (_tab)
-            {
-                case Tab.Home: HomeInput(b); break;
-                case Tab.Library: LibraryInput(b); break;
-                case Tab.GamePass: GamePassInput(b); break;
-                case Tab.Store: StoreInput(b); break;
-                case Tab.Friends: FriendsInput(b); break;
-            }
+            _surfaces.Route(b);
         }
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
@@ -453,7 +468,7 @@ namespace Scarlett.Pages
             _qrMembers = null;
             RefreshQuickResumeUi();
             Rebuild();
-            _nextFriendsRefresh = DateTimeOffset.MinValue;
+            _friendsFeed.RefreshSoon();
             if (epicLinked)
             {
                 _epicSignedIn = true;
@@ -467,6 +482,7 @@ namespace Scarlett.Pages
             if (_tab != tab) ResetSearchCursor();
             int to = (int)tab;
             _tab = tab;
+            _surfaces.SetBase(SurfaceOf(tab));
             _zone = Zone.Content;
             // A tab's view stays laid out once it has been shown (transparent and not hit-testable while another tab is
             // up). Collapsing it after the slide meant every switch laid the whole tab out again in one frame:
@@ -485,7 +501,7 @@ namespace Scarlett.Pages
             UpdateAmbient();
             for (int i = 0; i < _tabLabels.Count; i++)
             {
-                _tabLabels[i].FontWeight = i == to ? FontWeights.Bold : FontWeights.Normal;
+                _tabLabels[i].FontWeight = i == to ? TypeRamp.Bold : TypeRamp.Regular;
                 _tabLabels[i].Opacity = i == to ? 1 : 0.6;
             }
             PlaceTabLine();
@@ -493,9 +509,7 @@ namespace Scarlett.Pages
             UpdateFooter();
             RefreshFocusVisuals();
 
-            if (tab == Tab.GamePass) EnsureGamePassLoaded();
-            if (tab == Tab.Store) EnsureStoreLoaded();
-            if (tab == Tab.Friends) ShowFriendsPage();
+            SurfaceOf(tab).Activate();
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
             LayoutHomeRow();
@@ -521,26 +535,7 @@ namespace Scarlett.Pages
                 hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
                 hints.Add(("B", L10n.Get("BackToGames")));
             }
-            else switch (_tab)
-            {
-                case Tab.Home when _zone == Zone.Strip: hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); break;
-                case Tab.Home:
-                    hints.Add(("A", _homeIndex < _recent.Count ? PlayLabel.Text : "Open"));
-                    if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
-                    break;
-                case Tab.Library when InDownloads:
-                    hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
-                    hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
-                    hints.Add(("B", L10n.Get("Home"))); break;
-                case Tab.Library:
-                    hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
-                    if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
-                    hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
-                case Tab.GamePass: hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
-                    hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
-                case Tab.Store: hints.Add(("A", L10n.Get("Open"))); hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get("Home"))); break;
-                case Tab.Friends: AddFriendsHints(hints); break;
-            }
+            else SurfaceOf(_tab).AddHints(hints);
             hints.Add(("≡", L10n.Get("Options")));
             hints.Add(("⧉", L10n.Get("System")));
             // Called on every move: rebuild (and re-lay out) the footer only when its hints change.
@@ -552,9 +547,36 @@ namespace Scarlett.Pages
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 sp.Children.Add(PadPanel.Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = 13, Foreground = (Brush)Resources["Muted"], VerticalAlignment = VerticalAlignment.Center });
+                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
                 FooterHints.Children.Add(sp);
             }
+        }
+
+        private void AddHomeHints(List<(string, string)> hints)
+        {
+            if (_zone == Zone.Strip) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
+            hints.Add(("A", _homeIndex < _recent.Count ? PlayLabel.Text : "Open"));
+            if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
+        }
+
+        private void AddLibraryHints(List<(string, string)> hints)
+        {
+            if (InDownloads)
+            {
+                hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
+                hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
+                hints.Add(("B", L10n.Get("Home")));
+                return;
+            }
+            hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
+            if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
+            hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home")));
+        }
+
+        private void AddGamePassHints(List<(string, string)> hints)
+        {
+            hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
+            hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home")));
         }
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
@@ -613,14 +635,14 @@ namespace Scarlett.Pages
             for (int gi = 0; gi < _recent.Count; gi++)
             {
                 var game = _recent[gi];
-                var surface = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31));
+                var surface = new SolidColorBrush(Palette.ArtPlaceholder);
                 var root = new Grid
                 {
-                    CornerRadius = new CornerRadius(9),
+                    CornerRadius = new CornerRadius(Shape.RadiusMedium),
                     Background = surface,
                     Children =
                     {
-                        new TextBlock { Text = game.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10), VerticalAlignment = VerticalAlignment.Bottom },
+                        new TextBlock { Text = game.Name, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10), VerticalAlignment = VerticalAlignment.Bottom },
                     }
                 };
                 var tile = AddTile(root, game);
@@ -671,8 +693,8 @@ namespace Scarlett.Pages
 
             var libRoot = new Grid
             {
-                CornerRadius = new CornerRadius(9),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(0x1F, 255, 255, 255)),
+                CornerRadius = new CornerRadius(Shape.RadiusMedium),
+                Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
                 Children =
                 {
                     new StackPanel
@@ -680,8 +702,8 @@ namespace Scarlett.Pages
                         Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                         Children =
                         {
-                            new FontIcon { Glyph = "", FontSize = 26 },
-                            new TextBlock { Text = L10n.Get("FullLibrary"), FontSize = 13, FontWeight = FontWeights.SemiBold },
+                            new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge },
+                            new TextBlock { Text = L10n.Get("FullLibrary"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold },
                         }
                     }
                 }
@@ -741,8 +763,8 @@ namespace Scarlett.Pages
                             StartPoint = new Windows.Foundation.Point(0.5, 0), EndPoint = new Windows.Foundation.Point(0.5, 1),
                             GradientStops =
                             {
-                                new GradientStop { Color = ColorHelper.FromArgb(0x30, 0, 0, 0), Offset = 0 },
-                                new GradientStop { Color = ColorHelper.FromArgb(0x80, 0, 0, 0), Offset = 1 },
+                                new GradientStop { Color = Palette.ShadeAt(0x30), Offset = 0 },
+                                new GradientStop { Color = Palette.ShadeAt(0x80), Offset = 1 },
                             },
                         },
                     });
@@ -771,7 +793,7 @@ namespace Scarlett.Pages
             bool onGame = HeroGame != null;
             HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
             PlayLabel.Text = onGame ? L10n.Get("Play") : L10n.Get("OpenLibrary");
-            PlayButton.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0xF2, 0xF2, 0xF2));
+            PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
             OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
             if (!onGame)
             {
@@ -814,7 +836,7 @@ namespace Scarlett.Pages
             {
                 text += L10n.Get("PowerColon") + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
             }
-            var activity = FriendActivity(g.MatchName);
+            var activity = _friendsFeed.Activity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
             HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
             HeroMeta.Text = text;
@@ -839,11 +861,11 @@ namespace Scarlett.Pages
             {
                 _playedPill = StatPill("\uE916", "", out _playedText);
                 var bar = new Grid { Width = 72, Height = 4, VerticalAlignment = VerticalAlignment.Center };
-                bar.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)) });
+                bar.Children.Add(new Border { CornerRadius = Shape.PillCorner(bar.Height), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)) });
                 bar.Children.Add(_achFill = new Border
                 {
-                    CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0,
-                    Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFA, 0xCC, 0x15)),
+                    CornerRadius = Shape.PillCorner(bar.Height), HorizontalAlignment = HorizontalAlignment.Left, Width = 0,
+                    Background = new SolidColorBrush(Palette.Callout),
                 });
                 _achPill = StatPill("\uE734", "", out _achText, bar);
                 HeroStats.Children.Add(_playedPill);
@@ -885,16 +907,16 @@ namespace Scarlett.Pages
         private static Border StatPill(string glyph, string text, out TextBlock label, UIElement? extra = null)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 13, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xFA, 0xCC, 0x15)) });
-            row.Children.Add(label = new TextBlock { Text = text, FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.Callout) });
+            row.Children.Add(label = new TextBlock { Text = text, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                 MaxWidth = 280, TextTrimming = TextTrimming.CharacterEllipsis });
             if (extra != null) row.Children.Add(extra);
-            return new Border { CornerRadius = new CornerRadius(15), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x73, 0, 0, 0)), Padding = new Thickness(12, 0, 12, 0), Height = 32, Child = row };
+            return new Border { CornerRadius = Shape.PillCorner(32), Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Pill)), Padding = new Thickness(12, 0, 12, 0), Height = 32, Child = row };
         }
 
         private Border? _heroClip, _heroFrost;
         /// <summary>How much of the frosted (blurred) layer covers the clip: 0 = sharp, 1 = fully frosted.</summary>
-        private const double HeroFrostAmount = 0.5;
+        private static double HeroFrostAmount => Effects.HeroFrost;
         private SheetPlayer? _heroPlayer;
 
         /// <summary>A suspended game on Home: the background plays its clip (looping) over the still.</summary>
@@ -909,16 +931,16 @@ namespace Scarlett.Pages
             }
             if (_heroClip == null)
             {
-                _heroClip = new Border { Opacity = 0, IsHitTestVisible = false, OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) } };
+                _heroClip = new Border { Opacity = 0, IsHitTestVisible = false, OpacityTransition = new ScalarTransition { Duration = Motion.Normal } };
                 HeroHost.Children.Insert(HeroHost.Children.IndexOf(HeroB) + 1, _heroClip);
                 // Frosted glass over the clip: the motion shows through, the low resolution doesn't.
                 _heroFrost = new Border
                 {
-                    Opacity = 0, IsHitTestVisible = false, OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) },
+                    Opacity = 0, IsHitTestVisible = false, OpacityTransition = new ScalarTransition { Duration = Motion.Normal },
                     Background = new AcrylicBrush
                     {
-                        TintColor = Windows.UI.Color.FromArgb(255, 0x0D, 0x0F, 0x0E), TintOpacity = 0.1, TintLuminosityOpacity = 0.2,
-                        FallbackColor = Windows.UI.Color.FromArgb(0xB0, 0x0D, 0x0F, 0x0E),
+                        TintColor = Palette.Background, TintOpacity = 0.1, TintLuminosityOpacity = 0.2,
+                        FallbackColor = Palette.Alpha(Palette.Background, 0xB0),
                     },
                 };
                 HeroHost.Children.Insert(HeroHost.Children.IndexOf(_heroClip) + 1, _heroFrost);
@@ -1036,7 +1058,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>How far a cartridge sits above the row's baseline, so its ring and shadow stay inside the row.</summary>
-        private const double CartridgeLift = 2;
+        private static double CartridgeLift => Metrics.HomeRow.CartridgeLift;
 
         private void UpdateRowRing()
         {
@@ -1271,7 +1293,7 @@ namespace Scarlett.Pages
 
         private void UpdateStatus()
         {
-            _ = RefreshFriendsAsync();
+            _ = _friendsFeed.RefreshAsync();
             ClockText.Text = ClockString();
             if (QrStrip.Tag != null && !RowLayout) { QrStrip.Tag = null; RefreshQuickResumeUi(); } // keeps "12 min ago" current
             var (pct, charging) = BatteryState();
@@ -1285,17 +1307,6 @@ namespace Scarlett.Pages
             else BatteryPanel.Visibility = Visibility.Collapsed;
         }
 
-        private static string Ago(long unix)
-        {
-            var span = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(unix);
-            if (span.TotalMinutes < 2) return L10n.Get("JustNow");
-            if (span.TotalHours < 1) return L10n.Format("0MinutesAgo", (int)span.TotalMinutes);
-            if (span.TotalHours < 24) return (int)span.TotalHours == 1 ? L10n.Get("AnHourAgo") : L10n.Format("0HoursAgo", (int)span.TotalHours);
-            if (span.TotalDays < 2) return L10n.Get("Yesterday");
-            if (span.TotalDays < 7) return L10n.Format("0DaysAgo", (int)span.TotalDays);
-            if (span.TotalDays < 14) return L10n.Get("LastWeek");
-            if (span.TotalDays < 60) return L10n.Format("0WeeksAgo", (int)(span.TotalDays / 7));
-            return L10n.Format("0MonthsAgo", (int)(span.TotalDays / 30));
-        }
+        private static string Ago(long unix) => RelativeTime.Ago(unix);
     }
 }

@@ -71,6 +71,16 @@ namespace Scarlett.Controls
             }
         }
 
+        /// <summary>
+        /// The display's mode or scaling changed (WM_DISPLAYCHANGE, WM_DPICHANGED; a game switching resolution, or the
+        /// screen coming back after sleep). A surface covering a display is sized for the mode it was shown in, so
+        /// whoever shows one fits it again. Raised on the thread that made the windows (the UI thread), once per surface.
+        /// </summary>
+        public static event Action? DisplayChanged;
+
+        /// <summary>Where <see cref="ShowOver"/> last put the window, in physical pixels.</summary>
+        public RectInt32 Bounds { get; private set; }
+
         public UIElement? Content { get => _frame.Child; set => _frame.Child = value; }
         public IntPtr Handle => _hwnd;
         public bool IsOnScreen => !LaunchMonitor.IsCloaked(_hwnd) && LaunchMonitor.IsAlive(_hwnd);
@@ -79,6 +89,7 @@ namespace Scarlett.Controls
         {
             var display = DisplayArea.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(targetWindow), DisplayAreaFallback.Nearest);
             RectInt32 bounds = Services.DevPreview.DemoBounds ?? display.OuterBounds;
+            Bounds = bounds;
             if (_host.ScaleBasis != null) { _host.ScaleBasis = null; _host.InvalidateMeasure(); }
             // Prepare the native and XAML bounds while hidden. Showing changes only z-order and visibility.
             SetWindowPos(_hwnd, TopmostWindow, bounds.X, bounds.Y, bounds.Width, bounds.Height, NoActivateFlag);
@@ -125,6 +136,11 @@ namespace Scarlett.Controls
         {
             if (message is 0x0021 /* WM_MOUSEACTIVATE */ or 0x024B /* WM_POINTERACTIVATE */) return new IntPtr(3);
             if (message == 0x0014 /* WM_ERASEBKGND */) return new IntPtr(1);
+            if (message is 0x007E /* WM_DISPLAYCHANGE */ or 0x02E0 /* WM_DPICHANGED */)
+            {
+                try { DisplayChanged?.Invoke(); }
+                catch (Exception ex) { DebugLogger.Log($"[Surface] display change handler failed: {ex.Message}"); }
+            }
             return DefWindowProc(hwnd, message, wParam, lParam);
         }
 

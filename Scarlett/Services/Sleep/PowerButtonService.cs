@@ -38,6 +38,8 @@ namespace Scarlett.Services.Sleep
         private static DispatcherQueue? _ui;
         private static PowerButtonPipe? _channel;
         private static volatile int _daemonPid;
+        // The daemon this process last started: known at once, before it connects and says which pid it is.
+        private static volatile int _launchedPid;
         private static int _generation;
         private static bool _running, _gaveUp;
         private static string? _aumid, _stateFolder;
@@ -134,10 +136,17 @@ namespace Scarlett.Services.Sleep
             CleanUp(why);
         }
 
+        /// <summary>
+        /// The plans are restored here only once no daemon is left: one still running (it didn't take the bye and
+        /// couldn't be ended) would take the button again, and it gives the button back itself when it exits. A daemon
+        /// just started counts too, before it connects or holds its mutex.
+        /// </summary>
         private static void CleanUp(string why)
         {
             lock (LaunchGate) { }
-            bool daemon = DaemonRunning();
+            int launched = _launchedPid;
+            bool Alive() => DaemonRunning() || IsDaemonProcess(launched);
+            bool daemon = Alive();
             var plans = Plans();
             if (!daemon && !plans.HasMarker) { ClosePipe(); return; }
             PowerButtonLog.Log($"stopping ({why})");
@@ -145,14 +154,22 @@ namespace Scarlett.Services.Sleep
             {
                 SayBye();
                 var waited = Stopwatch.StartNew();
-                while (DaemonRunning() && waited.Elapsed < ByeWait) Thread.Sleep(50);
-                if (DaemonRunning())
+                while (Alive() && waited.Elapsed < ByeWait) Thread.Sleep(50);
+                if (Alive())
                 {
-                    PowerButtonLog.Log("the daemon didn't stop after bye; ending it and restoring the power button here");
-                    KillDaemon(_daemonPid);
+                    PowerButtonLog.Log("the daemon didn't stop after bye; ending it");
+                    int connected = _daemonPid;
+                    KillDaemon(connected);
+                    if (launched != connected) KillDaemon(launched);
                 }
             }
             ClosePipe();
+            if (Alive())
+            {
+                int known = _daemonPid > 0 ? _daemonPid : launched;
+                PowerButtonLog.Log($"the daemon{(known > 0 ? $" ({known})" : "")} is still running; leaving the power button to it, it gives the button back when it exits");
+                return;
+            }
             if (plans.HasMarker) plans.Restore(why);
         }
 
@@ -247,9 +264,11 @@ namespace Scarlett.Services.Sleep
                     var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
                     foreach (var arg in PowerButtonProtocol.BuildArgs(args)) start.ArgumentList.Add(arg);
                     using var process = Process.Start(start);
+                    _launchedPid = process?.Id ?? 0;
                     PowerButtonLog.Log($"started the daemon ({process?.Id})");
                     var waited = Stopwatch.StartNew();
                     while (process != null && !process.HasExited && !DaemonRunning() && waited.Elapsed < TimeSpan.FromSeconds(2)) Thread.Sleep(25);
+                    if (process?.HasExited == true) _launchedPid = 0;
                 }
                 catch (Exception ex) { PowerButtonLog.Log($"couldn't start the daemon: {ex.Message}"); }
             }
@@ -324,14 +343,17 @@ namespace Scarlett.Services.Sleep
                         _ui?.TryEnqueue(() => { if (IsCurrent(generation)) Down?.Invoke(); });
                         break;
                     case PowerButtonProtocol.Kind.Up:
-                        OnUp(generation, () => channel, message.Value);
+                        OnUp(generation, () => channel, message.Value, message.Press);
                         break;
                 }
             }
         }
 
-        /// <summary>The ack goes out from the UI thread (queued, never waited on): a hung UI means no ack and the daemon sleeps.</summary>
-        private static void OnUp(int generation, Func<PowerButtonPipe?> channel, long holdMs)
+        /// <summary>
+        /// The ack goes out from the UI thread (queued, never waited on): a hung UI means no ack and the daemon sleeps.
+        /// It echoes the press number, so a press skipped here never makes the daemon miss the ack of a later one.
+        /// </summary>
+        private static void OnUp(int generation, Func<PowerButtonPipe?> channel, long holdMs, int press)
         {
             long received = Stopwatch.GetTimestamp();
             _ui?.TryEnqueue(() =>
@@ -342,7 +364,7 @@ namespace Scarlett.Services.Sleep
                     PowerButtonLog.Log($"a press reached the UI after {Stopwatch.GetElapsedTime(received).TotalMilliseconds:0} ms; left to the daemon");
                     return;
                 }
-                if (channel()?.Post(PowerButtonProtocol.Ack) != true) return;
+                if (channel()?.Post(PowerButtonProtocol.Ack(press)) != true) return;
                 Pressed?.Invoke(holdMs);
             });
         }
@@ -362,6 +384,19 @@ namespace Scarlett.Services.Sleep
             }
             catch (ArgumentException) { } // already gone
             catch (Exception ex) { PowerButtonLog.Log($"couldn't end the daemon ({pid}): {ex.Message}"); }
+        }
+
+        /// <summary>Whether the pid is a running process of this same executable (and not this one), so a reused pid never counts.</summary>
+        private static bool IsDaemonProcess(int pid)
+        {
+            if (pid <= 0 || pid == Environment.ProcessId) return false;
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                using var self = Process.GetCurrentProcess();
+                return !process.HasExited && string.Equals(process.ProcessName, self.ProcessName, StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; } // gone, or can't be looked at
         }
 
         private static void GiveUp(int generation)

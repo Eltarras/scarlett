@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -184,14 +185,14 @@ namespace Scarlett.Pages
                 string text = i == 0 ? L10n.Get("DeviceControlScarlettDescription")
                     : L10n.Format("DeviceControlAppDescription", choices[i - 1].Name);
                 var preview = new StackPanel { Spacing = 10 };
-                preview.Children.Add(new TextBlock { Text = text, FontSize = 16, TextWrapping = TextWrapping.WrapWholeWords });
+                preview.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.WrapWholeWords });
                 if (i == Current())
                 {
-                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = 14, Opacity = 0.7 });
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = TypeRamp.Body, Opacity = 0.7 });
                     if (AlsoRunningNote(PowerService.ControlStatus) is { } also)
-                        preview.Children.Add(new TextBlock { Text = also, FontSize = 14, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = also, FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
                     if (ToTurnOff(i) is { Count: > 0 } off)
-                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = 14, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 }
                 return preview;
             }
@@ -248,12 +249,16 @@ namespace Scarlett.Pages
                 Selected = () => Math.Max(0, Array.IndexOf(ChargeLimits, Current())),
                 // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
                 Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = ChargeLimits[i] }),
+                // The device can't be asked for its limit, and one set elsewhere (Armoury Crate, before Scarlett had the
+                // device) stays in force: until Scarlett sets one the row shows 100% and could be at 80%. So the option
+                // shown as current is sent again too; otherwise choosing 100% there would change nothing.
+                ChooseAgain = _ => true,
             };
         }
 
         /// <summary>
-        /// "Scarlett · FSR off": who controls performance (where that can change), "G-Helper +1" while other control apps
-        /// run beside it, and FSR (where the driver has it).
+        /// "Scarlett · RSR off": who controls performance (where that can change), "G-Helper +1" while other control apps
+        /// run beside it, and RSR (where the driver has it).
         /// </summary>
         private static string PerformanceSummary()
         {
@@ -263,8 +268,8 @@ namespace Scarlett.Pages
                 int others = PowerService.ControlStatus.AlsoRunning.Count;
                 parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware) + (others > 0 ? $" +{others}" : ""));
             }
-            var fsr = AmdGraphics.Read().Fsr;
-            if (fsr.Supported) parts.Add(L10n.Get(fsr.On ? "FsrOn" : "FsrOff"));
+            var rsr = AmdGraphics.Read().Rsr;
+            if (rsr.Supported) parts.Add(L10n.Get(rsr.On ? "RsrOn" : "RsrOff"));
             return string.Join(" · ", parts);
         }
 
@@ -332,6 +337,7 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("SuspendWhenSwitchingGames"), Glyph = "",
                     Detail = L10n.Get("SuspendWhenSwitchingGamesDescription"),
                     IsOn = () => d.AutoSuspendOnSwitch, Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; SaveAndApply(); } },
+                .. ControllerReconnectRows(),
                 PadRow.Section(L10n.Get("OnHome")),
                 new() { Label = L10n.Get("Position"), Glyph = "",
                     PreviewDetail = L10n.Get("PositionDescription"),
@@ -363,6 +369,46 @@ namespace Scarlett.Pages
                         SaveAndApply();
                     } },
             ];
+        }
+
+        private bool _settingUpGamepadRestart;
+
+        /// <summary>
+        /// On an Ally: how Scarlett switches the controller around sleep (and reconnects it for a resumed Steam game).
+        /// Switching the whole controller needs nothing; switching only the gamepad needs one admin approval (<see cref="GamepadRestart"/>).
+        /// </summary>
+        private PadRow[] ControllerReconnectRows()
+        {
+            if (!GamepadRestart.Available) return [];
+            return
+            [
+                new() { Label = L10n.Get("ControllerReconnect"), Glyph = "\uE7FC",
+                    Detail = L10n.Get("ControllerReconnectDescription"),
+                    Options = new[] { L10n.Get("WholeController"), L10n.Get("GamepadOnly") },
+                    Selected = () => GamepadRestart.Installed ? 1 : 0,
+                    Choose = i => { if ((i == 1) != GamepadRestart.Installed) _ = ChangeGamepadRestartAsync(i == 1); } },
+            ];
+        }
+
+        private async Task ChangeGamepadRestartAsync(bool install)
+        {
+            if (_settingUpGamepadRestart) return;
+            _settingUpGamepadRestart = true;
+            try
+            {
+                if (install)
+                {
+                    switch (await GamepadRestart.SetUpAsync())
+                    {
+                        case GamepadRestart.SetupResult.Done: ShowToast(L10n.Get("ScarlettNowSwitchesOnlyTheGamepad")); break;
+                        case GamepadRestart.SetupResult.NoGamepad: ShowToast(L10n.Get("ScarlettCouldntFindTheBuiltInGamepad")); break;
+                        case GamepadRestart.SetupResult.Failed: ShowToast(L10n.Get("CouldntSetUpTheGamepadRestart")); break;
+                    }
+                }
+                else if (!await GamepadRestart.RemoveAsync()) ShowToast(L10n.Get("CouldntRemoveTheGamepadRestart"));
+            }
+            finally { _settingUpGamepadRestart = false; }
+            Rebuild();
         }
 
         /// <summary>"Row · Clips: Home and menu".</summary>
@@ -417,7 +463,7 @@ namespace Scarlett.Pages
                     Detail = L10n.Get("ReDownloadAllArtworkDescription"),
                     Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); _heroKey = null; _heroPath = null; Rebuild(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
                 new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
-                    Invoke = () => { _gpLoaded = false; _storeLoaded = false; if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) EnsureStoreLoaded(true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
+                    Invoke = () => { _gpLoaded = false; _storeFeed.Invalidate(); if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) _storeFeed.Load(force: true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
                 new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase },
             ];
         }
@@ -496,6 +542,20 @@ namespace Scarlett.Pages
             var detectedDevice = DeviceProfile.Detected;
             var rows = new List<PadRow>
             {
+                // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
+                PadRow.Section(L10n.Get("Colors")),
+                new() { Label = L10n.Get("AccentColor"), Glyph = "\uE790", Detail = L10n.Get("AccentColorDescription"),
+                    Options = ColorChoices.Accents.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(ColorChoices.Accents[i], Appearance.Highlight),
+                    Choose = i => Appearance.Choose(accent: ColorChoices.Accents[i]) },
+                new() { Label = L10n.Get("HighlightColor"), Glyph = "\uE7E6", Detail = L10n.Get("HighlightColorDescription"),
+                    Options = ColorChoices.Highlights.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(Appearance.Accent, ColorChoices.Highlights[i]),
+                    Choose = i => Appearance.Choose(highlight: ColorChoices.Highlights[i]) },
                 PadRow.Section(L10n.Get("Device")),
                 new() { Label = L10n.Get("HardwareDetected"), Glyph = "", Fact = true,
                     Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC") },
@@ -620,7 +680,7 @@ namespace Scarlett.Pages
                 Children =
                 {
                     code,
-                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = 14, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White) },
+                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) },
                 },
             };
 

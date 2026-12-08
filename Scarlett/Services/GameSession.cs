@@ -19,9 +19,22 @@ namespace Scarlett.Services
         /// The game's biggest top-level window. Normally only visible ones count; includeHidden also finds a
         /// window Windows has hidden behind a "Not responding" placeholder (a game frozen for a while).
         /// </summary>
-        public static IntPtr MainWindow(Game g, bool includeHidden = false)
+        public static IntPtr MainWindow(Game g, bool includeHidden = false) => MainWindow(OwnProcessIds(g), includeHidden);
+
+        /// <summary>
+        /// The game's processes, less any that Quick Resume holds frozen for another game: games that run as the same
+        /// program (two games on one emulator) would otherwise take each other's frozen process.
+        /// </summary>
+        internal static HashSet<int> OwnProcessIds(Game g, bool exactManual = false)
         {
-            var pids = new HashSet<int>(PowerService.GameProcessIds(g));
+            var pids = new HashSet<int>(PowerService.GameProcessIds(g, exactManual));
+            if (pids.Count > 0) pids.ExceptWith(QuickResume.HeldPids(exceptKey: g.Key));
+            return pids;
+        }
+
+        /// <summary>The biggest top-level window of these processes (see <see cref="MainWindow(Game, bool)"/>).</summary>
+        internal static IntPtr MainWindow(IReadOnlySet<int> pids, bool includeHidden = false)
+        {
             IntPtr best = IntPtr.Zero;
             long bestArea = 0;
             EnumWindows((h, _) =>
@@ -39,6 +52,16 @@ namespace Scarlett.Services
         }
 
         public static bool IsForeground(IntPtr hwnd) => hwnd != IntPtr.Zero && GetForegroundWindow() == hwnd;
+
+        /// <summary>
+        /// A Direct3D game holds the screen in exclusive full screen. Windows draws no other window over it then, so a
+        /// topmost window over the game (the in-game menu's overlay) counts as shown but is never seen.
+        /// </summary>
+        public static bool ExclusiveFullScreen()
+        {
+            try { return SHQueryUserNotificationState(out int state) == 0 && state == 3 /* QUNS_RUNNING_D3D_FULL_SCREEN */; }
+            catch { return false; }
+        }
 
         /// <summary>Hold the game's last presented frame while the menu owns input.</summary>
         public static IDisposable? TryFreezeWindow(IntPtr hwnd)
@@ -188,19 +211,27 @@ namespace Scarlett.Services
         /// <summary>Ask every window of the game to close, the same as clicking its X (games save and exit).</summary>
         public static void RequestClose(Game g)
         {
-            var pids = new HashSet<int>(PowerService.GameProcessIds(g, exactManual: true));
+            var pids = OwnProcessIds(g, exactManual: true);
+            RequestClose(pids);
+            DebugLogger.Log($"[GameMenu] asked {g.Name} to close ({pids.Count} processes)");
+        }
+
+        /// <summary>Post WM_CLOSE to every visible window of these processes. Returns how many windows were asked.</summary>
+        internal static int RequestClose(IReadOnlySet<int> pids)
+        {
+            int asked = 0;
             EnumWindows((h, _) =>
             {
                 GetWindowThreadProcessId(h, out uint pid);
-                if (pids.Contains((int)pid) && IsWindowVisible(h)) PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero);
+                if (pids.Contains((int)pid) && IsWindowVisible(h) && PostMessage(h, 0x0010 /*WM_CLOSE*/, IntPtr.Zero, IntPtr.Zero)) asked++;
                 return true;
             }, IntPtr.Zero);
-            DebugLogger.Log($"[GameMenu] asked {g.Name} to close ({pids.Count} processes)");
+            return asked;
         }
 
         public static void ForceClose(Game g)
         {
-            foreach (var pid in PowerService.GameProcessIds(g, exactManual: true))
+            foreach (var pid in OwnProcessIds(g, exactManual: true))
             {
                 try { using var p = Process.GetProcessById(pid); p.Kill(entireProcessTree: true); }
                 catch { }
@@ -226,6 +257,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll", EntryPoint = "SendInput")] private static extern uint SendOneInput(uint n, ref INPUT input, int size);

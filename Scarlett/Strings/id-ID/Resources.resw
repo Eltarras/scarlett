@@ -397,6 +397,10 @@
     <value>Tidak dapat terhubung ke halaman masuk Microsoft. Periksa koneksi internet Anda lalu coba lagi.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
+  <data name="MicrosoftRefusedXboxSignIn" xml:space="preserve">
+    <value>Microsoft tidak menerima proses masuk. Coba lagi nanti. Jika terus terjadi, masuk ke Xbox mungkin sudah tidak berfungsi.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
   <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
     <value>Tidak dapat memulai pembaruan. Pilih "Pembaruan" untuk mencoba lagi.</value>
     <comment>ShellPage.xaml.cs</comment>
@@ -521,16 +525,24 @@
     <value>Folder Instalasi Epic</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolution" xml:space="preserve">
-    <value>FSR (Radeon Super Resolution)</value>
+  <data name="Fsr4Upscaling" xml:space="preserve">
+    <value>FSR 4.1</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+  <data name="Fsr4UpscalingDescription" xml:space="preserve">
+    <value>Meningkatkan game yang dibuat dengan FSR 3.1 atau yang lebih baru ke upscaler FSR 4.1 dari AMD untuk gambar yang lebih tajam. Aktifkan juga FSR di pengaturan game. Bisa sedikit mengurangi FPS.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolution" xml:space="preserve">
+    <value>RSR (Radeon Super Resolution)</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolutionDescription" xml:space="preserve">
     <value>Meningkatkan skala resolusi game layar penuh yang berjalan di bawah resolusi layar untuk mendongkrak FPS sambil menjaga ketajaman gambar. Turunkan resolusi game atau gunakan ubin "Resolusi" di Command Center.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRSharpness" xml:space="preserve">
-    <value>Ketajaman FSR</value>
+  <data name="RSRSharpness" xml:space="preserve">
+    <value>Ketajaman RSR</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">
@@ -1484,7 +1496,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
-    <value>Scarlett hanya menggunakan akun Xbox Anda untuk menampilkan teman Xbox dan game yang sedang mereka mainkan. Metode masuk ini tidak disetujui secara resmi oleh Microsoft sehingga sewaktu-waktu dapat berhenti berfungsi.</value>
+    <value>Scarlett hanya menggunakan akun Xbox Anda untuk menampilkan teman Xbox, game yang sedang mereka mainkan, dan pencapaian Xbox Anda. Metode masuk ini tidak disetujui secara resmi oleh Microsoft sehingga sewaktu-waktu dapat berhenti berfungsi.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="Search" xml:space="preserve">
@@ -1680,7 +1692,7 @@
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="SignOutXboxXboxFriendsLeave" xml:space="preserve">
-    <value>Keluar dari Xbox? Teman Xbox Anda akan hilang dari halaman Teman.</value>
+    <value>Keluar dari Xbox? Teman Xbox dan pencapaian Xbox Anda tidak akan ditampilkan lagi.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="SignSteamGridDBCreateAPIKeyPreferences" xml:space="preserve">
@@ -1960,7 +1972,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
-    <value>Tampilkan waktu bermain dan progres pencapaian Anda di bawah game yang dipilih di Beranda dan di halaman game. Waktu bermain diambil dari catatan Steam dan Epic, sementara game lainnya dicatat oleh Scarlett. Pencapaian diambil dari Steam dan Epic.</value>
+    <value>Tampilkan waktu bermain dan progres pencapaian Anda di bawah game yang dipilih di Beranda dan di halaman game. Waktu bermain diambil dari catatan Steam dan Epic, sementara game lainnya dicatat oleh Scarlett. Pencapaian diambil dari Steam dan Epic, serta dari Xbox setelah Anda masuk ke Xbox di Pengaturan.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="TitleOnHome" xml:space="preserve">
@@ -2180,11 +2192,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="XboxFriends" xml:space="preserve">
-    <value>Teman Xbox</value>
+    <value>Akun Xbox</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>Setelah masuk ke Xbox, Anda dapat melihat teman Xbox dan game yang sedang mereka mainkan di halaman Teman. Metode masuk ini tidak disetujui secara resmi oleh Microsoft dan dapat berhenti berfungsi. Game Xbox tetap menggunakan akun dari aplikasi Xbox.</value>
+    <value>Setelah masuk ke Xbox, Anda dapat melihat teman Xbox di halaman Teman serta pencapaian Xbox Anda. Metode masuk ini tidak disetujui secara resmi oleh Microsoft dan dapat berhenti berfungsi. Game Xbox tetap menggunakan akun dari aplikasi Xbox.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxModeIsnTTurnedOn" xml:space="preserve">
@@ -2996,6 +3008,10 @@
   </data>
   <data name="0WasClosed" xml:space="preserve">
     <value>{0} telah ditutup</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="WindowsDidntLetScarlettClose0" xml:space="preserve">
+    <value>Windows tidak mengizinkan Scarlett menutup {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="Suspended0Ago" xml:space="preserve">
@@ -5853,7 +5869,7 @@
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="NoUnlocksYetDescription" xml:space="preserve">
-    <value>Pencapaian yang kamu buka di game Steam dan Epic muncul di sini.</value>
+    <value>Pencapaian yang kamu buka di game Steam, Epic, dan Xbox muncul di sini.</value>
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">
@@ -5926,5 +5942,77 @@
   </data>
   <data name="TriggerTest" xml:space="preserve">
     <value>Uji pemicu</value>
+  </data>
+  <data name="ControllerReconnect" xml:space="preserve">
+    <value>Sambungkan ulang kontroler setelah tidur</value>
+  </data>
+  <data name="ControllerReconnectDescription" xml:space="preserve">
+    <value>Cara Scarlett memutus dan menyambungkan ulang kontroler di sekitar tidur, agar game yang dilanjutkan melihatnya kembali. Seluruh kontroler mematikan lalu menyalakan kontroler, dan bisa tersambung dua kali. Hanya gamepad hanya mengalihkan gamepad, jadi tersambung sekali, dan meminta persetujuan admin sekali.</value>
+  </data>
+  <data name="WholeController" xml:space="preserve">
+    <value>Seluruh kontroler</value>
+  </data>
+  <data name="GamepadOnly" xml:space="preserve">
+    <value>Hanya gamepad</value>
+  </data>
+  <data name="ScarlettNowSwitchesOnlyTheGamepad" xml:space="preserve">
+    <value>Scarlett kini hanya mengalihkan gamepad</value>
+  </data>
+  <data name="ScarlettCouldntFindTheBuiltInGamepad" xml:space="preserve">
+    <value>Scarlett tidak menemukan gamepad bawaan</value>
+  </data>
+  <data name="CouldntSetUpTheGamepadRestart" xml:space="preserve">
+    <value>Tidak dapat menyiapkan mulai ulang gamepad</value>
+  </data>
+  <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
+    <value>Tidak dapat menghapus mulai ulang gamepad</value>
+  </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>Tidur Saat Tidak Digunakan (Baterai)</value>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>Tidur Saat Tidak Digunakan (Terhubung Daya Listrik)</value>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>Setelah selama ini tanpa tombol ditekan, layar disentuh, atau keyboard digunakan, perangkat masuk ke mode tidur melalui Tidur Lanjutan: game ditangguhkan terlebih dahulu, dan mode unduhan berjalan sesuai pengaturannya. Video atau apa pun yang membuat layar tetap menyala akan menundanya, kecuali saat game sedang berjalan. Sebuah pemberitahuan memberi Anda 30 detik untuk tetap terjaga terlebih dahulu. Pengatur waktu layar dan tidur milik Windows tetap dibiarkan seperti semula.</value>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} menit</value>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} detik</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>Windows mematikan layar setelah {0} saat menggunakan baterai, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>Windows mematikan layar setelah {0} saat terhubung ke daya listrik, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>Windows menidurkan perangkat setelah {0} saat menggunakan baterai, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>Windows menidurkan perangkat setelah {0} saat terhubung ke daya listrik, lebih dulu dari ini</value>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>Masuk ke mode tidur dalam {0} detik</value>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>Tekan tombol apa saja untuk tetap terjaga</value>
+  </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>Kontrol desktop di game ini</value>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard saat game ini di depan, menggantikan kontrolnya sendiri. Untuk browser atau aplikasi lain yang ditambahkan ke tab Game.</value>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>Kontrol desktop aktif di game ini menggantikan kontrolnya sendiri. Hapus agar game ini memakai kontrolnya sendiri lagi.</value>
+  </data>
+  <data name="DesktopCardOffInGame" xml:space="preserve">
+    <value>Mati di game ini</value>
   </data>
 </root>

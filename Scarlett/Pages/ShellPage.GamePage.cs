@@ -11,6 +11,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -69,7 +70,7 @@ namespace Scarlett.Pages
             var title = entry?.Name ?? store?.Title ?? "";
             var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
             _pageKey = UnifiedStore.Key(match);
-            _product = store ?? (_storeGames.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
+            _product = store ?? (_storeFeed.Games.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
             _pageZone = 0;
             _pageCol = 0;
             BuildCopies(preferred);
@@ -106,7 +107,7 @@ namespace Scarlett.Pages
                     BuildMedia();
                     BuildCopies(_launchGame);
                     RefreshGamePage();
-                    RefreshStorePrices();
+                    _storeFeed.RefreshPrices();
                 }), TaskScheduler.Default);
             }
         }
@@ -190,9 +191,9 @@ namespace Scarlett.Pages
 
         // ── Rendering the current state ─────────────────────────────────
 
-        private static readonly SolidColorBrush XboxGreen = new(ColorHelper.FromArgb(255, 0x10, 0x7C, 0x10));
-        private static readonly SolidColorBrush PlayWhite = new(ColorHelper.FromArgb(255, 0xF2, 0xF2, 0xF2));
-        private static readonly SolidColorBrush Ink = new(ColorHelper.FromArgb(255, 0x0D, 0x0F, 0x0E));
+        private static readonly SolidColorBrush XboxGreen = new(Palette.XboxGreen);
+        private static readonly SolidColorBrush PlayWhite = new(Palette.ButtonPrimary);
+        private static readonly SolidColorBrush Ink = new(Palette.Background);
 
         /// <summary>Main button, store picker, chips, status, download panel and hints for the selected copy.</summary>
         private void RefreshGamePage()
@@ -219,14 +220,14 @@ namespace Scarlett.Pages
                 }, StoreColor(copy.Source)));
             var cheapest = _copies.Where(x => x.State == CopyState.NotOwned && x.Offer?.Price != null).OrderBy(x => x.Offer!.Price).FirstOrDefault();
             if (cheapest?.Offer is StoreOffer co && co.RegularText != null && co.RegularText != co.PriceText)
-                GpChips.Children.Insert(0, Chip(L10n.Format("OnSaleOn0", StoreName(co.Source)), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+                GpChips.Children.Insert(0, Chip(L10n.Format("OnSaleOn0", StoreName(co.Source)), Palette.Callout));
             if (c?.Game is Game ag && !ag.IsApp && !SettingsStore.Data.HidePlayStats && PlayStats.AchievementSummary(ag) is { } earned)
-                GpChips.Children.Add(Chip(L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+                GpChips.Children.Add(Chip(L10n.Get("Achievements") + " · " + L10n.Format("AchievementsCount", earned.Unlocked, earned.Total), Palette.Callout));
             if (c?.Game is Game pg && PowerService.Supported && !pg.IsApp)
                 GpChips.Children.Add(Chip(PowerService.ScarlettControl
                         ? L10n.Get("Performance") + " · " + PowerService.Describe(PowerService.EffectiveWatts(pg, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source)
                         : L10n.Get("Performance") + " · " + PowerService.OemSoftware,
-                    ColorHelper.FromArgb(255, 0xFA, 0xCC, 0x15)));
+                    Palette.Callout));
 
             // Status line
             GpStatus.Text = downloading ? L10n.Format("InstallingFrom0YouCanLeaveThisPage", StoreName(c!.Source))
@@ -248,9 +249,9 @@ namespace Scarlett.Pages
             GpDownload.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
             bool play = c?.State == CopyState.Installed;
             GpPrimary.Background = play ? PlayWhite : XboxGreen;
-            GpPrimaryText.Foreground = play ? Ink : new SolidColorBrush(Colors.White);
-            GpPrimaryGlyphText.Foreground = play ? Ink : new SolidColorBrush(Colors.White);
-            GpPrimaryGlyph.BorderBrush = play ? Ink : new SolidColorBrush(Colors.White);
+            GpPrimaryText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
+            GpPrimaryGlyphText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
+            GpPrimaryGlyph.BorderBrush = play ? Ink : new SolidColorBrush(Palette.Text);
             GpPrimaryText.Text = c?.State switch
             {
                 CopyState.Installed when QuickResume.IsSuspended(c.Game!.Key) => "Resume",
@@ -306,7 +307,7 @@ namespace Scarlett.Pages
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
                 sp.Children.Add(PadPanel.Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = 12, Foreground = (Brush)Resources["Muted"], VerticalAlignment = VerticalAlignment.Center });
+                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
                 GpHints.Children.Add(sp);
             }
             UpdatePageFocus();
@@ -314,24 +315,24 @@ namespace Scarlett.Pages
 
         private static Windows.UI.Color StoreColor(GameSource s) => s switch
         {
-            GameSource.Steam => ColorHelper.FromArgb(255, 0x66, 0xC0, 0xF4),
-            GameSource.Xbox => ColorHelper.FromArgb(255, 0x3C, 0xB0, 0x43),
-            GameSource.Epic => ColorHelper.FromArgb(255, 0xE5, 0xE5, 0xE5),
-            GameSource.Gog => ColorHelper.FromArgb(255, 0xB3, 0x88, 0xFF),
-            _ => ColorHelper.FromArgb(255, 0x9A, 0xA3, 0x9D),
+            GameSource.Steam => Palette.Store.Steam,
+            GameSource.Xbox => Palette.Store.Xbox,
+            GameSource.Epic => Palette.Store.Epic,
+            GameSource.Gog => Palette.Store.Gog,
+            _ => Palette.TextTertiary,
         };
 
         private static Border Chip(string text, Windows.UI.Color dot) => new()
         {
-            Height = 26, Padding = new Thickness(10, 0, 10, 0), CornerRadius = new CornerRadius(13),
-            Background = new SolidColorBrush(ColorHelper.FromArgb(0x8C, 0, 0, 0)),
+            Height = 26, Padding = new Thickness(10, 0, 10, 0), CornerRadius = Shape.PillCorner(26),
+            Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Pill)),
             Child = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center,
                 Children =
                 {
                     new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(dot), VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 0xED, 0xED, 0xED)) },
+                    new TextBlock { Text = text, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(Palette.TextStrong) },
                 },
             },
         };
@@ -355,9 +356,9 @@ namespace Scarlett.Pages
         private void AddMedia(bool video, string thumb, string url)
         {
             var img = new Image { Stretch = Stretch.UniformToFill };
-            var inner = new Grid { Width = 176, Height = 99, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)), Children = { img } };
-            if (video) inner.Children.Add(new FontIcon { Glyph = "", FontSize = 24 });
-            var frame = new Border { Child = inner, BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(10), BorderBrush = NoRing };
+            var inner = new Grid { Width = 176, Height = 99, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { img } };
+            if (video) inner.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge });
+            var frame = new Border { Child = inner, BorderThickness = Shape.FocusRingThicknessLarge, CornerRadius = Shape.CornerLarge, BorderBrush = NoRing };
             int index = _media.Count;
             frame.Tapped += (_, _) => { _mediaIndex = index; OpenMedia(); };
             _media.Add((video, thumb, url, frame));
@@ -381,7 +382,7 @@ namespace Scarlett.Pages
             _pageCol = Math.Clamp(_pageCol, 0, Math.Max(0, items.Count - 1));
             foreach (var b in new[] { GpPrimary, GpStore, GpMore, GpDlPause, GpDlCancel })
                 b.BorderBrush = _pageZone == 0 && !_launching && items.IndexOf(b) == _pageCol ? RingBrush : NoRing;
-            GpDescFrame.BorderBrush = _pageZone == 2 ? new SolidColorBrush(ColorHelper.FromArgb(0x66, 255, 255, 255)) : NoRing;
+            GpDescFrame.BorderBrush = _pageZone == 2 ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)) : NoRing;
             for (int i = 0; i < _media.Count; i++)
                 _media[i].Frame.BorderBrush = _pageZone == 1 && i == _mediaIndex ? RingBrush : NoRing;
             if (_pageZone == 1 && _mediaIndex < _media.Count)
@@ -578,6 +579,10 @@ namespace Scarlett.Pages
             try
             {
                 UiSound.Play(ElementSoundKind.Invoke);
+                // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
+                // while: don't start the game if the player backed out meanwhile.
+                await QuickResume.MakeRoomAsync();
+                if (launchId != _launchId || !_launching || !_pageOpen) return;
                 var launchedAt = DateTime.UtcNow;
                 int? started = await LibraryService.LaunchAsync(g);
                 monitor = new LaunchMonitor(g, started, launchedAt);
@@ -919,10 +924,10 @@ namespace Scarlett.Pages
             {
                 var b = new Border
                 {
-                    Height = 44, Padding = new Thickness(20, 0, 20, 0), CornerRadius = new CornerRadius(8),
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(0x24, 255, 255, 255)),
-                    BorderThickness = new Thickness(2), BorderBrush = NoRing,
-                    Child = new TextBlock { Text = button.Label, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                    Height = 44, Padding = new Thickness(20, 0, 20, 0), CornerRadius = Shape.CornerMedium,
+                    Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
+                    BorderThickness = Shape.FocusRingThickness, BorderBrush = NoRing,
+                    Child = new TextBlock { Text = button.Label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                 };
                 b.Tapped += (_, _) => { if (p.Native) AnswerPrompt(button); else ShowPendingWindow(); };
                 _promptButtons.Add(b);

@@ -11,6 +11,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,10 +25,15 @@ namespace Scarlett.Pages
     public sealed partial class OnboardingPage : UserControl, IFeatureStepHost
     {
         private static readonly Uri SteamGridDbPreferences = new("https://www.steamgriddb.com/profile/preferences/api");
-        internal static readonly SolidColorBrush Muted = Paint(0xFF, 0xC0, 0xC9, 0xC3);
-        internal static readonly SolidColorBrush White = Paint(0xFF, 0xF5, 0xF7, 0xF5);
-        private static readonly SolidColorBrush SurfaceBrush = Paint(0x24, 0xDE, 0xF5, 0xE7);
-        internal static readonly SolidColorBrush Outline = Paint(0x47, 0xDE, 0xF5, 0xE7);
+        internal static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
+        internal static readonly SolidColorBrush White = new(Palette.TextStrong);
+        private static readonly SolidColorBrush SurfaceBrush = new(Palette.LightAt(Theming.Opacity.Fill));
+        internal static readonly SolidColorBrush Outline = new(Palette.Alpha(Palette.OverlayLight, 0x47));
+        // The background gradient for x:Bind in this page and UpdatePage (XAML can't reach a nested token class). Its end
+        // has a trace of the accent, so both pages set the stops again when the colors change (FollowColors).
+        public static Windows.UI.Color GradientStart => Palette.Onboarding.GradientStart;
+        public static Windows.UI.Color GradientMiddle => Palette.Onboarding.GradientMiddle;
+        public static Windows.UI.Color GradientEnd => Palette.Onboarding.GradientEnd;
         private readonly Dictionary<Button, Action> _actions = new();
         /// <summary>Buttons whose value Left and Right change (the hold shortcuts), with what a step does.</summary>
         private readonly Dictionary<Button, Action<int>> _cycles = new();
@@ -78,6 +84,24 @@ namespace Scarlett.Pages
             };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
                 ? new Thickness(24, 20, 24, 20) : new Thickness(56, 28, 56, 28);
+            Loaded += (_, _) =>
+            {
+                Palette.Changed -= FollowColors;
+                Palette.Changed += FollowColors;
+                FollowColors();
+            };
+            Unloaded += (_, _) => Palette.Changed -= FollowColors;
+        }
+
+        /// <summary>
+        /// The background's trace of the accent, set once by x:Bind, follows the color choices: the Colors page shows
+        /// each one as it is chosen. Palette.Changed comes on the UI thread.
+        /// </summary>
+        private void FollowColors()
+        {
+            GradientStartStop.Color = GradientStart;
+            GradientMiddleStop.Color = GradientMiddle;
+            GradientEndStop.Color = GradientEnd;
         }
 
         public void Show()
@@ -117,6 +141,8 @@ namespace Scarlett.Pages
             _requestedDeviceControl = null;
             _input?.Stop();
             StopPreviewSwap();
+            // Leaving setup unfinished (Scarlett's setup screen taking over) leaves the saved colors, not ones only previewed.
+            _features.PutBackColors();
             Visibility = Visibility.Collapsed;
             // Collapsing doesn't unload the page, and the sleep animation previews play until they are unloaded.
             PageContent.Content = null;
@@ -173,7 +199,7 @@ namespace Scarlett.Pages
             for (int i = 0; i < count; i++)
                 ProgressBars.Children.Add(new Border
                 {
-                    Width = 24, Height = 3, CornerRadius = new CornerRadius(2), Background = i <= stage ? White : Outline,
+                    Width = 24, Height = 3, CornerRadius = Shape.PillCorner(3), Background = i <= stage ? White : Outline,
                 });
         }
 
@@ -200,12 +226,12 @@ namespace Scarlett.Pages
                     var item = new Grid { ColumnSpacing = 9 };
                     item.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(78) });
                     item.ColumnDefinitions.Add(new ColumnDefinition());
-                    var icon = new FontIcon { Glyph = device.Id == DeviceProfile.DesktopId ? "\uE7F4" : "\uE7FC", Height = 34, FontSize = 23 };
+                    var icon = new FontIcon { Glyph = device.Id == DeviceProfile.DesktopId ? "\uE7F4" : "\uE7FC", Height = 34, FontSize = TypeRamp.Title };
                     var picture = DeviceImage(device, 40, icon) ?? icon;
                     item.Children.Add(ShellPreview.Device(picture, padding: 4));
                     var labels = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-                    labels.Children.Add(Text(device.LocalizedName, 15, strong: true));
-                    labels.Children.Add(Text(device.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : device.LocalizedDetail, 12, Muted));
+                    labels.Children.Add(Text(device.LocalizedName, TypeRamp.BodyLarge, strong: true));
+                    labels.Children.Add(Text(device.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : device.LocalizedDetail, TypeRamp.Label, Muted));
                     Grid.SetColumn(labels, 1);
                     item.Children.Add(labels);
                     var button = MakeButton(item, () => { _device = device; Next(); });
@@ -232,12 +258,12 @@ namespace Scarlett.Pages
                 L10n.Get("RecognizedYourHandheld"));
             details.Children.Add(Text(LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
                 : _detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
-                : L10n.Get("ScarlettUsesModelShowRightControls"), 17, Muted));
+                : L10n.Get("ScarlettUsesModelShowRightControls"), TypeRamp.Subtitle, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
             buttons.Children.Add(MakeButton(L10n.Get("ThatsMyDevice"), Next, primary: true));
             buttons.Children.Add(MakeButton(L10n.Get("PickAnotherDevice"), () => { _devicePicker = true; Render(); }));
             details.Children.Add(buttons);
-            var bigIcon = new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted };
+            var bigIcon = new FontIcon { Glyph = "\uE7FC", FontSize = 120, Height = 220, Foreground = Muted }; // tokens: local (illustration size)
             var detectedPicture = DeviceImage(_detected, 300, bigIcon) ?? bigIcon;
             return Split(details, ShellPreview.Device(detectedPicture));
         }
@@ -283,7 +309,7 @@ namespace Scarlett.Pages
             details.Children.Add(Benefit(L10n.Get("PerGameTDP"), L10n.Get("SetSeparateWattLimitsBatteryPluggedIn")));
             details.Children.Add(Benefit(L10n.Get("SavePowerWhenYouSuspend"), L10n.Get("LowerPowerLimitWhenGamesSuspended")));
             if (_detected?.IsExperimental == true)
-                details.Children.Add(Text(PowerService.Oem(L10n.Get("ExperimentalPowerControlNote")), 14, Muted));
+                details.Children.Add(Text(PowerService.Oem(L10n.Get("ExperimentalPowerControlNote")), TypeRamp.Body, Muted));
             if (string.IsNullOrEmpty(Hint.Text))
                 Hint.Text = L10n.Get("WindowsMayAskAdministratorApprovalChange");
 
@@ -477,7 +503,7 @@ namespace Scarlett.Pages
             RefreshTabs();
 
             var rows = new StackPanel { Spacing = 7 };
-            rows.Children.Add(DetailRow(L10n.Get("HomeAndLibrary"), L10n.Get("YourRecentGamesAndFullLibrary"), "\uE80F", Text(L10n.Get("AlwaysShown"), 14, Muted)));
+            rows.Children.Add(DetailRow(L10n.Get("HomeAndLibrary"), L10n.Get("YourRecentGamesAndFullLibrary"), "\uE80F", Text(L10n.Get("AlwaysShown"), TypeRamp.Body, Muted)));
             var gamePass = Switch(L10n.Get("GamePass"), _showGamePass, value => { _showGamePass = value; RefreshTabs(); });
             rows.Children.Add(DetailRow(L10n.Get("GamePass"), L10n.Get("BrowseAndInstallGamePassGames"), "\uE7FC", gamePass));
             rows.Children.Add(DetailRow(L10n.Get("Store"), L10n.Get("BrowseDealsAndNewReleases"), "\uE719",
@@ -489,7 +515,7 @@ namespace Scarlett.Pages
             _initialFocus = gamePass;
 
             var preview = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
-            preview.Children.Add(Text(L10n.Get("VisibleTabs"), 16, Muted, strong: true));
+            preview.Children.Add(Text(L10n.Get("VisibleTabs"), TypeRamp.Subtitle, Muted, strong: true));
             preview.Children.Add(tabs);
             page.Children.Add(Split(rows, preview));
             AddAction(L10n.Get("Continue"), Next, primary: true);
@@ -500,7 +526,10 @@ namespace Scarlett.Pages
 
         private static ToggleSwitch Switch(string name, bool enabled, Action<bool> update)
         {
-            var toggle = new ToggleSwitch { IsOn = enabled, OnContent = L10n.Get("On"), OffContent = L10n.Get("Off"), MinWidth = 94 };
+            var toggle = new ToggleSwitch
+            {
+                IsOn = enabled, OnContent = L10n.Get("On"), OffContent = L10n.Get("Off"), MinWidth = 94, FocusVisualPrimaryBrush = Palette.FocusRingBrush,
+            };
             AutomationProperties.SetName(toggle, L10n.Format("PageName", name));
             toggle.Toggled += (_, _) => update(toggle.IsOn);
             return toggle;
@@ -512,16 +541,16 @@ namespace Scarlett.Pages
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 19, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.TitleSmall, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
             var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(Text(title, 16, strong: true));
-            text.Children.Add(Text(detail, 13, Muted));
+            text.Children.Add(Text(title, TypeRamp.Subtitle, strong: true));
+            text.Children.Add(Text(detail, TypeRamp.BodySmall, Muted));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
             right.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(right, 2);
             row.Children.Add(right);
-            return new Border { Background = SurfaceBrush, Child = row, Padding = new Thickness(15, 7, 12, 7), CornerRadius = new CornerRadius(10) };
+            return new Border { Background = SurfaceBrush, Child = row, Padding = new Thickness(15, 7, 12, 7), CornerRadius = Shape.CornerLarge };
         }
 
         private UIElement RenderSteamGridDb()
@@ -531,13 +560,13 @@ namespace Scarlett.Pages
 
             if (ArtworkService.ApiKey != null)
             {
-                page.Children.Add(Text(L10n.Get("YourSteamGridDBKeyIsAlreadySet"), 17, Muted));
+                page.Children.Add(Text(L10n.Get("YourSteamGridDBKeyIsAlreadySet"), TypeRamp.Subtitle, Muted));
                 AddAction(L10n.Get("Continue"), Next, primary: true);
                 AddBack();
                 return Split(page, ShellPreview.Artwork());
             }
 
-            page.Children.Add(Text(L10n.Get("SignSteamGridDBCreateAPIKeyPreferences"), 17, Muted));
+            page.Children.Add(Text(L10n.Get("SignSteamGridDBCreateAPIKeyPreferences"), TypeRamp.Subtitle, Muted));
             var keyBox = new PasswordBox
             {
                 Header = L10n.Get("SteamGridDBAPIKey"),
@@ -593,7 +622,7 @@ namespace Scarlett.Pages
             }, primary: true);
             AddAction(L10n.Get("SkipForNow"), Next);
             AddBack();
-            page.Children.Add(Text(L10n.Get("ScarlettCanFetchArtworkFromStores"), 15, Muted));
+            page.Children.Add(Text(L10n.Get("ScarlettCanFetchArtworkFromStores"), TypeRamp.BodyLarge, Muted));
             return Split(page, ShellPreview.Artwork());
         }
 
@@ -670,6 +699,7 @@ namespace Scarlett.Pages
         /// <summary>The pages that are FeatureSteps', by their id there.</summary>
         private static string? FeatureId(Step step) => step switch
         {
+            Step.Colors => FeatureSteps.ColorsId,
             Step.HoldShortcuts => FeatureSteps.HoldShortcutsId,
             Step.EnhancedSleep => FeatureSteps.EnhancedSleepId,
             Step.Hibernate => FeatureSteps.HibernateId,
@@ -717,19 +747,19 @@ namespace Scarlett.Pages
         private Button Choice(string label, string? description, bool selected, Action action, FrameworkElement? preview = null, string? badge = null)
         {
             var column = new StackPanel { Spacing = 4 };
-            if (badge == null) column.Children.Add(Text(label, 17, strong: true));
+            if (badge == null) column.Children.Add(Text(label, TypeRamp.Subtitle, strong: true));
             else
             {
                 var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-                title.Children.Add(Text(label, 17, strong: true));
+                title.Children.Add(Text(label, TypeRamp.Subtitle, strong: true));
                 title.Children.Add(new Border
                 {
-                    Background = White, CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center,
-                    Child = Text(badge, 12, Paint(0xFF, 0x15, 0x1B, 0x17), strong: true),
+                    Background = White, CornerRadius = Shape.CornerSmall, Padding = new Thickness(8, 2, 8, 3), VerticalAlignment = VerticalAlignment.Center,
+                    Child = Text(badge, TypeRamp.Label, new SolidColorBrush(Palette.TextOnLight), strong: true),
                 });
                 column.Children.Add(title);
             }
-            if (description != null) column.Children.Add(Text(description, 14, Muted));
+            if (description != null) column.Children.Add(Text(description, TypeRamp.Body, Muted));
             if (preview != null)
             {
                 preview.MaxHeight = 126;
@@ -750,10 +780,11 @@ namespace Scarlett.Pages
             var button = new Button
             {
                 Content = content, MinHeight = 46, Padding = new Thickness(16, 10, 16, 10),
-                CornerRadius = new CornerRadius(10), Background = primary ? White : SurfaceBrush,
-                Foreground = primary ? Paint(0xFF, 0x15, 0x1B, 0x17) : White, BorderBrush = Outline,
-                BorderThickness = new Thickness(1), FontSize = 16, FontWeight = FontWeights.SemiBold,
-                UseSystemFocusVisuals = true,
+                CornerRadius = Shape.CornerLarge, Background = primary ? White : SurfaceBrush,
+                Foreground = primary ? new SolidColorBrush(Palette.TextOnLight) : White, BorderBrush = Outline,
+                BorderThickness = new Thickness(1), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold,
+                // The ring in the highlight color, as on Home; the shared brush follows the Colors page as it changes.
+                UseSystemFocusVisuals = true, FocusVisualPrimaryBrush = Palette.FocusRingBrush,
             };
             _actions.Add(button, action);
             button.Click += (_, _) => { if (!_busy) action(); };
@@ -875,9 +906,9 @@ namespace Scarlett.Pages
         internal static StackPanel Heading(string title, string body, string? context = null)
         {
             var column = new StackPanel { Spacing = 7, VerticalAlignment = VerticalAlignment.Center };
-            if (context != null) column.Children.Add(Text(context, 15, Muted));
-            column.Children.Add(Text(title, 34, strong: true));
-            column.Children.Add(Text(body, 16, Muted));
+            if (context != null) column.Children.Add(Text(context, TypeRamp.BodyLarge, Muted));
+            column.Children.Add(Text(title, TypeRamp.Display, strong: true));
+            column.Children.Add(Text(body, TypeRamp.Subtitle, Muted));
             return column;
         }
 
@@ -895,18 +926,16 @@ namespace Scarlett.Pages
         internal static StackPanel Benefit(string title, string description)
         {
             var panel = new StackPanel { Spacing = 2, Margin = new Thickness(0, 2, 0, 0) };
-            panel.Children.Add(Text(title, 16, strong: true));
-            panel.Children.Add(Text(description, 14, Muted));
+            panel.Children.Add(Text(title, TypeRamp.Subtitle, strong: true));
+            panel.Children.Add(Text(description, TypeRamp.Body, Muted));
             return panel;
         }
 
         internal static TextBlock Text(string text, double size, Brush? foreground = null, bool strong = false) => new()
         {
-            Text = text, FontSize = size, FontWeight = strong ? FontWeights.Bold : FontWeights.Normal,
+            Text = text, FontSize = size, FontWeight = strong ? TypeRamp.Bold : TypeRamp.Regular,
             Foreground = foreground ?? White, TextWrapping = TextWrapping.Wrap,
         };
-
-        internal static SolidColorBrush Paint(byte a, byte r, byte g, byte b) => new(ColorHelper.FromArgb(a, r, g, b));
 
         /// <summary>
         /// The device's picture. For an Ally, ASUS's product image, downloaded the first time it's needed (see
@@ -921,7 +950,7 @@ namespace Scarlett.Pages
             var image = new Image
             {
                 MaxHeight = height, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center,
-                Opacity = 0, OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) },
+                Opacity = 0, OpacityTransition = new ScalarTransition { Duration = Motion.Normal },
             };
             image.ImageOpened += (_, _) =>
             {

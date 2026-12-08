@@ -161,6 +161,17 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Windows has the built-in gamepad (its XInput HID collection, IG_ in the path) on the Ally's controller. False
+        /// while it is switched off, by the chip or in Windows (<see cref="GamepadRestart"/>). Takes a few milliseconds.
+        /// </summary>
+        public static bool GamepadPresent()
+        {
+            lock (_lock)
+                return DevicePaths().Any(p => p.Contains("&ig_", StringComparison.OrdinalIgnoreCase)
+                    && (p.Contains("vid_0b05&pid_1b4c", StringComparison.OrdinalIgnoreCase) || p.Contains("vid_0b05&pid_1abe", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        /// <summary>
         /// The off switch. Null: the controller wasn't found. False: the chip is there but the write reported a failure.
         /// That doesn't mean the controller stayed on: the chip re-enumerates as it switches, and on the ROG Xbox Ally X
         /// the write has failed (error 31) with the gamepad gone from Windows all the same. So every caller switches

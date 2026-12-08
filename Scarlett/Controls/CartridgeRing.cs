@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 
 namespace Scarlett.Controls
 {
@@ -14,8 +15,8 @@ namespace Scarlett.Controls
     /// </summary>
     internal sealed class CartridgeRing
     {
-        private const double Thickness = 3; // on screen, like the rectangular ring
-        private readonly Path _path = new() { Stroke = new SolidColorBrush(Colors.White), StrokeLineJoin = PenLineJoin.Round };
+        private static double Thickness => Theming.Shape.FocusRingWidthLarge; // on screen, like the rectangular ring
+        private readonly Path _path = new() { Stroke = Palette.FocusRingBrush, StrokeLineJoin = PenLineJoin.Round };
         private readonly Canvas _canvas = new();
         private CartridgeTemplate? _template;
 

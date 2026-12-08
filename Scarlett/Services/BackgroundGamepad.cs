@@ -37,6 +37,8 @@ namespace Scarlett.Services
         private static volatile bool _desktopInput;
         // Button keys and secondary functions (GameControllerMapping): the buttons, while any is set up.
         private static volatile bool _mappingInput;
+        // Sleep when idle: whether the controller is in use while another window is in front (UserActivity).
+        private static volatile bool _idleInput;
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
         private static bool _registered;
@@ -77,6 +79,18 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Sleep when idle watches the controller while another window (a game) is in front: any use of it counts as
+        /// input (UserActivity). XInput and Windows.Gaming.Input don't reach Scarlett then.
+        /// </summary>
+        internal static void SetIdleWatch(bool active)
+        {
+            if (_idleInput == active) return;
+            DebugLogger.Log($"[Pad] background controller for idle sleep {(active ? "on" : "off")}");
+            _idleInput = active;
+            UpdateActive();
+        }
+
+        /// <summary>
         /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
         /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
         /// send continuously, don't wake the caller. True when a report arrived.
@@ -92,7 +106,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -236,7 +250,7 @@ namespace Scarlett.Services
                 var report = new byte[sizeHid];
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
-                var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput);
+                var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput || _idleInput);
                 bool wake;
                 lock (Lock)
                 {
@@ -245,6 +259,7 @@ namespace Scarlett.Services
                     Readings[head.hDevice] = reading;
                 }
                 if (wake && _desktopInput) Arrived.Set();
+                if (InUse(reading)) UserActivity.Note();
                 if ((reading.Buttons & MenuChord) == MenuChord) Interlocked.Exchange(ref _chordSeen, 1);
             }
             finally { Marshal.FreeHGlobal(buffer); }

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -42,8 +43,8 @@ namespace Scarlett.Controls
         /// </summary>
         internal Scarlett.Services.Library.CartridgeTemplate? Cartridge { get; init; }
         private bool Shaped => Cartridge != null;
-        private static readonly Brush TileSurface = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x2A, 0x2E, 0x31));
-        private static readonly Brush NoSurface = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        private static readonly Brush TileSurface = new SolidColorBrush(Palette.ArtPlaceholder);
+        private static readonly Brush NoSurface = new SolidColorBrush(Palette.Clear);
         /// <summary>The tile's own rectangle, which a shaped tile drops once its art is in.</summary>
         public Brush Surface => Shaped && _art != null ? NoSurface : TileSurface;
         public Visibility TitleVisibility => Shaped && _art != null ? Visibility.Collapsed : Visibility.Visible;
@@ -115,8 +116,8 @@ namespace Scarlett.Controls
     /// </summary>
     public sealed partial class CoverGrid : UserControl
     {
-        private const double RingSpeed = 18;
-        private const double CardInsets = 12; // Six pixels on each side inside the focus ring.
+        private static double RingSpeed => Motion.RingSpeed;
+        private static double CardInsets => Metrics.CoverGrid.CardInsets; // Six pixels on each side inside the focus ring.
         private List<CoverItem> _items = new();
         private readonly Dictionary<UIElement, CoverItem> _realized = new();
         private bool _active = true, _bringPending;
@@ -127,7 +128,8 @@ namespace Scarlett.Controls
         private readonly CartridgeRing _shapeRing = new();
         // The scroller reaches this far past the control (its content pads back) so glows aren't cut at the covers' edge.
         // Sideways the Library rail is 32 away and the window edge 32 in Game Pass; above, covers scroll under the header.
-        private const double SideBleed = 28, TopBleed = 12;
+        private static double SideBleed => Metrics.CoverGrid.SideBleed;
+        private static double TopBleed => Metrics.CoverGrid.TopBleed;
         private readonly Dictionary<UIElement, CardGlow> _glows = new();
         private readonly Stack<CardGlow> _glowPool = new();
         private CardGlow? _focusedGlow;
@@ -184,8 +186,8 @@ namespace Scarlett.Controls
             Loaded += (_, _) => Resume();
             Unloaded += (_, _) => Suspend();
             Repeater.SizeChanged += (_, _) => { Kick(); QueuePlaceGlows(); };
-            Ring.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
-            _shapeRing.Element.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
+            Ring.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+            _shapeRing.Element.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             Overlay.Children.Add(_shapeRing.Element);
             SizeChanged += (_, e) =>
             {

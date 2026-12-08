@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -184,9 +185,9 @@ namespace Scarlett.Controls
         private static void Mark(Canvas overlay, string data, GamepadInputId id, ISet<GamepadInputId> selected, ISet<GamepadInputId> mapped)
         {
             bool on = selected.Contains(id), isMapped = mapped.Contains(id);
-            if (on) overlay.Children.Add(Shape(data, null, new SolidColorBrush(C(0x84, 0xE0, 0x8C, 0x59)), 9, round: true));
+            if (on) overlay.Children.Add(Shape(data, null, new SolidColorBrush(Palette.Alpha(Palette.Accent, 0x59)), 9, round: true));
             var shape = Shape(data,
-                new SolidColorBrush(on ? Accent : isMapped ? LineDrawing.Mapped : C(LineDrawing.Idle.R, LineDrawing.Idle.G, LineDrawing.Idle.B, 0xE0)),
+                new SolidColorBrush(on ? Accent : isMapped ? LineDrawing.Mapped : Palette.Alpha(LineDrawing.Idle, 0xE0)),
                 new SolidColorBrush(on ? Accent : isMapped ? LineDrawing.Bright : LineDrawing.Line), 1.6, round: true);
             overlay.Children.Add(shape);
         }

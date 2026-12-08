@@ -56,6 +56,29 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void ASleepThatBeganOnBatteryKeepsItsTimeoutWhenTheChargerComes()
+        {
+            // Adaptive: plugging in while asleep (it wakes the device, and Windows sleeps it again) doesn't cancel it.
+            var adaptive = HibernatePlanner.Plan("adaptive", Now, true, 80, NoHistory)!.Value;
+            Assert.Equal(30 * 60, HibernatePlanner.OwnSleepPluggedInSeconds(adaptive, beganOnBattery: true));
+            // A sleep that begins on the charger keeps Windows' own plugged-in timeout.
+            var charging = HibernatePlanner.Plan("adaptive", Now, false, 80, NoHistory)!.Value;
+            Assert.Null(HibernatePlanner.OwnSleepPluggedInSeconds(charging, beganOnBattery: false));
+            // On a nearly empty battery the short timeout goes with it.
+            var empty = HibernatePlanner.Plan("adaptive", Now, true, 10, NoHistory)!.Value;
+            Assert.Equal(HibernatePlanner.SoonSeconds, HibernatePlanner.OwnSleepPluggedInSeconds(empty, beganOnBattery: true));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void StandardHasItsOwnSleepTimeoutPluggedInWhereverTheSleepBegan(bool beganOnBattery)
+        {
+            var plan = HibernatePlanner.Plan("standard", Now, beganOnBattery, 80, NoHistory)!.Value;
+            Assert.Equal(HibernatePlanner.SoonSeconds, HibernatePlanner.OwnSleepPluggedInSeconds(plan, beganOnBattery));
+        }
+
+        [Fact]
         public void AdaptiveHibernatesSoonOnANearlyEmptyBattery()
         {
             static int OwnSleep(bool onBattery, double? percent) => HibernatePlanner.Plan("adaptive", Now, onBattery, percent, NoHistory)!.Value.OwnSleepSeconds;
@@ -312,9 +335,10 @@ namespace Scarlett.Tests
             public Guid? Active;
             public readonly List<Guid> Applied = new();
             public readonly HashSet<Guid> ReadOnly = new();
+            public readonly HashSet<Guid> Unreadable = new();
             public IReadOnlyList<Guid> Plans() => Values.Keys.ToList();
             public Guid? ActivePlan() => Active;
-            public (uint Ac, uint Dc)? Read(Guid plan) => Values.TryGetValue(plan, out var v) ? v : null;
+            public (uint Ac, uint Dc)? Read(Guid plan) => !Unreadable.Contains(plan) && Values.TryGetValue(plan, out var v) ? v : null;
             public bool Write(Guid plan, uint ac, uint dc)
             {
                 if (!Values.ContainsKey(plan) || ReadOnly.Contains(plan)) return false;
@@ -461,6 +485,57 @@ namespace Scarlett.Tests
             Assert.Equal((0u, 1800u), store.Values[c]);
             Assert.Equal(new ButtonAction(0, 7200), marker.Saved![c]);
             Assert.Equal(new ButtonAction(0, 10800), marker.Saved[A]);
+        }
+
+        [Fact]
+        public void ANewPlanThatAlreadyHasScarlettsTimeoutGetsTheActivePlansOriginal()
+        {
+            var (plans, store, marker) = Setup();
+            plans.Set(1800);
+            // A copy of the active plan, made while Scarlett's timeout was in it.
+            var c = Guid.Parse("33333333-3333-3333-3333-333333333333");
+            store.Values[c] = (0, 1800);
+            Assert.True(plans.Set(1800));
+            Assert.Equal(new ButtonAction(0, 10800), marker.Saved![c]);
+            // A copy that is itself the active plan, with the other plans disagreeing: its original isn't known.
+            var d = Guid.Parse("44444444-4444-4444-4444-444444444444");
+            store.Values[d] = (0, 1800);
+            store.Active = d;
+            Assert.True(plans.Set(1800));
+            Assert.Equal(new ButtonAction(0, null), marker.Saved[d]);
+            plans.Restore("test");
+            Assert.Equal((0u, 10800u), store.Values[c]);
+            Assert.Equal((0u, 1800u), store.Values[d]);
+            Assert.False(plans.HasMarker);
+        }
+
+        [Fact]
+        public void APlanThatCannotBeReadIsLeftAloneUntilItCanBe()
+        {
+            var (plans, store, marker) = Setup();
+            store.Unreadable.Add(B);
+            Assert.True(plans.Set(1800));
+            Assert.False(marker.Saved!.ContainsKey(B));
+            Assert.Equal((0u, 0u), store.Values[B]);
+            store.Unreadable.Clear();
+            Assert.True(plans.Set(1800));
+            Assert.Equal(new ButtonAction(0, 0), marker.Saved[B]);
+            Assert.Equal((0u, 1800u), store.Values[B]);
+        }
+
+        [Fact]
+        public void APlanThatCannotBeReadAtRestoreKeepsTheMarkerForNextTime()
+        {
+            var (plans, store, _) = Setup();
+            plans.Set(1800);
+            store.Unreadable.Add(B);
+            plans.Restore("test");
+            Assert.Equal((0u, 10800u), store.Values[A]);
+            Assert.True(plans.HasMarker);
+            store.Unreadable.Clear();
+            plans.Restore("again");
+            Assert.Equal((0u, 0u), store.Values[B]);
+            Assert.False(plans.HasMarker);
         }
     }
 }

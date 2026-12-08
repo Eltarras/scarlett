@@ -19,10 +19,13 @@ namespace Scarlett.Services.Sleep
     /// (<see cref="SleepHistoryFile"/>), so the timeout follows this device's real drain and the player's habits.
     /// The timeout is kept current while Scarlett runs (battery level and time of day change it), so sleeps that
     /// don't go through Scarlett's flow get one too. A sleep Scarlett starts gets its own, possibly shorter, timeout
-    /// right before it (<see cref="PrepareAsync"/>) until the device is back (<see cref="OnWake"/>). The plans' own
-    /// values come back when Scarlett closes or the setting is switched off. Sleeps are remembered whatever the
-    /// setting (wherever the PC can hibernate), so Adaptive knows the habits and the drain from the moment it is
-    /// chosen. Every entry point is safe from any thread; the work runs on pool threads.
+    /// right before it (<see cref="PrepareAsync"/>), plugged in too when it began on battery, and keeps it after the
+    /// flow is over (<see cref="FlowOver"/>) until someone uses the device (<see cref="UserBack"/>): a wake nobody
+    /// asked for (the charger plugged in, Windows waking by itself) is followed by Windows sleeping again by itself,
+    /// and that sleep hibernates like the one before it. The plans' own values come back when Scarlett closes or the
+    /// setting is switched off. Sleeps are remembered whatever the setting (wherever the PC can hibernate), so
+    /// Adaptive knows the habits and the drain from the moment it is chosen. Every entry point is safe from any
+    /// thread; the work runs on pool threads.
     /// </summary>
     internal static class Hibernation
     {
@@ -42,8 +45,17 @@ namespace Scarlett.Services.Sleep
         /// <summary>What the power plans hold from Scarlett: the on-battery timeout and, when set, the plugged-in one. Null: nothing known.</summary>
         private static Applied? _applied;
         private static long _appliedAt;
-        /// <summary>1 from the moment a sleep Scarlett starts is planned until the device is back: that sleep's own timeout is in force.</summary>
+        /// <summary>
+        /// A sleep Scarlett started, whose own timeout is in force: under way from the moment it is planned until the
+        /// flow is over, then held until someone uses the device after <see cref="_heldSince"/> (a Stopwatch timestamp:
+        /// when the device went to sleep). Changed under <see cref="OwnGate"/> only.
+        /// </summary>
         private static int _ownSleep;
+        private const int NoOwnSleep = 0, OwnUnderWay = 1, OwnHeld = 2;
+        private static long _heldSince;
+        private static readonly object OwnGate = new();
+        /// <summary>1 when the sleep Scarlett started last began on battery: its timeout then counts plugged in too.</summary>
+        private static int _ownOnBattery;
         private static HibernatePlan? _plan;
 
         // The sleep under way, written on the screen notice's own thread (Scarlett is frozen milliseconds later).
@@ -85,6 +97,7 @@ namespace Scarlett.Services.Sleep
             _historyFile = new SleepHistoryFile(Path.Combine(_stateFolder, SleepHistoryFile.FileName));
             Available = PowerActions.CanHibernate;
             SettingsStore.Changed += Apply;
+            UserActivity.Input += CheckHeld;
             Task.Run(() =>
             {
                 lock (Gate) _history = _historyFile.Load();
@@ -106,12 +119,72 @@ namespace Scarlett.Services.Sleep
         /// <summary>
         /// Scarlett is about to put the device to sleep (the sleep flow): plan it with the battery as it is now and get
         /// that sleep's own timeout into the plans. The caller waits for this, briefly, before it asks Windows to
-        /// sleep, and calls <see cref="OnWake"/> when the flow is over, whether or not the device slept.
+        /// sleep, and calls <see cref="FlowOver"/> when the flow is over, whether or not the device slept. A sleep
+        /// still held from before is replaced by this one.
         /// </summary>
         public static Task<HibernatePlan?> PrepareAsync()
         {
-            Interlocked.Exchange(ref _ownSleep, 1);
+            lock (OwnGate)
+            {
+                Volatile.Write(ref _ownSleep, OwnUnderWay);
+                Interlocked.Exchange(ref _heldSince, 0);
+            }
             return Task.Run(() => Refresh("sleep"));
+        }
+
+        /// <summary>
+        /// The sleep flow is over. <paramref name="sleptAt"/>: when the device went to sleep (Stopwatch timestamp), or 0
+        /// when it never did (download mode left, the screen never turned off). A sleep that never happened gives its
+        /// timeout back at once; after a real one it stays until someone uses the device (<see cref="UserBack"/>),
+        /// which may already have happened (the press that woke it). Safe to call more than once.
+        /// </summary>
+        public static void FlowOver(long sleptAt)
+        {
+            if (_stateFolder == null) return;
+            // A screen-on notice that never came: the sleep is remembered all the same.
+            OnWake();
+            bool release;
+            lock (OwnGate)
+            {
+                if (Volatile.Read(ref _ownSleep) != OwnUnderWay) return;
+                release = sleptAt == 0 || !Enabled;
+                if (release) Volatile.Write(ref _ownSleep, NoOwnSleep);
+                else
+                {
+                    Volatile.Write(ref _ownSleep, OwnHeld);
+                    Interlocked.Exchange(ref _heldSince, sleptAt);
+                }
+            }
+            if (release)
+            {
+                Task.Run(() => Refresh("awake"));
+                return;
+            }
+            if (UserActivity.InputSince(sleptAt)) UserBack();
+            else DebugLogger.Log("[Sleep] hibernate: woke without anyone using the device; the sleep's own timeout stays in the plans");
+        }
+
+        /// <summary>
+        /// Someone is using the device again: a sleep Scarlett started, held since the flow ended, gives its timeout
+        /// back to the everyday one. Does nothing otherwise. Any thread.
+        /// </summary>
+        public static void UserBack()
+        {
+            lock (OwnGate)
+            {
+                if (Volatile.Read(ref _ownSleep) != OwnHeld) return;
+                Volatile.Write(ref _ownSleep, NoOwnSleep);
+                Interlocked.Exchange(ref _heldSince, 0);
+            }
+            DebugLogger.Log("[Sleep] hibernate: the device is in use again; the sleep's own timeout leaves the plans");
+            if (_stateFolder != null) Task.Run(() => Refresh("awake"));
+        }
+
+        /// <summary>A held sleep ends with the first input after the device went to sleep (UserActivity's input, the beat, a wake).</summary>
+        private static void CheckHeld()
+        {
+            long since = Interlocked.Read(ref _heldSince);
+            if (since != 0 && UserActivity.InputSince(since)) UserBack();
         }
 
         /// <summary>The screen turned off or on (OverlayService's power notifications, the notice's own thread).</summary>
@@ -124,35 +197,29 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// The device is back (screen on), or the sleep flow is over. The timeout of a sleep Scarlett started gives
-        /// way to the everyday one, and a sleep that was under way is remembered. Does nothing otherwise.
+        /// The device is back (screen on), or the sleep flow is over: a sleep that was under way is remembered. The
+        /// timeout of a sleep Scarlett started stays (<see cref="FlowOver"/>, <see cref="UserBack"/>); a held one ends
+        /// here when the device was used since. Does nothing otherwise.
         /// </summary>
-        public static void OnWake()
+        private static void OnWake()
         {
             if (_stateFolder == null) return;
-            bool own = Interlocked.Exchange(ref _ownSleep, 0) == 1;
+            CheckHeld();
             long offTicks = Interlocked.Exchange(ref _offUtcTicks, 0);
-            if (offTicks == 0)
-            {
-                if (own) Task.Run(() => Refresh("awake"));
-                return;
-            }
+            if (offTicks == 0) return;
             var offUtc = new DateTime(offTicks, DateTimeKind.Utc);
             var wokeUtc = DateTime.UtcNow;
             int beats = Interlocked.Exchange(ref _beatsSinceOff, 0);
             var before = _batteryAtOff;
             var applied = _appliedAtOff;
-            Task.Run(() =>
-            {
-                if (own) Refresh("awake");
-                Remember(offUtc, wokeUtc, beats, before, applied);
-            });
+            Task.Run(() => Remember(offUtc, wokeUtc, beats, before, applied));
         }
 
         /// <summary>Scarlett is closing: Windows' own hibernate timeouts come back.</summary>
         public static void ShutDown()
         {
             if (_stateFolder == null) return;
+            UserActivity.Input -= CheckHeld;
             lock (Gate)
             {
                 _shutDown = true;
@@ -178,15 +245,19 @@ namespace Scarlett.Services.Sleep
         private static void OnBeat()
         {
             if (Interlocked.Read(ref _offUtcTicks) != 0) Interlocked.Increment(ref _beatsSinceOff);
-            try { Refresh(null); }
+            try
+            {
+                CheckHeld();
+                Refresh(null);
+            }
             catch (Exception ex) { DebugLogger.Log($"[Sleep] hibernate: {ex.Message}"); }
         }
 
         /// <summary>
         /// Plan for a sleep starting now and make the power plans match: the timeout written when it changed (or the
-        /// recheck is due), the originals put back when the setting is off. During a sleep Scarlett started the
-        /// plans hold that sleep's own timeout. <paramref name="why"/> null: the beat, which only logs a change.
-        /// Returns the plan, null when off.
+        /// recheck is due), the originals put back when the setting is off. During a sleep Scarlett started, and after
+        /// it until someone uses the device, the plans hold that sleep's own timeout. <paramref name="why"/> null: the
+        /// beat, which only logs a change. Returns the plan, null when off.
         /// </summary>
         private static HibernatePlan? Refresh(string? why)
         {
@@ -198,6 +269,12 @@ namespace Scarlett.Services.Sleep
                 if (_shutDown) return null;
                 if (!Enabled)
                 {
+                    // Nothing of a sleep Scarlett started is kept either.
+                    lock (OwnGate)
+                    {
+                        Volatile.Write(ref _ownSleep, NoOwnSleep);
+                        Interlocked.Exchange(ref _heldSince, 0);
+                    }
                     _plan = null;
                     if (_plans.HasMarker)
                     {
@@ -207,13 +284,16 @@ namespace Scarlett.Services.Sleep
                     _applied = null;
                     return null;
                 }
-                bool own = Volatile.Read(ref _ownSleep) == 1;
-                // A beat that gets through while the device sleeps must not touch that sleep's timeout.
-                if (own && why == null) return _plan;
+                bool own = Volatile.Read(ref _ownSleep) != NoOwnSleep;
+                // A beat that gets through while the device sleeps, or the look back after a wake while the sleep is
+                // held, must not touch that sleep's timeout: Windows may sleep again with it.
+                if (own && why is null or "wake") return _plan;
+                // Whether the sleep began on battery: then its timeout counts plugged in too, should the charger come.
+                if (why == "sleep") Volatile.Write(ref _ownOnBattery, battery.OnBattery ? 1 : 0);
                 var plan = HibernatePlanner.Plan(Mode, DateTime.Now, battery.OnBattery, battery.Percent, _history, SettingsStore.Data.HibernateBudget);
                 if (plan is not { } p) return null;
                 var want = own
-                    ? new Applied(p.OwnSleepSeconds, p.OwnSleepPluggedIn ? p.OwnSleepSeconds : null)
+                    ? new Applied(p.OwnSleepSeconds, HibernatePlanner.OwnSleepPluggedInSeconds(p, Volatile.Read(ref _ownOnBattery) == 1))
                     : new Applied(p.TimeoutSeconds, null);
                 bool changed = want != _applied;
                 bool due = Stopwatch.GetElapsedTime(_appliedAt) > Recheck;
@@ -283,11 +363,14 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>Windows' own record of hibernating since <paramref name="sinceUtc"/> (the System event log), or null when it can't be read.</summary>
-        private static string? QueryHibernateEvents(DateTime sinceUtc)
+        private static string? QueryHibernateEvents(DateTime sinceUtc) => QueryEventLog(SleepEvidence.HibernateQueryArguments(sinceUtc.AddSeconds(-5)));
+
+        /// <summary>Events from Windows' event log as XML (wevtutil with these arguments), or null when they can't be read.</summary>
+        internal static string? QueryEventLog(string arguments)
         {
             try
             {
-                var start = new ProcessStartInfo("wevtutil.exe", SleepEvidence.HibernateQueryArguments(sinceUtc.AddSeconds(-5)))
+                var start = new ProcessStartInfo("wevtutil.exe", arguments)
                 {
                     UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
                 };
@@ -303,7 +386,7 @@ namespace Scarlett.Services.Sleep
             }
             catch (Exception ex)
             {
-                DebugLogger.Log($"[Sleep] hibernate: the event log couldn't be read: {ex.Message}");
+                DebugLogger.Log($"[Sleep] the event log couldn't be read: {ex.Message}");
                 return null;
             }
         }

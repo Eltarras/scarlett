@@ -205,5 +205,17 @@ namespace Scarlett.Services
             else if (countsAsGame) copy.OnApps.Add(app);
             return copy;
         }
+
+        /// <summary>
+        /// A copy of the settings with desktop controls on (or off again) in a library game, by its key. A game is off
+        /// unless it is on <see cref="DesktopControlsSettings.OnGames"/>, so off just takes it off that list.
+        /// </summary>
+        public static DesktopControlsSettings WithGame(DesktopControlsSettings settings, string gameKey, bool on)
+        {
+            var copy = settings.Copy();
+            copy.OnGames.RemoveAll(key => key == gameKey);
+            if (on) copy.OnGames.Add(gameKey);
+            return copy;
+        }
     }
 }

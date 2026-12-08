@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -20,8 +21,8 @@ namespace Scarlett.Controls
     {
         public PadList List { get; }
         public PanelSide Side { get; }
-        private readonly TextBlock _title = new() { FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2 };
-        private readonly TextBlock _eyebrow = new() { FontSize = 13, Opacity = 0.65 };
+        private readonly TextBlock _title = new() { FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2 };
+        private readonly TextBlock _eyebrow = new() { FontSize = TypeRamp.BodySmall, Opacity = 0.65 };
         private readonly ContentPresenter _extra = new();
         private readonly StackPanel _head = new() { Spacing = 4, Margin = new Thickness(16, 0, 0, 20) };
         private readonly StackPanel _hints = new() { Orientation = Orientation.Horizontal, Spacing = 20, Margin = new Thickness(16, 12, 0, 0) };
@@ -49,7 +50,7 @@ namespace Scarlett.Controls
         {
             List = new PadList(settingsRows);
             Side = side;
-            Background = new SolidColorBrush(ColorHelper.FromArgb(0xF5, 0x17, 0x1A, 0x19));
+            Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, 0xF5));
             Padding = side == PanelSide.Full ? new Thickness(120, 56, 120, 32) : new Thickness(24, 40, 24, 28);
             if (side != PanelSide.Full)
             {
@@ -77,8 +78,8 @@ namespace Scarlett.Controls
 
             Opacity = 0;
             Translation = new Vector3(HiddenOffset, side == PanelSide.Full ? 30 : 0, 0);
-            OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(220) };
-            TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(220) };
+            OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+            TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
         }
 
         public string Title { get => _title.Text; set => _title.Text = value; }
@@ -138,7 +139,7 @@ namespace Scarlett.Controls
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
                 sp.Children.Add(Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = 13, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
+                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center });
                 _hints.Children.Add(sp);
             }
         }
@@ -149,19 +150,19 @@ namespace Scarlett.Controls
             bool round = g.Length == 1;
             var border = new Border
             {
-                BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0xE6, 255, 255, 255)),
+                BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Glyph)),
                 BorderThickness = new Thickness(1.5),
-                CornerRadius = new CornerRadius(round ? 11 : 7),
+                CornerRadius = round ? Shape.PillCorner(22) : Shape.CornerSmall,
                 Height = 22,
                 MinWidth = round ? 22 : 32,
                 Padding = new Thickness(round ? 0 : 6, 0, round ? 0 : 6, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             border.Child = g == "≡"
-                ? new FontIcon { Glyph = "", FontSize = 10 }
-                : g == "⊞" ? new FontIcon { Glyph = "\uE9E9", FontSize = 11 } // Command Center (Segoe Fluent: Equalizer)
-                : g == "⧉" ? new FontIcon { Glyph = "", FontSize = 10 }
-                : new TextBlock { Text = g, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight };
+                ? new FontIcon { Glyph = "", FontSize = TypeRamp.Caption }
+                : g == "⊞" ? new FontIcon { Glyph = "\uE9E9", FontSize = TypeRamp.Caption } // Command Center (Segoe Fluent: Equalizer)
+                : g == "⧉" ? new FontIcon { Glyph = "", FontSize = TypeRamp.Caption }
+                : new TextBlock { Text = g, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight };
             return border;
         }
 

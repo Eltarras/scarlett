@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -150,7 +151,7 @@ namespace Scarlett.Pages
                 Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
                     : LibGrid.Current?.Tag is AchievementTile tile ? tile.Game : LibGrid.Current?.Tag,
                 Tab.GamePass => GpShelves.Current is StoreItem gpi && !gpi.Id.StartsWith("gpall:") ? gpi : null,
-                Tab.Store => StoreShelves.Current is StoreItem si ? StoreGameForTile(si)?.Cheapest?.Item : null,
+                Tab.Store => _storeSurface.FocusedGame?.Cheapest?.Item,
                 _ => null,
             };
             var rows = new List<PadRow>();
@@ -168,6 +169,10 @@ namespace Scarlett.Pages
                         Value = () => PowerService.Summary(g),
                         Invoke = () => OpenGamePower(g),
                     });
+                // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick
+                // Resume can switch to it. Apps have them on already (and off from the layout card).
+                if (!g.IsApp)
+                    rows.Add(DesktopInGameRow(g));
                 if (!g.IsApp) // apps get no game art
                     rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
                 if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)
@@ -338,7 +343,7 @@ namespace Scarlett.Pages
             {
                 Text = g.Name,
                 PlaceholderText = storeName,
-                FontSize = 18,
+                FontSize = TypeRamp.TitleSmall,
                 MaxLength = 120,
                 Margin = new Thickness(0, 0, 0, 16),
                 IsSpellCheckEnabled = false,
@@ -1076,7 +1081,7 @@ namespace Scarlett.Pages
                 Extra = new TextBlock
                 {
                     Text = L10n.Get("XboxArtworkThatUsedOldTile"),
-                    FontSize = 17,
+                    FontSize = TypeRamp.Subtitle,
                     TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(16, 0, 16, 20),
                 }
@@ -1305,7 +1310,7 @@ namespace Scarlett.Pages
             {
                 Text = current ?? "",
                 PlaceholderText = hint,
-                FontSize = 18,
+                FontSize = TypeRamp.TitleSmall,
                 Margin = new Thickness(16, 0, 16, 16),
                 IsSpellCheckEnabled = false,
             };

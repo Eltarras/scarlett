@@ -6,7 +6,7 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   IgnorableNamespaces="uap uap3 mp">
 
-  <Identity Name="ScarlettWidget" Publisher="CN=ScarlettDev" Version="0.2.1.0" />
+  <Identity Name="ScarlettWidget" Publisher="CN=ScarlettDev" Version="0.2.2.0" />
   <mp:PhoneIdentity PhoneProductId="6c1f0a52-8f2e-4a3b-9d71-2b5e8c4f1a90" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
@@ -34,7 +34,7 @@
           <uap:Protocol Name="ms-gamebarwidget" />
         </uap:Extension>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="CommandCenter" DisplayName="Scarlett Command Center"
+          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="CommandCenter" DisplayName="Scarlett"
             Description="Performance, metrics, display, controller and system controls" PublicFolder="GameBar">
             <uap3:Properties>
               <GameBarWidget Type="Standard">

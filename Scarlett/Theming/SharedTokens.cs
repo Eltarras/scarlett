@@ -1,0 +1,104 @@
+#nullable disable
+using System;
+
+// The tokens the Command Center widget shares with Scarlett: type sizes, corner radii and focus ring geometry,
+// animation timings, and the in-game menu's measurements (the widget is laid out like the in-game menu). Like
+// Palette.cs this file uses only plain .NET types and C# 8, so the widget (a UWP app inside Game Bar) compiles the
+// same file. The WinUI forms of these values (CornerRadius, Thickness, FontWeight) are in Tokens.cs.
+namespace Scarlett.Theming
+{
+    /// <summary>Type sizes (effective pixels) and spacing.</summary>
+    public static partial class TypeRamp
+    {
+        public static double Caption { get; internal set; } = 11;
+        public static double Label { get; internal set; } = 12;
+        public static double BodySmall { get; internal set; } = 13;
+        public static double Body { get; internal set; } = 14;
+        public static double BodyLarge { get; internal set; } = 15;
+        public static double Subtitle { get; internal set; } = 16;
+        public static double TitleSmall { get; internal set; } = 18;
+        public static double Title { get; internal set; } = 22;
+        public static double TitleLarge { get; internal set; } = 24;
+        public static double Headline { get; internal set; } = 30;
+        /// <summary>A game title that leads a screen but isn't the Home hero: the compact hero, the in-game menu.</summary>
+        public static double Spotlight { get; internal set; } = 40;
+        public static double Display { get; internal set; } = 34;
+        public static double Hero { get; internal set; } = 48;
+        public static double HeroLarge { get; internal set; } = 56;
+
+        /// <summary>Letter spacing of the small uppercase section labels (CharacterSpacing units).</summary>
+        public static int OverlineSpacing { get; internal set; } = 80;
+    }
+
+    /// <summary>Corner radii and focus ring geometry.</summary>
+    public static partial class Shape
+    {
+        public static double RadiusSmall { get; internal set; } = 6;
+        public static double RadiusMedium { get; internal set; } = 8;
+        public static double RadiusLarge { get; internal set; } = 10;
+        public static double RadiusXL { get; internal set; } = 12;
+        public static double RadiusXXL { get; internal set; } = 16;
+
+        /// <summary>Gap between an element and the focus ring drawn around it.</summary>
+        public static double RingGap { get; internal set; } = 3;
+        /// <summary>Radius of the focus ring around a tile with <see cref="RadiusMedium"/> corners.</summary>
+        public static double FocusRingRadius => RadiusMedium + RingGap;
+        public static double FocusRingWidth { get; internal set; } = 2;
+        /// <summary>Ring width on tiles, the game page and the cartridge ring.</summary>
+        public static double FocusRingWidthLarge { get; internal set; } = 3;
+
+        /// <summary>Radius of a focus ring drawn <see cref="RingGap"/> outside an element with this radius.</summary>
+        public static double RingAround(double radius) => radius + RingGap;
+        /// <summary>Fully rounded ends for an element of this height (or a circle of this diameter).</summary>
+        public static double Pill(double height) => height / 2;
+    }
+
+    /// <summary>Animation timings. Every duration and speed goes through <see cref="Scale"/>.</summary>
+    public static class Motion
+    {
+        /// <summary>Multiplies every duration (and divides speeds). 0 = no motion (reduced motion).</summary>
+        public static double Scale { get; internal set; } = 1.0;
+
+        public static TimeSpan Quick => Scaled(90);
+        public static TimeSpan Fast => Scaled(150);
+        public static TimeSpan Normal => Scaled(220);
+        public static TimeSpan Slow => Scaled(350);
+
+        /// <summary>Home row tile growth: exponential ease rate per second.</summary>
+        public static double TileSpeed => Speed(13);
+        /// <summary>Focus ring glide on Home and in grids.</summary>
+        public static double RingSpeed => Speed(18);
+        public static double ScrollSpeed => Speed(11);
+
+        /// <summary>A choreographed step that keeps its own timing (tab indicator, sleep screen, resume transition).</summary>
+        // Never zero: composition animations refuse a zero duration, so reduced motion becomes 1 ms.
+        public static TimeSpan Scaled(double milliseconds) => TimeSpan.FromMilliseconds(Math.Max(1, milliseconds * Scale));
+        private static double Speed(double perSecond) => Scale <= 0 ? 1000 : perSecond / Scale;
+    }
+
+    public static partial class Metrics
+    {
+        public static class GameMenu
+        {
+            public static double Pad { get; internal set; } = 40;
+            public static double RailWidth { get; internal set; } = 84;
+            public static double TopBarHeight { get; internal set; } = 76;
+            public static double RailTopLine { get; internal set; } = 68;
+            public static double FooterHeight { get; internal set; } = 60;
+            public static double SidebarMinWidth { get; internal set; } = 400;
+            public static double SidebarMaxWidth { get; internal set; } = 520;
+            public static double SidebarInset { get; internal set; } = 18;
+            public static double ResumeHeight { get; internal set; } = 64;
+            public static double ActionTileHeight { get; internal set; } = 104;
+            public static double QuickTileGap { get; internal set; } = 10;
+            public static double BoardMinColumn { get; internal set; } = 340;
+            public static double BoardMaxColumn { get; internal set; } = 520;
+            public static double BoardColumnGap { get; internal set; } = 20;
+            public static double BoardCardGap { get; internal set; } = 16;
+            public static double CardPadX { get; internal set; } = 16;
+            public static double CardPadY { get; internal set; } = 14;
+            public static double SettingsDetailHeight { get; internal set; } = 82;
+            public static double SettingsTopPad { get; internal set; } = 8;
+        }
+    }
+}

@@ -97,6 +97,7 @@ namespace Scarlett.Services
             bool sticks = StickNavigation.Active;
             bool sticksBack = sticks && !_sticksNavigated;
             _sticksNavigated = sticks;
+            bool used = false;
             if (_background)
             {
                 for (uint slot = 0; slot < 4; slot++)
@@ -105,9 +106,12 @@ namespace Scarlett.Services
                     var b = (GamepadButtons)(((state.Buttons & 0x000F) << 6)
                         | ((state.Buttons & 0x0030) >> 4) | ((state.Buttons & 0x0300) << 2)
                         | ((state.Buttons & 0xF000) >> 10));
+                    used |= InUse(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.RightX / 32768.0, state.RightY / 32768.0,
+                        state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
                     AddReading(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
                 }
                 // XInput only reaches the app in front, and the game is in front: the controller's raw HID reports do reach us.
+                // (BackgroundGamepad tells UserActivity about them itself.)
                 var raw = BackgroundGamepad.Current;
                 AddReading(raw.Buttons, raw.X, raw.Y, raw.LeftTrigger, raw.RightTrigger);
             }
@@ -116,9 +120,12 @@ namespace Scarlett.Services
                 foreach (var pad in Gamepad.Gamepads)
                 {
                     var r = pad.GetCurrentReading();
+                    used |= InUse(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.RightThumbstickX, r.RightThumbstickY, r.LeftTrigger, r.RightTrigger);
                     AddReading(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.LeftTrigger, r.RightTrigger);
                 }
             }
+            // Sleep when idle: any use of the controller counts, the right stick and small movements too.
+            if (used) UserActivity.Note();
 
             void AddReading(GamepadButtons b, double x, double y, double lt, double rt)
             {
@@ -174,6 +181,14 @@ namespace Scarlett.Services
             _prev.Clear();
             _prev.UnionWith(now);
         }
+
+        /// <summary>Past these a stick or trigger is being used, not resting (a stick's drift stays under them).</summary>
+        private const double ActivityStick = 0.15, ActivityTrigger = 0.2;
+
+        /// <summary>The controller is in use: a button down, or a stick or trigger off its rest.</summary>
+        internal static bool InUse(GamepadButtons b, double lx, double ly, double rx, double ry, double lt, double rt) =>
+            b != GamepadButtons.None || lt > ActivityTrigger || rt > ActivityTrigger
+            || Math.Abs(lx) > ActivityStick || Math.Abs(ly) > ActivityStick || Math.Abs(rx) > ActivityStick || Math.Abs(ry) > ActivityStick;
 
         private static bool IsDirection(PadButton b) =>
             b is PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right;

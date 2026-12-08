@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Sleep;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,6 +42,8 @@ namespace Scarlett.Pages
                     Options = new[] { L10n.Get("DownloadModeOn"), L10n.Get("DownloadModeOnlyOnCharger"), L10n.Get("DownloadModeOff") },
                     Selected = () => Array.IndexOf(SleepModeDecision.DownloadModes, SleepModeDecision.DownloadModeFor(d.DownloadMode)),
                     Choose = i => { d.DownloadMode = SleepModeDecision.DownloadModes[i]; SettingsStore.Save(); } },
+                IdleSleepRow(battery: true),
+                IdleSleepRow(battery: false),
                 new() { Label = L10n.Get("HibernateExperimental"), Glyph = "\uE708", Indent = true,
                     Detail = L10n.Get("HibernateDescription"),
                     Blocked = () => !d.EnhancedSleep ? L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep"))
@@ -77,6 +80,53 @@ namespace Scarlett.Pages
                 for (int i = 0; i < SleepAnimations.All.Count; i++) if (SleepAnimations.All[i] == animation) return i;
                 return 0;
             }
+        }
+
+        /// <summary>
+        /// Sleep when idle for one power source (see IdleSleep): Off or a time. Windows' own timers are left alone: when
+        /// its screen-off or sleep timeout for that power source comes first, a note under the row says so.
+        /// </summary>
+        private static PadRow IdleSleepRow(bool battery)
+        {
+            var d = SettingsStore.Data;
+            return new()
+            {
+                Label = L10n.Get(battery ? "SleepWhenIdleOnBattery" : "SleepWhenIdlePluggedIn"), Glyph = battery ? "\uE859" : "\uE83E", Indent = true,
+                Detail = L10n.Get("SleepWhenIdleDescription"),
+                Blocked = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
+                Note = () => IdleSleepWindowsNote(battery, IdleSleepRules.MinutesFor(battery ? d.IdleSleepBattery : d.IdleSleepPlugged, battery)),
+                Options = IdleSleepRules.Choices.Select(IdleSleepChoiceLabel).ToArray(),
+                Selected = () => Array.IndexOf(IdleSleepRules.Choices, IdleSleepRules.MinutesFor(battery ? d.IdleSleepBattery : d.IdleSleepPlugged, battery)),
+                Choose = i =>
+                {
+                    if (battery) d.IdleSleepBattery = IdleSleepRules.Choices[i];
+                    else d.IdleSleepPlugged = IdleSleepRules.Choices[i];
+                    SettingsStore.Save();
+                },
+            };
+        }
+
+        private static string IdleSleepChoiceLabel(int minutes) =>
+            minutes == 0 ? L10n.Get("Off") : IdleSleepDuration((uint)minutes * 60);
+
+        /// <summary>A time from Windows' timers or the setting's choices: "45 s", "15 min", "1 h".</summary>
+        private static string IdleSleepDuration(uint seconds) =>
+            seconds < 60 ? L10n.Format("IdleSleepSeconds0", seconds)
+            : seconds % 3600 == 0 ? L10n.Format("IdleSleepHours0", seconds / 3600)
+            : L10n.Format("IdleSleepMinutes0", (int)Math.Round(seconds / 60.0));
+
+        /// <summary>"Windows turns the screen off after 15 min plugged in, before this", or null when Windows' timers come later (or can't be read).</summary>
+        private static string? IdleSleepWindowsNote(bool battery, int minutes)
+        {
+            if (minutes == 0 || IdleSleep.WindowsTimeouts(battery) is not { } windows) return null;
+            var (timer, seconds) = IdleSleepRules.WindowsFirst(minutes, windows.ScreenOff, windows.Sleep);
+            string? key = timer switch
+            {
+                WindowsTimer.ScreenOff => battery ? "IdleSleepWindowsScreenOffBattery0" : "IdleSleepWindowsScreenOffPlugged0",
+                WindowsTimer.Sleep => battery ? "IdleSleepWindowsSleepBattery0" : "IdleSleepWindowsSleepPlugged0",
+                _ => null,
+            };
+            return key == null ? null : L10n.Format(key, IdleSleepDuration(seconds));
         }
 
         /// <summary>
@@ -164,7 +214,7 @@ namespace Scarlett.Pages
         /// </summary>
         internal static UIElement HibernateInfo(string mode) => new TextBlock
         {
-            Text = L10n.Get(HibernateWhatKey(mode)), FontSize = 16, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White),
+            Text = L10n.Get(HibernateWhatKey(mode)), FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text),
         };
 
         private static string HibernateWhatKey(string mode) => mode switch
@@ -180,8 +230,8 @@ namespace Scarlett.Pages
             var panel = new StackPanel { Spacing = 12 };
             foreach (var (mode, name) in new[] { (HibernatePlanner.Standard, "HibernateStandard"), (HibernatePlanner.Adaptive, "HibernateAdaptive") })
             {
-                var text = new TextBlock { FontSize = 15, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White) };
-                text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(name), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+                var text = new TextBlock { FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) };
+                text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(name), FontWeight = TypeRamp.SemiBold });
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(HibernateWhatKey(mode)) });
                 panel.Children.Add(text);
@@ -202,7 +252,7 @@ namespace Scarlett.Pages
                 new TextBlock
                 {
                     Text = L10n.Get(_sleepPreviewDownload ? "PreviewDownloadMode" : "PreviewGoingToSleep"),
-                    FontSize = 14, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White),
+                    FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text),
                 },
                 SleepScreen.Preview(animation, _sleepPreviewDownload),
             },
