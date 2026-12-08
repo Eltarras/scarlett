@@ -80,6 +80,10 @@ namespace Scarlett.Pages
                 QrStripRow = QrStripRow, QrStrip = QrStrip, JumpLabel = JumpLabel, RowHost = RowHost, RowClip = RowClip,
                 RowCanvas = RowCanvas, RowLabels = RowLabels, RowRing = RowRing, EmptyText = EmptyText,
             });
+            _gameMenu = new GameMenuSurface(this, _homeFeed, _homeSurface, _livingRoom, new GameMenuParts
+            {
+                Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
+            });
             _tabSurfaces = CreateTabSurfaces();
             _views = _tabSurfaces.Select(s => s.View).ToArray();
 
@@ -121,7 +125,6 @@ namespace Scarlett.Pages
 
             _clock.Tick += (_, _) => { UpdateStatus(); OfferArtworkRefresh(); };
             KeyDown += OnKeyDown;
-            GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
             TabStrip.SizeChanged += (_, _) => PlaceTabLine();
 
             _ = _libraryFeed.LoadOwnedAsync();
@@ -279,7 +282,7 @@ namespace Scarlett.Pages
 
         public void Deactivate()
         {
-            if (HomeMenuOpen) HideGameMenu();
+            if (HomeMenuOpen) _gameMenu.HideGameMenu();
             _shellActive = false;
             RefreshPresentation();
             CloseAllPanels();
@@ -291,7 +294,7 @@ namespace Scarlett.Pages
             if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");
             // Another app took the screen from the menu over Home: it closes, so it isn't still open when Scarlett is
             // next in front, or counted as a menu while a game has the screen.
-            if (!foreground && _launcherForeground && HomeMenuOpen) HideGameMenu();
+            if (!foreground && _launcherForeground && HomeMenuOpen) _gameMenu.HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
         }
@@ -310,13 +313,13 @@ namespace Scarlett.Pages
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
             bool loadingOverGame = _loadingPageIndex >= 0 && !GameSession.IsForeground(_loadingWindow);
-            bool menuOverGame = _menuOpen && !_menuInShell && MenuOwnsFocus;
+            bool menuOverGame = _gameMenu.IsOpen && !_gameMenu.InShell && _gameMenu.OwnsFocus;
             _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
             if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
             else _input.Stop();
 
             // The menu over Home leaves Home showing behind it, dimmed, as a panel does.
-            bool browse = launcher && !_gamePage.IsOpen && (!_menuOpen || _menuHome) && !_gamePage.Viewer.IsOpen;
+            bool browse = launcher && !_gamePage.IsOpen && (!_gameMenu.IsOpen || _gameMenu.HomeMenuOpen) && !_gamePage.Viewer.IsOpen;
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             foreach (var surface in _tabSurfaces)
@@ -343,8 +346,8 @@ namespace Scarlett.Pages
             if (_switchWindow != null) { _switchWindow.Handle(b); return; }
             if (HandleWelcomeTour(b)) return;
             if (_panels.Count > 0) { PanelInput(b); return; }
-            if (_menuOpen) { GameMenuInput(b); return; }
-            // The game page and its media viewer are on the surface stack, over the tab: the one on top has the controller.
+            // The game page, its media viewer and the game menu are on the surface stack, over the tab: the one on top has the
+            // controller (the menu, while it is open: nothing opens over it).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
             if (CatalogSearchInput(b)) return;
             switch (b)
@@ -521,12 +524,7 @@ namespace Scarlett.Pages
         /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)
         {
-            if (_menuOpen)
-            {
-                // Over Home there is no game: a game paused earlier keeps its mark.
-                if (!_menuHome) _homeFeed.PausedKey = _menuPaused ? _menuGame?.Key : null;
-                HideGameMenu();
-            }
+            if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
             CloseAllPanels();
             _gamePage.Close();
             if (where == "library") { _librarySurface.LeaveDownloads(); ShowTab(Tab.Library); }

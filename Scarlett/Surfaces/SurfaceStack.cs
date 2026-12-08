@@ -27,8 +27,8 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// The screens on top of each other: a tab at the bottom, anything opened over it above. Input goes to the top and
-    /// falls through until one uses it. Overlays move in one at a time: the game page and its media viewer are here; panels
-    /// and the game menu still have their own checks in ShellPage.OnPad, ahead of the stack.
+    /// falls through until one uses it. Overlays move in one at a time: the game page, its media viewer and the game menu
+    /// are here; panels still have their own check in ShellPage.OnPad, ahead of the stack.
     /// </summary>
     internal sealed class SurfaceStack
     {

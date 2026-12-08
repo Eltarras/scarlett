@@ -98,5 +98,15 @@ namespace Scarlett.Pages
             await Task.Delay(250);
             Root.Children.Remove(grid);
         }
+
+        /// <summary>A game in Quick Resume, woken behind the resume screen (from Home or its page).</summary>
+        private async Task ResumeSuspendedAsync(Game g)
+        {
+            _gamePage.Close();
+            ShowResumeTransition(g);
+            var ms = await QuickResume.ResumeAsync(g.Key, ResumeTransitionTime);
+            HideResumeTransition(delayMs: ms == null ? 0 : 600);
+            if (ms == null) ShowToast(L10n.Format("CouldntBring0Back", g.Name));
+        }
     }
 }

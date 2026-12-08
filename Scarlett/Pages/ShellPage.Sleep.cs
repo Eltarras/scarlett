@@ -196,7 +196,7 @@ namespace Scarlett.Pages
         {
             ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
             ActiveSettings?.Rebuild();
-            if (_menuOpen && _menuTab == MenuTab.Performance) FillMenuBody();
+            _gameMenu.RefillTab(MenuTab.Performance);
         });
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
