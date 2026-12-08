@@ -21,7 +21,7 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The game page's elements in ShellPage.xaml (<see cref="GamePageOverlay"/> and what's in it), and the media viewer's
-    /// (<see cref="MediaViewer"/>). The loading screen's stages and prompts, inside <see cref="GpLaunch"/>, are the shell's.
+    /// (<see cref="MediaViewer"/>). The loading screen's stages and prompts, inside <see cref="GpLaunch"/>, are <see cref="LaunchSurface"/>'s.
     /// </summary>
     internal sealed class GamePageParts
     {
@@ -58,9 +58,9 @@ namespace Scarlett.Surfaces
     /// the surface stack. Same layout in every case (art, title, what you own, one main button, store picker, about, media);
     /// only the main button follows the selected copy: Play / Install / Install with Game Pass / Buy. A download shows
     /// inline. The view for <see cref="GamePageViewModel"/>; its screenshots and trailers open in <see cref="Viewer"/>, an
-    /// overlay of its own above it. Pressing Play turns the page into the loading screen, which is the shell's (it hands the
-    /// screen over to the game), as are ≡ Options, the panels and the View all grid the page may have been opened from,
-    /// reached through <see cref="IShellHost"/>.
+    /// overlay of its own above it. Pressing Play turns the page into the loading screen, <see cref="LaunchSurface"/>'s (it
+    /// hands the screen over to the game). ≡ Options, the panels and the View all grid the page may have been opened from
+    /// are the shell's. Both are reached through <see cref="IShellHost"/>.
     /// </summary>
     internal sealed class GamePageSurface : ISurface
     {
@@ -595,7 +595,7 @@ namespace Scarlett.Surfaces
 
         // ── Loading screen ──────────────────────────────────────────────
 
-        /// <summary>Play: the page's own parts step aside for the loading screen, which the shell fills in.</summary>
+        /// <summary>Play: the page's own parts step aside for the loading screen, which <see cref="LaunchSurface"/> fills in.</summary>
         public void ShowLoadingScreen()
         {
             GpActions.Visibility = Visibility.Collapsed;

@@ -45,6 +45,9 @@ namespace Scarlett.Pages
         /// <summary>The game page, over the tabs; ≡ Options, the launch code and the shell's refreshes reach it here.</summary>
         private readonly GamePageSurface _gamePage;
 
+        /// <summary>The loading screen and the hand-over to the game, behind the game page; MainWindow reaches it through the members below.</summary>
+        private readonly LaunchSurface _launch;
+
         /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
         private readonly LivingRoomPanels _livingRoom;
 
@@ -118,6 +121,17 @@ namespace Scarlett.Pages
         public void ResumeFromMenu(bool unpause = true) => _gameMenu.ResumeFromMenu(unpause);
 
         internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
+
+        // ── Launching, as MainWindow and the rest of the shell ask for it ──
+
+        /// <summary>The loading screen is kept on top while a game starts.</summary>
+        internal bool GameStarting => _launch.GameStarting;
+
+        /// <summary>The loading screen's own window goes for good (Scarlett is closing).</summary>
+        internal void CloseLoadingSurface() => _launch.CloseLoadingSurface();
+
+        /// <summary>Play on the game page (or on ≡ Options for the game it shows).</summary>
+        private void ConfirmLaunch() => _launch.Launch();
 
         // ── The welcome tour, as the rest of the shell and MainWindow ask for it ──
 
@@ -235,11 +249,11 @@ namespace Scarlett.Pages
 
         void IShellHost.PageClosed(bool back) => FinishCatalogGame(back);
 
-        bool IShellHost.Launching => _launching;
+        bool IShellHost.Launching => _launch.Launching;
 
-        void IShellHost.Launch() => ConfirmLaunch();
+        void IShellHost.Launch() => _launch.Launch();
 
-        void IShellHost.LoadingScreenInput(PadButton button) => LaunchingInput(button);
+        void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
         void IShellHost.ClosePanel() => Pop();
 

@@ -26,7 +26,8 @@ namespace Scarlett.Pages
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
-    /// page, the game menu, the living room's menus, the panel stack, the Settings root and the welcome tour moved out.
+    /// page, the loading screen, the game menu, the living room's menus, the panel stack, the Settings root and the welcome
+    /// tour moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -69,6 +70,12 @@ namespace Scarlett.Pages
                 GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpDetails = GpDetails, GpDescFrame = GpDescFrame,
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
+            });
+            _launch = new LaunchSurface(this, _gamePage, _homeFeed, new LaunchParts
+            {
+                Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpStageBar = GpStageBar,
+                GpPromptCard = GpPromptCard, GpPromptOwner = GpPromptOwner, GpPromptTitle = GpPromptTitle,
+                GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
             _libraryFeed.OwnedChanged += () => _gamePage.Refresh();
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
@@ -321,7 +328,7 @@ namespace Scarlett.Pages
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
-            bool loadingOverGame = _loadingPageIndex >= 0 && !GameSession.IsForeground(_loadingWindow);
+            bool loadingOverGame = _launch.LoadingOverGame;
             bool menuOverGame = _gameMenu.IsOpen && !_gameMenu.InShell && _gameMenu.OwnsFocus;
             _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
             if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
