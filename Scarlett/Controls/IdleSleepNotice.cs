@@ -1,10 +1,10 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 
 namespace Scarlett.Controls
@@ -17,12 +17,14 @@ namespace Scarlett.Controls
     internal sealed class IdleSleepNotice
     {
         // Design units (the Interface size scales them), and the achievement pop-ups' distance from the edges.
-        private const double NoticeWidth = 400, NoticeHeight = 76, Edge = 28, Side = 24;
+        private const double NoticeWidth = 400, NoticeHeight = 76;
+        private static double Edge => Metrics.AchievementPopup.Edge;
+        private static double Side => Metrics.AchievementPopup.Side;
 
-        // Home's colours, as the achievement pop-ups have them.
-        private static readonly Windows.UI.Color Green = ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C),
-            Glass = ColorHelper.FromArgb(0xF0, 0x17, 0x1A, 0x19), Well = ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x2B),
-            Edging = ColorHelper.FromArgb(0x24, 255, 255, 255), Grey = ColorHelper.FromArgb(255, 0xA9, 0xB7, 0xAE);
+        // The achievement pop-ups' colours. The accent is the shared brush, so it follows the user's choice.
+        private static SolidColorBrush Green => Palette.AccentBrush;
+        private static readonly Windows.UI.Color Glass = Palette.Alpha(Palette.Surface, 0xF0), Well = Palette.SurfaceRaised,
+            Edging = Palette.LightAt(Opacity.Fill), Grey = Palette.TextTertiary;
 
         private GameSurfaceWindow? _window;
         private TextBlock? _title;
@@ -75,19 +77,19 @@ namespace Scarlett.Controls
         {
             _title = new TextBlock
             {
-                Text = L10n.Format("IdleSleepNotice0", seconds), FontSize = 17, FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Colors.White), TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = L10n.Format("IdleSleepNotice0", seconds), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold,
+                Foreground = Palette.Paint(Palette.Text), TextTrimming = TextTrimming.CharacterEllipsis,
             };
             var hint = new TextBlock
             {
-                Text = L10n.Get("IdleSleepNoticeHint"), FontSize = 14, Foreground = new SolidColorBrush(Grey),
+                Text = L10n.Get("IdleSleepNoticeHint"), FontSize = TypeRamp.Body, Foreground = new SolidColorBrush(Grey),
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             var lines = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { _title, hint } };
 
             var moon = new Grid { Width = 44, Height = 44, VerticalAlignment = VerticalAlignment.Center };
             moon.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Fill = new SolidColorBrush(Well) });
-            moon.Children.Add(new FontIcon { Glyph = "", FontSize = 20, Foreground = new SolidColorBrush(Green) });
+            moon.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.TitleSmall, Foreground = Green });
 
             var row = new Grid { ColumnSpacing = 14, Margin = new Thickness(16, 0, 18, 0) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -98,7 +100,7 @@ namespace Scarlett.Controls
 
             var body = new Border
             {
-                Width = NoticeWidth, Height = NoticeHeight, CornerRadius = new CornerRadius(16),
+                Width = NoticeWidth, Height = NoticeHeight, CornerRadius = Theming.Shape.CornerXXL,
                 Background = new SolidColorBrush(Glass), BorderBrush = new SolidColorBrush(Edging), BorderThickness = new Thickness(1),
                 RequestedTheme = ElementTheme.Dark, Child = row,
             };
