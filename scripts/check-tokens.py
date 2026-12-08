@@ -78,7 +78,9 @@ def is_comment(line, xaml):
 def token_resource_keys():
     path = os.path.join(ROOT, "Theming", "TokenResources.cs")
     try:
-        return set(re.findall(r"resources\[\"([\w.]+)\"\]", open(path, encoding="utf-8").read()))
+        text = open(path, encoding="utf-8").read()
+        # resources["Key"] = ..., and the shared brushes' keys, named in constants (AccentBrushKey = "TokenAccentBrush").
+        return set(re.findall(r"resources\[\"([\w.]+)\"\]", text)) | set(re.findall(r"\w+Key = \"([\w.]+)\"", text))
     except OSError:
         return set()
 

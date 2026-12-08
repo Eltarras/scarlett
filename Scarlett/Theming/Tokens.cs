@@ -26,6 +26,19 @@ namespace Scarlett.Theming
         public static SolidColorBrush PaintAlpha(Color color, int alpha) => new(Alpha(color, alpha));
         /// <summary>The transparent color, for gradient ends and "no fill". Not a theme token.</summary>
         public static Color Clear => Microsoft.UI.Colors.Transparent;
+
+        // Shared brushes that follow the accent and highlight choices: every element that uses one changes the moment the
+        // choice does (TokenResources keeps their colors current). Brushes belong to the UI thread that made them, so
+        // these are for Scarlett's main window only; windows on other threads, and GDI+ surfaces, read the colors and
+        // listen to Palette.Changed instead.
+        /// <summary>Follows <see cref="Accent"/>.</summary>
+        public static SolidColorBrush AccentBrush => TokenResources.Shared(TokenResources.AccentBrushKey);
+        /// <summary>Follows <see cref="AccentMuted"/>.</summary>
+        public static SolidColorBrush AccentMutedBrush => TokenResources.Shared(TokenResources.AccentMutedBrushKey);
+        /// <summary>Follows <see cref="AccentDim"/>.</summary>
+        public static SolidColorBrush AccentDimBrush => TokenResources.Shared(TokenResources.AccentDimBrushKey);
+        /// <summary>Follows <see cref="FocusRing"/>: the highlight.</summary>
+        public static SolidColorBrush FocusRingBrush => TokenResources.Shared(TokenResources.FocusRingBrushKey);
     }
 
     /// <summary>Type sizes (effective pixels), weights and spacing.</summary>

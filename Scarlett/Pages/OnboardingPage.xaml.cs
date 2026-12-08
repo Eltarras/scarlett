@@ -29,7 +29,8 @@ namespace Scarlett.Pages
         internal static readonly SolidColorBrush White = new(Palette.TextStrong);
         private static readonly SolidColorBrush SurfaceBrush = new(Palette.LightAt(Theming.Opacity.Fill));
         internal static readonly SolidColorBrush Outline = new(Palette.Alpha(Palette.OverlayLight, 0x47));
-        // The background gradient for x:Bind in this page and UpdatePage (XAML can't reach a nested token class).
+        // The background gradient for x:Bind in this page and UpdatePage (XAML can't reach a nested token class). Its end
+        // has a trace of the accent, so both pages set the stops again when the colors change (FollowColors).
         public static Windows.UI.Color GradientStart => Palette.Onboarding.GradientStart;
         public static Windows.UI.Color GradientMiddle => Palette.Onboarding.GradientMiddle;
         public static Windows.UI.Color GradientEnd => Palette.Onboarding.GradientEnd;
@@ -83,6 +84,24 @@ namespace Scarlett.Pages
             };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
                 ? new Thickness(24, 20, 24, 20) : new Thickness(56, 28, 56, 28);
+            Loaded += (_, _) =>
+            {
+                Palette.Changed -= FollowColors;
+                Palette.Changed += FollowColors;
+                FollowColors();
+            };
+            Unloaded += (_, _) => Palette.Changed -= FollowColors;
+        }
+
+        /// <summary>
+        /// The background's trace of the accent, set once by x:Bind, follows the color choices: the Colors page shows
+        /// each one as it is chosen. Palette.Changed comes on the UI thread.
+        /// </summary>
+        private void FollowColors()
+        {
+            GradientStartStop.Color = GradientStart;
+            GradientMiddleStop.Color = GradientMiddle;
+            GradientEndStop.Color = GradientEnd;
         }
 
         public void Show()
@@ -122,6 +141,8 @@ namespace Scarlett.Pages
             _requestedDeviceControl = null;
             _input?.Stop();
             StopPreviewSwap();
+            // Leaving setup unfinished (Scarlett's setup screen taking over) leaves the saved colors, not ones only previewed.
+            _features.PutBackColors();
             Visibility = Visibility.Collapsed;
             // Collapsing doesn't unload the page, and the sleep animation previews play until they are unloaded.
             PageContent.Content = null;
@@ -505,7 +526,10 @@ namespace Scarlett.Pages
 
         private static ToggleSwitch Switch(string name, bool enabled, Action<bool> update)
         {
-            var toggle = new ToggleSwitch { IsOn = enabled, OnContent = L10n.Get("On"), OffContent = L10n.Get("Off"), MinWidth = 94 };
+            var toggle = new ToggleSwitch
+            {
+                IsOn = enabled, OnContent = L10n.Get("On"), OffContent = L10n.Get("Off"), MinWidth = 94, FocusVisualPrimaryBrush = Palette.FocusRingBrush,
+            };
             AutomationProperties.SetName(toggle, L10n.Format("PageName", name));
             toggle.Toggled += (_, _) => update(toggle.IsOn);
             return toggle;
@@ -675,6 +699,7 @@ namespace Scarlett.Pages
         /// <summary>The pages that are FeatureSteps', by their id there.</summary>
         private static string? FeatureId(Step step) => step switch
         {
+            Step.Colors => FeatureSteps.ColorsId,
             Step.HoldShortcuts => FeatureSteps.HoldShortcutsId,
             Step.EnhancedSleep => FeatureSteps.EnhancedSleepId,
             Step.Hibernate => FeatureSteps.HibernateId,
@@ -758,7 +783,8 @@ namespace Scarlett.Pages
                 CornerRadius = Shape.CornerLarge, Background = primary ? White : SurfaceBrush,
                 Foreground = primary ? new SolidColorBrush(Palette.TextOnLight) : White, BorderBrush = Outline,
                 BorderThickness = new Thickness(1), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold,
-                UseSystemFocusVisuals = true,
+                // The ring in the highlight color, as on Home; the shared brush follows the Colors page as it changes.
+                UseSystemFocusVisuals = true, FocusVisualPrimaryBrush = Palette.FocusRingBrush,
             };
             _actions.Add(button, action);
             button.Click += (_, _) => { if (!_busy) action(); };

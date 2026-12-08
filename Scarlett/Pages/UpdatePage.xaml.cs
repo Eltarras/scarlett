@@ -70,6 +70,21 @@ namespace Scarlett.Pages
             };
             Surface.SizeChanged += (_, e) => Surface.Padding = e.NewSize.Width < 840
                 ? new Thickness(24, 20, 24, 20) : new Thickness(56, 28, 56, 28);
+            Loaded += (_, _) =>
+            {
+                Palette.Changed -= FollowColors;
+                Palette.Changed += FollowColors;
+                FollowColors();
+            };
+            Unloaded += (_, _) => Palette.Changed -= FollowColors;
+        }
+
+        /// <summary>The background's trace of the accent follows the color choices, as in first-run setup (OnboardingPage.FollowColors).</summary>
+        private void FollowColors()
+        {
+            GradientStartStop.Color = OnboardingPage.GradientStart;
+            GradientMiddleStop.Color = OnboardingPage.GradientMiddle;
+            GradientEndStop.Color = OnboardingPage.GradientEnd;
         }
 
         /// <summary>The screen is up. Safe to ask from any thread: the Ally's buttons are reported on their own.</summary>
@@ -152,6 +167,9 @@ namespace Scarlett.Pages
             Visibility = Visibility.Collapsed;
             _input?.Stop();
             StopPreviewSwap();
+            // Leaving unfinished (Scarlett's setup screen taking over, or the screen failing) leaves the saved colors, not
+            // ones the Colors page only previewed. Finish has saved them by now.
+            _features.PutBackColors();
             // Collapsing doesn't unload the page, and the sleep animation previews play until they are unloaded.
             PageContent.Content = null;
             PageHeader.Content = null;
@@ -439,7 +457,8 @@ namespace Scarlett.Pages
                 CornerRadius = Shape.CornerLarge, Background = primary ? White : SurfaceBrush,
                 Foreground = primary ? new SolidColorBrush(Palette.TextOnLight) : White, BorderBrush = Outline,
                 BorderThickness = new Thickness(1), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold,
-                UseSystemFocusVisuals = true,
+                // The ring in the highlight color, as on Home; the shared brush follows the Colors page as it changes.
+                UseSystemFocusVisuals = true, FocusVisualPrimaryBrush = Palette.FocusRingBrush,
             };
             _actions.Add(button, action);
             button.Click += (_, _) => Guard(action);

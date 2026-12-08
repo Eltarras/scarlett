@@ -59,7 +59,8 @@ namespace Scarlett.Controls
         private Tile? _ringed;
         private object? _artKey;
         private string? _artPath;
-        private static readonly SolidColorBrush RingBrush = new(Palette.FocusRing), NoRing = new(Colors.Transparent);
+        private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
+        private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
 
         public event Action<StoreItem>? Activated;
         internal event Action? SelectedWithPointer;

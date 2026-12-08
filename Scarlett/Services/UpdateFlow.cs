@@ -99,7 +99,7 @@ namespace Scarlett.Services
         internal const string EnhancedSleep = "enhanced-sleep", SleepAnimation = "sleep-animation", HoldShortcuts = "hold-shortcuts",
             EmulatedGames = "emulated-games", SettingsLayout = "settings-layout", Discord = "discord", Hibernate = "hibernate";
         // 0.2.1
-        internal const string EnhancedSleepCompat = "enhanced-sleep-compat", AchievementPopups = "achievement-popups";
+        internal const string EnhancedSleepCompat = "enhanced-sleep-compat", AchievementPopups = "achievement-popups", Colors = "colors";
         // Retired, never to be used again: the approval page of 0.2.1's test builds, replaced by EnhancedSleepCompat (a
         // new id, so the builds that saved this one still see the new page).
         internal const string EnhancedSleepApproval = "enhanced-sleep-approval";
@@ -117,6 +117,7 @@ namespace Scarlett.Services
             (SettingsLayout, new(0, 2, 0), StepScreen.SetupOnly), (Hibernate, new(0, 2, 0), StepScreen.AfterSleepCompat),
             (Discord, new(0, 2, 0), StepScreen.EveryUpdate),
             (EnhancedSleepCompat, new(0, 2, 1), StepScreen.Update), (AchievementPopups, new(0, 2, 1), StepScreen.Update),
+            (Colors, new(0, 2, 1), StepScreen.Update),
         };
 
         /// <summary>The screens a step is on; an id not in <see cref="Introduced"/> counts as an update-screen step.</summary>

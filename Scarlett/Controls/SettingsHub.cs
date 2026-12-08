@@ -22,7 +22,6 @@ namespace Scarlett.Controls
     {
         internal const int Columns = 4;
         private static double CompactRow => Metrics.Settings.HubCompactRow;
-        private static readonly Color Accent = ControllerMapPreview.Accent;
         private static readonly SolidColorBrush TileBackground = new(Palette.Surface);
         private static readonly SolidColorBrush FocusedBackground = new(Palette.SurfaceFocused);
 
@@ -169,8 +168,8 @@ namespace Scarlett.Controls
         private static void Draw(Tile tile, bool focused)
         {
             tile.Card.Background = focused ? FocusedBackground : TileBackground;
-            tile.Card.BorderBrush = new SolidColorBrush(focused ? Palette.FocusRing : Colors.Transparent);
-            tile.Glyph.Foreground = new SolidColorBrush(focused ? Accent : Palette.Text);
+            tile.Card.BorderBrush = focused ? Palette.FocusRingBrush : new SolidColorBrush(Colors.Transparent);
+            tile.Glyph.Foreground = focused ? Palette.AccentBrush : new SolidColorBrush(Palette.Text);
         }
 
         /// <summary>A small drawing of a Settings layout (Settings → System → Settings layout): the sidebar or the tiles.</summary>
@@ -180,7 +179,7 @@ namespace Scarlett.Controls
             {
                 CornerRadius = new CornerRadius(radius),
                 Background = new SolidColorBrush(ColorHelper.FromArgb((byte)(255 * opacity), 46, 52, 48)), // tokens: local (schematic block grey, not in the token tables)
-                BorderBrush = new SolidColorBrush(focused ? Palette.FocusRing : Colors.Transparent),
+                BorderBrush = focused ? Palette.FocusRingBrush : new SolidColorBrush(Colors.Transparent),
                 BorderThickness = new Thickness(focused ? 1.5 : 0),
             };
             var screen = new Grid { RowSpacing = 8 };
@@ -206,7 +205,7 @@ namespace Scarlett.Controls
                     {
                         Width = 8, Height = 8, CornerRadius = new CornerRadius(2), Margin = new Thickness(6), // tokens: local (schematic drawing geometry)
                         HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                        Background = new SolidColorBrush(i == 0 ? Accent : Palette.LightAt(Theming.Opacity.Half)),
+                        Background = i == 0 ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half)),
                     };
                     tile.Child = icon;
                     SetRow(tile, i / Columns);

@@ -79,8 +79,7 @@ namespace Scarlett.Controls
         private static readonly SolidColorBrush ChipBrush = new(Palette.LightAt(Theming.Opacity.Subtle));
         private static readonly SolidColorBrush ChipBorder = new(Palette.LightAt(Theming.Opacity.FocusDim));
         private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
-        private static readonly SolidColorBrush White = new(Palette.FocusRing);
-        private static readonly Color Accent = ControllerMapPreview.Accent;
+        private static SolidColorBrush White => Palette.FocusRingBrush;
 
         /// <summary>Below this height per label, a label puts its name and primary function on one line.</summary>
         private const double RoomyLabel = 74;
@@ -759,7 +758,7 @@ namespace Scarlett.Controls
                 }
                 catch { continue; } // not laid out yet
                 bool focused = label == Current;
-                var brush = new SolidColorBrush(focused ? Accent : Palette.LightAt(Theming.Opacity.FocusDim));
+                var brush = focused ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim));
                 double startX = label.Left ? box.Right : box.Left, y = box.Top + box.Height / 2;
                 double stubX = startX + (label.Left ? 14 : -14);
                 // A button on the back: the line goes under the picture and ends out of sight, with no dot.
@@ -782,7 +781,7 @@ namespace Scarlett.Controls
         private static FrameworkElement PaddleIcon() => new Border
         {
             Width = 7, Height = 15, CornerRadius = Theming.Shape.PillCorner(7), BorderThickness = new Thickness(1.5),
-            BorderBrush = new SolidColorBrush(Accent), VerticalAlignment = VerticalAlignment.Center,
+            BorderBrush = Palette.AccentBrush, VerticalAlignment = VerticalAlignment.Center,
         };
     }
 }

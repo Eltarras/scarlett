@@ -16,7 +16,7 @@ namespace Scarlett.Controls
     internal sealed class CartridgeRing
     {
         private static double Thickness => Theming.Shape.FocusRingWidthLarge; // on screen, like the rectangular ring
-        private readonly Path _path = new() { Stroke = new SolidColorBrush(Palette.FocusRing), StrokeLineJoin = PenLineJoin.Round };
+        private readonly Path _path = new() { Stroke = Palette.FocusRingBrush, StrokeLineJoin = PenLineJoin.Round };
         private readonly Canvas _canvas = new();
         private CartridgeTemplate? _template;
 

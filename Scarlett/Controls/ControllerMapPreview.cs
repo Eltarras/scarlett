@@ -22,7 +22,8 @@ namespace Scarlett.Controls
     /// </summary>
     internal static class ControllerMapPreview
     {
-        internal static readonly Color Accent = Palette.Accent;
+        // Read when a drawing is built, so it's in the accent the user has chosen.
+        internal static Color Accent => Palette.Accent;
         internal static readonly Color AccentDark = Palette.TextOnAccent;
         private static readonly ISet<GamepadInputId> EmptyMap = new HashSet<GamepadInputId>();
 
@@ -67,12 +68,12 @@ namespace Scarlett.Controls
             CornerRadius = new CornerRadius(height * 0.18),
             HorizontalAlignment = HorizontalAlignment.Center,
             Background = new SolidColorBrush(Palette.LightAt(Opacity.Hairline)),
-            BorderBrush = new SolidColorBrush(key != null ? Accent : Palette.TextTertiary),
+            BorderBrush = key != null ? Palette.AccentBrush : new SolidColorBrush(Palette.TextTertiary),
             BorderThickness = new Thickness(Math.Max(2, fontSize / 16)),
             Child = new TextBlock
             {
                 Text = key ?? L10n.Get("Unmapped"), FontSize = fontSize, FontWeight = TypeRamp.Bold,
-                Foreground = new SolidColorBrush(key != null ? Accent : Palette.TextTertiary),
+                Foreground = key != null ? Palette.AccentBrush : new SolidColorBrush(Palette.TextTertiary),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };

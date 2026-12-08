@@ -92,8 +92,8 @@ namespace Scarlett.Tests
         private static readonly string[] StepIds =
         {
             FeatureStepIds.EnhancedSleep, FeatureStepIds.HoldShortcuts, FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout,
-            FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate, FeatureStepIds.AchievementPopups,
-            FeatureStepIds.Discord,
+            FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
+            FeatureStepIds.AchievementPopups, FeatureStepIds.Discord,
         };
 
         /// <summary>Every 0.2.0 step, as an update from 0.2.0 has them saved.</summary>
@@ -108,13 +108,16 @@ namespace Scarlett.Tests
 
         /// <summary>
         /// What the update screen to 0.2.1 offers (each where it applies and is wanted: FeatureSteps; the sleep animation
-        /// and Hibernate after the compatibility page turns Enhanced sleep on), the invitation last.
+        /// and Hibernate after the compatibility page turns Enhanced sleep on), the colors first and the invitation last.
         /// </summary>
         private static readonly string[] New021 =
         {
-            FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate, FeatureStepIds.AchievementPopups,
-            FeatureStepIds.Discord,
+            FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
+            FeatureStepIds.AchievementPopups, FeatureStepIds.Discord,
         };
+
+        /// <summary>0.2.1's once-per-install steps.</summary>
+        private static readonly string[] Update021 = { FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.AchievementPopups };
 
         [Fact]
         public void FeatureStepIdsNeverChange()
@@ -123,7 +126,7 @@ namespace Scarlett.Tests
             Assert.Equal(
                 new[]
                 {
-                    "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "enhanced-sleep-compat",
+                    "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "colors", "enhanced-sleep-compat",
                     "sleep-animation", "hibernate", "achievement-popups", "discord",
                 },
                 StepIds);
@@ -145,11 +148,8 @@ namespace Scarlett.Tests
             Assert.Equal(SetupOnly020, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.SetupOnly));
             Assert.Equal(new[] { FeatureStepIds.Discord }, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.EveryUpdate));
             Assert.Equal(AfterSleepCompat, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.AfterSleepCompat));
-            Assert.Equal(
-                new[] { FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.AchievementPopups },
-                StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.Update));
-            Assert.All(new[] { FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.AchievementPopups },
-                id => Assert.Equal(new Version(0, 2, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
+            Assert.Equal(Update021, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.Update));
+            Assert.All(Update021, id => Assert.Equal(new Version(0, 2, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
         }
 
         [Fact]
@@ -187,8 +187,17 @@ namespace Scarlett.Tests
         {
             // Updating from 0.2.0 straight to a later release: 0.2.1's steps were never offered, so they still are.
             var offered = UpdateFlow.Offered(StepIds, Seen020, inviteOff: false);
-            Assert.Contains(FeatureStepIds.EnhancedSleepCompat, offered);
-            Assert.Contains(FeatureStepIds.AchievementPopups, offered);
+            Assert.All(Update021, id => Assert.Contains(id, offered));
+        }
+
+        [Fact]
+        public void TheColorsAreTheFirstStepAfterTheNotes()
+        {
+            // The notes are always the update screen's first page (UpdatePage); the colors come straight after them, so
+            // the pages after show the colors chosen. The dev preview of an update from 0.2.0 has them too.
+            foreach (var seen in new string[]?[] { null, Seen020, UpdateFlow.SeenBy("0.2.0").ToArray() })
+                foreach (bool inviteOff in new[] { false, true })
+                    Assert.Equal(FeatureStepIds.Colors, UpdateFlow.Offered(StepIds, seen, inviteOff)[0]);
         }
 
         [Fact]

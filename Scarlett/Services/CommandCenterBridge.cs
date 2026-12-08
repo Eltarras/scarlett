@@ -494,6 +494,9 @@ namespace Scarlett.Services
                     var state = new JsonObject
                     {
                         ["v"] = 1,
+                        // The color choices, so the widget's highlight matches Scarlett's (Theming.Palette.ApplyChoices).
+                        ["accent"] = SettingsStore.Data.AccentColor,
+                        ["highlight"] = SettingsStore.Data.HighlightColor,
                         ["scarlett"] = PowerService.ScarlettControl,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
                         // The other control apps that run (beside the one in control, or under Scarlett control).

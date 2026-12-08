@@ -48,7 +48,7 @@
                     </ItemsRepeater.Layout>
                 </ItemsRepeater>
                 <Canvas x:Name="Overlay" IsHitTestVisible="False">
-                    <Border x:Name="Ring" BorderBrush="{x:Bind t:Palette.Paint(t:Palette.FocusRing)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerFocusRing}" Opacity="0"/>
+                    <Border x:Name="Ring" BorderBrush="{StaticResource TokenFocusRingBrush}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerFocusRing}" Opacity="0"/>
                 </Canvas>
             </Grid>
         </ScrollViewer>

@@ -72,7 +72,7 @@ namespace Scarlett.Controls
             set { if (_selected == value) return; _selected = value; Highlight(); }
         }
 
-        private void Highlight() => _frame.BorderBrush = new SolidColorBrush(_selected || IsEditing ? Palette.FocusRing : Colors.Transparent);
+        private void Highlight() => _frame.BorderBrush = _selected || IsEditing ? Palette.FocusRingBrush : new SolidColorBrush(Colors.Transparent);
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {

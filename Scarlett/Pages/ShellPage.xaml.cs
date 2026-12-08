@@ -168,6 +168,7 @@ namespace Scarlett.Pages
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
+            Palette.Changed += OnColorsChanged;
             Services.Downloads.DownloadManager.Finished += job =>
             {
                 if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title), ms: 4000);
@@ -855,7 +856,7 @@ namespace Scarlett.Pages
                 bar.Children.Add(_achFill = new Border
                 {
                     CornerRadius = Shape.PillCorner(bar.Height), HorizontalAlignment = HorizontalAlignment.Left, Width = 0,
-                    Background = new SolidColorBrush(Palette.Highlight),
+                    Background = new SolidColorBrush(Palette.Callout),
                 });
                 _achPill = StatPill("\uE734", "", out _achText, bar);
                 HeroStats.Children.Add(_playedPill);
@@ -897,7 +898,7 @@ namespace Scarlett.Pages
         private static Border StatPill(string glyph, string text, out TextBlock label, UIElement? extra = null)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.Highlight) });
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.Callout) });
             row.Children.Add(label = new TextBlock { Text = text, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                 MaxWidth = 280, TextTrimming = TextTrimming.CharacterEllipsis });
             if (extra != null) row.Children.Add(extra);

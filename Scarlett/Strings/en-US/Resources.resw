@@ -7219,4 +7219,84 @@
     <value>Trigger test</value>
     <comment>ShellPage.GameMenu.cs: the card with the trigger meter, when it is apart from the actuation sliders</comment>
   </data>
+  <data name="Colors" xml:space="preserve">
+    <value>Colors</value>
+    <comment>ShellPage.SettingsRows.cs: the group at the top of Settings → System with the accent and highlight colors</comment>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Accent color</value>
+    <comment>ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of what's on, running or chosen</comment>
+  </data>
+  <data name="AccentColorDescription" xml:space="preserve">
+    <value>The color of toggles that are on, progress bars, the running game and other things that are on or chosen. Windows accent follows the color picked in Windows (Personalization → Colors).</value>
+    <comment>ShellPage.SettingsRows.cs: under Accent color</comment>
+  </data>
+  <data name="HighlightColor" xml:space="preserve">
+    <value>Highlight color</value>
+    <comment>ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of the ring around whatever the controller is on</comment>
+  </data>
+  <data name="HighlightColorDescription" xml:space="preserve">
+    <value>The ring around whatever the controller is on.</value>
+    <comment>ShellPage.SettingsRows.cs: under Highlight color</comment>
+  </data>
+  <data name="WindowsAccent" xml:space="preserve">
+    <value>Windows accent</value>
+    <comment>An accent color choice: follow the accent color picked in Windows</comment>
+  </data>
+  <data name="HighlightWhite" xml:space="preserve">
+    <value>White</value>
+    <comment>A highlight color choice: a white ring, like Windows and Xbox</comment>
+  </data>
+  <data name="SameAsAccent" xml:space="preserve">
+    <value>Same as accent</value>
+    <comment>A highlight color choice: the ring takes the accent color</comment>
+  </data>
+  <data name="SwatchScarlettGreen" xml:space="preserve">
+    <value>Scarlett green</value>
+    <comment>A color choice: the green Scarlett used before</comment>
+  </data>
+  <data name="SwatchXboxGreen" xml:space="preserve">
+    <value>Xbox green</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchBlue" xml:space="preserve">
+    <value>Blue</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchTeal" xml:space="preserve">
+    <value>Teal</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchPurple" xml:space="preserve">
+    <value>Purple</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchPink" xml:space="preserve">
+    <value>Pink</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchRed" xml:space="preserve">
+    <value>Red</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchOrange" xml:space="preserve">
+    <value>Orange</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="UpdateColorsBody" xml:space="preserve">
+    <value>Scarlett now uses the same colors as Windows and the Xbox full screen experience. Choose the accent color, and the highlight around whatever the controller is on. Both are in Settings → System → Colors too.</value>
+    <comment>FeatureSteps.cs — Colors page after the update</comment>
+  </data>
+  <data name="SetupColorsBody" xml:space="preserve">
+    <value>Choose Scarlett's accent color, and the highlight around whatever the controller is on. Both are in Settings → System → Colors too.</value>
+    <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
+  </data>
+  <data name="ColorsAccentDetail" xml:space="preserve">
+    <value>Toggles, progress bars and the running game.</value>
+    <comment>FeatureSteps.cs — Colors page of the update screen and setup: under Accent color</comment>
+  </data>
+  <data name="ColorsHint" xml:space="preserve">
+    <value>Left / Right  Change   ·   Each color shows straight away.</value>
+    <comment>FeatureSteps.cs — Colors page of the update screen and setup: the hint beside the buttons</comment>
+  </data>
 </root>

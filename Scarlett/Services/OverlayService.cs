@@ -237,8 +237,11 @@ namespace Scarlett.Services
 
         // ── Content ─────────────────────────────────────────────────────
 
-        private static readonly Color Green = GdiPalette.From(Palette.Accent), Blue = GdiPalette.From(Palette.Hud.Blue), Pink = GdiPalette.From(Palette.Hud.Pink),
-            Yellow = GdiPalette.From(Palette.Highlight), Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate),
+        // Read at every paint: the accent is the user's choice and can change while the HUD is up (Palette.Changed is
+        // raised on Scarlett's UI thread, not this one).
+        private static Color Green => GdiPalette.From(Palette.Accent);
+        private static readonly Color Blue = GdiPalette.From(Palette.Hud.Blue), Pink = GdiPalette.From(Palette.Hud.Pink),
+            Yellow = GdiPalette.From(Palette.Callout), Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate),
             Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text);
 
         private static string? Num(JsonObject m, string key, string format, string unit) =>

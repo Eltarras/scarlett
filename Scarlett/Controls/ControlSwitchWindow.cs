@@ -26,7 +26,7 @@ namespace Scarlett.Controls
     {
         private enum StepState { Pending, Current, Done, Failed }
 
-        private static readonly Color Accent = ControllerMapPreview.Accent;
+        private static Color Accent => Palette.Accent;
         private static readonly Color Failure = Palette.DangerText;
         private static readonly SolidColorBrush Muted = new(Palette.TextTertiary);
 

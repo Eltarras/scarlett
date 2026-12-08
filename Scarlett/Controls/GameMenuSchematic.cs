@@ -14,8 +14,6 @@ namespace Scarlett.Controls
     /// </summary>
     internal static class GameMenuSchematic
     {
-        private static readonly Color Accent = ControllerMapPreview.Accent;
-
         internal static FrameworkElement Draw(bool rail)
         {
             static Border Block(double opacity, double radius = 3) => new()
@@ -41,7 +39,7 @@ namespace Scarlett.Controls
                 grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(resume) });
                 grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(tile) });
                 var go = Block(1);
-                go.Background = new SolidColorBrush(Accent);
+                go.Background = Palette.AccentBrush;
                 Grid.SetColumnSpan(go, 3);
                 grid.Children.Add(go);
                 for (int c = 0; c < 3; c++)
@@ -70,7 +68,7 @@ namespace Scarlett.Controls
                     marks.Children.Add(new Border
                     {
                         Width = 5, Height = 2, CornerRadius = Shape.PillCorner(2),
-                        Background = m == 1 ? new SolidColorBrush(Accent) : new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
+                        Background = m == 1 ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
                     });
                 power.Child = marks;
                 Grid.SetColumnSpan(power, 2);

@@ -192,7 +192,7 @@ namespace Scarlett.Pages
                 bool focus = i == _pickerIndex;
                 var g = new Grid();
                 g.Children.Add(new TextBlock { Text = o.Label, FontSize = TypeRamp.Subtitle, FontWeight = o.Current ? TypeRamp.Bold : TypeRamp.Regular, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Selection) });
-                if (o.Current) g.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, HorizontalAlignment = HorizontalAlignment.Right, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Accent) });
+                if (o.Current) g.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, HorizontalAlignment = HorizontalAlignment.Right, Foreground = focus ? Paint(Palette.TextOnLight) : Palette.AccentBrush });
                 var row = new Border { CornerRadius = Shape.CornerMedium, Padding = new Thickness(16, 11, 16, 11), Background = focus ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g };
                 int idx = i;
                 row.Tapped += (_, _) => { _pickerIndex = idx; PickerInput(PadButton.A); };
@@ -815,7 +815,7 @@ namespace Scarlett.Pages
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
             panel.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.BodyLarge, Foreground = Paint(Palette.TextSecondary), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
-            if (_menuClose == "closing") panel.Children.Add(new ProgressBar { IsIndeterminate = true, Foreground = Paint(Palette.Accent) });
+            if (_menuClose == "closing") panel.Children.Add(new ProgressBar { IsIndeterminate = true, Foreground = Palette.AccentBrush });
             panel.Children.Add(buttons);
             _menuDialog = new Border
             {
@@ -1096,7 +1096,7 @@ namespace Scarlett.Pages
         private Brush MenuRing(MenuItem item)
         {
             bool light = item.El.Background is SolidColorBrush sb && sb.Color.A == 0xFF && sb.Color.R >= 0xE0 && sb.Color.G >= 0xE0 && sb.Color.B >= 0xE0;
-            return light || item == _menuGrabbed ? Paint(Palette.Accent) : Paint(Palette.FocusRing);
+            return light || item == _menuGrabbed ? Palette.AccentBrush : Palette.FocusRingBrush;
         }
 
         /// <summary>A on an item (or a tap): a slider tile is taken hold of; anything else runs, or steps its value on.</summary>
@@ -1467,7 +1467,7 @@ namespace Scarlett.Pages
                 Orientation = Orientation.Horizontal, Spacing = 14,
                 Children =
                 {
-                    new Border { Width = 8, Height = 8, CornerRadius = Shape.PillCorner(8), Background = Paint(Palette.Accent), VerticalAlignment = VerticalAlignment.Center },
+                    new Border { Width = 8, Height = 8, CornerRadius = Shape.PillCorner(8), Background = Palette.AccentBrush, VerticalAlignment = VerticalAlignment.Center },
                     new TextBlock { Text = MenuModeLabel(st), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center },
                     new TextBlock { Text = where, FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center },
                 },
@@ -2284,7 +2284,7 @@ namespace Scarlett.Pages
             var dark = Paint(Palette.TextOnAccent);
             var resume = new Border
             {
-                Height = ResumeHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(20, 0, 20, 0), Background = Paint(Palette.Accent),
+                Height = ResumeHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(20, 0, 20, 0), Background = Palette.AccentBrush,
                 Child = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
@@ -2470,7 +2470,7 @@ namespace Scarlett.Pages
             view.Value = new TextBlock { FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             TextBlock Chevron(string c) => new()
             {
-                Text = c, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, Foreground = Paint(Palette.Accent),
+                Text = c, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, Foreground = Palette.AccentBrush,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0), Visibility = Visibility.Collapsed,
             };
             view.Less = Chevron("‹");
@@ -2628,7 +2628,7 @@ namespace Scarlett.Pages
             view.Value = new TextBlock { FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             TextBlock Chevron(string c) => new()
             {
-                Text = c, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, Foreground = Paint(Palette.Accent),
+                Text = c, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, Foreground = Palette.AccentBrush,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0), Visibility = Visibility.Collapsed,
             };
             view.Less = Chevron("‹");
@@ -2647,7 +2647,7 @@ namespace Scarlett.Pages
             void Light(string? mode)
             {
                 for (int i = 0; i < MenuModeChoices.Length; i++)
-                    markEls[i].Background = MenuModeChoices[i].Id == mode ? Paint(Palette.Accent) : Paint(Palette.LightAt(Theming.Opacity.Stronger));
+                    markEls[i].Background = MenuModeChoices[i].Id == mode ? Palette.AccentBrush : Paint(Palette.LightAt(Theming.Opacity.Stronger));
             }
 
             var content = new Grid { RowSpacing = 4 };
@@ -3020,7 +3020,7 @@ namespace Scarlett.Pages
                             bool now = on?.Invoke(st) ?? false;
                             if (shown == now) return;
                             shown = now;
-                            track.Background = now ? Paint(Palette.Accent) : Paint(Palette.LightAt(Theming.Opacity.FocusDim));
+                            track.Background = now ? Palette.AccentBrush : Paint(Palette.LightAt(Theming.Opacity.FocusDim));
                             knob.Background = now ? Paint(Palette.TextOnLight) : Paint(Palette.Selection);
                             knob.Translation = new System.Numerics.Vector3(now ? 20 : 0, 0, 0);
                         };
@@ -3049,7 +3049,7 @@ namespace Scarlett.Pages
                         // A slider: ‹ › beside the value while it is held, and its track across the row under the name.
                         TextBlock Chevron(string c) => new()
                         {
-                            Text = c, FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = Paint(Palette.Accent),
+                            Text = c, FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = Palette.AccentBrush,
                             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0), Visibility = Visibility.Collapsed,
                         };
                         var less = Chevron("‹");
@@ -3656,7 +3656,7 @@ namespace Scarlett.Pages
             page.RowDefinitions.Add(new RowDefinition { Height = new GridLength(SettingsDetailHeight) });
             page.Children.Add(_menuBoard);
             _menuDetailTitle = new TextBlock { FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Bottom };
-            _menuDetailExtra = new TextBlock { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.Accent), VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
+            _menuDetailExtra = new TextBlock { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = Palette.AccentBrush, VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
             _menuDetailText = new TextBlock
             {
                 FontSize = TypeRamp.Body, LineHeight = 20, Foreground = Paint(Palette.TextSecondary),

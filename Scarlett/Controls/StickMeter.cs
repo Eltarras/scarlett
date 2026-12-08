@@ -22,8 +22,8 @@ namespace Scarlett.Controls
     /// </summary>
     internal sealed class StickMeter : Grid
     {
-        private static readonly Color Accent = Palette.Accent;
-        private static readonly SolidColorBrush AccentBrush = new(Accent), DotBrush = new(Palette.Text),
+        private static SolidColorBrush AccentBrush => Palette.AccentBrush;
+        private static readonly SolidColorBrush DotBrush = new(Palette.Text),
             RingBrush = new(Palette.LightAt(Theming.Opacity.FocusDim)),
             FrameBrush = new(Palette.LightAt(Theming.Opacity.Strong));
         private readonly Pad? _left, _right;

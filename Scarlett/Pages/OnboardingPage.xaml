@@ -9,9 +9,9 @@
     <Grid x:Name="Surface" Padding="56,28,56,28">
         <Grid.Background>
             <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
-                <GradientStop Color="{x:Bind pages:OnboardingPage.GradientStart}" Offset="0"/>
-                <GradientStop Color="{x:Bind pages:OnboardingPage.GradientMiddle}" Offset="0.55"/>
-                <GradientStop Color="{x:Bind pages:OnboardingPage.GradientEnd}" Offset="1"/>
+                <GradientStop x:Name="GradientStartStop" Color="{x:Bind pages:OnboardingPage.GradientStart}" Offset="0"/>
+                <GradientStop x:Name="GradientMiddleStop" Color="{x:Bind pages:OnboardingPage.GradientMiddle}" Offset="0.55"/>
+                <GradientStop x:Name="GradientEndStop" Color="{x:Bind pages:OnboardingPage.GradientEnd}" Offset="1"/>
             </LinearGradientBrush>
         </Grid.Background>
         <Grid MaxWidth="1320" RowSpacing="11">
