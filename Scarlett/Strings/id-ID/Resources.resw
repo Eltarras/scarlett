@@ -2998,6 +2998,10 @@
     <value>{0} telah ditutup</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="WindowsDidntLetScarlettClose0" xml:space="preserve">
+    <value>Windows tidak mengizinkan Scarlett menutup {0}</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
   <data name="Suspended0Ago" xml:space="preserve">
     <value>Ditangguhkan {0} lalu</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -5926,5 +5930,29 @@
   </data>
   <data name="TriggerTest" xml:space="preserve">
     <value>Uji pemicu</value>
+  </data>
+  <data name="ControllerReconnect" xml:space="preserve">
+    <value>Sambungkan ulang kontroler setelah tidur</value>
+  </data>
+  <data name="ControllerReconnectDescription" xml:space="preserve">
+    <value>Cara Scarlett memutus dan menyambungkan ulang kontroler di sekitar tidur, agar game yang dilanjutkan melihatnya kembali. Seluruh kontroler mematikan lalu menyalakan kontroler, dan bisa tersambung dua kali. Hanya gamepad hanya mengalihkan gamepad, jadi tersambung sekali, dan meminta persetujuan admin sekali.</value>
+  </data>
+  <data name="WholeController" xml:space="preserve">
+    <value>Seluruh kontroler</value>
+  </data>
+  <data name="GamepadOnly" xml:space="preserve">
+    <value>Hanya gamepad</value>
+  </data>
+  <data name="ScarlettNowSwitchesOnlyTheGamepad" xml:space="preserve">
+    <value>Scarlett kini hanya mengalihkan gamepad</value>
+  </data>
+  <data name="ScarlettCouldntFindTheBuiltInGamepad" xml:space="preserve">
+    <value>Scarlett tidak menemukan gamepad bawaan</value>
+  </data>
+  <data name="CouldntSetUpTheGamepadRestart" xml:space="preserve">
+    <value>Tidak dapat menyiapkan mulai ulang gamepad</value>
+  </data>
+  <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
+    <value>Tidak dapat menghapus mulai ulang gamepad</value>
   </data>
 </root>

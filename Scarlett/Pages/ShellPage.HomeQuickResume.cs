@@ -429,9 +429,12 @@ namespace Scarlett.Pages
         private void CloseGameWithWarning(Game g)
         {
             if (RunState(g) == GameRunState.Closed) return;
-            Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), () =>
+            Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), async () =>
             {
-                if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry) QuickResume.ForceCloseSuspended(entry);
+                if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry)
+                {
+                    if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), ms: 4500); return; }
+                }
                 else GameSession.ForceClose(g);
                 ShowToast(L10n.Format("0Closed", g.Name));
                 _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));

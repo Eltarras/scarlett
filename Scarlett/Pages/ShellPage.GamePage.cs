@@ -578,6 +578,10 @@ namespace Scarlett.Pages
             try
             {
                 UiSound.Play(ElementSoundKind.Invoke);
+                // Keep enough memory free for this game. Old games closed for it get time to save, so this can take a
+                // while: don't start the game if the player backed out meanwhile.
+                await QuickResume.MakeRoomAsync();
+                if (launchId != _launchId || !_launching || !_pageOpen) return;
                 var launchedAt = DateTime.UtcNow;
                 int? started = await LibraryService.LaunchAsync(g);
                 monitor = new LaunchMonitor(g, started, launchedAt);

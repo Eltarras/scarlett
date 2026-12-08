@@ -236,6 +236,7 @@ namespace Scarlett.Services.Sleep
             }
 
             string? resumeKey = null;
+            bool controllerOff = false;
             try
             {
                 try
@@ -249,6 +250,7 @@ namespace Scarlett.Services.Sleep
                     {
                         if (pauseDownloads) PauseDownloadsForSleep();
                         screen.ShowGoingToSleep(downloadsPaused: pauseDownloads);
+                        controllerOff = await ControllerOffBeforeFreezeAsync(frontGame);
                     }
                     resumeKey = await FreezeGamesAsync(frontGame);
                     if (download && await DownloadModeAsync(screen, clock, cancel.Token, sleepNow.Token))
@@ -278,9 +280,17 @@ namespace Scarlett.Services.Sleep
             catch (Exception ex) { DebugLogger.Log($"[Sleep] sleep flow failed: {ex}"); }
             finally { Finish(); }
 
-            if (resumeKey == null) return;
-            try { await QuickResume.ResumeAsync(resumeKey); }
-            catch (Exception ex) { DebugLogger.Log($"[Sleep] resuming after sleep failed: {ex.Message}"); }
+            if (resumeKey != null)
+            {
+                try { await QuickResume.ResumeAsync(resumeKey, controllerOff: controllerOff); }
+                catch (Exception ex) { DebugLogger.Log($"[Sleep] resuming after sleep failed: {ex.Message}"); }
+            }
+            // Normally the resume switched it on already; this covers every way it didn't (does nothing if it's on).
+            if (controllerOff)
+            {
+                var ui = _ui;
+                await Task.Run(() => Safely("turning the controls on", () => ControlsPower.TurnOn(ui)));
+            }
 
             void Finish()
             {
@@ -315,7 +325,27 @@ namespace Scarlett.Services.Sleep
         }
 
         /// <summary>
-        /// With Quick Resume's auto-suspend on, freeze every running game (kept in RAM: see QuickResume.FreezeForSleep).
+        /// Before the game in front is frozen for sleep: switch the Ally's controller off, and give the game a moment to
+        /// take that while it runs. Otherwise the controller drops at standby and comes back at wake while the game is
+        /// frozen, and Windows hands the game those changes right after it's unfrozen: Unity games crashed on exactly
+        /// that (Haste, Silksong: a null read in UnityPlayer.dll under a Windows.Gaming.Input device event, 2026-12-08,
+        /// with and without a controller reset by Scarlett). The resume switches it on again once the game runs, which
+        /// is also the reconnect Steam Input needs: one connect. Not in download mode, where B on the controller cancels.
+        /// True when it went off.
+        /// </summary>
+        private static async Task<bool> ControllerOffBeforeFreezeAsync(Game? front)
+        {
+            if (front == null || front.IsApp || !SettingsStore.Data.AutoSuspendOnSwitch || QuickResume.IsSuspended(front.Key)) return false;
+            bool off = await Task.Run(() => AllyController.Present && ControlsPower.TurnOff());
+            if (off) await Task.Delay(ControllerOffSettle);
+            return off;
+        }
+
+        /// <summary>How long a game runs after the controller went off, before it's frozen for sleep.</summary>
+        private static readonly TimeSpan ControllerOffSettle = TimeSpan.FromMilliseconds(500);
+
+        /// <summary>
+        /// With Quick Resume's auto-suspend on, freeze every running game (kept in RAM: see QuickResume.FreezeForSleepAsync).
         /// Returns the key of the game that was in front if it was frozen, to resume it on wake.
         /// </summary>
         private static async Task<string?> FreezeGamesAsync(Game? front)
@@ -326,7 +356,7 @@ namespace Scarlett.Services.Sleep
             {
                 if (game.IsApp || QuickResume.IsSuspended(game.Key)) continue;
                 bool inFront = game.Key == front?.Key;
-                var error = await Task.Run(() => QuickResume.FreezeForSleep(game, inFront));
+                var error = await QuickResume.FreezeForSleepAsync(game, inFront);
                 if (error != null) DebugLogger.Log($"[Sleep] {game.Name} not frozen: {error}");
                 else if (inFront) frozenFront = game.Key;
             }
@@ -541,7 +571,7 @@ namespace Scarlett.Services.Sleep
                 Safely("turning the screen off", ScreenPower.TurnOff);
                 // The stick lights go dark with the screen, while the controller still listens (only lights Scarlett set).
                 Safely("turning the lights off", () => AllyLighting.SetDark(true));
-                Safely("turning the controls off", ControlsPower.TurnOff);
+                Safely("turning the controls off", () => ControlsPower.TurnOff());
                 // Brightness 0 is already there: the panel switch only goes further, and falls back to it.
                 Safely("turning the panel off", () => PanelOff.Enter(panelCancel.Token));
             }, TaskScheduler.Default);

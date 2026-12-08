@@ -5,6 +5,27 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Games no longer crash or lose the controller when they resume after sleep.** Haste and Hollow Knight: Silksong
+  could crash a few seconds after waking: the controller dropped at sleep and came back at wake while the game was
+  frozen, and the game got those changes all at once right after it was unfrozen. Scarlett now disconnects the
+  controller just before it freezes the game for sleep, and connects it again once the game has resumed, so the game
+  sees both while it runs. That reconnect is also what Steam Input needs to work in the game again.
+- **Controller reconnect after sleep (Settings → Quick Resume, ROG Ally).** **Whole controller** switches the
+  controller off and on, which needs nothing set up but can make it connect twice. **Gamepad only** disconnects just
+  the gamepad in Windows, so your mapping and lights stay and it connects once; it asks for admin approval once.
+- **Quick Resume reconnects the controller only for Steam games, and only when needed.** If Steam already found the
+  controller again after the game was unfrozen, nothing is reset. Otherwise Scarlett reconnects it once, and once
+  more only if Steam gave it to another app. Xbox and other games are left alone.
+- **Quick Resume fixes.**
+  - Old games closed to make room for a new one now get time to save first, and the new game doesn't start if you
+    back out meanwhile. A game that doesn't close in time goes back into Quick Resume instead of being lost.
+  - Two games on the same emulator no longer take each other's frozen process.
+  - When Windows doesn't let Scarlett force close a suspended game, Scarlett says so, and the game stays in Quick
+    Resume.
+  - When the part of a game that holds its window can't be frozen, the rest is unfrozen again rather than left
+    half-frozen.
+  - Resuming waits properly for a game to answer again before bringing its window to the front.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked

@@ -148,6 +148,7 @@ namespace Scarlett.Pages
             // lives as long as the app, like the other service events wired here.
             DesktopControlsService.LayoutRequested += OnDesktopLayoutRequested;
             QuickResume.Init(DispatcherQueue);
+            GamepadRestart.Init();
             OverlayService.Start();
             QuickResume.Prune();
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
