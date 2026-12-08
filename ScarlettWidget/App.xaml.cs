@@ -18,12 +18,12 @@ namespace ScarlettWidget
         {
             InitializeComponent();
             UnhandledException += (s, e) => Log.Write("CRASH " + e.Exception);
-            Log.Write("App started");
+            Log.Write("App started " + Log.Since());
         }
 
         protected override void OnActivated(IActivatedEventArgs args)
         {
-            Log.Write("OnActivated kind=" + args.Kind + " " + (args as IProtocolActivatedEventArgs)?.Uri);
+            Log.Write("OnActivated " + Log.Since() + " kind=" + args.Kind + " " + (args as IProtocolActivatedEventArgs)?.Uri);
             if (args.Kind != ActivationKind.Protocol) return;
             var protocol = (IProtocolActivatedEventArgs)args;
             if (!protocol.Uri.Scheme.Equals("ms-gamebarwidget", StringComparison.OrdinalIgnoreCase)) return;
@@ -37,7 +37,7 @@ namespace ScarlettWidget
             frame.Navigate(typeof(MainPage), _widget);
             Window.Current.Closed += (s, e) => _widget = null;
             Window.Current.Activate();
-            Log.Write("widget window activated");
+            Log.Write("widget window activated " + Log.Since());
         }
 
         /// <summary>Started outside Game Bar (e.g. from Start): just say where it lives.</summary>

@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
 
@@ -18,7 +19,8 @@ namespace Scarlett.Services
     /// the hardware work. They share the publisher folder "ScarlettShared":
     ///   widget-alive      touched by the widget every second while it's open
     ///   state.json        written by Scarlett (only while the widget is open): metrics, power, display, system
-    ///   cmd-*.json        written by the widget, executed and deleted by Scarlett
+    ///   cmd-*.json        written by the widget, executed and deleted by Scarlett (a "hello" as the widget opens
+    ///                     only wakes the watcher, so fresh state is written at once instead of on the next tick)
     /// </summary>
     public static class CommandCenterBridge
     {
@@ -32,6 +34,7 @@ namespace Scarlett.Services
         private static int _chargeLimit = 100;
         private static int? _brightness;
         private static DateTime _brightnessRead;
+        private static int _brightnessSet; // counts the widget's changes, so a slow read doesn't put back the value from before one
 
         /// <summary>Raised by the "menu" command: acts like a Command Center button press.</summary>
         public static event Action? MenuRequested;
@@ -113,6 +116,9 @@ namespace Scarlett.Services
         private static void Execute(JsonObject c)
         {
             string type = (string?)c["t"] ?? "";
+            // The widget says hello as it opens, only to wake this watcher: ProcessCommands then writes the state at once
+            // instead of on the next tick. Nothing to do, log or clear.
+            if (type == "hello") return;
             DebugLogger.Log($"[Widget] {c.ToJsonString()}");
             _lastError = null;
             switch (type)
@@ -148,6 +154,7 @@ namespace Scarlett.Services
                 case "brightness":
                     if (DeviceProfile.IsLivingRoom || _brightness == null) break;
                     _brightness = Math.Clamp((int?)c["v"] ?? 50, 0, 100);
+                    Interlocked.Increment(ref _brightnessSet);
                     _ = Task.Run(() => ScreenBrightness.Set(_brightness.Value));
                     break;
                 case "volume":
@@ -487,8 +494,19 @@ namespace Scarlett.Services
                     if (displayLocked) { modes = new(); rates = new(); }
                     if (!livingRoom && (_brightness == null || DateTime.UtcNow - _brightnessRead > TimeSpan.FromSeconds(30)))
                     {
-                        _brightness = ScreenBrightness.Get() ?? _brightness;
                         _brightnessRead = DateTime.UtcNow;
+                        if (_brightness == null) _brightness = ScreenBrightness.Get(); // the first time: the widget's brightness row depends on it
+                        else
+                        {
+                            // A WMI query (tens to hundreds of ms): off this write, so the state the widget waits for on
+                            // opening isn't held up. This write keeps the last value; the next one has the new.
+                            int seen = _brightnessSet;
+                            _ = Task.Run(() =>
+                            {
+                                var now = ScreenBrightness.Get();
+                                if (now != null && seen == Volatile.Read(ref _brightnessSet)) _brightness = now;
+                            });
+                        }
                     }
                     var control = PowerService.ControlStatus;
                     var state = new JsonObject
@@ -572,6 +590,7 @@ namespace Scarlett.Services
             private static PerformanceCounter? _apu;
             private static List<PerformanceCounter> _gpu = new();
             private static DateTime _gpuRefreshed;
+            private static bool _gpuRefreshing;
 
             private static JsonObject Read()
             {
@@ -628,25 +647,48 @@ namespace Scarlett.Services
                 catch { _apu = null; return null; }
             }
 
+            /// <summary>Under <see cref="Gate"/>. Until the first list of counters is ready: null.</summary>
             private static int? GpuPercent()
             {
                 try
                 {
-                    if (DateTime.UtcNow - _gpuRefreshed > TimeSpan.FromSeconds(10))
+                    // The list of 3D engines is renewed every 10 s (processes come and go) in the background: listing
+                    // them walks every process's engines and can take a few hundred ms, which held up the state the
+                    // widget waits for on opening. Meanwhile the current counters keep reading.
+                    if (DateTime.UtcNow - _gpuRefreshed > TimeSpan.FromSeconds(10) && !_gpuRefreshing)
                     {
-                        foreach (var c in _gpu) c.Dispose();
-                        var cat = new PerformanceCounterCategory("GPU Engine");
-                        _gpu = cat.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.OrdinalIgnoreCase))
-                                  .Select(n => new PerformanceCounter("GPU Engine", "Utilization Percentage", n, readOnly: true)).ToList();
-                        foreach (var c in _gpu) c.NextValue();
-                        _gpuRefreshed = DateTime.UtcNow;
-                        return null;
+                        _gpuRefreshing = true;
+                        _ = Task.Run(RefreshGpuCounters);
                     }
+                    if (_gpu.Count == 0) return null;
                     float sum = 0;
                     foreach (var c in _gpu) { try { sum += c.NextValue(); } catch { } }
                     return (int)Math.Round(Math.Min(100, sum));
                 }
                 catch { return null; }
+            }
+
+            private static void RefreshGpuCounters()
+            {
+                List<PerformanceCounter>? fresh = null;
+                try
+                {
+                    var cat = new PerformanceCounterCategory("GPU Engine");
+                    fresh = cat.GetInstanceNames().Where(n => n.EndsWith("engtype_3D", StringComparison.OrdinalIgnoreCase))
+                               .Select(n => new PerformanceCounter("GPU Engine", "Utilization Percentage", n, readOnly: true)).ToList();
+                    foreach (var c in fresh) c.NextValue(); // a counter's first reading is always 0: the next one is real
+                }
+                catch { }
+                lock (Gate)
+                {
+                    if (fresh != null)
+                    {
+                        foreach (var c in _gpu) c.Dispose();
+                        _gpu = fresh;
+                    }
+                    _gpuRefreshed = DateTime.UtcNow;
+                    _gpuRefreshing = false;
+                }
             }
 
             [StructLayout(LayoutKind.Sequential)]

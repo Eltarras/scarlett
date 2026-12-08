@@ -99,11 +99,22 @@ namespace ScarlettWidget
             _timer.Tick += (s, e) => Refresh();
             Loaded += (s, e) =>
             {
-                Log.Write("MainPage loaded " + ActualWidth + "x" + ActualHeight);
-                Refresh();
+                Log.Write("MainPage loaded " + Log.Since() + " " + ActualWidth + "x" + ActualHeight);
+                if (Window.Current != null) Window.Current.VisibilityChanged += OnWindowVisibilityChanged;
+                BeginOpen("opened");
                 _timer.Start();
             };
-            Unloaded += (s, e) => _timer.Stop();
+            Unloaded += (s, e) =>
+            {
+                _timer.Stop();
+                if (Window.Current != null) Window.Current.VisibilityChanged -= OnWindowVisibilityChanged;
+            };
+        }
+
+        /// <summary>Game Bar hid the widget with itself and now shows it again: start over as on opening.</summary>
+        private void OnWindowVisibilityChanged(object sender, Windows.UI.Core.VisibilityChangedEventArgs e)
+        {
+            if (e.Visible) BeginOpen("shown again");
         }
 
         protected override void OnNavigatedTo(NavigationEventArgs e) => _widget = e.Parameter as XboxGameBarWidget;
@@ -171,17 +182,77 @@ namespace ScarlettWidget
 
         // ── Refresh from Scarlett ───────────────────────────────────────────
 
+        // ── Opening ──
+        private DateTime _openedUtc;        // when the widget was opened or shown again
+        private DateTime _lastHeartbeat;
+        private DateTime _stateWritten;     // when Scarlett wrote the state shown
+        private bool _freshSinceOpen;       // Scarlett has written state since the widget opened
+        private bool _paintedSinceOpen;
+        private bool _fast;                 // looking at state.json every 100 ms while opening
+        private bool _waiting;              // no state at all yet, a moment after opening
+
+        /// <summary>
+        /// The widget was opened or shown again. Scarlett only writes state while the widget is open, so what's on disk is
+        /// old: show it at once anyway, say hello so Scarlett's command watcher writes fresh state straight away, and look
+        /// for it every 100 ms until it arrives. (It used to wait for both sides' 1 s timers and show "Waiting for Scarlett".)
+        /// </summary>
+        private void BeginOpen(string why)
+        {
+            _openedUtc = DateTime.UtcNow;
+            _freshSinceOpen = false;
+            _paintedSinceOpen = false;
+            Log.Write(why + " " + Log.Since());
+            Bridge.Heartbeat(); // first, so Scarlett counts the widget as open when the hello arrives
+            _lastHeartbeat = _openedUtc;
+            Bridge.Send(Bridge.Cmd("hello"));
+            SetFast(true);
+            Refresh();
+        }
+
+        private void SetFast(bool fast)
+        {
+            if (_fast == fast) return;
+            _fast = fast;
+            _timer.Interval = TimeSpan.FromMilliseconds(fast ? 100 : 1000);
+        }
+
         private void Refresh()
         {
-            if (Window.Current == null || Window.Current.Visible) Bridge.Heartbeat();
-            var s = Bridge.ReadState();
+            if (Window.Current != null && !Window.Current.Visible)
+            {
+                SetFast(false);
+                return; // hidden with Game Bar: nothing to show, and no heartbeat (Scarlett stops writing)
+            }
+            var now = DateTime.UtcNow;
+            if (now - _lastHeartbeat >= TimeSpan.FromMilliseconds(900))
+            {
+                Bridge.Heartbeat();
+                _lastHeartbeat = now;
+            }
+            bool opening = !_freshSinceOpen && now - _openedUtc < TimeSpan.FromSeconds(3);
+            // While opening, read the state again only once Scarlett has written it.
+            if (_fast && opening && _state != null && Bridge.StateWritten() == _stateWritten) return;
+
+            var s = Bridge.ReadState(out var written);
+            if (s != null && !_freshSinceOpen && written >= _openedUtc)
+            {
+                _freshSinceOpen = true;
+                Log.Write("first fresh state " + Log.Since() + " (" + (long)(now - _openedUtc).TotalMilliseconds + " ms after opening)");
+            }
+            if (_fast && (_freshSinceOpen || !opening)) SetFast(false);
+            // Old state is shown while opening (Scarlett answers within a moment); after that only state Scarlett wrote
+            // in the last 6 s counts, else Scarlett isn't running.
+            bool fresh = s != null && now - written <= TimeSpan.FromSeconds(6);
+            if (!fresh && !(opening && s != null)) s = null;
             _state = s;
+            _stateWritten = written;
+            _waiting = s == null && opening;
             // Scarlett's color choices: the focus ring is the highlight the user picked (Settings → System → Colors).
             // Older Scarlett versions don't send them, which counts as the defaults.
             if (s != null) Palette.ApplyChoices(s.Str("accent"), s.Str("highlight"));
 
             var game = s?.Obj("game");
-            string key = s == null ? "none" : (s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
+            string key = s == null ? (_waiting ? "waiting" : "none") :(s.Bool("supported") == false ? "unsupported" : (s.Bool("scarlett") == true ? "scarlett" : "ac") + "|" + (game?.Str("key") ?? ""));
             // Who is in control and who else runs are shown in the mode card: rebuild it when they change.
             if (s != null) key += "|" + s.Str("owner") + "|" + string.Join(",", AlsoRunning(s));
             if (s?.Obj("disp")?.Int("bright") != null) key += "|brightness";
@@ -201,7 +272,12 @@ namespace ScarlettWidget
                 _layoutKey = key;
                 Build();
             }
-            if (s == null) { Status.Text = "Waiting for Scarlett…"; return; }
+            if (s == null) { Status.Text = _waiting ? "Connecting to Scarlett…" : ""; return; }
+            if (!_paintedSinceOpen)
+            {
+                _paintedSinceOpen = true;
+                Log.Write("first paint (" + (fresh && written >= _openedUtc ? "fresh" : "stale, " + (long)(now - written).TotalSeconds + " s old") + ") " + Log.Since());
+            }
 
             var m = s.Obj("m");
             var parts = new List<string>();
@@ -599,6 +675,13 @@ namespace ScarlettWidget
 
         private void Build()
         {
+            // A rebuild (a game starts or ends, an app comes in behind Game Bar, Scarlett answers...) used to drop you back
+            // at the top with any option sheet closed. Remember where you were, to put you back there.
+            string focusName = FocusManager.GetFocusedElement() is Control had && IsInside(had, Body) ? AutomationProperties.GetName(had) : null;
+            string sheet = _sheet;
+            if (sheet != null) focusName = _sheetOpener != null ? AutomationProperties.GetName(_sheetOpener) : null;
+            double offset = Scroll.VerticalOffset;
+
             _updaters.Clear();
             _editingPower = false;
             _showEditing = null;
@@ -608,7 +691,9 @@ namespace ScarlettWidget
             var s = _state;
             if (s == null)
             {
-                Body.Children.Add(new Border { Padding = new Thickness(4, 14, 4, 0), Child = Note("Scarlett isn't running or hasn't answered yet. The Command Center works together with the Scarlett app.") });
+                Body.Children.Add(new Border { Padding = new Thickness(4, 14, 4, 0), Child = Note(_waiting
+                    ? "Connecting to Scarlett…"
+                    : "Scarlett isn't running or hasn't answered yet. The Command Center works together with the Scarlett app.") });
                 return;
             }
 
@@ -624,6 +709,18 @@ namespace ScarlettWidget
             Hint("Options", "☰");
             Hint("Close", "B");
             Apply(s);
+
+            // Once the new controls are laid out: the same scroll position, focus on the same control, and its sheet
+            // open again if one was (only if the control that opened it is still there).
+            if (focusName == null && sheet == null && offset <= 0) return;
+            _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () =>
+            {
+                if (_state == null) return;
+                Scroll.ChangeView(null, offset, null, true);
+                var again = focusName == null ? null : FindByName(Body, focusName);
+                if (again == null || !again.Focus(FocusState.Keyboard)) return;
+                if (sheet != null && _sheet == null) OpenSheet(sheet);
+            });
         }
 
         private void Hint(string label, params string[] keys)
@@ -1312,6 +1409,26 @@ namespace ScarlettWidget
                 else if (c is ContentControl cc && cc.Content is Panel cp) SheetButtons(cp, into);
             }
             return into;
+        }
+
+        private static bool IsInside(DependencyObject d, DependencyObject ancestor)
+        {
+            for (var p = d; p != null; p = VisualTreeHelper.GetParent(p))
+                if (p == ancestor) return true;
+            return false;
+        }
+
+        /// <summary>The visible, focusable control under root with this accessible name (tiles, rows and sliders all have one).</summary>
+        private static Control FindByName(DependencyObject root, string name)
+        {
+            int n = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < n; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is Control c && c.IsEnabled && c.IsTabStop && c.Visibility == Visibility.Visible && AutomationProperties.GetName(c) == name) return c;
+                if (FindByName(child, name) is Control found) return found;
+            }
+            return null;
         }
 
         private static Control FindFirstFocusable(Panel p)
