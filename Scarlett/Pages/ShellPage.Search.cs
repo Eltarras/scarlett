@@ -100,7 +100,7 @@ namespace Scarlett.Pages
         /// <summary>Play it if installed, show its download if one is running, otherwise download it in Scarlett.</summary>
         private async Task GetStoreItemAsync(StoreItem s)
         {
-            if (InstalledFor(s) is Game installed) { OpenLaunch(installed); return; }
+            if (InstalledFor(s) is Game installed) { _gamePage.OpenGame(installed); return; }
             if (DownloadManager.Find(s) is DownloadJob job && job.Active) { OpenOptions(); return; }
             if (s.Source == GameSource.Epic)
             {
@@ -135,7 +135,7 @@ namespace Scarlett.Pages
         {
             _gamePassFeed.RefreshBadges();
             _storeFeed.RefreshPrices();
-            if (_product != null) UpdateProductButtons();
+            if (_gamePage.Product != null) _gamePage.Refresh();
             _librarySurface.DownloadsChanged();
 
             var active = DownloadManager.ActiveJobs.ToList();

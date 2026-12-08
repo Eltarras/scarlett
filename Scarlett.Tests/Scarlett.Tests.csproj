@@ -98,6 +98,9 @@
     <Compile Include="../Scarlett/Surfaces/GamePass/GamePassViewModel.cs" Link="Surfaces/GamePassViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Library/LibraryViewModel.cs" Link="Surfaces/LibraryViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />
+    <Compile Include="../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
     <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />

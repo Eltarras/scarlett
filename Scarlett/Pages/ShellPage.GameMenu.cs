@@ -706,7 +706,7 @@ namespace Scarlett.Pages
 
         private async Task ResumeSuspendedAsync(Game g)
         {
-            CloseLaunch();
+            _gamePage.Close();
             ShowResumeTransition(g);
             var ms = await QuickResume.ResumeAsync(g.Key, ResumeTransitionTime);
             HideResumeTransition(delayMs: ms == null ? 0 : 600);

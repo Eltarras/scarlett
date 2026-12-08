@@ -123,7 +123,7 @@ namespace Scarlett.Pages
                         await _libraryFeed.LoadOwnedAsync(force: true);
                         await LibraryService.ForceRefreshAsync();
                         panel.Back?.Invoke();
-                        if (_pageOpen) RefreshGamePage();
+                        _gamePage.Refresh();
                     } },
                 new() { Label = L10n.Get("OpenOnThisPC"), Detail = L10n.Format("PressCtrlShiftHOr0ToReturn", MenuButtonName), Invoke = () => _ = OpenUriAsync(original.AbsoluteUri) },
             });

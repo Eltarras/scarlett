@@ -16,7 +16,7 @@ namespace Scarlett.Pages
 
         private void StartPerfProbe()
         {
-            FrameProbe.StartIfRequested(() => $"{_tab}{(_panels.Count > 0 ? " +panel" : "")}{(_pageOpen ? " +page" : "")}");
+            FrameProbe.StartIfRequested(() => $"{_tab}{(_panels.Count > 0 ? " +panel" : "")}{(_gamePage.IsOpen ? " +page" : "")}");
             if (!FrameProbe.Enabled) return;
             _perfWatch = DispatcherQueue.CreateTimer();
             _perfWatch.Interval = TimeSpan.FromSeconds(2);
@@ -38,7 +38,7 @@ namespace Scarlett.Pages
             try
             {
                 CloseAllPanels();
-                CloseLaunch();
+                _gamePage.Close();
                 ShowTab(Tab.Home);
                 await Wait(1500);
 
@@ -82,7 +82,7 @@ namespace Scarlett.Pages
                     {
                         for (int i = 0; i < 2; i++)
                         {
-                            OpenLaunch(game);
+                            _gamePage.OpenGame(game);
                             await Wait(1500);
                             await Press(PadButton.Down, 1, 300);
                             await Press(PadButton.Right, 3, 200);
@@ -115,7 +115,7 @@ namespace Scarlett.Pages
         {
             for (int i = 0; i < times; i++)
             {
-                if (_panels.Count == 0 && !_pageOpen && b is PadButton.A) return; // never launch anything
+                if (_panels.Count == 0 && !_gamePage.IsOpen && b is PadButton.A) return; // never launch anything
                 long t = FrameProbe.Stamp();
                 OnPad(b);
                 FrameProbe.AddWorkSince("input", t);

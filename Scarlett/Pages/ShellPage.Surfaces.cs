@@ -40,6 +40,9 @@ namespace Scarlett.Pages
         /// <summary>The Store tab, which ≡ Options asks for its focused game.</summary>
         private readonly StoreSurface _storeSurface;
 
+        /// <summary>The game page, over the tabs; ≡ Options, the launch code and the shell's refreshes reach it here.</summary>
+        private readonly GamePageSurface _gamePage;
+
         /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
         private readonly ISurface[] _tabSurfaces;
 
@@ -69,8 +72,8 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenTitle(string title)
         {
-            if (_libraryFeed.EntryForTitle(title) is LibraryEntry entry) OpenLaunchEntry(entry);
-            else OpenStoreProduct(new StoreGame { Key = UnifiedStore.Key(title), Title = title });
+            if (_libraryFeed.EntryForTitle(title) is LibraryEntry entry) _gamePage.OpenEntry(entry);
+            else _gamePage.OpenStoreProduct(new StoreGame { Key = UnifiedStore.Key(title), Title = title });
         }
 
         LibraryEntry? IShellHost.EntryForTitle(string title) => _libraryFeed.EntryForTitle(title);
@@ -79,7 +82,7 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenUri(string uri) => _ = OpenUriAsync(uri);
 
-        void IShellHost.OpenStoreProduct(StoreGame game) => OpenStoreProduct(game);
+        void IShellHost.OpenStoreProduct(StoreGame game) => _gamePage.OpenStoreProduct(game);
 
         void IShellHost.OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open) =>
             OpenCatalogGrid(eyebrow, title, items, open);
@@ -104,13 +107,13 @@ namespace Scarlett.Pages
 
         void IShellHost.UpdateAmbient() => UpdateAmbient();
 
-        bool IShellHost.PageOrMenuOpen => _pageOpen || _menuOpen;
+        bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _menuOpen;
 
         bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && SurfaceOf(_tab) == surface;
 
-        void IShellHost.OpenEntry(LibraryEntry entry) => OpenLaunchEntry(entry);
+        void IShellHost.OpenEntry(LibraryEntry entry) => _gamePage.OpenEntry(entry);
 
-        void IShellHost.OpenGame(Game game) => OpenLaunch(game);
+        void IShellHost.OpenGame(Game game) => _gamePage.OpenGame(game);
 
         void IShellHost.OpenAchievements(Game game) => OpenAchievementsFromLibrary(game);
 
@@ -124,7 +127,7 @@ namespace Scarlett.Pages
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
-        void IShellHost.ShowToast(string text, int ms) => ShowToast(text, ms: ms);
+        void IShellHost.ShowToast(string text, int ms, bool spinner) => ShowToast(text, spinner, ms);
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
 
@@ -145,5 +148,26 @@ namespace Scarlett.Pages
         Task IShellHost.ResumeSuspendedAsync(Game game) => ResumeSuspendedAsync(game);
 
         void IShellHost.Rebuild() => Rebuild();
+
+        void IShellHost.OpenOverlay(ISurface overlay) => _surfaces.Push(overlay);
+
+        void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
+
+        // The tab names are the same strings the page's Back button names its tab by.
+        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : TabNames[(int)_tab];
+
+        void IShellHost.PageClosed(bool back) => FinishCatalogGame(back);
+
+        bool IShellHost.Launching => _launching;
+
+        void IShellHost.Launch() => ConfirmLaunch();
+
+        void IShellHost.LoadingScreenInput(PadButton button) => LaunchingInput(button);
+
+        void IShellHost.ClosePanel() => Pop();
+
+        Task IShellHost.GetStoreItemAsync(StoreItem item) => GetStoreItemAsync(item);
+
+        void IShellHost.OpenPhoneCheckout(string checkout) => OpenPhoneCheckout(checkout);
     }
 }
