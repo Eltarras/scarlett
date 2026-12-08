@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The in-game menu shows over games in exclusive full screen.** In a game running in exclusive full screen (such
+  as Batman: Arkham Knight), pressing the menu button froze the picture and the menu never appeared, though it
+  still took presses. Scarlett now notices exclusive full screen and opens the menu in its own window instead,
+  which brings the game out of exclusive full screen while the menu is up. Reported by fool on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked
