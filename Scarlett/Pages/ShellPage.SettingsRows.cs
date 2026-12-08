@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -184,14 +185,14 @@ namespace Scarlett.Pages
                 string text = i == 0 ? L10n.Get("DeviceControlScarlettDescription")
                     : L10n.Format("DeviceControlAppDescription", choices[i - 1].Name);
                 var preview = new StackPanel { Spacing = 10 };
-                preview.Children.Add(new TextBlock { Text = text, FontSize = 16, TextWrapping = TextWrapping.WrapWholeWords });
+                preview.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.WrapWholeWords });
                 if (i == Current())
                 {
-                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = 14, Opacity = 0.7 });
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = TypeRamp.Body, Opacity = 0.7 });
                     if (AlsoRunningNote(PowerService.ControlStatus) is { } also)
-                        preview.Children.Add(new TextBlock { Text = also, FontSize = 14, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = also, FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
                     if (ToTurnOff(i) is { Count: > 0 } off)
-                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = 14, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 }
                 return preview;
             }
@@ -248,6 +249,10 @@ namespace Scarlett.Pages
                 Selected = () => Math.Max(0, Array.IndexOf(ChargeLimits, Current())),
                 // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
                 Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = ChargeLimits[i] }),
+                // The device can't be asked for its limit, and one set elsewhere (Armoury Crate, before Scarlett had the
+                // device) stays in force: until Scarlett sets one the row shows 100% and could be at 80%. So the option
+                // shown as current is sent again too; otherwise choosing 100% there would change nothing.
+                ChooseAgain = _ => true,
             };
         }
 
@@ -496,6 +501,20 @@ namespace Scarlett.Pages
             var detectedDevice = DeviceProfile.Detected;
             var rows = new List<PadRow>
             {
+                // Colors: applied at once everywhere (Appearance), so stepping through them with ←/→ shows each one.
+                PadRow.Section(L10n.Get("Colors")),
+                new() { Label = L10n.Get("AccentColor"), Glyph = "\uE790", Detail = L10n.Get("AccentColorDescription"),
+                    Options = ColorChoices.Accents.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(ColorChoices.Accents[i], Appearance.Highlight),
+                    Choose = i => Appearance.Choose(accent: ColorChoices.Accents[i]) },
+                new() { Label = L10n.Get("HighlightColor"), Glyph = "\uE7E6", Detail = L10n.Get("HighlightColorDescription"),
+                    Options = ColorChoices.Highlights.Select(ColorChoices.Name).ToArray(),
+                    Selected = () => ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight),
+                    Preview = () => ColorSample.Create(Appearance.Accent, Appearance.Highlight),
+                    PreviewOption = i => ColorSample.Create(Appearance.Accent, ColorChoices.Highlights[i]),
+                    Choose = i => Appearance.Choose(highlight: ColorChoices.Highlights[i]) },
                 PadRow.Section(L10n.Get("Device")),
                 new() { Label = L10n.Get("HardwareDetected"), Glyph = "", Fact = true,
                     Value = () => detectedDevice?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC") },
@@ -620,7 +639,7 @@ namespace Scarlett.Pages
                 Children =
                 {
                     code,
-                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = 14, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White) },
+                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) },
                 },
             };
 

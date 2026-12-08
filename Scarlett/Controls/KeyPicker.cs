@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,7 +25,8 @@ namespace Scarlett.Controls
 
         private static readonly Key[][] Main = BuildMain();
         private static readonly Key[][] More = BuildMore();
-        private const double U = 58, Gap = 6;
+        private static double U => Metrics.KeyPicker.KeySize;
+        private static double Gap => Metrics.KeyPicker.Gap;
 
         private readonly Canvas _canvas = new();
         private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -193,10 +195,10 @@ namespace Scarlett.Controls
                     int row = r, col = c;
                     var cap = new Border
                     {
-                        Width = key.Width * U - Gap, Height = U - Gap, CornerRadius = new CornerRadius(8),
+                        Width = key.Width * U - Gap, Height = U - Gap, CornerRadius = Shape.CornerMedium,
                         Child = new TextBlock
                         {
-                            Text = key.Cap, FontSize = key.Cap.Length > 3 ? 14 : 19, FontWeight = FontWeights.SemiBold,
+                            Text = key.Cap, FontSize = key.Cap.Length > 3 ? TypeRamp.Body : TypeRamp.TitleSmall, FontWeight = TypeRamp.SemiBold,
                             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                         },
                     };
@@ -221,9 +223,9 @@ namespace Scarlett.Controls
             foreach (var (label, l) in new[] { (L10n.Get("KeyboardTab"), Main), (L10n.Get("MoreKeys"), More) })
                 _tabs.Children.Add(new Border
                 {
-                    Padding = new Thickness(14, 5, 14, 6), CornerRadius = new CornerRadius(15),
-                    Background = new SolidColorBrush(l == layout ? Colors.White : ColorHelper.FromArgb(0x1A, 255, 255, 255)),
-                    Child = new TextBlock { Text = label, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(l == layout ? Colors.Black : Colors.White) },
+                    Padding = new Thickness(14, 5, 14, 6), CornerRadius = Shape.PillCorner(30),
+                    Background = new SolidColorBrush(l == layout ? Palette.OverlayLight : Palette.LightAt(Theming.Opacity.Hairline)),
+                    Child = new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = new SolidColorBrush(l == layout ? Palette.Black : Palette.Text) },
                 });
             Paint();
         }
@@ -237,11 +239,11 @@ namespace Scarlett.Controls
                 bool isFocused = ReferenceEquals(key, focused), isCurrent = key.Vk == current;
                 // Held modifiers: both caps of the modifier get a green outline and tint.
                 bool held = _held.Holds(key.Vk);
-                cap.Background = new SolidColorBrush(isCurrent ? C(0x84, 0xE0, 0x8C) : held ? C(0x84, 0xE0, 0x8C, 0x40)
-                    : isFocused ? C(255, 255, 255, 0x38) : C(255, 255, 255, 0x14));
-                cap.BorderBrush = new SolidColorBrush(isFocused ? Colors.White : held ? C(0x84, 0xE0, 0x8C) : Colors.Transparent);
+                cap.Background = new SolidColorBrush(isCurrent ? Palette.Accent : held ? Palette.Alpha(Palette.Accent, 0x40)
+                    : isFocused ? Palette.LightAt(Theming.Opacity.Strong) : Palette.LightAt(Theming.Opacity.Subtle));
+                cap.BorderBrush = new SolidColorBrush(isFocused ? Palette.FocusRing : held ? Palette.Accent : Colors.Transparent);
                 cap.BorderThickness = new Thickness(isFocused || held ? 3 : 0);
-                ((TextBlock)cap.Child).Foreground = new SolidColorBrush(isCurrent ? C(0x0B, 0x1A, 0x0C) : Colors.White);
+                ((TextBlock)cap.Child).Foreground = new SolidColorBrush(isCurrent ? Palette.TextOnAccent : Palette.Text);
             }
             PaintStrip(focused);
         }
@@ -256,7 +258,7 @@ namespace Scarlett.Controls
             foreach (string name in KeyCombo.ModifierNames(_held.Flags, ControllerMap.ModifierName))
             {
                 _strip.Children.Add(StripCap(name, held: true));
-                _strip.Children.Add(new TextBlock { Text = "+", FontSize = 15, FontWeight = FontWeights.SemiBold, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center });
+                _strip.Children.Add(new TextBlock { Text = "+", FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center });
             }
             string next = _held.Holds(focused.Vk) ? "…"
                 : KeyCombo.FlagOf(focused.Vk) is int flag ? ControllerMap.ModifierName(flag) : focused.Name;
@@ -265,19 +267,17 @@ namespace Scarlett.Controls
 
         private static Border StripCap(string text, bool held) => new()
         {
-            Height = 30, MinWidth = 36, Padding = new Thickness(10, 0, 10, 0), CornerRadius = new CornerRadius(7),
-            Background = new SolidColorBrush(held ? C(0x84, 0xE0, 0x8C, 0x40) : Colors.Transparent),
-            BorderBrush = new SolidColorBrush(held ? C(0x84, 0xE0, 0x8C) : C(255, 255, 255, 0x59)),
+            Height = 30, MinWidth = 36, Padding = new Thickness(10, 0, 10, 0), CornerRadius = Shape.CornerSmall,
+            Background = new SolidColorBrush(held ? Palette.Alpha(Palette.Accent, 0x40) : Colors.Transparent),
+            BorderBrush = new SolidColorBrush(held ? Palette.Accent : Palette.LightAt(Theming.Opacity.FocusDim)),
             BorderThickness = new Thickness(2),
             Child = new TextBlock
             {
-                Text = text, FontSize = 14, FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(held ? Colors.White : C(255, 255, 255, 0xB3)),
+                Text = text, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold,
+                Foreground = new SolidColorBrush(held ? Palette.Text : Palette.LightAt(Theming.Opacity.Text)),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };
-
-        private static Color C(byte r, byte g, byte b, byte a = 255) => ColorHelper.FromArgb(a, r, g, b);
 
         // ------------------------------------------------------------------ layouts
 

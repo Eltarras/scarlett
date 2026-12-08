@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Models;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -24,8 +25,8 @@ namespace Scarlett.Controls
         private const double TopViewOffset = 75; // the top views are drawn 200 high
 
         // Internal so the Controller panel's own marks (shoulder tabs, back paddles) match the drawings.
-        internal static readonly Color Line = C(0xB8, 0xC4, 0xBD), Detail = C(0x6F, 0x7B, 0x75), Body = C(0x12, 0x17, 0x14),
-            Glass = C(0x0A, 0x0D, 0x0B), Idle = C(0x1A, 0x20, 0x1D), Mapped = C(0x32, 0x3D, 0x38), Bright = C(0xE6, 0xEB, 0xE8);
+        internal static readonly Color Line = Palette.Illustration.Line, Detail = Palette.Illustration.Detail, Body = Palette.Illustration.Body,
+            Glass = Palette.Illustration.Glass, Idle = Palette.Illustration.Idle, Mapped = Palette.Illustration.Mapped, Bright = Palette.Illustration.Bright;
         private static readonly ISet<GamepadInputId> NoneMapped = new HashSet<GamepadInputId>();
 
         /// <summary>
@@ -75,7 +76,7 @@ namespace Scarlett.Controls
             content.Children.Add(view);
             content.Children.Add(new TextBlock
             {
-                Text = buttonName ?? input.ToString(), FontSize = 23, FontWeight = FontWeights.SemiBold,
+                Text = buttonName ?? input.ToString(), FontSize = TypeRamp.Title, FontWeight = TypeRamp.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
             });
             content.Children.Add(KeyCap(key, 28, 72, 46));
@@ -134,14 +135,14 @@ namespace Scarlett.Controls
                 if (thumbnail) return;
                 bool on = On(id), isMapped = mapped.Contains(id);
                 if (label != null) Anchor(id, lx, ly);
-                if (on) Add(canvas, ControllerMapPreview.Shape(data, null, new SolidColorBrush(C(0x84, 0xE0, 0x8C, 0x59)), 9, round: true));
+                if (on) Add(canvas, ControllerMapPreview.Shape(data, null, new SolidColorBrush(Palette.Alpha(Palette.Accent, 0x59)), 9, round: true));
                 Draw(data, on ? Accent : isMapped ? Mapped : Idle, on ? Accent : isMapped ? Bright : Line, 1.6);
                 if (label == null) return;
                 var text = new TextBlock
                 {
-                    Text = label, FontSize = fontSize, FontWeight = FontWeights.Bold, Width = fontSize * 4,
+                    Text = label, FontSize = fontSize, FontWeight = TypeRamp.Bold, Width = fontSize * 4,
                     TextAlignment = TextAlignment.Center, IsHitTestVisible = false,
-                    Foreground = new SolidColorBrush(on ? AccentDark : isMapped ? Bright : C(0x8A, 0x94, 0x8E)),
+                    Foreground = new SolidColorBrush(on ? AccentDark : isMapped ? Bright : Palette.Illustration.Label),
                 };
                 Canvas.SetLeft(text, lx - fontSize * 2);
                 Canvas.SetTop(text, ly - fontSize * 0.68);
@@ -153,7 +154,7 @@ namespace Scarlett.Controls
                 if (thumbnail) { Draw(Circle(cx, cy, cap), Line, null, 0); return; }
                 Draw(Circle(cx, cy, well), Glass, Detail, 1.5);
                 Part(id, Circle(cx, cy, cap), label, cx, cy, 11);
-                Draw(Circle(cx, cy, cap * 0.68), null, On(id) ? C(0x0B, 0x1A, 0x0C, 0x59) : Detail, 1.2);
+                Draw(Circle(cx, cy, cap * 0.68), null, On(id) ? Palette.Alpha(Palette.TextOnAccent, 0x59) : Detail, 1.2);
             }
 
             /// <param name="disc">Radius of the round plate under the cross, where the model has one.</param>

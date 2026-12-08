@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -63,12 +64,12 @@ namespace Scarlett.Pages
             head.Children.Add(new StickMeter(null, () => DeadZones(ControllerMap.PadMap), size: 170, emphasis: () => SelectedDeadZone(panel), sticks: pulses));
             head.Children.Add(new TextBlock
             {
-                Text = L10n.Get("StickDeadZonesPageHint"), FontSize = 15, FontWeight = FontWeights.SemiBold,
+                Text = L10n.Get("StickDeadZonesPageHint"), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 4, 0, 0),
             });
             head.Children.Add(new TextBlock
             {
-                Text = L10n.Get("StickDotShowsWhatGamesSee"), FontSize = 13, Opacity = 0.7, MaxWidth = 560,
+                Text = L10n.Get("StickDotShowsWhatGamesSee"), FontSize = TypeRamp.BodySmall, Opacity = 0.7, MaxWidth = 560,
                 TextWrapping = TextWrapping.WrapWholeWords, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center,
             });
             panel.Extra = head;

@@ -119,6 +119,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TurningAGameOnAndOffUsesItsKeyOnly()
+        {
+            var s = new DesktopControlsSettings();
+            var on = DesktopMap.WithGame(s, "manual:chrome", on: true);
+            Assert.Equal(new[] { "manual:chrome" }, on.OnGames);
+            Assert.Empty(s.OnGames);
+            Assert.Equal(new[] { "manual:chrome" }, DesktopMap.WithGame(on, "manual:chrome", on: true).OnGames);
+            var off = DesktopMap.WithGame(on, "manual:chrome", on: false);
+            Assert.Empty(off.OnGames);
+            Assert.Empty(off.OffApps);
+            Assert.Empty(off.OnApps);
+        }
+
+        [Fact]
         public void SpeedsSnapToTheirSteps()
         {
             Assert.Equal(50, DesktopMap.Speed(52));

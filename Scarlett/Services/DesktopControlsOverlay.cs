@@ -6,6 +6,7 @@ using System.Drawing.Text;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Scarlett.Theming;
 
 namespace Scarlett.Services
 {
@@ -245,13 +246,15 @@ namespace Scarlett.Services
         // ── Drawing ─────────────────────────────────────────────────────
 
         // The performance overlay's look: dark translucent rounded shapes, light text.
-        private static readonly Color Back = Color.FromArgb(215, 12, 14, 13), CapLine = Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF),
-            Dim = Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF), Accent = Color.FromArgb(0x84, 0xE0, 0x8C);
+        private static readonly Color Back = GdiPalette.From(Palette.Background, 215), CapLine = GdiPalette.From(Palette.OverlayLight, Opacity.Text),
+            Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text);
+        // Read when the pill is drawn, so it's in the accent chosen now (this runs on the overlay's own thread).
+        private static Color Accent => GdiPalette.From(Palette.Accent);
 
         private static Bitmap RenderPill(string title, string message, float scale)
         {
-            using var bold = new Font("Segoe UI", 14f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var regular = new Font("Segoe UI", 14f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var bold = new Font(TypeRamp.GdiFamily, 14f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var regular = new Font(TypeRamp.GdiFamily, 14f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
             using var probe = new Bitmap(1, 1);
             using var pg = Graphics.FromImage(probe);
             SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
@@ -265,7 +268,7 @@ namespace Scarlett.Services
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             using (var bg = new SolidBrush(Back))
-            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), bmp.Height / 2f))
+            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), (float)Shape.Pill(bmp.Height)))
                 g.FillPath(bg, path);
             // A small mouse: a rounded outline with the wheel line, in the accent colour.
             float mx = pad, my = (height - glyph * 1.35f) / 2;
@@ -276,7 +279,7 @@ namespace Scarlett.Services
                 g.DrawLine(pen, mx + glyph / 2, my + glyph * 0.25f, mx + glyph / 2, my + glyph * 0.55f);
             }
             float x = pad + glyph + gap;
-            Text(g, title, bold, Color.White, x, (height - titleSize.Height) / 2);
+            Text(g, title, bold, GdiPalette.From(Palette.Text), x, (height - titleSize.Height) / 2);
             Text(g, message, regular, Dim, x + titleSize.Width + gap, (height - textSize.Height) / 2);
             return bmp;
         }
@@ -294,10 +297,10 @@ namespace Scarlett.Services
 
         private static Bitmap RenderCardAt(DesktopCard card, float scale)
         {
-            using var title = new Font("Segoe UI", 18f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var text = new Font("Segoe UI", 13.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-            using var note = new Font("Segoe UI", 12f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-            using var cap = new Font("Segoe UI", 11f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var title = new Font(TypeRamp.GdiFamily, 18f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var text = new Font(TypeRamp.GdiFamily, 13.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var note = new Font(TypeRamp.GdiFamily, 12f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var cap = new Font(TypeRamp.GdiFamily, 11f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
             using var probe = new Bitmap(1, 1);
             using var pg = Graphics.FromImage(probe);
             SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
@@ -324,18 +327,18 @@ namespace Scarlett.Services
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             using (var bg = new SolidBrush(Back))
-            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), 16 * scale))
+            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), (float)Shape.RadiusXXL * scale))
                 g.FillPath(bg, path);
 
-            Text(g, card.Title, title, Color.White, pad, pad);
+            Text(g, card.Title, title, GdiPalette.From(Palette.Text), pad, pad);
 
             void Cap(string s, float x, float y, float w)
             {
                 using var pen = new Pen(CapLine, 1.5f * scale);
-                using var outline = Rounded(new RectangleF(x, y + (row - capHeight) / 2, w, capHeight), 6 * scale);
+                using var outline = Rounded(new RectangleF(x, y + (row - capHeight) / 2, w, capHeight), (float)Shape.RadiusSmall * scale);
                 g.DrawPath(pen, outline);
                 var size = Measure(s, cap);
-                Text(g, s, cap, Color.White, x + (w - size.Width) / 2, y + (row - size.Height) / 2);
+                Text(g, s, cap, GdiPalette.From(Palette.Text), x + (w - size.Width) / 2, y + (row - size.Height) / 2);
             }
 
             float cx = pad + Math.Max(0, (width - pad * 2 - body) / 2);
@@ -347,7 +350,7 @@ namespace Scarlett.Services
                     Cap(r.Cap, cx, y, column.Caps);
                     float tx = cx + column.Caps + capGap;
                     var size = Measure(r.Text, text);
-                    Text(g, r.Text, text, Color.White, tx, y + (row - size.Height) / 2);
+                    Text(g, r.Text, text, GdiPalette.From(Palette.Text), tx, y + (row - size.Height) / 2);
                     if (r.Note != null)
                     {
                         var noteSize = Measure(" · " + r.Note, note);
@@ -358,7 +361,7 @@ namespace Scarlett.Services
                 cx += column.Caps + capGap + column.Texts + columnGap;
             }
 
-            using (var line = new Pen(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF), 1f * scale))
+            using (var line = new Pen(GdiPalette.From(Palette.OverlayLight, Opacity.Fill), 1f * scale))
                 g.DrawLine(line, pad, footerTop - footerGap / 2, width - pad, footerTop - footerGap / 2);
             float hx = width - pad - hintsWidth;
             foreach (var h in card.Hints)
@@ -397,7 +400,7 @@ namespace Scarlett.Services
             var bmp = _drawn;
             if (bmp == null) return;
             IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);
-            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp);
+            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp); // tokens: local (GetHbitmap background key, not a drawn color)
             try
             {
                 var size = new SIZE { cx = bmp.Width, cy = bmp.Height };

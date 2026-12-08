@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 
@@ -24,10 +25,10 @@ namespace Scarlett.Controls
         /// <summary>A row under the buttons that does something when pressed.</summary>
         internal sealed record ActionRow(string Label, string Glyph, Action Invoke);
 
-        private static readonly SolidColorBrush CardBrush = new(ColorHelper.FromArgb(255, 29, 33, 30));
-        private static readonly SolidColorBrush FocusedBrush = new(ColorHelper.FromArgb(255, 58, 63, 59));
+        private static readonly SolidColorBrush CardBrush = new(Palette.Surface);
+        private static readonly SolidColorBrush FocusedBrush = new(Palette.SurfaceFocused);
         private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
-        private static readonly SolidColorBrush White = new(Colors.White);
+        private static SolidColorBrush White => Palette.FocusRingBrush;
 
         private readonly Grid _grid = new() { ColumnSpacing = 8, RowSpacing = 6 };
         private readonly ScrollViewer _scroll;
@@ -81,7 +82,7 @@ namespace Scarlett.Controls
                 row = AddRow();
                 Add(new TextBlock
                 {
-                    Text = slot.Name, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+                    Text = slot.Name, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 4, 0),
                 }, row, 0);
                 var cells = new Border?[2];
@@ -102,8 +103,8 @@ namespace Scarlett.Controls
                     Orientation = Orientation.Horizontal, Spacing = 6, Opacity = 0.7, Margin = new Thickness(4, 4, 0, 4),
                     Children =
                     {
-                        new FontIcon { Glyph = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) },
-                        new TextBlock { Text = note, FontSize = 12.5, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 640 },
+                        new FontIcon { Glyph = "", FontSize = TypeRamp.Label, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) },
+                        new TextBlock { Text = note, FontSize = TypeRamp.Label, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 640 },
                     },
                 };
                 Add(line, row, 0, span: 3);
@@ -118,8 +119,8 @@ namespace Scarlett.Controls
                     Orientation = Orientation.Horizontal, Spacing = 12,
                     Children =
                     {
-                        new FontIcon { Glyph = action.Glyph, FontSize = 16, VerticalAlignment = VerticalAlignment.Center },
-                        new TextBlock { Text = action.Label, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                        new FontIcon { Glyph = action.Glyph, FontSize = TypeRamp.Subtitle, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = action.Label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                     },
                 }, line, 0);
                 Add(box, row, 0, span: 3);
@@ -213,8 +214,8 @@ namespace Scarlett.Controls
             var content = new StackPanel { Spacing = 2 };
             content.Children.Add(new TextBlock
             {
-                Text = text, FontSize = 15, MaxLines = 1, TextTrimming = TextTrimming.CharacterEllipsis,
-                FontWeight = changed ? FontWeights.SemiBold : FontWeights.Normal, Opacity = changed ? 1 : 0.55,
+                Text = text, FontSize = TypeRamp.BodyLarge, MaxLines = 1, TextTrimming = TextTrimming.CharacterEllipsis,
+                FontWeight = changed ? TypeRamp.SemiBold : TypeRamp.Regular, Opacity = changed ? 1 : 0.55,
             });
             var box = Box(content, line, col);
             if (blocked != null) box.Opacity = 0.45;
@@ -225,7 +226,7 @@ namespace Scarlett.Controls
         {
             var box = new Border
             {
-                Background = CardBrush, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), BorderBrush = Transparent,
+                Background = CardBrush, CornerRadius = Shape.CornerMedium, BorderThickness = new Thickness(2), BorderBrush = Transparent,
                 Padding = new Thickness(12, 8, 12, 8), MinHeight = 42, Child = content,
             };
             box.Tapped += (_, e) =>
@@ -244,7 +245,7 @@ namespace Scarlett.Controls
 
         private static TextBlock Heading(string text) => new()
         {
-            Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 0, 0, 0),
+            Text = text, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 0, 0, 0),
         };
 
         private int AddRow()

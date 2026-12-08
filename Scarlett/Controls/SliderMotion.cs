@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -65,7 +66,7 @@ namespace Scarlett.Controls
         /// <summary>Pushed past an end: the element knocks against it and springs back, with a light click.</summary>
         public static void Bump(UIElement el, int dir)
         {
-            el.TranslationTransition ??= new Vector3Transition { Duration = TimeSpan.FromMilliseconds(90) };
+            el.TranslationTransition ??= new Vector3Transition { Duration = Motion.Quick };
             el.Translation = new Vector3(dir * 7, 0, 0);
             var timer = el.DispatcherQueue.CreateTimer();
             timer.Interval = TimeSpan.FromMilliseconds(95);

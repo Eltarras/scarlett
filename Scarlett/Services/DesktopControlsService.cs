@@ -20,9 +20,10 @@ namespace Scarlett.Services
     internal sealed record DesktopAppState(string App, string Name, bool On);
 
     /// <summary>
-    /// Desktop controls: while an app that isn't a game is in front (a browser, File Explorer, the Windows desktop), the
-    /// controller works as mouse and keyboard. The right stick moves the pointer, the left one scrolls and the buttons
-    /// click or type, by the Desktop map (DesktopMap). Built like gyro aiming (GyroAimService): Scarlett stays behind
+    /// Desktop controls: while an app that isn't a game is in front (a browser, File Explorer, the Windows desktop), or a
+    /// game of the library they were turned on for (DesktopControlsSettings.OnGames), the controller works as mouse and
+    /// keyboard. The right stick moves the pointer, the left one scrolls and the buttons click or type, by the Desktop
+    /// map (DesktopMap). Built like gyro aiming (GyroAimService): Scarlett stays behind
     /// the app, follows the window in front, reads the controller from the background through XInput and the
     /// controller's raw HID reports (BackgroundGamepad), and sends mouse and keyboard input with SendInput (GameSession).
     /// Two threads. The UI thread decides (DesktopControls.Decide, on focus changes, settings changes, a change of the app
@@ -72,8 +73,11 @@ namespace Scarlett.Services
         private IntPtr _candidate;
         private long _candidateSince;
         private long _offSince = long.MinValue, _pillQuietUntil = long.MinValue;
-        /// <summary>The app the toggle acts on: the one in front, or the last one before Scarlett or Game Bar came up. UI thread.</summary>
-        private (string App, string? Path, bool CountsAsGame)? _last;
+        /// <summary>
+        /// What the toggle acts on: the app or library game in front, or the last one before Scarlett or Game Bar came up.
+        /// GameKey and GameName are set for a game, which is turned on or off by its key. UI thread.
+        /// </summary>
+        private (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName)? _last;
         private int _resolvedPid = -1;
         private Game? _resolvedGame;
         private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
@@ -158,9 +162,11 @@ namespace Scarlett.Services
 
             var (window, foregroundPid, facts) = Gather(menu);
             var decision = DesktopControls.Decide(settings, facts);
-            // What the toggle acts on: the app in front; nothing while a game is in front; the one before otherwise
-            // (Scarlett, Game Bar, the lock screen or nothing in front).
-            if (decision.CanToggle && decision.App != null) _last = (decision.App, facts.ProgramPath, decision.CountsAsGame);
+            // What the toggle acts on: the app or game in front (a game also while the in-game menu is open over it);
+            // nothing for a game that can't be kept; the one before otherwise (Scarlett, Game Bar, the lock screen or
+            // nothing in front).
+            if (decision.CanToggle && decision.App != null)
+                _last = (decision.App, facts.ProgramPath, decision.CountsAsGame, decision.GameKey, decision.GameKey != null ? facts.KnownGame : null);
             else if (facts.KnownGame != null) _last = null;
             PublishAppState(settings);
 
@@ -245,17 +251,28 @@ namespace Scarlett.Services
         private void PublishAppState(DesktopControlsSettings settings)
         {
             Volatile.Write(ref _appState, _last is { } last
-                ? new DesktopAppState(last.App, FriendlyName(last.App, last.Path), DesktopControls.OnFor(settings, last.App, last.CountsAsGame))
+                ? new DesktopAppState(last.App, last.GameName ?? FriendlyName(last.App, last.Path), OnFor(settings, last))
                 : null);
         }
+
+        /// <summary>Whether desktop controls are set to be on for what the toggle acts on: a game by its key, an app by the lists.</summary>
+        private static bool OnFor(DesktopControlsSettings settings, (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName) target) =>
+            target.GameKey is { } key ? DesktopControls.OnInGame(settings, key) : DesktopControls.OnFor(settings, target.App, target.CountsAsGame);
+
+        /// <summary>
+        /// Desktop controls are set to be on in this library game. Esc is then no pause (in a browser it leaves full screen
+        /// or stops a page loading), so the in-game menu and Quick Resume don't press it. Any thread.
+        /// </summary>
+        internal static bool OnInGame(string gameKey) =>
+            DesktopControls.OnInGame(SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), gameKey);
 
         // ------------------------------------------------------------------ the toggle
 
         /// <summary>
-        /// Turn desktop controls off, or on again, for the app in front, or, while Scarlett or Game Bar is in front, for
-        /// the last other app that was. Saved in the off and on lists (DesktopMap.WithApp), and said in the pill. Turning
-        /// them on while they are switched off in Settings switches them on there too: the person asked for them. Nothing
-        /// happens with a game Scarlett knows in front. UI thread.
+        /// Turn desktop controls off, or on again, for the app or library game in front, or, while Scarlett or Game Bar is
+        /// in front, for the last other one that was. Saved in the off and on lists (DesktopMap.WithApp), for a game in
+        /// its own list (DesktopMap.WithGame), and said in the pill. Turning them on while they are switched off in
+        /// Settings switches them on there too: the person asked for them. UI thread.
         /// </summary>
         internal static void Toggle() => _instance?.ToggleNow();
 
@@ -269,13 +286,15 @@ namespace Scarlett.Services
                 return;
             }
             var settings = SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
-            bool on = DesktopControls.OnFor(settings, target.App, target.CountsAsGame);
-            var next = DesktopMap.WithApp(settings, target.App, !on, target.CountsAsGame);
+            bool on = OnFor(settings, target);
+            var next = target.GameKey is { } key
+                ? DesktopMap.WithGame(settings, key, !on)
+                : DesktopMap.WithApp(settings, target.App, !on, target.CountsAsGame);
             if (!on) next.Enabled = true;
-            DebugLogger.Log($"[Desktop] turned {(on ? "off" : "on")} in {target.App} by hand");
+            DebugLogger.Log($"[Desktop] turned {(on ? "off" : "on")} in {target.GameName ?? target.App} by hand");
             // The toggle's own pill is the one to see, not "on" from the refresh the save causes.
             _pillQuietUntil = Environment.TickCount64 + 2500;
-            string name = FriendlyName(target.App, target.Path);
+            string name = target.GameName ?? FriendlyName(target.App, target.Path);
             DesktopControlsOverlay.ShowPill(L10n.Get("DesktopControls"),
                 name.Length == 0 ? L10n.Get("DesktopPillOff") : L10n.Format(on ? "DesktopPillOffIn0" : "DesktopPillOnIn0", name));
             SettingsStore.Data.DesktopControls = next;
@@ -313,7 +332,7 @@ namespace Scarlett.Services
         {
             if (!_cardOpen) return;
             if (_snapshot is not { } snapshot) { CloseCard(); return; }
-            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings)); }
+            try { DesktopControlsOverlay.ShowCard(BuildCard(snapshot.Settings, inGame: _last?.GameKey != null)); }
             catch (Exception ex) { DebugLogger.Log($"[Desktop] the layout card can't be shown: {ex.Message}"); CloseCard(); return; }
             _introTimer.Stop();
             if (_cardIntro) _introTimer.Start();
@@ -341,7 +360,7 @@ namespace Scarlett.Services
         /// The card's content from the settings in use, in three columns: triggers, bumpers, sticks and the small buttons
         /// on the left and in the middle, the face buttons and the paddles (where Scarlett writes the chip) on the right.
         /// </summary>
-        private static DesktopCard BuildCard(DesktopControlsSettings settings)
+        private static DesktopCard BuildCard(DesktopControlsSettings settings, bool inGame)
         {
             DesktopCardRow Row(GamepadInputId id, string? cap = null, string? note = null) =>
                 new(cap ?? DesktopMapNames.Button(id), DesktopMapNames.Function(settings, id), note);
@@ -369,7 +388,7 @@ namespace Scarlett.Services
             }
             var hints = new List<DesktopCardRow>
             {
-                new("A", L10n.Get("DesktopCardChange")), new("Y", L10n.Get("DesktopCardOffHere")), new("B", L10n.Get("DesktopCardClose")),
+                new("A", L10n.Get("DesktopCardChange")), new("Y", L10n.Get(inGame ? "DesktopCardOffInGame" : "DesktopCardOffHere")), new("B", L10n.Get("DesktopCardClose")),
             };
             return new DesktopCard(L10n.Get("DesktopControls"), new IReadOnlyList<DesktopCardRow>[] { left, middle, right }, hints);
         }
@@ -399,7 +418,8 @@ namespace Scarlett.Services
             if (windowClass == "ApplicationFrameWindow" && HostedProcess(window) is int hosted) appPid = hosted;
             bool scarlett = pid == Environment.ProcessId;
             string? path = scarlett || appPid <= 4 ? null : ProgramPath(appPid);
-            var game = scarlett || menu ? null : GameInFront(appPid);
+            // Looked up with the in-game menu open too, so the toggle there acts on the game behind it.
+            var game = scarlett ? null : GameInFront(appPid);
             return (window, pid, new DesktopFacts
             {
                 Sleeping = SleepCoordinator.Active,
@@ -408,6 +428,7 @@ namespace Scarlett.Services
                 ScarlettInFront = scarlett,
                 MenuOpen = menu,
                 KnownGame = game?.Name,
+                KnownGameKey = game?.Key,
                 ProcessId = appPid,
                 ProgramPath = path,
                 WindowClass = windowClass,
@@ -681,7 +702,7 @@ namespace Scarlett.Services
         /// <summary>B was pressed with the touch keyboard up and it is still up: close it (UI thread, looking once more first).</summary>
         private void HideKeyboard() => _dispatcher.TryEnqueue(() =>
         {
-            if (!TouchKeyboard.Showing()) { DebugLogger.Log("[Desktop] the touch keyboard closed by itself after B"); return; }
+            if (!OnScreenKeyboard.WindowShowing(out _)) { DebugLogger.Log("[Desktop] the touch keyboard closed by itself after B"); return; }
             DebugLogger.Log("[Desktop] closing the touch keyboard after B");
             OnScreenKeyboard.Toggle();
         });
@@ -1331,7 +1352,7 @@ namespace Scarlett.Services
             /// <summary>Whether the touch keyboard shows, logging what it reports the first time and when that changes (a few times).</summary>
             private bool KeyboardShowing()
             {
-                bool showing = TouchKeyboard.Showing(out string how);
+                bool showing = OnScreenKeyboard.WindowShowing(out string how);
                 if (_keyboardSeen != showing && _keyboardLogs < 8)
                 {
                     _keyboardLogs++;
@@ -1385,50 +1406,6 @@ namespace Scarlett.Services
             }
         }
 
-        // ------------------------------------------------------------------ the touch keyboard
-
-        /// <summary>
-        /// Whether the Windows touch keyboard is showing, from any thread and without Scarlett's own window: InputPane
-        /// answers only for the window it was fetched for, and IFrameworkInputPane is a COM object whose threading on the
-        /// output thread is unknown. So this looks at the keyboard's host window, which costs two window lookups. On
-        /// Windows 11 the keyboard lives in TextInputHost's CoreWindow ("Microsoft Text Input Application"), which stays
-        /// visible and is cloaked while the keyboard is hidden; on Windows 10 TabTip's "IPTip_Main_Window" is visible and
-        /// not disabled while it shows. Unverified on a device: DesktopControlsService logs what it reports.
-        /// </summary>
-        private static class TouchKeyboard
-        {
-            public static bool Showing() => Showing(out _);
-
-            public static bool Showing(out string how)
-            {
-                try
-                {
-                    var host = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Windows.UI.Core.CoreWindow", "Microsoft Text Input Application");
-                    if (host != IntPtr.Zero)
-                    {
-                        bool cloaked = DwmGetWindowAttribute(host, 14 /*DWMWA_CLOAKED*/, out int value, sizeof(int)) == 0 && value != 0;
-                        bool sized = GetWindowRect(host, out var r) && r.Bottom - r.Top > 0 && r.Right - r.Left > 0;
-                        how = $"TextInputHost window: visible {IsWindowVisible(host)}, cloaked {cloaked}";
-                        return IsWindowVisible(host) && !cloaked && sized;
-                    }
-                    var tip = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "IPTip_Main_Window", null);
-                    if (tip != IntPtr.Zero)
-                    {
-                        bool disabled = (GetWindowLong(tip, -16 /*GWL_STYLE*/) & 0x08000000 /*WS_DISABLED*/) != 0;
-                        how = $"TabTip window: visible {IsWindowVisible(tip)}, disabled {disabled}";
-                        return IsWindowVisible(tip) && !disabled;
-                    }
-                    how = "no keyboard window";
-                    return false;
-                }
-                catch (Exception ex)
-                {
-                    how = "can't be read: " + ex.Message;
-                    return false;
-                }
-            }
-        }
-
         public void Dispose()
         {
             if (_disposed) return;
@@ -1475,11 +1452,9 @@ namespace Scarlett.Services
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
-        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr hwnd, int index);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] private static extern bool SystemParametersInfo(uint action, uint param, ref int value, uint ini);
-        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
     }
 }

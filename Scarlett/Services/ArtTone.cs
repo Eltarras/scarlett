@@ -75,7 +75,7 @@ namespace Scarlett.Services
                 int width = (int)SampleWidth, rows = (int)height;
                 var (r, g, b, strength) = ArtToneMath.Glow(pixels, width, rows);
                 byte[] backdrop = ArtToneMath.Backdrop(pixels, width, rows);
-                return new ArtTone(Windows.UI.Color.FromArgb(255, r, g, b), strength, backdrop, width, rows);
+                return new ArtTone(Windows.UI.Color.FromArgb(255, r, g, b), strength, backdrop, width, rows); // tokens: local (colour sampled from the game's art)
             }
             catch (Exception ex)
             {

@@ -70,10 +70,15 @@ namespace Scarlett
 
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
+            // Before any window is built: pages look these keys up while they load. (Here and not in the
+            // constructor, where WinUI refuses to hand out the application's resources.)
+            Theming.TokenResources.Install(Resources);
+            Theming.Appearance.Start();
             PowerService.RestoreDesktopPreviewPlan();
             XboxMode.Watch();
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");
+            UpdateCheck.CleanUpInstallers();
 
             bool devSkip = !inXboxMode && !_openedFromLink && (DevLoopSkipsXboxMode() || DevPreview.Active);
             if (!SettingsStore.Data.OnboardingCompleted)

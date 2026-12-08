@@ -22,6 +22,8 @@ namespace Scarlett.Services
         public bool MenuOpen { get; init; }
         /// <summary>The name of the game in Scarlett's library that the process in front belongs to, or null.</summary>
         public string? KnownGame { get; init; }
+        /// <summary>That game's key (Game.Key), which <see cref="DesktopControlsSettings.OnGames"/> keeps.</summary>
+        public string? KnownGameKey { get; init; }
         /// <summary>The process that owns the window in front (for a Store app, the app's own process rather than its frame host).</summary>
         public int ProcessId { get; init; }
         /// <summary>That process's program, or null when it can't be read.</summary>
@@ -35,11 +37,12 @@ namespace Scarlett.Services
     /// <summary>
     /// Whether desktop controls are on for what is in front, and why (for the log). <see cref="App"/> is the app's name as
     /// the off and on lists keep it, or null when nothing app-like is in front. <see cref="CountsAsGame"/>: the rules
-    /// alone (an app that takes the controller itself, or an unknown program full screen) keep it off, so turning it on by
-    /// hand puts it on the on list. <see cref="CanToggle"/>: the app may be turned on or off by hand (not a known game, not
-    /// Scarlett, Game Bar or nothing).
+    /// alone (a known game, an app that takes the controller itself, or an unknown program full screen) keep it off, so
+    /// turning it on by hand puts it on an on list. <see cref="CanToggle"/>: it may be turned on or off by hand (not
+    /// Scarlett, Game Bar or nothing). <see cref="GameKey"/>: the key of the library game in front, which is turned on or off
+    /// in <see cref="DesktopControlsSettings.OnGames"/> instead of the app lists; null for anything else.
     /// </summary>
-    internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle);
+    internal readonly record struct DesktopDecision(bool On, string Reason, string? App, bool CountsAsGame, bool CanToggle, string? GameKey = null);
 
     /// <summary>Which arrow keys a stick in arrow-keys mode holds.</summary>
     [Flags]
@@ -51,7 +54,7 @@ namespace Scarlett.Services
 
     /// <summary>
     /// The rules of desktop controls: the controller works as mouse and keyboard while an app that isn't a game is in
-    /// front. DesktopControlsService gathers the facts and runs the output; everything decided here is free of Windows
+    /// front, or a game of the library they were turned on for (a browser added to the Games tab). DesktopControlsService gathers the facts and runs the output; everything decided here is free of Windows
     /// calls so it can be tested.
     /// </summary>
     internal static class DesktopControls
@@ -109,10 +112,13 @@ namespace Scarlett.Services
         public static DesktopDecision Decide(DesktopControlsSettings settings, DesktopFacts facts)
         {
             string? app = DesktopMap.AppName(facts.ProgramPath);
-            bool countsAsGame = app != null && RulesKeepOff(app, facts);
-            bool appLike = app != null && facts.ProcessId > 4 && !facts.ScarlettInFront && facts.KnownGame == null
+            bool appLike = app != null && facts.ProcessId > 4 && !facts.ScarlettInFront
                 && !GameBarPrograms.Contains(app) && app != LockScreen;
-            DesktopDecision Off(string why) => new(false, why, appLike ? app : null, countsAsGame, appLike);
+            // A known game is turned on or off by its key; one without a key can't be (nothing to keep it under).
+            string? game = appLike && facts.KnownGame != null ? facts.KnownGameKey : null;
+            bool canToggle = appLike && (facts.KnownGame == null || game != null);
+            bool countsAsGame = app != null && (facts.KnownGame != null || RulesKeepOff(app, facts));
+            DesktopDecision Off(string why) => new(false, why, canToggle ? app : null, countsAsGame, canToggle, game);
 
             if (!settings.Enabled) return Off("turned off in Settings");
             if (facts.Sleeping) return Off("sleep");
@@ -120,7 +126,12 @@ namespace Scarlett.Services
             if (facts.ControllerHolder != null) return Off($"{facts.ControllerHolder} has the controller");
             if (facts.ScarlettInFront) return Off("Scarlett is in front");
             if (facts.MenuOpen) return Off("menu open");
-            if (facts.KnownGame != null) return Off($"{facts.KnownGame} is a game");
+            // A game keeps its own controls unless desktop controls were turned on for it; the app lists don't count
+            // for it (its program may be a browser that is on or off as an app elsewhere).
+            if (facts.KnownGame != null)
+                return game != null && Contains(settings.OnGames, game)
+                    ? new(true, $"turned on in {facts.KnownGame}", app, true, true, game)
+                    : Off($"{facts.KnownGame} is a game");
             if (facts.ProcessId <= 4 || app == null) return Off("nothing readable in front");
             if (app == LockScreen) return Off("lock screen");
             if (GameBarPrograms.Contains(app)) return Off("Game Bar");
@@ -137,6 +148,10 @@ namespace Scarlett.Services
         /// </summary>
         public static bool OnFor(DesktopControlsSettings settings, string app, bool countsAsGame) =>
             settings.Enabled && !Contains(settings.OffApps, app) && (Contains(settings.OnApps, app) || !countsAsGame);
+
+        /// <summary>Whether desktop controls are set to be on in a library game (by its key), by the settings alone.</summary>
+        public static bool OnInGame(DesktopControlsSettings settings, string gameKey) =>
+            settings.Enabled && Contains(settings.OnGames, gameKey);
 
         /// <summary>Steps 8 and 9 of <see cref="Decide"/>: the app takes the controller itself, or looks like an unknown game.</summary>
         public static bool RulesKeepOff(string app, DesktopFacts facts) => ControllerNative(app, facts) || LikelyGame(app, facts);

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -125,8 +126,10 @@ namespace Scarlett.Controls
     /// </summary>
     public sealed class PadList : Grid
     {
-        private const double RowHeight = 52, HeaderHeight = 44, IndentWidth = 30;
-        private static readonly Color Accent = ControllerMapPreview.Accent, AccentDark = ControllerMapPreview.AccentDark;
+        private static double RowHeight => Metrics.List.RowHeight;
+        private static double HeaderHeight => Metrics.List.HeaderHeight;
+        private static double IndentWidth => Metrics.List.IndentWidth;
+        private static readonly Color AccentDark = ControllerMapPreview.AccentDark;
 
         private readonly ScrollViewer _scroll = new()
         {
@@ -136,10 +139,10 @@ namespace Scarlett.Controls
         private readonly Grid _content = new();
         private readonly Border _highlight = new()
         {
-            CornerRadius = new CornerRadius(8),
-            Background = new SolidColorBrush(ColorHelper.FromArgb(0x26, 255, 255, 255)),
-            BorderBrush = new SolidColorBrush(Colors.White),
-            BorderThickness = new Thickness(2),
+            CornerRadius = Shape.CornerMedium,
+            Background = new SolidColorBrush(Palette.FocusFill),
+            BorderBrush = Palette.FocusRingBrush,
+            BorderThickness = Shape.FocusRingThickness,
             VerticalAlignment = VerticalAlignment.Top,
             Height = RowHeight,
             IsHitTestVisible = false,
@@ -204,7 +207,7 @@ namespace Scarlett.Controls
         {
             _settingsRows = settingsRows;
             _rows.Spacing = settingsRows ? 4 : 0;
-            _highlight.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(160) };
+            _highlight.TranslationTransition = new Vector3Transition { Duration = Motion.Fast };
             if (!settingsRows) _content.Children.Add(_highlight);
             _content.Children.Add(_rows);
             if (settingsRows) _content.Children.Add(_highlight);
@@ -216,9 +219,8 @@ namespace Scarlett.Controls
         public void SetHighlight(bool focused, bool rail = false)
         {
             _highlight.Opacity = focused || rail ? 1 : 0;
-            _highlight.BorderThickness = focused ? new Thickness(2) : new Thickness(2, 0, 0, 0);
-            _highlight.BorderBrush = new SolidColorBrush(focused && !_editingValue
-                ? Colors.White : ColorHelper.FromArgb(255, 115, 189, 131));
+            _highlight.BorderThickness = focused ? Shape.FocusRingThickness : new Thickness(Shape.FocusRingWidth, 0, 0, 0);
+            _highlight.BorderBrush = focused && !_editingValue ? Palette.FocusRingBrush : Palette.AccentMutedBrush;
         }
 
         internal void SetValueEditing(bool editing)
@@ -278,8 +280,8 @@ namespace Scarlett.Controls
                 el = new TextBlock
                 {
                     Text = r.Label,
-                    FontSize = 13,
-                    FontWeight = FontWeights.SemiBold,
+                    FontSize = TypeRamp.BodySmall,
+                    FontWeight = TypeRamp.SemiBold,
                     Opacity = 0.6,
                     Height = _settingsRows ? 34 : HeaderHeight,
                     Padding = new Thickness(16, _settingsRows ? 12 : 18, 16, 0),
@@ -305,21 +307,21 @@ namespace Scarlett.Controls
                         Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center,
                         Children =
                         {
-                            new FontIcon { Glyph = r.Glyph ?? "", FontSize = 18 },
+                            new FontIcon { Glyph = r.Glyph ?? "", FontSize = TypeRamp.TitleSmall },
                             new Border
                             {
-                                CornerRadius = new CornerRadius(6),
+                                CornerRadius = Shape.CornerSmall,
                                 Child = new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(picture) { DecodePixelWidth = 72 }, Stretch = Stretch.UniformToFill },
                             },
                         },
                     });
                 else if (r.Glyph != null)
-                    grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
+                    grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center });
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-                text.Children.Add(new TextBlock { Text = r.Label, FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+                text.Children.Add(new TextBlock { Text = r.Label, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
                 if (showDetail)
                 {
-                    var detail = new TextBlock { Text = r.Detail, FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis };
+                    var detail = new TextBlock { Text = r.Detail, FontSize = TypeRamp.Label, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis };
                     text.Children.Add(detail);
                     _plainDetails.Add((grid, detail));
                 }
@@ -328,7 +330,7 @@ namespace Scarlett.Controls
                 grid.Children.Add(text);
                 if (r.Value != null || r.Adjust != null || r.OpensPage)
                 {
-                    value = new TextBlock { FontSize = 15, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                    value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                     var right = WithFraction(r, value);
                     SetColumn(right, 2);
                     grid.Children.Add(right);
@@ -354,11 +356,11 @@ namespace Scarlett.Controls
         {
             if (r.Fraction == null) return value;
             var bar = new Grid { Width = 140, Height = 14, VerticalAlignment = VerticalAlignment.Center };
-            bar.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0xFF, 0xFF, 0xFF)) });
-            var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+            bar.Children.Add(new Border { Height = 4, CornerRadius = Shape.PillCorner(4), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)) });
+            var fill = new Border { Height = 4, CornerRadius = Shape.PillCorner(4), Background = new SolidColorBrush(Palette.OverlayLight), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
             var thumb = new Border
             {
-                Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left,
+                Width = 14, Height = 14, CornerRadius = Shape.PillCorner(14), Background = new SolidColorBrush(Palette.OverlayLight), HorizontalAlignment = HorizontalAlignment.Left,
                 Visibility = knob ? Visibility.Visible : Visibility.Collapsed,
             };
             bar.Children.Add(fill);
@@ -385,28 +387,28 @@ namespace Scarlett.Controls
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             if (r.Glyph != null)
-                grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, Opacity = r.Fact ? 0.7 : 1 });
+                grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center, Opacity = r.Fact ? 0.7 : 1 });
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
             text.Children.Add(new TextBlock
             {
-                Text = r.Label, FontSize = 16, FontWeight = r.Fact ? FontWeights.Normal : FontWeights.SemiBold,
+                Text = r.Label, FontSize = TypeRamp.Subtitle, FontWeight = r.Fact ? TypeRamp.Regular : TypeRamp.SemiBold,
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis,
             });
             var parts = new SettingsParts { Card = grid };
             string? detail = r.Detail ?? r.PreviewDetail;
             if (detail != null && detail != r.Label)
             {
-                parts.Detail = new TextBlock { Text = detail, FontSize = 12.5, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords };
+                parts.Detail = new TextBlock { Text = detail, FontSize = TypeRamp.Label, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords };
                 text.Children.Add(parts.Detail);
             }
             if (r.Note != null || r.Blocked != null)
             {
-                parts.NoteText = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center };
+                parts.NoteText = new TextBlock { FontSize = TypeRamp.Label, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center };
                 parts.NoteLine = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 6, Opacity = 0.7,
-                    Children = { new FontIcon { Glyph = "", FontSize = 11, VerticalAlignment = VerticalAlignment.Center }, parts.NoteText },
+                    Children = { new FontIcon { Glyph = "", FontSize = TypeRamp.Caption, VerticalAlignment = VerticalAlignment.Center }, parts.NoteText },
                 };
                 text.Children.Add(parts.NoteLine);
             }
@@ -420,7 +422,7 @@ namespace Scarlett.Controls
                 {
                     value = new TextBlock
                     {
-                        FontSize = 15, Opacity = 0.8, MaxWidth = 300, TextAlignment = TextAlignment.Right,
+                        FontSize = TypeRamp.BodyLarge, Opacity = 0.8, MaxWidth = 300, TextAlignment = TextAlignment.Right,
                         TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
                     };
                     right = WithFraction(r, value, knob: false);
@@ -428,14 +430,14 @@ namespace Scarlett.Controls
             }
             else if (r.IsSwitch && r.Invoke == null)
             {
-                parts.SwitchText = new TextBlock { FontSize = 14, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                parts.SwitchText = new TextBlock { FontSize = TypeRamp.Body, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 parts.Knob = new Border
                 {
-                    Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Margin = new Thickness(3, 0, 0, 0),
+                    Width = 16, Height = 16, CornerRadius = Shape.PillCorner(16), Margin = new Thickness(3, 0, 0, 0),
                     HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
-                    TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(140) },
+                    TranslationTransition = new Vector3Transition { Duration = Motion.Fast },
                 };
-                parts.Track = new Border { Width = 44, Height = 24, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5), Child = parts.Knob };
+                parts.Track = new Border { Width = 44, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Child = parts.Knob };
                 right = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
@@ -451,8 +453,8 @@ namespace Scarlett.Controls
                 for (int option = 0; option < 2; option++)
                 {
                     int chosen = option;
-                    var label = new TextBlock { Text = r.Options[option], FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-                    var box = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 3, 12, 4), Child = label, Background = new SolidColorBrush(Colors.Transparent) };
+                    var label = new TextBlock { Text = r.Options[option], FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                    var box = new Border { CornerRadius = Shape.PillCorner(24), Padding = new Thickness(12, 3, 12, 4), Child = label, Background = new SolidColorBrush(Colors.Transparent) };
                     parts.Segments[option] = (box, label);
                     segments.Children.Add(box);
                     OnControlTap(box, index, () =>
@@ -465,25 +467,25 @@ namespace Scarlett.Controls
                 }
                 right = new Border
                 {
-                    CornerRadius = new CornerRadius(14), Padding = new Thickness(2), BorderThickness = new Thickness(1),
-                    BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x50, 255, 255, 255)),
+                    CornerRadius = Shape.PillCorner(28), Padding = new Thickness(2), BorderThickness = new Thickness(1),
+                    BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
                     VerticalAlignment = VerticalAlignment.Center, Child = segments,
                 };
             }
             else if (r.IsPicker && r.Invoke == null)
             {
-                value = new TextBlock { FontSize = 15, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 right = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
                     Background = new SolidColorBrush(Colors.Transparent),
-                    Children = { value, new FontIcon { Glyph = "", FontSize = 12, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center } },
+                    Children = { value, new FontIcon { Glyph = "", FontSize = TypeRamp.Label, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center } },
                 };
                 OnControlTap(right, index, () => OpenChoices(r));
             }
             else if (r.Stepper && r.Adjust != null && r.Invoke == null)
             {
-                value = new TextBlock { FontSize = 15, Opacity = 0.85, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 44 };
+                value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.85, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 44 };
                 var down = StepArrow("");
                 var up = StepArrow("");
                 OnControlTap(down, index, () => Step(-1));
@@ -496,7 +498,7 @@ namespace Scarlett.Controls
             }
             else if (r.Value != null || r.Adjust != null || r.OpensPage)
             {
-                value = new TextBlock { FontSize = 15, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+                value = new TextBlock { FontSize = TypeRamp.BodyLarge, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
                 right = WithFraction(r, value);
             }
             if (right != null)
@@ -508,8 +510,8 @@ namespace Scarlett.Controls
 
             var card = new Border
             {
-                Background = r.Fact ? null : new SolidColorBrush(ColorHelper.FromArgb(255, 29, 33, 30)),
-                CornerRadius = new CornerRadius(8),
+                Background = r.Fact ? null : new SolidColorBrush(Palette.Surface),
+                CornerRadius = Shape.CornerMedium,
                 Child = grid,
             };
             parts.Card = card;
@@ -523,8 +525,8 @@ namespace Scarlett.Controls
                 {
                     Width = 12, Height = 30, Margin = new Thickness(14, -4, 0, 0),
                     HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                    BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x40, 255, 255, 255)),
-                    BorderThickness = new Thickness(1.5, 0, 0, 1.5), CornerRadius = new CornerRadius(0, 0, 0, 6),
+                    BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)),
+                    BorderThickness = new Thickness(1.5, 0, 0, 1.5), CornerRadius = new CornerRadius(0, 0, 0, Shape.RadiusSmall),
                 });
                 wrap.Children.Add(card);
                 el = wrap;
@@ -539,12 +541,12 @@ namespace Scarlett.Controls
 
         private static Border StepArrow(string glyph) => new()
         {
-            Width = 30, Height = 30, CornerRadius = new CornerRadius(15),
+            Width = 30, Height = 30, CornerRadius = Shape.PillCorner(30),
             BorderThickness = new Thickness(1.2),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x70, 255, 255, 255)),
+            BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
             Background = new SolidColorBrush(Colors.Transparent),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new FontIcon { Glyph = glyph, FontSize = 11 },
+            Child = new FontIcon { Glyph = glyph, FontSize = TypeRamp.Caption },
         };
 
         /// <summary>A tap on a row's own control (switch, segment, arrow, picker) selects the row and acts at once.</summary>
@@ -622,9 +624,9 @@ namespace Scarlett.Controls
             {
                 bool on = row.IsOn!();
                 parts.SwitchText!.Text = L10n.Get(on ? "On" : "Off");
-                parts.Track.Background = new SolidColorBrush(on ? Accent : Colors.Transparent);
-                parts.Track.BorderBrush = new SolidColorBrush(on ? Accent : ColorHelper.FromArgb(0x99, 255, 255, 255));
-                parts.Knob!.Background = new SolidColorBrush(on ? AccentDark : Colors.White);
+                parts.Track.Background = on ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
+                parts.Track.BorderBrush = on ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half));
+                parts.Knob!.Background = new SolidColorBrush(on ? AccentDark : Palette.OverlayLight);
                 parts.Knob.Translation = new Vector3(on ? 20 : 0, 0, 0);
             }
             if (parts.Segments != null)
@@ -633,8 +635,8 @@ namespace Scarlett.Controls
                 for (int s = 0; s < parts.Segments.Length; s++)
                 {
                     var (box, label) = parts.Segments[s];
-                    box.Background = new SolidColorBrush(s == selected ? Accent : Colors.Transparent);
-                    label.Foreground = new SolidColorBrush(s == selected ? AccentDark : ColorHelper.FromArgb(0xCC, 255, 255, 255));
+                    box.Background = s == selected ? Palette.AccentBrush : new SolidColorBrush(Colors.Transparent);
+                    label.Foreground = new SolidColorBrush(s == selected ? AccentDark : Palette.LightAt(Theming.Opacity.Text));
                 }
             }
         }

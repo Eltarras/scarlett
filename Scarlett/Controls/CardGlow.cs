@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.IO;
 using System.Numerics;
@@ -23,7 +24,8 @@ namespace Scarlett.Controls
         private const float Spread = 40, Drop = 6;
         // The mask picture: its square's edge is 64 pixels in from the picture's edge, and the picture is 256 wide.
         private const float MaskMargin = 64, MaskInset = 127;
-        private const double Resting = 0.5, Focused = 1;
+        private static double Resting => Effects.CardGlowResting;
+        private static double Focused => Effects.CardGlowFocused;
         // Grey art still gets a faint glow so its card doesn't look switched off beside the others.
         private const double GreyLevel = 0.3;
 
@@ -42,7 +44,7 @@ namespace Scarlett.Controls
         internal CardGlow()
         {
             _element.Children.Add(_host);
-            _element.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) };
+            _element.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
         }
 
         internal FrameworkElement Element => _element;

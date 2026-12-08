@@ -5,16 +5,13 @@
     Background="Transparent"
     RequestedTheme="Dark">
     <Page.Resources>
-        <!-- Buttons keep their own fills; hover / press only lighten them a little (Scarlett's look, not the system accent) -->
-        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#29FFFFFF"/>
-        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#3DFFFFFF"/>
-        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
-        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
+        <!-- Buttons keep their own fills; hover / press only lighten them a little. Those brushes are set from the
+             palette in MainPage(), with the other colors. -->
         <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
         <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
     </Page.Resources>
 
-    <Grid x:Name="Root" Background="#F2141716">
+    <Grid x:Name="Root">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -22,12 +19,12 @@
         </Grid.RowDefinitions>
 
         <!-- Header: name, APU power, battery -->
-        <Grid Height="52" Padding="18,0" BorderBrush="#12FFFFFF" BorderThickness="0,0,0,1">
+        <Grid x:Name="Header" Height="52" Padding="18,0" BorderThickness="0,0,0,1">
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                 <FontIcon Glyph="&#xF0E2;" FontSize="16"/>
                 <TextBlock Text="Command Center" FontSize="15" FontWeight="Bold"/>
             </StackPanel>
-            <TextBlock x:Name="Status" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13" Foreground="#C4CAC6"/>
+            <TextBlock x:Name="Status" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13"/>
         </Grid>
 
         <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden" XYFocusKeyboardNavigation="Enabled">
@@ -35,15 +32,15 @@
         </ScrollViewer>
 
         <!-- Footer: error on the left, controller hints on the right -->
-        <Grid Grid.Row="2" Height="46" Padding="18,0" BorderBrush="#12FFFFFF" BorderThickness="0,1,0,0">
-            <TextBlock x:Name="Error" FontSize="12" Foreground="#F59E0B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,250,0"/>
+        <Grid x:Name="Footer" Grid.Row="2" Height="46" Padding="18,0" BorderThickness="0,1,0,0">
+            <TextBlock x:Name="Error" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,250,0"/>
             <StackPanel x:Name="Hints" Orientation="Horizontal" Spacing="18" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
 
         <!-- Option sheet (opens from a tile or row with ›) -->
         <Grid x:Name="SheetHost" Grid.RowSpan="3" Visibility="Collapsed">
-            <Border x:Name="SheetScrim" Background="#99000000"/>
-            <Border VerticalAlignment="Bottom" MaxHeight="560" Background="#FF232625" CornerRadius="16,16,0,0" BorderBrush="#1AFFFFFF" BorderThickness="0,1,0,0">
+            <Border x:Name="SheetScrim"/>
+            <Border x:Name="SheetPanel" VerticalAlignment="Bottom" MaxHeight="560" CornerRadius="16,16,0,0" BorderThickness="0,1,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Hidden" XYFocusKeyboardNavigation="Enabled">
                     <StackPanel x:Name="Sheet" Padding="18" Spacing="16"/>
                 </ScrollViewer>
