@@ -132,8 +132,46 @@ namespace Scarlett.Services
             return (State.MissingInstaller, null);
         }
 
+        private static Task _cleanUp = Task.CompletedTask;
+
+        /// <summary>
+        /// Deletes the setup files earlier updates downloaded (about 110 MB each, one per version). Called once at launch,
+        /// when the update that used them has finished; a setup that is still running keeps its file locked and is skipped.
+        /// </summary>
+        public static void CleanUpInstallers()
+        {
+            _cleanUp = Task.Run(() =>
+            {
+                try { DeleteInstallers(Windows.Storage.ApplicationData.Current.TemporaryFolder.Path); }
+                catch (Exception ex) { DebugLogger.Log($"[Update] cleanup failed: {ex.Message}"); }
+            });
+        }
+
+        /// <summary>Deletes every ScarlettSetup-*.exe in the folder that isn't in use; returns how many went.</summary>
+        internal static int DeleteInstallers(string folder)
+        {
+            if (!Directory.Exists(folder)) return 0;
+            int deleted = 0;
+            long bytes = 0;
+            foreach (var file in Directory.EnumerateFiles(folder, "ScarlettSetup-*.exe"))
+            {
+                try
+                {
+                    long size = new FileInfo(file).Length;
+                    File.Delete(file);
+                    deleted++;
+                    bytes += size;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            if (deleted > 0) DebugLogger.Log($"[Update] deleted {deleted} old setup file(s), {bytes / (1024 * 1024)} MB");
+            return deleted;
+        }
+
         internal static async Task InstallAsync(Release release)
         {
+            await _cleanUp; // never race the launch cleanup for the file about to be downloaded
             string path = Path.Combine(Windows.Storage.ApplicationData.Current.TemporaryFolder.Path,
                 Path.GetFileName(release.InstallerUrl.LocalPath));
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));

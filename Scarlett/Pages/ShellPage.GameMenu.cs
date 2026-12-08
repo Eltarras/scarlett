@@ -285,7 +285,12 @@ namespace Scarlett.Pages
             {
                 BuildGameMenu();
                 // Leave the game selected in Xbox mode so the shell keeps presenting it.
-                if (preferKeyboard || !allowFreeze || !TryShowMenuOverGame(hwnd))
+                // A game in exclusive full screen would hide the overlay and then be frozen behind it, leaving its last
+                // frame up and the menu taking presses unseen: Scarlett comes to the front instead, which takes the
+                // game out of exclusive full screen.
+                bool exclusive = allowFreeze && !preferKeyboard && GameSession.ExclusiveFullScreen();
+                if (exclusive) DebugLogger.Log($"[GameMenu] {g.Name} is in exclusive full screen: showing the menu in Scarlett's window");
+                if (preferKeyboard || !allowFreeze || exclusive || !TryShowMenuOverGame(hwnd))
                 {
                     ShowMenuInShell();
                 }
