@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Store and Game Pass shelves list games only.** DLC, expansions, season passes, soundtracks, artbooks and demos
+  no longer fill the shelves, the featured block or View all. Search still finds them. Steam's store says what each
+  of its apps is, Epic and the Microsoft Store mark their add-ons, and a deal from another store goes by its title.
 - **Scrolling up to the featured block is smooth.** On the Store and Game Pass, moving up from the first shelf to the
   big featured game at the top now scrolls there like every other move between shelves, instead of jumping.
 

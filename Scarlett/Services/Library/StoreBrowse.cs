@@ -218,6 +218,13 @@ namespace Scarlett.Services.Library
                     freeSoon = promo.TryGetProperty("upcomingPromotionalOffers", out var up) && up.GetArrayLength() > 0;
                 }
                 if (!freeNow && !freeSoon) continue;
+                // Free DLC for a game isn't a free game: the shelves list games only.
+                var offerType = e.TryGetProperty("offerType", out var offer) && offer.ValueKind == JsonValueKind.String ? offer.GetString() : null;
+                var categories = new List<string>();
+                if (e.TryGetProperty("categories", out var cats) && cats.ValueKind == JsonValueKind.Array)
+                    foreach (var category in cats.EnumerateArray())
+                        if (category.TryGetProperty("path", out var path) && path.ValueKind == JsonValueKind.String && path.GetString() is string text) categories.Add(text);
+                if (StoreProductKind.EpicIsAddOn(offerType, categories)) continue;
                 var price = e.GetProperty("price").GetProperty("totalPrice").GetProperty("fmtPrice");
                 var item = new StoreItem
                 {
