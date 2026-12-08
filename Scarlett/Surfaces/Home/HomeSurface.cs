@@ -1,4 +1,5 @@
 using Microsoft.UI;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -93,11 +94,29 @@ namespace Scarlett.Surfaces
 
         private sealed class HomeTile
         {
-            public required Grid Root;
+            public required FrameworkElement Root;
             public required HomeRowMotion Motion;
+            /// <summary>Null for the library tile.</summary>
+            public Game? Game;
             public double FocusAmount;
+            /// <summary>
+            /// The tile's picture, drawn and fitted to its bounds by the compositor. Null for a tile XAML lays out: a
+            /// cartridge and the library tile, which XAML sizes as they grow.
+            /// </summary>
+            public HomeTileArt? Art;
+            /// <summary>
+            /// What a game's tile shows until its art is in: the placeholder colour and the game's name. XAML sizes it,
+            /// and only while it shows; null once the art covers it.
+            /// </summary>
+            public Grid? Plain;
+            public double DrawnWidth = double.NaN, DrawnHeight = double.NaN;
+            /// <summary>Where the tile is in the row, as last drawn: what a tap is matched against.</summary>
+            public Rect Bounds;
+            public readonly List<HomeArtSurfaces.Lease> Leases = new();
+            /// <summary>The row was built again without this tile: art still on its way is dropped.</summary>
+            public bool Closed;
             /// <summary>Wide artwork that fades in as a square or portrait tile grows.</summary>
-            public UIElement? Wide;
+            public ContainerVisual? Wide;
             /// <summary>
             /// Set for an emulated game shown as its cartridge or case: the tile is that drawing alone, sized by its own
             /// shape. It grows when focused and keeps its art.
@@ -114,7 +133,10 @@ namespace Scarlett.Surfaces
         private Rect _rowRing;
         private readonly Stopwatch _rowClock = new();
         private bool _rowSnap = true, _rowAnimating;
-        private HomeRowMotion? _ringMotion;
+        private HomeRowRing? _ring;
+        private HomeRowMotion? _rowMotion, _qrLabelMotion, _jumpLabelMotion;
+        /// <summary>Screen pixels per effective pixel: tiles the compositor draws are sized to whole pixels, as XAML sizes its own.</summary>
+        private double _scale = 1;
         private bool _heroOnA;
         private string? _heroPath;
         private string? _heroKey;
@@ -158,6 +180,7 @@ namespace Scarlett.Surfaces
                 _rowSnap = true;
                 LayoutHomeRow();
             };
+            RowHost.Tapped += RowHost_Tapped;
             RowHost.ManipulationStarted += RowHost_ManipulationStarted;
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
@@ -346,65 +369,71 @@ namespace Scarlett.Surfaces
         {
             if (!_homePresenting) { _homeDirty = true; return; }
             _homeTheme = HomeTheme.FromId(SettingsStore.Data.HomeTileStyle);
-            foreach (var t in _tiles) RowCanvas.Children.Remove(t.Root);
+            _scale = RowHost.XamlRoot?.RasterizationScale ?? 1;
+            foreach (var t in _tiles)
+            {
+                RowCanvas.Children.Remove(t.Root);
+                CloseTile(t);
+            }
             _tiles.Clear();
             EmptyText.Visibility = _model.Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             for (int gi = 0; gi < _model.Games.Count; gi++)
             {
                 var game = _model.Games[gi];
-                var surface = new SolidColorBrush(Palette.ArtPlaceholder);
-                var root = new Grid
+                if (LibraryFeed.CartridgeFor(game) is { } cartridge)
+                {
+                    // The cartridge or case is the tile: no rectangle behind it, no change of art when focused.
+                    var drawing = new Image { Stretch = Stretch.Uniform };
+                    var ring = new CartridgeRing();
+                    var shape = new Grid { Children = { ring.Element, drawing } };
+                    var held = AddTile(shape, game);
+                    held.Cartridge = cartridge;
+                    held.Ring = ring;
+                    _ = LoadCartridgeAsync(game, src => drawing.Source = src);
+                    if (gi < _model.QuickResumeInRow) shape.Children.Add(RunBadge(game));
+                    continue;
+                }
+
+                // The compositor draws the tile's art (HomeTileArt). Under it, until the art is in: the name on the placeholder.
+                var placeholder = Palette.ArtPlaceholder;
+                var plain = new Grid
                 {
                     CornerRadius = new CornerRadius(Shape.RadiusMedium),
-                    Background = surface,
+                    Background = new SolidColorBrush(placeholder),
                     Children =
                     {
                         new TextBlock { Text = game.Name, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10), VerticalAlignment = VerticalAlignment.Bottom },
                     }
                 };
+                var artHost = new Canvas();
+                var root = new Canvas { Children = { plain, artHost } };
                 var tile = AddTile(root, game);
-                if (LibraryFeed.CartridgeFor(game) is { } cartridge)
-                {
-                    // The cartridge or case is the tile: no rectangle behind it, no change of art when focused.
-                    tile.Cartridge = cartridge;
-                    tile.Ring = new CartridgeRing();
-                    root.Background = null;
-                    root.CornerRadius = new CornerRadius(0);
-                    root.Children.Clear();
-                    var drawing = new Image { Stretch = Stretch.Uniform };
-                    root.Children.Add(tile.Ring.Element);
-                    root.Children.Add(drawing);
-                    _ = LoadCartridgeAsync(game, src => drawing.Source = src);
-                    if (gi < _model.QuickResumeInRow) root.Children.Add(RunBadge(game));
-                    continue;
-                }
+                tile.Plain = plain;
+                var picture = tile.Art = new HomeTileArt(artHost, Shape.RadiusMedium);
+                bool restingCovers = _homeTheme.RestingArt != ArtKind.Landscape;
                 if (_homeTheme.RestingArt == ArtKind.Square)
-                {
-                    var square = new Grid();
-                    root.Children.Add(square);
-                    _ = LoadSquareArtAsync(game, square, _homeTheme.FocusedArt == ArtKind.Square ? surface : null, !SettingsStore.Data.HideHomeGameLogos);
-                }
+                    _ = LoadSquareLayersAsync(game, tile, picture.AddGroup(), _homeTheme.FocusedArt == ArtKind.Square ? placeholder : null, !SettingsStore.Data.HideHomeGameLogos);
                 else if (_homeTheme.RestingArt == ArtKind.Cover)
                 {
-                    var cover = new Image { Stretch = game.Source == GameSource.Xbox ? Stretch.UniformToFill : Stretch.Uniform };
-                    var portrait = new Grid { Children = { cover } };
-                    cover.ImageOpened += (_, _) => portrait.Background = surface;
-                    root.Children.Add(portrait);
-                    _ = LoadArtAsync(game, ArtKind.Cover, 460, src => cover.Source = src, fallback: ArtKind.Landscape);
+                    var portrait = picture.AddGroup();
+                    bool crop = game.Source == GameSource.Xbox;
+                    _ = LoadLayerAsync(tile, game, ArtKind.Cover, 460, art => picture.AddArt(portrait, art, cover: crop, centred: false),
+                        () => { picture.AddColor(portrait, placeholder, behind: true); Covered(tile, placeholder); }, fallback: ArtKind.Landscape);
                 }
                 if (_homeTheme.FocusedArt == ArtKind.Landscape)
                 {
-                    var art = new Image { Stretch = Stretch.UniformToFill };
-                    var wide = new Grid { Children = { art } };
-                    if (_homeTheme.RestingArt != ArtKind.Landscape)
+                    var wide = picture.AddGroup();
+                    if (restingCovers)
                     {
                         wide.Opacity = 0;
                         tile.Wide = wide;
                     }
-                    art.ImageOpened += (_, _) => wide.Background = surface;
-                    root.Children.Add(wide);
-                    _ = LoadArtAsync(game, ArtKind.Landscape, 760, src => art.Source = src);
+                    _ = LoadLayerAsync(tile, game, ArtKind.Landscape, 760, art => picture.AddArt(wide, art, cover: true, centred: false), () =>
+                    {
+                        picture.AddColor(wide, placeholder, behind: true);
+                        if (!restingCovers) Covered(tile, placeholder);
+                    });
                 }
                 if (gi < _model.QuickResumeInRow) root.Children.Add(RunBadge(game));
             }
@@ -433,20 +462,103 @@ namespace Scarlett.Surfaces
             LayoutHomeRow();
         }
 
-        private HomeTile AddTile(Grid root, Game? game)
+        private HomeTile AddTile(FrameworkElement root, Game? game)
         {
-            var tile = new HomeTile { Root = root, Motion = new HomeRowMotion(root) };
-            int index = _tiles.Count;
-            root.Tapped += (_, _) =>
-            {
-                // The library tile opens right away; game tiles select first, then launch on a second tap.
-                if (game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
-                else if (_model.Index == index) HomeInput(PadButton.A);
-                else { _model.Run(HomeViewModel.Select, index); OnHomeFocusChanged(); }
-            };
+            // Taps are matched against where the row drew the tile (RowHost_Tapped): XAML doesn't know where the compositor put it.
+            root.IsHitTestVisible = false;
+            var tile = new HomeTile { Root = root, Motion = new HomeRowMotion(root), Game = game };
             _tiles.Add(tile);
             RowCanvas.Children.Add(root);
             return tile;
+        }
+
+        private void RowHost_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            if (!_homePresenting) return;
+            var at = e.GetPosition(RowHost);
+            int index = _tiles.FindIndex(tile => tile.Bounds.Contains(new Point(at.X + _scroll, at.Y)));
+            if (index < 0) return;
+            // The library tile opens right away; game tiles select first, then launch on a second tap.
+            if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
+            else if (_model.Index == index) HomeInput(PadButton.A);
+            else { _model.Run(HomeViewModel.Select, index); OnHomeFocusChanged(); }
+        }
+
+        private static void CloseTile(HomeTile tile)
+        {
+            tile.Closed = true;
+            foreach (var lease in tile.Leases) HomeArtSurfaces.Return(lease);
+            tile.Leases.Clear();
+            tile.Art?.Close();
+        }
+
+        /// <summary>The tile's art is in and hides the name on the placeholder: the placeholder's colour stays behind the art.</summary>
+        private static void Covered(HomeTile tile, Windows.UI.Color placeholder)
+        {
+            if (tile.Plain == null || tile.Art == null) return;
+            tile.Art.AddColor(tile.Art.Base, placeholder, behind: true);
+            tile.Plain.Visibility = Visibility.Collapsed;
+            tile.Plain = null;
+        }
+
+        /// <summary>
+        /// One picture of a tile, by kind. <paramref name="add"/> puts it in the tile right away (it shows once decoded);
+        /// <paramref name="opened"/> runs when it can be seen.
+        /// </summary>
+        private async Task LoadLayerAsync(HomeTile tile, Game g, ArtKind kind, int decodeWidth, Action<LoadedImageSurface> add, Action? opened, ArtKind? fallback = null)
+        {
+            var path = await ArtworkService.GetAsync(g, kind);
+            if (path == null && fallback != null) path = await ArtworkService.GetAsync(g, fallback.Value);
+            if (path != null) AddLayer(tile, g, path, decodeWidth, add, opened);
+        }
+
+        private void AddLayer(HomeTile tile, Game g, string path, int decodeWidth, Action<LoadedImageSurface> add, Action? opened)
+        {
+            long stamp = 0;
+            try { stamp = System.IO.File.GetLastWriteTimeUtc(path).Ticks; } catch { }
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (tile.Closed) return;
+                try
+                {
+                    var lease = HomeArtSurfaces.Take(path, stamp, decodeWidth, _scale, () => { if (!tile.Closed) opened?.Invoke(); });
+                    tile.Leases.Add(lease);
+                    add(lease.Art);
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Shell] art load failed for {g.Key}: {ex.Message}"); }
+            });
+        }
+
+        /// <summary>
+        /// A square tile's picture, as <see cref="LoadSquareArtAsync"/> composes it for XAML: square artwork when there
+        /// is some, otherwise the game's background with its logo over it. With <paramref name="fitBackground"/> the
+        /// whole image is fitted inside the tile, on that colour.
+        /// </summary>
+        private async Task LoadSquareLayersAsync(Game g, HomeTile tile, ContainerVisual group, Windows.UI.Color? fitBackground, bool showLogo)
+        {
+            bool fit = fitBackground != null;
+            try
+            {
+                var square = await ArtworkService.GetAsync(g, ArtKind.Square);
+                string? background = square ?? await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape);
+                string? logo = square == null && !fit && showLogo ? await ArtworkService.GetAsync(g, ArtKind.Logo) : null;
+                if (background == null || tile.Art is not HomeTileArt picture) return;
+                var placeholder = Palette.ArtPlaceholder;
+                bool whole = fit && g.Source != GameSource.Xbox;
+                AddLayer(tile, g, background, square == null ? 640 : fit ? 480 : 320, art => picture.AddArt(group, art, cover: !whole, centred: true), () =>
+                {
+                    if (fitBackground is Windows.UI.Color behind) picture.AddColor(group, behind, behind: true);
+                    Covered(tile, placeholder);
+                });
+                if (square != null || logo == null) return;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    // Darken the background a little so the logo reads on bright art.
+                    if (!tile.Closed) picture.AddShade(group, Palette.ShadeAt(0x30), Palette.ShadeAt(0x80));
+                });
+                AddLayer(tile, g, logo, 320, art => picture.AddArt(group, art, cover: false, centred: true, inset: 14), null);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
         }
 
         /// <summary>
@@ -811,6 +923,7 @@ namespace Scarlett.Surfaces
             bool cartridge = _model.Index < _tiles.Count && _tiles[_model.Index].Cartridge != null;
             double opacity = _host.CursorInContent && !cartridge ? 1 : 0;
             if (RowRing.Opacity != opacity) RowRing.Opacity = opacity;
+            (_ring ??= new HomeRowRing(RowRing)).Look(Palette.FocusRing, Shape.FocusRingWidthLarge, Shape.RadiusXL);
         }
 
         private void LayoutHomeRow()
@@ -819,6 +932,7 @@ namespace Scarlett.Surfaces
             if (!_homePresenting || _tiles.Count == 0 || viewport <= 0) return;
             _compactTile = TileSize(focused: false, viewport);
             _expandedTile = TileSize(focused: true, viewport);
+            _scale = RowHost.XamlRoot?.RasterizationScale ?? 1;
             UpdateRowRing();
 
             bool grouped = _model.QuickResumeInRow > 0;
@@ -838,7 +952,7 @@ namespace Scarlett.Surfaces
             _rowMaxScroll = Math.Max(0, rowWidth - viewport);
             if (!_touchScrolling)
                 _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
-            _scrollTarget = Math.Clamp(_scrollTarget, 0, _rowMaxScroll);
+            _scrollTarget = ScrollStop(_scrollTarget);
 
             if (_rowSnap)
             {
@@ -882,11 +996,20 @@ namespace Scarlett.Surfaces
             return true;
         }
 
+        /// <summary>To a whole screen pixel.</summary>
+        private double Snap(double value) => Math.Floor(value * _scale + 0.5) / _scale;
+
+        /// <summary>
+        /// Where the row scrolls to, on a whole screen pixel. XAML kept art and text sharp even where a move left the row
+        /// between two pixels; the compositor draws where it is told, so the row is only ever sent to rest on a whole one.
+        /// </summary>
+        private double ScrollStop(double value) => Snap(Math.Clamp(value, 0, _rowMaxScroll));
+
         private bool DrawHomeRow(double tileEase, double ringEase, double scrollEase)
         {
             double oldScroll = _scroll;
             bool moving = Approach(ref _scroll, _scrollTarget, scrollEase);
-            if ((float)oldScroll != (float)_scroll) RowCanvas.Translation = new Vector3((float)-_scroll, 0, 0);
+            if ((float)oldScroll != (float)_scroll) MoveRow();
 
             double x = RowLeft, groupRight = 0, jumpLeft = 0;
             double bottom = RowHost.Height - RingPad;
@@ -903,13 +1026,13 @@ namespace Scarlett.Surfaces
                 double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * tile.FocusAmount;
                 double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * tile.FocusAmount;
                 double top = bottom - height;
-                if (tile.Cartridge == null) tile.Motion.Place(new Rect(x, top, width, height));
+                if (tile.Cartridge == null) Place(tile, new Rect(x, top, width, height));
                 else
                 {
                     // The drawing reaches past the cartridge's outline (shadow, ring): the outline is what lines up.
                     top -= CartridgeLift;
                     double over = tile.Cartridge.Overhang(width);
-                    tile.Motion.Place(new Rect(x - over, top - over, width + over * 2, height + over * 2));
+                    Place(tile, new Rect(x - over, top - over, width + over * 2, height + over * 2));
                     if (previous != tile.FocusAmount || tile.FocusAmount == 1)
                     {
                         tile.Ring!.Show(tile.Cartridge, width + over * 2);
@@ -917,7 +1040,7 @@ namespace Scarlett.Surfaces
                     }
                 }
                 // Match the crossfade to the same progress that changes the artwork's crop.
-                if (tile.Wide != null && previous != tile.FocusAmount) tile.Wide.Opacity = tile.FocusAmount;
+                if (tile.Wide != null && previous != tile.FocusAmount) tile.Wide.Opacity = (float)tile.FocusAmount;
                 if (selected) focus = new Rect(x - _scroll - RingPad, top - RingPad, width + RingPad * 2, height + RingPad * 2);
                 if (i == inRow - 1) groupRight = x + width;
                 x += width + TileGap;
@@ -927,8 +1050,8 @@ namespace Scarlett.Surfaces
             {
                 double first = RowLeft - _scroll;
                 double last = Math.Max(first, groupRight - _scroll - _qrLabel.ActualWidth);
-                MoveLabel(_qrLabel, Math.Clamp(RowLeft, first, last));
-                MoveLabel(_jumpLabel, Math.Max(RowLeft, jumpLeft - _scroll));
+                (_qrLabelMotion ??= new HomeRowMotion(_qrLabel)).Move(Math.Clamp(RowLeft, first, last), 0);
+                (_jumpLabelMotion ??= new HomeRowMotion(_jumpLabel)).Move(Math.Max(RowLeft, jumpLeft - _scroll), 0);
             }
 
             // The ring follows the tile's live screen position and size with its own easing.
@@ -936,15 +1059,33 @@ namespace Scarlett.Surfaces
             moving |= Approach(ref rx, focus.X, ringEase) | Approach(ref ry, focus.Y, ringEase)
                 | Approach(ref rw, focus.Width, ringEase) | Approach(ref rh, focus.Height, ringEase);
             _rowRing = new Rect(rx, ry, rw, rh);
-            (_ringMotion ??= new HomeRowMotion(RowRing)).Place(_rowRing);
+            // Its size on whole screen pixels, as XAML's layout rounded the ring it drew; its position is free, as it was.
+            _ring?.Place(new Rect(_rowRing.X, _rowRing.Y, Snap(_rowRing.Width), Snap(_rowRing.Height)));
             return moving;
         }
 
-        private static void MoveLabel(UIElement label, double x)
+        /// <summary>
+        /// Puts a tile where the row has it. The compositor draws a game's tile at that size; a tile XAML lays out is
+        /// sized by XAML. Either way the move itself is the compositor's.
+        /// </summary>
+        private void Place(HomeTile tile, Rect bounds)
         {
-            var translation = new Vector3((float)x, 0, 0);
-            if (label.Translation != translation) label.Translation = translation;
+            tile.Bounds = bounds;
+            if (tile.Art == null) { tile.Motion.Place(bounds); return; }
+            tile.Motion.Move(bounds.X, bounds.Y);
+            if (tile.DrawnWidth == bounds.Width && tile.DrawnHeight == bounds.Height && tile.Plain == null) return;
+            tile.DrawnWidth = bounds.Width;
+            tile.DrawnHeight = bounds.Height;
+            // To whole screen pixels, as XAML's layout rounds an element's size.
+            tile.Art.Resize(Snap(bounds.Width), Snap(bounds.Height));
+            if (tile.Plain is Grid plain)
+            {
+                if (plain.Width != bounds.Width) plain.Width = bounds.Width;
+                if (plain.Height != bounds.Height) plain.Height = bounds.Height;
+            }
         }
+
+        private void MoveRow() => (_rowMotion ??= new HomeRowMotion(RowCanvas)).Move(-_scroll, 0);
 
         private bool _touchScrolling;
 
@@ -958,10 +1099,10 @@ namespace Scarlett.Surfaces
         {
             if (!_homePresenting) return;
             _touchScrolling = true;
-            _scrollTarget = Math.Clamp(_scrollTarget - e.Delta.Translation.X, 0, _rowMaxScroll);
+            _scrollTarget = ScrollStop(_scrollTarget - e.Delta.Translation.X);
             // Touch follows the finger immediately. Any tile/ring easing continues on the next frame.
             _scroll = _scrollTarget;
-            RowCanvas.Translation = new Vector3((float)-_scroll, 0, 0);
+            MoveRow();
             LayoutHomeRow();
         }
 
