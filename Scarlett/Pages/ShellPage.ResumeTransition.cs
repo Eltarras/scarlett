@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Models;
+using Scarlett.Theming;
 using System;
 using System.Threading.Tasks;
 
@@ -14,7 +15,7 @@ namespace Scarlett.Pages
     public sealed partial class ShellPage
     {
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
-        private static readonly TimeSpan ResumeTransitionTime = TimeSpan.FromMilliseconds(1100);
+        private static readonly TimeSpan ResumeTransitionTime = Motion.Scaled(1100);
 
         private Grid? _resumeTransition;
 
@@ -25,8 +26,8 @@ namespace Scarlett.Pages
         private void ShowResumeTransition(Game g)
         {
             HideResumeTransition();
-            var grid = new Grid { Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x0D, 0x0F, 0x0E)), Opacity = 0,
-                OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(220) } };
+            var grid = new Grid { Background = new SolidColorBrush(Palette.Background), Opacity = 0,
+                OpacityTransition = new ScalarTransition { Duration = Motion.Normal } };
 
             // The art: the frame the game was left at if we have it, else its hero art.
             var entry = Services.QuickResume.Games is { } list ? System.Linq.Enumerable.FirstOrDefault(list, x => x.Key == g.Key) : null;
@@ -40,7 +41,7 @@ namespace Scarlett.Pages
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0),
-                    GradientStops = { new GradientStop { Color = ColorHelper.FromArgb(0xD0, 8, 9, 9), Offset = 0 }, new GradientStop { Color = ColorHelper.FromArgb(0x40, 8, 9, 9), Offset = 0.6 } },
+                    GradientStops = { new GradientStop { Color = Palette.Alpha(Palette.Background, 0xD0), Offset = 0 }, new GradientStop { Color = Palette.Alpha(Palette.Background, 0x40), Offset = 0.6 } },
                 },
             });
             grid.Children.Add(new Border
@@ -48,7 +49,7 @@ namespace Scarlett.Pages
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
-                    GradientStops = { new GradientStop { Color = ColorHelper.FromArgb(0xC0, 8, 9, 9), Offset = 0 }, new GradientStop { Color = ColorHelper.FromArgb(0, 8, 9, 9), Offset = 0.45 } },
+                    GradientStops = { new GradientStop { Color = Palette.Alpha(Palette.Background, 0xC0), Offset = 0 }, new GradientStop { Color = Palette.Alpha(Palette.Background, 0), Offset = 0.45 } },
                 },
             });
 
@@ -60,7 +61,7 @@ namespace Scarlett.Pages
                 catch { }
             }
             if (hero.Children.Count == 0)
-                hero.Children.Add(new TextBlock { Text = g.Name, FontSize = 48, FontWeight = FontWeights.ExtraBold, TextWrapping = TextWrapping.WrapWholeWords });
+                hero.Children.Add(new TextBlock { Text = g.Name, FontSize = TypeRamp.Hero, FontWeight = TypeRamp.DisplayWeight, TextWrapping = TextWrapping.WrapWholeWords });
             grid.Children.Add(hero);
 
             // "Quick Resume" in the corner.
@@ -75,8 +76,8 @@ namespace Scarlett.Pages
                         Spacing = 1,
                         Children =
                         {
-                            new TextBlock { Text = L10n.Get("QuickResumeHeading"), FontSize = 14, FontWeight = FontWeights.Bold, CharacterSpacing = 100 },
-                            new TextBlock { Text = L10n.Get("PickingUpWhereYouLeftOff"), FontSize = 12.5, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 0xC4, 0xCA, 0xC6)) },
+                            new TextBlock { Text = L10n.Get("QuickResumeHeading"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing },
+                            new TextBlock { Text = L10n.Get("PickingUpWhereYouLeftOff"), FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary) },
                         },
                     },
                 },

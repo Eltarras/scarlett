@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,10 +21,9 @@ namespace Scarlett.Controls
     internal sealed class SettingsHub : Grid
     {
         internal const int Columns = 4;
-        private const double CompactRow = 150;
-        private static readonly Color Accent = ControllerMapPreview.Accent;
-        private static readonly SolidColorBrush TileBackground = new(ColorHelper.FromArgb(255, 29, 33, 30));
-        private static readonly SolidColorBrush FocusedBackground = new(ColorHelper.FromArgb(255, 58, 63, 59));
+        private static double CompactRow => Metrics.Settings.HubCompactRow;
+        private static readonly SolidColorBrush TileBackground = new(Palette.Surface);
+        private static readonly SolidColorBrush FocusedBackground = new(Palette.SurfaceFocused);
 
         private sealed record Tile(Border Card, FontIcon Glyph, TextBlock Name, TextBlock Summary, Grid Content);
 
@@ -104,7 +104,7 @@ namespace Scarlett.Controls
             var icon = new FontIcon { Glyph = glyph, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             var title = new TextBlock
             {
-                Text = name, FontWeight = FontWeights.SemiBold, MaxLines = 1,
+                Text = name, FontWeight = TypeRamp.SemiBold, MaxLines = 1,
                 TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap,
             };
             var summary = new TextBlock
@@ -121,8 +121,8 @@ namespace Scarlett.Controls
             var card = new Border
             {
                 Background = TileBackground,
-                CornerRadius = new CornerRadius(10),
-                BorderThickness = new Thickness(2),
+                CornerRadius = Shape.CornerLarge,
+                BorderThickness = Shape.FocusRingThickness,
                 BorderBrush = new SolidColorBrush(Colors.Transparent),
                 Child = content,
             };
@@ -145,9 +145,9 @@ namespace Scarlett.Controls
             foreach (var tile in _tiles)
             {
                 tile.Content.Margin = compact ? new Thickness(14, 10, 12, 10) : new Thickness(20, 18, 18, 18);
-                tile.Glyph.FontSize = compact ? 22 : 26;
-                tile.Name.FontSize = compact ? 17 : 20;
-                tile.Summary.FontSize = compact ? 12.5 : 14;
+                tile.Glyph.FontSize = compact ? TypeRamp.Title : TypeRamp.TitleLarge;
+                tile.Name.FontSize = compact ? TypeRamp.Subtitle : TypeRamp.TitleSmall;
+                tile.Summary.FontSize = compact ? TypeRamp.Label : TypeRamp.Body;
             }
         }
 
@@ -168,8 +168,8 @@ namespace Scarlett.Controls
         private static void Draw(Tile tile, bool focused)
         {
             tile.Card.Background = focused ? FocusedBackground : TileBackground;
-            tile.Card.BorderBrush = new SolidColorBrush(focused ? Colors.White : Colors.Transparent);
-            tile.Glyph.Foreground = new SolidColorBrush(focused ? Accent : Colors.White);
+            tile.Card.BorderBrush = focused ? Palette.FocusRingBrush : new SolidColorBrush(Colors.Transparent);
+            tile.Glyph.Foreground = focused ? Palette.AccentBrush : new SolidColorBrush(Palette.Text);
         }
 
         /// <summary>A small drawing of a Settings layout (Settings → System → Settings layout): the sidebar or the tiles.</summary>
@@ -178,8 +178,8 @@ namespace Scarlett.Controls
             static Border Block(double opacity, bool focused = false, double radius = 3) => new()
             {
                 CornerRadius = new CornerRadius(radius),
-                Background = new SolidColorBrush(ColorHelper.FromArgb((byte)(255 * opacity), 46, 52, 48)),
-                BorderBrush = new SolidColorBrush(focused ? Colors.White : Colors.Transparent),
+                Background = new SolidColorBrush(ColorHelper.FromArgb((byte)(255 * opacity), 46, 52, 48)), // tokens: local (schematic block grey, not in the token tables)
+                BorderBrush = focused ? Palette.FocusRingBrush : new SolidColorBrush(Colors.Transparent),
                 BorderThickness = new Thickness(focused ? 1.5 : 0),
             };
             var screen = new Grid { RowSpacing = 8 };
@@ -188,7 +188,7 @@ namespace Scarlett.Controls
             var title = Block(1);
             title.Width = 46;
             title.HorizontalAlignment = HorizontalAlignment.Left;
-            title.Background = new SolidColorBrush(ColorHelper.FromArgb(0xB0, 255, 255, 255));
+            title.Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Text));
             screen.Children.Add(title);
 
             var body = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
@@ -203,9 +203,9 @@ namespace Scarlett.Controls
                     var tile = Block(1, focused: i == 0, radius: 4);
                     var icon = new Border
                     {
-                        Width = 8, Height = 8, CornerRadius = new CornerRadius(2), Margin = new Thickness(6),
+                        Width = 8, Height = 8, CornerRadius = new CornerRadius(2), Margin = new Thickness(6), // tokens: local (schematic drawing geometry)
                         HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                        Background = new SolidColorBrush(i == 0 ? Accent : ColorHelper.FromArgb(0x80, 255, 255, 255)),
+                        Background = i == 0 ? Palette.AccentBrush : new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half)),
                     };
                     tile.Child = icon;
                     SetRow(tile, i / Columns);
@@ -243,9 +243,9 @@ namespace Scarlett.Controls
             {
                 Width = 300, Height = 176, Padding = new Thickness(12),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
-                BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x40, 255, 255, 255)),
+                CornerRadius = Shape.CornerMedium,
+                Background = new SolidColorBrush(Palette.SurfaceSunken),
+                BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)),
                 BorderThickness = new Thickness(1),
                 Child = screen,
             };

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -19,7 +20,7 @@ namespace Scarlett.Pages
         private List<FrameworkElement> _libRailRows = new();
         private List<FrameworkElement> _storeRailRows = new();
 
-        private static readonly SolidColorBrush RingBrush = new(Colors.White);
+        private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
         private List<Border> HeaderItems() =>
@@ -44,7 +45,7 @@ namespace Scarlett.Pages
             foreach (var b in new[] { DownloadIndicator, HeaderSettings, HeaderPower })
                 b.BorderBrush = _zone == Zone.Header && header.IndexOf(b) == _zoneIndex ? RingBrush : NoRing;
 
-            PlayButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 0 ? new SolidColorBrush(ColorHelper.FromArgb(255, 0x10, 0x7C, 0x10)) : NoRing;
+            PlayButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 0 ? Palette.AccentBrush : NoRing;
             OptionsButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 1 ? RingBrush : NoRing;
 
             for (int i = 0; i < _libRailRows.Count; i++)
@@ -64,7 +65,7 @@ namespace Scarlett.Pages
             GpShelves.SetRingVisible(content);
             GpSearchResults.SetRingVisible(content);
             StoreShelves.SetRingVisible(content);
-            RefreshFriendsFocus();
+            foreach (var surface in _tabSurfaces) surface.RefreshFocus();
             if (InDownloads) UpdateDownloadRows();
         }
 

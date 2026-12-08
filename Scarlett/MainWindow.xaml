@@ -5,10 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:pages="using:Scarlett.Pages"
     xmlns:controls="using:Scarlett.Controls"
+    xmlns:t="using:Scarlett.Theming"
     Title="Scarlett">
 
-    <controls:InterfaceScaleHost Background="#1A1B1E">
-        <Grid Background="#1A1B1E" RequestedTheme="Dark">
+    <controls:InterfaceScaleHost Background="{x:Bind t:Palette.Paint(t:Palette.Background)}">
+        <Grid Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" RequestedTheme="Dark">
             <pages:ShellPage x:Name="ShellPageControl" Visibility="Collapsed"/>
             <pages:SetupPage x:Name="SetupPageControl" Visibility="Collapsed"/>
             <pages:OnboardingPage x:Name="OnboardingPageControl" Visibility="Collapsed"/>

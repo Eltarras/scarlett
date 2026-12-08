@@ -565,6 +565,20 @@ namespace Scarlett.Services
             SettingsStore.Save();
         }
 
+        /// <summary>Desktop controls are set to be on in this game instead of its own controller map (DesktopControlsSettings.OnGames).</summary>
+        public static bool DesktopInGame(Game game) => DesktopControls.OnInGame(Desktop, game.Key);
+
+        /// <summary>
+        /// Turn desktop controls on or off in a game. On while they are switched off in Settings switches them on there
+        /// too, as the toggle does: the person asked for them.
+        /// </summary>
+        public static void SetDesktopInGame(Game game, bool on) => ChangeDesktop(settings =>
+        {
+            var next = DesktopMap.WithGame(settings, game.Key, on);
+            if (on) next.Enabled = true;
+            return next;
+        });
+
         /// <summary>
         /// A button's Desktop map function can be changed here: the buttons the map covers, with the back paddles only
         /// where Scarlett writes the controller chip (elsewhere the device's own software decides what they send).

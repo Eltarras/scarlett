@@ -56,6 +56,7 @@
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
     <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
+    <Compile Include="../Scarlett/Services/ElevatedCommand.cs" Link="Services/ElevatedCommand.cs" />
     <Compile Include="../Scarlett/Services/FrameTally.cs" Link="Services/FrameTally.cs" />
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
@@ -88,6 +89,8 @@
     <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
     <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
+    <Compile Include="../Scarlett/Surfaces/SurfaceModel.cs" Link="Surfaces/SurfaceModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Friends/FriendsViewModel.cs" Link="Surfaces/FriendsViewModel.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
     <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />

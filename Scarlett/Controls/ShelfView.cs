@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using Windows.Foundation;
@@ -19,11 +20,18 @@ namespace Scarlett.Controls
     public sealed class ShelfView : Grid
     {
         // Five wide cards and seven ranked covers fit at the reference width, with more games available by scrolling.
-        private const double TileW = 230, TileH = 129, CoverW = 158, CoverH = 237, TileGap = 7;
+        private static double TileW => Metrics.Shelf.TileWidth;
+        private static double TileH => Metrics.Shelf.TileHeight;
+        private static double CoverW => Metrics.Shelf.CoverWidth;
+        private static double CoverH => Metrics.Shelf.CoverHeight;
+        private static double TileGap => Metrics.Shelf.TileGap;
         // Card glows spill past the cards, so the scrollers reach past the page margin (Bleed) and above / below the
         // rows (GlowTop / GlowBottom), with the same amount added back inside so the cards rest where they did.
         // RowInset is where a row's first tile starts inside its scroller.
-        private const double Bleed = 32, GlowTop = 14, GlowBottom = 40, RowInset = Bleed + 4;
+        private static double Bleed => Metrics.Shelf.Bleed;
+        private static double GlowTop => Metrics.Shelf.GlowTop;
+        private static double GlowBottom => Metrics.Shelf.GlowBottom;
+        private static double RowInset => Bleed + 4;
 
         private sealed class Row
         {
@@ -41,7 +49,7 @@ namespace Scarlett.Controls
         };
         private readonly StackPanel _content = new() { Padding = new Thickness(0, GlowTop, 0, 0) };
         private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(0, 0, 0, 24) };
-        private readonly TextBlock _empty = new() { FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
+        private readonly TextBlock _empty = new() { FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
         private readonly List<Row> _data = new();
         private HashSet<Tile> _visible = new();
         private bool _active = true, _artworkQueued;
@@ -51,7 +59,8 @@ namespace Scarlett.Controls
         private Tile? _ringed;
         private object? _artKey;
         private string? _artPath;
-        private static readonly SolidColorBrush RingBrush = new(Colors.White), NoRing = new(Colors.Transparent);
+        private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
+        private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
 
         public event Action<StoreItem>? Activated;
         internal event Action? SelectedWithPointer;
@@ -168,7 +177,7 @@ namespace Scarlett.Controls
                     row.Tiles.Add(tile);
                 }
                 // Added after the previous row, so the title draws over that row's glow.
-                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(RowInset + 2, 7, RowInset, 0) });
+                _rows.Children.Add(new TextBlock { Text = shelf.Title, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(RowInset + 2, 7, RowInset, 0) });
                 _rows.Children.Add(hs);
                 _data.Add(row);
             }
@@ -264,8 +273,8 @@ namespace Scarlett.Controls
         private Tile MakeTile(StoreItem item, string? badge, bool ranked, int? rank)
         {
             var art = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var title = new TextBlock { Text = item.Title, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
-            var badgeText = new TextBlock { Text = badge ?? "", FontSize = 13, FontWeight = FontWeights.SemiBold };
+            var title = new TextBlock { Text = item.Title, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
+            var badgeText = new TextBlock { Text = badge ?? "", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold };
             var badgeBox = BadgeBox(badgeText, ranked ? VerticalAlignment.Bottom : VerticalAlignment.Top);
             if (ranked)
             {
@@ -278,22 +287,22 @@ namespace Scarlett.Controls
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
-                    GradientStops = { new GradientStop { Color = ColorHelper.FromArgb(0xE0, 0, 0, 0), Offset = 0 }, new GradientStop { Color = ColorHelper.FromArgb(0, 0, 0, 0), Offset = 1 } },
+                    GradientStops = { new GradientStop { Color = Palette.ShadeAt(0xE0), Offset = 0 }, new GradientStop { Color = Palette.ShadeAt(0), Offset = 1 } },
                 },
             };
             var inner = new Grid
             {
-                CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)),
+                CornerRadius = Shape.CornerMedium,
+                Background = new SolidColorBrush(Palette.ArtPlaceholder),
                 Children = { art, shade, title, badgeBox },
             };
             if (rank is int number)
-                inner.Children.Add(BadgeBox(new TextBlock { Text = number.ToString(), FontSize = 15, FontWeight = FontWeights.Bold }, VerticalAlignment.Top));
+                inner.Children.Add(BadgeBox(new TextBlock { Text = number.ToString(), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold }, VerticalAlignment.Top));
             double width = ranked ? CoverW : TileW;
             var tile = new Border
             {
-                Width = width + 6, Height = (ranked ? CoverH : TileH) + 6, Padding = new Thickness(3), CornerRadius = new CornerRadius(11),
-                BorderThickness = new Thickness(3), BorderBrush = NoRing, Child = inner,
+                Width = width + 6, Height = (ranked ? CoverH : TileH) + 6, Padding = new Thickness(3), CornerRadius = Shape.CornerFocusRing,
+                BorderThickness = Shape.FocusRingThicknessLarge, BorderBrush = NoRing, Child = inner,
             };
             // Same slot as the tile, inset by its 3 border and 3 padding to the visible card.
             var glow = new CardGlow();
@@ -319,7 +328,7 @@ namespace Scarlett.Controls
 
         private static Border BadgeBox(TextBlock text, VerticalAlignment alignment) => new()
         {
-            Child = text, Background = new SolidColorBrush(ColorHelper.FromArgb(0xD9, 0, 0, 0)), CornerRadius = new CornerRadius(6),
+            Child = text, Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Badge)), CornerRadius = Shape.CornerSmall,
             Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = alignment, Visibility = text.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible,
         };

@@ -26,6 +26,11 @@ namespace Scarlett.Models
         public int InterfaceSize { get; set; } = 100;
         /// <summary>How Settings presents its categories: "rail" (a sidebar beside the rows) or "hub" (a grid of tiles). Anything else = rail.</summary>
         public string SettingsLayout { get; set; } = "rail";
+        /// <summary>The accent color (Settings → System → Colors): "windows" follows the accent picked in Windows; otherwise
+        /// an id from Theming.Palette.AccentSwatches. Anything else counts as "windows" (Palette.ApplyChoices).</summary>
+        public string? AccentColor { get; set; } = Theming.Palette.WindowsAccentChoice;
+        /// <summary>The highlight, the ring around what has focus: "white", "accent" or a swatch id. Anything else = white.</summary>
+        public string? HighlightColor { get; set; } = Theming.Palette.WhiteHighlight;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool X20DeviceProfileMigrated { get; set; }
         public bool AutoSuspendOnSwitch { get; set; } = true;

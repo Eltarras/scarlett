@@ -10,6 +10,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,7 +79,9 @@ namespace Scarlett.Pages
             public string Label => L10n.Get(LabelKey);
         }
 
-        private const double RailRow = 42, RailGap = 6, RailHeader = 34;
+        private static double RailRow => Metrics.LibraryRail.Row;
+        private static double RailGap => Metrics.LibraryRail.Gap;
+        private static double RailHeader => Metrics.LibraryRail.Header;
 
         private readonly List<RailEntry> _libRail = new();
         private int _libRailIndex;
@@ -316,13 +319,13 @@ namespace Scarlett.Pages
 
         private static Border ActionButton(string glyph, string label, out TextBlock text, out FontIcon icon, Action tapped)
         {
-            icon = new FontIcon { Glyph = glyph, FontSize = 14 };
-            text = new TextBlock { Text = label, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            icon = new FontIcon { Glyph = glyph, FontSize = TypeRamp.Body };
+            text = new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             var b = new Border
             {
-                Height = 40, Padding = new Thickness(14, 0, 16, 0), CornerRadius = new CornerRadius(20),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(0x24, 255, 255, 255)),
-                BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(Colors.Transparent),
+                Height = 40, Padding = new Thickness(14, 0, 16, 0), CornerRadius = Shape.PillCorner(40),
+                Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
+                BorderThickness = Shape.FocusRingThickness, BorderBrush = new SolidColorBrush(Colors.Transparent),
                 Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { icon, text } },
             };
             b.Tapped += (_, e) => { e.Handled = true; tapped(); };
@@ -352,7 +355,7 @@ namespace Scarlett.Pages
                 DownloadsList.Children.Add(new TextBlock
                 {
                     Text = L10n.Get("NothingDownloadingPickGameGamePass"),
-                    FontSize = 16, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 30, 0, 0),
+                    FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 30, 0, 0),
                 });
                 UpdateDownloadRows();
                 return;
@@ -362,24 +365,24 @@ namespace Scarlett.Pages
             {
                 var job = jobs[i];
                 bool big = i == 0;
-                if (i == 1) DownloadsList.Children.Add(new TextBlock { Text = L10n.Get("UpNext"), FontSize = 13, FontWeight = FontWeights.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 12, 0, 0) });
+                if (i == 1) DownloadsList.Children.Add(new TextBlock { Text = L10n.Get("UpNext"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Opacity = 0.6, Margin = new Thickness(4, 12, 0, 0) });
 
                 var art = new Image { Stretch = Stretch.UniformToFill };
                 var artBox = new Grid
                 {
-                    Width = big ? 320 : 128, Height = big ? 180 : 72, CornerRadius = new CornerRadius(8),
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)), Children = { art },
+                    Width = big ? 320 : 128, Height = big ? 180 : 72, CornerRadius = Shape.CornerMedium,
+                    Background = new SolidColorBrush(Palette.ArtPlaceholder), Children = { art },
                 };
                 var url = job.Item.HeroUrl ?? job.Item.CoverUrl;
                 if (url != null)
                     _ = ArtworkService.GetUrlAsync(url, $"store_{job.Source}_{job.Item.Id}_{(job.Item.HeroUrl != null ? "hero" : "cover")}")
                         .ContinueWith(t => DispatcherQueue.TryEnqueue(() => { if (t.Result != null) art.Source = new BitmapImage { UriSource = new Uri(t.Result), DecodePixelWidth = big ? 640 : 256 }; }), TaskScheduler.Default);
 
-                var status = new TextBlock { FontSize = big ? 15 : 13, Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis };
-                var progress = new ProgressBar { Height = big ? 6 : 4, Minimum = 0, Maximum = 1, Foreground = new SolidColorBrush(Colors.White), Background = new SolidColorBrush(ColorHelper.FromArgb(0x33, 255, 255, 255)) };
+                var status = new TextBlock { FontSize = big ? TypeRamp.BodyLarge : TypeRamp.BodySmall, Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis };
+                var progress = new ProgressBar { Height = big ? 6 : 4, Minimum = 0, Maximum = 1, Foreground = new SolidColorBrush(Palette.OverlayLight), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Strong)) };
                 var info = new StackPanel { Spacing = big ? 10 : 6, VerticalAlignment = VerticalAlignment.Center };
-                info.Children.Add(new TextBlock { Text = job.Item.Source == GameSource.Xbox ? "Xbox" : job.Item.Source.ToString(), FontSize = 12, Opacity = 0.6 });
-                info.Children.Add(new TextBlock { Text = job.Title, FontSize = big ? 26 : 16, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
+                info.Children.Add(new TextBlock { Text = job.Item.Source == GameSource.Xbox ? "Xbox" : job.Item.Source.ToString(), FontSize = TypeRamp.Label, Opacity = 0.6 });
+                info.Children.Add(new TextBlock { Text = job.Title, FontSize = big ? TypeRamp.TitleLarge : TypeRamp.Subtitle, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
                 info.Children.Add(status);
                 info.Children.Add(progress);
 
@@ -402,8 +405,8 @@ namespace Scarlett.Pages
 
                 var frame = new Border
                 {
-                    Child = grid, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2),
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(big ? (byte)0x1A : (byte)0x0D, 255, 255, 255)),
+                    Child = grid, CornerRadius = Shape.CornerXL, BorderThickness = Shape.FocusRingThickness,
+                    Background = new SolidColorBrush(big ? Palette.LightAt(Theming.Opacity.Hairline) : Palette.LightAt(0x0D)),
                 };
                 DownloadsList.Children.Add(frame);
                 _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel, freeSpace));
@@ -436,7 +439,7 @@ namespace Scarlett.Pages
                 pause.Opacity = job.CanPause || failed || paused || queued ? 1 : 0.35;
                 freeSpace.Visibility = NeedsSpace(job) ? Visibility.Visible : Visibility.Collapsed;
 
-                frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(ColorHelper.FromArgb(0x55, 255, 255, 255)) : NoRing;
+                frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)) : NoRing;
                 pause.BorderBrush = content && i == _dlRow && _dlCol == 0 ? RingBrush : NoRing;
                 cancel.BorderBrush = content && i == _dlRow && _dlCol == 1 ? RingBrush : NoRing;
             }
@@ -502,7 +505,7 @@ namespace Scarlett.Pages
             {
                 if (header)
                 {
-                    rail.Children.Add(new TextBlock { Text = label, FontSize = 12, FontWeight = FontWeights.SemiBold, Opacity = 0.55, Height = RailHeader, Padding = new Thickness(14, 12, 0, 0) });
+                    rail.Children.Add(new TextBlock { Text = label, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Opacity = 0.55, Height = RailHeader, Padding = new Thickness(14, 12, 0, 0) });
                     y += RailHeader;
                     continue;
                 }
@@ -514,17 +517,17 @@ namespace Scarlett.Pages
                     Margin = new Thickness(0, 0, 0, RailGap),
                     Padding = new Thickness(14, 0, 14, 0),
                     Background = new SolidColorBrush(Colors.Transparent),
-                    BorderThickness = new Thickness(2),
+                    BorderThickness = Shape.FocusRingThickness,
                     BorderBrush = new SolidColorBrush(Colors.Transparent),
-                    CornerRadius = new CornerRadius(8),
+                    CornerRadius = Shape.CornerMedium,
                     Children =
                     {
-                        new TextBlock { Text = label, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                     }
                 };
                 result.Add(row);
                 if (count != null)
-                    row.Children.Add(new TextBlock { Text = count, FontSize = 15, Opacity = 0.6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
+                    row.Children.Add(new TextBlock { Text = count, FontSize = TypeRamp.BodyLarge, Opacity = 0.6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center });
                 row.Tapped += (_, _) => tapped(index);
                 rail.Children.Add(row);
                 y += RailRow + RailGap;

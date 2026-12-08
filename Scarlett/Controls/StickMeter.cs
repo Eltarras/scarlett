@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -21,10 +22,10 @@ namespace Scarlett.Controls
     /// </summary>
     internal sealed class StickMeter : Grid
     {
-        private static readonly Color Accent = Color.FromArgb(255, 0x84, 0xE0, 0x8C);
-        private static readonly SolidColorBrush AccentBrush = new(Accent), DotBrush = new(Colors.White),
-            RingBrush = new(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
-            FrameBrush = new(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
+        private static SolidColorBrush AccentBrush => Palette.AccentBrush;
+        private static readonly SolidColorBrush DotBrush = new(Palette.Text),
+            RingBrush = new(Palette.LightAt(Theming.Opacity.FocusDim)),
+            FrameBrush = new(Palette.LightAt(Theming.Opacity.Strong));
         private readonly Pad? _left, _right;
         private readonly Func<StickDeadZones> _zones;
         private readonly Func<(bool Left, bool Outer)?>? _emphasis;
@@ -78,11 +79,11 @@ namespace Scarlett.Controls
         private Pad MakePad(string name, int column)
         {
             var stack = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
-            stack.Children.Add(new TextBlock { Text = name, FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
+            stack.Children.Add(new TextBlock { Text = name, FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center });
             var outer = new Ellipse { Stroke = AccentBrush, StrokeThickness = 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var inner = new Ellipse
             {
-                Stroke = RingBrush, StrokeThickness = 2, Fill = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)),
+                Stroke = RingBrush, StrokeThickness = 2, Fill = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             };
             var dot = new Ellipse
@@ -92,13 +93,13 @@ namespace Scarlett.Controls
             };
             var frame = new Border
             {
-                Width = _size, Height = _size, CornerRadius = new CornerRadius(_size / 2), Padding = new Thickness(4),
-                Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)),
+                Width = _size, Height = _size, CornerRadius = Theming.Shape.PillCorner(_size), Padding = new Thickness(4),
+                Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
                 BorderBrush = FrameBrush, BorderThickness = new Thickness(2),
                 Child = new Grid { Children = { outer, inner, dot } },
             };
             stack.Children.Add(frame);
-            var reading = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            var reading = new TextBlock { FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
             stack.Children.Add(reading);
             SetColumn(stack, column);
             Children.Add(stack);

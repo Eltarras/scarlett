@@ -2,14 +2,16 @@
     x:Class="Scarlett.Pages.OnboardingPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pages="using:Scarlett.Pages"
+    xmlns:t="using:Scarlett.Theming"
     XYFocusKeyboardNavigation="Enabled">
 
     <Grid x:Name="Surface" Padding="56,28,56,28">
         <Grid.Background>
             <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
-                <GradientStop Color="#111414" Offset="0"/>
-                <GradientStop Color="#171D1A" Offset="0.55"/>
-                <GradientStop Color="#25312A" Offset="1"/>
+                <GradientStop x:Name="GradientStartStop" Color="{x:Bind pages:OnboardingPage.GradientStart}" Offset="0"/>
+                <GradientStop x:Name="GradientMiddleStop" Color="{x:Bind pages:OnboardingPage.GradientMiddle}" Offset="0.55"/>
+                <GradientStop x:Name="GradientEndStop" Color="{x:Bind pages:OnboardingPage.GradientEnd}" Offset="1"/>
             </LinearGradientBrush>
         </Grid.Background>
         <Grid MaxWidth="1320" RowSpacing="11">
@@ -20,8 +22,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Orientation="Horizontal" Spacing="16">
-                <TextBlock x:Name="ProgressText" FontSize="13" FontWeight="SemiBold"
-                           CharacterSpacing="90" Foreground="#C3CCC6" VerticalAlignment="Center"/>
+                <TextBlock x:Name="ProgressText" FontSize="{x:Bind t:TypeRamp.BodySmall}" FontWeight="{x:Bind t:TypeRamp.SemiBold}"
+                           CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}" VerticalAlignment="Center"/>
                 <StackPanel x:Name="ProgressBars" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"/>
             </StackPanel>
 
@@ -36,7 +38,7 @@
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="10"/>
-                <TextBlock Grid.Column="1" x:Name="Hint" TextWrapping="Wrap" Foreground="#CCD3CE"
+                <TextBlock Grid.Column="1" x:Name="Hint" TextWrapping="Wrap" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextSecondary)}"
                            HorizontalAlignment="Right" VerticalAlignment="Center"/>
             </Grid>
         </Grid>
