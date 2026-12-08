@@ -59,6 +59,8 @@ namespace Scarlett.Surfaces
 
         private LibrarySection? _pending;
         private List<(Game Game, AchievementGameSummary Summary)>? _achievementGames;
+        /// <summary>How many games Library → Achievements showed when the rail was last laid out (the rail's count).</summary>
+        private int _achievementCount;
 
         /// <param name="entries">Every title in the library with its copies (LibraryFeed).</param>
         /// <param name="apps">The apps that aren't hidden.</param>
@@ -154,6 +156,7 @@ namespace Scarlett.Surfaces
         {
             // Achievements go with time played: hidden together (Settings → Home → Time played and achievements).
             _achievementGames = _achievements();
+            _achievementCount = _achievementGames?.Count ?? 0;
             var sections = new List<LibrarySection> { LibrarySection.Installed, LibrarySection.AllGames, LibrarySection.Emulated };
             if (_achievementGames != null) sections.Add(LibrarySection.Achievements);
             sections.Add(LibrarySection.Apps);
@@ -177,7 +180,7 @@ namespace Scarlett.Surfaces
             LibrarySection.Installed => _entries().Count(LibraryCatalog.InInstalledView),
             LibrarySection.AllGames => _entries().Count(e => !e.Emulated),
             LibrarySection.Emulated => _entries().Count(e => e.Emulated),
-            LibrarySection.Achievements => _achievementGames?.Count ?? 0,
+            LibrarySection.Achievements => _achievementCount,
             _ => 0,
         };
 
