@@ -115,6 +115,9 @@ namespace Scarlett.Services
             if (_hwnd != IntPtr.Zero) PostMessage(_hwnd, WM_APP_DISPLAY, IntPtr.Zero, IntPtr.Zero);
         }
 
+        /// <summary>The overlay's own window (zero until it is up): a plain top-level window on the overlay's thread.</summary>
+        internal static IntPtr Window => _hwnd;
+
         private static void RegisterForDisplayNotices()
         {
             if (_displayNotice != IntPtr.Zero) UnregisterPowerSettingNotification(_displayNotice);
@@ -158,6 +161,7 @@ namespace Scarlett.Services
                             DebugLogger.Log($"[Power] screen {(setting.Data == 1 ? "on" : "off")}{(Sleep.PanelOff.IgnoringDisplayNotices ? " (during a display switch)" : "")}");
                             QuickResume.OnDisplay(setting.Data == 1);
                             Sleep.SleepCoordinator.OnDisplay(setting.Data == 1);
+                            Sleep.IdleSleep.OnDisplay(setting.Data == 1);
                             if (!Sleep.PanelOff.IgnoringDisplayNotices) Sleep.Hibernation.OnDisplay(setting.Data == 1);
                         }
                         return (IntPtr)1;

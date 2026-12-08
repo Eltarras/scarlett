@@ -374,6 +374,8 @@ namespace Scarlett.Pages
         private void OnPad(PadButton b)
         {
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
+            // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
+            if (Services.Sleep.IdleSleep.TakesPadPress()) return;
             // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
             if (_switchWindow != null) { _switchWindow.Handle(b); return; }
             if (HandleWelcomeTour(b)) return;

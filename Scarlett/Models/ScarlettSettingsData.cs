@@ -49,6 +49,13 @@ namespace Scarlett.Models
         /// Sleep.HibernatePlanner.Budgets; anything else counts as the nearest of them (BudgetFor).
         /// </summary>
         public double? HibernateBudget { get; set; } = 1;
+        /// <summary>
+        /// Enhanced sleep's Sleep when idle: minutes without input before the device sleeps by itself, on battery and
+        /// plugged in; 0 is Off. One of Sleep.IdleSleepRules.Choices; null counts as the default (10 on battery, 30
+        /// plugged in), anything else as the nearest choice (IdleSleepRules.MinutesFor).
+        /// </summary>
+        public int? IdleSleepBattery { get; set; } = 10;
+        public int? IdleSleepPlugged { get; set; } = 30;
         public bool HideGamePass { get; set; }
         public bool HideStore { get; set; }
         public bool HideFriends { get; set; }

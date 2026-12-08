@@ -2458,4 +2458,40 @@
   <data name="Bottom" xml:space="preserve">
     <value>In basso</value>
   </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>Sospensione per inattività a batteria</value>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>Sospensione per inattività con alimentatore</value>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>Dopo questo tempo senza pressioni di pulsanti, tocchi o tasti, il dispositivo va in sospensione con la sospensione avanzata: prima vengono sospesi i giochi, e la modalità download funziona come impostato. Un video o qualsiasi altra cosa che tiene acceso lo schermo la rimanda, tranne mentre è in esecuzione un gioco. Prima un avviso ti dà 30 secondi per restare attivo. I timer di schermo e sospensione di Windows restano come sono.</value>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>Windows spegne lo schermo dopo {0} a batteria, prima di questo</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>Windows spegne lo schermo dopo {0} con alimentatore, prima di questo</value>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>Windows sospende il dispositivo dopo {0} a batteria, prima di questo</value>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>Windows sospende il dispositivo dopo {0} con alimentatore, prima di questo</value>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>Sospensione tra {0} s</value>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>Premi un pulsante qualsiasi per restare attivo</value>
+  </data>
 </root>
