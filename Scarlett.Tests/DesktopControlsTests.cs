@@ -52,7 +52,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void AKnownGameIsAlwaysOffEvenOnTheOnList()
+        public void AKnownGameWithoutAKeyIsAlwaysOffEvenOnTheOnList()
         {
             var settings = new DesktopControlsSettings();
             settings.OnApps.Add("msedge.exe");
@@ -61,6 +61,36 @@ namespace Scarlett.Tests
             Assert.Equal("Hades is a game", d.Reason);
             Assert.False(d.CanToggle);
             Assert.Null(d.App);
+        }
+
+        [Fact]
+        public void AKnownGameIsOffUntilTurnedOnByItsKey()
+        {
+            var chrome = Edge with { ProgramPath = @"C:\Program Files\Google\Chrome\Application\chrome.exe", KnownGame = "Chrome", KnownGameKey = "manual:chrome" };
+            var settings = new DesktopControlsSettings();
+            settings.OnApps.Add("chrome.exe"); // the app lists don't count for a game
+            var off = Decide(chrome, settings);
+            Assert.False(off.On);
+            Assert.Equal("Chrome is a game", off.Reason);
+            Assert.True(off.CanToggle);
+            Assert.True(off.CountsAsGame);
+            Assert.Equal("chrome.exe", off.App);
+            Assert.Equal("manual:chrome", off.GameKey);
+
+            settings.OnGames.Add("manual:chrome");
+            settings.OffApps.Add("chrome.exe");
+            var on = Decide(chrome, settings);
+            Assert.True(on.On);
+            Assert.Equal("turned on in Chrome", on.Reason);
+            Assert.Equal("manual:chrome", on.GameKey);
+            // The earlier rules still come first.
+            Assert.Equal("menu open", Decide(chrome with { MenuOpen = true }, settings).Reason);
+            Assert.Equal("manual:chrome", Decide(chrome with { MenuOpen = true }, settings).GameKey);
+            Assert.Equal("sleep", Decide(chrome with { Sleeping = true }, settings).Reason);
+            Assert.True(DesktopControls.OnInGame(settings, "manual:chrome"));
+            Assert.False(DesktopControls.OnInGame(settings, "steam:1145360"));
+            settings.Enabled = false;
+            Assert.False(DesktopControls.OnInGame(settings, "manual:chrome"));
         }
 
         [Fact]
