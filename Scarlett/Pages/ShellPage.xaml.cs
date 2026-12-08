@@ -26,8 +26,8 @@ namespace Scarlett.Pages
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
-    /// page, the loading screen, the game menu, the living room's menus, the panel stack, the Settings root and the welcome
-    /// tour moved out.
+    /// page, the loading screen, the Quick Resume screen, the game menu, the living room's menus, the panel stack, the
+    /// Settings root and the welcome tour moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -77,6 +77,7 @@ namespace Scarlett.Pages
                 GpPromptCard = GpPromptCard, GpPromptOwner = GpPromptOwner, GpPromptTitle = GpPromptTitle,
                 GpPromptText = GpPromptText, GpPromptButtons = GpPromptButtons, GpHint = GpHint,
             });
+            _resume = new ResumeTransition(this, _gamePage, Root);
             _libraryFeed.OwnedChanged += () => _gamePage.Refresh();
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, new HomeParts

@@ -48,6 +48,9 @@ namespace Scarlett.Pages
         /// <summary>The loading screen and the hand-over to the game, behind the game page; MainWindow reaches it through the members below.</summary>
         private readonly LaunchSurface _launch;
 
+        /// <summary>The Quick Resume screen, which Home, the game page and the game menu put up while a game wakes.</summary>
+        private readonly ResumeTransition _resume;
+
         /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
         private readonly LivingRoomPanels _livingRoom;
 
@@ -236,7 +239,7 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenOptions() => OpenOptions();
 
-        Task IShellHost.ResumeSuspendedAsync(Game game) => ResumeSuspendedAsync(game);
+        Task IShellHost.ResumeSuspendedAsync(Game game) => _resume.ResumeSuspendedAsync(game);
 
         void IShellHost.Rebuild() => Rebuild();
 
@@ -273,11 +276,11 @@ namespace Scarlett.Pages
 
         void IShellHost.GoTo(string where) => GoTo(where);
 
-        void IShellHost.ShowResumeTransition(Game game) => ShowResumeTransition(game);
+        void IShellHost.ShowResumeTransition(Game game) => _resume.Show(game);
 
-        void IShellHost.HideResumeTransition(int delayMs) => HideResumeTransition(delayMs);
+        void IShellHost.HideResumeTransition(int delayMs) => _resume.Hide(delayMs);
 
-        TimeSpan IShellHost.ResumeTransitionTime => ResumeTransitionTime;
+        TimeSpan IShellHost.ResumeTransitionTime => ResumeTransition.Time;
 
         void IShellHost.ExitToDesktop() => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
 
