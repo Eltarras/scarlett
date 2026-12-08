@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- Fixed the charge limit staying at a limit set in Armoury Crate. The device can't tell Scarlett its limit, so
+  until you set one in Scarlett, **Settings → Performance → Charge limit** shows 100%, and choosing 100% there
+  changed nothing because it was already shown as current. Choosing an option now always sends it to the device.
+  Reported by OFgeo on Discord.
 - Fixed switching performance control to Scarlett on the ROG Ally and Ally X (the models without an Xbox button):
   Scarlett asked you to approve the Windows prompt, but none came. Since 0.2.1 the switch also sets up the frame
   counter and Enhanced sleep, and on these models that made the admin command too long for Windows to start.
