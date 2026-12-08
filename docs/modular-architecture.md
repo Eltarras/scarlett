@@ -321,6 +321,19 @@ Progress (one PR per screen, each tested on the Ally before the next):
   draws its own hints from its `AddHints`; the frame's footer keeps the tab's, which show through as the page fades.
   The loading screen and the hand-over to the game, the resume screen, ≡ Options, the panels and the View all grid stay
   the shell's, reached through `IShellHost`.
+- **Living room** (branch `surface-livingroom`). The living room has no screen of its own: its menus are panels (Quick
+  settings and its pages, Running games, a checkout as a code for the phone), opened from the game menu's living-room Home
+  menu, Settings and the game page. `LivingRoomViewModel` (no XAML; linked into the tests) has Quick settings' pages in
+  their order, the running games and what can be done to one, the display Scarlett opens on and the number it's named by,
+  the link a checkout opens as on a phone, and the order Wi-Fi networks and Bluetooth devices are listed in.
+  `LivingRoomPanels` is the view, the old panel code unchanged. It opens them through `IShellHost` on the shell's panel
+  stack (as a page of Settings when Settings is open), whose code drives them until the panels move onto the surface
+  stack. No feed: no other screen reads its state, and the `DeviceProfile.IsLivingRoom` checks elsewhere stay where they
+  are. The Settings pages that shared its file (Store setup, Repair Scarlett, Recent log, the Discord invitation) stay in
+  ShellPage for the Settings step; the QR code they and the checkout draw is `PhoneCode`, in Controls. The sleep screen
+  stays off the stack: it isn't ShellPage's but SleepCoordinator's own window over the game, its one input (B leaving
+  download mode) is OnPad's first check, ahead of everything else, and the flow's timing stays in the coordinator.
+  ShellPage.Sleep.cs is Settings → Sleep, which moves with Settings.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
