@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Scarlett.Theming;
 
 namespace Scarlett.Services
 {
@@ -30,14 +31,14 @@ namespace Scarlett.Services
         /// <summary>The ring's width in 1080p pixels.</summary>
         private const float Line = 2;
         /// <summary>The corner radius in 1080p pixels (less for small targets).</summary>
-        private const float Radius = 6;
+        private static float Radius => (float)Shape.RadiusSmall;
         /// <summary>Targets larger than this many pixels either way get no outline (nothing to aim at, and a huge bitmap).</summary>
         private const int MaxSide = 4096;
 
         /// <summary>The light ring: white, a little translucent.</summary>
-        private static readonly Color Light = Color.FromArgb(225, 255, 255, 255);
+        private static readonly Color Light = GdiPalette.From(Palette.OverlayLight, Opacity.Glyph);
         /// <summary>The dark edge drawn under it, one pixel wider on each side, so the ring shows on white as well.</summary>
-        private static readonly Color Dark = Color.FromArgb(150, 0, 0, 0);
+        private static readonly Color Dark = GdiPalette.From(Palette.Shade, Opacity.Pill);
 
         private const uint WM_APP_UPDATE = 0x8001, WM_APP_QUIT = 0x8002;
         private static int _classes, _errors;
@@ -301,7 +302,7 @@ namespace Scarlett.Services
             try
             {
                 _memDc = CreateCompatibleDC(screen);
-                _hBitmap = bmp.GetHbitmap(Color.FromArgb(0));
+                _hBitmap = bmp.GetHbitmap(Color.FromArgb(0)); // tokens: local (GetHbitmap background key, not a drawn color)
                 _oldBitmap = SelectObject(_memDc, _hBitmap);
             }
             finally

@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,10 +24,10 @@ namespace Scarlett.Pages
     {
         private const string NotesPage = "notes";
         private const string ChangelogResource = "Scarlett.Changelog.md";
-        private static readonly SolidColorBrush Muted = OnboardingPage.Paint(0xFF, 0xC0, 0xC9, 0xC3);
-        private static readonly SolidColorBrush White = OnboardingPage.Paint(0xFF, 0xF5, 0xF7, 0xF5);
-        private static readonly SolidColorBrush SurfaceBrush = OnboardingPage.Paint(0x24, 0xDE, 0xF5, 0xE7);
-        private static readonly SolidColorBrush Outline = OnboardingPage.Paint(0x47, 0xDE, 0xF5, 0xE7);
+        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary);
+        private static readonly SolidColorBrush White = new(Palette.TextStrong);
+        private static readonly SolidColorBrush SurfaceBrush = new(Palette.LightAt(Theming.Opacity.Fill));
+        private static readonly SolidColorBrush Outline = new(Palette.Alpha(Palette.OverlayLight, 0x47));
 
         private readonly Dictionary<Button, Action> _actions = new();
         /// <summary>Buttons whose value Left and Right change (the hold shortcuts), with what a step does.</summary>
@@ -233,7 +234,7 @@ namespace Scarlett.Pages
             for (int i = 0; i < pages.Count; i++)
                 ProgressBars.Children.Add(new Border
                 {
-                    Width = 24, Height = 3, CornerRadius = new CornerRadius(2), Background = i <= stage ? White : Outline,
+                    Width = 24, Height = 3, CornerRadius = Shape.PillCorner(3), Background = i <= stage ? White : Outline,
                 });
         }
 
@@ -257,13 +258,13 @@ namespace Scarlett.Pages
                 if (_notes.Count > 1)
                     column.Children.Add(OnboardingPage.Text(section.Version is { } version
                         ? L10n.Format("ScarlettVersion0", UpdateFlow.Format(version))
-                        : L10n.Get("UpdateNotesUnreleased"), 19, strong: true));
+                        : L10n.Get("UpdateNotesUnreleased"), TypeRamp.TitleSmall, strong: true));
                 var titled = section.Notes.Where(note => note.Title != null).ToList();
                 if (titled.Count > 0) column.Children.Add(NoteCards(titled));
                 var fixes = section.Notes.Where(note => note.Title == null).ToList();
                 if (fixes.Count == 0) continue;
                 var list = new StackPanel { Spacing = 6, Margin = new Thickness(0, 4, 0, 6) };
-                list.Children.Add(OnboardingPage.Text(L10n.Get("FixesAndImprovements"), 15, Muted, strong: true));
+                list.Children.Add(OnboardingPage.Text(L10n.Get("FixesAndImprovements"), TypeRamp.BodyLarge, Muted, strong: true));
                 foreach (var fix in fixes) list.Children.Add(Bullet(fix.Body));
                 column.Children.Add(list);
             }
@@ -283,19 +284,19 @@ namespace Scarlett.Pages
             {
                 if (i % 2 == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var text = new StackPanel { Spacing = 4 };
-                text.Children.Add(OnboardingPage.Text(notes[i].Title!, 16, strong: true));
+                text.Children.Add(OnboardingPage.Text(notes[i].Title!, TypeRamp.Subtitle, strong: true));
                 string lead = ReleaseNotes.Lead(notes[i].Body);
                 if (lead.Length > 0)
                 {
                     // The note's first sentence; the line limit only catches an unusually long one.
-                    var body = OnboardingPage.Text(lead, 14, Muted);
+                    var body = OnboardingPage.Text(lead, TypeRamp.Body, Muted);
                     body.MaxLines = 4;
                     body.TextTrimming = TextTrimming.CharacterEllipsis;
                     text.Children.Add(body);
                 }
                 var card = new Border
                 {
-                    Background = SurfaceBrush, CornerRadius = new CornerRadius(10), Padding = new Thickness(15, 10, 15, 12), Child = text,
+                    Background = SurfaceBrush, CornerRadius = Shape.CornerLarge, Padding = new Thickness(15, 10, 15, 12), Child = text,
                 };
                 Grid.SetRow(card, i / 2);
                 Grid.SetColumn(card, i % 2);
@@ -309,8 +310,8 @@ namespace Scarlett.Pages
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.Children.Add(OnboardingPage.Text("·", 14, Muted, strong: true));
-            var body = OnboardingPage.Text(text, 14, Muted);
+            row.Children.Add(OnboardingPage.Text("·", TypeRamp.Body, Muted, strong: true));
+            var body = OnboardingPage.Text(text, TypeRamp.Body, Muted);
             Grid.SetColumn(body, 1);
             row.Children.Add(body);
             return row;
@@ -419,8 +420,8 @@ namespace Scarlett.Pages
         private Button Choice(string label, string? description, bool selected, Action action)
         {
             var column = new StackPanel { Spacing = 4 };
-            column.Children.Add(OnboardingPage.Text(label, 17, strong: true));
-            if (description != null) column.Children.Add(OnboardingPage.Text(description, 14, Muted));
+            column.Children.Add(OnboardingPage.Text(label, TypeRamp.Subtitle, strong: true));
+            if (description != null) column.Children.Add(OnboardingPage.Text(description, TypeRamp.Body, Muted));
             var button = MakeButton(column, action);
             button.Padding = new Thickness(13, 7, 13, 7);
             button.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -435,9 +436,9 @@ namespace Scarlett.Pages
             var button = new Button
             {
                 Content = content, MinHeight = 46, Padding = new Thickness(16, 10, 16, 10),
-                CornerRadius = new CornerRadius(10), Background = primary ? White : SurfaceBrush,
-                Foreground = primary ? OnboardingPage.Paint(0xFF, 0x15, 0x1B, 0x17) : White, BorderBrush = Outline,
-                BorderThickness = new Thickness(1), FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                CornerRadius = Shape.CornerLarge, Background = primary ? White : SurfaceBrush,
+                Foreground = primary ? new SolidColorBrush(Palette.TextOnLight) : White, BorderBrush = Outline,
+                BorderThickness = new Thickness(1), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold,
                 UseSystemFocusVisuals = true,
             };
             _actions.Add(button, action);

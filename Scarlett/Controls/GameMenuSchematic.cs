@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Scarlett.Theming;
 using Windows.UI;
 
 namespace Scarlett.Controls
@@ -20,17 +21,17 @@ namespace Scarlett.Controls
             static Border Block(double opacity, double radius = 3) => new()
             {
                 CornerRadius = new CornerRadius(radius),
-                Background = new SolidColorBrush(ColorHelper.FromArgb((byte)(255 * opacity), 46, 52, 48)),
+                Background = new SolidColorBrush(ColorHelper.FromArgb((byte)(255 * opacity), 46, 52, 48)), // tokens: local (schematic block grey, not in the token tables)
             };
-            static Border Light(double width, double height, byte alpha = 0xB0) => new()
+            static Border Light(double width, double height, byte alpha = Theming.Opacity.Text) => new()
             {
-                Width = width, Height = height, CornerRadius = new CornerRadius(height / 2), HorizontalAlignment = HorizontalAlignment.Left,
-                Background = new SolidColorBrush(ColorHelper.FromArgb(alpha, 255, 255, 255)),
+                Width = width, Height = height, CornerRadius = Shape.PillCorner(height), HorizontalAlignment = HorizontalAlignment.Left,
+                Background = new SolidColorBrush(Palette.LightAt(alpha)),
             };
             static Border Mark(double width, double height) => new()
             {
-                Width = width, Height = height, CornerRadius = new CornerRadius(System.Math.Min(width, height) / 2),
-                Background = new SolidColorBrush(Colors.White),
+                Width = width, Height = height, CornerRadius = Shape.PillCorner(System.Math.Min(width, height)),
+                Background = new SolidColorBrush(Palette.Text),
             };
             // Resume wide and green, with Home, Suspend and Close game as three tiles under it.
             static Grid Actions(double resume, double tile)
@@ -48,8 +49,8 @@ namespace Scarlett.Controls
                     var b = Block(0.8);
                     b.Child = new Border
                     {
-                        Width = 5, Height = 5, CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                        Background = new SolidColorBrush(ColorHelper.FromArgb(0x90, 255, 255, 255)),
+                        Width = 5, Height = 5, CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, // tokens: local (drawing geometry: a 5 px icon mark)
+                        Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half)),
                     };
                     Grid.SetRow(b, 1);
                     Grid.SetColumn(b, c);
@@ -68,8 +69,8 @@ namespace Scarlett.Controls
                 for (int m = 0; m < 4; m++)
                     marks.Children.Add(new Border
                     {
-                        Width = 5, Height = 2, CornerRadius = new CornerRadius(1),
-                        Background = m == 1 ? new SolidColorBrush(Accent) : new SolidColorBrush(ColorHelper.FromArgb(0x50, 255, 255, 255)),
+                        Width = 5, Height = 2, CornerRadius = Shape.PillCorner(2),
+                        Background = m == 1 ? new SolidColorBrush(Accent) : new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
                     });
                 power.Child = marks;
                 Grid.SetColumnSpan(power, 2);
@@ -79,8 +80,8 @@ namespace Scarlett.Controls
                     var tile = Block(0.75, 3);
                     tile.Child = new Border
                     {
-                        Height = 2, Margin = new Thickness(3, 0, 3, 4), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(1),
-                        Background = new SolidColorBrush(ColorHelper.FromArgb(0x80, 255, 255, 255)),
+                        Height = 2, Margin = new Thickness(3, 0, 3, 4), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = Shape.PillCorner(2),
+                        Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Half)),
                     };
                     Grid.SetColumn(tile, i % 4);
                     Grid.SetRow(tile, i / 4);
@@ -108,13 +109,13 @@ namespace Scarlett.Controls
                 screen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(14) });
                 screen.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
                 var bar = new Grid();
-                bar.Children.Add(Light(20, 6, 0x60));
+                bar.Children.Add(Light(20, 6, Theming.Opacity.FocusDim));
                 var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9, HorizontalAlignment = HorizontalAlignment.Center };
                 for (int i = 0; i < 4; i++)
                 {
                     var tab = new StackPanel { Spacing = 2 };
-                    var icon = Light(8, 8, i == 0 ? (byte)0xF0 : (byte)0x60);
-                    icon.CornerRadius = new CornerRadius(2);
+                    var icon = Light(8, 8, i == 0 ? (byte)0xF0 : Theming.Opacity.FocusDim);
+                    icon.CornerRadius = new CornerRadius(2); // tokens: local (drawing geometry: an 8 px tab icon)
                     tab.Children.Add(icon);
                     var dot = Mark(3, 3);
                     dot.HorizontalAlignment = HorizontalAlignment.Center;
@@ -123,7 +124,7 @@ namespace Scarlett.Controls
                     tabs.Children.Add(tab);
                 }
                 bar.Children.Add(tabs);
-                var clock = Light(18, 5, 0x60);
+                var clock = Light(18, 5, Theming.Opacity.FocusDim);
                 clock.HorizontalAlignment = HorizontalAlignment.Right;
                 bar.Children.Add(clock);
                 screen.Children.Add(bar);
@@ -158,9 +159,9 @@ namespace Scarlett.Controls
                 screen.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var railBack = new Border
                 {
-                    CornerRadius = new CornerRadius(4),
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(255, 10, 12, 11)),
-                    BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x30, 255, 255, 255)),
+                    CornerRadius = new CornerRadius(4), // tokens: local (drawing geometry: the drawn rail's corner)
+                    Background = new SolidColorBrush(Palette.Background),
+                    BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Strong)),
                     BorderThickness = new Thickness(0, 0, 1, 0),
                 };
                 screen.Children.Add(railBack);
@@ -168,9 +169,9 @@ namespace Scarlett.Controls
                 for (int i = 0; i < 4; i++)
                 {
                     var row = new Grid { Height = 12 };
-                    var icon = Light(10, 8, i == 0 ? (byte)0xF0 : (byte)0x60);
+                    var icon = Light(10, 8, i == 0 ? (byte)0xF0 : Theming.Opacity.FocusDim);
                     icon.HorizontalAlignment = HorizontalAlignment.Center;
-                    icon.CornerRadius = new CornerRadius(2);
+                    icon.CornerRadius = new CornerRadius(2); // tokens: local (drawing geometry: an 8 px tab icon)
                     row.Children.Add(icon);
                     if (i == 0)
                     {
@@ -181,7 +182,7 @@ namespace Scarlett.Controls
                     icons.Children.Add(row);
                 }
                 screen.Children.Add(icons);
-                var clock = Light(14, 4, 0x60);
+                var clock = Light(14, 4, Theming.Opacity.FocusDim);
                 clock.HorizontalAlignment = HorizontalAlignment.Center;
                 clock.VerticalAlignment = VerticalAlignment.Bottom;
                 clock.Margin = new Thickness(0, 0, 0, 6);
@@ -193,13 +194,13 @@ namespace Scarlett.Controls
                 main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-                main.Children.Add(Light(46, 5, 0x60));
+                main.Children.Add(Light(46, 5, Theming.Opacity.FocusDim));
 
                 var hero = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 var art = Block(1, 4);
                 art.Width = 22;
                 art.Height = 22;
-                art.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 56, 83, 66));
+                art.Background = new SolidColorBrush(ColorHelper.FromArgb(255, 56, 83, 66)); // tokens: local (sample game art)
                 hero.Children.Add(art);
                 var title = Light(58, 7);
                 title.VerticalAlignment = VerticalAlignment.Center;
@@ -225,9 +226,9 @@ namespace Scarlett.Controls
             {
                 Width = 300, Height = 176, Padding = new Thickness(12),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
-                BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x40, 255, 255, 255)),
+                CornerRadius = Shape.CornerMedium,
+                Background = new SolidColorBrush(Palette.SurfaceSunken),
+                BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)),
                 BorderThickness = new Thickness(1),
                 Child = screen,
             };

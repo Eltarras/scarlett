@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Scarlett.Theming;
 using Windows.System;
 
 namespace Scarlett.Controls
@@ -12,7 +13,7 @@ namespace Scarlett.Controls
     {
         private readonly TextBox _box = new()
         {
-            FontSize = 16,
+            FontSize = TypeRamp.Subtitle,
             VerticalAlignment = VerticalAlignment.Center,
             Background = new SolidColorBrush(Colors.Transparent),
             BorderThickness = new Thickness(0),
@@ -20,9 +21,9 @@ namespace Scarlett.Controls
         private readonly Border _frame = new()
         {
             Height = 44,
-            CornerRadius = new CornerRadius(22),
-            BorderThickness = new Thickness(2),
-            Background = new SolidColorBrush(ColorHelper.FromArgb(31, 255, 255, 255)),
+            CornerRadius = Shape.PillCorner(44),
+            BorderThickness = Shape.FocusRingThickness,
+            Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
         };
 
         public string Placeholder { get => _box.PlaceholderText; set { _box.PlaceholderText = value; AutomationProperties.SetName(_box, value); } }
@@ -39,7 +40,7 @@ namespace Scarlett.Controls
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(new FontIcon { Glyph = "\uE721", FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new FontIcon { Glyph = "\uE721", FontSize = TypeRamp.BodyLarge, VerticalAlignment = VerticalAlignment.Center });
             Grid.SetColumn(_box, 1);
             row.Children.Add(_box);
             var hint = PadPanel.Glyph("Y");
@@ -71,7 +72,7 @@ namespace Scarlett.Controls
             set { if (_selected == value) return; _selected = value; Highlight(); }
         }
 
-        private void Highlight() => _frame.BorderBrush = new SolidColorBrush(_selected || IsEditing ? Colors.White : Colors.Transparent);
+        private void Highlight() => _frame.BorderBrush = new SolidColorBrush(_selected || IsEditing ? Palette.FocusRing : Colors.Transparent);
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {

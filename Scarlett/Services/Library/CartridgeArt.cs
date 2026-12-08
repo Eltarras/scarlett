@@ -4,6 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
+using Scarlett.Theming;
 
 namespace Scarlett.Services.Library
 {
@@ -52,7 +53,7 @@ namespace Scarlett.Services.Library
                 else
                 {
                     Color color = Rgb(template.LabelColor);
-                    using var fill = new LinearGradientBrush(Rectangle.Ceiling(label), Mix(color, Color.White, 0.10f), Mix(color, Color.Black, 0.30f), LinearGradientMode.ForwardDiagonal);
+                    using var fill = new LinearGradientBrush(Rectangle.Ceiling(label), Mix(color, GdiPalette.From(Palette.OverlayLight), 0.10f), Mix(color, GdiPalette.From(Palette.Shade), 0.30f), LinearGradientMode.ForwardDiagonal);
                     g.FillRectangle(fill, label);
                     float inset = template.ArtRadius > 0 ? 0.2f : 0.09f;
                     Text(g, title, RectangleF.Inflate(label, -label.Width * inset, -label.Height * inset), Rgb(template.LabelText), Math.Min(label.Width, label.Height) * 0.2f, wrap: true);
@@ -112,7 +113,7 @@ namespace Scarlett.Services.Library
             if (!wrap) format.FormatFlags |= StringFormatFlags.NoWrap;
             for (; ; size -= 2)
             {
-                using var font = new Font("Segoe UI", size, FontStyle.Bold, GraphicsUnit.Pixel);
+                using var font = new Font(TypeRamp.GdiFamily, size, FontStyle.Bold, GraphicsUnit.Pixel);
                 var needed = wrap ? g.MeasureString(text, font, (int)box.Width, format) : g.MeasureString(text, font, int.MaxValue, format);
                 if (size > 14 && (needed.Height > box.Height || needed.Width > box.Width)) continue;
                 using var brush = new SolidBrush(color);
@@ -134,9 +135,9 @@ namespace Scarlett.Services.Library
             return path;
         }
 
-        private static Color Rgb(int rgb) => Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+        private static Color Rgb(int rgb) => Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF); // tokens: local (a template's own label color, data)
 
         private static Color Mix(Color a, Color b, float t) =>
-            Color.FromArgb(255, (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+            Color.FromArgb(255, (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t)); // tokens: local (blend of two given colors)
     }
 }

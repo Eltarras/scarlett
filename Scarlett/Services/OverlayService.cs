@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -236,9 +237,9 @@ namespace Scarlett.Services
 
         // ── Content ─────────────────────────────────────────────────────
 
-        private static readonly Color Green = Color.FromArgb(0x84, 0xE0, 0x8C), Blue = Color.FromArgb(0x60, 0xA5, 0xFA), Pink = Color.FromArgb(0xF4, 0x72, 0xB6),
-            Yellow = Color.FromArgb(0xFA, 0xCC, 0x15), Orange = Color.FromArgb(0xFB, 0x92, 0x3C), Purple = Color.FromArgb(0xC0, 0x84, 0xFC), Slate = Color.FromArgb(0x94, 0xA3, 0xB8),
-            Dim = Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF);
+        private static readonly Color Green = GdiPalette.From(Palette.Accent), Blue = GdiPalette.From(Palette.Hud.Blue), Pink = GdiPalette.From(Palette.Hud.Pink),
+            Yellow = GdiPalette.From(Palette.Highlight), Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate),
+            Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text);
 
         private static string? Num(JsonObject m, string key, string format, string unit) =>
             m[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d.ToString(format) + unit : null;
@@ -294,9 +295,9 @@ namespace Scarlett.Services
         private static Bitmap Render(ScarlettSettingsData d, JsonObject m)
         {
             float scale = GetDpiForSystem() / 96f * (d.OverlaySize == "S" ? 0.85f : d.OverlaySize == "L" ? 1.25f : 1f);
-            using var label = new Font("Segoe UI", 9.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var value = new Font("Segoe UI Semibold", 12.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-            using var big = new Font("Segoe UI", 26f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var label = new Font(TypeRamp.GdiFamily, 9.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var value = new Font(TypeRamp.GdiFamilySemibold, 12.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var big = new Font(TypeRamp.GdiFamily, 26f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
             using var probe = new Bitmap(1, 1);
             using var pg = Graphics.FromImage(probe);
             SizeF Measure(string s, Font f) => pg.MeasureString(s, f, PointF.Empty, StringFormat.GenericTypographic);
@@ -326,7 +327,7 @@ namespace Scarlett.Services
                     {
                         // Only FPS chosen and nothing to count yet: show power, APU / total.
                         parts.Add((Num(m, "apu", "0.0", "") ?? "—", value, Yellow, 0));
-                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, Color.White, 0));
+                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, GdiPalette.From(Palette.Text), 0));
                     }
                     var placed = new List<(string T, Font F, Color C, float Dy, float X)>();
                     float x = pad;
@@ -352,7 +353,7 @@ namespace Scarlett.Services
                         foreach (var it in layout)
                         {
                             Text(g, it.L, label, it.C, it.X, pad + 3.5f * scale);
-                            Text(g, it.V, value, Color.White, it.X + it.LW, pad);
+                            Text(g, it.V, value, GdiPalette.From(Palette.Text), it.X + it.LW, pad);
                         }
                     });
                     break;
@@ -369,7 +370,7 @@ namespace Scarlett.Services
                         {
                             Text(g, items[i].L, label, items[i].C, pad, pad + i * row + 3.5f * scale);
                             float vx = pad + lw + vw - Measure(items[i].V, value).Width;
-                            Text(g, items[i].V, value, Color.White, vx, pad + i * row);
+                            Text(g, items[i].V, value, GdiPalette.From(Palette.Text), vx, pad + i * row);
                         }
                     });
                     break;
@@ -414,7 +415,7 @@ namespace Scarlett.Services
                             foreach (var (k, v) in gr.Rows)
                             {
                                 Text(g, k, value, Dim, pad, y);
-                                Text(g, v, value, Color.White, w - pad - Measure(v, value).Width, y);
+                                Text(g, v, value, GdiPalette.From(Palette.Text), w - pad - Measure(v, value).Width, y);
                                 y += row;
                             }
                             y += 4 * scale;
@@ -428,8 +429,8 @@ namespace Scarlett.Services
             using var gfx = Graphics.FromImage(bmp);
             gfx.SmoothingMode = SmoothingMode.AntiAlias;
             gfx.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            using (var bg = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
-            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), 8 * scale))
+            using (var bg = new SolidBrush(GdiPalette.From(Palette.Shade, Opacity.Pill)))
+            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), (float)Shape.RadiusMedium * scale))
                 gfx.FillPath(bg, path);
             foreach (var dr in draws) dr(gfx);
             return bmp;
@@ -469,7 +470,7 @@ namespace Scarlett.Services
             int y = pos.StartsWith("bottom") ? work.Bottom - bmp.Height - margin : work.Top + margin;
 
             IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);
-            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp);
+            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp); // tokens: local (GetHbitmap background key, not a drawn color)
             try
             {
                 var size = new SIZE { cx = bmp.Width, cy = bmp.Height };

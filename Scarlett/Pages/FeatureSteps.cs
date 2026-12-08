@@ -9,6 +9,7 @@ using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -229,7 +230,7 @@ namespace Scarlett.Pages
             _host.InitialFocus = on ? turnOn : turnOff;
             _host.AddBack();
             // On the Allys whose power button only Windows' power events show, it needs one approval first: said up front.
-            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepNeedsApproval"), 14, OnboardingPage.Muted));
+            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepNeedsApproval"), TypeRamp.Body, OnboardingPage.Muted));
             _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
         }
@@ -432,7 +433,7 @@ namespace Scarlett.Pages
             var page = Heading(L10n.Get("HibernateExperimental"), L10n.Get("HibernateDescription"));
             var preview = new Border
             {
-                Padding = new Thickness(28), CornerRadius = new CornerRadius(12), VerticalAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(28), CornerRadius = Shape.CornerXL, VerticalAlignment = VerticalAlignment.Center,
                 BorderBrush = OnboardingPage.Outline, BorderThickness = new Thickness(1),
             };
             var list = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
@@ -564,19 +565,19 @@ namespace Scarlett.Pages
             if (slots.Length == 0)
             {
                 // Only ever seen by a developer, so not translated.
-                page.Children.Add(OnboardingPage.Text("Dev preview: this PC has no Ally buttons. These are the ROG Xbox Ally's holds.", 14, OnboardingPage.Muted));
+                page.Children.Add(OnboardingPage.Text("Dev preview: this PC has no Ally buttons. These are the ROG Xbox Ally's holds.", TypeRamp.Body, OnboardingPage.Muted));
                 slots = ShellPage.XboxAllyHoldSlots();
             }
             var rows = new StackPanel { Spacing = 7, Margin = new Thickness(0, 8, 0, 0) };
             Button? lastRow = null;
             foreach (var (slot, label, detail) in slots)
             {
-                var value = OnboardingPage.Text(ShellPage.HoldActionName(HoldShortcuts.ActionFor(slot, _holds)), 16, strong: true);
+                var value = OnboardingPage.Text(ShellPage.HoldActionName(HoldShortcuts.ActionFor(slot, _holds)), TypeRamp.Subtitle, strong: true);
                 value.VerticalAlignment = VerticalAlignment.Center;
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-                content.Children.Add(new FontIcon { Glyph = "", FontSize = 12, Foreground = OnboardingPage.Muted });
+                content.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted });
                 content.Children.Add(value);
-                content.Children.Add(new FontIcon { Glyph = "", FontSize = 12, Foreground = OnboardingPage.Muted });
+                content.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted });
                 var button = _host.MakeButton(content, () => Cycle(1));
                 button.MinWidth = 210;
                 button.HorizontalContentAlignment = HorizontalAlignment.Center;
@@ -594,7 +595,7 @@ namespace Scarlett.Pages
             page.Children.Add(rows);
             // The Allys without an Xbox button have no Command Center hold (HoldShortcuts.SlotCanHold): say why.
             if (AllyModel.Current is { HasXboxButton: false })
-                page.Children.Add(OnboardingPage.Text(L10n.Get("HoldCommandCenterCtrlAltDel"), 14, OnboardingPage.Muted));
+                page.Children.Add(OnboardingPage.Text(L10n.Get("HoldCommandCenterCtrlAltDel"), TypeRamp.Body, OnboardingPage.Muted));
             // Continue has the focus: the holds already do something sensible, and A on a row changes it.
             var done = _host.AddAction(L10n.Get("Continue"), () =>
             {
@@ -607,7 +608,7 @@ namespace Scarlett.Pages
             _host.AddBack();
             _host.SetHint(L10n.Get("UpdateHoldLater"));
 
-            var icon = new FontIcon { Glyph = "", FontSize = 120, Height = 220, Foreground = OnboardingPage.Muted };
+            var icon = new FontIcon { Glyph = "", FontSize = 120, Height = 220, Foreground = OnboardingPage.Muted }; // tokens: local (illustration size)
             var picture = DeviceProfile.Detected is { } device ? OnboardingPage.DeviceImage(device, 300, icon) ?? icon : icon;
             return OnboardingPage.Split(page, ShellPreview.Device(picture));
         }
@@ -779,9 +780,9 @@ namespace Scarlett.Pages
                 value.TextAlignment = TextAlignment.Center;
                 value.MaxWidth = 210;
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-                content.Children.Add(new FontIcon { Glyph = "\uE76B", FontSize = 12, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
+                content.Children.Add(new FontIcon { Glyph = "\uE76B", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
                 content.Children.Add(value);
-                content.Children.Add(new FontIcon { Glyph = "\uE76C", FontSize = 12, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
+                content.Children.Add(new FontIcon { Glyph = "\uE76C", FontSize = TypeRamp.Label, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
                 var button = _host.MakeButton(content, () => Cycle(1));
                 button.MinWidth = 230;
                 button.HorizontalContentAlignment = HorizontalAlignment.Center;

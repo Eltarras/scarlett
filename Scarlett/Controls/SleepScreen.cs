@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Sleep;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,16 +26,16 @@ namespace Scarlett.Controls
     internal sealed partial class SleepScreen : Grid
     {
         /// <summary>How long "Going to sleep" plays before the screen should turn off.</summary>
-        public static readonly TimeSpan SleepTime = TimeSpan.FromMilliseconds(1600);
+        public static readonly TimeSpan SleepTime = Theming.Motion.Scaled(1600);
 
         /// <summary>How long "Entering download mode" plays before the download screen is readable.</summary>
-        public static readonly TimeSpan DownloadIntroTime = TimeSpan.FromMilliseconds(1400);
+        public static readonly TimeSpan DownloadIntroTime = Theming.Motion.Scaled(1400);
 
         /// <summary>How long the download screen stays readable before the screen turns off.</summary>
         public static readonly TimeSpan DownloadScreenTime = TimeSpan.FromSeconds(10);
 
         /// <summary>How long <see cref="GoDark"/> takes to reach black.</summary>
-        public static readonly TimeSpan DarkTime = TimeSpan.FromMilliseconds(450);
+        public static readonly TimeSpan DarkTime = Theming.Motion.Scaled(450);
 
         /// <summary>When, in "Entering download mode", the download screen starts to appear.</summary>
         private const int DetailsAt = 1120;
@@ -42,7 +43,7 @@ namespace Scarlett.Controls
         private const int QueueRows = 3;
 
         // Black behind everything. A child, not the Background, so it can fade in over the game (and it takes touch).
-        private readonly Rectangle _veil = new() { Fill = new SolidColorBrush(Colors.Black), Opacity = 0 };
+        private readonly Rectangle _veil = new() { Fill = new SolidColorBrush(Palette.Black), Opacity = 0 };
         private readonly Grid _content = new();
         private readonly List<Storyboard> _running = new();
 
@@ -183,7 +184,7 @@ namespace Scarlett.Controls
 
         private FrameworkElement BuildDownloads(out ScaleTransform remaining)
         {
-            var headingIcon = new FontIcon { Glyph = "\uE896", FontSize = 14, Foreground = Solid(0xFF, 0x4E, 0x9F, 0x5A), VerticalAlignment = VerticalAlignment.Center };
+            var headingIcon = new FontIcon { Glyph = "\uE896", FontSize = TypeRamp.Body, Foreground = Solid(Palette.Sleep.Accent), VerticalAlignment = VerticalAlignment.Center };
             _headingIcon = headingIcon;
             var heading = new StackPanel
             {
@@ -191,12 +192,12 @@ namespace Scarlett.Controls
                 Children =
                 {
                     headingIcon,
-                    new TextBlock { Text = L10n.Get("DownloadModeHeading"), FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 100, Foreground = Solid(0xFF, 0x4E, 0x9F, 0x5A), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = L10n.Get("DownloadModeHeading"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing, Foreground = Solid(Palette.Sleep.Accent), VerticalAlignment = VerticalAlignment.Center },
                 },
             };
 
-            _title = new TextBlock { FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Solid(0xFF, 0xB4, 0xBD, 0xB7), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 22, 0, 0) };
-            _status = new TextBlock { FontSize = 15, Foreground = Solid(0xFF, 0x74, 0x7F, 0x78), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 6, 0, 0) };
+            _title = new TextBlock { FontSize = TypeRamp.Display, FontWeight = TypeRamp.SemiBold, Foreground = Solid(Palette.Sleep.Title), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 22, 0, 0) };
+            _status = new TextBlock { FontSize = TypeRamp.BodyLarge, Foreground = Solid(Palette.Sleep.Status), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 6, 0, 0) };
 
             // The bar grows by scaling, so progress glides between the once-a-second updates.
             _fill = new ScaleTransform { ScaleX = 0 };
@@ -206,20 +207,20 @@ namespace Scarlett.Controls
                 Width = ColumnWidth, Height = 6, Margin = new Thickness(0, 18, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
                 Children =
                 {
-                    new Rectangle { RadiusX = 3, RadiusY = 3, Fill = Solid(0x16, 0xFF, 0xFF, 0xFF) },
-                    new Rectangle { RadiusX = 3, RadiusY = 3, Fill = Solid(0xFF, 0x3C, 0x9A, 0x4A), RenderTransform = _fill },
+                    new Rectangle { RadiusX = 3, RadiusY = 3, Fill = Solid(Palette.LightAt(Theming.Opacity.Subtle)) },
+                    new Rectangle { RadiusX = 3, RadiusY = 3, Fill = Solid(Palette.Sleep.Progress), RenderTransform = _fill },
                 },
             };
             _bar = bar;
 
             _queue = new StackPanel { Spacing = 10 };
-            _more = new TextBlock { FontSize = 13, Foreground = Solid(0xFF, 0x55, 0x5F, 0x58), Margin = new Thickness(0, 10, 0, 0) };
+            _more = new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = Solid(Palette.Sleep.Faint), Margin = new Thickness(0, 10, 0, 0) };
             _upNext = new StackPanel
             {
                 Margin = new Thickness(0, 40, 0, 0),
                 Children =
                 {
-                    new TextBlock { Text = L10n.Get("DownloadModeUpNext"), FontSize = 12, FontWeight = FontWeights.Bold, CharacterSpacing = 100, Foreground = Solid(0xFF, 0x55, 0x5F, 0x58), Margin = new Thickness(0, 0, 0, 12) },
+                    new TextBlock { Text = L10n.Get("DownloadModeUpNext"), FontSize = TypeRamp.Label, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing, Foreground = Solid(Palette.Sleep.Faint), Margin = new Thickness(0, 0, 0, 12) },
                     _queue,
                     _more,
                 },
@@ -231,18 +232,18 @@ namespace Scarlett.Controls
                 Width = ColumnWidth, Height = 2, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
                 Children =
                 {
-                    new Rectangle { Fill = Solid(0x12, 0xFF, 0xFF, 0xFF) },
-                    new Rectangle { Fill = Solid(0xFF, 0x6B, 0x75, 0x6E), RenderTransform = remaining },
+                    new Rectangle { Fill = Solid(Palette.LightAt(Theming.Opacity.Subtle)) },
+                    new Rectangle { Fill = Solid(Palette.Sleep.Track), RenderTransform = remaining },
                 },
             };
-            _countdown = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Solid(0xFF, 0x8A, 0x94, 0x8D) };
+            _countdown = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = Solid(Palette.Sleep.Hint) };
             var hint = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
                 Children =
                 {
                     PadButton("B"),
-                    new TextBlock { Text = L10n.Get("DownloadModeCancelWithB"), FontSize = 13, Foreground = Solid(0xFF, 0x74, 0x7F, 0x78), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = L10n.Get("DownloadModeCancelWithB"), FontSize = TypeRamp.BodySmall, Foreground = Solid(Palette.Sleep.Status), VerticalAlignment = VerticalAlignment.Center },
                 },
             };
             var footer = new StackPanel
@@ -252,7 +253,7 @@ namespace Scarlett.Controls
                 {
                     new Grid { Children = { _countdown, hint } },
                     countdownLine,
-                    new TextBlock { Text = L10n.Get("DownloadModeExplain"), FontSize = 13, Foreground = Solid(0xFF, 0x55, 0x5F, 0x58), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 14, 0, 0) },
+                    new TextBlock { Text = L10n.Get("DownloadModeExplain"), FontSize = TypeRamp.BodySmall, Foreground = Solid(Palette.Sleep.Faint), TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, 14, 0, 0) },
                 },
             };
 
@@ -269,10 +270,10 @@ namespace Scarlett.Controls
             Width = 20, Height = 20, VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new Ellipse { Stroke = Solid(0xFF, 0x74, 0x7F, 0x78), StrokeThickness = 1.5 },
+                new Ellipse { Stroke = Solid(Palette.Sleep.Status), StrokeThickness = 1.5 },
                 new TextBlock
                 {
-                    Text = letter, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Solid(0xFF, 0x8A, 0x94, 0x8D),
+                    Text = letter, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = Solid(Palette.Sleep.Hint),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             },
@@ -340,8 +341,8 @@ namespace Scarlett.Controls
                     StartPoint = new Windows.Foundation.Point(0.5, 0), EndPoint = new Windows.Foundation.Point(0.5, 1),
                     GradientStops =
                     {
-                        new GradientStop { Color = Color.FromArgb(0xFF, 0xDD, 0xE4, 0xDF), Offset = 0 },
-                        new GradientStop { Color = Color.FromArgb(0xFF, 0x9A, 0xA4, 0x9E), Offset = 1 },
+                        new GradientStop { Color = Palette.Sleep.Pale, Offset = 0 },
+                        new GradientStop { Color = Palette.Sleep.GlowEnd, Offset = 1 },
                     },
                 },
             };
@@ -354,8 +355,8 @@ namespace Scarlett.Controls
                 {
                     GradientStops =
                     {
-                        new GradientStop { Color = Color.FromArgb(alpha, 0xDD, 0xE4, 0xDF), Offset = 0 },
-                        new GradientStop { Color = Color.FromArgb(0x00, 0xDD, 0xE4, 0xDF), Offset = 1 },
+                        new GradientStop { Color = Palette.Alpha(Palette.Sleep.Pale, alpha), Offset = 0 },
+                        new GradientStop { Color = Palette.Alpha(Palette.Sleep.Pale, 0), Offset = 1 },
                     },
                 },
             };
@@ -368,10 +369,10 @@ namespace Scarlett.Controls
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 46, 28, 0),
                 Children =
                 {
-                    new FontIcon { Glyph = "\uE7E8", FontSize = 13, Foreground = Solid(0xFF, 0x8A, 0x94, 0x8D), VerticalAlignment = VerticalAlignment.Center },
+                    new FontIcon { Glyph = "\uE7E8", FontSize = TypeRamp.BodySmall, Foreground = Solid(Palette.Sleep.Hint), VerticalAlignment = VerticalAlignment.Center },
                     new TextBlock
                     {
-                        Text = L10n.Get("DownloadModeSleepNowHint"), FontSize = 13, Foreground = Solid(0xFF, 0x8A, 0x94, 0x8D),
+                        Text = L10n.Get("DownloadModeSleepNowHint"), FontSize = TypeRamp.BodySmall, Foreground = Solid(Palette.Sleep.Hint),
                         MaxWidth = 330, TextWrapping = TextWrapping.WrapWholeWords, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                     },
                 },
@@ -439,8 +440,8 @@ namespace Scarlett.Controls
             var row = new Grid { ColumnSpacing = 24 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var title = new TextBlock { Text = job.Title, FontSize = 16, Foreground = Solid(0xFF, 0x86, 0x90, 0x89), TextTrimming = TextTrimming.CharacterEllipsis };
-            var status = new TextBlock { Text = job.Status, FontSize = 14, Foreground = Solid(0xFF, 0x55, 0x5F, 0x58), VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = job.Title, FontSize = TypeRamp.Subtitle, Foreground = Solid(Palette.Sleep.JobTitle), TextTrimming = TextTrimming.CharacterEllipsis };
+            var status = new TextBlock { Text = job.Status, FontSize = TypeRamp.Body, Foreground = Solid(Palette.Sleep.Faint), VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(status, 1);
             row.Children.Add(title);
             row.Children.Add(status);
@@ -586,6 +587,6 @@ namespace Scarlett.Controls
             return line;
         }
 
-        private static SolidColorBrush Solid(byte a, byte r, byte g, byte b) => new(Color.FromArgb(a, r, g, b));
+        private static SolidColorBrush Solid(Color color) => new(color);
     }
 }
