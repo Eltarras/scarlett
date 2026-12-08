@@ -1,8 +1,11 @@
 using Microsoft.UI.Xaml.Controls;
+using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Scarlett.Pages
@@ -13,6 +16,12 @@ namespace Scarlett.Pages
         /// <summary>Friends from every linked service: the Friends tab, and Home's "is playing" line.</summary>
         private readonly FriendsFeed _friendsFeed;
 
+        /// <summary>The Store's shelves and games: the Store tab, the game page's store data, and Game Pass games opened there.</summary>
+        private readonly StoreFeed _storeFeed;
+
+        /// <summary>The Store tab, which ≡ Options asks for its focused game.</summary>
+        private readonly StoreSurface _storeSurface;
+
         /// <summary>The tabs, in <see cref="Tab"/>'s order. The ones not moved out yet are <see cref="LegacyTab"/>s.</summary>
         private readonly ISurface[] _tabSurfaces;
 
@@ -20,13 +29,13 @@ namespace Scarlett.Pages
 
         private ISurface SurfaceOf(Tab tab) => _tabSurfaces[(int)tab];
 
-        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/> exists.</summary>
+        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/> and <see cref="_storeSurface"/> exist.</summary>
         private ISurface[] CreateTabSurfaces() => new ISurface[]
         {
             new LegacyTab("home", HomeView, HomeInput, AddHomeHints),
             new LegacyTab("library", LibraryView, LibraryInput, AddLibraryHints),
             new LegacyTab("game-pass", GamePassView, GamePassInput, AddGamePassHints, () => EnsureGamePassLoaded()),
-            new LegacyTab("store", StoreView, StoreInput, AddStoreHints, () => EnsureStoreLoaded()),
+            _storeSurface,
             new FriendsSurface(this, _friendsFeed, FriendsView),
         };
 
@@ -51,5 +60,24 @@ namespace Scarlett.Pages
         Task IShellHost.LoadSquareArtAsync(Game game, Grid tile) => LoadSquareArtAsync(game, tile);
 
         void IShellHost.OpenUri(string uri) => _ = OpenUriAsync(uri);
+
+        void IShellHost.OpenStoreProduct(StoreGame game) => OpenStoreProduct(game);
+
+        void IShellHost.OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open) =>
+            OpenCatalogGrid(eyebrow, title, items, open);
+
+        void IShellHost.RefreshFocus() => RefreshFocusVisuals();
+
+        bool IShellHost.CursorInContent => _zone == Zone.Content && !CursorOnSearch;
+
+        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && SurfaceOf(_tab) == surface;
+
+        void IShellHost.SelectSearch() => SelectSearch();
+
+        void IShellHost.BeginSearch() => BeginSearch();
+
+        void IShellHost.LeaveSearch(bool toHeader) => LeaveSearch(toHeader);
+
+        void IShellHost.SelectContentWithPointer() => SelectCatalogContent();
     }
 }

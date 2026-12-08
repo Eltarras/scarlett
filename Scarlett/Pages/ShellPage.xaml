@@ -296,9 +296,7 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="&#xE721;" FontSize="{x:Bind t:TypeRamp.Subtitle}" Foreground="{StaticResource Muted}"/>
                             <TextBox x:Name="StoreSearchBox" Grid.Column="1" x:Uid="ShellPageStoreSearchBox" FontSize="{x:Bind t:TypeRamp.Subtitle}"
-                                     BorderThickness="0" Background="Transparent" VerticalAlignment="Center" IsSpellCheckEnabled="False"
-                                     KeyDown="StoreSearchBox_KeyDown" TextChanged="StoreSearchBox_TextChanged"
-                                     GotFocus="StoreSearchBox_FocusChanged" LostFocus="StoreSearchBox_FocusChanged"/>
+                                     BorderThickness="0" Background="Transparent" VerticalAlignment="Center" IsSpellCheckEnabled="False"/>
                             <Border x:Name="StoreSearchGlyph" Grid.Column="2" Style="{StaticResource RoundGlyph}" VerticalAlignment="Center">
                                 <TextBlock Text="Y" Style="{StaticResource GlyphText}"/>
                             </Border>

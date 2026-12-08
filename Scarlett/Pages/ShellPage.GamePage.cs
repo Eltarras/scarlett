@@ -70,7 +70,7 @@ namespace Scarlett.Pages
             var title = entry?.Name ?? store?.Title ?? "";
             var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
             _pageKey = UnifiedStore.Key(match);
-            _product = store ?? (_storeGames.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
+            _product = store ?? (_storeFeed.Games.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
             _pageZone = 0;
             _pageCol = 0;
             BuildCopies(preferred);
@@ -107,7 +107,7 @@ namespace Scarlett.Pages
                     BuildMedia();
                     BuildCopies(_launchGame);
                     RefreshGamePage();
-                    RefreshStorePrices();
+                    _storeFeed.RefreshPrices();
                 }), TaskScheduler.Default);
             }
         }
