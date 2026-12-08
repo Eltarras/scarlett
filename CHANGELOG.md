@@ -9,6 +9,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   as Batman: Arkham Knight), pressing the menu button froze the picture and the menu never appeared, though it
   still took presses. Scarlett now notices exclusive full screen and opens the menu in its own window instead,
   which brings the game out of exclusive full screen while the menu is up. Reported by fool on Discord.
+- **The touch keyboard comes up when docked.** Pressing Y (or A) on a search bar while docked with an external
+  controller focused the box but left the keyboard closed: Windows agreed to show it and then didn't. Scarlett now
+  checks a moment later and opens the keyboard itself when it isn't there. Reported by JuJoAr on Discord.
+- **Updates clean up after themselves.** Each update from inside Scarlett left its downloaded setup file (about
+  110 MB) behind, so Scarlett grew with every update. Scarlett now deletes those files when it starts, including the
+  ones earlier updates left. Reported by C on Discord.
+- Fixed the charge limit staying at a limit set in Armoury Crate. The device can't tell Scarlett its limit, so
+  until you set one in Scarlett, **Settings → Performance → Charge limit** shows 100%, and choosing 100% there
+  changed nothing because it was already shown as current. Choosing an option now always sends it to the device.
+  Reported by OFgeo on Discord.
+- Fixed switching performance control to Scarlett on the ROG Ally and Ally X (the models without an Xbox button):
+  Scarlett asked you to approve the Windows prompt, but none came. Since 0.2.1 the switch also sets up the frame
+  counter and Enhanced sleep, and on these models that made the admin command too long for Windows to start.
+  Scarlett now sends it compressed, and the frame counter's setup the same way. Reported by Reba on Discord.
 
 ## 0.2.1 (2026-12-07)
 
