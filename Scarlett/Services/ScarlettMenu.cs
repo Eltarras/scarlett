@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+
+namespace Scarlett.Services
+{
+    /// <summary>A tab of Scarlett's full-screen menu (ShellPage.GameMenu.cs).</summary>
+    internal enum MenuTab { Game, Performance, Controller, System }
+
+    /// <summary>
+    /// How the menu over a game shows its tabs (ScarlettSettingsData.GameMenuLayout): along a bar at the top, or down a
+    /// rail on the left. The menu over Home is a sidebar either way.
+    /// </summary>
+    internal enum MenuLayout { TopBar, SideRail }
+
+    /// <summary>What a press of the menu button (Command Center, Legion R, View + Menu, the keyboard shortcut) does now.</summary>
+    internal enum MenuRequestStep
+    {
+        /// <summary>Scarlett's menu is open: the press closes it (over a game, the game resumes).</summary>
+        CloseMenu,
+        /// <summary>A game is starting and the press came from the device's own button: wait for the game.</summary>
+        Ignore,
+        /// <summary>A recognized game is in front: the menu opens over it.</summary>
+        OpenGameMenu,
+        /// <summary>Scarlett itself is in front: the menu opens over Home, without a game.</summary>
+        OpenHomeMenu,
+        /// <summary>Scarlett's Command Center widget in Game Bar.</summary>
+        OpenWidget,
+        /// <summary>Another app is in front on a living-room PC: back to Scarlett's Home.</summary>
+        ReturnHome,
+    }
+
+    /// <summary>
+    /// One menu, in two contexts. Over a game it has every tab and opens on the game. Over Home (Scarlett in front, no
+    /// game) there is no game to show, so it opens on System, which holds what the View button's panel used to.
+    /// </summary>
+    internal static class ScarlettMenu
+    {
+        // System (power, sleep, Settings) is last, at the far end from the game.
+        private static readonly MenuTab[] InGameTabs = { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+        private static readonly MenuTab[] HomeTabs = { MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+
+        /// <summary>The tabs in order, left to right.</summary>
+        public static IReadOnlyList<MenuTab> Tabs(bool home) => home ? HomeTabs : InGameTabs;
+
+        /// <summary>The saved value for the top bar (the default).</summary>
+        public const string TopBarValue = "top";
+        /// <summary>The saved value for the side rail.</summary>
+        public const string SideRailValue = "rail";
+
+        /// <summary>The layout a saved value stands for: "rail" is the side rail; anything else, or nothing, the top bar.</summary>
+        public static MenuLayout LayoutFor(string? saved) => saved == SideRailValue ? MenuLayout.SideRail : MenuLayout.TopBar;
+
+        /// <summary>The value saved for a layout.</summary>
+        public static string LayoutValue(MenuLayout layout) => layout == MenuLayout.SideRail ? SideRailValue : TopBarValue;
+
+        /// <summary>A quick tile's percent (brightness, volume) after a press: 5 a step, within 0–100.</summary>
+        public static int StepPercent(int current, int dir) => Math.Clamp(current + 5 * Math.Sign(dir), 0, 100);
+
+        /// <summary>A tile that cycles (the overlay's style): the next choice, back to the first after the last. An unknown one counts as the first.</summary>
+        public static int NextInCycle(int count, int index) => count <= 0 ? -1 : (Math.Clamp(index, 0, count - 1) + 1) % count;
+
+        /// <summary>
+        /// How many columns of cards the settings tabs have (full screen): as many as fit across <paramref name="width"/>
+        /// at <paramref name="minColumn"/> wide or more with <paramref name="gap"/> between, from one to <paramref name="max"/>.
+        /// </summary>
+        public static int BoardColumns(double width, double minColumn, double gap, int max = 3)
+        {
+            if (double.IsNaN(width) || minColumn <= 0) return 1;
+            return Math.Clamp((int)Math.Floor((width + gap) / (minColumn + gap)), 1, Math.Max(1, max));
+        }
+
+        /// <summary>A column's width: the columns share <paramref name="width"/>, but none grows past <paramref name="maxColumn"/>.</summary>
+        public static double BoardColumnWidth(double width, int columns, double gap, double maxColumn)
+        {
+            columns = Math.Max(1, columns);
+            return Math.Max(0, Math.Min(maxColumn, (width - gap * (columns - 1)) / columns));
+        }
+
+        /// <summary>
+        /// Which column each card goes in, in order: the next card goes to the shortest of the columns so far (the first of
+        /// equals). When even that one has no room left under <paramref name="room"/> for it, it starts a column of its own
+        /// past the last, and the board pages sideways. A card is never split; one taller than the room has a column to itself.
+        /// </summary>
+        public static int[] PlaceCards(IReadOnlyList<double> heights, int columns, double room, double gap)
+        {
+            var used = new List<double>();
+            for (int c = 0; c < Math.Max(1, columns); c++) used.Add(0);
+            var place = new int[heights.Count];
+            for (int i = 0; i < heights.Count; i++)
+            {
+                int c = 0;
+                for (int j = 1; j < used.Count; j++)
+                    if (used[j] < used[c]) c = j;
+                if (used[c] > 0 && used[c] + gap + heights[i] > room)
+                {
+                    used.Add(0);
+                    c = used.Count - 1;
+                }
+                used[c] += (used[c] > 0 ? gap : 0) + Math.Max(0, heights[i]);
+                place[i] = c;
+            }
+            return place;
+        }
+
+        /// <summary>The tab the menu opens on.</summary>
+        public static MenuTab Opening(bool home) => home ? MenuTab.System : MenuTab.Game;
+
+        /// <summary>The tab LB (-1) or RB (+1) moves to: round the ends, as on Home. An unknown tab starts from the first.</summary>
+        public static MenuTab Next(IReadOnlyList<MenuTab> tabs, MenuTab current, int dir)
+        {
+            int i = -1;
+            for (int t = 0; t < tabs.Count; t++) if (tabs[t] == current) { i = t; break; }
+            if (i < 0) return tabs[0];
+            return tabs[((i + dir) % tabs.Count + tabs.Count) % tabs.Count];
+        }
+
+        /// <summary>
+        /// What a menu button press does, in this order: an open menu closes; while a game starts, a press from the
+        /// device's button waits (the launch screen is up) and other presses do what they did before the menu came to
+        /// Home; a recognized game in front gets the menu when the in-game menu is on; Scarlett in front gets the menu
+        /// over Home, whatever the setting and the device; anything else opens the widget or, on a living-room PC, goes Home.
+        /// </summary>
+        /// <param name="openWidgetInLauncher">The press came from the device's Command Center button (the widget is its fallback).</param>
+        public static MenuRequestStep Decide(bool menuOpen, bool gameStarting, bool inGameMenu, bool gameInFront,
+            bool scarlettInFront, bool openWidgetInLauncher)
+        {
+            if (menuOpen) return MenuRequestStep.CloseMenu;
+            if (gameStarting)
+            {
+                if (openWidgetInLauncher) return inGameMenu ? MenuRequestStep.Ignore : MenuRequestStep.OpenWidget;
+                return scarlettInFront ? MenuRequestStep.Ignore : MenuRequestStep.ReturnHome;
+            }
+            if (inGameMenu && gameInFront) return MenuRequestStep.OpenGameMenu;
+            if (scarlettInFront) return MenuRequestStep.OpenHomeMenu;
+            return openWidgetInLauncher ? MenuRequestStep.OpenWidget : MenuRequestStep.ReturnHome;
+        }
+    }
+}

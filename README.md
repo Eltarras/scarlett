@@ -68,7 +68,8 @@ ROG Ally to sleep with almost no battery drain.
   [IsThereAnyDeal](https://isthereanydeal.com) API key enables local-currency prices for more offers.
 - **In-game menu.** Use the Ally's Command Center button to open Scarlett's full-screen menu to resume,
   suspend or close a game and adjust performance, display and controller settings. The menu can pause the
-  current game while it is open. The performance overlay offers four layouts and an FPS counter.
+  current game while it is open. In Scarlett, Command Center or View opens the same menu as a sidebar, for power,
+  the default power limits, display, sound and Settings. The performance overlay offers four layouts and an FPS counter.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
   for battery and plugged-in play. Remap controller inputs, including the back buttons. The **Scarlett
   Command Center** Game Bar widget offers power modes and quick controls for display resolution, refresh rate,
@@ -127,8 +128,8 @@ What is there, untested:
 - **Per-game power limits**, with separate limits on battery and plugged in, from 7 W up to 30 W (Legion Go,
   Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control, which stops Legion Space's background
   service and apps and asks for administrator approval when you switch.
-- **Legion L and Legion R**, while Scarlett is in control: Legion L opens the Library, Legion R opens the
-  in-game menu.
+- **Legion L and Legion R**, while Scarlett is in control: Legion L opens the Library, Legion R opens
+  Scarlett's menu, over a game or in Scarlett.
 - **A drawing of the device**, front and top, in setup and Controller settings.
 
 What is missing:
@@ -171,7 +172,7 @@ device's own software. Their own setups are planned for a future update.
 - **Settings → In game → Menu button** switches that to a tap of the **Xbox button** instead. Holding the Xbox button is left to Windows.
 - While Scarlett is running it turns off the Windows shortcut on the menu button you chose, both under **Windows Settings → Gaming → Game Bar**: *Use View + Menu as Guide button in apps*, or *Allow your controller to open Game Bar* (**Win + G** still opens it). Scarlett puts the Windows setting back when it closes or when you change the menu button.
 - Scarlett sizes its screens to fit your display, including ultrawide monitors, whatever the resolution or Windows scaling. **Settings → System → Interface size** makes everything larger or smaller.
-- Open **System → Quick Settings** to choose audio output and the launcher display, connect to Wi-Fi, or pair a Bluetooth device. Windows may ask for location permission or pairing confirmation.
+- Press **View** in Scarlett to open its menu, then **System → Quick Settings** to choose audio output and the launcher display, connect to Wi-Fi, or pair a Bluetooth device. Windows may ask for location permission or pairing confirmation.
 - The in-game **Display** tab changes the resolution or refresh rate on the display where the game is running. Unconfirmed changes revert after 15 seconds.
 - Windows manages the PC’s power settings. The in-game **Performance** tab provides the performance overlay controls.
 - **System → Running games** lets you return to a game, ask it to close, or confirm a force close. **Settings → Accounts → Store setup** links to store sign-in and missing Xbox components. Supported checkout links can be scanned with a phone.

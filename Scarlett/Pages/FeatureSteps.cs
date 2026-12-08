@@ -17,20 +17,31 @@ using System.Threading.Tasks;
 namespace Scarlett.Pages
 {
     // The pages for features that need a choice, shown by two screens: the "Scarlett updated" screen (UpdatePage) to
-    // people who had Scarlett before the feature, each once per install, and first-run setup (OnboardingPage) to
-    // everyone else. Each screen hosts them through IFeatureStepHost and keeps its own FeatureSteps for the answers.
+    // people who had Scarlett before the feature, and first-run setup (OnboardingPage) to everyone else. Each screen
+    // hosts them through IFeatureStepHost and keeps its own FeatureSteps for the answers.
     //
-    // To add a step for a future release, add a Step to Catalogue below, in the order the update screen should show it:
+    // The update screen shows only what is new: which steps it offers is UpdateFlow.Offered's call, by each step's
+    // screen in FeatureStepIds.Introduced (no WinUI there, so the tests hold it to the rule).
+    //
+    // To add a step for a future release, add a Step to Catalogue below, in the order the update screen should show it
+    // (before Discord, which always ends it):
     //  - a new Id that is never reused or renamed (it is saved in SeenUpdateSteps once offered);
+    //  - its entry in FeatureStepIds.Introduced: the release it comes in (the update screen's dev preview goes by it),
+    //    and its screen. StepScreen.Update when it is news to people updating: offered once per install, also to
+    //    someone who skipped the release it came in. StepScreen.SetupOnly when it isn't (0.2.0's steps, whose update
+    //    screen has been and gone): never on the update screen, whatever was seen. StepScreen.EveryUpdate is the
+    //    Discord invitation's alone;
     //  - AppliesHere: whether the feature exists on this device, asked once when the update screen opens;
     //  - Wanted: whether the page still belongs in the update screen given the earlier answers (usually always);
     //  - Render: the page, built from the host's helpers, with the answer kept in a field filled from settings in Load;
+    //    Heading adds "New in this update" after an update, and _setup picks setup's wording where it differs;
     //  - Apply: saves that answer. It runs only after the last page, so going Back or closing Scarlett changes nothing.
     // A fresh install marks every step as seen, so a step only the update screen has is never asked of someone who
-    // installs that version or a later one. Give it a place in first-run setup too: a page in SetupFlow.Step and
-    // SetupFlow.Order (with a fact that stays true while the page might still come, so the page count never grows),
-    // filled in OnboardingPage.FactsFor and mapped to the Id in OnboardingPage.FeatureId. Features that need no
-    // decision belong in the changelog only: its notes are the update screen's first page.
+    // installs that version or a later one. Give it a place in first-run setup too, unless it only matters to those
+    // updating: a page in SetupFlow.Step and SetupFlow.Order (with a fact only if the page depends on the device or an
+    // answer, one that stays true while the page might still come, so the page count never grows), filled in
+    // OnboardingPage.FactsFor and mapped to the Id in OnboardingPage.FeatureId. Features that need no decision belong in
+    // the changelog only: its notes are the update screen's first page.
 
     /// <summary>What a screen gives the feature pages: its buttons, hint, Back and Next, and how it shows previews.</summary>
     internal interface IFeatureStepHost
@@ -72,18 +83,14 @@ namespace Scarlett.Pages
 
         internal const string EnhancedSleepId = FeatureStepIds.EnhancedSleep, SleepAnimationId = FeatureStepIds.SleepAnimation,
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
-            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate;
+            SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
+            EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups;
 
         internal static readonly Step[] Catalogue =
         {
-            // 0.2.0
+            // 0.2.0: first-run setup only from 0.2.1 on (FeatureStepIds.Introduced).
             new(EnhancedSleepId, steps => steps.SleepCanRun(steps._host.LivingRoom), _ => true,
                 steps => steps.RenderEnhancedSleep(), steps => steps.ApplyEnhancedSleep()),
-            // Enhanced sleep's Hibernate setting (experimental): comes with Enhanced sleep, where the PC can hibernate.
-            new(HibernateId, steps => steps.HibernateCanRun(steps._host.LivingRoom), steps => steps.WantsHibernate,
-                steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
-            new(SleepAnimationId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsSleepAnimation,
-                steps => steps.RenderSleepAnimation(), steps => steps.ApplySleepAnimation()),
             new(HoldShortcutsId, steps => steps.HoldSlots().Length > 0, _ => true,
                 steps => steps.RenderHoldShortcuts(), steps => steps.ApplyHoldShortcuts()),
             // The Library's Emulated section is on every device. Left out once the search finds no emulator and no game.
@@ -91,8 +98,25 @@ namespace Scarlett.Pages
                 steps => steps.RenderEmulatedGames(), steps => steps.OpenEmulatedGames = steps._findEmulated),
             // The tile layout for Settings, or the sidebar; in setup simply the choice between the two.
             new(SettingsLayoutId, _ => true, _ => true, steps => steps.RenderSettingsLayout(), steps => steps.ApplySettingsLayout()),
-            // Not a setting: the invitation to the Discord server, once, after everything that needs an answer.
-            new(DiscordId, _ => true, _ => true, steps => steps.RenderDiscord(), _ => { }),
+            // 0.2.1: the Enhanced sleep compatibility update, on the Allys without an Xbox button (the ROG Ally and Ally
+            // X), whose power button 0.2.0's Enhanced sleep left doing nothing. Update screen only: setup's Enhanced sleep
+            // page says the same. Shown whether Enhanced sleep is on or off (those who turned it off should hear that it
+            // works now), with its one administrator approval, which runs on A, not in Apply.
+            // It replaces the "enhanced-sleep-approval" page of 0.2.1's test builds (FeatureStepIds.EnhancedSleepApproval).
+            new(EnhancedSleepCompatId, steps => steps.SleepCompatCanRun(steps._host.LivingRoom), _ => true,
+                steps => steps.RenderSleepCompat(), steps => steps.ApplySleepCompat()),
+            // 0.2.0's sleep animation and Hibernate pages (in setup, after Enhanced sleep: SetupFlow). On the update screen
+            // only right after the compatibility page, when it turns Enhanced sleep on for someone who didn't have it on
+            // (StepScreen.AfterSleepCompat, WantsSleepAnimation): the animation first, then Hibernate, where the PC can hibernate.
+            new(SleepAnimationId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsSleepAnimation,
+                steps => steps.RenderSleepAnimation(), steps => steps.ApplySleepAnimation()),
+            new(HibernateId, steps => steps.HibernateCanRun(steps._host.LivingRoom), steps => steps.WantsHibernate,
+                steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
+            // Achievements are new: whether pop-ups show over games, their style and position. Every device.
+            new(AchievementPopupsId, _ => true, _ => true, steps => steps.RenderAchievementPopups(), steps => steps.ApplyAchievementPopups()),
+            // Not a setting, and not a once-per-install step: the invitation to the Discord server ends every update
+            // screen until "Don't ask again" (StepScreen.EveryUpdate, ScarlettSettingsData.DiscordInviteOff), and setup.
+            new(DiscordId, _ => true, _ => true, steps => steps.RenderDiscord(), steps => steps.ApplyDiscord()),
         };
 
         internal static Step Get(string id) => Catalogue.First(step => step.Id == id);
@@ -113,15 +137,25 @@ namespace Scarlett.Pages
         private bool _enhancedSleep;
         private bool? _sleepAnswer;
         private bool _asksEnhancedSleep;
+        /// <summary>The update screen has the compatibility page (see <see cref="WantsSleepAnimation"/>).</summary>
+        private bool _asksSleepCompat;
+        /// <summary>Enhanced sleep was on before the update screen (always off in its dev preview, to show the whole way).</summary>
+        private bool _sleepWasOn;
+        /// <summary>
+        /// Where Enhanced sleep's one-time approval stood when the compatibility page was first shown (or after it ran
+        /// here); null until then.
+        /// </summary>
+        private PowerButtonAccessState? _access;
         private SleepAnimation _sleepAnimation;
         /// <summary>Off, standard or adaptive (HibernatePlanner).</summary>
         private string _hibernate = HibernatePlanner.Off;
         private Dictionary<string, string>? _holds;
+        private Dictionary<string, string>? _holdsBefore;
         private bool _findEmulated;
         private bool? _findEmulatedAnswer;
         /// <summary>Settings in tiles (SettingsPlaces.HubLayout) rather than the sidebar.</summary>
         private bool _settingsHub;
-        /// <summary>The update screen's dev preview: every step whatever the device.</summary>
+        /// <summary>The update screen's dev preview: its steps whatever the device.</summary>
         private bool _preview;
         /// <summary>Null until the emulator search has finished (or when it failed, which says nothing either way).</summary>
         private bool? _emulatorsFound;
@@ -131,21 +165,29 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Start from the current settings, before the first page. <paramref name="asksEnhancedSleep"/>: the Enhanced
-        /// sleep page is among the pages (see <see cref="WantsSleepAnimation"/>).
+        /// sleep page is among the pages (see <see cref="WantsSleepAnimation"/>). <paramref name="asksSleepCompat"/>: the
+        /// update screen has the Enhanced sleep compatibility page.
         /// </summary>
-        internal void Load(ScarlettSettingsData settings, bool asksEnhancedSleep, bool preview = false)
+        internal void Load(ScarlettSettingsData settings, bool asksEnhancedSleep, bool preview = false, bool asksSleepCompat = false)
         {
             _enhancedSleep = settings.EnhancedSleep;
             _sleepAnswer = null;
             _asksEnhancedSleep = asksEnhancedSleep;
+            _asksSleepCompat = asksSleepCompat;
+            _sleepWasOn = settings.EnhancedSleep && !preview;
+            _access = null;
             _sleepAnimation = SleepAnimations.FromId(settings.SleepAnimation);
             _hibernate = HibernatePlanner.ModeFor(settings.Hibernate);
-            _holds = settings.HoldShortcuts;
+            _holds = _holdsBefore = DeviceButtons.SetupHolds(settings.DeviceButtons);
             _findEmulated = false;
             _findEmulatedAnswer = null;
             _settingsHub = SettingsPlaces.IsHub(settings.SettingsLayout);
             _preview = preview;
             _emulatorsFound = null;
+            _popups = AchievementPopupRule.ModeFor(settings.AchievementPopups);
+            _popupStyle = AchievementPopupLook.StyleFor(settings.AchievementPopupStyle);
+            _popupPosition = AchievementPopupLook.PositionFor(settings.AchievementPopupPosition);
+            _inviteOff = settings.DiscordInviteOff;
             OpenEmulatedGames = false;
         }
 
@@ -186,8 +228,20 @@ namespace Scarlett.Pages
             var turnOff = _host.AddAction(wasOn ? L10n.Get("UpdateSleepTurnOff") : L10n.Get("NotNow"), () => AnswerSleep(false), primary: !on);
             _host.InitialFocus = on ? turnOn : turnOff;
             _host.AddBack();
+            // On the Allys whose power button only Windows' power events show, it needs one approval first: said up front.
+            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepNeedsApproval"), 14, OnboardingPage.Muted));
             _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
+        }
+
+        /// <summary>This device needs Enhanced sleep's one-time setup, and it isn't done (PowerButtonAccessService).</summary>
+        private static bool ApprovalNeeded
+        {
+            get
+            {
+                try { return PowerButtonAccessService.NeedsTrace && PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup; }
+                catch (Exception ex) { DebugLogger.Log($"[Sleep] couldn't tell whether Enhanced sleep needs its setup: {ex.Message}"); return false; }
+            }
         }
 
         private void AnswerSleep(bool on)
@@ -200,19 +254,161 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The animation page counts from the start while "Turn on" is the suggested answer, so the page count doesn't
-        /// grow after it; "Not now" or "Turn off" takes it out. Without the Enhanced sleep page (already offered by an
-        /// earlier update), it goes by the current setting.
+        /// grow after it; "Not now" or "Turn off" takes it out. Without the Enhanced sleep page, it goes by the current
+        /// setting. On the update screen it follows the compatibility page instead, and only for someone who didn't have
+        /// Enhanced sleep on: they never chose an animation or a Hibernate setting.
         /// </summary>
-        internal bool WantsSleepAnimation => _sleepAnswer ?? (_enhancedSleep || _asksEnhancedSleep);
+        internal bool WantsSleepAnimation => _setup
+            ? _sleepAnswer ?? (_enhancedSleep || _asksEnhancedSleep)
+            : _asksSleepCompat && !_sleepWasOn && (_sleepAnswer ?? true);
 
-        /// <summary>As the Enhanced sleep row in Settings does it.</summary>
+        /// <summary>
+        /// As the Enhanced sleep row in Settings does it, setup included: first-run setup turning it on where its
+        /// one-time setup is still needed starts it now (the admin prompt comes as the launcher opens; the launcher says
+        /// how it went). Checked only now, so a device-control handoff chosen earlier in setup, which gives the same
+        /// access, isn't asked again. (This page is setup's only; the update screen's compatibility page asks on A
+        /// instead: <see cref="RenderSleepCompat"/>.)
+        /// </summary>
         private void ApplyEnhancedSleep()
+        {
+            SaveEnhancedSleep();
+            if (_setup && _enhancedSleep && ApprovalNeeded)
+            {
+                DebugLogger.Log($"{_log} Enhanced sleep needs its one-time setup: asking now");
+                _ = PowerButtonAccessService.SetupAsync();
+            }
+        }
+
+        /// <summary>The Enhanced sleep answer, as the Enhanced sleep row in Settings saves it (also the compatibility page's Apply).</summary>
+        private void SaveEnhancedSleep()
         {
             var settings = SettingsStore.Data;
             if (settings.EnhancedSleep == _enhancedSleep) return;
             settings.EnhancedSleep = _enhancedSleep;
             SettingsStore.Save();
             PowerButtonService.Apply();
+        }
+
+        // ── Enhanced sleep compatibility update (0.2.1) ─────────────────
+
+        private bool _approvalRunning;
+
+        /// <summary>
+        /// Where the compatibility page belongs: Enhanced sleep can run here, and this is a model whose power button only
+        /// Windows' power events show (the ROG Ally and Ally X), whether the approval is done or not.
+        /// </summary>
+        internal bool SleepCompatCanRun(bool livingRoom)
+        {
+            try { return PowerButtonService.CanRunAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} couldn't tell whether this device needs Enhanced sleep's power events: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Where the approval stands, read the first time the page is shown (the registry and the group), not every time
+        /// the pages are counted. The dev preview shows it as needed; its button never asks for admin there (ApproveAsync).
+        /// </summary>
+        private PowerButtonAccessState Access => _access ??= _preview ? PowerButtonAccessState.NeedsSetup : AccessState();
+
+        private PowerButtonAccessState AccessState()
+        {
+            try { return PowerButtonAccessService.State; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} couldn't tell where Enhanced sleep's setup stands: {ex.Message}");
+                return PowerButtonAccessState.NotNeeded;
+            }
+        }
+
+        /// <summary>
+        /// What 0.2.0 got wrong on this Ally and what this update does instead: what Enhanced sleep does, the one
+        /// approval and the sign-out after it. Off now: Turn on and set up (the admin prompt, right away) or Not now. On:
+        /// Set up now or Turn off. With the approval already done (the device-control handoff gives it too), no prompt:
+        /// Turn on or Not now, Keep on or Turn off. Done goes on to the next page and the launcher says how it went;
+        /// declined or failed stays here and says so. The answer is saved in Apply, as the Enhanced sleep page's.
+        /// </summary>
+        private UIElement RenderSleepCompat()
+        {
+            var page = Heading(L10n.Get("EnhancedSleepCompatTitle"), L10n.Get("EnhancedSleepCompatBody"));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("EnhancedSleepCompatWhat"), L10n.Get("EnhancedSleepCompatWhatDescription")));
+            var access = Access;
+            bool approve = access == PowerButtonAccessState.NeedsSetup;
+            if (approve)
+            {
+                page.Children.Add(OnboardingPage.Benefit(L10n.Get("EnhancedSleepCompatApproval"), L10n.Get("EnhancedSleepCompatApprovalDescription")));
+                page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepCompatFinish"), 14, OnboardingPage.Muted));
+            }
+            else if (access == PowerButtonAccessState.NeedsSignOut)
+                page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepSetUpSignOut"), 14, OnboardingPage.Muted));
+            else if (access == PowerButtonAccessState.Ready)
+                page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepCompatAlreadySetUp"), 14, OnboardingPage.Muted));
+
+            bool wasOn = _sleepWasOn;
+            bool on = _sleepAnswer ?? true;
+            string onLabel = approve
+                ? L10n.Get(wasOn ? "SetUpNow" : "EnhancedSleepCompatTurnOnAndSetUp")
+                : L10n.Get(wasOn ? "UpdateSleepKeepOn" : "UpdateSleepTurnOn");
+            var turnOn = _host.AddAction(onLabel, () => AnswerSleepCompat(true, approve), primary: on);
+            // On already, approval still needed: keep it on and set it up later (also the way on after a declined prompt).
+            if (approve && wasOn) _host.AddAction(L10n.Get("NotNow"), () => AnswerSleepCompat(true, approve: false));
+            var turnOff = _host.AddAction(L10n.Get(wasOn ? "UpdateSleepTurnOff" : "NotNow"), () => AnswerSleepCompat(false, approve: false), primary: !on);
+            _host.InitialFocus = on ? turnOn : turnOff;
+            _host.AddBack();
+            _host.SetHint(L10n.Format(approve ? "EnhancedSleepApprovalLater" : "UpdateSleepLater", SleepSettingsPlace()));
+            return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
+        }
+
+        /// <summary>The on or off answer, saved as the Enhanced sleep row does it; never from the dev preview, which pretends it was off.</summary>
+        private void ApplySleepCompat()
+        {
+            if (_preview) DebugLogger.Log($"{_log} dev preview: Enhanced sleep left as it was");
+            else SaveEnhancedSleep();
+        }
+
+        private void AnswerSleepCompat(bool on, bool approve)
+        {
+            _sleepAnswer = on;
+            _enhancedSleep = on;
+            DebugLogger.Log($"{_log} Enhanced sleep (compatibility update): {(on ? "on" : "off")}");
+            if (approve) _ = ApproveAsync();
+            else _host.Next();
+        }
+
+        private async Task ApproveAsync()
+        {
+            if (_approvalRunning) return;
+            _approvalRunning = true;
+            try
+            {
+                if (_preview)
+                {
+                    // Only ever seen by a developer: never an admin prompt or a registry change from a preview.
+                    DebugLogger.Log($"{_log} dev preview: would ask for admin to set up Enhanced sleep");
+                    _host.Next();
+                    return;
+                }
+                _host.SetHint(L10n.Get("ApproveAdminPromptEnhancedSleep"));
+                DebugLogger.Log($"{_log} Enhanced sleep setup: asking for admin");
+                if (await PowerButtonAccessService.SetupAsync(announce: false) is not { } outcome) return;
+                var (result, state) = outcome;
+                DebugLogger.Log($"{_log} Enhanced sleep setup: {result}");
+                _access = state;
+                if (result == PowerButtonAccessResult.Done)
+                {
+                    PowerButtonAccessService.Announce(result, state);
+                    if (_host.IsOnScreen(EnhancedSleepCompatId)) _host.Next();
+                }
+                else if (_host.IsOnScreen(EnhancedSleepCompatId)) _host.SetHint(PowerButtonAccessService.Message(result, state));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} Enhanced sleep setup crashed: {ex.Message}");
+                if (_host.IsOnScreen(EnhancedSleepCompatId)) _host.SetHint(L10n.Get("EnhancedSleepSetupFailed"));
+            }
+            finally { _approvalRunning = false; }
         }
 
         // ── Hibernate ───────────────────────────────────────────────────
@@ -355,10 +551,10 @@ namespace Scarlett.Pages
             ShellPage.HoldShortcutSlots(_host.LivingRoom, _host.ScarlettControl);
 
         /// <summary>
-        /// Each hold this device has, with what it does; Left and Right (or A) step through the same actions as
-        /// Settings → In game → Button shortcuts. Only the holds: a press keeps doing what it does (on a handheld the
-        /// Command Center press is the only way into the in-game menu), and is changed in Settings. In the dev preview
-        /// on a PC without the Ally's buttons, the Xbox Allys' two are shown.
+        /// Each hold this device has, with what it does; Left and Right (or A) step through the Windows actions a
+        /// device button can have in Settings → Controller. Only the holds: a press keeps doing what it does (on a
+        /// handheld the Command Center press is the only way into the in-game menu), and is changed in Settings. In
+        /// the dev preview on a PC without the Ally's buttons, the Xbox Allys' two are shown.
         /// </summary>
         private UIElement RenderHoldShortcuts()
         {
@@ -396,6 +592,9 @@ namespace Scarlett.Pages
                 rows.Children.Add(OnboardingPage.DetailRow(label, detail, "", button));
             }
             page.Children.Add(rows);
+            // The Allys without an Xbox button have no Command Center hold (HoldShortcuts.SlotCanHold): say why.
+            if (AllyModel.Current is { HasXboxButton: false })
+                page.Children.Add(OnboardingPage.Text(L10n.Get("HoldCommandCenterCtrlAltDel"), 14, OnboardingPage.Muted));
             // Continue has the focus: the holds already do something sensible, and A on a row changes it.
             var done = _host.AddAction(L10n.Get("Continue"), () =>
             {
@@ -413,8 +612,12 @@ namespace Scarlett.Pages
             return OnboardingPage.Split(page, ShellPreview.Device(picture));
         }
 
-        /// <summary>Replaces the saved map, never changes it in place (see ScarlettSettingsData.HoldShortcuts).</summary>
-        private void ApplyHoldShortcuts() => SettingsStore.Data.HoldShortcuts = _holds;
+        /// <summary>
+        /// A hold changed here applies everywhere, so it goes into both base maps of the device buttons (In games and
+        /// Outside games); a game's own map keeps its own. Replaces the saved maps, never changes them in place.
+        /// </summary>
+        private void ApplyHoldShortcuts() =>
+            SettingsStore.Data.DeviceButtons = DeviceButtons.WithSetupHolds(SettingsStore.Data.DeviceButtons, _holdsBefore, _holds);
 
         // ── Emulated games ──────────────────────────────────────────────
 
@@ -532,17 +735,171 @@ namespace Scarlett.Pages
         /// <summary>As the Settings layout row does it.</summary>
         private void ApplySettingsLayout() => ShellPage.SaveSettingsLayout(_settingsHub);
 
+        // ── Achievement pop-ups (0.2.1) ─────────────────────────────────
+
+        /// <summary>The preview's screen in design units: an Ally's 1920 × 1080 at 150 %, as the sleep animations' preview.</summary>
+        private const double ScreenWidth = 1280, ScreenHeight = 720;
+
+        /// <summary>The answers: AchievementPopupRule.Modes, AchievementPopupLook.Styles and .Positions.</summary>
+        private string _popups = AchievementPopupRule.Auto, _popupStyle = AchievementPopupLook.Capsule, _popupPosition = AchievementPopupLook.Bottom;
+
+        /// <summary>
+        /// Achievements are new (Library → Achievements, unlocks noticed as they happen): whether Scarlett's pop-up shows
+        /// over games, its style and its position, as in Settings → Home. Three rows that Left and Right (or A) step
+        /// through, as on the hold shortcuts page, with a sample pop-up on the right over a game, in the chosen style at
+        /// the chosen spot. Off dims the sample and says so. Saved in Apply.
+        /// </summary>
+        private UIElement RenderAchievementPopups()
+        {
+            var page = Heading(L10n.Get("AchievementPopups"), L10n.Get(_setup ? "SetupAchievementPopupsBody" : "UpdateAchievementPopupsBody"));
+
+            // A game to show the sample over, the real pop-up built without its window (AchievementPopup.Sample).
+            var sampleHolder = new Grid();
+            var stage = new Grid { Width = ScreenWidth, Height = ScreenHeight };
+            stage.Children.Add(new Border { Background = new ImageBrush { ImageSource = new BitmapImage(ShellPreview.SampleGameArt), Stretch = Stretch.UniformToFill } });
+            stage.Children.Add(sampleHolder);
+            var offNote = OnboardingPage.Text(L10n.Get("AchievementPopupsOffNote"), 14, OnboardingPage.Muted);
+            var lookRows = new List<UIElement>();
+            void ShowSample()
+            {
+                bool off = _popups == AchievementPopupRule.Off;
+                var sample = AchievementPopup.Sample(_popupStyle, _popupPosition, ShellPreview.GameName, L10n.Get("AchievementSampleName"), (7, 24));
+                sample.Opacity = off ? 0.25 : 1;
+                sampleHolder.Children.Clear();
+                sampleHolder.Children.Add(sample);
+                offNote.Visibility = off ? Visibility.Visible : Visibility.Collapsed;
+                foreach (var row in lookRows) row.Opacity = off ? 0.5 : 1;
+            }
+
+            var rows = new StackPanel { Spacing = 7, Margin = new Thickness(0, 8, 0, 0) };
+            Button AddRow(string label, string detail, string glyph, bool look, Func<string> valueText, Action<int> step)
+            {
+                var value = OnboardingPage.Text(valueText(), 16, strong: true);
+                value.VerticalAlignment = VerticalAlignment.Center;
+                value.TextAlignment = TextAlignment.Center;
+                value.MaxWidth = 210;
+                var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+                content.Children.Add(new FontIcon { Glyph = "\uE76B", FontSize = 12, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
+                content.Children.Add(value);
+                content.Children.Add(new FontIcon { Glyph = "\uE76C", FontSize = 12, Foreground = OnboardingPage.Muted, VerticalAlignment = VerticalAlignment.Center });
+                var button = _host.MakeButton(content, () => Cycle(1));
+                button.MinWidth = 230;
+                button.HorizontalContentAlignment = HorizontalAlignment.Center;
+                AutomationProperties.SetName(button, label);
+                void Cycle(int direction)
+                {
+                    step(direction);
+                    value.Text = valueText();
+                    ShowSample();
+                }
+                _host.AddCycle(button, Cycle);
+                var row = OnboardingPage.DetailRow(label, detail, glyph, button);
+                if (look) lookRows.Add(row);
+                rows.Children.Add(row);
+                return button;
+            }
+
+            string[] modeNames = { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") };
+            string[] styleNames =
+            {
+                L10n.Get("AchievementPopupCapsule"), L10n.Get("AchievementPopupCard"), L10n.Get("AchievementPopupChip"), L10n.Get("AchievementPopupTile"),
+            };
+            string[] positionNames =
+            {
+                L10n.Get("TopLeft"), L10n.Get("Top"), L10n.Get("TopRight"), L10n.Get("BottomLeft"), L10n.Get("Bottom"), L10n.Get("BottomRight"),
+            };
+            AddRow(L10n.Get("ShowAchievementPopups"), L10n.Get("ShowAchievementPopupsDetail"), "\uEA8F", false,
+                () => NameFor(AchievementPopupRule.Modes, modeNames, _popups),
+                direction => _popups = Cycled(AchievementPopupRule.Modes, _popups, direction));
+            AddRow(L10n.Get("AchievementPopupStyle"), L10n.Get("AchievementPopupStyleDetail"), "\uE771", true,
+                () => NameFor(AchievementPopupLook.Styles, styleNames, _popupStyle),
+                direction => _popupStyle = Cycled(AchievementPopupLook.Styles, _popupStyle, direction));
+            var lastRow = AddRow(L10n.Get("AchievementPopupPosition"), L10n.Get("AchievementPopupPositionDetail"), "\uE8A0", true,
+                () => NameFor(AchievementPopupLook.Positions, positionNames, _popupPosition),
+                direction => _popupPosition = Cycled(AchievementPopupLook.Positions, _popupPosition, direction));
+            page.Children.Add(rows);
+            page.Children.Add(offNote);
+            ShowSample();
+
+            // Continue has the focus, as on the hold shortcuts page: the defaults are sensible, and Up reaches the rows.
+            var done = _host.AddAction(L10n.Get(_host.OnLastPage ? "GoToHome" : "Continue"), () =>
+            {
+                DebugLogger.Log($"{_log} achievement pop-ups: {_popups}, {_popupStyle}, {_popupPosition}");
+                _host.Next();
+            }, primary: true);
+            _host.InitialFocus = done;
+            // Down from the rows goes to Continue. Left to itself it lands on Back, which sits nearer under them.
+            lastRow.XYFocusDown = done;
+            _host.AddBack();
+            var place = SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("Home"), L10n.Get("AchievementPopups"));
+            _host.SetHint(L10n.Format("AchievementPopupsLater", place));
+
+            var preview = new Viewbox { Child = stage, StretchDirection = StretchDirection.DownOnly, IsHitTestVisible = false };
+            return OnboardingPage.Split(page, ShellPreview.Device(preview));
+
+            static string NameFor(string[] values, string[] names, string value) => names[Math.Max(0, Array.IndexOf(values, value))];
+            static string Cycled(string[] values, string value, int direction)
+            {
+                int at = Math.Max(0, Array.IndexOf(values, value));
+                return values[((at + direction) % values.Length + values.Length) % values.Length];
+            }
+        }
+
+        /// <summary>As the three Achievement pop-up rows in Settings → Home save them.</summary>
+        private void ApplyAchievementPopups()
+        {
+            var settings = SettingsStore.Data;
+            if (settings.AchievementPopups == _popups && settings.AchievementPopupStyle == _popupStyle && settings.AchievementPopupPosition == _popupPosition) return;
+            settings.AchievementPopups = _popups;
+            settings.AchievementPopupStyle = _popupStyle;
+            settings.AchievementPopupPosition = _popupPosition;
+            SettingsStore.Save();
+        }
+
         // ── Discord ─────────────────────────────────────────────────────
 
-        /// <summary>The invitation (see <see cref="DiscordInvite"/>). Nothing to answer: scan it, open it here, or go on.</summary>
+        /// <summary>"Don't ask again" on the invitation: saved in Apply (<see cref="ScarlettSettingsData.DiscordInviteOff"/>).</summary>
+        private bool _inviteOff;
+
+        /// <summary>
+        /// The invitation (see <see cref="DiscordInvite"/>): scan it, open it here, go on, or don't be asked again (it
+        /// ends every update screen until then: UpdateFlow.Offered).
+        /// </summary>
         private UIElement RenderDiscord()
         {
             var page = DiscordInvite.Words();
-            _host.AddAction(L10n.Get(_host.OnLastPage ? "GoToHome" : "Continue"), _host.Next, primary: true);
+            _host.AddAction(L10n.Get(_host.OnLastPage ? "GoToHome" : "Continue"), () =>
+            {
+                _inviteOff = SettingsStore.Data.DiscordInviteOff;
+                _host.Next();
+            }, primary: true);
             _host.AddAction(L10n.Get("OpenOnThisPC"), () => _ = OpenDiscordAsync());
+            _host.AddAction(L10n.Get("DiscordDontAskAgain"), () =>
+            {
+                _inviteOff = true;
+                DebugLogger.Log($"{_log} Discord invitation: don't ask again");
+                _host.Next();
+            });
             _host.AddBack();
             _host.SetHint(L10n.Get("DiscordLater"));
             return OnboardingPage.Split(page, ShellPreview.Device(DiscordInvite.Code(), padding: 24));
+        }
+
+        /// <summary>
+        /// Saves "Don't ask again". Not in the dev preview, which would otherwise lose the page for good: it goes by the
+        /// setting, like an update does.
+        /// </summary>
+        private void ApplyDiscord()
+        {
+            var settings = SettingsStore.Data;
+            if (!_inviteOff || settings.DiscordInviteOff) return;
+            if (_preview)
+            {
+                DebugLogger.Log($"{_log} dev preview: would stop asking to join the Discord");
+                return;
+            }
+            settings.DiscordInviteOff = true;
+            SettingsStore.Save();
         }
 
         private async Task OpenDiscordAsync()

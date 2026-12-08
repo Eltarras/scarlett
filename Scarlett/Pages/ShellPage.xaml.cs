@@ -144,11 +144,15 @@ namespace Scarlett.Pages
             // Pictures of this device for Controller settings, downloaded once in the background.
             DevicePhotos.Prefetch(AllyModel.Current?.BoardPrefix, DeviceProfile.Get(SettingsStore.Data.DeviceProfile).Ally?.BoardPrefix);
             CommandCenterBridge.Start(DispatcherQueue);
+            // "Change the layout" on desktop controls' layout card: Settings → Controller on the Desktop map. The page
+            // lives as long as the app, like the other service events wired here.
+            DesktopControlsService.LayoutRequested += OnDesktopLayoutRequested;
             QuickResume.Init(DispatcherQueue);
             OverlayService.Start();
             QuickResume.Prune();
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); RefreshQuickResumeUi(); if (_pageOpen) RefreshGamePage(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi);
+            Services.Sleep.PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
@@ -164,10 +168,11 @@ namespace Scarlett.Pages
             {
                 UpdateHeroMeta();
                 if (_pageOpen) RefreshGamePage();
+                if (InAchievements) BuildLibrary(); // new unlocks in the record
             });
             LibraryService.LoadCache();
             PowerService.Start(DispatcherQueue);
-            LosslessScaling.Start(DispatcherQueue, () => _menuOpen);
+            LosslessScaling.Start(DispatcherQueue, () => GameMenuOverGame);
             Rebuild();
             ShowTab(Tab.Home);
             _ = LibraryService.RefreshAsync();
@@ -289,6 +294,7 @@ namespace Scarlett.Pages
 
         public void Deactivate()
         {
+            if (HomeMenuOpen) HideGameMenu();
             _shellActive = false;
             RefreshPresentation();
             CloseAllPanels();
@@ -298,6 +304,9 @@ namespace Scarlett.Pages
         internal void SetLauncherForeground(bool foreground)
         {
             if (foreground != _launcherForeground) DebugLogger.Log($"[Shell] in front: {foreground}");
+            // Another app took the screen from the menu over Home: it closes, so it isn't still open when Scarlett is
+            // next in front, or counted as a menu while a game has the screen.
+            if (!foreground && _launcherForeground && HomeMenuOpen) HideGameMenu();
             _launcherForeground = foreground;
             RefreshPresentation();
         }
@@ -321,7 +330,8 @@ namespace Scarlett.Pages
             if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
             else _input.Stop();
 
-            bool browse = launcher && !_pageOpen && !_menuOpen && !_mediaOpen;
+            // The menu over Home leaves Home showing behind it, dimmed, as a panel does.
+            bool browse = launcher && !_pageOpen && (!_menuOpen || _menuHome) && !_mediaOpen;
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             LibGrid.SetActive(browse && _tab == Tab.Library && !InDownloads, keepArtwork: launcher);
@@ -377,7 +387,7 @@ namespace Scarlett.Pages
                 case PadButton.LB: SwitchTab(-1); return;
                 case PadButton.RB: SwitchTab(+1); return;
                 case PadButton.Menu: OpenOptions(); return;
-                case PadButton.View: OpenSystem(); return;
+                case PadButton.View: ToggleHomeMenu(); return;
             }
             if (_zone != Zone.Content && ZoneInput(b)) return;
             switch (_tab)
@@ -519,9 +529,11 @@ namespace Scarlett.Pages
                     if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
                     break;
                 case Tab.Library when InDownloads:
-                    hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel"))); hints.Add(("Y", L10n.Get("MoveUp"))); hints.Add(("B", L10n.Get("Home"))); break;
+                    hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
+                    hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
+                    hints.Add(("B", L10n.Get("Home"))); break;
                 case Tab.Library:
-                    hints.Add(("A", L10n.Get("Play")));
+                    hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
                     if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
                     hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
                 case Tab.GamePass: hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
@@ -550,7 +562,7 @@ namespace Scarlett.Pages
         private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => OpenOptions();
         private void PlayButton_Tapped(object sender, TappedRoutedEventArgs e) => HomeInput(PadButton.A);
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
-        private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenSystem();
+        private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu();
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
         private void GpAllGames_Tapped(object sender, TappedRoutedEventArgs e) => OpenGamePassGrid(L10n.Get("AllGames"), _gamePass);
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); CloseLaunch(); ShowDownloads(); }
@@ -852,7 +864,7 @@ namespace Scarlett.Pages
                 }), TaskScheduler.Default);
         }
 
-        private void ShowAchievements(List<PlayStats.Achievement>? all)
+        private void ShowAchievements(List<Achievement>? all)
         {
             if (_achPill == null) return;
             if (all is { Count: > 0 })
@@ -1182,19 +1194,21 @@ namespace Scarlett.Pages
             LayoutHomeRow();
         }
 
-        /// <summary>Go to Home or Library from outside (Game Bar buttons).</summary>
+        /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
         public void GoTo(string? where)
         {
             if (_menuOpen)
             {
-                _pausedKey = _menuPaused ? _menuGame?.Key : null;
+                // Over Home there is no game: a game paused earlier keeps its mark.
+                if (!_menuHome) _pausedKey = _menuPaused ? _menuGame?.Key : null;
                 HideGameMenu();
             }
             CloseAllPanels();
             CloseLaunch();
             if (where == "library") { if (InDownloads) { _libRailIndex = 0; _libraryDirty = true; } ShowTab(Tab.Library); }
             else if (where == "home") ShowTab(Tab.Home);
-            else if (where == "system") { ShowTab(Tab.Home); OpenSystem(); }
+            else if (where == "system") { ShowTab(Tab.Home); OpenHomeMenu(MenuTab.System); }
+            else if (where == DesktopMapPlace) { ShowTab(Tab.Home); OpenDesktopMapSettings(); }
         }
 
         // ── Shared ──────────────────────────────────────────────────────

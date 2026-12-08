@@ -103,13 +103,14 @@ namespace Scarlett.Services.Power
 
         public void ControlChanged() => _modeBefore = null;
 
-        // No third-party app is switched by script on a Legion Go yet, so there is nothing in "others".
+        // No third-party app is switched by script on a Legion Go yet: "others" only carries what Scarlett adds when it
+        // takes the device (the frame counter's access, PowerService.SwitchAsync).
         public Task<bool> SetOemSoftwareEnabledAsync(bool enabled, bool scarlett, string others, Action<string>? onStep = null)
         {
             // Stepping back for an app that is already running (Handheld Companion): Legion Space stays off, and
             // Scarlett only stops writing limits. No prompt.
             if (!enabled && !scarlett) return Task.FromResult(true);
-            if (!_preview) return LegionSpace.SetEnabledAsync(enabled, RequestPath, _model, onStep);
+            if (!_preview) return LegionSpace.SetEnabledAsync(enabled, RequestPath, _model, onStep, others);
             DebugLogger.Log($"[Lenovo] preview: would switch Legion Space {(enabled ? "back on" : "off")} (admin prompt)");
             return Task.FromResult(true);
         }

@@ -1,4 +1,6 @@
+using Scarlett.Services.Power;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -25,10 +27,14 @@ namespace Scarlett.Services.Sleep
     /// restarting a crashed Scarlett, exiting) it first puts the display layout back to "built-in only", so a hung or
     /// dead Scarlett never leaves the player in front of a panel that is off. Only SetDisplayConfig, on a worker thread
     /// and bounded; no scheduled task, and the marker stays for Scarlett's next start to finish the cleanup.
+    /// Who owns the button is decided by <see cref="PowerButtonOwnership"/>: on an Xbox Ally the HID button is heard
+    /// through raw input and the button is taken at once; on other models (the ROG Ally and Ally X, whose ACPI button raw
+    /// input can't see) the daemon first listens, through raw input and the kernel's power events
+    /// (<see cref="PowerButtonTrace"/>), and only takes the button once it has heard it. This class runs its commands.
     /// </summary>
     internal static class PowerButtonDaemon
     {
-        private const uint WmApp = 0x8000, WmHello = WmApp + 1, WmBye = WmApp + 2, WmScarlettExited = WmApp + 3, WmPing = WmApp + 4;
+        private const uint WmApp = 0x8000, WmHello = WmApp + 1, WmBye = WmApp + 2, WmScarlettExited = WmApp + 3, WmPing = WmApp + 4, WmTrace = WmApp + 5;
         private const nuint TimerAck = 1, TimerRestart = 2, TimerCrash = 3, TimerRecheck = 4, TimerHeartbeat = 5;
         private static readonly TimeSpan RestartWait = TimeSpan.FromSeconds(20);
         private static readonly TimeSpan CrashDelay = TimeSpan.FromMilliseconds(1500);
@@ -37,6 +43,7 @@ namespace Scarlett.Services.Sleep
         /// <summary>A press this soon after the device resumed is the press that woke it, not a request to sleep again.</summary>
         private const long WakePressGuardMs = 1500;
         private static readonly Guid ActivePowerScheme = new("31F9F286-5084-42FE-B720-2B0264993763");
+        private static readonly Guid ConsoleDisplayState = new("6fe69556-704a-47a0-8f24-c28d936fda47");
 
         private static PowerButtonProtocol.DaemonArgs _args = null!;
         private static PowerButtonPlans? _plans;
@@ -65,6 +72,14 @@ namespace Scarlett.Services.Sleep
         private static long _resumedAt = long.MinValue / 2;
         private static int _restored;
 
+        // Who owns the button, and the trace (message loop only, except the inbox the trace's thread fills).
+        private static PowerButtonOwnership _owner = null!;
+        private static PowerButtonTrace? _trace;
+        private static int _traceGeneration, _lastTraceError = -1;
+        private static readonly ConcurrentQueue<(int Generation, PowerButtonTraceEvent? Event, int EndCode)> TraceInbox = new();
+        private static PowerButtonDaemonState _writtenState = PowerButtonDaemonState.Unknown;
+        private static IntPtr _displayNotification;
+
         public static bool IsDaemonLaunch(string[] args) => PowerButtonProtocol.IsDaemonLaunch(args);
 
         public static int Run(string[] args)
@@ -86,22 +101,26 @@ namespace Scarlett.Services.Sleep
             {
                 PowerButtonLog.Log($"daemon crashed: {e.ExceptionObject}");
                 RestoreOnce("the daemon crashed");
+                try { _trace?.Stop(); } catch { }
             };
 
             int code = 0;
             try
             {
                 PowerButtonLog.Log($"daemon {Environment.ProcessId} started for Scarlett {parsed.ParentPid}");
+                _owner = CreateOwnership(parsed.StateFolder);
                 if (!CreateWindow()) return code = 3;
-                if (!_plans.Take())
+                if (!RegisterRawInput()) return code = 3;
+                var scheme = ActivePowerScheme;
+                RegisterPowerSettingNotification(_hwnd, ref scheme, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
+                var display = ConsoleDisplayState;
+                _displayNotification = RegisterPowerSettingNotification(_hwnd, ref display, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
+                RegisterSuspendResumeNotification(_hwnd, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
+                if (!Execute(_owner.Start(NowMs())))
                 {
                     PowerButtonLog.Log("the active plan's power button couldn't be taken over; stopping");
                     return code = 3;
                 }
-                if (!RegisterRawInput()) return code = 3;
-                var scheme = ActivePowerScheme;
-                RegisterPowerSettingNotification(_hwnd, ref scheme, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
-                RegisterSuspendResumeNotification(_hwnd, 0 /*DEVICE_NOTIFY_WINDOW_HANDLE*/);
                 SetTimer(_hwnd, TimerRecheck, 60_000, IntPtr.Zero);
                 StartWatchdog();
                 Watch(parsed.ParentPid);
@@ -122,6 +141,7 @@ namespace Scarlett.Services.Sleep
             {
                 _quitting = true;
                 RestoreOnce("the daemon is stopping");
+                StopTrace();
                 PowerButtonLog.Log($"daemon exiting ({code})");
             }
             return code;
@@ -252,9 +272,18 @@ namespace Scarlett.Services.Sleep
                         return IntPtr.Zero;
                     case 0x0218: // WM_POWERBROADCAST
                         // Another plan became active, or the device woke: make sure the button is still Scarlett's.
-                        if (wParam == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/ || wParam == (IntPtr)0x0007 /*PBT_APMRESUMESUSPEND*/) _resumedAt = Environment.TickCount64;
-                        if (wParam == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ || wParam == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/) Recheck();
+                        if (wParam == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/ || wParam == (IntPtr)0x0007 /*PBT_APMRESUMESUSPEND*/)
+                        {
+                            _resumedAt = Environment.TickCount64;
+                            _owner.Guard.OnResume(NowMs());
+                        }
+                        if (wParam == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ && lParam != IntPtr.Zero && Marshal.PtrToStructure<Guid>(lParam) == ConsoleDisplayState)
+                            OnDisplayState(Marshal.ReadInt32(lParam, 20)); // POWERBROADCAST_SETTING: GUID, DWORD DataLength, Data
+                        else if (wParam == (IntPtr)0x8013 /*PBT_POWERSETTINGCHANGE*/ || wParam == (IntPtr)0x0012 /*PBT_APMRESUMEAUTOMATIC*/) PlansChanged();
                         return (IntPtr)1;
+                    case WmTrace:
+                        OnTraceInbox();
+                        return IntPtr.Zero;
                     case WmHello:
                         OnHello((int)wParam);
                         return IntPtr.Zero;
@@ -304,15 +333,205 @@ namespace Scarlett.Services.Sleep
             }
             else if (id == TimerRecheck)
             {
-                Recheck();
+                if (_restored == 0 && !_quitting) Execute(_owner.Recheck());
                 SetTimer(_hwnd, TimerRecheck, 60_000, IntPtr.Zero);
             }
         }
 
-        private static void Recheck()
+        private static void PlansChanged()
         {
             if (_restored != 0 || _quitting || _plans == null) return;
-            if (!_plans.Take()) PowerButtonLog.Log("the active plan's power button isn't Scarlett's");
+            Execute(_owner.PlansChanged());
+        }
+
+        // ── Who owns the button ───────────────────────────────────────────
+
+        /// <summary>Milliseconds on the performance counter: the clock the trace's time stamps use.</summary>
+        private static long NowMs() => QpcToMs(Stopwatch.GetTimestamp());
+
+        private static long QpcToMs(long qpc) => (long)(qpc * 1000.0 / Stopwatch.Frequency);
+
+        private static PowerButtonOwnership CreateOwnership(string stateFolder)
+        {
+            bool traceOverride = string.Equals(Environment.GetEnvironmentVariable(PowerButtonProtocol.SourceOverrideVariable)?.Trim(), "trace", StringComparison.OrdinalIgnoreCase);
+            AllyModel? model = null;
+            try { model = AllyModel.Current; }
+            catch (Exception ex) { PowerButtonLog.Log($"model check failed: {ex.Message}"); }
+            bool trusted = PowerButtonOwnership.IsTrusted(model?.HasXboxButton, traceOverride);
+            var saved = PowerButtonSource.None;
+            try
+            {
+                string path = Path.Combine(stateFolder, PowerButtonProtocol.SourceFileName);
+                if (File.Exists(path)) saved = PowerButtonOwnership.ParseSource(File.ReadAllText(path));
+            }
+            catch (Exception ex) { PowerButtonLog.Log($"couldn't read the saved source: {ex.Message}"); }
+            PowerButtonLog.Log($"model: {model?.Name ?? "not a known model"}{(model != null ? $" ({model.BoardPrefix})" : "")}; " +
+                (trusted ? "its power button is a HID button raw input hears" : "its power button isn't known to reach raw input") +
+                $"; saved source: {(saved == PowerButtonSource.None ? "none" : PowerButtonOwnership.SourceWord(saved))}");
+            if (traceOverride)
+                PowerButtonLog.Log($"developer override {PowerButtonProtocol.SourceOverrideVariable}=trace is active: treated as an untrusted model, raw input is ignored, the trace only");
+            return new PowerButtonOwnership(trusted, traceOverride, saved);
+        }
+
+        /// <summary>
+        /// Run the state machine's commands. False when taking the plans failed (at start that stops the daemon, as in
+        /// 0.2.0; later it is only logged and retried by the recheck).
+        /// </summary>
+        private static bool Execute(IReadOnlyList<OwnershipAction> actions)
+        {
+            bool ok = true;
+            foreach (var action in actions)
+            {
+                try
+                {
+                    switch (action.Command)
+                    {
+                        case OwnershipCommand.Log:
+                            PowerButtonLog.Log(action.Text ?? "");
+                            break;
+                        case OwnershipCommand.TakePlans:
+                            if (_quitting || _restored != 0 || _plans == null) break;
+                            if (!_plans.Take())
+                            {
+                                PowerButtonLog.Log("the active plan's power button isn't Scarlett's");
+                                ok = false;
+                            }
+                            break;
+                        case OwnershipCommand.RestorePlans:
+                            if (_plans?.HasMarker == true) _plans.Restore(action.Text ?? "giving the button back");
+                            break;
+                        case OwnershipCommand.StartTrace:
+                            StartTrace();
+                            break;
+                        case OwnershipCommand.StopTrace:
+                            StopTrace();
+                            break;
+                        case OwnershipCommand.SaveHeard:
+                            SaveSource((PowerButtonSource)action.Value);
+                            break;
+                        case OwnershipCommand.ForwardDown:
+                            PowerButtonLog.Log("pressed");
+                            _link?.Pipe?.Post(PowerButtonProtocol.Down);
+                            break;
+                        case OwnershipCommand.ForwardRelease:
+                            OnRelease(action.Value);
+                            break;
+                    }
+                }
+                catch (Exception ex) { PowerButtonLog.Log($"{action.Command} failed: {ex.Message}"); }
+            }
+            WriteState();
+            _trace?.SetFastFlush(_owner.WantsFastFlush);
+            return ok;
+        }
+
+        private static void StartTrace()
+        {
+            if (_trace != null || _quitting) return;
+            var trace = new PowerButtonTrace(PowerButtonTrace.Default);
+            int generation = ++_traceGeneration;
+            trace.Received += e =>
+            {
+                if (e.Id is not (PowerButtonTrace.PressId or PowerButtonTrace.StandbyEnterId or PowerButtonTrace.StandbyExitId)) return;
+                TraceInbox.Enqueue((generation, e, 0));
+                PostMessage(_hwnd, WmTrace, IntPtr.Zero, IntPtr.Zero);
+            };
+            trace.Ended += (code, expected) =>
+            {
+                if (expected) return;
+                TraceInbox.Enqueue((generation, null, code));
+                PostMessage(_hwnd, WmTrace, IntPtr.Zero, IntPtr.Zero);
+            };
+            int error = trace.Start();
+            if (error == 0)
+            {
+                _trace = trace;
+                PowerButtonLog.Log($"trace started (session '{trace.SessionName}')");
+                _lastTraceError = 0;
+                Execute(_owner.TraceStarted(NowMs()));
+                return;
+            }
+            // The recheck retries every minute: say so only when the answer changes.
+            if (error != _lastTraceError)
+                PowerButtonLog.Log($"the trace couldn't start: error {error}" + (error == PowerButtonTrace.ErrorAccessDenied
+                    ? " (access denied: Kernel-Power events need Scarlett's one-time setup, and the player signed in again after it); retrying every minute quietly"
+                    : "; retrying every minute quietly"));
+            _lastTraceError = error;
+            Execute(_owner.TraceFailed(error == PowerButtonTrace.ErrorAccessDenied));
+        }
+
+        private static void StopTrace()
+        {
+            var trace = _trace;
+            _trace = null;
+            _traceGeneration++; // whatever it still has queued is dropped
+            if (trace == null) return;
+            trace.Stop();
+            PowerButtonLog.Log("trace stopped");
+        }
+
+        private static void OnTraceInbox()
+        {
+            while (TraceInbox.TryDequeue(out var item))
+            {
+                if (item.Generation != _traceGeneration || _quitting) continue;
+                if (item.Event is not PowerButtonTraceEvent e)
+                {
+                    PowerButtonLog.Log($"the trace ended by itself ({item.EndCode})");
+                    _trace = null;
+                    _lastTraceError = -1;
+                    Execute(_owner.TraceEnded());
+                    continue;
+                }
+                long now = NowMs();
+                if (e.Id == PowerButtonTrace.PressId)
+                {
+                    // A press refused because the screen is "off": make sure that isn't a missed screen-on notice.
+                    if (_owner.Owner == PowerButtonSource.Trace && !_owner.Guard.DisplayOn) AskDisplayState();
+                    Execute(_owner.TracePress(e.PowerAction, QpcToMs(e.TimestampQpc), now));
+                }
+                else Execute(_owner.TraceStandby(e.Id, e.Reason, now));
+            }
+        }
+
+        private static void OnDisplayState(int value)
+        {
+            bool on = value != 0; // 0 off, 1 on, 2 dimmed
+            if (on != _owner.Guard.DisplayOn) PowerButtonLog.Log($"screen {(on ? "on" : "off")}");
+            _owner.Guard.OnDisplay(on, NowMs());
+            _trace?.SetFastFlush(_owner.WantsFastFlush);
+        }
+
+        /// <summary>Registering again makes Windows send the screen's current state straight away.</summary>
+        private static void AskDisplayState()
+        {
+            if (_displayNotification != IntPtr.Zero) UnregisterPowerSettingNotification(_displayNotification);
+            var display = ConsoleDisplayState;
+            _displayNotification = RegisterPowerSettingNotification(_hwnd, ref display, 0);
+        }
+
+        private static void SaveSource(PowerButtonSource source)
+        {
+            try { WriteSmallFile(PowerButtonProtocol.SourceFileName, PowerButtonOwnership.SourceWord(source)); }
+            catch (Exception ex) { PowerButtonLog.Log($"couldn't save the source: {ex.Message}"); }
+        }
+
+        private static void WriteState()
+        {
+            var state = _owner.State;
+            if (state == _writtenState) return;
+            _writtenState = state;
+            PowerButtonLog.Log($"state: {PowerButtonOwnership.StateWord(state)}");
+            try { WriteSmallFile(PowerButtonProtocol.StateFileName, PowerButtonOwnership.StateWord(state)); }
+            catch (Exception ex) { PowerButtonLog.Log($"couldn't write the state: {ex.Message}"); }
+        }
+
+        private static void WriteSmallFile(string name, string text)
+        {
+            string path = Path.Combine(_args.StateFolder, name), temp = path + ".tmp";
+            Directory.CreateDirectory(_args.StateFolder);
+            File.WriteAllText(temp, text);
+            File.Move(temp, path, overwrite: true);
         }
 
         // ── The button ────────────────────────────────────────────────────
@@ -398,24 +617,15 @@ namespace Scarlett.Services.Sleep
             }
             if (PowerButtonReport.Decide(status, pressedUsages, report) is not bool pressed) return;
             var (edge, held) = Tracker.Update(pressed, Environment.TickCount64);
-            if (edge != PowerButtonTracker.Edge.None && Environment.TickCount64 - _resumedAt < WakePressGuardMs)
+            if (edge == PowerButtonTracker.Edge.None) return;
+            bool justResumed = Environment.TickCount64 - _resumedAt < WakePressGuardMs;
+            var hidEdge = edge switch
             {
-                PowerButtonLog.Log("button ignored: the device has only just woken");
-                return;
-            }
-            switch (edge)
-            {
-                case PowerButtonTracker.Edge.Down:
-                    PowerButtonLog.Log("pressed");
-                    _link?.Pipe?.Post(PowerButtonProtocol.Down);
-                    break;
-                case PowerButtonTracker.Edge.Up:
-                    OnRelease(held);
-                    break;
-                case PowerButtonTracker.Edge.LongHold:
-                    PowerButtonLog.Log($"held for {held} ms: the firmware's force-off, not a sleep press");
-                    break;
-            }
+                PowerButtonTracker.Edge.Down => PowerButtonOwnership.HidEdge.Down,
+                PowerButtonTracker.Edge.Up => PowerButtonOwnership.HidEdge.Up,
+                _ => PowerButtonOwnership.HidEdge.LongHold,
+            };
+            Execute(_owner.Hid(hidEdge, held, justResumed, NowMs()));
         }
 
         /// <summary>Tell Scarlett. If it isn't there or doesn't answer in time, sleep the way Windows would have.</summary>
@@ -660,6 +870,7 @@ namespace Scarlett.Services.Sleep
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
         [DllImport("user32.dll")] private static extern IntPtr RegisterPowerSettingNotification(IntPtr recipient, ref Guid setting, int flags);
+        [DllImport("user32.dll")] private static extern bool UnregisterPowerSettingNotification(IntPtr handle);
         [DllImport("user32.dll")] private static extern IntPtr RegisterSuspendResumeNotification(IntPtr recipient, int flags);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, uint size);
         [DllImport("user32.dll")] private static extern uint GetRawInputData(IntPtr rawInput, uint command, IntPtr data, ref uint size, uint headerSize);

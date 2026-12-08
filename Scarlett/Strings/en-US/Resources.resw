@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>Removes every key and button change in the map being edited. A game's map goes back to following the default; the back buttons keep their setting in the default map.</value>
+    <value>Removes every change in the map being edited. A game's or app's map goes back to following In games; the back buttons keep their setting in the In games map.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -346,7 +346,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CloseSystem" xml:space="preserve">
-    <value>Close System</value>
+    <value>Close the menu</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="CloseThePanel" xml:space="preserve">
@@ -585,6 +585,10 @@
     <value>The game closes right away. Anything since your last save is lost.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="GameClosesWithoutSaving0" xml:space="preserve">
+    <value>{0} closes without saving. Anything since your last save is lost.</value>
+    <comment>ShellPage.GameMenu.cs — restart / shut down from the menu over a game; {0} is the game</comment>
+  </data>
   <data name="GameLogos" xml:space="preserve">
     <value>Game logos</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -685,13 +689,9 @@
     <value>What holding the Armoury Crate button for a second does.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="HoldCommandCenter" xml:space="preserve">
-    <value>Hold Command Center</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>What holding the Command Center button for a second does.</value>
-    <comment>ShellPage.Settings.cs</comment>
+  <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
+    <value>Holding Command Center opens Ctrl+Alt+Del on this device, and that can't be changed. Its press can open Game Bar instead.</value>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.ControllerPanel.cs, FeatureSteps.cs — under the Command Center button's hold on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>Hold Library</value>
@@ -762,7 +762,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>The Command Center button opens Scarlett's full-screen menu while a game is running. Outside a game it opens the Game Bar widget.</value>
+    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use the Game Bar widget over games. Scarlett’s menu stays available from Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -836,10 +836,6 @@
   <data name="KeyboardKey" xml:space="preserve">
     <value>Keyboard key</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="LTPerformance17WRT" xml:space="preserve">
-    <value>LT  ·  Performance 17 W  ·  RT</value>
-    <comment>ShellPreview.cs</comment>
   </data>
   <data name="LastPlayed" xml:space="preserve">
     <value>Last played</value>
@@ -1114,7 +1110,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="OpenSystem" xml:space="preserve">
-    <value>Open System</value>
+    <value>Open the menu</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
@@ -1864,6 +1860,10 @@
   <data name="SwitchToDesktopMode2" xml:space="preserve">
     <value>Switch to desktop mode?</value>
     <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
+    <value>{0} keeps running on the desktop, so nothing is lost. Scarlett closes.</value>
+    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
   <data name="System" xml:space="preserve">
     <value>System</value>
@@ -2687,23 +2687,27 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourSystemTitle" xml:space="preserve">
-    <value>The System panel</value>
+    <value>Scarlett’s menu</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourSystemBody" xml:space="preserve">
-    <value>View opens System from anywhere: sleep, restart and shut down, performance, and Scarlett’s Settings.</value>
+    <value>View opens Scarlett’s menu from anywhere: sleep, restart and shut down, performance, display, sound and Scarlett’s Settings.</value>
     <comment>ShellPage.Onboarding.cs — View is the Xbox controller’s View button</comment>
   </data>
   <data name="TourSystemBodyPlain" xml:space="preserve">
-    <value>View opens System from anywhere: sleep, restart and shut down, and Scarlett’s Settings.</value>
+    <value>View opens Scarlett’s menu from anywhere: sleep, restart and shut down, display, sound and Scarlett’s Settings.</value>
     <comment>ShellPage.Onboarding.cs — TourSystemBody where Scarlett has no performance rows (no power control on this device, or a living-room PC)</comment>
   </data>
+  <data name="TourSystemMenuButton" xml:space="preserve">
+    <value>The {0} button {1} opens it too, here and over your games.</value>
+    <comment>ShellPage.Onboarding.cs — {0} is the button (Command Center, Legion R), {1} where it is on the device (may be empty)</comment>
+  </data>
   <data name="TourCloseSystemTitle" xml:space="preserve">
-    <value>Power and Settings live here</value>
+    <value>Power, display and sound live here</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>Settings is at the bottom of this list. Move up and down to look around, then close it when you’re ready.</value>
+    <value>System has the power options and Settings. LB and RB switch tabs; move up and down to look around, then close the menu when you’re ready.</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2747,7 +2751,7 @@
     <comment>ShellPage.Onboarding.cs — fits "...and keeps it {0}."</comment>
   </data>
   <data name="TourGameMenuBody" xml:space="preserve">
-    <value>While you play, the {0} button {1} opens Scarlett’s menu over your game: resume, suspend, power and display. Try it here.</value>
+    <value>While you play, the {0} button {1} opens Scarlett’s menu over your game: resume, suspend, power and display. In Scarlett it opens the same menu. Try it here.</value>
     <comment>ShellPage.Onboarding.cs — {0} is the menu button's name, {1} says where it is on this model and may be empty</comment>
   </data>
   <data name="CommandCenterRightOfXboxButton" xml:space="preserve">
@@ -2858,10 +2862,6 @@
     <value>{0}%</value>
     <comment>ShellPage.Panels.cs — {0} is the charge left</comment>
   </data>
-  <data name="BatteryCharging" xml:space="preserve">
-    <value>{0}% · charging</value>
-    <comment>ShellPage.Panels.cs — {0} is the charge</comment>
-  </data>
   <data name="QuickSettings" xml:space="preserve">
     <value>Quick Settings</value>
     <comment>ShellPage.Panels.cs, ShellPage.LivingRoom.cs</comment>
@@ -2967,11 +2967,11 @@
     <comment>OnboardingPage.xaml.cs — {0} is the device name</comment>
   </data>
   <data name="PressLegionRToResumeSuspendAdjust" xml:space="preserve">
-    <value>Press Legion R to resume, suspend, or adjust settings.</value>
+    <value>Press Legion R over a game to resume, suspend, or adjust settings. In Scarlett it opens the same menu for power and settings.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PressCommandCenterToResumeSuspend" xml:space="preserve">
-    <value>Press Command Center to resume, suspend, or adjust settings.</value>
+    <value>Press Command Center over a game to resume, suspend, or adjust settings. In Scarlett it opens the same menu for power and settings.</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PerGameTDP" xml:space="preserve">
@@ -3198,18 +3198,6 @@
     <value>Suspend</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="More" xml:space="preserve">
-    <value>More</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Screenshot" xml:space="preserve">
-    <value>Screenshot</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>Command Center widget</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="ForceClose" xml:space="preserve">
     <value>Force close</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3306,8 +3294,8 @@
     <value>On: {0} keeps its own settings. Off: it uses your defaults.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="WindowsSilent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>Windows · Silent 13 W · Performance 17 W · Turbo 25 W · Manual</value>
+  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
+    <value>Silent 13 W · Performance 17 W · Turbo 25 W · Manual</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -3346,14 +3334,6 @@
     <value>Overlay position</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="FrameCounterSetUpSignOutAndBackIn" xml:space="preserve">
-    <value>Frame counter set up: sign out and back in to turn it on.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="TheFrameCounterNeedsAOneTimeSetup" xml:space="preserve">
-    <value>The frame counter needs a one-time setup: Command Center widget → Performance overlay.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="FrameRateLimit" xml:space="preserve">
     <value>Frame rate limit</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3384,18 +3364,6 @@
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
     <value>Set in the AMD graphics driver, for every game. A lower limit saves battery and heat.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Fsr41Upscaling" xml:space="preserve">
-    <value>FSR 4.1 upscaling</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="FluidMotionFrames" xml:space="preserve">
-    <value>Fluid Motion Frames</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="RadeonSuperResolution" xml:space="preserve">
-    <value>Radeon Super Resolution</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
@@ -3555,8 +3523,8 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="DefaultGameMap" xml:space="preserve">
-    <value>Default game map</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>In games map</value>
+    <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>
   <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
     <value>Assign keyboard keys to controller buttons.</value>
@@ -4047,15 +4015,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="PickTheDefaultMapOrAGame" xml:space="preserve">
-    <value>Pick the default map or a game.</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="DefaultMap" xml:space="preserve">
-    <value>Default map</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="UsedByEveryGameWithoutItsOwnMap" xml:space="preserve">
-    <value>Used by every game without its own map.</value>
+    <value>Pick a base map, or a game's or app's own map.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="0Set" xml:space="preserve">
@@ -5450,45 +5410,9 @@
     <value>Updates and about</value>
     <comment>ShellPage.Settings.cs — Settings category name</comment>
   </data>
-  <data name="HoldShortcuts" xml:space="preserve">
-    <value>Button shortcuts</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game section heading over the Press … and Hold … rows</comment>
-  </data>
   <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
     <value>Needs Scarlett performance control</value>
-    <comment>ShellPage.SettingsRows.cs — why Press / Hold Library and Press / Hold Command Center can't be changed while Armoury Crate controls performance</comment>
-  </data>
-  <data name="PressArmouryCrate" xml:space="preserve">
-    <value>Press Armoury Crate</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Armoury Crate button does (ROG Ally / Ally X)</comment>
-  </data>
-  <data name="PressArmouryCrateDescription" xml:space="preserve">
-    <value>What a short press of the Armoury Crate button does.</value>
-    <comment>ShellPage.SettingsRows.cs — detail under Press Armoury Crate</comment>
-  </data>
-  <data name="PressLibrary" xml:space="preserve">
-    <value>Press Library</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Library button does (ROG Xbox Ally)</comment>
-  </data>
-  <data name="PressLibraryDescription" xml:space="preserve">
-    <value>What a short press of the Library button does.</value>
-    <comment>ShellPage.SettingsRows.cs — detail under Press Library</comment>
-  </data>
-  <data name="PressCommandCenter" xml:space="preserve">
-    <value>Press Command Center</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game row: what a short press of the Command Center button does (ROG Xbox Ally)</comment>
-  </data>
-  <data name="PressCommandCenterDescription" xml:space="preserve">
-    <value>What a short press does; any other choice leaves no button for the in-game menu.</value>
-    <comment>ShellPage.SettingsRows.cs — detail under Press Command Center; that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="PressActionOpenLibrary" xml:space="preserve">
-    <value>Open Scarlett's Library</value>
-    <comment>ShellPage.SettingsRows.cs — Press Armoury Crate / Press Library choice: what the press does unless changed</comment>
-  </data>
-  <data name="PressActionMenuOrWidget" xml:space="preserve">
-    <value>In-game menu or widget</value>
-    <comment>ShellPage.SettingsRows.cs — Press Command Center choice, what the press does unless changed: the in-game menu over a game, otherwise the Command Center widget in Game Bar</comment>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
   </data>
   <data name="FsrOn" xml:space="preserve">
     <value>FSR on</value>
@@ -5505,10 +5429,6 @@
   <data name="MenuOff" xml:space="preserve">
     <value>Menu off</value>
     <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is off</comment>
-  </data>
-  <data name="Hold0" xml:space="preserve">
-    <value>Hold: {0}</value>
-    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part; {0} is what holding the button does, e.g. Task View</comment>
   </data>
   <data name="Clips0" xml:space="preserve">
     <value>Clips: {0}</value>
@@ -5630,13 +5550,21 @@
     <value>{0} of {1}</value>
     <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
   </data>
-  <data name="Combine" xml:space="preserve">
-    <value>Combine</value>
-    <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
+  <data name="HoldKey0" xml:space="preserve">
+    <value>Hold {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
   </data>
-  <data name="ForACombinationPressMenuOnAModifier" xml:space="preserve">
-    <value>For a combination, press ≡ on Ctrl, Shift, Alt or Win, then A on the key.</value>
-    <comment>ShellPage.ControllerMaps.cs — key picker subtitle, after the map sentence</comment>
+  <data name="ReleaseKey0" xml:space="preserve">
+    <value>Release {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="SaveKey0" xml:space="preserve">
+    <value>Save {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>
+  <data name="ForACombinationPickAModifierFirst" xml:space="preserve">
+    <value>For a combination, pick Ctrl, Shift, Alt or Win first, then the key.</value>
+    <comment>ShellPage.ControllerPanel.cs — key picker subtitle, after the map sentence</comment>
   </data>
   <data name="KeyboardTab" xml:space="preserve">
     <value>Keyboard</value>
@@ -5677,6 +5605,10 @@
   <data name="PaddlesHaveNoSecondary" xml:space="preserve">
     <value>Back paddles have no secondary function. Set one to Secondary function to switch the other buttons while you hold it.</value>
     <comment>Services/ControllerMap.cs — why a back paddle has no secondary slot</comment>
+  </data>
+  <data name="SecondaryAppInControl" xml:space="preserve">
+    <value>The app in control of this device has the back paddles, so secondary functions don't work while it runs.</value>
+    <comment>Pages/ShellPage.ControllerPanel.cs — under the buttons, while a third-party app (G-Helper, Handheld Companion) has the controller</comment>
   </data>
   <data name="SecondaryInactive" xml:space="preserve">
     <value>Set a back paddle to Secondary function to use this.</value>
@@ -5967,7 +5899,7 @@
     <comment>Controller panel — label menu, default map</comment>
   </data>
   <data name="ResetThisButtonInGameDescription" xml:space="preserve">
-    <value>This game follows the default map for this button again. Secondary functions are the same in every game and stay.</value>
+    <value>This game follows the In games map for this button again. Secondary functions are the same in every game and stay.</value>
     <comment>Controller panel — label menu, a game's map</comment>
   </data>
   <data name="ResetTheseButtons" xml:space="preserve">
@@ -6404,7 +6336,7 @@
   </data>
   <data name="UpdateHoldTitle" xml:space="preserve">
     <value>Button shortcuts</value>
-    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
+    <comment>FeatureSteps.cs. The device buttons' holds, set per map in Settings → Controller</comment>
   </data>
   <data name="UpdateHoldBody" xml:space="preserve">
     <value>Holding one of these buttons for a second runs a shortcut, and a short rumble tells you the hold registered. Short presses work as before.</value>
@@ -6415,7 +6347,7 @@
     <comment>FeatureSteps.cs — first-run setup's version of UpdateHoldBody</comment>
   </data>
   <data name="UpdateHoldLater" xml:space="preserve">
-    <value>Left / Right  Change   ·   Holds and presses can be changed later in Settings → In game → Button shortcuts.</value>
+    <value>Left / Right  Change   ·   Holds and presses can be changed later in Settings → Controller.</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="UpdateEmulatedTitle" xml:space="preserve">
@@ -6579,5 +6511,712 @@
   <data name="CustomEmulatorMissing" xml:space="preserve">
     <value>{0} isn't where it was. Open Add emulated games, add the emulator again and add this game with it.</value>
     <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FrameCounter" xml:space="preserve">
+    <value>Frame counter</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>Set up frame counter</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounterOnceDescription" xml:space="preserve">
+    <value>Lets the overlay show frames per second. Windows asks for administrator approval once.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FinishFrameCounterSetupDescription" xml:space="preserve">
+    <value>Set up, but it only counts from your next sign-in. Approve once more to turn it on now.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>Setup</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>Sign out to finish</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>Frame counter set up. Sign out and back in, or restart, to turn it on.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>Approve the admin prompt to set up the frame counter…</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterOn" xml:space="preserve">
+    <value>Frame counter is on.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>Frame counter not set up: the admin prompt was declined.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
+    <value>Frame counter not set up: Windows didn't give your account access to the graphics events.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>Set up Enhanced sleep</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>On this ROG Ally, Scarlett can only follow the power button after Windows asks once for administrator approval. Until then the power button works the normal Windows way. The same approval sets up the frame counter.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButton" xml:space="preserve">
+    <value>Power button</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>
+  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>Sign out to finish</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>Enhanced sleep set up. Sign out and back in, or restart, to finish. Until then the power button works the normal Windows way.</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>
+  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>Waiting for the first press</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>Your next power button press still sleeps the normal Windows way. After that sleep or wake, Enhanced sleep takes over the power button.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>Handled by Windows</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett couldn't follow the power button on this device, so Windows is handling it the normal way.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>Approve the admin prompt to set up Enhanced sleep…</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>Enhanced sleep set up. Your next power button press still sleeps the normal Windows way; after that, Enhanced sleep takes over.</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>
+  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>Enhanced sleep not set up: the admin prompt was declined. The power button works the normal Windows way.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>Enhanced sleep not set up: Windows didn't add your account to Performance Log Users.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>Enhanced sleep not set up: Windows didn't let Performance Log Users read its power events.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>Enhanced sleep not set up: the setup couldn't run.</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>On this ROG Ally, turning it on asks Windows once for administrator approval, so Scarlett can follow the power button. Until then the power button works the normal Windows way.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>You can also set it up later in {0} → Enhanced sleep.</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>
+  <data name="SetUpNow" xml:space="preserve">
+    <value>Set up now</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
+    <value>Enhanced sleep compatibility update</value>
+    <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepCompatBody" xml:space="preserve">
+    <value>In 0.2.0, Enhanced sleep didn't work with this ROG Ally's power button: it left the button doing nothing. This update adds a version made for it.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
+    <value>What Enhanced sleep does</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
+    <value>The power button suspends your games, shows “Going to sleep”, then sleeps the device. With downloads running, it can keep downloading at low power first.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApproval" xml:space="preserve">
+    <value>One approval</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApprovalDescription" xml:space="preserve">
+    <value>Scarlett follows the power button through Windows' power events, which needs administrator approval once. The same approval sets up the frame counter.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatFinish" xml:space="preserve">
+    <value>After approving, sign out and back in, or restart, to finish. Until then the power button sleeps the normal Windows way.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatAlreadySetUp" xml:space="preserve">
+    <value>The approval it needs is already done on this ROG Ally.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep compatibility page when the approval is already done</comment>
+  </data>
+  <data name="EnhancedSleepCompatTurnOnAndSetUp" xml:space="preserve">
+    <value>Turn on and set up</value>
+    <comment>FeatureSteps.cs — button: turns Enhanced sleep on and asks for the administrator approval right away</comment>
+  </data>
+  <data name="UpdateAchievementPopupsBody" xml:space="preserve">
+    <value>Your Steam and Epic achievements are now in Library → Achievements, and Scarlett notices unlocks as they happen. Choose whether a pop-up shows over the game, and how it looks.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
+  </data>
+  <data name="SetupAchievementPopupsBody" xml:space="preserve">
+    <value>Scarlett shows your Steam and Epic achievements in Library → Achievements and notices unlocks as they happen. Choose whether a pop-up shows over the game, and how it looks.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
+  </data>
+  <data name="ShowAchievementPopups" xml:space="preserve">
+    <value>Show pop-ups</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
+  </data>
+  <data name="ShowAchievementPopupsDetail" xml:space="preserve">
+    <value>Steam and the Epic launcher show their own over the games they start.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
+  </data>
+  <data name="AchievementPopupStyleDetail" xml:space="preserve">
+    <value>How the pop-up looks.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up style</comment>
+  </data>
+  <data name="AchievementPopupPositionDetail" xml:space="preserve">
+    <value>Where it shows over the game.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up position</comment>
+  </data>
+  <data name="AchievementPopupsOffNote" xml:space="preserve">
+    <value>Pop-ups are off. Your unlocks still show in Library → Achievements.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
+  </data>
+  <data name="AchievementSampleName" xml:space="preserve">
+    <value>Off the Beaten Path</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+  </data>
+  <data name="AchievementPopupsLater" xml:space="preserve">
+    <value>Left / Right  Change   ·   You can change these later in {0}.</value>
+    <comment>Keep the numbered placeholders when translating.  FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="DiscordDontAskAgain" xml:space="preserve">
+    <value>Don’t ask again</value>
+    <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
+  </data>
+  <data name="DesktopControls" xml:space="preserve">
+    <value>Desktop controls</value>
+    <comment>DesktopControls</comment>
+  </data>
+  <data name="HoldActionDesktopControls" xml:space="preserve">
+    <value>Desktop controls on or off</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="DesktopButtonView" xml:space="preserve">
+    <value>View</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopButtonMenu" xml:space="preserve">
+    <value>Menu</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseLeftClick" xml:space="preserve">
+    <value>Left click</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseRightClick" xml:space="preserve">
+    <value>Right click</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseMiddleClick" xml:space="preserve">
+    <value>Middle click</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseSlowPointer" xml:space="preserve">
+    <value>Slow pointer while held</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickPointer" xml:space="preserve">
+    <value>Pointer</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickScroll" xml:space="preserve">
+    <value>Scroll</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickArrows" xml:space="preserve">
+    <value>Arrow keys</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopPillOn" xml:space="preserve">
+    <value>Right stick moves the pointer · hold Menu for the layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOnNoPointer" xml:space="preserve">
+    <value>Hold Menu for the layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOffIn0" xml:space="preserve">
+    <value>Off in {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOnIn0" xml:space="preserve">
+    <value>On in {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOff" xml:space="preserve">
+    <value>Desktop controls off</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardLeftStick" xml:space="preserve">
+    <value>L stick</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardRightStick" xml:space="preserve">
+    <value>R stick</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardDPad" xml:space="preserve">
+    <value>D-pad</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardPaddles" xml:space="preserve">
+    <value>Paddles</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardHoldMenu" xml:space="preserve">
+    <value>hold: this card</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardChange" xml:space="preserve">
+    <value>Change the layout</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardOffHere" xml:space="preserve">
+    <value>Off in this app</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopMap" xml:space="preserve">
+    <value>Desktop map</value>
+    <comment>ControllerMap.cs</comment>
+  </data>
+  <data name="DesktopMapDescription" xml:space="preserve">
+    <value>Used in apps that aren't games: pointer, scroll and keys.</value>
+    <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="OutsideGames" xml:space="preserve">
+    <value>Outside games</value>
+    <comment>ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
+  </data>
+  <data name="PointerAndSticks" xml:space="preserve">
+    <value>Pointer and sticks</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopSpeedSummary" xml:space="preserve">
+    <value>Pointer {0}%  ·  Scroll {1}%</value>
+    <comment>ShellPage.DesktopControls.cs — {0} and {1} are percentages</comment>
+  </data>
+  <data name="DesktopButton0" xml:space="preserve">
+    <value>{0} · Desktop map</value>
+    <comment>ShellPage.DesktopControls.cs — {0} is a button such as A or View</comment>
+  </data>
+  <data name="DesktopMouse" xml:space="preserve">
+    <value>Mouse</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopControlsDetail" xml:space="preserve">
+    <value>The controller works as mouse and keyboard in apps that aren't games. It switches off by itself in games, in Scarlett and in apps that take the controller themselves.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopPointerSpeed" xml:space="preserve">
+    <value>Pointer speed</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopScrollSpeed" xml:space="preserve">
+    <value>Scroll speed</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopLeftStick" xml:space="preserve">
+    <value>Left stick</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopRightStick" xml:space="preserve">
+    <value>Right stick</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopEditMap" xml:space="preserve">
+    <value>Edit the Desktop map</value>
+    <comment>ShellPage.DesktopControls.cs: Settings → Desktop controls, the row that opens the controller picture on the Desktop map</comment>
+  </data>
+  <data name="DesktopViewAndMenu" xml:space="preserve">
+    <value>View and Menu</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffApps" xml:space="preserve">
+    <value>Off in these apps</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffAppsEmpty" xml:space="preserve">
+    <value>Hold Menu in an app and press Y to switch desktop controls off there.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnApps" xml:space="preserve">
+    <value>On in these apps</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffAppDetail" xml:space="preserve">
+    <value>Desktop controls stay off while this app is in front. Remove it to let them switch on there again.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnAppDetail" xml:space="preserve">
+    <value>Desktop controls stay on in this app, though it looks like a game. Remove it to have them switch off there again.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="ClearDesktopMapDescription" xml:space="preserve">
+    <value>Puts every button of the Desktop map back to the default layout. Speeds, sticks and the app lists stay as they are.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopAimAssist" xml:space="preserve">
+    <value>Aim assist (experimental)</value>
+    <comment>ShellPage.DesktopControls.cs — marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="DesktopAimAssistDetail" xml:space="preserve">
+    <value>The pointer slows over things you can click and leans toward them. It never moves the pointer by itself.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopAimAssistOutline" xml:space="preserve">
+    <value>Outline the target</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="Storage" xml:space="preserve">
+    <value>Storage</value>
+    <comment>ShellPage.Storage.cs — Settings category</comment>
+  </data>
+  <data name="StorageFree0" xml:space="preserve">
+    <value>{0} free</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 212 GB</comment>
+  </data>
+  <data name="StorageMicroSdFree0" xml:space="preserve">
+    <value>microSD {0} free</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 98 GB</comment>
+  </data>
+  <data name="StorageDrives" xml:space="preserve">
+    <value>Drives</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>
+  <data name="StorageFreeOf01" xml:space="preserve">
+    <value>{0} free of {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the free space, {1} the drive's size</comment>
+  </data>
+  <data name="StorageGamesSize0" xml:space="preserve">
+    <value>Games: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — how much of a drive the listed games take; {0} is a size</comment>
+  </data>
+  <data name="StorageInternalSsd" xml:space="preserve">
+    <value>Internal SSD</value>
+    <comment>ShellPage.Storage.cs — drive name on a handheld</comment>
+  </data>
+  <data name="StorageSystemDrive" xml:space="preserve">
+    <value>System drive</value>
+    <comment>ShellPage.Storage.cs — drive name on a living-room PC</comment>
+  </data>
+  <data name="StorageMicroSd" xml:space="preserve">
+    <value>microSD card</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>
+  <data name="StorageRemovableDrive" xml:space="preserve">
+    <value>Removable drive</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>
+  <data name="Drive" xml:space="preserve">
+    <value>Drive</value>
+    <comment>ShellPage.Storage.cs — a drive without a name, and the drive filter</comment>
+  </data>
+  <data name="StorageDriveName01" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the drive's name, {1} its letter, e.g. Internal SSD (C:)</comment>
+  </data>
+  <data name="StorageInstalledGames" xml:space="preserve">
+    <value>Installed games</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>
+  <data name="SortByName" xml:space="preserve">
+    <value>Name</value>
+    <comment>ShellPage.Storage.cs — Sort by option</comment>
+  </data>
+  <data name="StorageAllDrives" xml:space="preserve">
+    <value>All</value>
+    <comment>ShellPage.Storage.cs — drive filter option</comment>
+  </data>
+  <data name="StorageMeasuring" xml:space="preserve">
+    <value>Measuring…</value>
+    <comment>ShellPage.Storage.cs — a game's size while it is measured</comment>
+  </data>
+  <data name="StorageUnknownSize" xml:space="preserve">
+    <value>Unknown size</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="Played0" xml:space="preserve">
+    <value>Played {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is how long ago, e.g. 3 weeks ago</comment>
+  </data>
+  <data name="NeverPlayed" xml:space="preserve">
+    <value>Never played</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="UninstallFrees01" xml:space="preserve">
+    <value>Uninstall {0}? Frees {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the game, {1} its size</comment>
+  </data>
+  <data name="StorageNoGames" xml:space="preserve">
+    <value>No installed store games</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="StorageNoGamesDescription" xml:space="preserve">
+    <value>Games installed from Steam, Xbox, Epic and GOG show here.</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="FreeUpSpace" xml:space="preserve">
+    <value>Free up space</value>
+    <comment>ShellPage.Library.cs — opens Settings → Storage from a download that ran out of disk space</comment>
+  </data>
+  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>
+  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>Library</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>
+  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>
+  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>
+  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>
+  <data name="MapInGames" xml:space="preserve">
+    <value>In games</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>
+  <data name="MapOutsideGames" xml:space="preserve">
+    <value>Outside games</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>
+  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>Outside games every button is itself, and the back paddles do what the In games map says. Only the device buttons can be changed here.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>
+  <data name="PadFixedInApps" xml:space="preserve">
+    <value>In apps the controller works as it does outside games. Only the device buttons can be changed in an app's map.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>Scarlett menu</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>
+  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>Command Center widget</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>
+  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Scarlett's Library</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceButtons" xml:space="preserve">
+    <value>Device buttons</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>
+  <data name="DevicePress" xml:space="preserve">
+    <value>Press</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>
+  <data name="DeviceHold" xml:space="preserve">
+    <value>Hold</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>
+  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  hold: {1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>
+  <data name="0Press" xml:space="preserve">
+    <value>{0} · Press</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="0Hold" xml:space="preserve">
+    <value>{0} · Hold</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="UseInGames0" xml:space="preserve">
+    <value>Use In games: {0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>
+  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>
+  <data name="KeyboardSection" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>
+  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>The key or combination is tapped once per press.</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>
+  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>Any other choice leaves no button for the in-game menu.</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="BaseMaps" xml:space="preserve">
+    <value>Base maps</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>
+  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>Used while a game or app from your library is in front and has no map of its own.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>
+  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>Used at Scarlett's home, on the desktop and in anything that isn't in your library.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>
+  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>Apps with their own map</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>
+  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>Make a map for an app</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
+  </data>
+  <data name="AchievementUnlocked" xml:space="preserve">
+    <value>Achievement unlocked</value>
+    <comment>AchievementPopup.cs — the pop-up over a game</comment>
+  </data>
+  <data name="HiddenAchievementUnlocked" xml:space="preserve">
+    <value>Hidden achievement unlocked</value>
+  </data>
+  <data name="AchievementUnlockedToast" xml:space="preserve">
+    <value>Achievement unlocked: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  AchievementPopup.cs — toast when Scarlett is in front; {0} is the achievement</comment>
+  </data>
+  <data name="AchievementProgress" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — progress on a locked achievement, as 12 / 50</comment>
+  </data>
+  <data name="RecentUnlocks" xml:space="preserve">
+    <value>Recent unlocks</value>
+    <comment>ShellPage.Achievements.cs — Library → Achievements: the tile and page of the newest unlocks</comment>
+  </data>
+  <data name="AchievementGameAndDate" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — {0} game, {1} date</comment>
+  </data>
+  <data name="NoUnlocksYet" xml:space="preserve">
+    <value>No unlocks yet</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="NoUnlocksYetDescription" xml:space="preserve">
+    <value>Achievements you unlock in Steam and Epic games show here.</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="AchievementsNotReady" xml:space="preserve">
+    <value>Achievements aren't ready yet. Try again in a moment.</value>
+    <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>
+  </data>
+  <data name="AchievementPopups" xml:space="preserve">
+    <value>Achievement pop-ups</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsDescription" xml:space="preserve">
+    <value>A short note over the game when you unlock an achievement. By default only where the store doesn't show its own: Epic games started without the Epic launcher.</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsAuto" xml:space="preserve">
+    <value>When the store doesn't show one</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupsAlways" xml:space="preserve">
+    <value>Always</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementChipUnlocked" xml:space="preserve">
+    <value>unlocked</value>
+    <comment>AchievementPopup.cs — the grey word after the name in the Chip pop-up</comment>
+  </data>
+  <data name="AchievementPopupStyle" xml:space="preserve">
+    <value>Pop-up style</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupCapsule" xml:space="preserve">
+    <value>Capsule</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupCard" xml:space="preserve">
+    <value>Card</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupChip" xml:space="preserve">
+    <value>Chip</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupTile" xml:space="preserve">
+    <value>Tile</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupPosition" xml:space="preserve">
+    <value>Pop-up position</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Bottom</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Pop-up position: bottom centre</comment>
+  </data>
+  <data name="MenuLayout" xml:space="preserve">
+    <value>Menu layout</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="MenuLayoutDescription" xml:space="preserve">
+    <value>How the menu over a game shows its sections: tabs along a bar at the top, or down a rail on the left.</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="TopBar" xml:space="preserve">
+    <value>Top bar</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="SideRail" xml:space="preserve">
+    <value>Side rail</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="Adjust" xml:space="preserve">
+    <value>Adjust</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="NowDrawing0" xml:space="preserve">
+    <value>Now drawing {0} W</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>
+  <data name="PerformanceShort" xml:space="preserve">
+    <value>Perf.</value>
+    <comment>ShellPage.GameMenu.cs: a short label on a choice button where the full one won't fit</comment>
+  </data>
+  <data name="AutomaticShort" xml:space="preserve">
+    <value>Auto</value>
+    <comment>ShellPage.GameMenu.cs: a short label on a choice button where the full one won't fit</comment>
+  </data>
+  <data name="TriggerTest" xml:space="preserve">
+    <value>Trigger test</value>
+    <comment>ShellPage.GameMenu.cs: the card with the trigger meter, when it is apart from the actuation sliders</comment>
   </data>
 </root>

@@ -27,11 +27,12 @@ namespace Scarlett.Pages
             && (DeviceProfile.IsLivingRoom || (PowerService.Supported && PowerService.ScarlettControl && CommandCenterOpensMenu));
 
         /// <summary>
-        /// The Command Center press still opens the menu. On an Ally it can be set to something else (Settings → In game →
-        /// Button shortcuts), and then the tour's in-game menu stop would ask for a press that does something else.
+        /// The Command Center press still opens the menu in games. On an Ally it can be set to something else (Settings →
+        /// Controller, the In games map), and then the tour's in-game menu stop would ask for a press that does
+        /// something else.
         /// </summary>
         private static bool CommandCenterOpensMenu => AllyModel.Current == null
-            || PressShortcuts.ActionFor(HoldShortcuts.CommandCenterSlot, SettingsStore.Data.PressShortcuts) == PressShortcuts.Default;
+            || DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, "");
 
         private List<TourStop> _tourStops = new();
         private int _tourIndex;
@@ -118,9 +119,10 @@ namespace Scarlett.Pages
                     new[] { ("≡", L10n.Get("OpenOptionsForThisGame")) }),
                 TourStop.CloseOptions => (L10n.Get("TourCloseOptionsTitle"), L10n.Get("TourCloseOptionsBody"),
                     new[] { ("B", L10n.Get("CloseThePanel")) }),
-                // The System panel's Performance rows are only there where Scarlett can set power (OpenSystem).
+                // The menu's power rows are only there where Scarlett can set power.
                 TourStop.System => (L10n.Get("TourSystemTitle"),
-                    PowerService.Supported ? L10n.Get("TourSystemBody") : L10n.Get("TourSystemBodyPlain"),
+                    (PowerService.Supported ? L10n.Get("TourSystemBody") : L10n.Get("TourSystemBodyPlain"))
+                        + (MenuButtonAtHome ? " " + L10n.Format("TourSystemMenuButton", MenuButton, CommandCenterWhere()).Replace("  ", " ") : ""),
                     new[] { ("⧉", L10n.Get("OpenSystem")) }),
                 TourStop.CloseSystem => (L10n.Get("TourCloseSystemTitle"), L10n.Get("TourCloseSystemBody"),
                     new[] { ("B", L10n.Get("CloseSystem")) }),
@@ -163,6 +165,13 @@ namespace Scarlett.Pages
         /// <summary>The button that opens Scarlett's menu over a game: the Ally's Command Center, the Legion Go's Legion R.</summary>
         private static string MenuButton => LegionModel.Current != null ? "Legion R" : "Command Center";
 
+        /// <summary>
+        /// That button opens the menu in Scarlett too: on an Ally or a Legion Go that isn't a living-room PC, while Scarlett
+        /// is in control (otherwise the button is Armoury Crate's or Legion Space's) and its press isn't set to something else.
+        /// </summary>
+        private static bool MenuButtonAtHome => !DeviceProfile.IsLivingRoom && (AllyModel.Current != null || LegionModel.Current != null)
+            && PowerService.ScarlettControl && CommandCenterOpensMenu;
+
         /// <summary>Where the Command Center button is on this model, in words.</summary>
         private static string CommandCenterWhere() => AllyModel.Current?.BoardPrefix switch
         {
@@ -185,8 +194,9 @@ namespace Scarlett.Pages
         {
             TourStop.Browse => RowHost,
             TourStop.Options => OptionsButton,
-            TourStop.CloseOptions or TourStop.CloseSystem => _panels.Count > 0 ? _panels[^1] : null,
+            TourStop.CloseOptions => _panels.Count > 0 ? _panels[^1] : null,
             TourStop.System => HeaderPower,
+            TourStop.CloseSystem => HomeMenuOpen ? _menuSidebar : null,
             TourStop.Library => TabStripHost,
             TourStop.BackHome => LibraryView,
             TourStop.QuickResume => DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
@@ -199,7 +209,9 @@ namespace Scarlett.Pages
         {
             TourStop.Browse => b is PadButton.Left or PadButton.Right,
             TourStop.Options => b is PadButton.Menu,
-            TourStop.CloseOptions or TourStop.CloseSystem => b is PadButton.B or PadButton.Up or PadButton.Down,
+            TourStop.CloseOptions => b is PadButton.B or PadButton.Up or PadButton.Down,
+            // In the menu: look around its list and tabs, then close it. A and Left / Right would change things.
+            TourStop.CloseSystem => b is PadButton.B or PadButton.Up or PadButton.Down or PadButton.LB or PadButton.RB,
             TourStop.System => b is PadButton.View,
             TourStop.Library => b is PadButton.RB,
             TourStop.BackHome => b is PadButton.LB or PadButton.B or PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right,
@@ -210,8 +222,10 @@ namespace Scarlett.Pages
         private bool TourStopDone() => CurrentTourStop switch
         {
             TourStop.Browse => _tourMoves >= 2,
-            TourStop.Options or TourStop.System => _panels.Count > 0,
-            TourStop.CloseOptions or TourStop.CloseSystem => _panels.Count == 0,
+            TourStop.Options => _panels.Count > 0,
+            TourStop.CloseOptions => _panels.Count == 0,
+            TourStop.System => HomeMenuOpen,
+            TourStop.CloseSystem => !_menuOpen,
             TourStop.Library => _tab == Tab.Library,
             TourStop.BackHome => _tab == Tab.Home,
             TourStop.GameMenu => _tourMenuShowing,
@@ -318,7 +332,12 @@ namespace Scarlett.Pages
             if (w <= 0 || h <= 0) return;
 
             Rect hole = Rect.Empty;
-            if (TourTarget() is { } target && target.Visibility == Visibility.Visible && target.ActualWidth > 0 && target.ActualHeight > 0)
+            if (CurrentTourStop == TourStop.CloseSystem && HomeMenuOpen && _menuSidebar != null)
+            {
+                // The menu's sidebar: its place once it has slid in (it may still be sliding), the full height on the left.
+                hole = new Rect(0, 0, Math.Min(w, _menuSidebarWidth + 10), h);
+            }
+            else if (TourTarget() is { } target && target.Visibility == Visibility.Visible && target.ActualWidth > 0 && target.ActualHeight > 0)
             {
                 try
                 {
@@ -505,7 +524,9 @@ namespace Scarlett.Pages
             CloseAllPanels();
             _tourMenuShowing = true;
             _menuGame = new Game { Key = "tour:trailbound", Name = "Trailbound", Source = GameSource.Steam };
-            _menuTab = 0;
+            _menuHome = false;
+            _menuTabs = ScarlettMenu.Tabs(home: false); // the preview shows the menu as it is over a game
+            _menuTab = MenuTab.Game;
             _menuFocus = 0;
             _menuState = null;
             BuildGameMenu(WelcomeTourMenuHost);
@@ -522,7 +543,15 @@ namespace Scarlett.Pages
             _menuVisuals = null;
             _menuBody = null;
             _menuItems.Clear();
-            _menuTabEls.Clear();
+            _menuTabMarks.Clear();
+            _menuBackdrop = null; // drops the preview's blurred art
+            _menuLiveStatus = null;
+            _menuHeading = null;
+            _menuTopStatus = null;
+            _tabIcons.Clear();
+            _tabDotCanvas = null;
+            _tabDotEdges = null;
+            _menuRail = false;
         }
 
         // ── End ─────────────────────────────────────────────────────────

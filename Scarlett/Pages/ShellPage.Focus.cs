@@ -92,7 +92,7 @@ namespace Scarlett.Pages
                             SetZone(Zone.Content);
                             if (target == DownloadIndicator) ShowDownloads();
                             else if (target == HeaderSettings) OpenSettings();
-                            else OpenSystem();
+                            else OpenHomeMenu();
                             break;
                     }
                     return true;

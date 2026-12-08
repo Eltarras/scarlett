@@ -332,7 +332,7 @@
     <value>Pulisci mappatura</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>Rimuove ogni modifica di chiavi e bottoni nel mapping in corso. Il mapping del gioco tornerà a quello predefinito; i bottoni posteriori torneranno alla mappatura predefinita.</value>
+    <value>Rimuove ogni modifica di chiavi e tasti nella mappatura in corso. La mappatura del gioco tornerà a quella predefinito; i tasti posteriori torneranno alla mappatura predefinita.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  <data name="ClipStarts" xml:space="preserve">
     <value>Inizio clip</value>
@@ -1153,9 +1153,6 @@
   </data>  <data name="BatteryPercent" xml:space="preserve">
     <value>{0}%</value>
     <comment>ShellPage.Panels.cs — {0} is the charge left</comment>
-  </data>  <data name="BatteryCharging" xml:space="preserve">
-    <value>{0}% · in carica</value>
-    <comment>ShellPage.Panels.cs — {0} is the charge</comment>
   </data>  <data name="AnotherHandheld" xml:space="preserve">
     <value>Altra handheld</value>
     <comment>DeviceProfile.cs</comment>
@@ -1194,9 +1191,6 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="BottomRight" xml:space="preserve">
     <value>In basso a destra</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>Widget del Command Center</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="Closing0" xml:space="preserve">
     <value>Chiudo {0}...</value>
@@ -1528,9 +1522,6 @@
   </data>  <data name="CategoryNOfM" xml:space="preserve">
     <value>{0} di {1}</value>
     <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
-  </data>  <data name="Combine" xml:space="preserve">
-    <value>Combina</value>
-    <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
   </data>  <data name="ButtonNotOnThisDevice" xml:space="preserve">
     <value>Queto dispositivo non ha questo tasto</value>
     <comment>Services/ControllerMap.cs — why a slot can't be edited</comment>
@@ -1719,15 +1710,12 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="DefaultGameMap" xml:space="preserve">
     <value>Mappatura predefinita del gioco</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>  <data name="Cpu" xml:space="preserve">
     <value>CPU</value>
     <comment>Services/OverlayService.cs</comment>
   </data>  <data name="DefaultSuffixMid" xml:space="preserve">
     <value>  ·  predefinito</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>  <data name="DefaultMap" xml:space="preserve">
-    <value>Mappatura predefinita</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>  <data name="CouldnTReadTheLatestLog" xml:space="preserve">
     <value>Impossibile leggere l'ultimo log.</value>
@@ -1905,9 +1893,6 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="Suspends0" xml:space="preserve">
     <value>Sospsndo {0}</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>  <data name="RadeonSuperResolution" xml:space="preserve">
-    <value>Radeon Super Resolution</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>  <data name="Resolution" xml:space="preserve">
     <value>Risoluzione</value>
@@ -2235,5 +2220,283 @@ Menu · M    View · V</value>
   </data>  <data name="GoToHome" xml:space="preserve">
     <value>Torna in Home</value>
     <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="FrameCounter" xml:space="preserve">
+    <value>Contatore FPS</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>Configura il contatore FPS</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>Configurazione</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>Esci per completare</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>Contatore FPS configurato. Esci e rientra nell'account, o riavvia, per attivarlo.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>Approva la richiesta di amministratore per configurare il contatore FPS...</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>Contatore FPS non configurato: la richiesta di amministratore è stata rifiutata.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>Configura Enhanced sleep</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>Su questa ROG Ally, Scarlett può seguire il tasto di accensione solo dopo che Windows ha chiesto una volta l'approvazione di amministratore. Fino ad allora il tasto di accensione funziona nel modo normale di Windows. La stessa approvazione configura anche il contatore FPS.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>  <data name="PowerButton" xml:space="preserve">
+    <value>Tasto di accensione</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>Esci per completare</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>Enhanced sleep configurato. Esci e rientra nell'account, o riavvia, per completare. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>In attesa della prima pressione</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows. Dopo quella sospensione o riattivazione, Enhanced sleep prende il controllo del tasto di accensione.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>Gestito da Windows</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett non è riuscita a seguire il tasto di accensione su questo dispositivo, quindi lo gestisce Windows nel modo normale.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>Approva la richiesta di amministratore per configurare Enhanced sleep...</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>Enhanced sleep configurato. La prossima pressione del tasto di accensione mette ancora in sospensione nel modo normale di Windows; dopo, subentra Enhanced sleep.</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>Enhanced sleep non configurato: la richiesta di amministratore è stata rifiutata. Il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>Enhanced sleep non configurato: Windows non ha aggiunto il tuo account a Performance Log Users.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>Enhanced sleep non configurato: Windows non ha permesso a Performance Log Users di leggere i suoi eventi di alimentazione.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>Enhanced sleep non configurato: non è stato possibile eseguire la configurazione.</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>Su questa ROG Ally, attivarlo chiede una volta a Windows l'approvazione di amministratore, così Scarlett può seguire il tasto di accensione. Fino ad allora il tasto di accensione funziona nel modo normale di Windows.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>Puoi configurarlo anche più tardi in {0} → Enhanced sleep.</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>  <data name="SetUpNow" xml:space="preserve">
+    <value>Configura ora</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
+    <value>Aggiornamento di compatibilità di Enhanced sleep</value>
+    <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
+  </data>  <data name="EnhancedSleepCompatBody" xml:space="preserve">
+    <value>Nella 0.2.0, Enhanced sleep non funzionava con il tasto di accensione di questa ROG Ally: il tasto non faceva nulla. Questo aggiornamento aggiunge una versione fatta apposta.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
+    <value>Cosa fa Enhanced sleep</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
+    <value>Il tasto di accensione sospende i tuoi giochi, mostra “Sospensione in corso”, poi mette in sospensione il dispositivo. Con dei download in corso, può prima continuare a scaricare a basso consumo.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepCompatApproval" xml:space="preserve">
+    <value>Un'approvazione</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepCompatApprovalDescription" xml:space="preserve">
+    <value>Scarlett segue il tasto di accensione tramite gli eventi di alimentazione di Windows, il che richiede una volta l'approvazione di amministratore. La stessa approvazione configura il contatore FPS.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepCompatFinish" xml:space="preserve">
+    <value>Dopo l'approvazione, esci e rientra nell'account, o riavvia, per completare. Fino ad allora il tasto di accensione mette in sospensione nel modo normale di Windows.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>  <data name="EnhancedSleepCompatAlreadySetUp" xml:space="preserve">
+    <value>L'approvazione necessaria è già stata data su questa ROG Ally.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep compatibility page when the approval is already done</comment>
+  </data>  <data name="EnhancedSleepCompatTurnOnAndSetUp" xml:space="preserve">
+    <value>Attiva e configura</value>
+    <comment>FeatureSteps.cs — button: turns Enhanced sleep on and asks for the administrator approval right away</comment>
+  </data>  <data name="UpdateAchievementPopupsBody" xml:space="preserve">
+    <value>I tuoi obiettivi di Steam ed Epic ora sono in Raccolta → Achievements, e Scarlett nota gli sblocchi appena avvengono. Scegli se mostrare un avviso sopra il gioco e che aspetto deve avere.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
+  </data>  <data name="SetupAchievementPopupsBody" xml:space="preserve">
+    <value>Scarlett mostra i tuoi obiettivi di Steam ed Epic in Raccolta → Achievements e nota gli sblocchi appena avvengono. Scegli se mostrare un avviso sopra il gioco e che aspetto deve avere.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
+  </data>  <data name="ShowAchievementPopups" xml:space="preserve">
+    <value>Mostra gli avvisi</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
+  </data>  <data name="ShowAchievementPopupsDetail" xml:space="preserve">
+    <value>Steam e il launcher Epic mostrano i propri nei giochi che avviano.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
+  </data>  <data name="AchievementPopupStyleDetail" xml:space="preserve">
+    <value>L’aspetto dell’avviso.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up style</comment>
+  </data>  <data name="AchievementPopupPositionDetail" xml:space="preserve">
+    <value>Dove appare sopra il gioco.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up position</comment>
+  </data>  <data name="AchievementPopupsOffNote" xml:space="preserve">
+    <value>Gli avvisi sono disattivati. Gli sblocchi restano visibili in Raccolta → Achievements.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
+  </data>  <data name="AchievementSampleName" xml:space="preserve">
+    <value>Fuori dai sentieri battuti</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+  </data>  <data name="AchievementPopupsLater" xml:space="preserve">
+    <value>Sinistra / Destra  Cambia   ·   Puoi cambiarli più tardi in {0}.</value>
+    <comment>Keep the numbered placeholders when translating.  FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="DiscordDontAskAgain" xml:space="preserve">
+    <value>Non chiedere più</value>
+    <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
+  </data>  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>Raccolta</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>  <data name="MapInGames" xml:space="preserve">
+    <value>Nei giochi</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>  <data name="MapOutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>Fuori dai giochi ogni pulsante fa sé stesso e i pulsanti posteriori fanno quello che dice la mappatura Nei giochi. Qui si possono cambiare solo i pulsanti del dispositivo.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>  <data name="PadFixedInApps" xml:space="preserve">
+    <value>Nelle app il controller funziona come fuori dai giochi. Nella mappatura di un'app si possono cambiare solo i pulsanti del dispositivo.</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>Menù Scarlett</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>Widget del Command Center</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Raccolta di Scarlett</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>  <data name="DeviceButtons" xml:space="preserve">
+    <value>Pulsanti del dispositivo</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>  <data name="DevicePress" xml:space="preserve">
+    <value>Pressione</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>  <data name="DeviceHold" xml:space="preserve">
+    <value>Tieni premuto</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  tenuto: {1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>  <data name="0Press" xml:space="preserve">
+    <value>{0} · Pressione</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>  <data name="0Hold" xml:space="preserve">
+    <value>{0} · Tieni premuto</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>  <data name="UseInGames0" xml:space="preserve">
+    <value>Usa Nei giochi: {0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>  <data name="KeyboardSection" xml:space="preserve">
+    <value>Tastiera</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>Il tasto o la combinazione viene premuto una volta per ogni pressione.</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>Qualsiasi altra scelta lascia il menù di gioco senza un pulsante.</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>  <data name="BaseMaps" xml:space="preserve">
+    <value>Mappature di base</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>Usata quando in primo piano c'è un gioco o un'app della tua raccolta senza una mappatura propria.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>Usata nella Home di Scarlett, sul desktop e in tutto ciò che non è nella tua raccolta.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>App con una mappatura propria</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>Crea una mappatura per un'app</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
+  </data>  <data name="AchievementUnlocked" xml:space="preserve">
+    <value>Obiettivo sbloccato</value>
+    <comment>AchievementPopup.cs — the pop-up over a game</comment>
+  </data>  <data name="HiddenAchievementUnlocked" xml:space="preserve">
+    <value>Obiettivo nascosto sbloccato</value>
+  </data>  <data name="AchievementUnlockedToast" xml:space="preserve">
+    <value>Obiettivo sbloccato: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  AchievementPopup.cs — toast when Scarlett is in front; {0} is the achievement</comment>
+  </data>  <data name="AchievementProgress" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — progress on a locked achievement, as 12 / 50</comment>
+  </data>  <data name="RecentUnlocks" xml:space="preserve">
+    <value>Sbloccati di recente</value>
+    <comment>ShellPage.Achievements.cs — Library → Achievements: the tile and page of the newest unlocks</comment>
+  </data>  <data name="AchievementGameAndDate" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — {0} game, {1} date</comment>
+  </data>  <data name="NoUnlocksYet" xml:space="preserve">
+    <value>Ancora nessun obiettivo sbloccato</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>  <data name="NoUnlocksYetDescription" xml:space="preserve">
+    <value>Qui compaiono gli obiettivi che sblocchi nei giochi Steam ed Epic.</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>  <data name="AchievementsNotReady" xml:space="preserve">
+    <value>Gli obiettivi non sono ancora pronti. Riprova tra poco.</value>
+    <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>
+  </data>  <data name="AchievementPopups" xml:space="preserve">
+    <value>Avvisi degli obiettivi</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>  <data name="AchievementPopupsDescription" xml:space="preserve">
+    <value>Un breve avviso sopra il gioco quando sblocchi un obiettivo. Di norma solo dove lo store non ne mostra uno suo: i giochi Epic avviati senza l'Epic launcher.</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>  <data name="AchievementPopupsAuto" xml:space="preserve">
+    <value>Quando lo store non lo mostra</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementPopupsAlways" xml:space="preserve">
+    <value>Sempre</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementChipUnlocked" xml:space="preserve">
+    <value>sbloccato</value>
+    <comment>AchievementPopup.cs — the grey word after the name in the Chip pop-up</comment>
+  </data>  <data name="AchievementPopupStyle" xml:space="preserve">
+    <value>Stile degli avvisi</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementPopupCapsule" xml:space="preserve">
+    <value>Capsula</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementPopupCard" xml:space="preserve">
+    <value>Scheda</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementPopupChip" xml:space="preserve">
+    <value>Chip</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementPopupTile" xml:space="preserve">
+    <value>Riquadro</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="AchievementPopupPosition" xml:space="preserve">
+    <value>Posizione degli avvisi</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>  <data name="Bottom" xml:space="preserve">
+    <value>In basso</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Pop-up position: bottom centre</comment>
   </data>
 </root>

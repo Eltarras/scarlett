@@ -27,6 +27,11 @@ namespace Scarlett.Controls
         public string Label { get; init; } = "";
         public string? Detail { get; init; }
         public string? Glyph { get; init; }
+        /// <summary>
+        /// Plain lists: a small picture in place of the glyph (an achievement's icon), loaded from this address. The glyph
+        /// shows under it until it loads, and stays if it can't.
+        /// </summary>
+        public string? ImageUrl { get; init; }
         public bool OpensPage { get; init; }
         public string? PreviewDetail { get; init; }
         public Func<UIElement>? Preview { get; init; }
@@ -34,7 +39,10 @@ namespace Scarlett.Controls
         public Func<string>? Value { get => _value ?? DerivedValue(); init => _value = value; }
         /// <summary>A pressed.</summary>
         public Action? Invoke { get; init; }
-        /// <summary>For a slider-like setting: where its value sits between its ends (0–1), drawn as a bar beside it.</summary>
+        /// <summary>
+        /// For a slider-like setting: where its value sits between its ends (0–1), drawn as a bar beside it. On a
+        /// <see cref="Fact"/> it is a plain gauge (no knob), such as how full a drive is.
+        /// </summary>
         public Func<double>? Fraction { get; init; }
         /// <summary>Left/right pressed (-1/+1), e.g. to cycle a setting. Pickers fill it themselves (stepping round) when not given.</summary>
         public Action<int>? Adjust { get => _adjust ?? DerivedAdjust(); init => _adjust = value; }
@@ -291,7 +299,21 @@ namespace Scarlett.Controls
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                if (r.Glyph != null)
+                if (r.ImageUrl != null && Uri.TryCreate(r.ImageUrl, UriKind.Absolute, out var picture))
+                    grid.Children.Add(new Grid
+                    {
+                        Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center,
+                        Children =
+                        {
+                            new FontIcon { Glyph = r.Glyph ?? "", FontSize = 18 },
+                            new Border
+                            {
+                                CornerRadius = new CornerRadius(6),
+                                Child = new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(picture) { DecodePixelWidth = 72 }, Stretch = Stretch.UniformToFill },
+                            },
+                        },
+                    });
+                else if (r.Glyph != null)
                     grid.Children.Add(new FontIcon { Glyph = r.Glyph, FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
                 var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
                 text.Children.Add(new TextBlock { Text = r.Label, FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -324,17 +346,24 @@ namespace Scarlett.Controls
             UpdateDetail(_items.Count - 1);
         }
 
-        /// <summary>The value, with the slider bar beside it when the row has a <see cref="PadRow.Fraction"/>.</summary>
-        private FrameworkElement WithFraction(PadRow r, TextBlock value)
+        /// <summary>
+        /// The value, with the slider bar beside it when the row has a <see cref="PadRow.Fraction"/>; without the knob
+        /// (<paramref name="knob"/> false) the bar is a gauge, for a value that can't be moved.
+        /// </summary>
+        private FrameworkElement WithFraction(PadRow r, TextBlock value, bool knob = true)
         {
             if (r.Fraction == null) return value;
             var bar = new Grid { Width = 140, Height = 14, VerticalAlignment = VerticalAlignment.Center };
             bar.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(ColorHelper.FromArgb(0x40, 0xFF, 0xFF, 0xFF)) });
             var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
-            var knob = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left };
+            var thumb = new Border
+            {
+                Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Left,
+                Visibility = knob ? Visibility.Visible : Visibility.Collapsed,
+            };
             bar.Children.Add(fill);
-            bar.Children.Add(knob);
-            _bars[_items.Count - 1] = (fill, knob);
+            bar.Children.Add(thumb);
+            _bars[_items.Count - 1] = (fill, thumb);
             value.MinWidth = 110;
             value.TextAlignment = TextAlignment.Right;
             return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center, Children = { bar, value } };
@@ -388,11 +417,14 @@ namespace Scarlett.Controls
             if (r.Fact)
             {
                 if (r.Value != null)
-                    right = value = new TextBlock
+                {
+                    value = new TextBlock
                     {
                         FontSize = 15, Opacity = 0.8, MaxWidth = 300, TextAlignment = TextAlignment.Right,
                         TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
                     };
+                    right = WithFraction(r, value, knob: false);
+                }
             }
             else if (r.IsSwitch && r.Invoke == null)
             {

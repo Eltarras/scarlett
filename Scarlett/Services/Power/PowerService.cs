@@ -353,7 +353,12 @@ namespace Scarlett.Services.Power
             var steps = new SwitchSteps(StepsFor(plan, target), progress);
 
             // The maker's software is the backend's to switch; the third-party apps ride along in the same prompt.
-            var (script, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
+            var (others, endsGHelper) = ControlSoftware.OthersScript(apps, target, ControlApps.UserSid, Kept);
+            // Taking the device also gives the access the frame counter and Enhanced sleep need (the player into
+            // Performance Log Users, and on the Allys without an Xbox button the power button permission), so whoever
+            // takes device control is never asked again for those. It can't fail the handoff (see HandoffScript).
+            string access = scarlett ? Sleep.PowerButtonAccessService.HandoffScript() : "";
+            string script = access.Length == 0 ? others : others.Length == 0 ? access : others + "\n" + access;
             bool makerOn = !scarlett && into.Maker;
             DebugLogger.Log($"[Power] handing control from {(ScarlettControl ? "Scarlett" : owner.Name)} to {(scarlett ? "Scarlett" : into.Name)}");
             steps.Reach(ControlSwitchStep.Approve);
@@ -378,6 +383,7 @@ namespace Scarlett.Services.Power
             SettingsStore.Data.DeviceControlApp = scarlett ? owner.Id : target;
             SettingsStore.Save();
             Backend?.ControlChanged();
+            if (access.Length > 0) Sleep.PowerButtonAccessService.AccessChanged("Scarlett took device control");
             // CPU boost is Scarlett's only while it controls performance: the power plans get their own values back.
             if (!scarlett) CpuBoost.Release();
             await ControlApps.RefreshAsync();
@@ -943,14 +949,23 @@ namespace Scarlett.Services.Power
             return ids;
         }
 
-        internal static Game? GameForForegroundProcess(int pid)
+        internal static Game? GameForForegroundProcess(int pid) => LibraryEntryForProcess(pid, LibraryService.Games);
+
+        /// <summary>
+        /// The library game or app a process belongs to. Apps count here and nowhere else: the device buttons' maps
+        /// apply to them too, while performance, the in-game menu and the controller chip only follow games.
+        /// </summary>
+        internal static Game? GameOrAppForForegroundProcess(int pid) =>
+            LibraryEntryForProcess(pid, LibraryService.Games) ?? LibraryEntryForProcess(pid, LibraryService.Apps);
+
+        private static Game? LibraryEntryForProcess(int pid, IReadOnlyList<Game> candidates)
         {
             if (pid <= 4 || pid == Environment.ProcessId) return null;
             var (path, family) = DescribeProcess(pid);
             if (path == null && family == null) return null;
             // A game added by hand is the program it runs as (an exact match), which beats any folder it happens to sit in.
-            return Emulators.RunningOnly(LibraryService.Games
-                .Where(game => !game.IsApp && !QuickResume.IsSuspended(game.Key)))
+            return Emulators.RunningOnly(candidates
+                .Where(game => !QuickResume.IsSuspended(game.Key)))
                 .Select(game => (game, directory: GameIdentity.Folder(game)))
                 .Where(entry => LaunchIdentity.Matches(entry.game, entry.directory, GameIdentity.Programs(entry.game), path, family, exactManual: true))
                 .OrderByDescending(entry => entry.game.Source == GameSource.Manual ? int.MaxValue : entry.directory?.Length ?? 0)

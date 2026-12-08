@@ -17,26 +17,36 @@ namespace Scarlett.Controls
     /// <summary>
     /// Settings → Controller: the device picture in the middle and a label for every button down both sides, each
     /// connected to its button (left: LT, LB, left stick click, D-pad, left back paddle; right: RT, RB, A B X Y, right
-    /// stick click, right back paddle). A label shows the button's primary function and, where the device has the
-    /// secondary layer, its secondary function under it. A B X Y and the D-pad are one label each. Above: the map being
-    /// edited and the state of the secondary layer; below: one entry for the triggers and reset.
+    /// stick click, right back paddle), then the device's own buttons on their side (Command Center, Library…), which
+    /// have no line. A label shows the button's primary function (a device button: its press and hold) and, where the
+    /// device has the secondary layer, its secondary function under it. A B X Y and the D-pad are one label each. Above:
+    /// the map being edited and the state of the secondary layer; below: one entry for the triggers and reset.
     /// The control only shows and navigates; what A, X and Y do is up to the page (the events below). Everything it
     /// reads comes from <see cref="ControllerMap"/>, and it refreshes itself when that changes.
+    /// While the Desktop map is edited (<see cref="ControllerMap.EditingDesktop"/>) the labels show its functions, and
+    /// what is only for games (the secondary layer, the gyro aiming entry) is hidden.
     /// </summary>
     internal sealed class ControllerMapEditor : Grid
     {
-        /// <summary>A label: one button, or a group of four edited together (A B X Y, the D-pad).</summary>
-        internal sealed record Label(string Name, IReadOnlyList<GamepadInputId> Buttons, bool Left)
+        /// <summary>
+        /// A label: one button, or a group of four edited together (A B X Y, the D-pad), or a device button
+        /// (<paramref name="DeviceButton"/>: its id for <see cref="ControllerMap"/>; it has no gamepad buttons).
+        /// </summary>
+        internal sealed record Label(string Name, IReadOnlyList<GamepadInputId> Buttons, bool Left, string? DeviceButton = null)
         {
             public bool IsGroup => Buttons.Count > 1;
+            /// <summary>The (first) gamepad button; not for a device button's label, which has none.</summary>
             public GamepadInputId First => Buttons[0];
         }
 
         public static readonly GamepadInputId[] FaceButtons = { GamepadInputId.A, GamepadInputId.B, GamepadInputId.X, GamepadInputId.Y };
         public static readonly GamepadInputId[] DPadButtons = { GamepadInputId.DPadUp, GamepadInputId.DPadDown, GamepadInputId.DPadLeft, GamepadInputId.DPadRight };
 
-        /// <summary>The labels of each side, top to bottom; the back paddles only where the device has them.</summary>
-        public static (List<Label> Left, List<Label> Right) Labels()
+        /// <summary>
+        /// The labels of each side, top to bottom; the back paddles only where the device has them, then the device's
+        /// own buttons on their side (omitted from the Desktop map).
+        /// </summary>
+        public static (List<Label> Left, List<Label> Right) Labels(bool desktop)
         {
             static Label One(GamepadInputId id, bool left) => new(ControllerMap.ButtonLabel(id), new[] { id }, left);
             var left = new List<Label>
@@ -53,6 +63,11 @@ namespace Scarlett.Controls
             {
                 left.Add(One(GamepadInputId.BackLeft, true));
                 right.Add(One(GamepadInputId.BackRight, false));
+            }
+            if (!desktop)
+            {
+                foreach (var button in ControllerMap.DeviceButtonList())
+                    (button.Left ? left : right).Add(new Label(button.Name, Array.Empty<GamepadInputId>(), button.Left, button.Id));
             }
             return (left, right);
         }
@@ -80,7 +95,8 @@ namespace Scarlett.Controls
             public required FrameworkElement SecondaryLine;
         }
 
-        private readonly List<Label> _left, _right;
+        private List<Label> _left = new(), _right = new();
+        private bool? _labelsForDesktop;
         private readonly List<Card> _cards = new();
         private int _side, _row;
         private bool _onBottom, _active = true, _compact, _wide = true;
@@ -145,6 +161,11 @@ namespace Scarlett.Controls
         public Action? Touched { get; set; }
         /// <summary>The line under the triggers and reset entry's title (re-read on every refresh).</summary>
         public Func<string>? BottomValue { get; set; }
+        /// <summary>
+        /// The triggers and reset entry's title, re-read on every refresh (the Desktop map has another entry there);
+        /// null: <see cref="BottomTitle"/> as set.
+        /// </summary>
+        public Func<string>? BottomTitleOf { get; set; }
 
         public string BottomTitle { get => _bottomTitle.Text; set => _bottomTitle.Text = value; }
         /// <summary>The focused label (null on the triggers and reset entry).</summary>
@@ -155,7 +176,6 @@ namespace Scarlett.Controls
 
         public ControllerMapEditor()
         {
-            (_left, _right) = Labels();
             RowSpacing = 14;
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -210,8 +230,6 @@ namespace Scarlett.Controls
             SetColumn(_rightLabels, 2);
             _main.Children.Add(_leftLabels);
             _main.Children.Add(_rightLabels);
-            AddCards(_leftLabels, _left);
-            AddCards(_rightLabels, _right);
             SetRow(_main, 1);
             Children.Add(_main);
 
@@ -314,7 +332,10 @@ namespace Scarlett.Controls
         }
 
         /// <summary>The gyro aiming entry is shown (the hints then offer ←→ on the foot).</summary>
-        public bool HasGyro => _gyro != null;
+        public bool HasGyro => GyroShown;
+
+        /// <summary>The gyro aiming entry was added and applies: gyro aiming is for games, so the Desktop map hides it.</summary>
+        private bool GyroShown => _gyro != null && !ControllerMap.EditingDesktop;
 
         // ── Input ───────────────────────────────────────────────────────
 
@@ -345,7 +366,7 @@ namespace Scarlett.Controls
                     {
                         _onBottom = true;
                         // From the right-hand labels, down lands on the gyro entry below them.
-                        _onGyro = _gyro != null && _side == 1;
+                        _onGyro = GyroShown && _side == 1;
                     }
                     Moved();
                     return true;
@@ -355,7 +376,7 @@ namespace Scarlett.Controls
                     Switch(0);
                     return true;
                 case PadButton.Right:
-                    if (_onBottom && _gyro != null && !_onGyro) { _onGyro = true; Moved(); return true; }
+                    if (_onBottom && GyroShown && !_onGyro) { _onGyro = true; Moved(); return true; }
                     if (!_onBottom && _side == 0) Switch(1);
                     return true;
                 case PadButton.A:
@@ -390,6 +411,22 @@ namespace Scarlett.Controls
         }
 
         // ── Drawing ─────────────────────────────────────────────────────
+
+        private void RefreshLabels(bool desktop)
+        {
+            if (_labelsForDesktop == desktop) return;
+            _labelsForDesktop = desktop;
+            (_left, _right) = Labels(desktop);
+            _leftLabels.Children.Clear();
+            _leftLabels.RowDefinitions.Clear();
+            _rightLabels.Children.Clear();
+            _rightLabels.RowDefinitions.Clear();
+            _cards.Clear();
+            AddCards(_leftLabels, _left);
+            AddCards(_rightLabels, _right);
+            _row = Math.Min(_row, Side.Count - 1);
+            Fit();
+        }
 
         private void AddCards(Grid column, List<Label> labels)
         {
@@ -492,9 +529,12 @@ namespace Scarlett.Controls
         /// <summary>Re-read everything from the mapping: header, labels, picture, triggers entry.</summary>
         public void Refresh()
         {
-            var map = ControllerMap.Editing;
-            _mapTitle.Text = ControllerMap.MapTitle(map);
-            if (!ControllerMap.SecondaryLayerAvailable) _layer.Visibility = Visibility.Collapsed;
+            // The gamepad side is read from the map it follows here (a game's own, else In games); the title is the map being edited.
+            var map = ControllerMap.PadMap;
+            bool desktop = ControllerMap.EditingDesktop;
+            RefreshLabels(desktop);
+            _mapTitle.Text = ControllerMap.EditingTitle;
+            if (!ControllerMap.SecondaryLayerAvailable || desktop) _layer.Visibility = Visibility.Collapsed;
             else
             {
                 _layer.Visibility = Visibility.Visible;
@@ -507,8 +547,20 @@ namespace Scarlett.Controls
                 };
                 _layer.Opacity = paddles.Count == 0 ? 0.5 : 0.9;
             }
-            foreach (var card in _cards) FillCard(card, map);
+            foreach (var card in _cards)
+            {
+                if (desktop) FillDesktopCard(card);
+                else FillCard(card, map);
+            }
+            if (BottomTitleOf != null) _bottomTitle.Text = BottomTitleOf();
             _bottomValue.Text = BottomValue?.Invoke() ?? "";
+            if (_gyro != null)
+            {
+                // Only beside the triggers entry while the map being edited is a game map (or the default).
+                if (!GyroShown) _onGyro = false;
+                _gyro.Visibility = GyroShown ? Visibility.Visible : Visibility.Collapsed;
+                _gyroColumn.Width = GyroShown ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            }
             if (_gyroValue != null) _gyroValue.Text = _gyroValueOf?.Invoke() ?? "";
             DrawArt();
             PaintFocus();
@@ -519,13 +571,45 @@ namespace Scarlett.Controls
             var label = card.Label;
             var (primary, primaryChanged) = PrimarySummary(label, map);
             PaintText(card.Primary, primary, primaryChanged ? 1 : 0.5, primaryChanged);
-            bool secondary = ControllerMap.SecondaryLayerAvailable && !label.Buttons.Any(SecondaryLayerPaddle);
+            bool secondary = ControllerMap.SecondaryLayerAvailable && (label.DeviceButton is { } device
+                ? ControllerMap.DeviceSlotShown(device, DeviceSlot.Secondary)
+                : !label.Buttons.Any(SecondaryLayerPaddle));
             card.SecondaryLine.Visibility = secondary ? Visibility.Visible : Visibility.Collapsed;
             if (!secondary) return;
             var (text, changed) = SecondarySummary(label);
             // While no paddle has the role, secondary functions are kept but do nothing: greyed.
             bool live = ControllerMap.SecondaryLayerActive;
             PaintText(card.Secondary, text, !live ? 0.35 : changed ? 0.95 : 0.5, changed && live);
+        }
+
+        /// <summary>A label while the Desktop map is edited: its function, bold when it differs from the default layout; no secondary line.</summary>
+        private static void FillDesktopCard(Card card)
+        {
+            var (text, changed) = DesktopSummary(card.Label);
+            PaintText(card.Primary, text, changed ? 1 : 0.5, changed);
+            card.SecondaryLine.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>
+        /// A label's line in the Desktop map: the button's function ("Enter", "Left click"); a group: "Default", the one
+        /// change ("A: Alt + Tab"), or "2 changed", as the other maps word groups. Changed = it differs from the default
+        /// layout. A back paddle without chip remapping reads as it does in the other maps.
+        /// </summary>
+        public static (string Text, bool Changed) DesktopSummary(Label label)
+        {
+            if (!label.IsGroup)
+            {
+                var id = label.First;
+                if (!ControllerMap.DesktopChangeable(id)) return (L10n.Get("SetInYourDeviceSoftware"), false);
+                return (DesktopMapNames.Function(ControllerMap.GetDesktop(id)), !ControllerMap.DesktopIsDefault(id));
+            }
+            var changed = label.Buttons.Where(id => !ControllerMap.DesktopIsDefault(id)).ToList();
+            return changed.Count switch
+            {
+                0 => (L10n.Get("Default"), false),
+                1 => (L10n.Format("Button0Does1", DesktopMapNames.Button(changed[0]), DesktopMapNames.Function(ControllerMap.GetDesktop(changed[0]))), true),
+                _ => (L10n.Format("0Changed", changed.Count), true),
+            };
         }
 
         private static bool SecondaryLayerPaddle(GamepadInputId id) => ControllerMap.GroupOf(id) == ButtonGroup.BackPaddles;
@@ -539,10 +623,14 @@ namespace Scarlett.Controls
 
         /// <summary>
         /// A label's primary line: "Default" (quiet) or the function; a group: "Default", the one change ("A: B"), or
-        /// "2 changed". Changed = the button doesn't do its default in this map.
+        /// "2 changed". Changed = the button doesn't do its default in this map. Outside games and in apps the front
+        /// buttons are themselves whatever the In games map says, so they read "Default"; the back paddles do the same
+        /// everywhere and keep showing it. A device button: its press, and its hold where it has one.
         /// </summary>
         public static (string Text, bool Changed) PrimarySummary(Label label, Game? map)
         {
+            if (label.DeviceButton is { } device) return DevicePrimarySummary(device);
+            if (ControllerMap.PadLockedReasonKey != null && !label.Buttons.All(SecondaryLayerPaddle)) return (L10n.Get("Default"), false);
             if (!label.IsGroup)
             {
                 var id = label.First;
@@ -560,9 +648,27 @@ namespace Scarlett.Controls
             };
         }
 
+        /// <summary>
+        /// "In-game menu  ·  hold: Game Bar": a device button's press, then its hold where the panel shows one it can
+        /// change (the Ally and Ally X's Command Center hold is the device's own Ctrl+Alt+Del: left out here).
+        /// </summary>
+        private static (string Text, bool Changed) DevicePrimarySummary(string device)
+        {
+            string text = ControllerMap.DeviceSlotText(device, DeviceSlot.Press);
+            bool changed = !ControllerMap.GetDeviceSlot(device, DeviceSlot.Press).IsDefault;
+            if (ControllerMap.DeviceSlotShown(device, DeviceSlot.Hold) && !ControllerMap.DeviceHoldIsFixed(device))
+            {
+                text = L10n.Format("DevicePressAndHold", text, ControllerMap.DeviceSlotText(device, DeviceSlot.Hold));
+                changed |= !ControllerMap.GetDeviceSlot(device, DeviceSlot.Hold).IsDefault;
+            }
+            return (text, changed);
+        }
+
         /// <summary>A label's secondary line: "Nothing" (quiet) or the function; a group: "Nothing", the one ("A: Task View"), or "2 set".</summary>
         public static (string Text, bool Changed) SecondarySummary(Label label)
         {
+            if (label.DeviceButton is { } device)
+                return (ControllerMap.DeviceSlotText(device, DeviceSlot.Secondary), !ControllerMap.GetDeviceSlot(device, DeviceSlot.Secondary).IsDefault);
             if (!label.IsGroup)
                 return ControllerMap.HasSecondary(label.First) ? (ControllerMap.SecondaryText(label.First), true) : (L10n.Get("Nothing"), false);
             var set = label.Buttons.Where(ControllerMap.HasSecondary).ToList();
@@ -577,7 +683,7 @@ namespace Scarlett.Controls
         private void DrawArt()
         {
             var selected = Current?.Buttons.ToHashSet() ?? new HashSet<GamepadInputId>();
-            _art = ControllerMapArt.Create(selected, ControllerMapArt.MappedButtons(ControllerMap.Editing), ControllerMapArt.PaddlesExist,
+            _art = ControllerMapArt.Create(selected, ControllerMapArt.MappedNow(), ControllerMapArt.PaddlesExist,
                 () => { if (IsLoaded) Refresh(); });
             _picture.Child = _art.Element;
             _linesDirty = true;
@@ -627,7 +733,10 @@ namespace Scarlett.Controls
             DrawLines();
         }
 
-        /// <summary>From each label's inner edge a short level stub, then straight to its button, ending in a dot.</summary>
+        /// <summary>
+        /// From each label's inner edge a short level stub, then straight to its button, ending in a dot. A device
+        /// button's label has no button on the picture, so no line.
+        /// </summary>
         private void DrawLines()
         {
             _lines.Children.Clear();

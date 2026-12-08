@@ -72,7 +72,7 @@ namespace Scarlett.Pages
 
                 ShowTab(Tab.Home);
                 await Wait(1000);
-                await Seg("panel-system", async () => { await Press(PadButton.View, 1, 600); await Press(PadButton.Down, 6, 150); await Press(PadButton.B, 1, 600); });
+                await Seg("menu-home", async () => { await Press(PadButton.View, 1, 600); await Press(PadButton.Down, 4, 150); await Press(PadButton.RB, 1, 400); await Press(PadButton.Down, 3, 150); await Press(PadButton.B, 1, 600); });
                 await Seg("panel-options", async () => { await Press(PadButton.Menu, 1, 600); await Press(PadButton.Down, 4, 150); await Press(PadButton.B, 1, 600); });
 
                 if (_recent.Count > 0)

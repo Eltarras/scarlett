@@ -306,7 +306,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClearThisMapDescription" xml:space="preserve">
-    <value>移除当前正在编辑的映射中的所有按键和按钮更改。游戏的映射将恢复为遵循默认映射；背键则保留其在默认映射中的设置。</value>
+    <value>移除当前正在编辑的映射中的所有更改。游戏或应用的映射将恢复为遵循「游戏中」映射；背键则保留其在「游戏中」映射中的设置。</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="ClipStarts" xml:space="preserve">
@@ -346,7 +346,7 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="CloseSystem" xml:space="preserve">
-    <value>关闭系统面板</value>
+    <value>关闭菜单</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="CloseThePanel" xml:space="preserve">
@@ -585,6 +585,10 @@
     <value>游戏会立即关闭。上次保存之后的进度都会丢失。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
+  <data name="GameClosesWithoutSaving0" xml:space="preserve">
+    <value>{0} 会直接关闭而不保存。上次存档之后的进度都会丢失。</value>
+    <comment>ShellPage.GameMenu.cs — restart / shut down from the menu over a game; {0} is the game</comment>
+  </data>
   <data name="GameLogos" xml:space="preserve">
     <value>游戏 Logo</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -685,13 +689,9 @@
     <value>长按 Armoury Crate 按钮一秒时执行的操作。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="HoldCommandCenter" xml:space="preserve">
-    <value>长按控制中心按钮</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HoldCommandCenterDescription" xml:space="preserve">
-    <value>长按控制中心按钮一秒时执行的操作。</value>
-    <comment>ShellPage.Settings.cs</comment>
+  <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
+    <value>在此设备上长按控制中心按钮会打开 Ctrl+Alt+Del，且无法更改。可以改为让短按打开 Game Bar。</value>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.ControllerPanel.cs, FeatureSteps.cs — under the Command Center button's hold on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
   </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>长按游戏库按钮</value>
@@ -704,18 +704,15 @@
   <data name="UpdatesAndAbout" xml:space="preserve">
     <value>更新和关于</value>
   </data>
-  <data name="HoldShortcuts" xml:space="preserve">
-    <value>按键快捷方式</value>
-  </data>
   <data name="DownloadMode" xml:space="preserve">
     <value>下载模式</value>
   </data>
   <data name="UpdateHoldTitle" xml:space="preserve">
     <value>按键快捷方式</value>
-    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
+    <comment>FeatureSteps.cs. The device buttons' holds, set per map in Settings → Controller</comment>
   </data>
   <data name="UpdateHoldLater" xml:space="preserve">
-    <value>左 / 右  更改   ·   长按操作和单按操作可稍后在 设置 → 游戏内 → 按键快捷方式 中更改。</value>
+    <value>左 / 右  更改   ·   长按操作和单按操作可稍后在 设置 → 控制器 中更改。</value>
     <comment>FeatureSteps.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">
@@ -779,7 +776,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>游戏运行时，控制中心按钮会打开 Scarlett 的全屏菜单。在游戏外按下它会打开 Game Bar 小组件。</value>
+    <value>默认情况下，控制中心按钮会在游戏中打开 Scarlett 的全屏菜单。关闭此选项后，游戏中会打开 Game Bar 小组件。Scarlett 菜单仍可从主页打开。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -853,10 +850,6 @@
   <data name="KeyboardKey" xml:space="preserve">
     <value>键盘按键</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="LTPerformance17WRT" xml:space="preserve">
-    <value>LT  ·  性能 17 W  ·  RT</value>
-    <comment>ShellPreview.cs</comment>
   </data>
   <data name="LastPlayed" xml:space="preserve">
     <value>上次游玩</value>
@@ -1131,7 +1124,7 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="OpenSystem" xml:space="preserve">
-    <value>打开系统面板</value>
+    <value>打开菜单</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
@@ -1878,6 +1871,10 @@
     <value>切换到桌面模式？</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
+    <value>{0} 会继续在桌面上运行，不会丢失任何内容。Scarlett 会关闭。</value>
+    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
+  </data>
   <data name="System" xml:space="preserve">
     <value>系统</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -2364,23 +2361,27 @@
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourSystemTitle" xml:space="preserve">
-    <value>系统面板</value>
+    <value>Scarlett 菜单</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourSystemBody" xml:space="preserve">
-    <value>在任何位置按「视图键」都能打开系统：睡眠、重启和关机、性能，以及 Scarlett 的设置。</value>
+    <value>在任何位置按「视图键」都能打开 Scarlett 菜单：睡眠、重启和关机、性能、显示、声音，以及 Scarlett 的设置。</value>
     <comment>ShellPage.Onboarding.cs — View is the Xbox controller’s View button</comment>
   </data>
   <data name="TourSystemBodyPlain" xml:space="preserve">
-    <value>在任何位置按「视图键」都能打开系统：睡眠、重启和关机，以及 Scarlett 的设置。</value>
+    <value>在任何位置按「视图键」都能打开 Scarlett 菜单：睡眠、重启和关机、显示、声音，以及 Scarlett 的设置。</value>
     <comment>ShellPage.Onboarding.cs — TourSystemBody where Scarlett has no performance rows (no power control on this device, or a living-room PC)</comment>
   </data>
+  <data name="TourSystemMenuButton" xml:space="preserve">
+    <value>按 {0} 键{1}也能打开它，在这里和游戏中都可以。</value>
+    <comment>ShellPage.Onboarding.cs — {0} is the button (Command Center, Legion R), {1} where it is on the device (may be empty)</comment>
+  </data>
   <data name="TourCloseSystemTitle" xml:space="preserve">
-    <value>电源和设置都在这里</value>
+    <value>电源、显示和声音都在这里</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourCloseSystemBody" xml:space="preserve">
-    <value>设置在列表的最下方。上下移动浏览，准备好了就关掉它。</value>
+    <value>「系统」里有电源选项和设置。LB 和 RB 切换标签页；上下移动浏览，准备好了就关闭菜单。</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
   <data name="TourLibraryTitle" xml:space="preserve">
@@ -2424,7 +2425,7 @@
     <comment>ShellPage.Onboarding.cs — fits "...and keeps it {0}."</comment>
   </data>
   <data name="TourGameMenuBody" xml:space="preserve">
-    <value>玩游戏时，按 {0} 键{1}会在游戏上方打开 Scarlett 菜单：恢复、挂起、电源和显示。现在试试看。</value>
+    <value>玩游戏时，按 {0} 键{1}会在游戏上方打开 Scarlett 菜单：恢复、挂起、电源和显示。在 Scarlett 中按它也会打开同一个菜单。现在试试看。</value>
     <comment>ShellPage.Onboarding.cs — {0} is the menu button's name, {1} says where it is on this model and may be empty</comment>
   </data>
   <data name="CommandCenterRightOfXboxButton" xml:space="preserve">
@@ -2535,10 +2536,6 @@
     <value>{0}%</value>
     <comment>ShellPage.Panels.cs — {0} is the charge left</comment>
   </data>
-  <data name="BatteryCharging" xml:space="preserve">
-    <value>{0}% · 充电中</value>
-    <comment>ShellPage.Panels.cs — {0} is the charge</comment>
-  </data>
   <data name="QuickSettings" xml:space="preserve">
     <value>快捷设置</value>
     <comment>ShellPage.Panels.cs, ShellPage.LivingRoom.cs</comment>
@@ -2644,11 +2641,11 @@
     <comment>OnboardingPage.xaml.cs — {0} is the device name</comment>
   </data>
   <data name="PressLegionRToResumeSuspendAdjust" xml:space="preserve">
-    <value>按 Legion R 恢复、挂起或调整设置。</value>
+    <value>在游戏中按 Legion R 可恢复、挂起或调整设置。在 Scarlett 中按它会打开同一个菜单，用于电源和设置。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PressCommandCenterToResumeSuspend" xml:space="preserve">
-    <value>按 控制中心按钮 恢复、挂起或调整设置。</value>
+    <value>在游戏中按 控制中心按钮 可恢复、挂起或调整设置。在 Scarlett 中按它会打开同一个菜单，用于电源和设置。</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="PerGameTDP" xml:space="preserve">
@@ -2948,18 +2945,6 @@
     <value>挂起</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="More" xml:space="preserve">
-    <value>更多</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Screenshot" xml:space="preserve">
-    <value>截图</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
-    <value>控制中心小组件</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="ForceClose" xml:space="preserve">
     <value>强制关闭</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3056,8 +3041,8 @@
     <value>开：{0} 使用独立设置。关：使用默认设置。</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="WindowsSilent13WPerformance17WTurbo25WManual" xml:space="preserve">
-    <value>Windows · 静音 13 W · 性能 17 W · 增强 25 W · 手动</value>
+  <data name="Silent13WPerformance17WTurbo25WManual" xml:space="preserve">
+    <value>静音 13 W · 性能 17 W · 增强 25 W · 手动</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
@@ -3096,14 +3081,6 @@
     <value>浮层位置</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="FrameCounterSetUpSignOutAndBackIn" xml:space="preserve">
-    <value>帧率计数器已设置：注销并重新登录后即可开启。</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="TheFrameCounterNeedsAOneTimeSetup" xml:space="preserve">
-    <value>帧率计数器需要先做一次设置：Command Center 小组件 → 性能浮层。</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
   <data name="FrameRateLimit" xml:space="preserve">
     <value>帧率上限</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3134,18 +3111,6 @@
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
     <value>在 AMD 显卡驱动中设置，对所有游戏生效。上限越低越省电、越凉爽。</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Fsr41Upscaling" xml:space="preserve">
-    <value>FSR 4.1 超分辨率</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="FluidMotionFrames" xml:space="preserve">
-    <value>帧生成技术</value>
-    <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="RadeonSuperResolution" xml:space="preserve">
-    <value>Radeon Super Resolution</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
@@ -3305,8 +3270,8 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="DefaultGameMap" xml:space="preserve">
-    <value>默认游戏映射</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>「游戏中」映射</value>
+    <comment>ShellPage.GameMenu.cs — in-game menu, Controller tab: opens the In games map</comment>
   </data>
   <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
     <value>把键盘按键分配给控制器按键。</value>
@@ -3905,15 +3870,7 @@
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="PickTheDefaultMapOrAGame" xml:space="preserve">
-    <value>选择默认映射或某个游戏。</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="DefaultMap" xml:space="preserve">
-    <value>默认映射</value>
-    <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="UsedByEveryGameWithoutItsOwnMap" xml:space="preserve">
-    <value>用于所有没有单独映射的游戏。</value>
+    <value>选择基础映射，或某个游戏或应用自己的映射。</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
   </data>
   <data name="0Set" xml:space="preserve">
@@ -5758,5 +5715,407 @@
   <data name="ChooseAgainToTurnOff0" xml:space="preserve">
     <value>再次选择它即可关闭 {0}。</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
+  <data name="FrameCounter" xml:space="preserve">
+    <value>帧率计数器</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>设置帧率计数器</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>设置</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>注销后完成</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>帧率计数器已设置。注销并重新登录，或重启后即可开启。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>在管理员提示中批准，以设置帧率计数器…</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>帧率计数器未设置：管理员提示被拒绝。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>设置增强睡眠</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>在这台 ROG Ally 上，Windows 需要先请求一次管理员批准，Scarlett 才能跟随电源键。在此之前，电源键按 Windows 的常规方式工作。同一次批准也会设置帧率计数器。</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButton" xml:space="preserve">
+    <value>电源键</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>
+  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>注销后完成</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>增强睡眠已设置。注销并重新登录，或重启后即可完成。在此之前，电源键按 Windows 的常规方式工作。</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>
+  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>等待第一次按下</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>下一次按电源键仍会按 Windows 的常规方式进入睡眠。在那次睡眠或唤醒之后，增强睡眠将接管电源键。</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>由 Windows 处理</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett 无法在此设备上跟随电源键，因此由 Windows 按常规方式处理。</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>在管理员提示中批准，以设置增强睡眠…</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>增强睡眠已设置。下一次按电源键仍会按 Windows 的常规方式进入睡眠，之后由增强睡眠接管。</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>
+  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>增强睡眠未设置：管理员提示被拒绝。电源键按 Windows 的常规方式工作。</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>增强睡眠未设置：Windows 未将你的账户加入 Performance Log Users 组。</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>增强睡眠未设置：Windows 未允许 Performance Log Users 读取其电源事件。</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>增强睡眠未设置：设置无法运行。</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>在这台 ROG Ally 上，开启后 Windows 会请求一次管理员批准，以便 Scarlett 跟随电源键。在此之前，电源键按 Windows 的常规方式工作。</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>您也可以稍后在 {0} → 增强睡眠 中设置。</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>
+  <data name="SetUpNow" xml:space="preserve">
+    <value>立即设置</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
+    <value>增强睡眠兼容性更新</value>
+    <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepCompatBody" xml:space="preserve">
+    <value>在 0.2.0 中，增强睡眠无法配合这台 ROG Ally 的电源键使用：电源键按下后没有任何反应。此更新加入了专为它打造的版本。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
+    <value>增强睡眠的作用</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
+    <value>电源键会先挂起您的游戏，显示“即将睡眠”，然后让设备进入睡眠。如果有下载正在进行，它可以先以低功耗继续下载。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApproval" xml:space="preserve">
+    <value>一次批准</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApprovalDescription" xml:space="preserve">
+    <value>Scarlett 通过 Windows 的电源事件来跟随电源键，这需要一次管理员批准。同一次批准也会设置帧率计数器。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatFinish" xml:space="preserve">
+    <value>批准后，注销并重新登录，或重启即可完成。在此之前，电源键按 Windows 的常规方式进入睡眠。</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatAlreadySetUp" xml:space="preserve">
+    <value>这台 ROG Ally 已完成所需的批准。</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep compatibility page when the approval is already done</comment>
+  </data>
+  <data name="EnhancedSleepCompatTurnOnAndSetUp" xml:space="preserve">
+    <value>开启并设置</value>
+    <comment>FeatureSteps.cs — button: turns Enhanced sleep on and asks for the administrator approval right away</comment>
+  </data>
+  <data name="UpdateAchievementPopupsBody" xml:space="preserve">
+    <value>您的 Steam 和 Epic 成就现在可以在 游戏库 → 成就 中查看，Scarlett 会在成就解锁时立即发现。选择是否在游戏上方显示弹窗，以及弹窗的样式。</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
+  </data>
+  <data name="SetupAchievementPopupsBody" xml:space="preserve">
+    <value>Scarlett 会在 游戏库 → 成就 中显示您的 Steam 和 Epic 成就，并在成就解锁时立即发现。选择是否在游戏上方显示弹窗，以及弹窗的样式。</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
+  </data>
+  <data name="ShowAchievementPopups" xml:space="preserve">
+    <value>显示弹窗</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
+  </data>
+  <data name="ShowAchievementPopupsDetail" xml:space="preserve">
+    <value>Steam 和 Epic 启动器会在它们启动的游戏上显示自己的弹窗。</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
+  </data>
+  <data name="AchievementPopupStyleDetail" xml:space="preserve">
+    <value>弹窗的外观。</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up style</comment>
+  </data>
+  <data name="AchievementPopupPositionDetail" xml:space="preserve">
+    <value>弹窗在游戏画面中的位置。</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up position</comment>
+  </data>
+  <data name="AchievementPopupsOffNote" xml:space="preserve">
+    <value>弹窗已关闭。解锁的成就仍会显示在 游戏库 → 成就 中。</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
+  </data>
+  <data name="AchievementSampleName" xml:space="preserve">
+    <value>另辟蹊径</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+  </data>
+  <data name="AchievementPopupsLater" xml:space="preserve">
+    <value>左 / 右  更改   ·   您可以稍后在 {0} 中更改。</value>
+    <comment>Keep the numbered placeholders when translating.  FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="DiscordDontAskAgain" xml:space="preserve">
+    <value>不再询问</value>
+    <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
+  </data>
+  <data name="HoldKey0" xml:space="preserve">
+    <value>按住 {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="ReleaseKey0" xml:space="preserve">
+    <value>松开 {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="SaveKey0" xml:space="preserve">
+    <value>保存 {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>
+  <data name="DeviceButtonArmouryCrate" xml:space="preserve">
+    <value>Armoury Crate</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the device button labelled Armoury Crate (left on the ROG Xbox Ally / Xbox Ally X, right on the ROG Ally / Ally X)</comment>
+  </data>
+  <data name="DeviceButtonLibrary" xml:space="preserve">
+    <value>游戏库</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Library button of the ROG Xbox Ally / Xbox Ally X (right)</comment>
+  </data>
+  <data name="DeviceButtonCommandCenter" xml:space="preserve">
+    <value>控制中心</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Command Center button of the ROG Ally / Ally X (left)</comment>
+  </data>
+  <data name="DeviceButtonLegionL" xml:space="preserve">
+    <value>Legion L</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion L button</comment>
+  </data>
+  <data name="DeviceButtonLegionR" xml:space="preserve">
+    <value>Legion R</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
+  </data>
+  <data name="MapInGames" xml:space="preserve">
+    <value>游戏中</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
+  </data>
+  <data name="MapOutsideGames" xml:space="preserve">
+    <value>游戏外</value>
+    <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used at Scarlett's home, on the desktop and in anything not in the library</comment>
+  </data>
+  <data name="PadFixedOutsideGames" xml:space="preserve">
+    <value>在游戏外，每个按键都保持原本功能，背键执行「游戏中」映射的设置。此处只能更改设备按键。</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in the Outside games map</comment>
+  </data>
+  <data name="PadFixedInApps" xml:space="preserve">
+    <value>在应用中，控制器的工作方式与游戏外相同。应用的映射中只能更改设备按键。</value>
+    <comment>ControllerMap.cs — Controller panel: why a gamepad button can't be changed in an app's map</comment>
+  </data>
+  <data name="DeviceActionMenu" xml:space="preserve">
+    <value>Scarlett 菜单</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's in-game menu</comment>
+  </data>
+  <data name="DeviceActionWidget" xml:space="preserve">
+    <value>控制中心小组件</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Command Center widget in Game Bar</comment>
+  </data>
+  <data name="DeviceActionLibrary" xml:space="preserve">
+    <value>Scarlett 游戏库</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceButtons" xml:space="preserve">
+    <value>设备按键</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel: under the title of a device button's menu (Command Center, Library, Legion L…)</comment>
+  </data>
+  <data name="DevicePress" xml:space="preserve">
+    <value>按下</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what a short press does in the map being edited</comment>
+  </data>
+  <data name="DeviceHold" xml:space="preserve">
+    <value>长按</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, a device button's menu: what holding the button for a second does in the map being edited</comment>
+  </data>
+  <data name="DevicePressAndHold" xml:space="preserve">
+    <value>{0}  ·  长按：{1}</value>
+    <comment>ControllerMapEditor.cs — a device button's label on the picture page. {0} is what a press does, {1} what a hold does</comment>
+  </data>
+  <data name="0Press" xml:space="preserve">
+    <value>{0} · 按下</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its press. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="0Hold" xml:space="preserve">
+    <value>{0} · 长按</value>
+    <comment>ShellPage.ControllerPanel.cs — title of a device button's assign page for its hold. {0} is the button, e.g. Command Center</comment>
+  </data>
+  <data name="UseInGames0" xml:space="preserve">
+    <value>使用「游戏中」：{0}</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page in a game's or app's map: follow the In games map. {0} is what the In games map does, e.g. Task View</comment>
+  </data>
+  <data name="ScarlettAction" xml:space="preserve">
+    <value>Scarlett</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over Scarlett's own actions (in-game menu, Command Center widget, Library)</comment>
+  </data>
+  <data name="KeyboardSection" xml:space="preserve">
+    <value>键盘</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page: section over the keyboard key or combination row</comment>
+  </data>
+  <data name="DeviceKeyTappedOnce" xml:space="preserve">
+    <value>每按一次，就发送一次该按键或组合键。</value>
+    <comment>ShellPage.ControllerPanel.cs — device button assign page and key picker: a device button types its key once per press, it is not held</comment>
+  </data>
+  <data name="DevicePressLeavesNoMenu" xml:space="preserve">
+    <value>选择其他操作后，将没有按键可以打开游戏内菜单。</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="BaseMaps" xml:space="preserve">
+    <value>基础映射</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the In games and Outside games maps</comment>
+  </data>
+  <data name="MapInGamesDescription" xml:space="preserve">
+    <value>当您游戏库中的游戏或应用位于前台且没有自己的映射时使用。</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under In games</comment>
+  </data>
+  <data name="MapOutsideGamesDescription" xml:space="preserve">
+    <value>用于 Scarlett 主页、桌面以及不在您游戏库中的任何内容。</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: under Outside games</comment>
+  </data>
+  <data name="AppsWithTheirOwnMap" xml:space="preserve">
+    <value>拥有独立映射的应用</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps that have their own map (only the device buttons)</comment>
+  </data>
+  <data name="MakeAMapForAnApp" xml:space="preserve">
+    <value>为应用创建映射</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, Choose a map: section over the apps without their own map</comment>
+  </data>
+  <data name="AchievementUnlocked" xml:space="preserve">
+    <value>成就已解锁</value>
+    <comment>AchievementPopup.cs — the pop-up over a game</comment>
+  </data>
+  <data name="HiddenAchievementUnlocked" xml:space="preserve">
+    <value>隐藏成就已解锁</value>
+  </data>
+  <data name="AchievementUnlockedToast" xml:space="preserve">
+    <value>成就已解锁：{0}</value>
+    <comment>Keep the numbered placeholders when translating.  AchievementPopup.cs — toast when Scarlett is in front; {0} is the achievement</comment>
+  </data>
+  <data name="AchievementProgress" xml:space="preserve">
+    <value>{0} / {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — progress on a locked achievement, as 12 / 50</comment>
+  </data>
+  <data name="RecentUnlocks" xml:space="preserve">
+    <value>最近解锁</value>
+    <comment>ShellPage.Achievements.cs — Library → Achievements: the tile and page of the newest unlocks</comment>
+  </data>
+  <data name="AchievementGameAndDate" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Achievements.cs — {0} game, {1} date</comment>
+  </data>
+  <data name="NoUnlocksYet" xml:space="preserve">
+    <value>还没有解锁成就</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="NoUnlocksYetDescription" xml:space="preserve">
+    <value>你在 Steam 和 Epic 游戏中解锁的成就会显示在这里。</value>
+    <comment>ShellPage.Achievements.cs</comment>
+  </data>
+  <data name="AchievementsNotReady" xml:space="preserve">
+    <value>成就还没准备好，请稍后再试。</value>
+    <comment>ShellPage.Achievements.cs — toast when a game's list is still being fetched</comment>
+  </data>
+  <data name="AchievementPopups" xml:space="preserve">
+    <value>成就弹窗</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsDescription" xml:space="preserve">
+    <value>解锁成就时在游戏上方显示简短提示。默认只在商店不显示自己的提示时出现：未通过 Epic 启动器启动的 Epic 游戏。</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home</comment>
+  </data>
+  <data name="AchievementPopupsAuto" xml:space="preserve">
+    <value>商店不显示时</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementPopupsAlways" xml:space="preserve">
+    <value>始终</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="AchievementChipUnlocked" xml:space="preserve">
+    <value>已解锁</value>
+  </data>
+  <data name="AchievementPopupStyle" xml:space="preserve">
+    <value>弹窗样式</value>
+  </data>
+  <data name="AchievementPopupCapsule" xml:space="preserve">
+    <value>胶囊</value>
+  </data>
+  <data name="AchievementPopupCard" xml:space="preserve">
+    <value>卡片</value>
+  </data>
+  <data name="AchievementPopupChip" xml:space="preserve">
+    <value>标签</value>
+  </data>
+  <data name="AchievementPopupTile" xml:space="preserve">
+    <value>磁贴</value>
+  </data>
+  <data name="AchievementPopupPosition" xml:space="preserve">
+    <value>弹窗位置</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>底部</value>
+  </data>
+  <data name="MenuLayout" xml:space="preserve">
+    <value>菜单布局</value>
+  </data>
+  <data name="MenuLayoutDescription" xml:space="preserve">
+    <value>游戏中菜单显示各分区的方式：顶部栏中的标签页，或左侧导航栏。</value>
+  </data>
+  <data name="TopBar" xml:space="preserve">
+    <value>顶部栏</value>
+  </data>
+  <data name="SideRail" xml:space="preserve">
+    <value>侧边导航栏</value>
+  </data>
+  <data name="Adjust" xml:space="preserve">
+    <value>调节</value>
+  </data>
+  <data name="NowDrawing0" xml:space="preserve">
+    <value>当前功耗 {0} W</value>
+  </data>
+  <data name="PerformanceShort" xml:space="preserve">
+    <value>性能</value>
+  </data>
+  <data name="AutomaticShort" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="TriggerTest" xml:space="preserve">
+    <value>扳机测试</value>
   </data>
 </root>

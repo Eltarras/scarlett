@@ -15,6 +15,11 @@ namespace Scarlett.Models
         public string? LastSeenVersion { get; set; }
         /// <summary>The update screen's setup steps already offered on this install (FeatureSteps), so each is asked once.</summary>
         public List<string> SeenUpdateSteps { get; set; } = new();
+        /// <summary>
+        /// "Don't ask again" on the Discord invitation: it no longer ends every update screen (UpdateFlow.Offered). Set
+        /// from that page, in first-run setup or after an update.
+        /// </summary>
+        public bool DiscordInviteOff { get; set; }
         public string? DeviceProfile { get; set; }
         public ulong LivingRoomDisplay { get; set; }
         /// <summary>Interface size in percent (see InterfaceScale): 100 fits a living-room PC's display, and follows Windows on a handheld.</summary>
@@ -49,6 +54,15 @@ namespace Scarlett.Models
         public bool HideFriends { get; set; }
         /// <summary>Hide time played and achievements on Home and game pages.</summary>
         public bool HidePlayStats { get; set; }
+        /// <summary>
+        /// Scarlett's own pop-up over a game when an achievement unlocks: "off", "auto" (only where the store shows none:
+        /// Epic games started through Legendary) or "always". Anything else counts as "auto" (AchievementPopupRule.ModeFor).
+        /// </summary>
+        public string? AchievementPopups { get; set; } = "auto";
+        /// <summary>How the pop-up looks: "capsule", "card", "chip" or "tile" (AchievementPopupLook.StyleFor).</summary>
+        public string? AchievementPopupStyle { get; set; } = "capsule";
+        /// <summary>Where it shows over the game: "top-left", "top", "top-right", "bottom-left", "bottom" or "bottom-right".</summary>
+        public string? AchievementPopupPosition { get; set; } = "bottom";
         /// <summary>Kept in the Credential Locker (SecretStore), not in the settings file.</summary>
         [JsonIgnore] public string? SteamGridDbApiKey { get => Scarlett.Services.SecretStore.Get("SteamGridDB"); set => Scarlett.Services.SecretStore.Set("SteamGridDB", value); }
         public string? LinkedSteamId { get; set; }
@@ -103,6 +117,11 @@ namespace Scarlett.Models
         /// <summary>Gyro aiming (see <see cref="GyroSettings"/>): the default, off until turned on, and games with their own.</summary>
         public GyroSettings DefaultGyro { get; set; } = new();
         public Dictionary<string, GyroSettings> GameGyro { get; set; } = new();
+        /// <summary>
+        /// Desktop controls (see <see cref="DesktopControlsSettings"/>): the controller as mouse and keyboard while an app
+        /// that isn't a game is in front. Replaced, never changed in place: the output thread reads it.
+        /// </summary>
+        public DesktopControlsSettings DesktopControls { get; set; } = new();
         /// <summary>Optional: local-currency prices for Epic / GOG in the unified store.</summary>
         [JsonIgnore] public string? IsThereAnyDealKey { get => Scarlett.Services.SecretStore.Get("IsThereAnyDeal"); set => Scarlett.Services.SecretStore.Set("IsThereAnyDeal", value); }
         /// <summary>Keys saved in plain text by older versions; moved to the Credential Locker on load.</summary>
@@ -176,20 +195,27 @@ namespace Scarlett.Models
         public bool FpsSetupDone { get; set; }
         /// <summary>The Command Center button opens Scarlett's full-screen menu while a game is running.</summary>
         public bool InGameMenu { get; set; } = true;
+        /// <summary>
+        /// How the menu over a game shows its tabs: "top" (a bar along the top) or "rail" (down the left side). Anything
+        /// else = top (ScarlettMenu.LayoutFor).
+        /// </summary>
+        public string GameMenuLayout { get; set; } = ScarlettMenu.TopBarValue;
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
-        /// What holding the Ally's buttons does, per slot ("library", "commandCenter") → a hold action id (see
-        /// <see cref="Scarlett.Services.HoldShortcuts"/>). Only slots changed from their default are kept; null: all default.
-        /// Replaced, never changed in place: the button listener reads it on its own thread.
+        /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
+        /// R): press and hold per map, one secondary per button (see <see cref="Scarlett.Services.DeviceButtons"/>).
+        /// Null: everything at its default. Replaced as a whole, never changed in place.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DeviceButtonSettings? DeviceButtons { get; set; }
+        /// <summary>
+        /// Until 0.2.1: what holding the Ally's buttons did everywhere, per slot ("library", "commandCenter") → a hold
+        /// action id. Read only to move it into <see cref="DeviceButtons"/> on load (DeviceButtons.Migrate), then dropped.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? HoldShortcuts { get; set; }
-        /// <summary>
-        /// What a single press of those buttons does, per slot (as <see cref="HoldShortcuts"/>) → a hold action id or
-        /// "none" (see <see cref="Scarlett.Services.PressShortcuts"/>). Only slots changed from their default are kept; null:
-        /// all default. Replaced, never changed in place: the button listener reads it on its own thread.
-        /// </summary>
+        /// <summary>Until 0.2.1: what a press of those buttons did everywhere ("default", "none" or a hold action id). Moved like <see cref="HoldShortcuts"/>.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? PressShortcuts { get; set; }
         /// <summary>Living-room PC: the Xbox button is the menu button instead of View + Menu.</summary>

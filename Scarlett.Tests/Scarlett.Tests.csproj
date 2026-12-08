@@ -25,6 +25,7 @@
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
+    <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />
     <Compile Include="../Scarlett/Services/ProcessFamily.cs" Link="Services/ProcessFamily.cs" />
     <Compile Include="../Scarlett/Services/Library/Emulation/*.cs" LinkBase="Library/Emulation" />
@@ -32,8 +33,12 @@
     <Compile Include="../Scarlett/Services/ExperimentalHandheld.cs" Link="Services/ExperimentalHandheld.cs" />
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
-    <Compile Include="../Scarlett/Services/PressShortcuts.cs" Link="Services/PressShortcuts.cs" />
+    <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
+    <Compile Include="../Scarlett/Models/DeviceButtonSettings.cs" Link="Models/DeviceButtonSettings.cs" />
+    <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
+    <Compile Include="../Scarlett/Services/ScarlettMenu.cs" Link="Services/ScarlettMenu.cs" />
     <Compile Include="../Scarlett/Services/KeyCombo.cs" Link="Services/KeyCombo.cs" />
+    <Compile Include="../Scarlett/Services/HeldModifiers.cs" Link="Services/HeldModifiers.cs" />
     <Compile Include="../Scarlett/Services/SecondaryLayer.cs" Link="Services/SecondaryLayer.cs" />
     <Compile Include="../Scarlett/Services/StickLightingReports.cs" Link="Services/StickLightingReports.cs" />
     <Compile Include="../Scarlett/Services/StickLightingLamps.cs" Link="Services/StickLightingLamps.cs" />
@@ -50,6 +55,8 @@
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />
     <Compile Include="../Scarlett/Services/Power/ArmouryCrateScripts.cs" Link="Power/ArmouryCrateScripts.cs" />
+    <Compile Include="../Scarlett/Services/FpsSetup.cs" Link="Services/FpsSetup.cs" />
+    <Compile Include="../Scarlett/Services/FrameTally.cs" Link="Services/FrameTally.cs" />
     <Compile Include="../Scarlett/Services/Power/ServiceScripts.cs" Link="Power/ServiceScripts.cs" />
     <Compile Include="../Scarlett/Services/Power/UnfinishedSwitch.cs" Link="Power/UnfinishedSwitch.cs" />
     <Compile Include="../Scarlett/Services/Power/PerformanceControls.cs" Link="Power/PerformanceControls.cs" />
@@ -64,6 +71,8 @@
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonPlans.cs" Link="Sleep/PowerButtonPlans.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonProtocol.cs" Link="Sleep/PowerButtonProtocol.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PowerButtonReport.cs" Link="Sleep/PowerButtonReport.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/PowerButtonOwnership.cs" Link="Sleep/PowerButtonOwnership.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/PowerButtonAccess.cs" Link="Sleep/PowerButtonAccess.cs" />
     <Compile Include="../Scarlett/Services/Sleep/RestartBudget.cs" Link="Sleep/RestartBudget.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepModeDecision.cs" Link="Sleep/SleepModeDecision.cs" />
     <Compile Include="../Scarlett/Services/Sleep/HibernatePlanner.cs" Link="Sleep/HibernatePlanner.cs" />
@@ -80,5 +89,11 @@
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
     <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
+    <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
+    <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />
+    <Compile Include="../Scarlett/Services/DesktopControls.cs" Link="Services/DesktopControls.cs" />
+    <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
+    <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
+    <Compile Include="../Scarlett/Services/Library/AchievementRules.cs" Link="Library/AchievementRules.cs" />
   </ItemGroup>
 </Project>

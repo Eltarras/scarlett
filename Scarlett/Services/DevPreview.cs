@@ -31,10 +31,11 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Development only: a file named dev-update-screen in LocalState shows the "Scarlett updated" screen (UpdatePage)
-        /// at every start, with the Unreleased notes and every setup step whatever the device. Finishing it doesn't mark
-        /// the update as seen, but the answers given are applied like any setting (on an Ally, "Turn on" turns Enhanced
-        /// sleep on). The file may hold the version to show it as updated from ("0.1.8"); empty means 0.1.9. Null when the
-        /// file isn't there.
+        /// at every start, with the Unreleased notes and the steps an update from that version would offer, whatever the
+        /// device: those that came after it, never the setup-only ones, and the Discord invitation unless it was turned off
+        /// (UpdateFlow.Offered, SeenBy). Finishing it doesn't mark the update as seen, but the answers given are applied
+        /// like any setting (on an Ally, "Turn on" turns Enhanced sleep on), except the invitation's "Don't ask again". The
+        /// file may hold the version to show it as updated from ("0.1.8"); empty means 0.1.9. Null when the file isn't there.
         /// </summary>
         internal static string? UpdateScreenFrom { get; private set; }
 

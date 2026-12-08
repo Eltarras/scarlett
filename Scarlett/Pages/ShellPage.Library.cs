@@ -21,7 +21,7 @@ namespace Scarlett.Pages
     // Library, Game Pass and Store tabs.
     public sealed partial class ShellPage
     {
-        private enum RailKind { Installed, AllGames, Emulated, Apps, Downloads, Hidden }
+        private enum RailKind { Installed, AllGames, Emulated, Achievements, Apps, Downloads, Hidden }
 
         private List<LibraryEntry>? _entries;
         private List<LibraryEntry> Entries => _entries ??= BuildEntries();
@@ -101,6 +101,8 @@ namespace Scarlett.Pages
             {
                 if (item.Tag is LibraryEntry e) OpenLaunchEntry(e);
                 else if (item.Tag is Game g) OpenLaunch(g);
+                else if (item.Tag is AchievementTile tile) OpenAchievementsFromLibrary(tile.Game);
+                else if (item.Tag is RecentUnlocksTag) OpenRecentUnlocks();
                 else if (item.Tag is string s && s == "add:emulated") OpenAddEmulated();
                 else if (item.Tag is string s2 && s2.StartsWith("add:")) OpenAddPicker(isApp: s2 == "add:app");
             };
@@ -143,6 +145,9 @@ namespace Scarlett.Pages
             _libRail.Add(new RailEntry("Installed", RailKind.Installed, null));
             _libRail.Add(new RailEntry("AllGames", RailKind.AllGames, null));
             _libRail.Add(new RailEntry("Emulated", RailKind.Emulated, null));
+            // Achievements go with time played: hidden together (Settings → Home → Time played and achievements).
+            var achievementGames = SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary();
+            if (achievementGames != null) _libRail.Add(new RailEntry("Achievements", RailKind.Achievements, null));
             _libRail.Add(new RailEntry("AllApps", RailKind.Apps, null));
             _libRail.Add(new RailEntry("Downloads", RailKind.Downloads, null));
             if (LibraryService.Hidden.Count > 0) _libRail.Add(new RailEntry("Hidden", RailKind.Hidden, null));
@@ -153,6 +158,7 @@ namespace Scarlett.Pages
             }
             _libRailIndex = Math.Clamp(_libRailIndex, 0, _libRail.Count - 1);
             var entry = _libRail[_libRailIndex];
+            _achievementGameCount = achievementGames?.Count ?? 0;
             BuildLibRail();
 
             bool downloads = entry.Kind == RailKind.Downloads;
@@ -200,6 +206,11 @@ namespace Scarlett.Pages
                 count = apps.Count;
                 LibCountText.Text = L10n.Format(count == 1 ? "OneApp" : "AppCount", count);
             }
+            else if (entry.Kind == RailKind.Achievements)
+            {
+                count = AddAchievementTiles(items, achievementGames!, query);
+                LibCountText.Text = L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements");
+            }
             else if (entry.Kind == RailKind.Emulated)
             {
                 var shown = LibraryCatalog.FilterAndSort(
@@ -233,7 +244,7 @@ namespace Scarlett.Pages
             }
             LibGrid.SetItems(items, query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
                 entry.Kind == RailKind.Apps ? L10n.Get("NoAppsYet") : entry.Kind == RailKind.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
-            bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden);
+            bool games = entry.Kind is not (RailKind.Apps or RailKind.Hidden or RailKind.Achievements);
             SortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
             SortText.Text = SortName(_sort) + (_storeFilter is GameSource sfx && entry.Kind != RailKind.Emulated ? "  ·  " + StoreName(sfx) : "");
         }
@@ -256,6 +267,9 @@ namespace Scarlett.Pages
         private static async Task<string?> CoverArtAsync(Game game) =>
             await ArtworkService.GetAsync(game, ArtKind.Cover) ?? await ArtworkService.GetAsync(game, ArtKind.Landscape);
 
+        /// <summary>How many games Library → Achievements showed when the library was last built (for the rail's count).</summary>
+        private int _achievementGameCount;
+
         private void BuildLibRail()
         {
             var rows = new List<(string, string?, bool)> { (L10n.Get("Games"), null, true) };
@@ -271,6 +285,7 @@ namespace Scarlett.Pages
                     RailKind.Installed => Entries.Count(LibraryCatalog.InInstalledView),
                     RailKind.AllGames => NonEmulatedEntries.Count(),
                     RailKind.Emulated => Entries.Count(e => e.Emulated),
+                    RailKind.Achievements => _achievementGameCount,
                     _ => 0,
                 };
                 rows.Add((r.Label, r.Kind == RailKind.Downloads && count == 0 ? null : count.ToString(), false));
@@ -285,7 +300,7 @@ namespace Scarlett.Pages
 
         private int _dlRow;   // -1 = "Pause all / Cancel all" bar, 0.. = downloads
         private int _dlCol;   // 0 = pause/resume, 1 = cancel
-        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border Cancel)> _dlRows = new();
+        private readonly List<(DownloadJob Job, Border Frame, TextBlock Status, ProgressBar Bar, Border Pause, TextBlock PauseText, FontIcon PauseIcon, Border Cancel, Border FreeSpace)> _dlRows = new();
         private Border? _pauseAll, _cancelAll;
         private TextBlock? _pauseAllText;
 
@@ -295,6 +310,9 @@ namespace Scarlett.Pages
             _libraryDirty = true;
             ShowTab(Tab.Library);
         }
+
+        /// <summary>A download that failed for lack of disk space: Y (and a button on its row) opens Settings → Storage.</summary>
+        private static bool NeedsSpace(DownloadJob job) => job.State == DownloadState.Failed && job.Failure == DownloadFailure.DiskSpace;
 
         private static Border ActionButton(string glyph, string label, out TextBlock text, out FontIcon icon, Action tapped)
         {
@@ -368,7 +386,9 @@ namespace Scarlett.Pages
                 int row = i;
                 var pause = ActionButton("\uE769", L10n.Get("Pause"), out var pauseText, out var pauseIcon, () => { _dlRow = row; _dlCol = 0; DownloadInput(PadButton.A); });
                 var cancel = ActionButton("\uE711", L10n.Get("Cancel"), out _, out _, () => { _dlRow = row; _dlCol = 1; DownloadInput(PadButton.A); });
-                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel } };
+                // Touch only: on the controller it is Y, so it stays out of the ←/→ columns.
+                var freeSpace = ActionButton("\uEDA2", L10n.Get("FreeUpSpace"), out _, out _, OpenStorageToFreeSpace);
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { pause, cancel, freeSpace } };
 
                 var grid = new Grid { ColumnSpacing = 20, Padding = new Thickness(10) };
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -386,7 +406,7 @@ namespace Scarlett.Pages
                     Background = new SolidColorBrush(ColorHelper.FromArgb(big ? (byte)0x1A : (byte)0x0D, 255, 255, 255)),
                 };
                 DownloadsList.Children.Add(frame);
-                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel));
+                _dlRows.Add((job, frame, status, progress, pause, pauseText, pauseIcon, cancel, freeSpace));
             }
             UpdateDownloadRows();
         }
@@ -402,7 +422,7 @@ namespace Scarlett.Pages
 
             for (int i = 0; i < _dlRows.Count; i++)
             {
-                var (job, frame, status, bar, pause, pauseText, pauseIcon, cancel) = _dlRows[i];
+                var (job, frame, status, bar, pause, pauseText, pauseIcon, cancel, freeSpace) = _dlRows[i];
                 var text = job.Status;
                 if (job.State == DownloadState.Downloading && job.Remaining is TimeSpan left) text += " · " + DownloadJob.Eta(left);
                 status.Text = text;
@@ -414,6 +434,7 @@ namespace Scarlett.Pages
                 pauseText.Text = failed ? L10n.Get("Retry") : queued ? L10n.Get("DownloadNow") : paused ? L10n.Get("Resume") : L10n.Get("Pause");
                 pauseIcon.Glyph = failed ? "\uE72C" : queued ? "\uE896" : paused ? "\uE768" : "\uE769";
                 pause.Opacity = job.CanPause || failed || paused || queued ? 1 : 0.35;
+                freeSpace.Visibility = NeedsSpace(job) ? Visibility.Visible : Visibility.Collapsed;
 
                 frame.BorderBrush = content && i == _dlRow ? new SolidColorBrush(ColorHelper.FromArgb(0x55, 255, 255, 255)) : NoRing;
                 pause.BorderBrush = content && i == _dlRow && _dlCol == 0 ? RingBrush : NoRing;
@@ -421,6 +442,8 @@ namespace Scarlett.Pages
             }
             if (_dlRow >= 0 && _dlRow < _dlRows.Count)
                 _dlRows[_dlRow].Frame.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.3 });
+            // Y's hint follows the focused job (Free up space for one that ran out of room).
+            if (_tab == Tab.Library) UpdateFooter();
         }
 
         private DownloadJob? FocusedJob => _dlRow >= 0 && _dlRow < _dlRows.Count ? _dlRows[_dlRow].Job : null;
@@ -458,6 +481,8 @@ namespace Scarlett.Pages
                     if (!job.Active) DownloadManager.Remove(job);
                     else Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", job.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job));
                     return true;
+                // Before "move up": a job that failed for space may never have started.
+                case PadButton.Y when job != null && NeedsSpace(job): OpenStorageToFreeSpace(); return true;
                 case PadButton.Y when job != null && !job.Started: DownloadManager.MoveToFront(job); return true;
                 default: return true;
             }
@@ -539,7 +564,10 @@ namespace Scarlett.Pages
         private void Sort_Tapped(object sender, TappedRoutedEventArgs e) { if (LibraryHasSort) OpenSortAndFilter(); }
 
         /// <summary>Sorting and the store filter apply to the game lists (not Apps or Hidden).</summary>
-        private bool LibraryHasSort => _libRailIndex >= 0 && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind is not (RailKind.Apps or RailKind.Hidden);
+        private bool LibraryHasSort => _libRailIndex >= 0 && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind is not (RailKind.Apps or RailKind.Hidden or RailKind.Achievements);
+
+        /// <summary>Library → Achievements is in view (its tiles open a game's achievements rather than the game).</summary>
+        private bool InAchievements => _tab == Tab.Library && _libRailIndex >= 0 && _libRailIndex < _libRail.Count && _libRail[_libRailIndex].Kind == RailKind.Achievements;
 
         private static string SortName(LibrarySort mode) => mode switch
         {

@@ -31,6 +31,8 @@ namespace Scarlett.Services
     /// <summary>How the panel groups buttons.</summary>
     internal enum ButtonGroup { Face, BumpersAndTriggers, StickClicks, DPad, BackPaddles }
 
+    // The device buttons (Command Center, Library…) come after the back paddles: see ControllerMap.DeviceButtons.cs.
+
     /// <summary>One function a slot can hold. Make them with the static members (ButtonFunction.Keyboard(…) etc.).</summary>
     internal readonly record struct ButtonFunction(FunctionKind Kind, GamepadInputId Button = GamepadInputId.Nothing, int Key = 0, string? Action = null)
     {
@@ -88,13 +90,14 @@ namespace Scarlett.Services
     }
 
     /// <summary>A map the panel can edit.</summary>
-    /// <param name="Game">null = the default map.</param>
-    /// <param name="Title">"Default map", "Hades", "Hades  ·  3 changed".</param>
-    /// <param name="Changes">Buttons this map changes.</param>
-    /// <param name="HasOwnMap">A game with its own map (always true for the default map).</param>
+    /// <param name="Game">null = a base map: In games, or Outside games when <paramref name="Outside"/> is set. May be an app.</param>
+    /// <param name="Outside">The Outside games map (only the device buttons can be changed in it).</param>
+    /// <param name="Title">"In games", "Outside games", "Hades", "Hades  ·  3 changed".</param>
+    /// <param name="Changes">Buttons and slots this map changes.</param>
+    /// <param name="HasOwnMap">A game or app with its own map (always true for the base maps).</param>
     /// <param name="IsRunning">The game is running now.</param>
-    /// <param name="IsEditing">This is <see cref="ControllerMap.Editing"/>.</param>
-    internal sealed record MapEntry(Game? Game, string Title, int Changes, bool HasOwnMap, bool IsRunning, bool IsEditing);
+    /// <param name="IsEditing">This is the map being edited.</param>
+    internal sealed record MapEntry(Game? Game, bool Outside, string Title, int Changes, bool HasOwnMap, bool IsRunning, bool IsEditing);
 
     /// <summary>
     /// Everything the Controller panel needs about button mapping, so the UI never touches how it is stored. Each button
@@ -105,8 +108,11 @@ namespace Scarlett.Services
     /// Storage behind it: DefaultPadRemap / GamePadRemaps (controller-button output on the chip), DefaultControllerMap /
     /// GameControllerMaps (keyboard key or combination; 0 in a game's map = nothing here), SecondaryPaddles and
     /// SecondaryFunctions (see <see cref="SecondaryLayer"/>).
+    /// The Desktop map (desktop controls, in apps that aren't games) is a third kind of map with an API of its own here
+    /// (<see cref="EditingDesktop"/> and the Desktop members): one function per button, no secondary, stored only in
+    /// DesktopControls through <see cref="DesktopMap"/>.
     /// </summary>
-    internal static class ControllerMap
+    internal static partial class ControllerMap
     {
         static ControllerMap()
         {
@@ -220,19 +226,24 @@ namespace Scarlett.Services
             map == null ? SetPrimary(null, id, ButtonFunction.Default) : UsePrimaryDefault(map, id);
 
         /// <summary>
-        /// Clear a whole map: a game's own keys, buttons, triggers, dead zones and vibration; for the default map its keys,
-        /// triggers, dead zones, vibration and front buttons (the back paddles keep their setting, as on the old page).
-        /// Secondary functions are global and stay.
+        /// Clear a whole map: a game's (or app's) own keys, buttons, triggers, dead zones, vibration and device buttons;
+        /// for the In games map (null) its keys, triggers, dead zones, vibration, front buttons and device buttons (the
+        /// back paddles keep their setting, as on the old page). Secondary functions are global and stay.
         /// </summary>
         public static void ClearMap(Game? map)
         {
             var data = SettingsStore.Data;
-            if (map != null) { data.GameControllerMaps.Remove(map.Key); data.GamePadRemaps.Remove(map.Key); data.GameTriggers.Remove(map.Key); }
+            if (map != null)
+            {
+                data.GameControllerMaps.Remove(map.Key); data.GamePadRemaps.Remove(map.Key); data.GameTriggers.Remove(map.Key);
+                data.DeviceButtons = DeviceButtons.WithoutGame(data.DeviceButtons, map.Key);
+            }
             else
             {
                 data.DefaultControllerMap.Clear();
                 data.DefaultTriggers = new TriggerRange();
                 foreach (var id in data.DefaultPadRemap.Keys.Where(k => !AllyController.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
+                data.DeviceButtons = DeviceButtons.WithoutBase(data.DeviceButtons, inGames: true);
             }
             ClearFeel(map);
             SettingsStore.Save();
@@ -345,6 +356,13 @@ namespace Scarlett.Services
                     Array.Empty<GamepadInputId>(), note);
             }
 
+            // Outside games and in apps the buttons are themselves: only the map being edited can say so, since the
+            // gamepad side has no such map (see PadLockedReasonKey).
+            if (PadLockedReasonKey is { } locked)
+            {
+                var fixedHere = Availability.No(locked);
+                return new SlotOptions(fixedHere, null, fixedHere, fixedHere, fixedHere, fixedHere, fixedHere, fixedHere, fixedHere, Array.Empty<GamepadInputId>(), null);
+            }
             if (paddle && !chip)
             {
                 var blocked = Availability.No("AssignThisButtonInYourDeviceControllerSoftware");
@@ -379,6 +397,7 @@ namespace Scarlett.Services
             HoldShortcuts.Record => L10n.Get("HoldActionRecord"),
             HoldShortcuts.Keyboard => L10n.Get("HoldActionKeyboard"),
             HoldShortcuts.TaskManager => L10n.Get("HoldActionTaskManager"),
+            HoldShortcuts.DesktopControls => L10n.Get("HoldActionDesktopControls"),
             _ => L10n.Get("HoldActionNothing"),
         };
 
@@ -442,63 +461,154 @@ namespace Scarlett.Services
 
         private static Game? _editing;
 
-        /// <summary>The map being edited: null = the default map. Shared with the in-game menu; reset each run.</summary>
+        /// <summary>
+        /// The map being edited: a game's or app's own, or null for a base map (In games, or Outside games while
+        /// <see cref="EditingOutside"/>; setting this leaves the Outside games or Desktop map, see <see cref="Edit"/>). Shared with
+        /// the in-game menu; reset each run.
+        /// </summary>
         public static Game? Editing
         {
             get => _editing;
-            set
-            {
-                if (ReferenceEquals(value, _editing)) return;
-                _editing = value;
-                Changed?.Invoke();
-            }
+            set => Edit(value);
         }
 
         /// <summary>
-        /// The maps to choose from: the default map, then games with their own map, then every other game (apps left
-        /// out). Within each group the running game comes first, then the most recently played, then by name.
+        /// The maps to choose from: the two base maps (In games, Outside games), then games with their own map, then
+        /// every other game, then, where the device has device buttons (the only thing an app's map holds), apps the
+        /// same way. Within each group the running game comes first, then the most recently played, then by name.
         /// </summary>
         public static IReadOnlyList<MapEntry> Maps()
         {
             var running = PowerService.RunningGames().Select(g => g.Key).ToHashSet();
             if (PowerService.ForegroundGame is { } fg) running.Add(fg.Key);
-            var games = LibraryService.Games.Where(g => !g.IsApp)
-                .OrderByDescending(g => running.Contains(g.Key)).ThenByDescending(g => g.LastPlayed)
-                .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            var list = new List<MapEntry> { new(null, MapTitle(null), ChangeCount(null), true, false, _editing == null) };
-            foreach (bool own in new[] { true, false })
-                foreach (var g in games.Where(g => HasOwnMap(g) == own))
-                    list.Add(new MapEntry(g, MapTitle(g), ChangeCount(g), own, running.Contains(g.Key), _editing?.Key == g.Key));
+            var devices = SettingsStore.Data.DeviceButtons;
+            var list = new List<MapEntry>
+            {
+                new(null, false, MapTitle(null), ChangeCount(null), true, false, !_desktop && _editing == null && !_editingOutside),
+                new(null, true, L10n.Get("MapOutsideGames"), DeviceButtons.ChangeCount(devices, false, null), true, false, !_desktop && EditingOutside),
+            };
+            var entries = LibraryService.Games.Where(g => !g.IsApp).ToList();
+            if (DeviceFamily != null) entries.AddRange(LibraryService.Apps);
+            foreach (bool app in new[] { false, true })
+                foreach (bool own in new[] { true, false })
+                    foreach (var g in entries.Where(g => g.IsApp == app && HasOwnMap(g) == own)
+                        .OrderByDescending(g => running.Contains(g.Key)).ThenByDescending(g => g.LastPlayed)
+                        .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
+                        list.Add(new MapEntry(g, false, MapTitle(g), ChangeCount(g), own, running.Contains(g.Key), !_desktop && _editing?.Key == g.Key));
             return list;
         }
 
-        /// <summary>The game has its own keys or buttons.</summary>
+        /// <summary>The game (or app) has its own keys, buttons or device buttons.</summary>
         public static bool HasOwnMap(Game game) =>
-            SettingsStore.Data.GameControllerMaps.ContainsKey(game.Key) || SettingsStore.Data.GamePadRemaps.ContainsKey(game.Key);
+            SettingsStore.Data.GameControllerMaps.ContainsKey(game.Key) || SettingsStore.Data.GamePadRemaps.ContainsKey(game.Key)
+            || DeviceButtons.HasGameMap(SettingsStore.Data.DeviceButtons, game.Key);
 
         /// <summary>
-        /// Buttons a map changes: a game's buttons with their own setting; the default map's buttons that differ from
-        /// themselves (the back paddles' first-run D-pad left / right not counted).
+        /// Buttons a map changes: a game's buttons with their own setting; the In games map's buttons that differ from
+        /// themselves (the back paddles' first-run D-pad left / right not counted). Device button slots the map sets
+        /// count too, where the device has them.
         /// </summary>
         public static int ChangeCount(Game? map)
         {
             var data = SettingsStore.Data;
+            int device = DeviceFamily == null ? 0 : DeviceButtons.ChangeCount(data.DeviceButtons, true, map?.Key);
             if (map != null)
-                return (data.GameControllerMaps.TryGetValue(map.Key, out var keys) ? keys.Keys : Enumerable.Empty<GamepadInputId>())
+                return device + (data.GameControllerMaps.TryGetValue(map.Key, out var keys) ? keys.Keys : Enumerable.Empty<GamepadInputId>())
                     .Union(data.GamePadRemaps.TryGetValue(map.Key, out var pads) ? pads.Keys : Enumerable.Empty<GamepadInputId>()).Count();
-            return data.DefaultControllerMap.Where(k => k.Value != 0).Select(k => k.Key)
+            return device + data.DefaultControllerMap.Where(k => k.Value != 0).Select(k => k.Key)
                 .Union(data.DefaultPadRemap.Where(p => !IsSeeded(p.Key, p.Value)).Select(p => p.Key)).Count();
 
             static bool IsSeeded(GamepadInputId id, GamepadInputId output) =>
                 (id == GamepadInputId.BackLeft && output == GamepadInputId.DPadLeft) || (id == GamepadInputId.BackRight && output == GamepadInputId.DPadRight);
         }
 
-        /// <summary>"Default map", "Hades", "Hades  ·  3 changed".</summary>
+        /// <summary>"In games" (null), "Hades", "Hades  ·  3 changed". The Outside games map: <see cref="EditingTitle"/>.</summary>
         public static string MapTitle(Game? map)
         {
-            if (map == null) return L10n.Get("DefaultMap");
+            if (map == null) return L10n.Get("MapInGames");
             int n = ChangeCount(map);
             return n > 0 ? L10n.Format("0DotNChanged", map.Name, n) : map.Name;
+        }
+
+        // ------------------------------------------------------------------ the Desktop map
+
+        private static bool _desktop;
+
+        /// <summary>
+        /// The picture page edits the Desktop map (what the controller does in apps that aren't games) instead of
+        /// <see cref="Editing"/>. Kept beside Editing rather than in it, so the game or default map underneath comes back
+        /// when this is cleared. Setting <see cref="Editing"/> clears it, so the in-game menu opening a game's map never
+        /// lands here; Settings clears it when it closes.
+        /// </summary>
+        public static bool EditingDesktop
+        {
+            get => _desktop;
+            set
+            {
+                if (value == _desktop) return;
+                _desktop = value;
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>The desktop controls settings in use. Never change it in place (the output thread reads it): see <see cref="ChangeDesktop"/>.</summary>
+        public static DesktopControlsSettings Desktop => SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings();
+
+        /// <summary>
+        /// Put a changed copy of the desktop controls settings in place and save. <paramref name="change"/> gets the
+        /// settings in use and returns a new instance (a Copy, or one of the DesktopMap helpers that return one). This
+        /// only ever writes DesktopControls, never the maps the controller chip carries, so no edit here reaches the chip.
+        /// </summary>
+        public static void ChangeDesktop(Func<DesktopControlsSettings, DesktopControlsSettings> change)
+        {
+            SettingsStore.Data.DesktopControls = change(Desktop);
+            SettingsStore.Save();
+        }
+
+        /// <summary>
+        /// A button's Desktop map function can be changed here: the buttons the map covers, with the back paddles only
+        /// where Scarlett writes the controller chip (elsewhere the device's own software decides what they send).
+        /// </summary>
+        public static bool DesktopChangeable(GamepadInputId id) =>
+            Array.IndexOf(DesktopMap.Buttons, id) >= 0 && Exists(id) && (!SecondaryLayer.IsPaddle(id) || ChipRemapping);
+
+        /// <summary>A button's function in the Desktop map: its own, or the default layout's.</summary>
+        public static DesktopFunction GetDesktop(GamepadInputId id) => DesktopMap.Get(Desktop, id);
+
+        /// <summary>The button does what the default layout says in the Desktop map.</summary>
+        public static bool DesktopIsDefault(GamepadInputId id) => DesktopMap.IsDefault(Desktop, id);
+
+        /// <summary>Set a button's Desktop map function (null: back to the default layout). False when it can't be changed here.</summary>
+        public static bool SetDesktop(GamepadInputId id, DesktopFunction? function)
+        {
+            if (!DesktopChangeable(id)) return false;
+            ChangeDesktop(settings => DesktopMap.With(settings, id, function));
+            return true;
+        }
+
+        /// <summary>X on a label of the Desktop map: these buttons back to the default layout, in one save.</summary>
+        public static void ResetDesktop(IEnumerable<GamepadInputId> buttons)
+        {
+            var changed = buttons.Where(id => DesktopChangeable(id) && !DesktopIsDefault(id)).ToList();
+            if (changed.Count == 0) return;
+            ChangeDesktop(settings =>
+            {
+                foreach (var id in changed) settings = DesktopMap.With(settings, id, null);
+                return settings;
+            });
+        }
+
+        /// <summary>"Clear this map" on the Desktop map: every button back to the default layout. Speeds, sticks and the app lists stay.</summary>
+        public static void ClearDesktopMap() => ChangeDesktop(DesktopMap.Reset);
+
+        /// <summary>Buttons the Desktop map changes from the default layout.</summary>
+        public static int DesktopChangeCount() => DesktopMap.ChangeCount(Desktop);
+
+        /// <summary>"Desktop map", "Desktop map  ·  2 changed".</summary>
+        public static string DesktopMapTitle()
+        {
+            int n = DesktopChangeCount();
+            return n > 0 ? L10n.Format("0DotNChanged", L10n.Get("DesktopMap"), n) : L10n.Get("DesktopMap");
         }
 
         // ------------------------------------------------------------------ storage

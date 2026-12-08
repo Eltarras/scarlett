@@ -49,6 +49,8 @@ namespace Scarlett
         private readonly IntPtr _hwnd;
         private readonly GameControllerMapping _controllerMapping;
         private readonly GyroAimService _gyroAim;
+        private readonly DesktopControlsService _desktopControls;
+        private readonly Controls.AchievementPopup _achievementPopup;
         private readonly DispatcherQueueTimer _menuShortcut;
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
@@ -108,12 +110,22 @@ namespace Scarlett
             _menuShortcut.Interval = TimeSpan.FromMilliseconds(50);
             _menuShortcut.Tick += (_, _) => PollMenuShortcut();
             SettingsStore.Changed += OnSettingsChanged;
-            _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            // The menu over Home takes nothing from a game: Scarlett is in front then anyway.
+            _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             GameControllerMapping.ActionRequested += OnSecondaryAction;
             AllyLighting.Start();
-            _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            _gyroAim = new GyroAimService(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
+            _desktopControls = new DesktopControlsService(DispatcherQueue, () => ShellPageControl.GameMenuOpen);
+            DesktopControlsService.ActionRequested += OnDesktopAction;
             ClipRecorder.Start();
             Services.Library.PlayStats.Start(DispatcherQueue);
+            // Unlocks seen while a game runs: Scarlett's pop-up over the game, where the setting and the store call for one.
+            _achievementPopup = new Controls.AchievementPopup(DispatcherQueue, () => ShellPageControl.GameMenuOpen,
+                () => GameSession.IsForeground(_hwnd), ShellPageControl.ShowAchievementToast);
+            Services.Library.PlayStats.LiveUnlocked += (game, achievement, popup) =>
+            {
+                if (popup) DispatcherQueue.TryEnqueue(() => _achievementPopup.Enqueue(game, achievement));
+            };
 
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
@@ -627,12 +639,16 @@ namespace Scarlett
             UpdatePageControl.Hide();
             _controllerMapping.Dispose();
             _gyroAim.Dispose();
+            // After the controller mapping: its exit write already puts the paddles back from desktop controls' stand-in keys.
+            DesktopControlsService.ActionRequested -= OnDesktopAction;
+            _desktopControls.Dispose();
             PointerHider.Stop();
             ForegroundMonitor.Changed -= UpdateLauncherForeground;
             ForegroundMonitor.Stop();
             Services.Sleep.SleepCoordinator.ShutDown();
             Services.Sleep.Hibernation.ShutDown();
             Services.Sleep.PowerButtonService.Stop("Scarlett is closing");
+            FpsService.Shutdown();
         }
 
         /// <summary>Leave Xbox mode if it's on (Windows asks the user to confirm), then quit.</summary>
@@ -667,23 +683,27 @@ namespace Scarlett
         // ── ROG Xbox Ally buttons ─────────────────────────────────────────────
 
         /// <summary>
-        /// A press of one of the extra buttons. Where the press is changed under Settings → In game (PressShortcuts), it
-        /// runs that action as a hold runs it, or does nothing, instead of what <see cref="OnAllyButton"/> does with it. A
-        /// change counts only where a hold shortcut would (HasHoldShortcut): on an Ally that isn't a living-room PC, for
-        /// Library and Command Center only while Scarlett is in charge. Arrives on the button listener's thread.
+        /// A press of one of the device buttons (the Ally's Command Center / Armoury Crate / Library, a Legion Go's
+        /// Legion L and R). Where the button obeys its map (<see cref="DeviceButtonApplies"/>) the press runs what
+        /// Settings → Controller says for the map that applies now; otherwise it keeps what <see cref="OnAllyButton"/>
+        /// does with it. Arrives on the button listener's thread: everything read here is a plain settings value, and
+        /// the map is looked up on the UI thread.
         /// </summary>
         private void OnAllyButtonPressed(byte code)
         {
-            if (!ShortcutsApply(code) || PressShortcuts.ActionForButton(code, SettingsStore.Data.PressShortcuts) is not { } action
-                || action == PressShortcuts.Default)
+            if (!DeviceButtonApplies(code))
             {
                 OnAllyButton(code);
                 return;
             }
             if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
-            if (action != HoldShortcuts.Nothing) DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: false));
         }
 
+        /// <summary>
+        /// What the device buttons do without any setting, and where their maps don't count: a third-party app has
+        /// the device, or the widget asked for the menu.
+        /// </summary>
         private void OnAllyButton(byte code)
         {
             if (Services.Sleep.SleepCoordinator.Active) return;
@@ -712,32 +732,116 @@ namespace Scarlett
         }
 
         /// <summary>
-        /// What a hold runs, chosen per button under Settings → In game (HoldShortcuts): by default holding the Library
-        /// button (or the Armoury Crate button on the Allys without an Xbox button) opens Task View and holding Command
-        /// Center opens Game Bar. Holds act only on an Ally that isn't a living-room PC. The Armoury Crate button's hold
-        /// code (167, older Allys) counts whenever its slot has an action. The holds the chip's keyboard types (F22 =
-        /// Library, F21 = Command Center) count only while Scarlett is in charge, as for the Command Center click:
-        /// otherwise Armoury Crate SE runs and acts on those keys itself. Asked on the button listener's thread:
-        /// everything read here is a plain settings value (the saved holds are replaced, never changed in place).
+        /// Whether a button can have a hold now: it obeys its map and has a hold slot on this device (the Legion
+        /// buttons have none, and the Allys without an Xbox button type Ctrl+Alt+Del on a held Command Center
+        /// themselves: DeviceButtons.SlotExists). The Armoury Crate button's hold code (167, older Allys) counts
+        /// whenever that holds; the holds the chip's keyboard types (F22 = Library, F21 = Command Center) only while
+        /// Scarlett is in charge, as for the press: otherwise Armoury Crate SE runs and acts on those keys itself.
+        /// What the hold does, if anything, depends on the map in front and is looked up when it happens
+        /// (<see cref="RunDeviceButton"/>). Asked on the button listener's thread: everything read here is a plain
+        /// settings value.
         /// </summary>
         private static bool HasHoldShortcut(byte code) =>
-            ShortcutsApply(code) && HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) != null;
+            DeviceButtonApplies(code) && ControllerMap.DeviceFamily is { } family
+            && HoldShortcuts.SlotFor(code) is { } button && DeviceButtons.SlotExists(family, button, DeviceSlot.Hold);
 
         /// <summary>
-        /// Whether this button's hold and press shortcuts count now (see <see cref="HasHoldShortcut"/>). A third-party app
-        /// in control handles the Library button itself, so its shortcuts don't count then. Asked on the listener's thread.
+        /// Whether this button obeys its map now (DeviceButtons.Applies): on an Ally or a Legion Go that isn't a
+        /// living-room PC, while Scarlett is in control (the older Allys' Armoury Crate button always), and a
+        /// third-party app in control keeps the Library button. Asked on the listener's thread.
         /// </summary>
-        private static bool ShortcutsApply(byte code) =>
-            AllyModel.Current != null && !DeviceProfile.IsLivingRoom
-            && !(PowerService.ThirdPartyHasButtons && (code is AllyButtons.LibraryPress or AllyButtons.LegacyAcPress))
-            && (code == AllyButtons.LegacyAcPress || ((code is AllyButtons.LibraryPress or AllyButtons.CommandCenterPress) && PowerService.ScarlettControl));
+        private static bool DeviceButtonApplies(byte code) =>
+            DeviceButtons.Applies(code, ControllerMap.DeviceFamily, PowerService.ScarlettControl, PowerService.ThirdPartyHasButtons);
 
         private void OnAllyButtonHeld(byte code)
         {
-            if (HoldShortcuts.ActionForButton(code, SettingsStore.Data.HoldShortcuts) is not { } action) return;
             if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
-            Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
-            DispatcherQueue.TryEnqueue(() => RunHoldAction(action));
+            DispatcherQueue.TryEnqueue(() => RunDeviceButton(code, held: true));
+        }
+
+        /// <summary>
+        /// The library game or app whose map the device buttons follow now, by its key: the game the in-game menu is
+        /// open over, else the game or app in front. Null: nothing from the library is in front (Scarlett's home, the
+        /// desktop, anything else), which is the Outside games map.
+        /// </summary>
+        private string? DeviceButtonContext()
+        {
+            if (ShellPageControl.GameMenuOpen) return ShellPageControl.GameMenuGame?.Key;
+            if (GameSession.IsForeground(_hwnd)) return null;
+            return PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key;
+        }
+
+        /// <summary>
+        /// Run a device button's press or hold as its map says (DeviceButtons decides, by the map in front and whether a
+        /// Secondary-function paddle is held). On the UI thread.
+        /// </summary>
+        private void RunDeviceButton(byte code, bool held)
+        {
+            if (_shuttingDown || ControllerMap.DeviceFamily is not { } family || HoldShortcuts.SlotFor(code) is not { } button) return;
+            // The welcome tour asks for a Command Center press at Scarlett's home and shows the in-game menu for it.
+            if (!held && button == DeviceButtons.CommandCenter && SettingsStore.Data.InGameMenu && !UpdatePageControl.IsShowing
+                && GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;
+            var settings = SettingsStore.Data.DeviceButtons;
+            string? context = DeviceButtonContext();
+            var function = held ? DeviceButtons.ForHold(settings, family, button, context)
+                : DeviceButtons.ForPress(settings, family, button, context, GameControllerMapping.SecondaryLayerHeld);
+            if (function is not { } run) return;
+            if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
+            RunDeviceFunction(run);
+        }
+
+        private void RunDeviceFunction(DeviceFunction function)
+        {
+            if (function.IsKey)
+            {
+                TapKeys(function.Key);
+                return;
+            }
+            switch (function.Action)
+            {
+                case DeviceButtons.Menu:
+                    // Scarlett's menu over Home or a game, with the Command Center widget as a fallback.
+                    HandleMenuRequest(openWidgetInLauncher: true);
+                    break;
+                case DeviceButtons.Widget:
+                    if (UpdatePageControl.IsShowing) return;
+                    // Not over a game that is still starting, as the press never did while the in-game menu is on.
+                    if (ShellPageControl.GameStarting && SettingsStore.Data.InGameMenu) return;
+                    // Over the in-game menu: the menu closes and the game stays paused.
+                    if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+                    OpenWidget();
+                    break;
+                case DeviceButtons.OpenLibrary:
+                    if (UpdatePageControl.IsShowing) return;
+                    // Other apps may react to the same press and grab the screen, so take the foreground back a
+                    // moment later too.
+                    App.ShowTabFromRedirect("library");
+                    _ = Task.Delay(700).ContinueWith(_ => App.ShowTabFromRedirect("library"));
+                    break;
+                case { } action when action != DeviceButtons.Nothing:
+                    RunHoldAction(action);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Type a key or combination once for whatever is in front: the device buttons report a click, never how long
+        /// they are held, so the keys go down (modifiers first), stay for a moment (games read the keyboard once per
+        /// frame) and come up in reverse.
+        /// </summary>
+        private static async void TapKeys(int keyCombo)
+        {
+            var keys = KeyCombo.Keys(keyCombo);
+            try
+            {
+                foreach (ushort key in keys) GameSession.SetMappedKey(key, down: true);
+                await Task.Delay(60);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] sending keys failed: {ex.Message}"); }
+            finally
+            {
+                for (int i = keys.Count - 1; i >= 0; i--) GameSession.SetMappedKey(keys[i], down: false);
+            }
         }
 
         /// <summary>A secondary function's Windows action (paddle held + button): run as a hold shortcut's action runs.</summary>
@@ -747,18 +851,26 @@ namespace Scarlett
             RunHoldAction(action);
         }
 
+        /// <summary>A Desktop map button's Windows action (desktop controls): run as a hold shortcut's action runs.</summary>
+        private void OnDesktopAction(string action)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || _shuttingDown) return;
+            RunHoldAction(action);
+        }
+
         /// <summary>Run a HoldShortcuts action on the UI thread, minding the in-game menu.</summary>
         private void RunHoldAction(string action)
         {
-            // A screenshot over the in-game menu is taken as the menu's own Screenshot takes it: the game resumes
-            // and the shot follows once the menu has faded, so it shows the game rather than the menu or a pause screen.
+            // A screenshot over the in-game menu: the game resumes and the shot follows once the menu has faded, so it
+            // shows the game rather than the menu or a pause screen.
             if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
             {
                 ShellPageControl.ResumeFromMenu();
                 _ = Task.Delay(700).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => CommandCenterBridge.RunAction(action)));
                 return;
             }
-            // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget.
+            // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget. Over
+            // Home the menu just closes (ResumeFromMenu has no game to resume there).
             if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
             CommandCenterBridge.RunAction(action);
         }
@@ -779,29 +891,204 @@ namespace Scarlett
         private void HandleMenuRequest(bool openWidgetInLauncher, bool keyboard = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
-            if (SettingsStore.Data.InGameMenu)
+            bool scarlettInFront = GameSession.IsForeground(_hwnd);
+            if (scarlettInFront && ShellPageControl.TryOpenTourMenu()) return;
+            bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = SettingsStore.Data.InGameMenu;
+            Game? game = null;
+            IntPtr target = IntPtr.Zero;
+            if (!menuOpen && !starting && inGameMenu)
             {
-                if (GameSession.IsForeground(_hwnd) && ShellPageControl.TryOpenTourMenu()) return;
-                if (ShellPageControl.GameMenuOpen) { ShellPageControl.ResumeFromMenu(); return; }
-                if (!ShellPageControl.GameStarting)
-                {
-                    var target = LaunchMonitor.Foreground;
-                    var game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
-                    if (game != null && target == LaunchMonitor.Foreground) { OpenGameMenu(game, target, preferKeyboard: keyboard); return; }
-                }
-                else if (openWidgetInLauncher) return;
+                target = LaunchMonitor.Foreground;
+                game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
+                if (target != LaunchMonitor.Foreground) game = null;
             }
-            if (openWidgetInLauncher) OpenWidget();
-            else if (!GameSession.IsForeground(_hwnd)) ReturnLivingRoomHome();
+            switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, openWidgetInLauncher))
+            {
+                // Over Home the menu just closes; over a game the game resumes.
+                case MenuRequestStep.CloseMenu: ShellPageControl.ResumeFromMenu(); break;
+                case MenuRequestStep.OpenGameMenu: OpenGameMenu(game!, target, preferKeyboard: keyboard); break;
+                case MenuRequestStep.OpenHomeMenu: ShellPageControl.OpenHomeMenu(); break;
+                case MenuRequestStep.OpenWidget: OpenWidget(); break;
+                case MenuRequestStep.ReturnHome: ReturnLivingRoomHome(); break;
+            }
         }
 
-        private static void OpenWidget()
+        private static string WidgetDetails() =>
+            $"widget installed: {ArmouryCrateServices.WidgetInstalled switch { true => "yes", false => "no", _ => "unknown" }}, " +
+            $"Game Bar slot: {ArmouryCrateServices.WidgetSlot}, Developer Mode: {ArmouryCrateServices.DeveloperMode}";
+
+        private void OpenWidget()
+        {
+            // Without Scarlett's widget the Game Bar link can only open Game Bar on whatever is in its device slot
+            // (Armoury Crate's widget, reported on a ROG Ally with 0.2.0): Scarlett's own menu, on its System tab, instead.
+            if (ArmouryCrateServices.WidgetInstalled == false)
+            {
+                DebugLogger.Log($"[AllyButtons] Command Center: Scarlett's widget isn't installed, opening Scarlett's menu ({WidgetDetails()})");
+                App.ShowTabFromRedirect("system");
+                return;
+            }
+            string foreground = ProcessName(GameSession.ForegroundProcessId);
+            var lastReport = CommandCenterBridge.LastWidgetHeartbeat;
+            bool showing = WidgetPress.GameBarShowing((DateTime.UtcNow - lastReport).TotalMilliseconds,
+                reportedSinceOwnClose: lastReport > _gameBarClosedAt.AddMilliseconds(WidgetPress.CloseSettleMs));
+            switch (WidgetPress.Decide(_widgetPressBusy, showing))
+            {
+                case WidgetPressStep.Ignore:
+                    DebugLogger.Log("[AllyButtons] Command Center: still settling the last press");
+                    return;
+                case WidgetPressStep.CloseGameBar:
+                    CloseGameBar();
+                    return;
+                default:
+                    OpenGameBarForWidget(foreground);
+                    return;
+            }
+        }
+
+        /// <summary>Send Game Bar the link that moves it to Scarlett's widget. False (and Scarlett's menu) when it can't be sent.</summary>
+        private bool SendWidgetLink()
         {
             var uri = ArmouryCrateServices.WidgetUri;
             DebugLogger.Log($"[AllyButtons] Command Center -> {uri}");
             // Opened through the shell (like Start-Process), which Game Bar accepts; Launcher.LaunchUriAsync didn't.
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose(); }
-            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] widget launch failed: {ex.Message}"); App.ShowTabFromRedirect("system"); }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose(); return true; }
+            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] widget launch failed: {ex.Message}"); App.ShowTabFromRedirect("system"); return false; }
+        }
+
+        // True from a press until it is settled (Game Bar up, or known not to be): presses meanwhile are ignored.
+        private bool _widgetPressBusy;
+        private DateTime _gameBarAskedAt;
+        private DispatcherQueueTimer? _gameBarWait;
+
+        /// <summary>
+        /// Show Game Bar with Win+G, as the hold shortcut does, and get it onto Scarlett's widget with the link (see
+        /// WidgetPress for why it takes both): at Scarlett's home the link also goes out just before Win+G, and
+        /// everywhere it goes out once the widget reports that Game Bar is up.
+        /// </summary>
+        private async void OpenGameBarForWidget(string foreground)
+        {
+            _widgetPressBusy = true;
+            _widgetPressCount++;
+            bool home = GameSession.IsForeground(_hwnd);
+            DebugLogger.Log($"[AllyButtons] Command Center -> Game Bar with Win+G{(home ? ", link first" : "")} (foreground: {foreground})");
+            if (home)
+            {
+                if (!SendWidgetLink()) { _widgetPressBusy = false; return; }
+                await Task.Delay(WidgetPress.LinkLeadMs);
+                if (_shuttingDown) { _widgetPressBusy = false; return; }
+            }
+            try { CommandCenterBridge.RunAction(HoldShortcuts.GameBar); }
+            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] Win+G failed: {ex.Message}"); }
+            _gameBarAskedAt = DateTime.UtcNow;
+            if (_gameBarWait == null)
+            {
+                _gameBarWait = DispatcherQueue.CreateTimer();
+                _gameBarWait.Interval = TimeSpan.FromMilliseconds(50);
+                _gameBarWait.IsRepeating = true;
+                _gameBarWait.Tick += (_, _) => CheckWidgetReported();
+            }
+            _gameBarWait.Stop();
+            _gameBarWait.Start();
+            WatchWidgetOpening();
+        }
+
+        private void CheckWidgetReported()
+        {
+            int waited = (int)(DateTime.UtcNow - _gameBarAskedAt).TotalMilliseconds;
+            bool reported = CommandCenterBridge.LastWidgetHeartbeat >= _gameBarAskedAt;
+            if (!_shuttingDown && !WidgetPress.WaitOver(reported, waited)) return;
+            _gameBarWait?.Stop();
+            _widgetPressBusy = false;
+            if (_shuttingDown) return;
+            DebugLogger.Log(reported
+                ? $"[AllyButtons] Game Bar is up after {waited} ms, moving it to Scarlett's widget"
+                : $"[AllyButtons] no word from Scarlett's widget after {waited} ms, sending the link anyway (foreground: {ProcessName(GameSession.ForegroundProcessId)})");
+            SendWidgetLink();
+        }
+
+        private DateTime _gameBarClosedAt;
+        private int _widgetPressCount;
+
+        /// <summary>
+        /// A press while Game Bar is up closes it: Win+G again. The widget's last report may be from just before Game
+        /// Bar was closed some other way, in which case this Win+G opened it instead: look again shortly, and if the
+        /// widget reports after all, send the link the opening still needs.
+        /// </summary>
+        private async void CloseGameBar()
+        {
+            DebugLogger.Log("[AllyButtons] Command Center: Game Bar is on screen, closing it with Win+G");
+            _widgetWatch?.Stop();
+            _widgetPressBusy = true;
+            int press = ++_widgetPressCount;
+            var closedAt = _gameBarClosedAt = DateTime.UtcNow;
+            try { CommandCenterBridge.RunAction(HoldShortcuts.GameBar); }
+            catch (Exception ex) { DebugLogger.Log($"[AllyButtons] Win+G failed: {ex.Message}"); }
+            try { await Task.Delay(WidgetPress.CloseSettleMs); }
+            finally { _widgetPressBusy = false; }
+            await Task.Delay(WidgetPress.CloseCheckMs - WidgetPress.CloseSettleMs);
+            if (_shuttingDown || press != _widgetPressCount) return;
+            if (CommandCenterBridge.LastWidgetHeartbeat <= closedAt.AddMilliseconds(WidgetPress.CloseSettleMs)) return;
+            DebugLogger.Log("[AllyButtons] Command Center: Game Bar had already been closed, so that opened it; moving it to Scarlett's widget");
+            SendWidgetLink();
+        }
+
+        // How long a launched widget gets to come alive. Generous: a cold Game Bar start on the Xbox Ally X can take
+        // several seconds, and Scarlett must not jump in front of a widget that is merely slow.
+        private const int WidgetOpenTimeoutMs = 6000;
+        private DispatcherQueueTimer? _widgetWatch;
+        private DateTime _widgetLaunchedAt;
+
+        /// <summary>
+        /// Neither Win+G nor the Game Bar link gives a sign whether anything opened: on some Allys nothing does, on others
+        /// Game Bar opens on ASUS's widget instead. Scarlett's widget touches widget-alive every second while Game Bar
+        /// is up, so watch for a touch after the press and log how it went. If it never came and Game Bar isn't in front either,
+        /// the press would have done nothing: bring Scarlett up with its menu instead. Another press restarts the watch.
+        /// </summary>
+        private void WatchWidgetOpening()
+        {
+            _widgetLaunchedAt = DateTime.UtcNow;
+            if (_widgetWatch == null)
+            {
+                _widgetWatch = DispatcherQueue.CreateTimer();
+                _widgetWatch.Interval = TimeSpan.FromMilliseconds(500);
+                _widgetWatch.IsRepeating = true;
+                _widgetWatch.Tick += (_, _) => CheckWidgetOpened();
+            }
+            _widgetWatch.Stop();
+            _widgetWatch.Start();
+        }
+
+        private void CheckWidgetOpened()
+        {
+            int elapsed = (int)(DateTime.UtcNow - _widgetLaunchedAt).TotalMilliseconds;
+            bool opened = CommandCenterBridge.LastWidgetHeartbeat >= _widgetLaunchedAt;
+            if (!opened && elapsed < WidgetOpenTimeoutMs && !_shuttingDown) return;
+            _widgetWatch?.Stop();
+            string details = WidgetDetails();
+            if (opened)
+            {
+                DebugLogger.Log($"[AllyButtons] Scarlett's widget reported {elapsed} ms after the press ({details})");
+                return;
+            }
+            if (_shuttingDown) return;
+            int pid = GameSession.ForegroundProcessId;
+            string foreground = ProcessName(pid);
+            DebugLogger.Log($"[AllyButtons] Scarlett's widget did not report within {WidgetOpenTimeoutMs / 1000} s (foreground: {foreground}, {details})");
+            // The player is looking at Game Bar (ASUS's widget, or Game Bar without one): leave it to them. A game
+            // started meanwhile keeps the screen too.
+            if (WidgetPress.IsGameBar(foreground) || PowerService.GameForForegroundProcess(pid) != null) return;
+            App.ShowTabFromRedirect("system");
+        }
+
+        private static string ProcessName(int pid)
+        {
+            if (pid == 0) return "(none)";
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcessById(pid);
+                return process.ProcessName;
+            }
+            catch { return $"(pid {pid})"; }
         }
 
         private async void OpenGameMenu(Game game, IntPtr hwnd, bool preferKeyboard)
@@ -810,8 +1097,19 @@ namespace Scarlett
             _menuOpening = true;
             bool paused = false;
             bool allowFreeze = false;
+            bool opened = false;
             try
             {
+                // The game behind the menu, copied before anything of Scarlett is on screen: the performance overlay steps
+                // aside first (it would be in the copy, and the menu hides it anyway), then the copy is taken before
+                // Escape brings up the game's own pause screen. Off the UI thread; the blur happens as the menu opens.
+                bool overlay = OverlayService.Showing;
+                if (overlay) OverlayService.HideForMenu(true);
+                var backdrop = await Task.Run(() =>
+                {
+                    if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
+                    return GameSession.IsForeground(hwnd) ? MenuBackdrop.Capture(hwnd) : null;
+                });
                 if (SettingsStore.Data.InGameMenuPause)
                     (paused, allowFreeze) = await Task.Run(() =>
                     {
@@ -821,14 +1119,19 @@ namespace Scarlett
                         return (true, false);
                     });
                 if (!GameSession.IsForeground(hwnd)) return;
-                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard);
+                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard, backdrop);
+                opened = true;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[GameMenu] open failed: {ex}");
                 if (paused && GameSession.IsForeground(hwnd)) await Task.Run(() => GameSession.TapKey(GameSession.VkEscape));
             }
-            finally { _menuOpening = false; }
+            finally
+            {
+                _menuOpening = false;
+                if (!opened && !ShellPageControl.GameMenuOpen) OverlayService.HideForMenu(false); // stepped aside for nothing
+            }
         }
     }
 }

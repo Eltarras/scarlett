@@ -126,14 +126,15 @@ namespace Scarlett.Services.Power
         /// <param name="onStep">Gets each progress marker the handoff writes (see <see cref="ArmouryCrateServices.RunElevatedAsync"/>).
         /// The markers go around <see cref="LegionScripts.ChangeScript"/>: one before it for Legion Space, and one at the
         /// start of the Game Bar slot change it runs last.</param>
-        internal static Task<bool> SetEnabledAsync(bool enabled, string requestPath, LegionModel model, Action<string>? onStep = null)
+        /// <param name="others">Run after Legion Space's own change, inside the same rollback (<see cref="LegionScripts.ChangeScript"/>).</param>
+        internal static Task<bool> SetEnabledAsync(bool enabled, string requestPath, LegionModel model, Action<string>? onStep = null, string others = "")
         {
             string helperPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Scarlett", "legion-power.ps1");
             string user = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
             DebugLogger.Log($"[Power] {(enabled ? "re-enabling" : "stopping")} Legion Space services (helper for {user} at {helperPath})");
             string change = LegionScripts.ChangeScript(enabled, user, helperPath,
                 LegionScripts.HelperScript(requestPath, LegionModel.MinWatts, model.MaxWatts),
-                "Step 'widget'; " + ArmouryCrateServices.SlotScript(!enabled, makersWidget: null));
+                "Step 'widget'; " + ArmouryCrateServices.SlotScript(!enabled, makersWidget: null), others);
             return ArmouryCrateServices.RunElevatedAsync($"Step '{(enabled ? "maker-on" : "maker-off")}'\n" + change, onStep);
         }
     }

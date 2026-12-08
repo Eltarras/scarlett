@@ -63,12 +63,21 @@ namespace Scarlett.Services
             DebugLogger.Log($"[Widget] bridge ready at {_dir}");
         }
 
-        private static bool WidgetOpen
+        /// <summary>Whether the widget is open: it touched widget-alive within the last 5 s.</summary>
+        internal static bool WidgetOpen => DateTime.UtcNow - LastWidgetHeartbeat < TimeSpan.FromSeconds(5);
+
+        /// <summary>When the widget last touched widget-alive (UTC); DateTime.MinValue when never or unreadable.</summary>
+        internal static DateTime LastWidgetHeartbeat
         {
             get
             {
-                try { return _dir != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(Path.Combine(_dir, "widget-alive")) < TimeSpan.FromSeconds(5); }
-                catch { return false; }
+                if (_dir == null) return DateTime.MinValue;
+                try
+                {
+                    var file = Path.Combine(_dir, "widget-alive");
+                    return File.Exists(file) ? File.GetLastWriteTimeUtc(file) : DateTime.MinValue;
+                }
+                catch { return DateTime.MinValue; }
             }
         }
 
@@ -171,6 +180,9 @@ namespace Scarlett.Services
                 case "action":
                     RunAction((string?)c["name"] ?? "");
                     break;
+                case "desktop": // desktop controls on or off for the app behind Game Bar (DesktopControlsService.Toggle)
+                    DesktopControlsService.Toggle();
+                    break;
                 case "qr": // Quick Resume test hook: suspend the running game / resume a suspended one
                 {
                     if ((string?)c["op"] == "suspend" && PowerService.ForegroundGame is Game sg) { _lastError = QuickResume.Suspend(sg, false); App.ShowTabFromRedirect("home"); }
@@ -180,8 +192,14 @@ namespace Scarlett.Services
                 case "menu": // same as pressing the Command Center button (for testing without the device in hand)
                     MenuRequested?.Invoke();
                     break;
-                case "fpsSetup":
-                    _ = FpsService.SetupAsync().ContinueWith(_ => Task.Run(WriteState));
+                case "fpsSetup": // the widget's Set up frame counter: the result shows as the state's "ov.fps", or as its error
+                    _ = Task.Run(async () =>
+                    {
+                        var result = await FpsService.SetupAsync();
+                        // Working now shows as the setup row going away, not in the widget's error line.
+                        if (result is FpsSetupResult r && r != FpsSetupResult.Ready && FpsSetupMessage(r) is { } message) _lastError = message;
+                        WriteState();
+                    });
                     break;
                 case "overlay":
                 {
@@ -210,6 +228,15 @@ namespace Scarlett.Services
                 }
             }
         }
+
+        /// <summary>What the player is told after the frame counter's setup (null when it waits for a sign-out: the caller says that its own way).</summary>
+        internal static string? FpsSetupMessage(FpsSetupResult result) => result switch
+        {
+            FpsSetupResult.Ready => L10n.Get("FrameCounterOn"),
+            FpsSetupResult.Declined => L10n.Get("FrameCounterSetupDeclined"),
+            FpsSetupResult.Failed => L10n.Get("FrameCounterSetupNoAccess"),
+            _ => null,
+        };
 
         private static JsonObject Gfx()
         {
@@ -383,6 +410,7 @@ namespace Scarlett.Services
                 case "record": Keys.Send(Keys.Win, Keys.Alt, 0x47 /* G */); break;
                 case "taskmgr": Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); break;
                 case "keyboard": OnScreenKeyboard.Toggle(); break;
+                case "desktop": DesktopControlsService.Toggle(); break;
                 case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
             }
@@ -499,9 +527,20 @@ namespace Scarlett.Services
                         ["gfx"] = Gfx(),
                         ["lighting"] = Lighting(),
                         ["lossless"] = Lossless(game),
+                        ["desk"] = DesktopState(),
                         ["err"] = _lastError,
                     };
                     return state;
+        }
+
+        /// <summary>
+        /// Desktop controls for the widget's tile: the app they would be turned on or off for (the one behind Game Bar)
+        /// and whether they are set to be on there. Null while there is no such app (a game in front, or none seen yet).
+        /// </summary>
+        private static JsonObject? DesktopState()
+        {
+            if (DesktopControlsService.LastApp is not { } app) return null;
+            return new JsonObject { ["app"] = app.Name, ["on"] = app.On, ["active"] = DesktopControlsService.Active };
         }
 
         // ── Metrics ─────────────────────────────────────────────────────

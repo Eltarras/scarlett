@@ -16,10 +16,11 @@ namespace Scarlett.Services
     {
         internal const string LibrarySlot = "library", CommandCenterSlot = "commandCenter";
         internal const string Nothing = "none", TaskView = "taskview", GameBar = "gamebar", Screenshot = "screenshot",
-            Record = "record", Keyboard = "keyboard", TaskManager = "taskmgr";
+            Record = "record", Keyboard = "keyboard", TaskManager = "taskmgr",
+            DesktopControls = "desktop";
 
         /// <summary>Every choice, in the order the setting steps through them.</summary>
-        internal static readonly string[] Actions = { Nothing, TaskView, GameBar, Screenshot, Record, Keyboard, TaskManager };
+        internal static readonly string[] Actions = { Nothing, TaskView, GameBar, Screenshot, Record, Keyboard, TaskManager, DesktopControls };
 
         /// <summary>The slot a button's hold uses (by press code), or null for a button without one.</summary>
         internal static string? SlotFor(byte code) => code switch
@@ -30,6 +31,13 @@ namespace Scarlett.Services
         };
 
         internal static string Default(string slot) => slot == CommandCenterSlot ? GameBar : TaskView;
+
+        /// <summary>
+        /// Whether Scarlett can give this slot a hold on this Ally. On the Allys without an Xbox button (Ally, Ally X)
+        /// the controller's own firmware types Ctrl+Alt+Del when Command Center is held for about three seconds (ASUS
+        /// documents it), and Windows lets no app catch or block Ctrl+Alt+Del, so that button has no hold of Scarlett's.
+        /// </summary>
+        internal static bool SlotCanHold(string slot, bool hasXboxButton) => hasXboxButton || slot != CommandCenterSlot;
 
         /// <summary>The slot's action: the saved one when it is known, otherwise the default. May be <see cref="Nothing"/>.</summary>
         internal static string ActionFor(string slot, IReadOnlyDictionary<string, string>? saved) =>

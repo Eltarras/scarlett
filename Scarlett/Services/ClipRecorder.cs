@@ -104,7 +104,8 @@ namespace Scarlett.Services
             return px;
         }
 
-        private static void BoxBlur(byte[] src, byte[] dst, int w, int h, int r, bool horizontal)
+        /// <summary>One box blur pass over BGRA pixels, along rows or columns (alpha comes out opaque). Also MenuBackdrop's.</summary>
+        internal static void BoxBlur(byte[] src, byte[] dst, int w, int h, int r, bool horizontal)
         {
             int lines = horizontal ? h : w, len = horizontal ? w : h;
             int step = horizontal ? 4 : w * 4, lineStep = horizontal ? w * 4 : 4;

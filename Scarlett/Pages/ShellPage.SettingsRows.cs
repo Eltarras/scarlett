@@ -53,7 +53,9 @@ namespace Scarlett.Pages
                     Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; SaveAndApply(); UpdateJumpLabel(); UpdateHero(); } },
                 new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
-                    IsOn = () => !d.HidePlayStats, Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); } },
+                    IsOn = () => !d.HidePlayStats,
+                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); BuildLibrary(); ActiveSettings?.Rebuild(); } },
+                .. AchievementPopupRows(),
                 new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                     Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },
                     Selected = () => d.Clock24h ? 1 : 0,
@@ -69,6 +71,46 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("GamesShown"), Glyph = "", Detail = L10n.Get("GamesShownDescription"), Stepper = true,
                     Value = () => d.RecentCount.ToString(),
                     Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); SaveAndApply(); Rebuild(); } },
+            ];
+        }
+
+        /// <summary>
+        /// Achievement pop-ups, under Time played and achievements, and only while those are shown: with them hidden
+        /// there are no pop-ups either. The default leaves them to the store where it shows its own (Steam's overlay, the
+        /// Epic launcher's), so only Epic games started through Legendary get Scarlett's.
+        /// </summary>
+        private PadRow[] AchievementPopupRows()
+        {
+            var d = SettingsStore.Data;
+            if (d.HidePlayStats) return [];
+            var modes = AchievementPopupRule.Modes;
+            return
+            [
+                new() { Label = L10n.Get("AchievementPopups"), Glyph = "\uEA8F", Indent = true,
+                    Detail = L10n.Get("AchievementPopupsDescription"),
+                    Options = new[] { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") },
+                    Selected = () => Array.IndexOf(modes, AchievementPopupRule.ModeFor(d.AchievementPopups)),
+                    Choose = i => { d.AchievementPopups = modes[i]; SettingsStore.Save(); Rebuild(); } },
+                // Style and position only while there are pop-ups to show.
+                .. (AchievementPopupRule.ModeFor(d.AchievementPopups) == AchievementPopupRule.Off ? [] : AchievementPopupLookRows()),
+            ];
+        }
+
+        private PadRow[] AchievementPopupLookRows()
+        {
+            var d = SettingsStore.Data;
+            var styles = AchievementPopupLook.Styles;
+            var positions = AchievementPopupLook.Positions;
+            return
+            [
+                new() { Label = L10n.Get("AchievementPopupStyle"), Glyph = "\uE771", Indent = true,
+                    Options = new[] { L10n.Get("AchievementPopupCapsule"), L10n.Get("AchievementPopupCard"), L10n.Get("AchievementPopupChip"), L10n.Get("AchievementPopupTile") },
+                    Selected = () => Array.IndexOf(styles, AchievementPopupLook.StyleFor(d.AchievementPopupStyle)),
+                    Choose = i => { d.AchievementPopupStyle = styles[i]; SettingsStore.Save(); } },
+                new() { Label = L10n.Get("AchievementPopupPosition"), Glyph = "\uE8A0", Indent = true,
+                    Options = new[] { L10n.Get("TopLeft"), L10n.Get("Top"), L10n.Get("TopRight"), L10n.Get("BottomLeft"), L10n.Get("Bottom"), L10n.Get("BottomRight") },
+                    Selected = () => Array.IndexOf(positions, AchievementPopupLook.PositionFor(d.AchievementPopupPosition)),
+                    Choose = i => { d.AchievementPopupPosition = positions[i]; SettingsStore.Save(); } },
             ];
         }
 
@@ -252,66 +294,17 @@ namespace Scarlett.Pages
                 Note = () => d.InGameMenu ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("InGameMenu")),
                 IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; SaveAndApply(); } });
 
-            // Hold shortcuts, where one can work (MainWindow.HasHoldShortcut), left button first and named as each
-            // generation names them (see HoldShortcutSlots): Command Center and Armoury Crate on the Allys without an
-            // Xbox button, Armoury Crate and Library on the Xbox Allys. The older Allys' Armoury Crate button counts
-            // always; the others only count while Scarlett is in charge (Armoury Crate acts on them otherwise), so
-            // they are shown blocked under Armoury Crate, to be found.
-            PadRow Hold(string slot, string label, string detail, Func<string?>? blocked = null) => new()
-            {
-                Label = label, Glyph = "", Detail = detail, Blocked = blocked,
-                Options = HoldShortcuts.Actions.Select(HoldActionName).ToArray(),
-                Selected = () => Array.IndexOf(HoldShortcuts.Actions, HoldShortcuts.ActionFor(slot, d.HoldShortcuts)),
-                Choose = i => { d.HoldShortcuts = HoldShortcuts.With(d.HoldShortcuts, slot, HoldShortcuts.Actions[i]); SaveAndApply(); },
-            };
-            // Each button's press sits above its hold and counts where the hold does (MainWindow.ShortcutsApply). The
-            // first choice is what the press does now, named for it.
-            PadRow Press(string slot, string label, string detail, string today, Func<string?>? blocked = null) => new()
-            {
-                Label = label, Glyph = "", Detail = detail, Blocked = blocked,
-                Options = PressShortcuts.Actions.Select(a => a == PressShortcuts.Default ? today : HoldActionName(a)).ToArray(),
-                Selected = () => Array.IndexOf(PressShortcuts.Actions, PressShortcuts.ActionFor(slot, d.PressShortcuts)),
-                Choose = i => { d.PressShortcuts = PressShortcuts.With(d.PressShortcuts, slot, PressShortcuts.Actions[i]); SaveAndApply(); },
-            };
-            var holds = new List<PadRow>();
-            if (!DeviceProfile.IsLivingRoom && AllyModel.Current is { } ally)
-            {
-                static string? NeedsControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
-                if (!ally.HasXboxButton)
-                {
-                    holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressCommandCenter"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
-                    holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldCommandCenter"), L10n.Get("HoldCommandCenterDescription"), NeedsControl));
-                    holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressArmouryCrate"), L10n.Get("PressArmouryCrateDescription"), L10n.Get("PressActionOpenLibrary")));
-                    holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription")));
-                }
-                else
-                {
-                    // The left button, Command Center on the older Allys, is the Xbox Allys' Armoury Crate button.
-                    holds.Add(Press(HoldShortcuts.CommandCenterSlot, L10n.Get("PressArmouryCrate"), L10n.Get("PressCommandCenterDescription"), L10n.Get("PressActionMenuOrWidget"), NeedsControl));
-                    holds.Add(Hold(HoldShortcuts.CommandCenterSlot, L10n.Get("HoldArmouryCrate"), L10n.Get("HoldArmouryCrateDescription"), NeedsControl));
-                    holds.Add(Press(HoldShortcuts.LibrarySlot, L10n.Get("PressLibrary"), L10n.Get("PressLibraryDescription"), L10n.Get("PressActionOpenLibrary"), NeedsControl));
-                    holds.Add(Hold(HoldShortcuts.LibrarySlot, L10n.Get("HoldLibrary"), L10n.Get("HoldLibraryDescription"), NeedsControl));
-                }
-            }
-            if (holds.Count > 0)
-            {
-                rows.Add(PadRow.Section(L10n.Get("HoldShortcuts")));
-                rows.AddRange(holds);
-            }
             return rows.ToArray();
         }
 
         private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };
 
-        /// <summary>"Menu on · Hold: Task View"; on a living-room PC "Menu on · View + Menu".</summary>
+        /// <summary>"Menu on"; on a living-room PC "Menu on · View + Menu".</summary>
         private static string InGameSummary()
         {
             var d = SettingsStore.Data;
             var parts = new List<string> { L10n.Get(d.InGameMenu ? "MenuOn" : "MenuOff") };
             if (DeviceProfile.IsLivingRoom) parts.Add(MenuButtonOptions()[d.XboxButtonMenu ? 1 : 0]);
-            // The Library-slot hold (Hold Armoury Crate / Hold Library), where it works now.
-            else if (AllyModel.Current is { } ally && (!ally.HasXboxButton || PowerService.ScarlettControl))
-                parts.Add(L10n.Format("Hold0", HoldActionName(HoldShortcuts.ActionFor(HoldShortcuts.LibrarySlot, d.HoldShortcuts))));
             return string.Join(" · ", parts);
         }
 
@@ -492,8 +485,8 @@ namespace Scarlett.Pages
 
         // ── Controller ──────────────────────────────────────────────────
 
-        /// <summary>The map being edited: "Default map", or "{game} · {n} changed" (the picture page's header).</summary>
-        private static string ControllerSummary() => ControllerMap.MapTitle(ControllerMap.Editing);
+        /// <summary>The map being edited: "In games", "Outside games", "Desktop map", or "{game} · {n} changed" (the picture page's header).</summary>
+        private static string ControllerSummary() => ControllerMap.EditingTitle;
 
         // ── System ──────────────────────────────────────────────────────
 
@@ -533,6 +526,12 @@ namespace Scarlett.Pages
                     Preview = () => SettingsHub.Schematic(SettingsHubLayout),
                     PreviewOption = i => SettingsHub.Schematic(i == 1),
                     Choose = i => SetSettingsLayout(i == 1) },
+                new() { Label = L10n.Get("MenuLayout"), Glyph = "\uE8A9", Detail = L10n.Get("MenuLayoutDescription"),
+                    Options = new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },
+                    Selected = () => GameMenuRailLayout ? 1 : 0,
+                    Preview = () => GameMenuSchematic.Draw(GameMenuRailLayout),
+                    PreviewOption = i => GameMenuSchematic.Draw(i == 1),
+                    Choose = i => SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; SaveAndApply(); } },
                 DeviceProfile.IsLivingRoom

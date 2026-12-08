@@ -3,12 +3,6 @@
 Scarlett's own code is MIT licensed (see [LICENSE](LICENSE)). It ships with, downloads, or talks to the
 following third-party software and services, which keep their own licenses and terms.
 
-## Bundled
-
-| Component | Use | License |
-|---|---|---|
-| [PresentMon](https://github.com/GameTechDev/PresentMon) (Intel) | FPS counter | MIT, see `Scarlett/Tools/PresentMon/LICENSE.txt` |
-
 ## Downloaded on your device
 
 First-run setup and Controller settings show ASUS's product images of the ROG Ally models, taken from the

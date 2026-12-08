@@ -18,7 +18,7 @@ using Windows.ApplicationModel.DataTransfer;
 
 namespace Scarlett.Pages
 {
-    // Panels: game options (≡), System (View), Settings, add pickers, text entry, confirmations.
+    // Panels: game options (≡), Settings, add pickers, text entry, confirmations.
     public sealed partial class ShellPage
     {
         private readonly List<PadPanel> _panels = new();
@@ -147,7 +147,8 @@ namespace Scarlett.Pages
             object? focused = (object?)_launchGame ?? CurrentVersionItem ?? _product?.Cheapest?.Item ?? _tab switch
             {
                 Tab.Home => HeroGame,
-                Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault() : LibGrid.Current?.Tag,
+                Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
+                    : LibGrid.Current?.Tag is AchievementTile tile ? tile.Game : LibGrid.Current?.Tag,
                 Tab.GamePass => GpShelves.Current is StoreItem gpi && !gpi.Id.StartsWith("gpall:") ? gpi : null,
                 Tab.Store => StoreShelves.Current is StoreItem si ? StoreGameForTile(si)?.Cheapest?.Item : null,
                 _ => null,
@@ -207,21 +208,7 @@ namespace Scarlett.Pages
                         Label = L10n.Get("Uninstall"),
                         Detail = L10n.Get("DeletesTheGameFromThisDevice"),
                         Glyph = "\uE74D",
-                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), async () =>
-                        {
-                            CloseLaunch();
-                            ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
-                            try
-                            {
-                                await Uninstaller.UninstallAsync(g);
-                                ShowToast(L10n.Format("Text0WasUninstalled", g.Name));
-                            }
-                            catch (Exception ex)
-                            {
-                                DebugLogger.Log($"[Uninstall] {g.Key} failed: {ex}");
-                                ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), ms: 5000);
-                            }
-                        }),
+                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
                     });
                 rows.Add(PadRow.Section(L10n.Get("Details")));
                 rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true });
@@ -264,11 +251,50 @@ namespace Scarlett.Pages
             Push(p);
         }
 
+        /// <summary>The game being uninstalled now, if any.</summary>
+        private Game? _uninstalling;
+
+        /// <summary>
+        /// Uninstall a game once it was confirmed: from its options (≡) and from Settings → Storage. A toast with a spinner
+        /// while it runs, then one saying how it went. Settings, when open, is built again afterwards so Storage's games,
+        /// sizes and drives follow (the library's own change notice doesn't reach an open Settings view). One at a time:
+        /// Storage keeps its list in view, and a second uninstall beside a running one would close Steam under it; asking
+        /// for another meanwhile only says which one is still going.
+        /// </summary>
+        private async void UninstallGame(Game g)
+        {
+            if (_uninstalling is { } running)
+            {
+                ShowToast(L10n.Format("Uninstalling0", running.Name), spinner: true, ms: 120000);
+                return;
+            }
+            _uninstalling = g;
+            CloseLaunch();
+            ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
+            try
+            {
+                await Uninstaller.UninstallAsync(g);
+                ShowToast(L10n.Format("Text0WasUninstalled", g.Name));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Uninstall] {g.Key} failed: {ex}");
+                ShowToast(L10n.Format("CouldnTUninstall01", g.Name, ex.Message), ms: 5000);
+            }
+            finally { _uninstalling = null; }
+            StorageService.ForgetDrives();
+            ActiveSettings?.Rebuild();
+        }
+
         /// <summary>
         /// Rename a game (every installed copy of it). Kept across library refreshes. Store games keep their art, which is
         /// found by the store's name or ID; a game you added yourself looks for art under its new name.
         /// </summary>
-        /// <summary>The game's achievements as its launcher has them: unlocked (newest first), then locked.</summary>
+        /// <summary>
+        /// The game's achievements as its launcher has them: unlocked (newest first), then locked, each with its icon
+        /// where the store gives one, and the store's progress on locked ones that have it. A hidden one that is still
+        /// locked shows neither its name nor its picture.
+        /// </summary>
         private void OpenAchievements(Game g)
         {
             if (PlayStats.Achievements(g) is not { Count: > 0 } all) return;
@@ -281,7 +307,7 @@ namespace Scarlett.Pages
                 foreach (var a in unlocked)
                     rows.Add(new PadRow
                     {
-                        Label = a.Name, Detail = a.Description.Length > 0 ? a.Description : null, Glyph = "\uE73E",
+                        Label = a.Name, Detail = a.Description.Length > 0 ? a.Description : null, Glyph = "\uE73E", ImageUrl = a.IconUrl,
                         Value = a.UnlockedAt is DateTimeOffset at ? () => at.LocalDateTime.ToString("d MMM yyyy") : null,
                     });
             }
@@ -293,7 +319,8 @@ namespace Scarlett.Pages
                     {
                         Label = a.Hidden ? L10n.Get("HiddenAchievement") : a.Name,
                         Detail = a.Hidden ? L10n.Get("RevealedWhenYouUnlockIt") : a.Description.Length > 0 ? a.Description : null,
-                        Glyph = "\uE72E",
+                        Glyph = "\uE72E", ImageUrl = a.Hidden ? null : a.LockedIconUrl,
+                        Value = a.ShowsProgress && !a.Hidden ? () => AchievementProgress(a) : null,
                     });
             }
             var p = new PadPanel(PanelSide.Right, L10n.Get("Achievements"), L10n.Format("Text01Of2", g.Name, unlocked.Count, all.Count));
@@ -978,7 +1005,6 @@ namespace Scarlett.Pages
             RefreshPowerViews();
         }
 
-        /// <param name="stepper">Drawn as a stepper (Settings); the System panel keeps its plain ‹ value › row.</param>
         private PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
         {
             Stepper = stepper,
@@ -1106,49 +1132,6 @@ namespace Scarlett.Pages
                 RefreshQuickResumeUi();
             }
             Rebuild();
-        }
-
-        // ── View: System panel (power + settings) ───────────────────────
-
-        private void OpenSystem()
-        {
-            var (pct, charging) = BatteryState();
-            var status = pct is int p
-                ? charging ? L10n.Format("BatteryCharging", p) : L10n.Format("BatteryPercent", p)
-                : L10n.Get("PluggedIn");
-            var panel = new PadPanel(PanelSide.Left, ClockString(), status, 380);
-            var rows = new List<PadRow>
-            {
-                PadRow.Section(L10n.Get("Power")),
-                new PadRow { Label = L10n.Get("Sleep"), Glyph = "", Invoke = () => { CloseAllPanels(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); } },
-                new PadRow { Label = L10n.Get("Restart"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart) },
-                new PadRow { Label = L10n.Get("ShutDown"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown) },
-                new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Detail = L10n.Get("LeaveXboxModeAndCloseScarlett"), Glyph = "", Invoke = () => Confirm(PanelSide.Left, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), () => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty)) },
-            };
-            if (PowerService.Supported)
-            {
-                rows.Add(PadRow.Section(L10n.Get("Performance")));
-                rows.Add(DefaultPowerRow(PowerSource.Battery));
-                rows.Add(DefaultPowerRow(PowerSource.Plugged));
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("PowerDrawNow"),
-                    Detail = L10n.Get("PowerDrawNowDescription"),
-                    Glyph = "\uE83E",
-                    Enabled = false,
-                    Value = () => PowerService.SystemDrawWatts is double w ? $"{w:0.0} W" : "—",
-                });
-            }
-            rows.Add(PadRow.Section("Scarlett"));
-            if (DeviceProfile.IsLivingRoom)
-            {
-                rows.Add(new PadRow { Label = L10n.Get("QuickSettings"), Glyph = "\uE713", Invoke = OpenLivingRoomQuickSettings });
-                rows.Add(new PadRow { Label = L10n.Get("RunningGames"), Glyph = "\uE737", Invoke = OpenRunningGames });
-            }
-            rows.Add(new PadRow { Label = L10n.Get("Settings"), Glyph = "", Invoke = OpenSettings });
-            panel.List.SetRows(rows);
-            panel.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
-            Push(panel);
         }
 
         private bool _epicSignedIn;

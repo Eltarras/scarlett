@@ -13,10 +13,14 @@ namespace Scarlett.Services
     /// Center button), so this listens to the controller's HID reports and decodes them with the HID parser.
     /// Only XInput-compatible HID controllers ("IG_" in the device path) are read: their button order is the standard
     /// Xbox one (A, B, X, Y, LB, RB, View, Menu, LS, RS). Other pads (a DualSense) number their buttons differently.
+    /// The right stick is decoded too (Rx / Ry, as XInput-compatible HID pads declare it; 0 on a pad without them), for
+    /// desktop controls, which also wait on <see cref="WaitForReport"/> so their thread sleeps while nothing is touched.
     /// </summary>
     internal static class BackgroundGamepad
     {
-        internal readonly record struct Reading(GamepadButtons Buttons, double X, double Y, double LeftTrigger, double RightTrigger);
+        /// <summary>A controller's state: X / Y are the left stick, RightX / RightY the right one (up positive, as XInput).</summary>
+        internal readonly record struct Reading(GamepadButtons Buttons, double X, double Y, double LeftTrigger, double RightTrigger,
+            double RightX = 0, double RightY = 0);
 
         private static readonly object Lock = new();
         private static readonly Dictionary<IntPtr, Reading> Readings = new();
@@ -29,6 +33,12 @@ namespace Scarlett.Services
         private static bool _shortcutInput;
         // Gyro aiming's hold button: needs the triggers too, as the menu does.
         private static volatile bool _gyroInput;
+        // Desktop controls: everything, both sticks included, while an app that isn't a game is in front.
+        private static volatile bool _desktopInput;
+        // Button keys and secondary functions (GameControllerMapping): the buttons, while any is set up.
+        private static volatile bool _mappingInput;
+        /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
+        private static readonly AutoResetEvent Arrived = new(false);
         private static bool _registered;
         private static int _chordSeen;
         private static int _logged;
@@ -52,9 +62,37 @@ namespace Scarlett.Services
             UpdateActive();
         }
 
+        /// <summary>Desktop controls read the whole controller while they are on.</summary>
+        internal static void SetDesktopActive(bool active)
+        {
+            _desktopInput = active;
+            UpdateActive();
+        }
+
+        /// <summary>Button keys and secondary functions read the buttons while any is set up (GameControllerMapping).</summary>
+        internal static void SetMappingActive(bool active)
+        {
+            _mappingInput = active;
+            UpdateActive();
+        }
+
+        /// <summary>
+        /// Wait until a report shows the controller in use, or was the first one at rest after it was (sticks past a small
+        /// dead zone, a button or a trigger), or until the timeout. Reports of a controller lying still, which some pads
+        /// send continuously, don't wake the caller. True when a report arrived.
+        /// </summary>
+        internal static bool WaitForReport(int milliseconds)
+        {
+            try { return Arrived.WaitOne(milliseconds); }
+            catch (ObjectDisposedException) { return false; }
+        }
+
+        /// <summary>Wake a thread waiting in <see cref="WaitForReport"/> (it is stopping).</summary>
+        internal static void WakeWaiter() => Arrived.Set();
+
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -95,16 +133,18 @@ namespace Scarlett.Services
                 lock (Lock)
                 {
                     GamepadButtons buttons = 0;
-                    double x = 0, y = 0, lt = 0, rt = 0;
+                    double x = 0, y = 0, lt = 0, rt = 0, rx = 0, ry = 0;
                     foreach (var r in Readings.Values)
                     {
                         buttons |= r.Buttons;
                         if (Math.Abs(r.X) > Math.Abs(x)) x = r.X;
                         if (Math.Abs(r.Y) > Math.Abs(y)) y = r.Y;
+                        if (Math.Abs(r.RightX) > Math.Abs(rx)) rx = r.RightX;
+                        if (Math.Abs(r.RightY) > Math.Abs(ry)) ry = r.RightY;
                         lt = Math.Max(lt, r.LeftTrigger);
                         rt = Math.Max(rt, r.RightTrigger);
                     }
-                    return new Reading(buttons, x, y, lt, rt);
+                    return new Reading(buttons, x, y, lt, rt, rx, ry);
                 }
             }
         }
@@ -196,16 +236,24 @@ namespace Scarlett.Services
                 var report = new byte[sizeHid];
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
-                var reading = device.Decode(report, _menuInput || _gyroInput);
+                var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput);
+                bool wake;
                 lock (Lock)
                 {
                     if (!_active) return;
+                    wake = InUse(reading) || (Readings.TryGetValue(head.hDevice, out var before) && (InUse(before) || before.Buttons != reading.Buttons));
                     Readings[head.hDevice] = reading;
                 }
+                if (wake && _desktopInput) Arrived.Set();
                 if ((reading.Buttons & MenuChord) == MenuChord) Interlocked.Exchange(ref _chordSeen, 1);
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }
+
+        /// <summary>A reading that shows the controller in use: a button, a trigger or a stick past a small dead zone.</summary>
+        private static bool InUse(Reading r) =>
+            r.Buttons != 0 || r.LeftTrigger > 0.3 || r.RightTrigger > 0.3
+            || Math.Abs(r.X) > 0.12 || Math.Abs(r.Y) > 0.12 || Math.Abs(r.RightX) > 0.12 || Math.Abs(r.RightY) > 0.12;
 
         private static Device? DeviceFor(IntPtr handle)
         {
@@ -323,15 +371,17 @@ namespace Scarlett.Services
                 }
 
                 double x = Axis(0x30), y = -Axis(0x31); // left stick; HID Y grows downward, XInput's grows upward
+                // Right stick: Rx / Ry on XInput-compatible HID pads (read as 0 where the pad doesn't declare them).
+                double rx = Axis(0x33), ry = -Axis(0x34);
                 var (lt, rt) = Triggers();
                 bool moved = buttons != 0 || Math.Abs(x) > 0.55 || Math.Abs(y) > 0.55 || lt > 0.5 || rt > 0.5;
                 if (moved != _wasMoved && moved && _logged < 16)
                 {
                     _logged++;
-                    DebugLogger.Log($"[Pad] background input: usages [{string.Join(",", _usages[..(int)count])}] hat {Value(0x39)?.Value} stick {x:0.00},{y:0.00} triggers {lt:0.00},{rt:0.00} -> {buttons}");
+                    DebugLogger.Log($"[Pad] background input: usages [{string.Join(",", _usages[..(int)count])}] hat {Value(0x39)?.Value} stick {x:0.00},{y:0.00} right stick {rx:0.00},{ry:0.00} triggers {lt:0.00},{rt:0.00} -> {buttons}");
                 }
                 _wasMoved = moved;
-                return new Reading(buttons, x, y, lt, rt);
+                return new Reading(buttons, x, y, lt, rt, rx, ry);
             }
 
             private (int Value, (int Min, int Max) Range)? Value(ushort usage, ushort page = 0x01)

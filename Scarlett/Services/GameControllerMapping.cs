@@ -102,7 +102,7 @@ namespace Scarlett.Services
         private static int _feelPreview;
 
         /// <summary>
-        /// While the stick and vibration settings are on screen: the chip carries the map being edited (ControllerMap.Editing)
+        /// While the stick and vibration settings are on screen: the chip carries the map being edited (ControllerMap.PadMap)
         /// rather than the one in front, so a game's dead zones show on the stick picture and its vibration is felt. Calls
         /// nest; the last one off puts the context's own values back.
         /// </summary>
@@ -142,6 +142,33 @@ namespace Scarlett.Services
 
         private Game? _chipGame;
         private bool _chipInGame;
+        /// <summary>The chip was last written with the back paddles typing for desktop controls (see <see cref="DesktopPaddle"/>).</summary>
+        private bool _chipDesktop;
+
+        /// <summary>Desktop controls are on for the app in front (DesktopControlsService says so). UI thread.</summary>
+        private static bool _desktop;
+
+        /// <summary>
+        /// Desktop controls switched on or off. While they are on, outside games, the back paddles type their stand-in
+        /// keys for DesktopControlsService, which presses each paddle's Desktop map function (see <see cref="DesktopPaddle"/>),
+        /// and this class types nothing of its own for them. Off puts everything back as it was. UI thread.
+        /// </summary>
+        internal static void SetDesktop(bool on)
+        {
+            if (_desktop == on) return;
+            _desktop = on;
+            _instance?.RefreshContext(force: true);
+        }
+
+        /// <summary>
+        /// What the chip sends for a back paddle while desktop controls are on: its stand-in key when its Desktop map
+        /// function does something (DesktopControlsService watches the key and presses the function), nothing otherwise.
+        /// Secondary-function paddles are left out by the caller: they keep their stand-in key everywhere.
+        /// </summary>
+        private static AllyController.Output DesktopPaddle(GamepadInputId id) =>
+            DesktopMap.KindOf(DesktopMap.Get(SettingsStore.Data.DesktopControls ?? new DesktopControlsSettings(), id)) != DesktopFunctionKind.Nothing
+                ? new AllyController.Output(GamepadInputId.Nothing, SentinelOf(id))
+                : new AllyController.Output(GamepadInputId.Nothing, 0);
         private DateTime _chipAt, _lastTick;
 
         /// <summary>
@@ -159,11 +186,14 @@ namespace Scarlett.Services
                 : _rawTriggers > 0 ? new TriggerRange()
                 : (TriggersOf(inGame ? game : null) ?? new TriggerRange()).Copy();
             // Dead zones and vibration: like the triggers, or the map being edited while its settings are on screen.
-            var feel = FeelFor(_feelPreview > 0 ? ControllerMap.Editing : inGame ? game : null);
+            var feel = FeelFor(_feelPreview > 0 ? ControllerMap.PadMap : inGame ? game : null);
             // A third-party app in control (G-Helper, Handheld Companion) writes its own button mapping: only the trigger
             // ranges are Scarlett's then (PowerService.ThirdPartyHasButtons). Rewritten when that ends.
             if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons)
             {
+                if (HardwareRemappingAvailable)
+                    LogOnce(ref _paddleLog, "[Keys] another app is in control of the controller: the paddles aren't written, so "
+                        + "secondary functions and paddle keys can't work while it runs");
                 if (triggers != null || feel != null)
                     _ = System.Threading.Tasks.Task.Run(() =>
                     {
@@ -172,20 +202,66 @@ namespace Scarlett.Services
                     });
                 return;
             }
+            bool desktop = _desktop && !inGame;
+            _chipDesktop = desktop;
             var snapshot = AllyController.Remappable.Concat(new[] { GamepadInputId.BackLeft, GamepadInputId.BackRight }).Distinct()
                 .ToDictionary(id => id, id =>
                 {
                     if (!inGame && !AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);
                     if (IsSecondaryPaddle(id)) return new AllyController.Output(GamepadInputId.Nothing, SentinelOf(id));
+                    if (desktop) return DesktopPaddle(id);
                     var map = inGame ? game : null;
                     return new AllyController.Output(OutputOf(map, id), AllyController.IsBackButton(id) ? ChipKey(map, id) : 0);
                 });
+            LogOnce(ref _paddleLog, $"[Keys] paddles written: left {PaddleText(snapshot[GamepadInputId.BackLeft])}, "
+                + $"right {PaddleText(snapshot[GamepadInputId.BackRight])}");
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 try { AllyController.Apply(id => snapshot[id], triggers, force, feel); }
                 catch (Exception ex) { DebugLogger.Log("[Ally] mapping failed: " + ex.Message); }
             });
         }
+        // ------------------------------------------------------------------ log
+        // What each step of a button key or secondary function did, so a report of "nothing happens" shows which step
+        // stopped: what the paddles were written as, which context and bindings are live, the press as each source saw
+        // it, and what SendInput took. Repeated states are logged once; presses only up to PressLogBudget per run.
+
+        private static string? _paddleLog, _contextLog;
+        private const int PressLogBudget = 400;
+        private int _pressLogs;
+        private uint _lastPressed;
+        private string _lastBacks = "";
+
+        private static void LogOnce(ref string? last, string line)
+        {
+            if (line == last) return;
+            last = line;
+            DebugLogger.Log(line);
+        }
+
+        private static string PaddleText(AllyController.Output o) =>
+            o.Pad != GamepadInputId.Nothing ? o.Pad.ToString()
+            : o.Key == 0x7C ? "F13 stand-in" : o.Key == 0x7D ? "F14 stand-in"
+            : o.Key != 0 ? $"key 0x{o.Key:X2}" : "nothing";
+
+        private static string KeysText(IReadOnlyList<ushort> keys) => string.Join("+", keys.Select(k => $"0x{k:X2}"));
+
+        /// <summary>A change in the paddles held or in the mapped buttons pressed (others don't matter here).</summary>
+        private void LogPress(bool layerHeld, uint xinput, uint raw)
+        {
+            uint mapped = 0;
+            foreach (var mask in _bindings.Keys) mapped |= mask;
+            foreach (var chord in _chords) mapped |= chord.Mask;
+            uint pressed = (xinput | raw) & mapped;
+            var backs = _backsDown.Count == 0 ? "none" : string.Join(",", _backsDown);
+            if (pressed == _lastPressed && backs == _lastBacks) return;
+            _lastPressed = pressed; _lastBacks = backs;
+            if (_pressLogs >= PressLogBudget) return;
+            if (++_pressLogs == PressLogBudget) DebugLogger.Log("[Keys] press log limit reached for this run");
+            DebugLogger.Log($"[Keys] mapped buttons 0x{pressed:X5} (XInput saw 0x{xinput & mapped:X5}, raw reports 0x{raw & mapped:X5}), "
+                + $"paddles held: {backs}, layer {(layerHeld ? "held" : "off")}");
+        }
+
         private readonly DispatcherQueue _dispatcher;
         private readonly DispatcherQueueTimer _timer, _maintenance;
         private readonly Func<bool> _menuOpen;
@@ -240,6 +316,7 @@ namespace Scarlett.Services
         {
             _instance?.RefreshContext();
             GyroAimService.MenuContextChanged();
+            DesktopControlsService.MenuContextChanged();
         }
 
         private void Reload()
@@ -277,11 +354,15 @@ namespace Scarlett.Services
             _bindings.Clear();
             _sentinels.Clear();
             _chords.Clear();
+            // With desktop controls on outside games, the paddles are DesktopControlsService's (see SetDesktop): the
+            // default map's key for them isn't typed as well.
+            bool desktop = _desktop && game == null && HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
             // Outside games the chip keeps the default map's back buttons (see ApplyChip), so their stand-in keys follow it.
             foreach (var (button, _, _) in Buttons)
             {
                 // A Secondary-function paddle only switches the layer: its own button and key wait until the role is removed.
                 if (IsSecondaryPaddle(button)) continue;
+                if (desktop && AllyController.IsBackButton(button)) continue;
                 int key = KeyOf(game, button);
                 if (key <= 0) continue;
                 var output = OutputOf(game, button);
@@ -298,11 +379,18 @@ namespace Scarlett.Services
                 if (mask != 0) _bindings[mask] = KeyCombo.Keys(key);
             }
             // Secondary functions are the same in every game and outside games, and do nothing while no paddle has the
-            // role. The button is seen through XInput as what the chip sends for it: the game's map while a game is in
+            // role. The button is seen on the controller as what the chip sends for it: the game's map while a game is in
             // front, the button itself everywhere else.
             if (SecondaryLayerActive)
                 _chords.AddRange(SecondaryLayer.Build(SettingsStore.Data.SecondaryFunctions,
                     other => Buttons.FirstOrDefault(b => b.Id == (game != null ? OutputOf(game, other) : other)).Mask));
+            // XInput gave Scarlett nothing on the Ally, with a game in front and with Scarlett itself in front: the
+            // controller's raw reports reach Scarlett either way (BackgroundGamepad, as gyro aim and desktop controls).
+            BackgroundGamepad.SetMappingActive(_bindings.Count > 0 || _chords.Count > 0);
+            LogOnce(ref _contextLog, $"[Keys] {(game != null ? "game " + game.Name : pid == Environment.ProcessId ? "Scarlett" : "outside games")}: "
+                + $"{_bindings.Count} button keys, {_sentinels.Count} paddle keys, {_chords.Count} secondary functions"
+                + (SecondaryLayerActive ? "" : " (no paddle set to Secondary function)")
+                + string.Concat(_chords.Select(c => $"; {c.Button} → {(c.Action ?? KeysText(c.Keys))}")));
             if (_bindings.Count == 0 && _sentinels.Count == 0 && _chords.Count == 0) _timer.Stop();
             else if (!_timer.IsRunning) _timer.Start();
         }
@@ -322,13 +410,13 @@ namespace Scarlett.Services
 
         private static readonly GamepadInputId[] BackButtons = { GamepadInputId.BackLeft, GamepadInputId.BackRight };
 
-        private static int SentinelOf(GamepadInputId id) => id == GamepadInputId.BackLeft ? 0x7C : 0x7D;
+        internal static int SentinelOf(GamepadInputId id) => id == GamepadInputId.BackLeft ? 0x7C : 0x7D;
 
         /// <summary>
         /// Whether a back button is held: the only sign of it is the stand-in key the chip types (the back buttons report
         /// nothing Scarlett can read otherwise), so this works only while it uses one (<see cref="UsesSentinel"/>).
         /// </summary>
-        private static bool BackDown(GamepadInputId id) => (GetAsyncKeyState(SentinelOf(id)) & 0x8000) != 0;
+        internal static bool BackDown(GamepadInputId id) => (GetAsyncKeyState(SentinelOf(id)) & 0x8000) != 0;
 
         /// <summary>
         /// Whether a back paddle is set to Secondary function (global), on hardware where Scarlett writes the chip. It
@@ -340,6 +428,14 @@ namespace Scarlett.Services
         /// <summary>Whether the secondary layer is on: this hardware has it and at least one paddle is set to Secondary function.</summary>
         internal static bool SecondaryLayerActive =>
             HardwareRemappingAvailable && SecondaryLayer.HasPaddle(SettingsStore.Data.SecondaryPaddles);
+
+        /// <summary>
+        /// Whether a Secondary-function paddle is held right now, asked at the moment a device button's press arrives
+        /// (the press is handled in software, so nothing polls for it). The chip types the paddle's stand-in key
+        /// everywhere, in and outside games.
+        /// </summary>
+        internal static bool SecondaryLayerHeld =>
+            SecondaryLayerActive && BackButtons.Any(back => IsSecondaryPaddle(back) && BackDown(back));
 
         /// <summary>The key the chip types for a back button: its own key, or the stand-in for one Scarlett sends.</summary>
         private static int ChipKey(Game? map, GamepadInputId id) => UsesSentinel(map, id) ? SentinelOf(id) : KeyOf(map, id);
@@ -354,17 +450,25 @@ namespace Scarlett.Services
                     if (BackDown(back)) _backsDown.Add(back);
             // Either Secondary-function paddle (or both) holds the one shared layer.
             bool layerHeld = _chords.Count > 0 && _backsDown.Any(IsSecondaryPaddle);
-            uint pressed = 0;
-            // XInput from the background with a game in front: relied on as the in-game keys always have (to confirm on
-            // the device; see design/controller-panel/research.md 4.4).
+            uint xinput = 0, raw = 0;
+            // XInput where Windows delivers it (on the Ally it gave nothing, even with Scarlett in front), OR-ed with the
+            // controller's raw reports, which arrive whatever is in front. A trigger counts past half travel.
             if (_bindings.Count > 0 || layerHeld)
+            {
                 for (uint slot = 0; slot < 4; slot++)
                     if (XInputGetState(slot, out var state) == 0)
                     {
-                        pressed |= state.Buttons;
-                        if (state.LeftTrigger > 127) pressed |= 1 << 16;
-                        if (state.RightTrigger > 127) pressed |= 1 << 17;
+                        xinput |= state.Buttons;
+                        if (state.LeftTrigger > 127) xinput |= 1 << 16;
+                        if (state.RightTrigger > 127) xinput |= 1 << 17;
                     }
+                var reading = BackgroundGamepad.Current;
+                raw = GyroAimService.XInputButtons(reading.Buttons);
+                if (reading.LeftTrigger > 0.5) raw |= 1 << 16;
+                if (reading.RightTrigger > 0.5) raw |= 1 << 17;
+            }
+            uint pressed = xinput | raw;
+            LogPress(layerHeld, xinput, raw);
 
             _desired.Clear();
             _desired.AddRange(SecondaryLayer.Wanted(_bindings, _sentinels, _chords, layerHeld, _backsDown, pressed));
@@ -379,16 +483,28 @@ namespace Scarlett.Services
             for (int i = _held.Count - 1; i >= 0; i--)
                 if (!_desired.Contains(_held[i]))
                 {
-                    GameSession.SetMappedKey(_held[i], down: false);
+                    LogSent(_held[i], down: false, GameSession.SetMappedKey(_held[i], down: false));
                     _held.RemoveAt(i);
                 }
             foreach (ushort key in _desired)
                 if (!_held.Contains(key))
                 {
-                    GameSession.SetMappedKey(key, down: true);
+                    LogSent(key, down: true, GameSession.SetMappedKey(key, down: true));
                     _held.Add(key);
                 }
+            if (actions.Count > 0 && _pressLogs < PressLogBudget)
+            {
+                _pressLogs++;
+                DebugLogger.Log($"[Keys] running {string.Join(", ", actions)}");
+            }
             foreach (var action in actions) ActionRequested?.Invoke(action);
+        }
+
+        private void LogSent(ushort key, bool down, bool sent)
+        {
+            if (_pressLogs >= PressLogBudget) return;
+            _pressLogs++;
+            DebugLogger.Log($"[Keys] key 0x{key:X2} {(down ? "down" : "up")}" + (sent ? "" : " NOT SENT (SendInput took nothing)"));
         }
 
         private void Release()
@@ -399,14 +515,14 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Scarlett is closing: a back paddle whose chip types a stand-in key (Secondary function, or a combination)
-        /// would keep typing F13 / F14 with nothing listening, so it goes back to its controller button from the default
+        /// Scarlett is closing: a back paddle whose chip types a stand-in key (Secondary function, a combination, or the
+        /// paddles while desktop controls were on) would keep typing F13 / F14 with nothing listening, so it goes back to its controller button from the default
         /// map, or a single key the chip can type itself, or nothing. Other buttons are put back to themselves, as
         /// outside games. Written on this thread (a few milliseconds) so it's done before the process ends.
         /// </summary>
         private void RestoreChipForExit()
         {
-            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons || !BackButtons.Any(b => UsesSentinel(null, b))) return;
+            if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons || (!_chipDesktop && !BackButtons.Any(b => UsesSentinel(null, b)))) return;
             var snapshot = AllyController.Remappable.Concat(BackButtons).Distinct().ToDictionary(id => id, id =>
             {
                 if (!AllyController.IsBackButton(id)) return new AllyController.Output(id, 0);
@@ -425,6 +541,7 @@ namespace Scarlett.Services
             ForegroundMonitor.Changed -= RefreshContext;
             _maintenance.Stop();
             _timer.Stop();
+            BackgroundGamepad.SetMappingActive(false);
             if (_instance == this) _instance = null;
             Release();
             RestoreChipForExit();
