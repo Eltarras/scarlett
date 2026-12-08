@@ -397,6 +397,10 @@
     <value>无法连接 Microsoft 登录。请检查网络连接后重试。</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
+  <data name="MicrosoftRefusedXboxSignIn" xml:space="preserve">
+    <value>Microsoft 未接受此次登录。请稍后重试。如果一直出现此问题，Xbox 登录可能已无法使用。</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
   <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
     <value>无法开始更新。选择「更新」以重试。</value>
     <comment>ShellPage.xaml.cs</comment>
@@ -1488,7 +1492,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
-    <value>Scarlett 仅使用您的 Xbox 登录来显示 Xbox 好友及其正在玩的游戏。此登录方式未获 Microsoft 批准，因此可能停止工作。</value>
+    <value>Scarlett 仅使用您的 Xbox 登录来显示 Xbox 好友及其正在玩的游戏，以及您的 Xbox 成就。此登录方式未获 Microsoft 批准，因此可能停止工作。</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="Search" xml:space="preserve">
@@ -1684,7 +1688,7 @@
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="SignOutXboxXboxFriendsLeave" xml:space="preserve">
-    <value>退出 Xbox 登录？您的 Xbox 好友将从好友页面消失。</value>
+    <value>退出 Xbox 登录？您的 Xbox 好友和 Xbox 成就将不再显示。</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="SignSteamGridDBCreateAPIKeyPreferences" xml:space="preserve">
@@ -1964,7 +1968,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
-    <value>在主页选中游戏的下方及游戏页面上，显示您的游玩时长和成就进度。时长来自 Steam 和 Epic 的记录，其余游戏由 Scarlett 计时。成就来自 Steam 和 Epic。</value>
+    <value>在主页选中游戏的下方及游戏页面上，显示您的游玩时长和成就进度。时长来自 Steam 和 Epic 的记录，其余游戏由 Scarlett 计时。成就来自 Steam 和 Epic；在设置中登录 Xbox 后，也来自 Xbox。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="TitleOnHome" xml:space="preserve">
@@ -2184,11 +2188,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="XboxFriends" xml:space="preserve">
-    <value>Xbox 好友</value>
+    <value>Xbox 账户</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>登录 Xbox 后，可在好友页面查看您的 Xbox 好友及其正在玩的游戏。此登录方式未获 Microsoft 批准，可能停止工作。Xbox 游戏仍使用 Xbox 应用的账户。</value>
+    <value>登录 Xbox 后，可在好友页面查看您的 Xbox 好友，并查看您的 Xbox 成就。此登录方式未获 Microsoft 批准，可能停止工作。Xbox 游戏仍使用 Xbox 应用的账户。</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxModeIsnTTurnedOn" xml:space="preserve">
@@ -5857,7 +5861,7 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
   </data>
   <data name="SetupAchievementPopupsBody" xml:space="preserve">
-    <value>Scarlett 会在 游戏库 → 成就 中显示您的 Steam 和 Epic 成就，并在成就解锁时立即发现。选择是否在游戏上方显示弹窗，以及弹窗的样式。</value>
+    <value>Scarlett 会在 游戏库 → 成就 中显示您的 Steam、Epic 和 Xbox 成就，并在成就解锁时立即发现。选择是否在游戏上方显示弹窗，以及弹窗的样式。</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
   </data>
   <data name="ShowAchievementPopups" xml:space="preserve">
@@ -5865,7 +5869,7 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
   </data>
   <data name="ShowAchievementPopupsDetail" xml:space="preserve">
-    <value>Steam 和 Epic 启动器会在它们启动的游戏上显示自己的弹窗。</value>
+    <value>Steam 和 Epic 启动器会在它们启动的游戏上显示自己的弹窗，Xbox Game Bar 则在 Xbox 游戏上显示。</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
   </data>
   <data name="AchievementPopupStyleDetail" xml:space="preserve">
@@ -6044,7 +6048,7 @@
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="NoUnlocksYetDescription" xml:space="preserve">
-    <value>你在 Steam 和 Epic 游戏中解锁的成就会显示在这里。</value>
+    <value>你在 Steam、Epic 和 Xbox 游戏中解锁的成就会显示在这里。</value>
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">

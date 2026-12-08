@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Xbox achievements and Xbox friends.** Sign in to Xbox in **Settings → Xbox account** (a code to enter at
+  microsoft.com/link, or scan the QR code with your phone) and your Xbox games show their achievements beside Steam's
+  and Epic's: on Home, on the **Achievements** page, with progress and pictures. While an Xbox game runs Scarlett checks
+  for new unlocks every minute. Xbox Game Bar shows its own unlock notification, so Scarlett's pop-up only shows for
+  Xbox games when **Achievement pop-ups** is set to Always. The same sign-in fills the **Friends** page with your Xbox
+  friends and what they're playing. This sign-in isn't approved by Microsoft and may stop working; Xbox games still
+  use the Xbox app's account.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked

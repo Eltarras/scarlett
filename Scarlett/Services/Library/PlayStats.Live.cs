@@ -53,10 +53,18 @@ namespace Scarlett.Services.Library
         }
 
         private static string SteamLedgerAccount(string account) => "steam:" + account;
+        private static string XboxLedgerAccount(string xuid) => "xbox:" + xuid;
 
-        /// <summary>Where the record keeps a game's unlocks: "steam:&lt;app id&gt;" (Steam shortcuts too) or "epic:&lt;AppName&gt;".</summary>
-        public static string? AchievementKey(Game g) =>
-            g.Source == GameSource.Epic ? "epic:" + g.SourceId : SteamApp(g) is string app ? "steam:" + app : null;
+        /// <summary>
+        /// Where the record keeps a game's unlocks: "steam:&lt;app id&gt;" (Steam shortcuts too), "epic:&lt;AppName&gt;" or
+        /// "xbox:&lt;package family name&gt;".
+        /// </summary>
+        public static string? AchievementKey(Game g) => g.Source switch
+        {
+            GameSource.Epic => "epic:" + g.SourceId,
+            GameSource.Xbox => "xbox:" + g.SourceId,
+            _ => SteamApp(g) is string app ? "steam:" + app : null,
+        };
 
         /// <summary>
         /// A read of a game's list, added to the record. While the game is being watched the watch looks at it first, so
@@ -103,8 +111,8 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// The record's accounts of whoever plays here now: Steam's signed-in account and Legendary's Epic account. With
-        /// neither known, none: every account counts then.
+        /// The record's accounts of whoever plays here now: Steam's signed-in account, Legendary's Epic account and the
+        /// Xbox account signed in in Settings. With none known, none: every account counts then.
         /// </summary>
         private static List<string> CurrentAccounts()
         {
@@ -115,6 +123,7 @@ namespace Scarlett.Services.Library
             {
                 if (SteamAccount() is string steam) accounts.Add(SteamLedgerAccount(steam));
                 if (EpicAccountId() is string epic) accounts.Add("epic:" + epic);
+                if (XboxFriends.Xuid is string xbox) accounts.Add(XboxLedgerAccount(xbox));
             }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] accounts: {ex.Message}"); }
             _accounts = (Environment.TickCount64, accounts);
@@ -209,15 +218,16 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// A game being watched for unlocks while it runs. Steam: its stats file (Steam rewrites it, though maybe not the
-        /// moment an achievement unlocks) and Steam's Web API every minute. Epic: your unlocks every minute.
+        /// moment an achievement unlocks) and Steam's Web API every minute. Epic and Xbox: your unlocks every minute.
         /// </summary>
         private sealed class Watch
         {
             public required Game Game;
             public required string GameKey, App;
-            public bool Steam, ViaLegendary, Ended;
+            public required WatchedStore Store;
+            public bool ViaLegendary, Ended;
             public DateTimeOffset Started = DateTimeOffset.UtcNow;
-            /// <summary>The record's account: known at once for Steam, after the first answer for Epic.</summary>
+            /// <summary>The record's account: known at once for Steam and Xbox, after the first answer for Epic.</summary>
             public string? Account;
             /// <summary>What was unlocked when the session started, and every unlock seen since. Null until the first read.</summary>
             public HashSet<string>? Known;
@@ -227,6 +237,8 @@ namespace Scarlett.Services.Library
             public int Polling, LiveCount;
         }
 
+        private enum WatchedStore { Steam, Epic, Xbox }
+
         private static readonly ConcurrentDictionary<string, Watch> _watches = new();
         private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(60);
         private const int FileSettleMs = 400, FileRetryMs = 500;
@@ -235,11 +247,19 @@ namespace Scarlett.Services.Library
         private static void BeginWatch(Game g, bool viaLegendary)
         {
             if (g.IsApp || AchievementKey(g) is not string key) return;
-            bool steam = g.Source != GameSource.Epic;
-            var watch = new Watch { Game = g, GameKey = key, App = key[(key.IndexOf(':') + 1)..], Steam = steam, ViaLegendary = viaLegendary };
+            // Steam shortcuts are Steam's (AchievementKey gives them Steam's key).
+            var store = g.Source switch { GameSource.Epic => WatchedStore.Epic, GameSource.Xbox => WatchedStore.Xbox, _ => WatchedStore.Steam };
+            // Signed out of Xbox: nothing to ask, so no watch.
+            if (store == WatchedStore.Xbox && !XboxFriends.SignedIn) return;
+            var watch = new Watch { Game = g, GameKey = key, App = key[(key.IndexOf(':') + 1)..], Store = store, ViaLegendary = viaLegendary };
             if (!_watches.TryAdd(key, watch)) return;
-            DebugLogger.Log($"[Achievements] watching {g.Name} for unlocks ({(steam ? "Steam stats file, Steam Web API every minute" : "Epic every minute")}"
-                + $"; pop-ups {(PopupFor(watch) ? "on" : "off")})");
+            string how = store switch
+            {
+                WatchedStore.Steam => "Steam stats file, Steam Web API every minute",
+                WatchedStore.Epic => "Epic every minute",
+                _ => "Xbox every minute",
+            };
+            DebugLogger.Log($"[Achievements] watching {g.Name} for unlocks ({how}; pop-ups {(PopupFor(watch) ? "on" : "off")})");
             _ = Task.Run(() => StartWatchAsync(watch));
         }
 
@@ -247,13 +267,21 @@ namespace Scarlett.Services.Library
         {
             try
             {
-                if (w.Steam) StartSteamWatch(w);
-                else
+                // Epic and Xbox: the first answer is the snapshot (see Check). Without one (offline at the start), the
+                // first minute's answer becomes it.
+                switch (w.Store)
                 {
-                    // The first answer is the snapshot (see Check). Without one (offline at the start), the first
-                    // minute's answer becomes it.
-                    var list = await FetchEpicAchievementsAsync(w.Game, how: "Epic, at the start");
-                    if (list != null) _epic[w.App] = (DateTime.UtcNow, list);
+                    case WatchedStore.Steam:
+                        StartSteamWatch(w);
+                        break;
+                    case WatchedStore.Epic:
+                        if (await FetchEpicAchievementsAsync(w.Game, how: "Epic, at the start") is { } list) _epic[w.App] = (DateTime.UtcNow, list);
+                        break;
+                    case WatchedStore.Xbox:
+                        if (XboxFriends.Xuid is not string xuid) break;
+                        lock (w) w.Account ??= XboxLedgerAccount(xuid);
+                        if (await FetchXboxAchievementsAsync(w.Game, xuid, how: "Xbox, at the start") is { } xboxList) _xbox[w.App] = (xuid, DateTime.UtcNow, xboxList);
+                        break;
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] watching {w.Game.Name}: {ex.GetType().Name} {ex.Message}"); }
@@ -317,9 +345,19 @@ namespace Scarlett.Services.Library
             try
             {
                 if (QuickResume.IsSuspended(w.Game.Key)) return;
-                if (w.Steam) await PollSteamWebApiAsync(w);
-                else if (await FetchEpicAchievementsAsync(w.Game, definitionsKnown: true, how: "Epic, every minute") is { } list)
-                    _epic[w.App] = (DateTime.UtcNow, list);
+                switch (w.Store)
+                {
+                    case WatchedStore.Steam:
+                        await PollSteamWebApiAsync(w);
+                        break;
+                    case WatchedStore.Epic:
+                        if (await FetchEpicAchievementsAsync(w.Game, definitionsKnown: true, how: "Epic, every minute") is { } list) _epic[w.App] = (DateTime.UtcNow, list);
+                        break;
+                    case WatchedStore.Xbox:
+                        if (XboxFriends.Xuid is string xuid && await FetchXboxAchievementsAsync(w.Game, xuid, how: "Xbox, every minute", log: false) is { } xboxList)
+                            _xbox[w.App] = (xuid, DateTime.UtcNow, xboxList);
+                        break;
+                }
             }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] checking {w.Game.Name}: {ex.GetType().Name} {ex.Message}"); }
             finally { Volatile.Write(ref w.Polling, 0); }

@@ -11,8 +11,8 @@ using System.Threading.Tasks;
 namespace Scarlett.Services.Library
 {
     /// <summary>
-    /// Xbox friends through a Microsoft account sign-in and Xbox Live user tokens, the way community tools do it.
-    /// This isn't an Xbox services integration approved by Microsoft (see docs/xbox-account-linking.md), and
+    /// Xbox friends through a Microsoft account sign-in and Xbox Live user tokens, the way community tools do it. Xbox
+    /// achievements (XboxAchievements.cs) use the same sign-in. This isn't an Xbox services integration approved by Microsoft (see docs/xbox-account-linking.md), and
     /// Microsoft can stop it working at any time.
     /// </summary>
     internal static class XboxFriends
@@ -21,7 +21,7 @@ namespace Scarlett.Services.Library
         /// The Application (client) ID of Scarlett's app registration in Microsoft Entra: personal Microsoft
         /// accounts only, with "Allow public client flows" turned on. Client IDs aren't secret.
         /// </summary>
-        internal const string ClientId = "";
+        internal const string ClientId = "3c222714-dac0-4015-a657-7a9a9d90abbb";
 
         internal sealed record Friend(string Xuid, string Gamertag, string? Picture, bool Online, string? Playing,
             string? LastGame, DateTimeOffset? LastSeen);
@@ -29,6 +29,8 @@ namespace Scarlett.Services.Library
         internal sealed record DeviceCode(string UserCode, string VerificationUri, string Code, int Interval, DateTimeOffset Expires);
 
         private const string RefreshSecret = "xbox-refresh-token";
+        /// <summary>The player's Xbox user id, kept so the record of unlocks knows the Xbox account without asking Xbox Live.</summary>
+        private const string XuidSecret = "xbox-xuid";
         private const string Scope = "XboxLive.signin offline_access";
         private const string TokenUrl = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -38,6 +40,9 @@ namespace Scarlett.Services.Library
         public static bool Available => ClientId.Length > 0;
         public static bool SignedIn => Available && SecretStore.Get(RefreshSecret) != null;
         public static string? Gamertag { get; private set; }
+
+        /// <summary>The signed-in player's Xbox user id (XUID), or null while signed out or not known yet.</summary>
+        public static string? Xuid => SignedIn ? SecretStore.Get(XuidSecret) : null;
 
         // ── Sign-in: a code to enter at microsoft.com/link, so it works with a controller ──
 
@@ -66,6 +71,7 @@ namespace Scarlett.Services.Library
                 if (response.IsSuccessStatusCode)
                 {
                     SecretStore.Set(RefreshSecret, r.GetProperty("refresh_token").GetString());
+                    SecretStore.Set(XuidSecret, null);
                     _xsts = null;
                     await XstsAsync(r.GetProperty("access_token").GetString()!);
                     return true;
@@ -85,6 +91,7 @@ namespace Scarlett.Services.Library
         public static void SignOut()
         {
             SecretStore.Set(RefreshSecret, null);
+            SecretStore.Set(XuidSecret, null);
             _xsts = null;
             Gamertag = null;
         }
@@ -150,7 +157,8 @@ namespace Scarlett.Services.Library
 
         // ── Tokens: Microsoft account → Xbox Live user token → XSTS token for xboxlive.com ──
 
-        private static async Task<string?> AuthorizationAsync()
+        /// <summary>The "XBL3.0 x=…" Authorization header for Xbox Live, renewed when needed. Null when signed out or refused.</summary>
+        internal static async Task<string?> AuthorizationAsync()
         {
             await Gate.WaitAsync();
             try
@@ -190,7 +198,44 @@ namespace Scarlett.Services.Library
             string header = $"XBL3.0 x={claims.GetProperty("uhs").GetString()};{r.GetProperty("Token").GetString()}";
             if (claims.TryGetProperty("gtg", out var gtg)) Gamertag = gtg.GetString();
             _xsts = (header, DateTimeOffset.TryParse(r.GetProperty("NotAfter").GetString(), out var until) ? until : DateTimeOffset.UtcNow.AddHours(4));
+            if (Str(claims, "xid") is string xid) KeepXuid(xid);
+            else if (SecretStore.Get(XuidSecret) == null) await ProfileXuidAsync(header);
             return header;
+        }
+
+        /// <summary>A token Xbox Live refused: renew it on the next call.</summary>
+        internal static void ForgetToken() => _xsts = null;
+
+        private static void KeepXuid(string xuid)
+        {
+            if (SecretStore.Get(XuidSecret) != xuid) SecretStore.Set(XuidSecret, xuid);
+        }
+
+        /// <summary>
+        /// The XUID from the player's own profile, for when the token's claims don't carry it. A failure only means
+        /// achievements wait for the next renewal; the sign-in itself still counts.
+        /// </summary>
+        private static async Task ProfileXuidAsync(string auth)
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, "https://profile.xboxlive.com/users/me/profile/settings?settings=Gamertag");
+                request.Headers.TryAddWithoutValidation("Authorization", auth);
+                request.Headers.Add("x-xbl-contract-version", "2");
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                using var response = await Http.SendAsync(request);
+                using var doc = await ReadAsync(response);
+                if (doc.RootElement.TryGetProperty("profileUsers", out var users) && users.ValueKind == JsonValueKind.Array && users.GetArrayLength() > 0
+                    && Str(users[0], "id") is string id)
+                {
+                    KeepXuid(id);
+                    if (Gamertag == null && users[0].TryGetProperty("settings", out var settings) && settings.ValueKind == JsonValueKind.Array)
+                        foreach (var setting in settings.EnumerateArray())
+                            if (Str(setting, "id") == "Gamertag" && Str(setting, "value") is string tag) Gamertag = tag;
+                }
+                else DebugLogger.Log("[Xbox] profile gave no Xbox user id");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Xbox] profile read failed: {ex.GetType().Name} {ex.Message}"); }
         }
 
         private static async Task<JsonDocument> PostJsonAsync(string url, string json)
@@ -206,7 +251,7 @@ namespace Scarlett.Services.Library
         {
             var body = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException($"{(int)response.StatusCode} from {response.RequestMessage?.RequestUri?.Host}: {body[..Math.Min(body.Length, 200)]}");
+                throw new HttpRequestException($"{(int)response.StatusCode} from {response.RequestMessage?.RequestUri?.Host}: {body[..Math.Min(body.Length, 200)]}", null, response.StatusCode);
             return JsonDocument.Parse(body);
         }
 

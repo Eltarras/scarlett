@@ -18,6 +18,7 @@ namespace Scarlett.Services.Library
     /// <list type="bullet">
     /// <item>Steam: total minutes from Steam's own config (localconfig.vdf), achievements from Steam's stats cache.</item>
     /// <item>Epic achievements: from Epic's store API, the way the Epic Games Launcher reads them.</item>
+    /// <item>Xbox achievements: from Xbox Live, once you sign in to Xbox in Settings (XboxAchievements.cs).</item>
     /// <item>Epic: total seconds from Epic's playtime service, with the Legendary sign-in Scarlett already uses.</item>
     /// <item>Everything else, and any session a launcher doesn't see (Epic games started through Legendary): Scarlett
     /// times it while the game runs, and adds that on top. Sessions the launcher counts are never added, so the
@@ -185,6 +186,7 @@ namespace Scarlett.Services.Library
                     _sessions.Remove(s.Game.Key);
                     EndWatch(s.Game);
                     if (s.Game.Source == GameSource.Epic) _epic.TryRemove(s.Game.SourceId, out _);   // fetch the new unlocks
+                    if (s.Game.Source == GameSource.Xbox) _xbox.TryRemove(s.Game.SourceId, out _);
                     DebugLogger.Log($"[Playtime] {s.Game.Name} closed{(s.LauncherCounts ? "" : $"; Scarlett's time: {Format(_own.GetValueOrDefault(s.Game.Key))}")}");
                     ended = true;
                 }
@@ -209,24 +211,27 @@ namespace Scarlett.Services.Library
 
         /// <summary>
         /// What's known without reading any file: whether a list is cached, whether it's recent enough not to check
-        /// again, and the list. Epic's never blocks, so it always counts as known.
+        /// again, and the list. Epic's and Xbox's never block, so they always count as known.
         /// </summary>
         public static (bool Known, bool Fresh, List<Achievement>? List) CachedAchievements(Game g)
         {
             if (g.Source == GameSource.Epic) return (true, true, EpicAchievements(g));
+            if (g.Source == GameSource.Xbox) return (true, true, XboxAchievementList(g));
             if (SteamApp(g) is not string app) return (true, true, null);
             if (!_achievementCache.TryGetValue(app, out var hit)) return (false, false, null);
             return (true, Environment.TickCount64 - hit.CheckedAt < AchievementRecheckMs, hit.List);
         }
 
         /// <summary>
-        /// The game's achievements as its launcher has them, or null when there are none to show (not a Steam or Epic
-        /// game, no achievements, or Steam hasn't cached them on this PC yet). Steam: read from Steam's stats cache, which
-        /// it keeps in step with your account while it runs. Every read is added to the record of unlocks.
+        /// The game's achievements as its launcher has them, or null when there are none to show (not a Steam, Epic or
+        /// Xbox game, no achievements, signed out of Xbox, or Steam hasn't cached them on this PC yet). Steam: read from
+        /// Steam's stats cache, which it keeps in step with your account while it runs. Every read is added to the record
+        /// of unlocks.
         /// </summary>
         public static List<Achievement>? Achievements(Game g)
         {
             if (g.Source == GameSource.Epic) return EpicAchievements(g);
+            if (g.Source == GameSource.Xbox) return XboxAchievementList(g);
             if (SteamApp(g) is not string app) return null;
             if (_achievementCache.TryGetValue(app, out var recent) && Environment.TickCount64 - recent.CheckedAt < AchievementRecheckMs) return recent.List;
             if (SteamStatsFiles(app) is not var (account, schema, mine)) return null;
@@ -419,6 +424,46 @@ namespace Scarlett.Services.Library
             }
             catch (Exception ex) { DebugLogger.Log($"[Achievements] Epic namespace for {g.Name}: {ex.Message}"); }
             return null;
+        }
+
+        // ── Xbox achievements ──────────────────────────────────────────
+
+        // Xbox Live, with the Xbox sign-in in Settings (XboxFriends.cs). Kept by package family name, with the account
+        // that read it, so a different Xbox account never sees the last one's list.
+        private static readonly ConcurrentDictionary<string, (string Xuid, DateTime Fetched, List<Achievement>? List)> _xbox = new();
+        private static readonly ConcurrentDictionary<string, byte> _xboxLoading = new();
+        private static readonly TimeSpan XboxFresh = TimeSpan.FromMinutes(10);
+
+        /// <summary>What's known now; fetches in the background (and raises Changed) when it's missing or old. Nothing while signed out.</summary>
+        private static List<Achievement>? XboxAchievementList(Game g)
+        {
+            if (XboxFriends.Xuid is not string xuid) return null;
+            string key = g.SourceId;
+            _xbox.TryGetValue(key, out var hit);
+            if (hit.Xuid != xuid) hit = default;
+            if ((hit.Fetched == default || DateTime.UtcNow - hit.Fetched > XboxFresh) && _xboxLoading.TryAdd(key, 0))
+                _ = Task.Run(async () =>
+                {
+                    List<Achievement>? list = hit.List;
+                    try { list = await FetchXboxAchievementsAsync(g, xuid); }
+                    catch (Exception ex) { DebugLogger.Log($"[Achievements] Xbox {g.Name}: {ex.GetType().Name} {ex.Message}"); }
+                    finally
+                    {
+                        _xbox[key] = (xuid, DateTime.UtcNow, list);
+                        _xboxLoading.TryRemove(key, out _);
+                    }
+                    if (list != null) Changed?.Invoke();
+                });
+            return hit.List;
+        }
+
+        /// <summary>The game's achievements with your unlocks, added to the record of unlocks. <paramref name="log"/>: off for the minute's check.</summary>
+        private static async Task<List<Achievement>?> FetchXboxAchievementsAsync(Game g, string xuid, string how = "Xbox list", bool log = true)
+        {
+            if (await XboxAchievements.ReadAsync(xuid, g.SourceId, g.Name) is not { } list) return null;
+            if (log) DebugLogger.Log($"[Achievements] Xbox {g.Name}: {list.Count(a => a.Unlocked)} of {list.Count}");
+            Record(XboxLedgerAccount(xuid), "xbox:" + g.SourceId, g.Name, list, how);
+            return list;
         }
 
         // ── Steam account files ────────────────────────────────────────
