@@ -5,6 +5,8 @@ using System.Linq;
 using Windows.Data.Json;
 using Windows.System;
 using Windows.UI;
+using Scarlett.Theming;
+using OpacityStep = Scarlett.Theming.Opacity;
 using Windows.UI.Text;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml;
@@ -69,24 +71,26 @@ namespace ScarlettWidget
         // Brushes are made fresh for each use: Game Bar opens the widget in a new view, on a new UI thread, each time,
         // and a brush made on an earlier view's thread can't be used there (InvalidComObjectException, RPC_E_WRONG_THREAD).
         // Static ones crashed the widget when it was opened a second time.
-        private static SolidColorBrush Muted => Rgba(0xFF, 0xA3, 0xAB, 0xA6);
-        private static SolidColorBrush Soft => Rgba(0xFF, 0xC4, 0xCA, 0xC6);
-        private static SolidColorBrush Caption => Rgba(0xFF, 0x8F, 0x98, 0x92);
-        private static SolidColorBrush CardBack => Rgba(0x0F, 0xFF, 0xFF, 0xFF);
-        private static SolidColorBrush TileBack => Rgba(0x12, 0xFF, 0xFF, 0xFF);
-        private static SolidColorBrush ActionBack => Rgba(0x1F, 0xFF, 0xFF, 0xFF);
-        private static SolidColorBrush ChipBack => Rgba(0x14, 0xFF, 0xFF, 0xFF);
-        private static SolidColorBrush Track => Rgba(0x2E, 0xFF, 0xFF, 0xFF);
-        private static SolidColorBrush Cover => Rgba(0xFF, 0x2A, 0x2E, 0x2C);
-        private static SolidColorBrush Surface => Rgba(0xFF, 0x14, 0x17, 0x16);
-        private static SolidColorBrush White => Rgba(0xFF, 0xFF, 0xFF, 0xFF);
-        private static SolidColorBrush Text => Rgba(0xFF, 0xEC, 0xEE, 0xED);
-        private static SolidColorBrush Ink => Rgba(0xFF, 0x11, 0x11, 0x11);
-        private static SolidColorBrush Clear => Rgba(0, 0, 0, 0);
+        // The colors are Scarlett's own tokens (Scarlett/Theming/Palette.cs), so the widget matches the launcher.
+        private static SolidColorBrush Muted => Paint(Palette.TextTertiary);
+        private static SolidColorBrush Soft => Paint(Palette.TextSecondary);
+        private static SolidColorBrush Caption => Paint(Palette.TextDim);
+        private static SolidColorBrush CardBack => Paint(Palette.LightAt(OpacityStep.Subtle));
+        private static SolidColorBrush TileBack => Paint(Palette.LightAt(OpacityStep.Subtle));
+        private static SolidColorBrush ActionBack => Paint(Palette.LightAt(OpacityStep.Fill));
+        private static SolidColorBrush ChipBack => Paint(Palette.LightAt(OpacityStep.Subtle));
+        private static SolidColorBrush Track => Paint(Palette.LightAt(OpacityStep.Strong));
+        private static SolidColorBrush Cover => Paint(Palette.ArtPlaceholder);
+        private static SolidColorBrush Surface => Paint(Palette.Surface);
+        private static SolidColorBrush White => Paint(Palette.Text);
+        private static SolidColorBrush Text => Paint(Palette.TextStrong);
+        private static SolidColorBrush Ink => Paint(Palette.TextOnLight);
+        private static SolidColorBrush Clear => Rgba(0, 0, 0, 0); // tokens: local (transparent: no fill, not a color)
 
         public MainPage()
         {
             InitializeComponent();
+            ApplyPalette();
             // LT / RT are taken in the preview (tunnelling) phase: the scroll viewer would otherwise page with them.
             // (LB / RB belong to Game Bar, which uses them to switch widgets.)
             PreviewKeyDown += OnPreviewKeyDown;
@@ -105,6 +109,25 @@ namespace ScarlettWidget
         protected override void OnNavigatedTo(NavigationEventArgs e) => _widget = e.Parameter as XboxGameBarWidget;
 
         private static SolidColorBrush Rgba(byte a, byte r, byte g, byte b) => new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        private static SolidColorBrush Paint(Color color) => new SolidColorBrush(color);
+
+        // The page's own colors, set here rather than in MainPage.xaml so they come from the palette.
+        private void ApplyPalette()
+        {
+            Root.Background = Paint(Palette.Alpha(Palette.Surface, 0xF2));
+            Header.BorderBrush = Paint(Palette.LightAt(OpacityStep.Subtle));
+            Footer.BorderBrush = Paint(Palette.LightAt(OpacityStep.Subtle));
+            Status.Foreground = Soft;
+            Error.Foreground = Paint(Palette.Warning);
+            SheetScrim.Background = Paint(Palette.ShadeAt(OpacityStep.Scrim));
+            SheetPanel.Background = Paint(Palette.SurfaceRaised);
+            SheetPanel.BorderBrush = Paint(Palette.LightAt(OpacityStep.Hairline));
+            // Read by the buttons' templates when they are built, which is after this.
+            Resources["ButtonBackgroundPointerOver"] = Paint(Palette.LightAt(OpacityStep.Fill));
+            Resources["ButtonBackgroundPressed"] = Paint(Palette.LightAt(OpacityStep.Stronger));
+            Resources["ButtonForegroundPointerOver"] = Paint(Palette.Text);
+            Resources["ButtonForegroundPressed"] = Paint(Palette.Text);
+        }
 
         // ── Input ───────────────────────────────────────────────────────
 

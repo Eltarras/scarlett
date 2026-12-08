@@ -152,6 +152,56 @@ These are the merges where a color channel moves by 12 or more out of 255.
 - **Controller and device drawings** use `illustration`, which themes can change as a set but which isn't part of
   the core palette.
 
+## One look with Windows (2026-12-08)
+
+Scarlett, Game Bar and the Xbox full screen experience should read as one interface. The color values above were
+Scarlett's own: greys with a green tint, and four different greens. They now follow Windows' dark theme, taken from
+WinUI's theme resources (`Microsoft.UI/Themes/generic.xaml` in Windows App SDK 1.8), which Game Bar and the Xbox app are
+built on. These are first values: they get checked against screenshots of the full screen experience and Game Bar on
+the Ally, and tuned where those differ.
+
+The colors moved to `Scarlett/Theming/Palette.cs`, which uses only `Windows.UI` types and C# 8, so the Command Center
+widget compiles the same file. `scripts/check-tokens.py` checks the widget's colors too.
+
+| Token | Was | Now | From Windows |
+| --- | --- | --- | --- |
+| `background` | `#0D0F0E` | `#0A0A0A` | SolidBackgroundFillColorBaseAlt |
+| `backgroundPlain` | `#16181A` | `#1C1C1C` | SolidBackgroundFillColorSecondary |
+| `surfaceSunken` | `#111412` | `#131313` | same brightness, neutral |
+| `surface` | `#1A1D1B` | `#1C1C1C` | SolidBackgroundFillColorSecondary |
+| `surfaceRaised` | `#232625` | `#282828` | SolidBackgroundFillColorTertiary |
+| `surfaceFocused` | `#3A3F3B` | `#3A3A3A` | LayerFillColorDefault's color |
+| `artPlaceholder` | `#2A2E31` | `#2C2C2C` | SolidBackgroundFillColorQuarternary |
+| `divider` | `#2C312D` | `#2E2E2E` | DividerStrokeColorDefault (white at 0x15) over surface |
+| `border` | `#4A524D` | `#4A4A4A` | neutral |
+| `textSecondary` | `#C9CFCB` | `#C5C5C5` | TextFillColorSecondary (white at 0xC5) |
+| `textTertiary` | `#A3ABA6` | `#A9A9A9` | same brightness, neutral |
+| `textDim` | `#8F9892` | `#969696` | near TextFillColorTertiary |
+| `textOnAccent` | `#0B1A0C` | `#000000` | TextOnAccentFillColorPrimary |
+| `selection` | `#ECEEED` | `#EDEDED` | neutral |
+| `accent` | `#84E08C` | Windows accent, Light 2 shade | AccentFillColorDefault (SystemAccentColorLight2) |
+| `accentMuted` | `#73BD83` | Windows accent, Light 1 shade | SystemAccentColorLight1 |
+| `accentDim` (new) | sleep `#3C9A4A` | Windows accent, Dark 1 shade | SystemAccentColorDark1 |
+| `danger` | `#EF4444` | `#C42B1C` | the title bar close button's red |
+| `dangerText` | `#F08A7E` | `#FF99A4` | SystemFillColorCritical |
+| `warning` | `#F59E0B` | `#FCE100` | SystemFillColorCaution |
+
+- **Accent.** The accent is the color the user picked in Windows (Settings → Personalization → Colors), read once when
+  Scarlett starts, like Game Bar does. If Windows can't give it, Scarlett's old greens are the fallback. The Play
+  button's focus ring in the Home hero uses it too (it was Xbox green). Xbox green stays only for Game Pass actions,
+  as a brand color like the store colors.
+- **Separate palettes folded in.** The sleep screen's greys and the controller drawings are neutral greys of the same
+  brightness, and the sleep screen's two greens are `accentMuted` and `accentDim`. The onboarding gradient is neutral,
+  with a trace of `accentDim` at the bottom.
+- **Kept apart on purpose.** Store colors, friend avatar colors and the HUD's graph colors: each tells things apart.
+  `highlight` (sale and achievement chips) stays as it is for now.
+- **Command Center widget.** Its 14 brushes and the page's colors come from the palette.
+- **GDI+ font.** The HUD, the desktop-controls overlay and the cartridge art use Segoe UI Variable, like WinUI text,
+  with Segoe UI where it isn't installed.
+- **Waiting for the Ally screenshots.** Corner radii and focus rings (Windows uses 4 px on controls and 8 px on panels,
+  and a white outer ring with a dark inner one), and translucent panels, where Game Bar and Windows use acrylic. These
+  depend on how the full screen experience itself looks, so they come after the comparison.
+
 ## Typography
 
 | Token | Size | Today (uses) |
