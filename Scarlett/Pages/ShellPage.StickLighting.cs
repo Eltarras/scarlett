@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -190,16 +191,16 @@ namespace Scarlett.Pages
             // while the rings themselves look brighter than their power.
             var colour = StickLightingReports.ColourOf(lighting.Colour);
             Brush stroke;
-            if (!lighting.On) stroke = new SolidColorBrush(ColorHelper.FromArgb(70, 255, 255, 255));
+            if (!lighting.On) stroke = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger));
             else if (!StickLightingReports.UsesColour(lighting.Effect))
             {
                 var rainbow = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 1) };
                 byte[][] stops = { new byte[] { 255, 0, 0 }, new byte[] { 255, 200, 0 }, new byte[] { 0, 255, 0 }, new byte[] { 0, 200, 255 }, new byte[] { 160, 0, 255 } };
                 for (int i = 0; i < stops.Length; i++)
-                    rainbow.GradientStops.Add(new GradientStop { Color = ColorHelper.FromArgb(255, stops[i][0], stops[i][1], stops[i][2]), Offset = i / (double)(stops.Length - 1) });
+                    rainbow.GradientStops.Add(new GradientStop { Color = ColorHelper.FromArgb(255, stops[i][0], stops[i][1], stops[i][2]), Offset = i / (double)(stops.Length - 1) }); // tokens: local (the lights' rainbow effect)
                 stroke = rainbow;
             }
-            else stroke = new SolidColorBrush(ColorHelper.FromArgb(255, colour.R, colour.G, colour.B));
+            else stroke = new SolidColorBrush(ColorHelper.FromArgb(255, colour.R, colour.G, colour.B)); // tokens: local (the lights' own colour)
             // Levels 1–3 drawn at increasing strength; the real rings differ less than this at the top.
             double opacity = !lighting.On ? 1 : 0.35 + 0.65 * (StickLightingReports.Level(lighting) - 1) / (StickLightingReports.MaxLevel - 1);
             var rings = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 48, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 8, 0, 0) };
@@ -207,7 +208,7 @@ namespace Scarlett.Pages
                 rings.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse
                 {
                     Width = 96, Height = 96, StrokeThickness = 10, Stroke = stroke, Opacity = opacity,
-                    Fill = new SolidColorBrush(ColorHelper.FromArgb(255, 24, 26, 25)),
+                    Fill = new SolidColorBrush(Palette.Surface),
                 });
             return rings;
         }

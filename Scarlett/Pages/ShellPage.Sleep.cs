@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Services;
 using Scarlett.Services.Sleep;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -213,7 +214,7 @@ namespace Scarlett.Pages
         /// </summary>
         internal static UIElement HibernateInfo(string mode) => new TextBlock
         {
-            Text = L10n.Get(HibernateWhatKey(mode)), FontSize = 16, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White),
+            Text = L10n.Get(HibernateWhatKey(mode)), FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text),
         };
 
         private static string HibernateWhatKey(string mode) => mode switch
@@ -229,8 +230,8 @@ namespace Scarlett.Pages
             var panel = new StackPanel { Spacing = 12 };
             foreach (var (mode, name) in new[] { (HibernatePlanner.Standard, "HibernateStandard"), (HibernatePlanner.Adaptive, "HibernateAdaptive") })
             {
-                var text = new TextBlock { FontSize = 15, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White) };
-                text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(name), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+                var text = new TextBlock { FontSize = TypeRamp.BodyLarge, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) };
+                text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(name), FontWeight = TypeRamp.SemiBold });
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.LineBreak());
                 text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = L10n.Get(HibernateWhatKey(mode)) });
                 panel.Children.Add(text);
@@ -251,7 +252,7 @@ namespace Scarlett.Pages
                 new TextBlock
                 {
                     Text = L10n.Get(_sleepPreviewDownload ? "PreviewDownloadMode" : "PreviewGoingToSleep"),
-                    FontSize = 14, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White),
+                    FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text),
                 },
                 SleepScreen.Preview(animation, _sleepPreviewDownload),
             },

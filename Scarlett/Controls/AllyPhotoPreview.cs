@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -73,8 +74,8 @@ namespace Scarlett.Controls
                 content.Children.Add(new TextBlock
                 {
                     Text = buttonName ?? input.ToString(),
-                    FontSize = 23,
-                    FontWeight = FontWeights.SemiBold,
+                    FontSize = TypeRamp.Title,
+                    FontWeight = TypeRamp.SemiBold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
                 content.Children.Add(ControllerMapPreview.KeyCap(key, 28, 72, 46));
@@ -98,19 +99,16 @@ namespace Scarlett.Controls
             double radius = center[2].GetDouble();
             var marker = new Grid { Width = radius * 2, Height = radius * 2 };
             if (selected)
-                marker.Children.Add(new Ellipse { Stroke = Brush(150, 0, 0, 0), StrokeThickness = 10 });
+                marker.Children.Add(new Ellipse { Stroke = new SolidColorBrush(Palette.ShadeAt(Opacity.Pill)), StrokeThickness = 10 });
             marker.Children.Add(new Ellipse
             {
-                Stroke = Brush(selected ? (byte)255 : (byte)180, 132, 224, 140),
-                Fill = Brush(selected ? (byte)56 : (byte)15, 132, 224, 140),
+                Stroke = new SolidColorBrush(Palette.Alpha(Palette.Accent, selected ? 255 : 180)),
+                Fill = new SolidColorBrush(Palette.Alpha(Palette.Accent, selected ? 56 : 15)),
                 StrokeThickness = selected ? 5 : 2,
             });
             Canvas.SetLeft(marker, center[0].GetDouble() - radius);
             Canvas.SetTop(marker, center[1].GetDouble() - radius);
             overlay.Children.Add(marker);
         }
-
-        private static SolidColorBrush Brush(byte a, byte r, byte g, byte b) =>
-            new(Color.FromArgb(a, r, g, b));
     }
 }

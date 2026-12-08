@@ -4,7 +4,7 @@ namespace Scarlett.Models
 {
     /// <summary>
     /// Desktop controls: the controller works as a mouse and keyboard while an app that isn't a game is in front (a
-    /// browser, File Explorer, the Windows desktop). Saved in <see cref="ScarlettSettingsData.DesktopControls"/>. The
+    /// browser, File Explorer, the Windows desktop), and in games of the library they were turned on for. Saved in <see cref="ScarlettSettingsData.DesktopControls"/>. The
     /// rules are in Services.DesktopControls, the layout and its defaults in Services.DesktopMap.
     /// An instance is never changed once it is in the settings: the output thread reads it. Change a <see cref="Copy"/>
     /// and put that in the settings.
@@ -27,6 +27,13 @@ namespace Scarlett.Models
         public List<string> OffApps { get; set; } = new();
         /// <summary>Apps (the same form) that count as full-screen games by the rules, turned on by hand.</summary>
         public List<string> OnApps { get; set; } = new();
+        /// <summary>
+        /// Games in the library (by Game.Key, "manual:…", "steam:1030300") where desktop controls are on instead of the
+        /// game's own controller map: a browser added to the Games tab to be frozen with Quick Resume. Every other game
+        /// keeps them off. Keyed by game rather than program, since a game may run as several programs, or as one not
+        /// known until it has run.
+        /// </summary>
+        public List<string> OnGames { get; set; } = new();
         /// <summary>The layout card was shown once, the first time desktop controls switched on.</summary>
         public bool IntroShown { get; set; }
         /// <summary>
@@ -43,7 +50,8 @@ namespace Scarlett.Models
         public DesktopControlsSettings Copy() => new()
         {
             Enabled = Enabled, PointerSpeed = PointerSpeed, ScrollSpeed = ScrollSpeed, LeftStick = LeftStick, RightStick = RightStick,
-            Map = Copy(Map), OffApps = new List<string>(OffApps ?? new()), OnApps = new List<string>(OnApps ?? new()), IntroShown = IntroShown,
+            Map = Copy(Map), OffApps = new List<string>(OffApps ?? new()), OnApps = new List<string>(OnApps ?? new()),
+            OnGames = new List<string>(OnGames ?? new()), IntroShown = IntroShown,
             AimAssistStrength = AimAssistStrength, AimAssist = AimAssist, AimAssistOutline = AimAssistOutline,
         };
 

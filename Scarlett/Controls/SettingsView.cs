@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -51,21 +52,24 @@ namespace Scarlett.Controls
             public double ScrollOffset { get; set; }
         }
 
-        private static readonly SolidColorBrush Surface = Brush(26, 29, 27);
-        private static readonly SolidColorBrush Divider = Brush(44, 49, 45);
-        private static readonly SolidColorBrush Dim = new(ColorHelper.FromArgb(0x99, 255, 255, 255));
+        private static readonly SolidColorBrush Surface = new(Palette.Surface);
+        private static readonly SolidColorBrush Divider = new(Palette.Divider);
+        private static readonly SolidColorBrush Dim = new(Palette.LightAt(Theming.Opacity.Half));
         private readonly PadList _rail = new() { DetailOnlyWhenFocused = true };
         /// <summary>The rail entries' (or tiles') summary lines, by category index (null: the category has none).</summary>
         private Func<string>?[] _summaries = Array.Empty<Func<string>?>();
         /// <summary>How the rail is laid out now (see <see cref="FitRail"/>): every summary, or only the selected one's.</summary>
         private (bool All, double Plain, double WithSummary) _railFit = (false, RailPlainRow, RailPlainRow);
         // Rail rows: a label alone is RailPlainRow high, a label with its summary at least RailSummaryRow.
-        private const double RailPlainRow = 52, RailSummaryRow = 50, RailMinRow = 36, RailMaxRow = 54;
+        private static double RailPlainRow => Metrics.Settings.RailPlainRow;
+        private static double RailSummaryRow => Metrics.Settings.RailSummaryRow;
+        private static double RailMinRow => Metrics.Settings.RailMinRow;
+        private static double RailMaxRow => Metrics.Settings.RailMaxRow;
         private readonly Grid _pages = new();
         private readonly TextBlock _breadcrumb = new()
         {
-            FontSize = 21,
-            FontWeight = FontWeights.SemiBold,
+            FontSize = TypeRamp.Title,
+            FontWeight = TypeRamp.SemiBold,
             MaxLines = 2,
             TextWrapping = TextWrapping.Wrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -75,7 +79,7 @@ namespace Scarlett.Controls
         private readonly StackPanel _preview = new() { Spacing = 12, IsHitTestVisible = false };
         /// <summary>The focused row's extra action (Y) as a touch button, under the preview.</summary>
         private readonly Border _extraButton;
-        private readonly TextBlock _extraLabel = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _extraLabel = new() { FontSize = TypeRamp.BodySmall, VerticalAlignment = VerticalAlignment.Center };
         private readonly Border _previewPane;
         private readonly ColumnDefinition _previewColumn = new() { Width = new GridLength(0.9, GridUnitType.Star) };
         /// <summary>Rail, rows and preview (the rail layout), or rows and preview (a hub page).</summary>
@@ -96,24 +100,24 @@ namespace Scarlett.Controls
         /// <summary>"Settings", with the device at the right on the hub.</summary>
         private readonly Grid _topHead = new();
         private readonly Border _deviceChip;
-        private readonly FontIcon _deviceGlyph = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _deviceName = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _deviceProfile = new() { FontSize = 13, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
+        private readonly FontIcon _deviceGlyph = new() { FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _deviceName = new() { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _deviceProfile = new() { FontSize = TypeRamp.BodySmall, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center };
         private Func<(string Glyph, string Name, string? Profile)>? _device;
 
         // ── Hub only ──
         private readonly SettingsHub? _tiles;
         /// <summary>The hub's page head: Back chip, breadcrumb, LB / RB switcher.</summary>
         private readonly Grid _pageHead = new() { ColumnSpacing = 18 };
-        private readonly FontIcon _headGlyph = new() { FontSize = 22, VerticalAlignment = VerticalAlignment.Center };
+        private readonly FontIcon _headGlyph = new() { FontSize = TypeRamp.Title, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _headCrumb = new()
         {
-            FontSize = 24, FontWeight = FontWeights.Bold, MaxLines = 1,
+            FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, MaxLines = 1,
             TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
         };
-        private readonly TextBlock _prevName = new() { FontSize = 14, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _nextName = new() { FontSize = 14, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _position = new() { FontSize = 14, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _prevName = new() { FontSize = TypeRamp.Body, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _nextName = new() { FontSize = TypeRamp.Body, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _position = new() { FontSize = TypeRamp.Body, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center };
         /// <summary>The hub's grid of tiles is showing (no category open).</summary>
         private bool _hubShown;
 
@@ -203,7 +207,7 @@ namespace Scarlett.Controls
             {
                 Background = Surface,
                 Padding = new Thickness(20),
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = Shape.CornerLarge,
                 Child = new ScrollViewer
                 {
                     Content = new StackPanel { Spacing = 12, Children = { _preview, _extraButton } },
@@ -633,7 +637,7 @@ namespace Scarlett.Controls
                 Label = label,
                 Value = () => i == current ? "✓" : "",
                 Preview = row.PreviewOption == null && row.Preview == null ? null
-                    : () => row.PreviewOption?.Invoke(i) ?? row.Preview?.Invoke() ?? Text(label, 16),
+                    : () => row.PreviewOption?.Invoke(i) ?? row.Preview?.Invoke() ?? Text(label, TypeRamp.Subtitle),
                 Invoke = () =>
                 {
                     Back();
@@ -776,16 +780,16 @@ namespace Scarlett.Controls
             if (page.Wide) return;
             var row = page.Panel.List.Current;
             _preview.Children.Clear();
-            _preview.Children.Add(Text(page.Name, 14, dim: true));
-            if (row != null) _preview.Children.Add(Text(row.Label, 21));
+            _preview.Children.Add(Text(page.Name, TypeRamp.Body, dim: true));
+            if (row != null) _preview.Children.Add(Text(row.Label, TypeRamp.Title));
 
             var detail = row?.PreviewDetail ?? row?.Detail ?? page.Detail;
-            if (!string.IsNullOrWhiteSpace(detail)) _preview.Children.Add(Text(detail, 16, dim: true));
-            if (row?.Note?.Invoke() is { } note) _preview.Children.Add(Text(note, 14, dim: true));
+            if (!string.IsNullOrWhiteSpace(detail)) _preview.Children.Add(Text(detail, TypeRamp.Subtitle, dim: true));
+            if (row?.Note?.Invoke() is { } note) _preview.Children.Add(Text(note, TypeRamp.Body, dim: true));
 
             if (row?.Preview != null) _preview.Children.Add(row.Preview());
             else if (page.Panel.Preview != null) _preview.Children.Add(page.Panel.Preview());
-            else if (page.Choices == null && row?.Value?.Invoke() is { Length: > 0 } value) _preview.Children.Add(Text(value, 16));
+            else if (page.Choices == null && row?.Value?.Invoke() is { Length: > 0 } value) _preview.Children.Add(Text(value, TypeRamp.Subtitle));
 
             string? extraLabel = ExtraLabel;
             _extraLabel.Text = extraLabel ?? "";
@@ -801,14 +805,14 @@ namespace Scarlett.Controls
             _topHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _topHead.Children.Add(new TextBlock
             {
-                Text = L10n.Get("Settings"), FontSize = 24, FontWeight = FontWeights.Bold,
+                Text = L10n.Get("Settings"), FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold,
                 Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
             });
 
             var deviceChip = new Border
             {
-                CornerRadius = new CornerRadius(16),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(0x14, 255, 255, 255)),
+                CornerRadius = Shape.CornerXXL,
+                Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle)),
                 Padding = new Thickness(12, 6, 16, 6),
                 VerticalAlignment = VerticalAlignment.Center,
                 Visibility = Visibility.Collapsed,
@@ -833,8 +837,8 @@ namespace Scarlett.Controls
                 Orientation = Orientation.Horizontal, Spacing = 8,
                 Children =
                 {
-                    new FontIcon { Glyph = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = L10n.Get("Back"), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                    new FontIcon { Glyph = "", FontSize = TypeRamp.Label, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = L10n.Get("Back"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                     PadPanel.Glyph("B"),
                 },
             });
@@ -847,7 +851,7 @@ namespace Scarlett.Controls
             _pageHead.Children.Add(back);
 
             var title = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center };
-            title.Children.Add(new TextBlock { Text = L10n.Get("Settings"), FontSize = 13, Opacity = 0.65 });
+            title.Children.Add(new TextBlock { Text = L10n.Get("Settings"), FontSize = TypeRamp.BodySmall, Opacity = 0.65 });
             title.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _headGlyph, _headCrumb } });
             SetColumn(title, 1);
             _pageHead.Children.Add(title);
@@ -855,7 +859,7 @@ namespace Scarlett.Controls
             var previous = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 8, Background = new SolidColorBrush(Colors.Transparent),
-                Children = { PadPanel.Glyph("LB"), new TextBlock { Text = "‹", FontSize = 14, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }, _prevName },
+                Children = { PadPanel.Glyph("LB"), new TextBlock { Text = "‹", FontSize = TypeRamp.Body, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }, _prevName },
             };
             previous.Tapped += (_, e) =>
             {
@@ -865,7 +869,7 @@ namespace Scarlett.Controls
             var next = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = 8, Background = new SolidColorBrush(Colors.Transparent),
-                Children = { _nextName, new TextBlock { Text = "›", FontSize = 14, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }, PadPanel.Glyph("RB") },
+                Children = { _nextName, new TextBlock { Text = "›", FontSize = TypeRamp.Body, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }, PadPanel.Glyph("RB") },
             };
             next.Tapped += (_, e) =>
             {
@@ -881,7 +885,7 @@ namespace Scarlett.Controls
             _pageHead.Children.Add(switcher);
         }
 
-        private static TextBlock Dot() => new() { Text = "·", FontSize = 14, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center };
+        private static TextBlock Dot() => new() { Text = "·", FontSize = TypeRamp.Body, Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center };
 
         /// <summary>The breadcrumb (rail: above the rows; hub: in the page head, with the category's glyph and its neighbours).</summary>
         private void UpdateHead()
@@ -906,10 +910,10 @@ namespace Scarlett.Controls
 
         private static Border Chip(UIElement content) => new()
         {
-            CornerRadius = new CornerRadius(16),
+            CornerRadius = Shape.CornerXXL,
             BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x60, 255, 255, 255)),
-            Background = new SolidColorBrush(ColorHelper.FromArgb(0x14, 255, 255, 255)),
+            BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
+            Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Subtle)),
             Padding = new Thickness(8, 5, 14, 5),
             VerticalAlignment = VerticalAlignment.Center,
             Child = content,
@@ -919,12 +923,10 @@ namespace Scarlett.Controls
         {
             Text = text,
             FontSize = size,
-            FontWeight = dim ? FontWeights.Normal : FontWeights.SemiBold,
+            FontWeight = dim ? TypeRamp.Regular : TypeRamp.SemiBold,
             Opacity = dim ? 0.75 : 1,
-            Foreground = new SolidColorBrush(dark ? Colors.Black : Colors.White),
+            Foreground = new SolidColorBrush(dark ? Palette.Black : Palette.Text),
             TextWrapping = TextWrapping.Wrap,
         };
-
-        private static SolidColorBrush Brush(byte r, byte g, byte b) => new(ColorHelper.FromArgb(255, r, g, b));
     }
 }

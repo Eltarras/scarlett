@@ -494,6 +494,9 @@ namespace Scarlett.Services
                     var state = new JsonObject
                     {
                         ["v"] = 1,
+                        // The color choices, so the widget's highlight matches Scarlett's (Theming.Palette.ApplyChoices).
+                        ["accent"] = SettingsStore.Data.AccentColor,
+                        ["highlight"] = SettingsStore.Data.HighlightColor,
                         ["scarlett"] = PowerService.ScarlettControl,
                         ["owner"] = control.Owner.Name, // what has the device when Scarlett doesn't
                         // The other control apps that run (beside the one in control, or under Scarlett control).
@@ -534,8 +537,8 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Desktop controls for the widget's tile: the app they would be turned on or off for (the one behind Game Bar)
-        /// and whether they are set to be on there. Null while there is no such app (a game in front, or none seen yet).
+        /// Desktop controls for the widget's tile: the app or library game they would be turned on or off for (the one
+        /// behind Game Bar) and whether they are set to be on there. Null while there is none (none seen yet).
         /// </summary>
         private static JsonObject? DesktopState()
         {

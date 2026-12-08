@@ -149,9 +149,11 @@ namespace Scarlett.Services
         private static bool _desktop;
 
         /// <summary>
-        /// Desktop controls switched on or off. While they are on, outside games, the back paddles type their stand-in
-        /// keys for DesktopControlsService, which presses each paddle's Desktop map function (see <see cref="DesktopPaddle"/>),
-        /// and this class types nothing of its own for them. Off puts everything back as it was. UI thread.
+        /// Desktop controls switched on or off. While they are on, the back paddles type their stand-in keys for
+        /// DesktopControlsService, which presses each paddle's Desktop map function (see <see cref="DesktopPaddle"/>),
+        /// and this class types nothing of its own for them. That holds in a game they were turned on for too: the chip
+        /// is then written as outside games, not with the game's map (see <see cref="RefreshContext(bool)"/>). Off puts
+        /// everything back as it was. UI thread.
         /// </summary>
         internal static void SetDesktop(bool on)
         {
@@ -341,7 +343,9 @@ namespace Scarlett.Services
         private void RefreshContext(bool force)
         {
             int pid = ContextPid;
-            var game = PowerService.GameForForegroundProcess(pid);
+            // Desktop controls on (outside games, or in a game they were turned on for): the controller is mouse and
+            // keyboard there, so the chip and the keys are as outside games, not the game's own map.
+            var game = _desktop ? null : PowerService.GameForForegroundProcess(pid);
             if (!force && pid == _pid && game?.Key == _chipGame?.Key) return;
             // Outside games the bindings don't depend on which window is in front: moving between the desktop, Scarlett
             // and other apps keeps the back buttons' keys held rather than cutting a combination short.
@@ -354,8 +358,8 @@ namespace Scarlett.Services
             _bindings.Clear();
             _sentinels.Clear();
             _chords.Clear();
-            // With desktop controls on outside games, the paddles are DesktopControlsService's (see SetDesktop): the
-            // default map's key for them isn't typed as well.
+            // With desktop controls on, the paddles are DesktopControlsService's (see SetDesktop): the default map's key
+            // for them isn't typed as well.
             bool desktop = _desktop && game == null && HardwareRemappingAvailable && !PowerService.ThirdPartyHasButtons;
             // Outside games the chip keeps the default map's back buttons (see ApplyChip), so their stand-in keys follow it.
             foreach (var (button, _, _) in Buttons)

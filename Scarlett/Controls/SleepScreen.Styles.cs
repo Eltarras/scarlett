@@ -10,6 +10,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Sleep;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using Windows.Foundation;
@@ -177,7 +178,7 @@ namespace Scarlett.Controls
             var glow = new Ellipse
             {
                 Height = 140, VerticalAlignment = VerticalAlignment.Center, Opacity = 0, IsHitTestVisible = false,
-                Fill = Halo(0xDD, 0xE4, 0xDF), RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = glowScale,
+                Fill = Halo(Palette.Sleep.Pale), RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = glowScale,
             };
             var lineScale = new ScaleTransform();
             var lineAt = new TranslateTransform();
@@ -224,8 +225,8 @@ namespace Scarlett.Controls
         private Action<Motion> IntroBreathe(Motion motion, TranslateTransform settle, int until)
         {
             var (stage, orb, scale, at, halo) = BreatheIn(motion, core: 48);
-            var ink = Solid(0xFF, 0x0B, 0x1A, 0x0E);
-            var greenHalo = new Ellipse { Fill = Halo(0x84, 0xE0, 0x8C), Opacity = 0 };
+            var ink = Solid(Palette.TextOnAccent);
+            var greenHalo = new Ellipse { Fill = Halo(Palette.Accent), Opacity = 0 };
             var greenCore = new Ellipse { Width = 48, Height = 48, Fill = Green(), Opacity = 0 };
             var arrow = new Grid
             {
@@ -287,7 +288,7 @@ namespace Scarlett.Controls
         {
             var scale = new ScaleTransform { ScaleX = 0.5, ScaleY = 0.5, CenterX = OrbSize / 2, CenterY = OrbSize / 2 };
             var at = new TranslateTransform();
-            var halo = new Ellipse { Fill = Halo(0xDD, 0xE4, 0xDF) };
+            var halo = new Ellipse { Fill = Halo(Palette.Sleep.Pale) };
             var orb = new Grid
             {
                 Width = OrbSize, Height = OrbSize, Opacity = 0, RenderTransform = new TransformGroup { Children = { scale, at } },
@@ -393,7 +394,7 @@ namespace Scarlett.Controls
                 // The disc's lower edge starts a little above the horizon. Its glow reaches below it, where the
                 // negative margin lets it be laid out whole.
                 Margin = new Thickness(0, 11, 0, -60), RenderTransform = sink,
-                Children = { new Ellipse { Fill = Halo(0xDD, 0xE4, 0xDF) }, new Ellipse { Width = 84, Height = 84, Fill = Pale() } },
+                Children = { new Ellipse { Fill = Halo(Palette.Sleep.Pale) }, new Ellipse { Width = 84, Height = 84, Fill = Pale() } },
             };
             var sky = new Grid
             {
@@ -404,7 +405,7 @@ namespace Scarlett.Controls
             var horizon = new Grid
             {
                 Width = SkyWidth, Height = 2,
-                Children = { new Rectangle { RadiusX = 1, RadiusY = 1, Fill = Solid(0xFF, 0x74, 0x7F, 0x78), RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = draw } },
+                Children = { new Rectangle { RadiusX = 1, RadiusY = 1, Fill = Solid(Palette.Sleep.Status), RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = draw } },
             };
             var groupScale = new ScaleTransform();
             var group = new StackPanel
@@ -515,7 +516,7 @@ namespace Scarlett.Controls
         private void SleepMoon(Motion motion, bool downloadsPaused)
         {
             var disc = new Ellipse { Width = 84, Height = 84, Fill = Pale() };
-            var halo = new Ellipse { Width = 220, Height = 220, Opacity = 0, Fill = Halo(0xDD, 0xE4, 0xDF, 0x30) };
+            var halo = new Ellipse { Width = 220, Height = 220, Opacity = 0, Fill = Halo(Palette.Sleep.Pale, 0x30) };
             var shadowAt = new TranslateTransform { X = 96, Y = -96 };
             var shadow = new Ellipse { Width = 84, Height = 84, Fill = Black(), RenderTransform = shadowAt, Opacity = 0 };
             // The glow goes over the shadow, or the shadow would show as a dark bite out of it.
@@ -570,7 +571,7 @@ namespace Scarlett.Controls
                     Outline(Green(), (16, 23), (28, 35), (40, 23)),
                 },
             };
-            var tray = Outline(Solid(0xFF, 0xD5, 0xDB, 0xD7), (8, 38), (8, 50), (48, 50), (48, 38));
+            var tray = Outline(Solid(Palette.Sleep.Light), (8, 38), (8, 50), (48, 50), (48, 38));
             var icon = new Grid { Width = 56, Height = 56, HorizontalAlignment = HorizontalAlignment.Center, Children = { tray, arrow } };
             var intro = new StackPanel
             {
@@ -597,13 +598,13 @@ namespace Scarlett.Controls
             var label = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
             label.Children.Add(new TextBlock
             {
-                Text = L10n.Get("GoingToSleep"), FontSize = 24, FontWeight = FontWeights.SemiBold,
-                Foreground = Solid(0xFF, 0xD5, 0xDB, 0xD7), HorizontalAlignment = HorizontalAlignment.Center,
+                Text = L10n.Get("GoingToSleep"), FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.SemiBold,
+                Foreground = Solid(Palette.Sleep.Light), HorizontalAlignment = HorizontalAlignment.Center,
             });
             if (downloadsPaused)
                 label.Children.Add(new TextBlock
                 {
-                    Text = L10n.Get("DownloadsPaused"), FontSize = 15, Foreground = Solid(0xFF, 0x74, 0x7F, 0x78),
+                    Text = L10n.Get("DownloadsPaused"), FontSize = TypeRamp.BodyLarge, Foreground = Solid(Palette.Sleep.Status),
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
             return label;
@@ -611,8 +612,8 @@ namespace Scarlett.Controls
 
         private static TextBlock IntroLabel() => new()
         {
-            Text = L10n.Get("EnteringDownloadMode"), FontSize = 24, FontWeight = FontWeights.SemiBold,
-            Foreground = Solid(0xFF, 0xD5, 0xDB, 0xD7), HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false,
+            Text = L10n.Get("EnteringDownloadMode"), FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.SemiBold,
+            Foreground = Solid(Palette.Sleep.Light), HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false,
         };
 
         /// <summary>A picture with its words under it, in the middle of the screen.</summary>
@@ -623,17 +624,17 @@ namespace Scarlett.Controls
         };
 
         /// <summary>A glow: the colour at a fifth of full strength in the middle, fading to nothing at the edge.</summary>
-        private static RadialGradientBrush Halo(byte r, byte g, byte b, byte alpha = 0x33) => new()
+        private static RadialGradientBrush Halo(Color color, byte alpha = 0x33) => new()
         {
             GradientStops =
             {
-                new GradientStop { Color = Color.FromArgb(alpha, r, g, b), Offset = 0.25 },
-                new GradientStop { Color = Color.FromArgb(0x00, r, g, b), Offset = 1 },
+                new GradientStop { Color = Palette.Alpha(color, alpha), Offset = 0.25 },
+                new GradientStop { Color = Palette.Alpha(color, 0), Offset = 1 },
             },
         };
 
-        private static SolidColorBrush Pale() => Solid(0xFF, 0xDD, 0xE4, 0xDF);
-        private static SolidColorBrush Green() => Solid(0xFF, 0x84, 0xE0, 0x8C);
-        private static SolidColorBrush Black() => new(Colors.Black);
+        private static SolidColorBrush Pale() => Solid(Palette.Sleep.Pale);
+        private static SolidColorBrush Green() => Solid(Palette.Accent);
+        private static SolidColorBrush Black() => new(Palette.Black);
     }
 }

@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -123,7 +124,7 @@ namespace Scarlett.Pages
         {
             var detail = new List<string> { L10n.SourceLabel(game) };
             if (StorageCatalog.DriveOf(game) is { } letter) detail.Add(letter);
-            detail.Add(game.LastPlayed > 0 ? L10n.Format("Played0", AgoLower(DateTimeOffset.FromUnixTimeSeconds(game.LastPlayed))) : L10n.Get("NeverPlayed"));
+            detail.Add(game.LastPlayed > 0 ? L10n.Format("Played0", RelativeTime.AgoLower(DateTimeOffset.FromUnixTimeSeconds(game.LastPlayed))) : L10n.Get("NeverPlayed"));
             return new PadRow
             {
                 Label = game.Name, Glyph = "",
@@ -190,9 +191,9 @@ namespace Scarlett.Pages
             _ = ShowCoverAsync(image, game);
             return new Border
             {
-                Width = 180, Height = 270, CornerRadius = new CornerRadius(8),
+                Width = 180, Height = 270, CornerRadius = Shape.CornerMedium,
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)),
+                Background = new SolidColorBrush(Palette.ArtPlaceholder),
                 Child = image,
             };
 

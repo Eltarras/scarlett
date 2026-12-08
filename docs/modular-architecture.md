@@ -1,0 +1,341 @@
+# Modular Scarlett: plugins and themes
+
+Status: **draft for discussion**, written 2026-12-07 during the v0.2.2 release. Nothing here is built yet.
+
+This document covers the refactor that has to come first, the layers it creates, what themes and plugins can
+change at each stage, and the order to ship it in. [extension-design.md](extension-design.md) covers package
+format, install/rollback, consent and safe mode in detail. This plan keeps those parts and changes the order and
+the plugin runtime (see [Where this differs from extension-design.md](#where-this-differs-from-extension-designmd)).
+
+## Where the code is today
+
+| Area | State | What it means for modularity |
+| --- | --- | --- |
+| Launcher | `ShellPage` is one partial class across 24 files, about 10,200 lines and 200 fields. | Every screen can reach every other screen's state, so nothing can be swapped or added from outside. |
+| Navigation | Tabs are a fixed `enum Tab { Home, Library, GamePass, Store, Friends }` with 18 `switch`/`case` sites. Visibility comes from `HideGamePass`, `HideStore` and `HideFriends`. | A new tab means editing the enum and every switch. |
+| Input | `OnPad` checks a chain of flags in order: sleep, tour, panels, `_menuOpen`, `_mediaOpen`, `_pageOpen`, search, then the tab. | Overlays can't be added without editing that chain. |
+| Look | 122 `FromArgb` calls in C#, about 70 hex colors in XAML, literal font sizes (`FontSize = 13` alone appears 28 times) and geometry constants such as `FocusH` and `TileGap`. `App.xaml` defines no app resources. | Nothing can be reskinned without editing code. |
+| Home look | `HomeTheme` is a record with presets picked through `HomeTileStyle`. | This is already the right shape for theme-provided presets. |
+| Lists and settings | `PadRow`, `PadList`, `PadPanel` and `SettingsView.Category` are already data-driven: a row is a label, a value and some callbacks. | Plugins can describe settings and menus as data and Scarlett renders them, keeping controller navigation consistent. |
+| Services | About 97 static service classes. | They're fine internally, but they aren't an API. Plugins must never call them directly. |
+| Other surfaces | The HUD is a raw Win32 window in `OverlayService`. The Command Center widget is a separate UWP app reached through `CommandCenterBridge`. | Each one can only take a subset of a theme, sent to it as data. |
+
+## Principles
+
+1. **Built-ins use the same seams as extensions.** Home, Library, Store and the rest register through the
+   contribution registry, and Scarlett Default is a theme package. If a built-in feature can't be expressed
+   through the API, the API isn't finished.
+2. **Plugins provide data and actions, and Scarlett renders them.** Plugins never ship XAML or draw pixels in the
+   launcher. They return rows, game lists, cards and toasts that Scarlett renders with its own controls. Controller
+   focus, theming, scaling, localization and accessibility then work everywhere without plugins having to get them
+   right.
+3. **The public API uses stable IDs.** It refers to surfaces, actions, fields and tokens as strings like
+   `home.recentGames`, `game.launch` and `color.accent`. It never exposes CLR types, XAML names or service classes,
+   so Scarlett's internals can keep changing.
+4. **Every stage ships something useful and visually changes nothing by accident.** The refactor phases are
+   zero-diff on screen.
+5. **Scarlett keeps control of safety.** Consent, theme recovery, launch confirmation, power controls and
+   Quick Resume stay host-only.
+
+## Target architecture
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│ Extensions     theme packages (.scarlett-theme)  plugins (.scarlett-plugin) │
+├────────────────────────────────────────────────────────────────────┤
+│ Presentation   tokens → component styles → surface layouts          │
+├────────────────────────────────────────────────────────────────────┤
+│ Contributions  registry: tabs, shelves, game actions, settings,     │
+│                in-game menu tiles, HUD metrics, collections, events │
+├────────────────────────────────────────────────────────────────────┤
+│ Host API       stable IDs + DTOs: GameInfo, actions, event bus      │
+├────────────────────────────────────────────────────────────────────┤
+│ Core           LibraryService, PowerService, QuickResume, … (internal)│
+└────────────────────────────────────────────────────────────────────┘
+```
+
+### 1. Surfaces and the surface stack (internal)
+
+Each screen becomes a class with its own state, replacing a region of `ShellPage`:
+
+```csharp
+internal interface ISurface
+{
+    string Id { get; }                       // "home", "library", "game-page", "game-menu", "settings", …
+    FrameworkElement View { get; }
+    void Activate(SurfaceContext context);   // navigation args, the focused game, the restored focus ID
+    void Deactivate();
+    bool HandleInput(PadButton button);      // true = handled
+    string? FocusId { get; }                 // logical focus, so theme swaps and resume can restore it
+}
+```
+
+`ShellHost` (what remains of `ShellPage`) owns the frame, the clock, the tab strip and a `SurfaceStack`. Input goes
+to the top of the stack and falls through if not handled. Panels, the game page, media and the game menu become
+pushed surfaces. That replaces the flag chain in `OnPad`, and any number of overlays can then be added, including
+plugin pages.
+
+Shared state that currently lives in `ShellPage` fields (focused game, recent list, Quick Resume entries) moves
+into small observable stores such as `HomeFeed` and `SelectionState`. Surfaces read those stores and don't read
+each other.
+
+Because themes replace layouts from the first release, every surface is split into two parts:
+
+- **A view model** that exposes everything the screen shows as data feeds with stable IDs (`home.recentGames`,
+  `home.focusedGame`, `library.games`, `game.title`, `game.coverArt`, `game.playTime`, `device.battery`, …) and
+  everything the screen does as actions with stable IDs (`game.open`, `game.launch`, `game.options`, `nav.next`,
+  `system.open`, …). The view model holds no XAML.
+- **A view** that the layout renderer builds from the active theme's layout for that surface. Scarlett Default's
+  layout for each surface reproduces today's screen exactly.
+
+The surface ID, its data feeds and its actions form that surface's contract. A theme can use any of them and can
+leave out anything optional, but it can't add new data or actions.
+
+### 2. Contribution registry
+
+There's one registry that built-ins fill at startup and plugins fill once they're enabled. Each contribution has
+an ID, an owner (`scarlett` or a plugin ID), an order hint and a visibility predicate.
+
+| Contribution point | Built-ins that move onto it | Open to plugins | Permission needed |
+| --- | --- | --- | --- |
+| `nav.tab` | Home, Library, Game Pass, Store, Friends. The `Hide*` settings become tab visibility. | Later, as declarative pages | `ui.page` |
+| `home.shelf` | Recent games row, Quick Resume, living-room rows | v1 | `library.read` |
+| `library.collection` | Existing filters (Installed, store filters) | v1 | `library.read` |
+| `game.action` | Options menu (≡) and game page buttons | v1 | `library.read`, plus `game.launch` if it launches |
+| `settings.category` / `settings.rows` | Every Settings category | v1, a plugin's own settings page | none |
+| `gamemenu.tile` | In-game menu entries (More, Game Bar, Task View, …) | v1.1 | `ingame.menu` |
+| `hud.metric` | FPS, power, temperature and other HUD lines | v1.1 | `ingame.hud` |
+| `events` | `game.started`, `game.exited`, `game.suspended`, `library.changed`, `device.sleep` | v1 | `library.read` for game events |
+| `library.source`, `artwork.provider` | Steam, Epic, Xbox, manual; SteamGridDB | Later, after a separate data review | separate |
+
+Plugin UI uses the same schema the built-ins use. Scarlett already renders that schema:
+
+```json
+{ "type": "rows", "rows": [
+  { "section": "Backlog" },
+  { "label": "Pick for me", "detail": "A random unplayed game", "action": "pick" },
+  { "label": "Include demos", "toggle": "includeDemos" },
+  { "label": "Session length", "choice": "length", "options": ["Short", "Medium", "Long"] }
+]}
+```
+
+A plugin can also return `{ "type": "games", "ids": [...] }`, which `CoverGrid` renders, or a `card` with text and
+one image, or a `toast`.
+
+### 3. Themes: tokens, components and layouts
+
+**Decided 2026-12-07: the first theme release supports full layout reskins.** A theme has three layers, and it can
+override any one of them, any mix, or all three. Anything it leaves out comes from its `base` theme.
+
+| Layer | What a theme supplies | How Scarlett applies it |
+| --- | --- | --- |
+| **Tokens and assets** | Color roles (background, surface, accent, focus ring, text levels, dividers, success/warning), type ramp and font files, spacing scale, corner radii, focus ring style, motion durations and easing, UI sounds, wallpapers, Home tile presets (`HomeTheme` entries) | One `Tokens` object replaces every hard-coded color, size and duration. |
+| **Component templates** | Named templates such as `game-card`, `game-list-row`, `pad-row`, `panel`, `tab-strip`, `toast`, `empty-state` and `focus-visual`, built from primitives, with visual states for focused, selected, pressed and disabled | Scarlett Default supplies every template under the same names. A theme replaces one by defining a template with that name. |
+| **Surface layouts** | One layout per surface, built from primitives and templates and bound to that surface's data and action IDs, with optional handheld and TV variants | The layout renderer builds the surface's view from it. |
+
+#### Primitives
+
+The renderer offers two kinds of building blocks:
+
+- **Basic primitives:** `grid`, `stack`, `layer`, `scroll`, `text`, `image`, `shape`, `spacer`, and `template`
+  (which places a component template).
+- **Smart primitives:** `carousel`, `coverGrid`, `list`, `padList`, `tabStrip`, `hero`, `clock` and `statusArea`.
+  Each wraps an existing Scarlett control with its motion, virtualization and controller input. For example,
+  `carousel` is today's Home row with `HomeRowMotion`, `coverGrid` is `CoverGrid`, and `padList` is `PadList`.
+  Themes set their parameters (orientation, tile template, spacing, focus scale, motion speed) and where they sit.
+
+Scarlett Default's layouts are made mostly of smart primitives wrapping today's controls. That way the default look
+and feel stay exactly as they are, and an author can still move, resize, regroup, replace or drop each piece.
+Authors who want something completely different build it from basic primitives and templates.
+
+#### Focus and input
+
+Smart primitives handle controller input inside themselves, for example left and right within a carousel. A
+spatial focus manager moves focus between focusable regions from the real on-screen layout, and layouts can add
+explicit up, down, left and right targets. LB/RB, ≡, View and B stay global. Before a theme is applied, the
+validator checks that each surface's required actions can be reached with a controller, including Settings, Back
+and launching a game.
+
+#### Surfaces themes can lay out in the first release
+
+| Surface | First release |
+| --- | --- |
+| App shell (navigation position and order, header, status area, controller hints, backgrounds, transitions) | Layout |
+| Home, Library, game page and media, Game Pass, Store, Friends | Layout |
+| Settings frame, side panels (options, system, pickers), in-game menu | Layout |
+| Onboarding, sleep screen, living-room overlays | Tokens only |
+| Performance HUD (`OverlayService`), Command Center widget | Token subset sent as data |
+| Theme picker, Keep theme prompt, consent, safe mode, error recovery | Scarlett-only. Tokens are ignored, so these always work. |
+
+Tokens-only surfaces can get layouts in later API versions without breaking existing themes.
+
+#### Theme files
+
+`theme.json` defines tokens and points to template and layout files:
+
+```json
+{
+  "apiVersion": 1,
+  "base": "scarlett.default",
+  "colors": { "background": "#0E100F", "surface": "#1A1D1B", "accent": "#E0313B", "focusRing": "#FFFFFF",
+              "text": "#FFFFFF", "textSecondary": "#B3FFFFFF", "divider": "#2C312D" },
+  "typography": { "family": "fonts/Inter.ttf#Inter", "scale": { "caption": 12, "body": 14, "subtitle": 16, "title": 21, "display": 28 } },
+  "shape": { "radiusSmall": 6, "radiusMedium": 8, "radiusLarge": 12, "focusRingWidth": 2 },
+  "motion": { "speed": 1.0, "tileEase": 13, "ringEase": 18 },
+  "sounds": { "move": "sounds/move.wav", "select": "sounds/select.wav" },
+  "wallpaper": { "home": "art/home.jpg", "dim": 0.45 },
+  "homeTiles": [ { "id": "example.poster", "title": "Poster", "restingArt": "portrait", "focusedArt": "wide" } ],
+  "templates": ["templates/game-list-row.json", "templates/game-details-pane.json"],
+  "layouts": { "shell": "layouts/shell.json", "home": "layouts/home.json", "library": "layouts/library.json" }
+}
+```
+
+A Home layout that replaces the horizontal row with a vertical list and a details pane:
+
+```json
+{
+  "surface": "home",
+  "variants": {
+    "default": {
+      "type": "grid", "columns": ["2*", "3*"],
+      "children": [
+        { "type": "list", "id": "recent", "column": 0, "items": "home.recentGames",
+          "itemTemplate": "game-list-row", "activate": "game.open" },
+        { "type": "template", "column": 1, "name": "game-details-pane", "data": "home.focusedGame" }
+      ]
+    },
+    "tv": { "type": "carousel", "id": "recent", "items": "home.recentGames", "tileTemplate": "game-card",
+            "activate": "game.open", "focusScale": 1.4 }
+  }
+}
+```
+
+Windows contrast themes, reduced motion and the sound setting take precedence over the theme. Before applying a
+theme, Scarlett validates the whole package: references, required actions, controller reachability, and limits on
+layout depth, node count, asset size, decode cost, font and sound size, and motion duration. Applying a theme
+rebuilds the shell from the new theme instead of updating it in place. That keeps the per-frame Home animation
+free of lookups, and route, selection, focus and scroll are restored by logical ID. Themes contain only data and
+assets. They can't run code, supply launch targets or replace Scarlett-only screens.
+
+### 4. Plugin runtime
+
+**Decided 2026-12-07: sandboxed JavaScript ([Jint](https://github.com/sebastienros/jint), BSD-2) running on a
+worker thread, with the API above as its only way out.**
+
+| Option | Upside | Downside |
+| --- | --- | --- |
+| **Sandboxed JS (Jint)** *(chosen)* | One file works on x64, ARM64 and x86. Easy to write. No CLR access unless Scarlett exposes it. Has built-in limits on time, statement count, memory and recursion. No AppContainer work. | Slower than native code, which doesn't matter for collections, actions and shelves. In-process, so the limits and a watchdog are the isolation. |
+| Per-architecture executables in an AppContainer (extension-design.md) | Strongest isolation. Any language. | Authors build and ship up to three binaries. Running an AppContainer from inside the MSIX is unproven. Biggest engineering cost before the first plugin works. |
+| In-process .NET assemblies | Fastest, full power | No isolation at all: a plugin can crash Scarlett or read anything. Not acceptable for community code. |
+
+The message contract (JSON requests and replies, opaque request-scoped game IDs) is the same either way, so
+out-of-process executables can be added later for heavy plugins without changing the API.
+
+The host gives a plugin:
+- `scarlett.library.visibleGames()`: projected rows (opaque ID, title, source, installed, played, last played, play time). It needs `library.read`.
+- `scarlett.storage`: a private key-value store with a size cap.
+- `scarlett.fetch(url)`: only to domains declared in the manifest (`"network": ["howlongtobeat.com"]`). The user sees those domains when enabling the plugin.
+- `scarlett.ui.*`: register contributions and return rows, games, cards and toasts.
+- `scarlett.events.on(...)`.
+- `scarlett.actions.run("game.open", id)`. `game.launch` needs its permission and always goes through Scarlett's own launch path.
+
+There's no file system access, no process launch, and no access to power, Quick Resume, accounts or tokens.
+
+Limits per call: time budget (for example 250 ms for UI callbacks and 10 s for background work), memory cap,
+reply size cap. A plugin that breaks a limit three times is disabled with a toast and stays disabled until the user
+turns it back on. Plugins load only when they're enabled and their contribution is first used.
+
+## Phased plan
+
+The phases run in order because each one changes the files the next one depends on. Inside a phase, the work
+splits by file and can be handed to parallel subagents. Phases have no dates or version targets. Each one ships
+in whatever release it's ready for.
+
+### Phase 1: design tokens (zero visual change)
+Branch `design-tokens`.
+- Add `Scarlett/Theming/Tokens.cs` (colors, type ramp, spacing, radii, motion, sounds) holding Scarlett Default's values as they are today. Add cached brush accessors.
+- Replace every `FromArgb` and hex color, literal `FontSize`, `CornerRadius` and motion constant with a token, file by file. Name new roles only where two values really differ in meaning.
+- Move `HomeTheme.All` presets into the default token set.
+- Done when no color, font size or radius literal is left outside `Theming/`, a script check enforces that (like `check-translations.py`), and DevPreview screenshots match the current build in the VM.
+
+### Phase 2: surfaces, view models and the surface stack (zero behavior change)
+Branch `surface-modules`.
+- Add `ISurface`, `SurfaceStack`, `ShellHost` and the shared stores (`HomeFeed`, `SelectionState`).
+- Move tabs out of `ShellPage` one at a time, from least to most coupled: Friends → Store → Game Pass → Library → Home. Then move the overlays: panels/settings, game page and media, game menu. Living room, sleep and onboarding last.
+- Split each moved surface into a view model (data feeds and actions under stable IDs) and its current view, so phase 4 can swap the view for a rendered layout without touching behavior.
+- Replace the `Tab` enum and the `OnPad` flag chain with the stack. Focus restore uses logical IDs.
+- Done when `ShellPage.*.cs` holds only the frame, every screen is its own class with a view model, and Home row animation, Quick Resume, resume transitions and controller paths behave as they do now on the Ally.
+
+Progress (one PR per screen, each tested on the Ally before the next):
+- **Friends** (branch `surface-friends`), the pilot. Adds `Scarlett/Surfaces/`: `ISurface`, `IShellHost` (what the
+  shell offers a screen; ShellPage implements it explicitly), `SurfaceStack` (tab level only so far: OnPad routes the
+  tab's input through it after the overlay checks, which move in as each overlay does) and `SurfaceModel` (feeds and
+  actions by ID). Tabs not moved yet are `LegacyTab` adapters over ShellPage's methods, so OnPad, UpdateFooter and
+  ShowTab no longer switch on the tab. Friends is `FriendsFeed` (the shared store: refresh, history, Home's "is
+  playing" line), `FriendsViewModel` (no XAML; linked into the tests) and `FriendsSurface` (the view). The `Tab` enum
+  stays until every tab has moved.
+
+### Phase 3: contribution registry and events
+Branch `contributions`.
+- Built-ins register tabs, Home shelves, game actions, Settings categories, in-game menu tiles and HUD metrics. Tab order and visibility come from the registry, and the `Hide*` settings stay compatible.
+- Add an event bus fed by `LaunchMonitor`, `QuickResume`, `LibraryService.Changed` and the sleep coordinator.
+- Add the projected `GameInfo` DTO and opaque request IDs.
+- Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required.
+- Done when adding a built-in tab or game action is one registration call with no switch edits.
+
+### Phase 4: layout renderer and focus manager (zero visual change)
+Branch `layout-renderer`.
+- Build the renderer: parse and validate layout and template files, instantiate basic and smart primitives, bind data feeds and actions, and switch handheld and TV variants.
+- Wrap the existing controls as smart primitives (`carousel` around the Home row and `HomeRowMotion`, `coverGrid`, `padList`, `tabStrip`, `hero`, `statusArea`) without changing their motion or input code.
+- Build the spatial focus manager, explicit directional targets and the controller-reachability check.
+- Re-express every layout surface of Scarlett Default as a bundled theme package, and switch the launcher to render from it.
+- Prove it the way extension-design.md describes: from the same view models, run today's Home and a second layout with a vertical list and details pane, and verify controller focus, launching, Quick Resume and switching themes while a game is selected.
+- Done when the launcher renders entirely from the Scarlett Default package, DevPreview screenshots match phase 3, and startup time and Home scrolling on the Ally are no worse.
+
+### Phase 5: theme packages
+Branch `themes-v1`. The first phase users see.
+- Add **Settings → Extensions → Themes** in both Settings layouts, import of `.scarlett-theme`, live preview through the real renderer with demo data, the timed **Keep theme** prompt, `--safe-mode` and **Reset theme**, and reserved `scarlett.*` IDs. This follows extension-design.md.
+- Bundle Scarlett Default and a second official theme that visibly rearranges navigation, Home, Library, the game page and Settings. Build both from source in the repository with the same validator, and verify that an imported copy of the second theme under a new ID renders the same.
+- Send a token subset to the HUD (`OverlayService`) and to the widget through `CommandCenterBridge`.
+- Publish the authoring kit: JSON schemas, the surface contract reference, a validator that reports errors by file and field, both official themes as sample sources, **Export a copy** under a new ID, and hot reload in DevPreview.
+
+### Phase 6: plugin runtime v1
+Branch `plugins-v1`.
+- Add the Jint host, manifest validation, the permission prompt, enable/disable/update/rollback, and payload hash bound to approval.
+- Open these contribution points: `library.collection`, `home.shelf`, `game.action`, the plugin's own settings page, `events`, `storage`, and `fetch` restricted to declared domains. Plugin content is rendered with the active theme's templates.
+- Sample plugins: Backlog Sampler (collection), "Finish next" (shelf using play time), "Open on SteamDB" (game action that opens a URL through the host).
+- Add a **Plugins** page that shows each plugin's permissions, errors and time used.
+
+### Later
+- Layouts for onboarding, the sleep screen and living-room overlays.
+- `gamemenu.tile` and `hud.metric` for plugins.
+- Plugin pages as tabs (`nav.tab`), then library source and artwork provider contracts after their own data review.
+- An in-app catalog of reviewed extensions, if there's demand. Until then extensions are local imports only.
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Phase 2 regresses controller focus or Home animation, the most polished part of Scarlett | Move one surface per commit, keep geometry and motion code unchanged inside the new class, and test on the device after each tab. |
+| The token pass quietly changes colors | Make the default token values exact copies of today's literals, and compare screenshots before and after. |
+| Rendering Scarlett Default from a package changes how it looks or feels | Default layouts use smart primitives that wrap today's controls unchanged. Compare screenshots and test controller paths before switching the launcher over. |
+| The renderer is slower than hand-built XAML on a handheld | Build views on demand, virtualize lists, enforce node and asset limits, and measure startup and scrolling on the Ally against phase 3 before shipping. |
+| A theme makes Settings or Back unreachable with a controller | The validator refuses such themes. Global buttons stay global, the Keep theme prompt times out, and safe mode resets the theme. |
+| Theme swaps in WinUI leak brushes or lose state | Rebuild the shell on apply instead of mutating it, and restore focus by logical ID. |
+| The surface contracts freeze in a shape that's hard to keep | Phases 1–4 expose nothing publicly, so the contracts can change until phase 5. After that, optional additions stay within an API version and a new required contract bumps `apiVersion`. |
+| A JS plugin blocks the UI thread | Plugins run only on a worker thread, Scarlett posts results to the dispatcher, and limits and the watchdog are enforced. |
+| Widget and HUD can't render full themes | Keep them on a documented token subset. |
+
+## Where this differs from extension-design.md
+
+- **Order:** tokens, surfaces with view models, and the registry come first. The layout renderer and full reskins follow and ship in the first theme release, as extension-design.md intends.
+- **Renderer:** smart primitives wrap Scarlett's existing controls, so Scarlett Default can be expressed as a package without rewriting the Home row, cover grid or lists.
+- **Plugin runtime:** sandboxed JS first instead of per-architecture executables in an AppContainer. The JSON contract stays the same, so executables can be added later.
+- **First plugin features:** collections plus shelves, game actions, settings pages, events and domain-restricted network, not collections alone. Those are what community plugins will ask for first.
+- Package format, staging, install/rollback, hash-bound approval, safe mode, reserved IDs and the official-theme pipeline stay as written there.
+
+## Open decisions
+
+1. ~~Plugin runtime~~: decided 2026-12-07, sandboxed JS (Jint). Per-architecture executables may come later for heavy plugins over the same JSON contract.
+2. ~~Theme scope~~: decided 2026-12-07, full layout reskins in the first theme release.
+3. Network access for plugins in v1: domain-restricted `fetch` (recommended) or none.

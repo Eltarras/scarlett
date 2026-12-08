@@ -2494,4 +2494,16 @@
   <data name="IdleSleepNoticeHint" xml:space="preserve">
     <value>Premi un pulsante qualsiasi per restare attivo</value>
   </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>Controlli desktop in questo gioco</value>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>Il controller funziona come mouse e tastiera mentre questo gioco è in primo piano, al posto dei suoi controlli. Per un browser o un'altra app aggiunta alla scheda Giochi.</value>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>I controlli desktop sono attivi in questo gioco al posto dei suoi controlli. Rimuovilo per restituire al gioco i suoi controlli.</value>
+  </data>
+  <data name="DesktopCardOffInGame" xml:space="preserve">
+    <value>Disattivati in questo gioco</value>
+  </data>
 </root>

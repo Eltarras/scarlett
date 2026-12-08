@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -25,21 +26,21 @@ namespace Scarlett.Controls
     {
         private enum StepState { Pending, Current, Done, Failed }
 
-        private static readonly Color Accent = ControllerMapPreview.Accent;
-        private static readonly Color Failure = ColorHelper.FromArgb(255, 0xF0, 0x8A, 0x7E);
-        private static readonly SolidColorBrush Muted = new(ColorHelper.FromArgb(255, 0xA9, 0xB7, 0xAE));
+        private static Color Accent => Palette.Accent;
+        private static readonly Color Failure = Palette.DangerText;
+        private static readonly SolidColorBrush Muted = new(Palette.TextTertiary);
 
         private readonly (string Label, string? Help)[] _steps;
         private readonly List<(Grid Icon, TextBlock Text)> _lines = new();
         private readonly TextBlock _help = new()
         {
-            FontSize = 14, Foreground = Muted, TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 20,
+            FontSize = TypeRamp.Body, Foreground = Muted, TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 20,
             Visibility = Visibility.Collapsed,
         };
         /// <summary>Shown under the help once a step (past the approval) has run for <see cref="SlowAfter"/>.</summary>
         private readonly TextBlock _slow = new()
         {
-            FontSize = 14, Foreground = Muted, TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 20,
+            FontSize = TypeRamp.Body, Foreground = Muted, TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 20,
             Visibility = Visibility.Collapsed,
         };
         private static readonly TimeSpan SlowAfter = TimeSpan.FromSeconds(8);
@@ -47,10 +48,10 @@ namespace Scarlett.Controls
         /// <summary>Counts step starts, so a slow note waiting for an earlier step doesn't show for a later one.</summary>
         private int _stepToken;
         private readonly StackPanel _result = new() { Orientation = Orientation.Horizontal, Spacing = 10, Visibility = Visibility.Collapsed };
-        private readonly FontIcon _resultIcon = new() { FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
+        private readonly FontIcon _resultIcon = new() { FontSize = TypeRamp.TitleSmall, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _resultText = new()
         {
-            FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center,
+            FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center,
         };
         private readonly StackPanel _hints = new() { Orientation = Orientation.Horizontal, Spacing = 10, Visibility = Visibility.Collapsed };
         private int _current = -1;
@@ -74,7 +75,7 @@ namespace Scarlett.Controls
             for (int i = 0; i < steps.Count; i++) _steps[i] = steps[i];
 
             // The dim takes every tap, so nothing behind it can be touched while the switch runs.
-            Background = new SolidColorBrush(ColorHelper.FromArgb(0x99, 0, 0, 0));
+            Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Scrim));
             IsHitTestVisible = true;
             RequestedTheme = ElementTheme.Dark;
             Tapped += (_, e) =>
@@ -87,7 +88,7 @@ namespace Scarlett.Controls
             foreach (var (label, _) in _steps)
             {
                 var icon = new Grid { Width = 22, Height = 22, VerticalAlignment = VerticalAlignment.Center };
-                var text = new TextBlock { Text = label, FontSize = 16, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center };
+                var text = new TextBlock { Text = label, FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center };
                 var line = new Grid { ColumnSpacing = 14 };
                 line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -98,9 +99,9 @@ namespace Scarlett.Controls
                 _lines.Add((icon, text));
             }
 
-            var hintText = new TextBlock { Text = L10n.Get("Close"), FontSize = 13, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+            var hintText = new TextBlock { Text = L10n.Get("Close"), FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
             _hints.Children.Add(PadPanel.Glyph("A"));
-            _hints.Children.Add(new TextBlock { Text = "/", FontSize = 13, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center });
+            _hints.Children.Add(new TextBlock { Text = "/", FontSize = TypeRamp.BodySmall, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center });
             _hints.Children.Add(PadPanel.Glyph("B"));
             _hints.Children.Add(hintText);
             _hints.Margin = new Thickness(0, 6, 0, 0);
@@ -114,10 +115,10 @@ namespace Scarlett.Controls
                 Width = 540,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(ColorHelper.FromArgb(0xF5, 0x14, 0x19, 0x17)),
-                BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 0x5A, 0x66, 0x5F)),
+                Background = new SolidColorBrush(Palette.Alpha(Palette.Surface, 0xF5)),
+                BorderBrush = new SolidColorBrush(Palette.Border),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = Theming.Shape.CornerXXL,
                 Padding = new Thickness(28, 22, 28, 22),
                 Child = new StackPanel
                 {
@@ -126,10 +127,10 @@ namespace Scarlett.Controls
                     {
                         new TextBlock
                         {
-                            Text = L10n.Get("PerformanceControl"), FontSize = 12, FontWeight = FontWeights.SemiBold,
-                            CharacterSpacing = 80, Foreground = Muted,
+                            Text = L10n.Get("PerformanceControl"), FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold,
+                            CharacterSpacing = TypeRamp.OverlineSpacing, Foreground = Muted,
                         },
-                        new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, -8, 0, 0) },
+                        new TextBlock { Text = title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(0, -8, 0, 0) },
                         list,
                         _help,
                         _slow,
@@ -142,9 +143,9 @@ namespace Scarlett.Controls
 
             for (int i = 0; i < _lines.Count; i++) Draw(i, StepState.Pending);
             Opacity = 0;
-            OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
+            OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             card.Translation = new Vector3(0, 12, 0);
-            card.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(200) };
+            card.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
             Loaded += (_, _) =>
             {
                 Opacity = 1;
@@ -243,23 +244,23 @@ namespace Scarlett.Controls
             switch (state)
             {
                 case StepState.Current:
-                    icon.Children.Add(new ProgressRing { Width = 20, Height = 20, IsActive = true, Foreground = new SolidColorBrush(Colors.White) });
+                    icon.Children.Add(new ProgressRing { Width = 20, Height = 20, IsActive = true, Foreground = new SolidColorBrush(Palette.Text) });
                     break;
                 case StepState.Done:
-                    icon.Children.Add(new FontIcon { Glyph = "", FontSize = 16, Foreground = new SolidColorBrush(Accent) });
+                    icon.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Subtitle, Foreground = new SolidColorBrush(Accent) });
                     break;
                 case StepState.Failed:
-                    icon.Children.Add(new FontIcon { Glyph = "", FontSize = 15, Foreground = new SolidColorBrush(Failure) });
+                    icon.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Failure) });
                     break;
                 default:
                     icon.Children.Add(new Ellipse
                     {
-                        Width = 8, Height = 8, Fill = new SolidColorBrush(ColorHelper.FromArgb(0x66, 255, 255, 255)),
+                        Width = 8, Height = 8, Fill = new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
                         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     });
                     break;
             }
-            text.FontWeight = state is StepState.Current or StepState.Failed ? FontWeights.SemiBold : FontWeights.Normal;
+            text.FontWeight = state is StepState.Current or StepState.Failed ? TypeRamp.SemiBold : TypeRamp.Regular;
             text.Opacity = state switch { StepState.Pending => 0.45, StepState.Done => 0.75, _ => 1 };
         }
     }

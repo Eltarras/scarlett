@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Threading.Tasks;
 
@@ -37,14 +38,14 @@ namespace Scarlett.Pages
             var column = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             column.Children.Add(new Border
             {
-                Background = OnboardingPage.Paint(0xFF, 0xFF, 0xFF, 0xFF), CornerRadius = new CornerRadius(12), Padding = new Thickness(8),
+                Background = Palette.Paint(Palette.OverlayLight), CornerRadius = Shape.CornerXL, Padding = new Thickness(8),
                 HorizontalAlignment = HorizontalAlignment.Center, Child = image,
             });
-            var scan = OnboardingPage.Text(L10n.Get("DiscordScan"), 15, strong: true);
+            var scan = OnboardingPage.Text(L10n.Get("DiscordScan"), TypeRamp.BodyLarge, strong: true);
             scan.HorizontalAlignment = HorizontalAlignment.Center;
             scan.Margin = new Thickness(0, 6, 0, 0);
             column.Children.Add(scan);
-            var link = OnboardingPage.Text(ShortLink, 14, OnboardingPage.Paint(0xFF, 0xC0, 0xC9, 0xC3));
+            var link = OnboardingPage.Text(ShortLink, TypeRamp.Body, Palette.Paint(Palette.TextSecondary));
             link.HorizontalAlignment = HorizontalAlignment.Center;
             column.Children.Add(link);
             Draw(image);
