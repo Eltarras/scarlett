@@ -62,6 +62,21 @@ namespace Scarlett.Services.Sleep
             };
         }
 
+        /// <summary>
+        /// The frozen game to bring back once a sleep flow is over, and the input that does it: the first input after
+        /// <c>InputSince</c> (a Stopwatch timestamp), or none needed when that is 0. The game this flow froze in front
+        /// comes back at once when the device never slept, else with the first input after it went to sleep (a wake
+        /// nobody asked for, like the charger plugged in, leaves it frozen). Without one, a game still waiting from an
+        /// earlier sleep (this flow found it frozen already) keeps waiting: for input after this sleep, or after its
+        /// own when this flow didn't sleep. Null: nothing to bring back.
+        /// </summary>
+        public static (string Key, long InputSince)? ResumeAfterFlow(string? frozenByFlow, long sleptAt, string? waiting, long waitingSince)
+        {
+            if (frozenByFlow != null) return (frozenByFlow, sleptAt);
+            if (waiting != null) return (waiting, sleptAt != 0 ? sleptAt : waitingSince);
+            return null;
+        }
+
         /// <summary>The controller while the flow runs: only B, during the download intro and countdown, does anything (cancel).</summary>
         public static bool PadCancelsDownloadMode(SleepFlowState state, bool isB) =>
             isB && state is SleepFlowState.DownloadIntro or SleepFlowState.DownloadCountdown;

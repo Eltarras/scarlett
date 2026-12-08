@@ -25,8 +25,9 @@ namespace Scarlett.Services.Sleep
     /// What the next sleep does. Sleep always begins as standby, and Windows hibernates the device after a timeout:
     /// <paramref name="TimeoutSeconds"/> on battery for a sleep Windows starts by itself (in the power plans whenever
     /// Scarlett runs), <paramref name="OwnSleepSeconds"/> for a sleep Scarlett starts (written right before it and
-    /// taken back on wake), plugged in too when <paramref name="OwnSleepPluggedIn"/>. <paramref name="Reason"/> is
-    /// for the log.
+    /// taken back once someone uses the device again), plugged in too when <paramref name="OwnSleepPluggedIn"/> or
+    /// when the sleep began on battery (<see cref="HibernatePlanner.OwnSleepPluggedInSeconds"/>). <paramref name="Reason"/>
+    /// is for the log.
     /// </summary>
     internal readonly record struct HibernatePlan(int TimeoutSeconds, int OwnSleepSeconds, bool OwnSleepPluggedIn, string Reason);
 
@@ -164,6 +165,14 @@ namespace Scarlett.Services.Sleep
                 : new(timeout, timeout, false, $"adaptive: hibernate after {timeout / 60} min of standby ({why})");
         }
 
+        /// <summary>
+        /// The plugged-in timeout for a sleep Scarlett starts, in seconds: its own when the plan has it plugged in too
+        /// (Standard), or when the sleep began on battery, so plugging the charger in while it sleeps doesn't take it
+        /// away. Null: the plan's own plugged-in value stays (a sleep that begins on the charger, Adaptive).
+        /// </summary>
+        public static int? OwnSleepPluggedInSeconds(HibernatePlan plan, bool beganOnBattery) =>
+            plan.OwnSleepPluggedIn || beganOnBattery ? plan.OwnSleepSeconds : null;
+
         /// <summary>The largest step that doesn't exceed <paramref name="minutes"/>, so small changes don't rewrite the plans.</summary>
         public static int Quantize(double minutes)
         {
@@ -236,6 +245,30 @@ namespace Scarlett.Services.Sleep
             if (eventsXml == null) return null;
             return System.Text.RegularExpressions.Regex.IsMatch(eventsXml, @"Name\s*=\s*['""]TargetState['""]\s*>\s*5\s*<");
         }
+
+        /// <summary>
+        /// Whether the latest wake (the newest event in <see cref="WakeQueryArguments"/>'s XML) was the power button:
+        /// Kernel-Power 507, leaving Modern Standby, with Reason 1 (the button; 12 is the idle timeout), or 107, back
+        /// from hibernate, which only the button does on these devices. Null when there is no such event or no Reason.
+        /// </summary>
+        public static bool? WakeByPowerButton(string? eventsXml)
+        {
+            if (eventsXml == null) return null;
+            var newest = System.Text.RegularExpressions.Regex.Match(eventsXml, @"<Event[\s>].*?</Event>", System.Text.RegularExpressions.RegexOptions.Singleline);
+            if (!newest.Success) return null;
+            var id = System.Text.RegularExpressions.Regex.Match(newest.Value, @"<EventID[^>]*>\s*(\d+)\s*<");
+            if (!id.Success) return null;
+            if (id.Groups[1].Value == "107") return true;
+            if (id.Groups[1].Value != "507") return null;
+            var reason = System.Text.RegularExpressions.Regex.Match(newest.Value, @"Name\s*=\s*['""]Reason['""]\s*>\s*(\d+)\s*<");
+            return reason.Success ? reason.Groups[1].Value == "1" : null;
+        }
+
+        /// <summary>The query for the wake events (Kernel-Power 507 and 107) since <paramref name="sinceUtc"/>: the newest only.</summary>
+        public static string WakeQueryArguments(DateTime sinceUtc) =>
+            "qe System /q:\"*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=507 or EventID=107) and TimeCreated[@SystemTime>='"
+            + sinceUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture)
+            + "']]]\" /f:xml /c:1 /rd:true";
 
         /// <summary>The query for those events since <paramref name="sinceUtc"/>, newest first.</summary>
         public static string HibernateQueryArguments(DateTime sinceUtc) =>

@@ -1,16 +1,34 @@
 # Xbox account linking
 
-Deferred. Scarlett opens the Xbox app for account management today. The launcher can resume direct Xbox account linking once Microsoft confirms access for a third-party Windows handheld launcher.
+Scarlett signs in to Xbox the way community tools do, not through an integration approved by Microsoft. It reads the
+player's Xbox friends and Xbox achievements; it never writes anything to Xbox Live. Microsoft can stop this working at
+any time. Xbox games themselves still use the Xbox app's account.
 
-## What to ask Microsoft
+## Why not the official route
 
-Ask whether Scarlett qualifies for Xbox services through Partner Center and which development program applies. Describe the app as a handheld home launcher and ask explicitly whether Microsoft can grant access to the user's friends, presence across games, and invitations for other titles. The standard Xbox social graph is title-scoped, so a working sign-in alone may not unlock these features. [Partner Center setup](https://learn.microsoft.com/nl-nl/xbox/gdk/docs/services/fundamentals/portal-config/live-setup-partner-center-partners?view=gdk-2604) · [Xbox social services](https://learn.microsoft.com/en-us/gaming/gdk/docs/services/community/live-social-overview?view=gdk-2610)
+Microsoft's route for third-party apps is Xbox services through Partner Center and the GDK. That gives a title access to
+its own data: the standard Xbox social graph and achievements are title-scoped, so it would not show friends' presence
+in other games or the achievements of other games, which is what a launcher needs.
+[Xbox social services](https://learn.microsoft.com/en-us/gaming/gdk/docs/services/community/live-social-overview?view=gdk-2610)
 
-## Implementation after approval
+## How it works
 
-1. Obtain the approved package identity, Xbox Title ID, Microsoft Account App ID, and Service Configuration ID from Partner Center.
-2. Enable Windows PC, publish the Xbox services configuration to a development sandbox, and create an authorized test account.
-3. Integrate the C# GDK Xbox account picker in Settings and test that Scarlett shows the verified gamertag on the Ally.
-4. Add friends, Home activity, and invitations only within the service access Microsoft grants.
+1. **App registration.** Scarlett has its own app registration in Microsoft Entra: personal Microsoft accounts only,
+   with "Allow public client flows" turned on, no redirect URI and no client secret. Its Application (client) ID is
+   `XboxFriends.ClientId` in `Scarlett/Services/Library/XboxFriends.cs`. Client IDs aren't secret. While it is empty,
+   Xbox sign-in shows as "Coming soon".
+2. **Sign-in.** Device code flow with the scope `XboxLive.signin offline_access`: Scarlett shows a code to enter at
+   microsoft.com/link, so it works with a controller. The refresh token is kept in Scarlett's secret store.
+3. **Xbox Live tokens.** The Microsoft account token is exchanged at `user.auth.xboxlive.com` for an Xbox Live user
+   token (`RpsTicket` `d=<token>`), then at `xsts.auth.xboxlive.com` for an XSTS token for `http://xboxlive.com`. The
+   XSTS claims give the gamertag and XUID.
+4. **Friends.** `peoplehub.xboxlive.com`, with presence, on the Friends page.
+5. **Achievements.** A game's package family name is matched to its Xbox title through `titlehub.xboxlive.com`, and its
+   achievements are read from `achievements.xboxlive.com`. Unlocks go into the same record as Steam's and Epic's, under
+   the account `xbox:<XUID>`. While an Xbox game runs it is checked every minute. Xbox Game Bar shows its own unlock
+   notification, so Scarlett's pop-up only shows for Xbox games when Achievement pop-ups is set to Always.
 
-[PC GDK C# integration](https://learn.microsoft.com/en-us/gaming/gdk/docs/gdk-dev/pc-dev/tutorials/get-started-with-custom-engine/gc-get-started-with-custom-engine-pc-csharp?view=gdk-2604) · [Xbox sign-in and sandbox configuration](https://learn.microsoft.com/en-us/gaming/gdk/docs/services/develop/troubleshooting/live-troubleshoot-sandboxes?view=gdk-2604)
+## Not verified yet
+
+- That a new app registration is still allowed to request `XboxLive.signin` and get an Xbox Live user token.
+- The friends and achievements answers against the real service, and Game Bar's notification on the Ally.

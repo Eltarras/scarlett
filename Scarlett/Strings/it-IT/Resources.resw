@@ -495,6 +495,10 @@
     <value>Impossibile raggiungere Microsoft sing-in. Controlla la connessione e riprova.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
+  <data name="MicrosoftRefusedXboxSignIn" xml:space="preserve">
+    <value>Microsoft non ha accettato l’accesso. Riprova più tardi. Se continua a succedere, l’accesso a Xbox potrebbe aver smesso di funzionare.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
   <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
     <value>Impossibile avviare l'aggiornamento. Seleziona Aggiornamenti e riprova.</value>
     <comment>ShellPage.xaml.cs</comment>
@@ -1324,7 +1328,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
-    <value>Mostra tempo di gioco e achievements sotto il gioco selezionato nella Home e nelle pagine dei giochi. Per i giochi Xbox, gli achievements ancora non sono supportati, e il tempo di gioco parte dal primo avvio in Scarlett.</value>
+    <value>Mostra tempo di gioco e achievements sotto il gioco selezionato nella Home e nelle pagine dei giochi. Il tempo viene da Steam ed Epic, dove lo registrano; Scarlett cronometra il resto. Gli achievements vengono da Steam ed Epic, e da Xbox dopo l'accesso a Xbox nelle Impostazioni.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Type" xml:space="preserve">
@@ -1356,7 +1360,7 @@
     <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
   </data>
   <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>Accedi a Xbox per vedere i tuoi amici e i giochi con cui giocano nella pagina Amici. Questo accesso non è approvato da Microsoft e potrebbe smettere di funzionare, tuttavia i giochi continueranno ad usare l'account dell'app Xbox.</value>
+    <value>Accedi a Xbox per vedere i tuoi amici Xbox nella pagina Amici e i tuoi obiettivi Xbox. Questo accesso non è approvato da Microsoft e potrebbe smettere di funzionare. I giochi Xbox continuano a usare l'account dell'app Xbox.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="Yes" xml:space="preserve">
@@ -2240,7 +2244,7 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
   </data>
   <data name="SetupAchievementPopupsBody" xml:space="preserve">
-    <value>Scarlett mostra i tuoi obiettivi di Steam ed Epic in Raccolta → Achievements e nota gli sblocchi appena avvengono. Scegli se mostrare un avviso sopra il gioco e che aspetto deve avere.</value>
+    <value>Scarlett mostra i tuoi obiettivi di Steam, Epic e Xbox in Raccolta → Achievements e nota gli sblocchi appena avvengono. Scegli se mostrare un avviso sopra il gioco e che aspetto deve avere.</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
   </data>
   <data name="ShowAchievementPopups" xml:space="preserve">
@@ -2248,7 +2252,7 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
   </data>
   <data name="ShowAchievementPopupsDetail" xml:space="preserve">
-    <value>Steam e il launcher Epic mostrano i propri nei giochi che avviano.</value>
+    <value>Steam e il launcher Epic mostrano i propri nei giochi che avviano, e la Xbox Game Bar nei giochi Xbox.</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
   </data>
   <data name="AchievementPopupStyleDetail" xml:space="preserve">
@@ -2415,7 +2419,7 @@
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="NoUnlocksYetDescription" xml:space="preserve">
-    <value>Qui compaiono gli obiettivi che sblocchi nei giochi Steam ed Epic.</value>
+    <value>Qui compaiono gli obiettivi che sblocchi nei giochi Steam, Epic e Xbox.</value>
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">
@@ -2485,6 +2489,42 @@
   </data>
   <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
     <value>Impossibile rimuovere il riavvio del gamepad</value>
+  </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>Sospensione per inattività a batteria</value>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>Sospensione per inattività con alimentatore</value>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>Dopo questo tempo senza pressioni di pulsanti, tocchi o tasti, il dispositivo va in sospensione con la sospensione avanzata: prima vengono sospesi i giochi, e la modalità download funziona come impostato. Un video o qualsiasi altra cosa che tiene acceso lo schermo la rimanda, tranne mentre è in esecuzione un gioco. Prima un avviso ti dà 30 secondi per restare attivo. I timer di schermo e sospensione di Windows restano come sono.</value>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>Windows spegne lo schermo dopo {0} a batteria, prima di questo</value>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>Windows spegne lo schermo dopo {0} con alimentatore, prima di questo</value>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>Windows sospende il dispositivo dopo {0} a batteria, prima di questo</value>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>Windows sospende il dispositivo dopo {0} con alimentatore, prima di questo</value>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>Sospensione tra {0} s</value>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>Premi un pulsante qualsiasi per restare attivo</value>
   </data>
   <data name="DesktopInGame" xml:space="preserve">
     <value>Controlli desktop in questo gioco</value>

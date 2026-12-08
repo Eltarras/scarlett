@@ -53,11 +53,14 @@ namespace Scarlett.Services.Sleep
         private static readonly RestartBudget Budget = new();
         private static readonly Dictionary<IntPtr, Device> Devices = new();
 
-        /// <summary>One connection from Scarlett. Acks is counted on the pipe's reader; UpsSent on the message loop only.</summary>
+        /// <summary>
+        /// One connection from Scarlett. UpsSent numbers the presses sent (message loop only); LastAck is the highest
+        /// press number Scarlett has acked (set on the pipe's reader).
+        /// </summary>
         private sealed class Link
         {
             public PowerButtonPipe? Pipe;
-            public int Acks, UpsSent;
+            public int LastAck, UpsSent;
         }
 
         // The current connection, swapped by the pipe thread, read by the message loop. No lock: a reference read.
@@ -510,9 +513,14 @@ namespace Scarlett.Services.Sleep
             _displayNotification = RegisterPowerSettingNotification(_hwnd, ref display, 0);
         }
 
+        /// <summary>None forgets the saved source, so the next daemon listens first.</summary>
         private static void SaveSource(PowerButtonSource source)
         {
-            try { WriteSmallFile(PowerButtonProtocol.SourceFileName, PowerButtonOwnership.SourceWord(source)); }
+            try
+            {
+                if (source == PowerButtonSource.None) File.Delete(Path.Combine(_args.StateFolder, PowerButtonProtocol.SourceFileName));
+                else WriteSmallFile(PowerButtonProtocol.SourceFileName, PowerButtonOwnership.SourceWord(source));
+            }
             catch (Exception ex) { PowerButtonLog.Log($"couldn't save the source: {ex.Message}"); }
         }
 
@@ -632,23 +640,30 @@ namespace Scarlett.Services.Sleep
         private static void OnRelease(long held)
         {
             var link = _link;
-            if (link?.Pipe == null || !link.Pipe.Post(PowerButtonProtocol.Up(held)))
+            int press = link == null ? 0 : link.UpsSent + 1;
+            if (link?.Pipe == null || !link.Pipe.Post(PowerButtonProtocol.Up(held, press)))
             {
                 PowerButtonLog.Log($"released after {held} ms; Scarlett isn't connected, so sleeping");
                 SleepNow();
                 return;
             }
-            _pendingAck = (link, ++link.UpsSent);
-            PowerButtonLog.Log($"released after {held} ms");
+            link.UpsSent = press;
+            _pendingAck = (link, press);
+            PowerButtonLog.Log($"released after {held} ms (press {press})");
             SetTimer(_hwnd, TimerAck, (uint)PowerButtonProtocol.AckTimeout.TotalMilliseconds, IntPtr.Zero);
         }
 
-        /// <summary>Only counters, never the pipe: works the same when the pipe is wedged.</summary>
+        /// <summary>
+        /// Only numbers, never the pipe: works the same when the pipe is wedged. The press counts as taken only when
+        /// Scarlett's ack carries its number; an ack for an earlier press (one it skipped, or sent late) doesn't.
+        /// </summary>
         private static void CheckAck()
         {
-            bool acked = _pendingAck is { } pending && Volatile.Read(ref pending.Link.Acks) >= pending.Up;
+            var pending = _pendingAck;
             _pendingAck = null;
-            if (acked) return;
+            int lastAck = pending is { } p ? Volatile.Read(ref p.Link.LastAck) : 0;
+            if (pending?.Up is int up && lastAck == up) return;
+            if (lastAck > 0) PowerButtonLog.Log($"Scarlett's last ack was for press {lastAck}, not press {pending?.Up}");
             PowerButtonLog.Log($"Scarlett didn't take the press within {PowerButtonProtocol.AckTimeout.TotalMilliseconds:0} ms; sleeping");
             SleepNow();
         }
@@ -710,7 +725,13 @@ namespace Scarlett.Services.Sleep
                     PostMessage(_hwnd, WmHello, (IntPtr)message.Value, IntPtr.Zero);
                     break;
                 case PowerButtonProtocol.Kind.Ack:
-                    Interlocked.Increment(ref link.Acks);
+                    // Keep the highest number: a late ack for an earlier press can't undo a newer one.
+                    for (int seen = Volatile.Read(ref link.LastAck); message.Press > seen;)
+                    {
+                        int was = Interlocked.CompareExchange(ref link.LastAck, message.Press, seen);
+                        if (was == seen) break;
+                        seen = was;
+                    }
                     break;
                 case PowerButtonProtocol.Kind.Ping:
                     PostMessage(_hwnd, WmPing, IntPtr.Zero, IntPtr.Zero);

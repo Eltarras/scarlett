@@ -397,6 +397,10 @@
     <value>Couldn’t reach Microsoft’s sign-in. Check the connection and try again.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
+  <data name="MicrosoftRefusedXboxSignIn" xml:space="preserve">
+    <value>Microsoft didn’t accept the sign-in. Try again later. If it keeps happening, Xbox sign-in may have stopped working.</value>
+    <comment>ShellPage.XboxSignIn.cs</comment>
+  </data>
   <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
     <value>Couldn't start the update. Select Updates to try again.</value>
     <comment>ShellPage.xaml.cs</comment>
@@ -1478,7 +1482,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="ScarlettUsesXboxSignOnlyShow" xml:space="preserve">
-    <value>Scarlett uses your Xbox sign-in only to show your Xbox friends and what they play. This sign-in isn't approved by Microsoft, so it may stop working.</value>
+    <value>Scarlett uses your Xbox sign-in only to show your Xbox friends, what they play and your Xbox achievements. This sign-in isn't approved by Microsoft, so it may stop working.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="Search" xml:space="preserve">
@@ -1674,7 +1678,7 @@
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="SignOutXboxXboxFriendsLeave" xml:space="preserve">
-    <value>Sign out of Xbox? Your Xbox friends leave the Friends page.</value>
+    <value>Sign out of Xbox? Your Xbox friends and Xbox achievements stop showing.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
   </data>
   <data name="SignSteamGridDBCreateAPIKeyPreferences" xml:space="preserve">
@@ -1950,7 +1954,7 @@
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
   <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
-    <value>Show how long you've played and your achievement progress under the selected game on Home and on game pages. Time comes from Steam and Epic where they record it; Scarlett times the rest. Achievements come from Steam and Epic.</value>
+    <value>Show how long you've played and your achievement progress under the selected game on Home and on game pages. Time comes from Steam and Epic where they record it; Scarlett times the rest. Achievements come from Steam and Epic, and from Xbox once you sign in to Xbox in Settings.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="TitleOnHome" xml:space="preserve">
@@ -2170,11 +2174,11 @@
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="XboxFriends" xml:space="preserve">
-    <value>Xbox friends</value>
+    <value>Xbox account</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxFriendsDescription" xml:space="preserve">
-    <value>Sign in to Xbox to see your Xbox friends and what they play on the Friends page. This sign-in isn't approved by Microsoft and may stop working. Xbox games still use the Xbox app's account.</value>
+    <value>Sign in to Xbox to see your Xbox friends on the Friends page and your Xbox achievements. This sign-in isn't approved by Microsoft and may stop working. Xbox games still use the Xbox app's account.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="XboxModeIsnTTurnedOn" xml:space="preserve">
@@ -6673,7 +6677,7 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
   </data>
   <data name="SetupAchievementPopupsBody" xml:space="preserve">
-    <value>Scarlett shows your Steam and Epic achievements in Library → Achievements and notices unlocks as they happen. Choose whether a pop-up shows over the game, and how it looks.</value>
+    <value>Scarlett shows your Steam, Epic and Xbox achievements in Library → Achievements and notices unlocks as they happen. Choose whether a pop-up shows over the game, and how it looks.</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
   </data>
   <data name="ShowAchievementPopups" xml:space="preserve">
@@ -6681,7 +6685,7 @@
     <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
   </data>
   <data name="ShowAchievementPopupsDetail" xml:space="preserve">
-    <value>Steam and the Epic launcher show their own over the games they start.</value>
+    <value>Steam and the Epic launcher show their own over the games they start, and Xbox Game Bar over Xbox games.</value>
     <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
   </data>
   <data name="AchievementPopupStyleDetail" xml:space="preserve">
@@ -7148,7 +7152,7 @@
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="NoUnlocksYetDescription" xml:space="preserve">
-    <value>Achievements you unlock in Steam and Epic games show here.</value>
+    <value>Achievements you unlock in Steam, Epic and Xbox games show here.</value>
     <comment>ShellPage.Achievements.cs</comment>
   </data>
   <data name="AchievementsNotReady" xml:space="preserve">
@@ -7270,6 +7274,54 @@
   <data name="CouldntRemoveTheGamepadRestart" xml:space="preserve">
     <value>Couldn't remove the gamepad restart</value>
     <comment>ShellPage.SettingsRows.cs</comment>
+  </data>
+  <data name="SleepWhenIdleOnBattery" xml:space="preserve">
+    <value>Sleep when idle on battery</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep row under Enhanced sleep: how long without input before the device sleeps by itself, on battery</comment>
+  </data>
+  <data name="SleepWhenIdlePluggedIn" xml:space="preserve">
+    <value>Sleep when idle plugged in</value>
+    <comment>ShellPage.Sleep.cs — the same, plugged in</comment>
+  </data>
+  <data name="SleepWhenIdleDescription" xml:space="preserve">
+    <value>After this long without a button press, a touch or a key, the device goes to sleep through Enhanced sleep: games are suspended first, and download mode works as set. A video or anything else keeping the screen on holds it off, except while a game is running. A notice gives you 30 seconds to stay awake first. Windows' own screen and sleep timers are left as they are.</value>
+    <comment>ShellPage.Sleep.cs — detail under both Sleep when idle rows</comment>
+  </data>
+  <data name="IdleSleepMinutes0" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>ShellPage.Sleep.cs — Sleep when idle choice or Windows timeout; {0} is a number of minutes</comment>
+  </data>
+  <data name="IdleSleepHours0" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>ShellPage.Sleep.cs — Sleep when idle choice or Windows timeout; {0} is a number of hours</comment>
+  </data>
+  <data name="IdleSleepSeconds0" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>ShellPage.Sleep.cs — a Windows timeout under a minute; {0} is a number of seconds</comment>
+  </data>
+  <data name="IdleSleepWindowsScreenOffBattery0" xml:space="preserve">
+    <value>Windows turns the screen off after {0} on battery, before this</value>
+    <comment>ShellPage.Sleep.cs — note under Sleep when idle on battery when Windows' own screen timeout is shorter; {0} = a time such as "15 min"</comment>
+  </data>
+  <data name="IdleSleepWindowsScreenOffPlugged0" xml:space="preserve">
+    <value>Windows turns the screen off after {0} plugged in, before this</value>
+    <comment>ShellPage.Sleep.cs — the same, plugged in</comment>
+  </data>
+  <data name="IdleSleepWindowsSleepBattery0" xml:space="preserve">
+    <value>Windows puts the device to sleep after {0} on battery, before this</value>
+    <comment>ShellPage.Sleep.cs — note under Sleep when idle on battery when Windows' own sleep timeout is shorter; {0} = a time such as "15 min"</comment>
+  </data>
+  <data name="IdleSleepWindowsSleepPlugged0" xml:space="preserve">
+    <value>Windows puts the device to sleep after {0} plugged in, before this</value>
+    <comment>ShellPage.Sleep.cs — the same, plugged in</comment>
+  </data>
+  <data name="IdleSleepNotice0" xml:space="preserve">
+    <value>Going to sleep in {0} s</value>
+    <comment>IdleSleepNotice.cs — the notice over games and Scarlett before an idle sleep, counting down; {0} is seconds</comment>
+  </data>
+  <data name="IdleSleepNoticeHint" xml:space="preserve">
+    <value>Press any button to stay awake</value>
+    <comment>IdleSleepNotice.cs — under the countdown</comment>
   </data>
   <data name="Colors" xml:space="preserve">
     <value>Colors</value>

@@ -39,7 +39,7 @@ namespace Scarlett.Pages
                 FontSize = TypeRamp.BodySmall, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             };
             body.Children.Add(step);
-            var phone = new Image { Width = 140, Height = 140, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
+            var phone = new Image { Width = 220, Height = 220, HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Collapsed };
             body.Children.Add(phone);
             body.Children.Add(code);
             body.Children.Add(note);
@@ -71,7 +71,10 @@ namespace Scarlett.Pages
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Xbox] sign-in failed: {ex.GetType().Name} {ex.Message}");
-                step.Text = L10n.Get("CouldnReachMicrosoftSignCheckConnection");
+                // An answer from Microsoft that says no (a sign-in Microsoft no longer accepts, or a broken app registration) isn't
+                // a connection problem: say so, rather than send the player to check their Wi-Fi.
+                step.Text = L10n.Get(ex is System.Net.Http.HttpRequestException { StatusCode: not null }
+                    ? "MicrosoftRefusedXboxSignIn" : "CouldnReachMicrosoftSignCheckConnection");
                 code.Text = "";
             }
         }

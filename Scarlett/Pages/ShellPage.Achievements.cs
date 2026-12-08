@@ -52,7 +52,7 @@ namespace Scarlett.Pages
             return count;
         }
 
-        /// <summary>A game's list from the Achievements page. Epic's may still be on its way the first time it's asked for.</summary>
+        /// <summary>A game's list from the Achievements page. Epic's and Xbox's may still be on their way the first time they're asked for.</summary>
         private void OpenAchievementsFromLibrary(Game g)
         {
             if (PlayStats.Achievements(g) is { Count: > 0 }) OpenAchievements(g);

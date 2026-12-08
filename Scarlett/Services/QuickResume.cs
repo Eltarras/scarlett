@@ -346,7 +346,7 @@ namespace Scarlett.Services
             return null;
         }
 
-        /// <summary>Freeze the game and page it out. Returns an error, or null on success.</summary>
+        /// <summary>Freeze the game and page it out. Returns an error, or null on success. UI thread.</summary>
         public static string? Suspend(Game g, bool paused)
         {
             if (IsSuspended(g.Key)) return null;
@@ -799,7 +799,7 @@ namespace Scarlett.Services
                 if (GetExitCodeProcess(h, out uint code) && code != 259 /*STILL_ACTIVE*/)
                 {
                     bool first;
-                    lock (_loggedExits) first = _loggedExits.Add(pid);
+                    lock (_loggedExits) first = _loggedExits.Add(pid); // also used while freezing for sleep, off the UI thread
                     if (first) DebugLogger.Log($"[QuickResume] process {pid} has ended (exit code 0x{code:X8}) {FrozenGameTrace.Ended(pid, h)}");
                     return 0;
                 }

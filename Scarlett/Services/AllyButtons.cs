@@ -173,6 +173,7 @@ namespace Scarlett.Services
         {
             var pressed = held & ~_legionHeld;
             _legionHeld = held;
+            if (held != 0) UserActivity.Note(); // Sleep when idle: a device button is input
             if (pressed == 0) return;
             DebugLogger.Log($"[AllyButtons] Legion: {pressed}");
             if (pressed.HasFlag(LegionButtons.Buttons.LegionL)) Pressed?.Invoke(LibraryPress);
@@ -242,6 +243,7 @@ namespace Scarlett.Services
                                     {
                                         byte code = Marshal.ReadByte(buf, dataOffset + i * reportSize + 1);
                                         if (code == 0) continue;
+                                        UserActivity.Note(); // Sleep when idle: a device button is input
                                         DebugLogger.Log($"[AllyButtons] button {code}");
                                         Raise(_gestures.Report(code, Environment.TickCount64, HasHoldShortcut));
                                     }
@@ -302,6 +304,7 @@ namespace Scarlett.Services
             if (size < header + 16) return;
             ushort flags = (ushort)Marshal.ReadInt16(buf, header + 2), vk = (ushort)Marshal.ReadInt16(buf, header + 6);
             bool up = (flags & 1) != 0; // RI_KEY_BREAK
+            if (!up) UserActivity.Note(); // Sleep when idle: a held device button is input
             var gesture = _gestures.Key(vk, up, Environment.TickCount64, HasHoldShortcut);
             if (gesture == null && !up && AllyButtonGestures.HoldButtonForKey(vk) is { } button)
                 DebugLogger.Log($"[AllyButtons] button {button} held (key 0x{vk:X2}): ignored, "
