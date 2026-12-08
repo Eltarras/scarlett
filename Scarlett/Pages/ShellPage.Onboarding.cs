@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -155,7 +156,7 @@ namespace Scarlett.Pages
             foreach (var (glyph, text) in prompt)
             {
                 TourPromptRow.Children.Add(PadPanel.Glyph(glyph));
-                TourPromptRow.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+                TourPromptRow.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
             }
             PlaceTourSpotlight();
             _tourPointerStop = -1; // placed by the timer once the overlay has its size
@@ -317,9 +318,9 @@ namespace Scarlett.Pages
         private async void NudgeTour()
         {
             int token = ++_tourNudge;
-            TourPrompt.Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0x66, 0xFF, 0xFF, 0xFF));
+            TourPrompt.Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim));
             await System.Threading.Tasks.Task.Delay(220);
-            if (token == _tourNudge) TourPrompt.Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            if (token == _tourNudge) TourPrompt.Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill));
         }
 
         // ── Spotlight ───────────────────────────────────────────────────
@@ -461,7 +462,7 @@ namespace Scarlett.Pages
                 Glyph = "\uE72A", // Forward
                 FontSize = arrowSize,
                 Width = arrowSize, Height = arrowSize,
-                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                Foreground = new SolidColorBrush(Palette.Text),
                 RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
                 RenderTransform = new RotateTransform { Angle = Math.Atan2(dy, dx) * 180 / Math.PI },
             };
@@ -470,8 +471,8 @@ namespace Scarlett.Pages
             var badge = new Border
             {
                 Width = badgeSize, Height = badgeSize,
-                CornerRadius = new CornerRadius(badgeSize / 2),
-                Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xF0, 0x10, 0x14, 0x12)),
+                CornerRadius = Shape.PillCorner(badgeSize),
+                Background = new SolidColorBrush(Palette.Alpha(Palette.SurfaceSunken, 0xF0)),
                 Child = new Viewbox { Width = 30, Height = 30, Child = PadPanel.Glyph(PointerGlyph(name)) },
             };
             Canvas.SetLeft(badge, bcx - badgeSize / 2);

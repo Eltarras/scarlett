@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -20,9 +21,9 @@ namespace Scarlett.Controls
     /// </summary>
     internal sealed class TriggerMeter : Grid
     {
-        private static readonly Color Accent = Color.FromArgb(255, 0x84, 0xE0, 0x8C);
-        private static readonly SolidColorBrush FullBrush = new(Accent), PullBrush = new(Colors.White),
-            MutedBrush = new(Color.FromArgb(255, 0xA3, 0xAB, 0xA6));
+        private static readonly Color Accent = Palette.Accent;
+        private static readonly SolidColorBrush FullBrush = new(Accent), PullBrush = new(Palette.Text),
+            MutedBrush = new(Palette.TextTertiary);
         private readonly Bar _left, _right;
         private readonly Func<(int Left, int Right)> _points;
         private bool _rendering;
@@ -39,7 +40,7 @@ namespace Scarlett.Controls
             public DateTime PopUntil;
         }
 
-        private static readonly SolidColorBrush FrameBrush = new(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)), SelectedBrush = new(Colors.White);
+        private static readonly SolidColorBrush FrameBrush = new(Palette.LightAt(Theming.Opacity.Strong)), SelectedBrush = new(Palette.FocusRing);
         private DateTime _buzzUntil;
 
         /// <param name="selected">The trigger being changed (highlighted); null for neither.</param>
@@ -64,7 +65,7 @@ namespace Scarlett.Controls
                 var text = new TextBlock
                 {
                     Text = L10n.Get("PullTriggerBarShowsHowFar"),
-                    FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 320, TextAlignment = TextAlignment.Center, Foreground = MutedBrush,
+                    FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 320, TextAlignment = TextAlignment.Center, Foreground = MutedBrush,
                 };
                 SetRow(text, 1);
                 SetColumnSpan(text, 2);
@@ -88,28 +89,28 @@ namespace Scarlett.Controls
         private Bar MakeBar(string name, int column, bool selected)
         {
             var stack = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Opacity = selected ? 1 : 0.55 };
-            stack.Children.Add(new TextBlock { Text = name, FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
-            var fill = new Border { VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(7), Background = PullBrush, Height = 0 };
+            stack.Children.Add(new TextBlock { Text = name, FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center });
+            var fill = new Border { VerticalAlignment = VerticalAlignment.Top, CornerRadius = Shape.CornerSmall, Background = PullBrush, Height = 0 };
             // The marker sits across the bar at the actuation point. Pulling fills downwards, like the trigger's travel.
-            var marker = new Border { VerticalAlignment = VerticalAlignment.Top, Height = 3, Margin = new Thickness(-10, 0, -10, 0), Background = FullBrush, CornerRadius = new CornerRadius(1.5) };
+            var marker = new Border { VerticalAlignment = VerticalAlignment.Top, Height = 3, Margin = new Thickness(-10, 0, -10, 0), Background = FullBrush, CornerRadius = Shape.PillCorner(3) };
             // A green flash over the bar when it crosses the actuation point (fades out by itself).
             var flash = new Border
             {
-                CornerRadius = new CornerRadius(7), Background = FullBrush, Opacity = 0, IsHitTestVisible = false,
-                OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(350) },
+                CornerRadius = Shape.CornerSmall, Background = FullBrush, Opacity = 0, IsHitTestVisible = false,
+                OpacityTransition = new ScalarTransition { Duration = Motion.Slow },
             };
             var frame = new Border
             {
-                Width = 64, Height = _height, CornerRadius = new CornerRadius(10), Padding = new Thickness(4),
-                Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)),
+                Width = 64, Height = _height, CornerRadius = Shape.CornerLarge, Padding = new Thickness(4),
+                Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
                 BorderBrush = selected ? SelectedBrush : FrameBrush, BorderThickness = new Thickness(2),
                 Child = new Grid { Children = { fill, marker, flash } },
-                ScaleTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(140) },
+                ScaleTransition = new Vector3Transition { Duration = Motion.Fast },
                 CenterPoint = new Vector3(32, (float)_height / 2, 0),
             };
             stack.Children.Add(frame);
-            var pull = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-            var point = new TextBlock { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Foreground = MutedBrush };
+            var pull = new TextBlock { FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            var point = new TextBlock { FontSize = TypeRamp.Label, HorizontalAlignment = HorizontalAlignment.Center, Foreground = MutedBrush };
             stack.Children.Add(pull);
             stack.Children.Add(point);
             SetColumn(stack, column);

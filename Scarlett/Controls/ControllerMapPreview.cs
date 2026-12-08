@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -21,8 +22,8 @@ namespace Scarlett.Controls
     /// </summary>
     internal static class ControllerMapPreview
     {
-        internal static readonly Color Accent = C(0x84, 0xE0, 0x8C);
-        internal static readonly Color AccentDark = C(0x0B, 0x1A, 0x0C);
+        internal static readonly Color Accent = Palette.Accent;
+        internal static readonly Color AccentDark = Palette.TextOnAccent;
         private static readonly ISet<GamepadInputId> EmptyMap = new HashSet<GamepadInputId>();
 
         public static bool HasExternalController()
@@ -65,13 +66,13 @@ namespace Scarlett.Controls
             Padding = new Thickness(fontSize * 0.55, 0, fontSize * 0.55, 0),
             CornerRadius = new CornerRadius(height * 0.18),
             HorizontalAlignment = HorizontalAlignment.Center,
-            Background = new SolidColorBrush(C(255, 255, 255, 0x1A)),
-            BorderBrush = new SolidColorBrush(key != null ? Accent : C(0xA3, 0xAB, 0xA6)),
+            Background = new SolidColorBrush(Palette.LightAt(Opacity.Hairline)),
+            BorderBrush = new SolidColorBrush(key != null ? Accent : Palette.TextTertiary),
             BorderThickness = new Thickness(Math.Max(2, fontSize / 16)),
             Child = new TextBlock
             {
-                Text = key ?? L10n.Get("Unmapped"), FontSize = fontSize, FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(key != null ? Accent : C(0xA3, 0xAB, 0xA6)),
+                Text = key ?? L10n.Get("Unmapped"), FontSize = fontSize, FontWeight = TypeRamp.Bold,
+                Foreground = new SolidColorBrush(key != null ? Accent : Palette.TextTertiary),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };
@@ -99,6 +100,5 @@ namespace Scarlett.Controls
 
         internal static string Inv(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
         internal static void Add(Canvas canvas, UIElement element) => canvas.Children.Add(element);
-        internal static Color C(byte r, byte g, byte b, byte a = 255) => ColorHelper.FromArgb(a, r, g, b);
     }
 }

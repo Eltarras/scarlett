@@ -11,6 +11,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -158,17 +159,17 @@ namespace Scarlett.Pages
             _pickerIndex = Math.Max(0, options.FindIndex(o => o.Current));
             _pickerList = new StackPanel { Spacing = 4 };
             var panel = new StackPanel { Spacing = 14 };
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.Wrap });
             // The list takes what the screen leaves after the title, the hints and a margin.
             double room = GameMenuOverlay.ActualHeight > 0 ? GameMenuOverlay.ActualHeight - 160 : 560;
             panel.Children.Add(new ScrollViewer { Content = _pickerList, MaxHeight = Math.Clamp(room, 120, 560), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, HorizontalAlignment = HorizontalAlignment.Right, Children = {
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } },
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = 14, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center } } } } });
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("A"), new TextBlock { Text = L10n.Get("Choose"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph("B"), new TextBlock { Text = L10n.Get("Cancel"), FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center } } } } });
             var box = new Border
             {
-                Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), Padding = _menuSidebar != null ? new Thickness(20, 18, 20, 16) : new Thickness(26, 22, 26, 20),
+                Background = Paint(Palette.SurfaceRaised), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
+                CornerRadius = Shape.CornerXXL, Padding = _menuSidebar != null ? new Thickness(20, 18, 20, 16) : new Thickness(26, 22, 26, 20),
                 VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
             PlaceOverMenu(box, 520);
@@ -190,9 +191,9 @@ namespace Scarlett.Pages
                 var o = _picker[i];
                 bool focus = i == _pickerIndex;
                 var g = new Grid();
-                g.Children.Add(new TextBlock { Text = o.Label, FontSize = 17, FontWeight = o.Current ? FontWeights.Bold : FontWeights.Normal, Foreground = focus ? Brush(0xFF, 0x11, 0x11, 0x11) : Brush(0xFF, 0xEC, 0xEE, 0xED) });
-                if (o.Current) g.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = 16, HorizontalAlignment = HorizontalAlignment.Right, Foreground = focus ? Brush(0xFF, 0x11, 0x11, 0x11) : Brush(0xFF, 0x84, 0xE0, 0x8C) });
-                var row = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(16, 11, 16, 11), Background = focus ? Brush(0xFF, 0xFF, 0xFF, 0xFF) : Brush(0x0F, 0xFF, 0xFF, 0xFF), Child = g };
+                g.Children.Add(new TextBlock { Text = o.Label, FontSize = TypeRamp.Subtitle, FontWeight = o.Current ? TypeRamp.Bold : TypeRamp.Regular, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Selection) });
+                if (o.Current) g.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = TypeRamp.Subtitle, HorizontalAlignment = HorizontalAlignment.Right, Foreground = focus ? Paint(Palette.TextOnLight) : Paint(Palette.Accent) });
+                var row = new Border { CornerRadius = Shape.CornerMedium, Padding = new Thickness(16, 11, 16, 11), Background = focus ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g };
                 int idx = i;
                 row.Tapped += (_, _) => { _pickerIndex = idx; PickerInput(PadButton.A); };
                 _pickerList.Children.Add(row);
@@ -232,32 +233,34 @@ namespace Scarlett.Pages
         private Grid? _menuVisuals;
         private IDisposable? _menuFreeze;
         private bool _menuResuming;
-        private static readonly TimeSpan MenuFade = TimeSpan.FromMilliseconds(200);
+        private static TimeSpan MenuFade => Motion.Normal;
 
         // The game behind the in-game menu, to tune on the device: enough for the buttons and text to stand out, not so
         // much that the game seems hidden. The blur radius is in pixels of the half-size copy (MenuBackdrop), so about
         // twice that on screen; three box passes make it close to a Gaussian. The darkening is black over the whole
         // game, then a little more toward the left edge (behind the text column) and the bottom edge (the footer).
-        private const int MenuBlurRadius = 3;
+        private static int MenuBlurRadius => Effects.MenuBlurRadius;
         private const byte MenuGameDarken = 0x80;   // ≈ 50 % over everything
         private const byte MenuTextShade = 0x73;    // ≈ 45 % more at the left edge, a third of that midway, none past three quarters
         private const byte MenuFooterShade = 0x80;  // ≈ 50 % more at the bottom edge, fading out a third of the way up
         /// <summary>The recorded frame used when no copy could be taken is a quarter size already: it needs less blur.</summary>
-        private const int MenuRecordedBlurRadius = 1;
+        private static int MenuRecordedBlurRadius => Effects.MenuRecordedBlurRadius;
 
         // The full-screen menu's surfaces, to tune on the device: dark and translucent, so text on them reads whatever the
         // game shows, with a faint light edge so a card still reads as one; the game shows around them. (The sidebar over
         // Home keeps its own look.)
         /// <summary>Cards, the Game tab's tiles, the Switch to cards' text, the description and the hints: ≈ 78 %.</summary>
-        private static readonly Color MenuSurface = Color.FromArgb(0xC8, 0x14, 0x17, 0x16);
+        private static Color MenuSurface => Palette.Alpha(Palette.Surface, 0xC8);
         /// <summary>A control inside a card (a row, a choice bar, an action tile): a step lighter than the card.</summary>
-        private static readonly Color MenuControl = Color.FromArgb(0xD0, 0x25, 0x2A, 0x28);
+        private static Color MenuControl => Palette.Alpha(Palette.SurfaceRaised, 0xD0);
         /// <summary>The 1 px edge round a surface (≈ 8 % white); focusable tiles show it, fainter, where the focus ring goes.</summary>
-        private static readonly Color MenuEdge = Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), MenuTileEdge = Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF);
+        private static Color MenuEdge => Palette.LightAt(Theming.Opacity.Subtle);
+        private static Color MenuTileEdge => Palette.LightAt(Theming.Opacity.Subtle);
         /// <summary>The top bar's band and the side rail.</summary>
-        private static readonly Color MenuBand = Color.FromArgb(0xC7, 0x0C, 0x0E, 0x0D);
+        private static Color MenuBand => Palette.Alpha(Palette.Background, 0xC7);
         /// <summary>Secondary text (was #A3ABA6) and captions (was #8F9892), a little brighter on the darker surfaces.</summary>
-        private static readonly Color MenuMuted = Color.FromArgb(0xFF, 0xB6, 0xBD, 0xB9), MenuFaint = Color.FromArgb(0xFF, 0xA4, 0xAC, 0xA7);
+        private static Color MenuMuted => Palette.TextSecondary;
+        private static Color MenuFaint => Palette.TextTertiary;
         private static SolidColorBrush Paint(Color c) => new(c);
 
         private MenuBackdrop? _menuCapture;   // the copy of the game taken as the menu opened
@@ -395,7 +398,7 @@ namespace Scarlett.Pages
             }
             _menuInShell = true;
             RefreshPresentation();
-            GameMenuOverlay.Background = Brush(0, 0, 0, 0);
+            GameMenuOverlay.Background = Paint(Palette.Clear);
             GameMenuOverlay.Children.Remove(Toast);
             if (!Root.Children.Contains(Toast)) Root.Children.Add(Toast);
             int below = Root.Children.IndexOf(WelcomeTour);
@@ -517,7 +520,7 @@ namespace Scarlett.Pages
             }
             _menuInShell = true;
             RefreshPresentation();
-            GameMenuOverlay.Background = Brush(0xFF, 0x0D, 0x0F, 0x0E);
+            GameMenuOverlay.Background = Paint(Palette.Background);
             GameMenuOverlay.Children.Remove(Toast);
             Root.Children.Remove(Toast);
             Root.Children.Add(GameMenuOverlay);
@@ -563,7 +566,7 @@ namespace Scarlett.Pages
             if (_menuInShell)
             {
                 Root.Children.Remove(GameMenuOverlay);
-                GameMenuOverlay.Background = Brush(0, 0, 0, 0);
+                GameMenuOverlay.Background = Paint(Palette.Clear);
                 _menuInShell = false;
             }
             else
@@ -730,7 +733,7 @@ namespace Scarlett.Pages
                 // The menu goes first: it thaws a frozen game, which could otherwise hold Windows up as it closes apps.
                 HideGameMenu();
                 act();
-            }, _menuHome ? null : Color.FromArgb(255, 0xEF, 0x44, 0x44));
+            }, _menuHome ? null : Palette.Danger);
         }
 
         /// <summary>
@@ -807,25 +810,25 @@ namespace Scarlett.Pages
                 : slow ? L10n.Get("TheGameHasntExitedYetItMayBeSaving")
                        : L10n.Get("WaitingForTheGameToSaveAndExit");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get("CloseGame"), true, Color.FromArgb(255, 0xEF, 0x44, 0x44))); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
+            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get("CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
             else if (slow)
             {
-                buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Color.FromArgb(255, 0xEF, 0x44, 0x44)));
+                buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Palette.Danger));
                 buttons.Children.Add(DialogButton("X", L10n.Get("ShowGame"), false));
                 buttons.Children.Add(DialogButton("B", L10n.Get("KeepWaiting"), false));
             }
             var panel = new StackPanel { Spacing = 12 };
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
-            panel.Children.Add(new TextBlock { Text = text, FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
-            if (_menuClose == "closing") panel.Children.Add(new ProgressBar { IsIndeterminate = true, Foreground = Brush(0xFF, 0x84, 0xE0, 0x8C) });
+            panel.Children.Add(new TextBlock { Text = title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
+            panel.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.BodyLarge, Foreground = Paint(Palette.TextSecondary), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
+            if (_menuClose == "closing") panel.Children.Add(new ProgressBar { IsIndeterminate = true, Foreground = Paint(Palette.Accent) });
             panel.Children.Add(buttons);
             _menuDialog = new Border
             {
-                Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), Padding = new Thickness(30, 26, 30, 26), Width = 620,
+                Background = Paint(Palette.SurfaceRaised), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
+                CornerRadius = Shape.CornerXXL, Padding = new Thickness(30, 26, 30, 26), Width = 620,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
-            var scrim = new Grid { Background = Brush(0x99, 0, 0, 0) };
+            var scrim = new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
             scrim.Children.Add(_menuDialog);
             _menuDialog = new Border { Child = scrim };
             GameMenuOverlay.Children.Add(_menuDialog);
@@ -849,7 +852,7 @@ namespace Scarlett.Pages
                 QuickResume.ForceCloseSuspended(entry);
                 ShowToast(L10n.Format("0WasClosed", entry.Name));
                 FillMenuBody();
-            }, Color.FromArgb(255, 0xEF, 0x44, 0x44));
+            }, Palette.Danger);
 
         private void ShowMenuAsk()
         {
@@ -860,14 +863,14 @@ namespace Scarlett.Pages
             buttons.Children.Add(DialogButton("A", ask.Yes, true, ask.YesColor));
             buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false));
             var panel = new StackPanel { Spacing = 12 };
-            panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = 24, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.WrapWholeWords });
+            panel.Children.Add(new TextBlock { Text = ask.Title, FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.WrapWholeWords });
             if (ask.Text.Length > 0)
-                panel.Children.Add(new TextBlock { Text = ask.Text, FontSize = 15, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
+                panel.Children.Add(new TextBlock { Text = ask.Text, FontSize = TypeRamp.BodyLarge, Foreground = Paint(Palette.TextSecondary), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = 22 });
             panel.Children.Add(buttons);
             var box = new Border
             {
-                Background = Brush(0xFF, 0x23, 0x26, 0x25), BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16), Padding = _menuSidebar != null ? new Thickness(22, 20, 22, 20) : new Thickness(30, 26, 30, 26),
+                Background = Paint(Palette.SurfaceRaised), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
+                CornerRadius = Shape.CornerXXL, Padding = _menuSidebar != null ? new Thickness(22, 20, 22, 20) : new Thickness(30, 26, 30, 26),
                 VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
             PlaceOverMenu(box, 560);
@@ -879,12 +882,12 @@ namespace Scarlett.Pages
 
         private Border DialogButton(string key, string label, bool primary, Color? color = null)
         {
-            var bg = color is Color c ? new SolidColorBrush(c) : primary ? Brush(0xFF, 0xFF, 0xFF, 0xFF) : Brush(0x1A, 0xFF, 0xFF, 0xFF);
-            var fg = primary && color == null ? Brush(0xFF, 0x11, 0x11, 0x11) : Brush(0xFF, 0xFF, 0xFF, 0xFF);
+            var bg = color is Color c ? new SolidColorBrush(c) : primary ? Paint(Palette.OverlayLight) : Paint(Palette.LightAt(Theming.Opacity.Hairline));
+            var fg = primary && color == null ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
             return new Border
             {
-                Background = bg, CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg), new TextBlock { Text = label, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
             };
         }
 
@@ -1081,7 +1084,7 @@ namespace Scarlett.Pages
                     _menuItems[i].El.Scale = on ? new System.Numerics.Vector3(1.12f, 1.12f, 1) : System.Numerics.Vector3.One;
                     Canvas.SetZIndex(_menuItems[i].El, on ? 1 : 0);
                 }
-                _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Brush(0, 0, 0, 0);
+                _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Paint(Palette.Clear);
             }
             if (_menuCloseHint != null)
                 _menuCloseHint.Visibility = _menuFocus >= 0 && _menuFocus < _menuItems.Count && _menuItems[_menuFocus].Close != null ? Visibility.Visible : Visibility.Collapsed;
@@ -1098,7 +1101,7 @@ namespace Scarlett.Pages
         private Brush MenuRing(MenuItem item)
         {
             bool light = item.El.Background is SolidColorBrush sb && sb.Color.A == 0xFF && sb.Color.R >= 0xE0 && sb.Color.G >= 0xE0 && sb.Color.B >= 0xE0;
-            return light || item == _menuGrabbed ? Brush(0xFF, 0x84, 0xE0, 0x8C) : Brush(0xFF, 0xFF, 0xFF, 0xFF);
+            return light || item == _menuGrabbed ? Paint(Palette.Accent) : Paint(Palette.FocusRing);
         }
 
         /// <summary>A on an item (or a tap): a slider tile is taken hold of; anything else runs, or steps its value on.</summary>
@@ -1156,7 +1159,7 @@ namespace Scarlett.Pages
             catch (Exception ex) { DebugLogger.Log("[GameMenu] description fade failed: " + ex.Message); }
         }
 
-        private static readonly TimeSpan MenuDetailFade = TimeSpan.FromMilliseconds(160);
+        private static TimeSpan MenuDetailFade => Motion.Fast;
 
         private void UseSheet(Border card, ClipSheet sheet)
         {
@@ -1458,10 +1461,10 @@ namespace Scarlett.Pages
             {
                 _menuHud = new Border
                 {
-                    CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 10, 18, 10), Background = Brush(0xEB, 0x11, 0x14, 0x12),
-                    BorderBrush = Brush(0x1A, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
+                    CornerRadius = Shape.CornerXL, Padding = new Thickness(16, 10, 18, 10), Background = Paint(Palette.Alpha(Palette.SurfaceSunken, 0xEB)),
+                    BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 84, 0, 0),
-                    OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(150) },
+                    OpacityTransition = new ScalarTransition { Duration = Motion.Fast },
                 };
             }
             _menuHud.Child = new StackPanel
@@ -1469,9 +1472,9 @@ namespace Scarlett.Pages
                 Orientation = Orientation.Horizontal, Spacing = 14,
                 Children =
                 {
-                    new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Brush(0xFF, 0x84, 0xE0, 0x8C), VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = MenuModeLabel(st), FontSize = 16, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock { Text = where, FontSize = 13.5, Foreground = Brush(0xFF, 0xA3, 0xAB, 0xA6), VerticalAlignment = VerticalAlignment.Center },
+                    new Border { Width = 8, Height = 8, CornerRadius = Shape.PillCorner(8), Background = Paint(Palette.Accent), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = MenuModeLabel(st), FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = where, FontSize = TypeRamp.BodySmall, Foreground = Paint(Palette.TextTertiary), VerticalAlignment = VerticalAlignment.Center },
                 },
             };
             if (!GameMenuOverlay.Children.Contains(_menuHud)) GameMenuOverlay.Children.Add(_menuHud);
@@ -1487,36 +1490,34 @@ namespace Scarlett.Pages
 
         private static Border SmallGlyph(string key) => new()
         {
-            MinWidth = 28, Height = 20, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
-            BorderBrush = Brush(0xE6, 0xFF, 0xFF, 0xFF), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = 10, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            MinWidth = 28, Height = 20, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         // ── Building ────────────────────────────────────────────────────
 
-        private static SolidColorBrush Brush(byte a, byte r, byte g, byte b) => new(Color.FromArgb(a, r, g, b));
-
         /// <summary>LB / RB beside the tabs: an outlined rounded box, as on Home.</summary>
         private static Border TabGlyph(string key) => new()
         {
-            MinWidth = 32, Height = 24, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
-            BorderBrush = Brush(0xE6, 0xFF, 0xFF, 0xFF), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            MinWidth = 32, Height = 24, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         /// <summary>Hint glyphs in the footer: round for one letter, rounded box for longer labels, as on Home.</summary>
         private static Border HintGlyph(string key) => new()
         {
-            MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? 13 : 7), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
-            BorderBrush = Brush(0xE6, 0xFF, 0xFF, 0xFF),
-            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
+            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         private static Border KeyGlyph(string key, Brush? fg = null) => new()
         {
-            MinWidth = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
-            BorderBrush = fg ?? Brush(0xFF, 0xA3, 0xAB, 0xA6),
-            Child = new TextBlock { Text = key, FontSize = 11, FontWeight = FontWeights.Bold, Foreground = fg ?? Brush(0xFF, 0xA3, 0xAB, 0xA6), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+            BorderBrush = fg ?? Paint(Palette.TextTertiary),
+            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
         };
 
         private void BuildGameMenu(Border? previewHost = null, bool shown = false)
@@ -1564,11 +1565,13 @@ namespace Scarlett.Pages
         }
 
         /// <summary>The full-screen menu's side margins (in the shell's units, after Interface size).</summary>
-        private const double MenuPad = 40;
+        private static double MenuPad => Metrics.GameMenu.Pad;
         /// <summary>The side rail's width (layout C).</summary>
-        private const double RailWidth = 84;
+        private static double RailWidth => Metrics.GameMenu.RailWidth;
         /// <summary>The top bar's height (layout A), the side rail's top line (C), and the hints along the foot (both).</summary>
-        private const double TopBarHeight = 76, RailTopLine = 68, FooterHeight = 60;
+        private static double TopBarHeight => Metrics.GameMenu.TopBarHeight;
+        private static double RailTopLine => Metrics.GameMenu.RailTopLine;
+        private static double FooterHeight => Metrics.GameMenu.FooterHeight;
 
         /// <summary>
         /// Over a game (and the tour's preview of that): full screen, over a lightly blurred and darkened copy of the game.
@@ -1591,13 +1594,13 @@ namespace Scarlett.Pages
                 else if (_menuGame != null && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame), MenuRecordedBlurRadius) is { } recorded)
                     _ = ShowBackdropAsync(backdrop, new MenuBackdrop(ClipRecorder.Width, ClipRecorder.Height, recorded), 0);
             }
-            visuals.Children.Add(new Border { Background = Brush(MenuGameDarken, 8, 9, 9) });
+            visuals.Children.Add(new Border { Background = Paint(Palette.Alpha(Palette.Background, MenuGameDarken)) });
             visuals.Children.Add(new Border
             {
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0),
-                    GradientStops = { new GradientStop { Color = Color.FromArgb(MenuTextShade, 8, 9, 9), Offset = 0 }, new GradientStop { Color = Color.FromArgb(MenuTextShade / 3, 8, 9, 9), Offset = 0.45 }, new GradientStop { Color = Color.FromArgb(0, 8, 9, 9), Offset = 0.75 } },
+                    GradientStops = { new GradientStop { Color = Palette.Alpha(Palette.Background, MenuTextShade), Offset = 0 }, new GradientStop { Color = Palette.Alpha(Palette.Background, MenuTextShade / 3), Offset = 0.45 }, new GradientStop { Color = Palette.Alpha(Palette.Background, 0), Offset = 0.75 } },
                 },
             });
             visuals.Children.Add(new Border
@@ -1605,13 +1608,13 @@ namespace Scarlett.Pages
                 Background = new LinearGradientBrush
                 {
                     StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
-                    GradientStops = { new GradientStop { Color = Color.FromArgb(MenuFooterShade, 8, 9, 9), Offset = 0 }, new GradientStop { Color = Color.FromArgb(0, 8, 9, 9), Offset = 0.35 } },
+                    GradientStops = { new GradientStop { Color = Palette.Alpha(Palette.Background, MenuFooterShade), Offset = 0 }, new GradientStop { Color = Palette.Alpha(Palette.Background, 0), Offset = 0.35 } },
                 },
             });
 
             _menuRail = ScarlettMenu.LayoutFor(SettingsStore.Data.GameMenuLayout) == MenuLayout.SideRail;
-            _menuPauseIcon = new FontIcon { FontSize = 12 };
-            _menuPauseLabel = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold };
+            _menuPauseIcon = new FontIcon { FontSize = TypeRamp.Label };
+            _menuPauseLabel = new TextBlock { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold };
             visuals.Children.Add(_menuRail ? BuildSideRailFrame(previewHost != null) : BuildTopBarFrame(previewHost != null));
             RefreshMenuPauseStatus();
         }
@@ -1636,7 +1639,7 @@ namespace Scarlett.Pages
             top.ColumnDefinitions.Add(new ColumnDefinition());
             top.Children.Add(new Border
             {
-                Height = 30, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 0, 12, 0), Background = Brush(0x73, 0, 0, 0),
+                Height = 30, CornerRadius = Shape.CornerMedium, Padding = new Thickness(10, 0, 12, 0), Background = Paint(Palette.ShadeAt(Theming.Opacity.Pill)),
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
                 Child = new StackPanel
                 {
@@ -1654,8 +1657,8 @@ namespace Scarlett.Pages
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 22 };
             foreach (var tab in _menuTabs)
             {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = 22, OpacityTransition = new ScalarTransition { Duration = TabFade } };
-                var t = new Border { Background = Brush(0, 0, 0, 0), Padding = new Thickness(8, 6, 8, 4), Child = icon };
+                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.Title, OpacityTransition = new ScalarTransition { Duration = TabFade } };
+                var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 4), Child = icon };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
                 if (!preview) t.Tapped += (_, _) => SetMenuTab(tab);
                 _menuTabMarks.Add(on => icon.Opacity = on ? 1 : 0.55);
@@ -1677,7 +1680,7 @@ namespace Scarlett.Pages
             Grid.SetColumn(strip, 1);
             top.Children.Add(strip);
 
-            _menuStatus = new TextBlock { FontSize = 15, FontWeight = FontWeights.Medium, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            _menuStatus = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Medium, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(_menuStatus, 2);
             top.Children.Add(_menuStatus);
             layout.Children.Add(top);
@@ -1714,14 +1717,14 @@ namespace Scarlett.Pages
             var tabs = new StackPanel { Spacing = 2 };
             foreach (var tab in _menuTabs)
             {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center };
+                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.TitleSmall, HorizontalAlignment = HorizontalAlignment.Center };
                 var label = new TextBlock
                 {
-                    Text = MenuTabName(tab), FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
+                    Text = MenuTabName(tab), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
                     TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = RailWidth - 10,
                 };
                 var content = new StackPanel { Spacing = 5, Children = { icon, label }, OpacityTransition = new ScalarTransition { Duration = TabFade } };
-                var t = new Border { Background = Brush(0, 0, 0, 0), Padding = new Thickness(4, 10, 4, 10), Child = content };
+                var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(4, 10, 4, 10), Child = content };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
                 if (!preview) t.Tapped += (_, _) => SetMenuTab(tab);
                 _menuTabMarks.Add(on => content.Opacity = on ? 1 : 0.5);
@@ -1740,12 +1743,12 @@ namespace Scarlett.Pages
             rb.Margin = new Thickness(0, 12, 0, 0);
             Grid.SetRow(rb, 2);
             railGrid.Children.Add(rb);
-            _menuStatus = new TextBlock { FontSize = 13, FontWeight = FontWeights.Medium, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, LineHeight = 20 };
+            _menuStatus = new TextBlock { FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Medium, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, LineHeight = 20 };
             Grid.SetRow(_menuStatus, 4);
             railGrid.Children.Add(_menuStatus);
             layout.Children.Add(new Border
             {
-                Background = Paint(MenuBand), BorderBrush = Brush(0x1F, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(0, 0, 1, 0),
+                Background = Paint(MenuBand), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Fill)), BorderThickness = new Thickness(0, 0, 1, 0),
                 Child = railGrid,
             });
 
@@ -1757,14 +1760,14 @@ namespace Scarlett.Pages
 
             // The top line: the status on the Game tab (paused · playing for · FPS), a settings tab's name on the others.
             var topLine = new Grid { Padding = new Thickness(MenuPad, 0, MenuPad, 0) };
-            _menuPauseLabel!.FontSize = 15;
+            _menuPauseLabel!.FontSize = TypeRamp.BodyLarge;
             _menuPauseLabel.TextTrimming = TextTrimming.CharacterEllipsis;
-            _menuPauseLabel.Foreground = Brush(0xFF, 0xD4, 0xD9, 0xD6);
-            _menuPauseIcon!.Foreground = Brush(0xFF, 0xD4, 0xD9, 0xD6);
+            _menuPauseLabel.Foreground = Paint(Palette.TextBody);
+            _menuPauseIcon!.Foreground = Paint(Palette.TextBody);
             _menuLiveStatus = _menuPauseLabel;
             var status = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { _menuPauseIcon, _menuPauseLabel } };
             _menuTopStatus = status;
-            _menuHeading = new TextBlock { FontSize = 22, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed };
+            _menuHeading = new TextBlock { FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed };
             topLine.Children.Add(status);
             topLine.Children.Add(_menuHeading);
             main.Children.Add(topLine);
@@ -1788,7 +1791,7 @@ namespace Scarlett.Pages
                 var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
                 foreach (var (k, l) in prompts)
                 {
-                    var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { HintGlyph(k), new TextBlock { Text = l, FontSize = 14.5, VerticalAlignment = VerticalAlignment.Center } } };
+                    var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Children = { HintGlyph(k), new TextBlock { Text = l, FontSize = TypeRamp.Body, VerticalAlignment = VerticalAlignment.Center } } };
                     if (k == "Y") _menuCloseHint = hint;
                     if (k == "LT / RT") _menuPowerHint = hint;
                     line.Children.Add(hint);
@@ -1806,7 +1809,7 @@ namespace Scarlett.Pages
             // On a dark pill of their own, so they read over the game.
             return new Border
             {
-                Margin = new Thickness(0, 0, MenuPad - 14, 10), Padding = new Thickness(14, 0, 16, 0), Height = 40, CornerRadius = new CornerRadius(20),
+                Margin = new Thickness(0, 0, MenuPad - 14, 10), Padding = new Thickness(14, 0, 16, 0), Height = 40, CornerRadius = Shape.PillCorner(40),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
                 Background = Paint(MenuSurface), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(1),
                 Child = new Grid { Children = { _menuHintsNormal, grab } },
@@ -1885,12 +1888,13 @@ namespace Scarlett.Pages
         // ── Home: the sidebar ───────────────────────────────────────────
 
         /// <summary>About a third of the screen, within these (in the shell's units, after Interface size).</summary>
-        private const double SidebarMinWidth = 400, SidebarMaxWidth = 520;
+        private static double SidebarMinWidth => Metrics.GameMenu.SidebarMinWidth;
+        private static double SidebarMaxWidth => Metrics.GameMenu.SidebarMaxWidth;
         /// <summary>The sidebar's inner margin; the list, the dialogs and the toast keep to it.</summary>
-        private const double SidebarInset = 18;
+        private static double SidebarInset => Metrics.GameMenu.SidebarInset;
         /// <summary>How dark Home gets beside the sidebar: light, so its art stays easy to see.</summary>
         private const byte SidebarHomeDim = 0x4D; // ≈ 30 %
-        private static readonly TimeSpan SidebarSlide = TimeSpan.FromMilliseconds(220);
+        private static TimeSpan SidebarSlide => Motion.Normal;
         private Border? _menuSidebar;
         private double _menuSidebarWidth = SidebarMinWidth;
 
@@ -1912,7 +1916,7 @@ namespace Scarlett.Pages
             double room = Root.ActualWidth > 0 ? Root.ActualWidth : 1280;
             _menuSidebarWidth = Math.Clamp(room / 3, SidebarMinWidth, SidebarMaxWidth);
 
-            var dim = new Border { Background = Brush(SidebarHomeDim, 0, 0, 0) };
+            var dim = new Border { Background = Paint(Palette.ShadeAt(SidebarHomeDim)) };
             dim.Tapped += (_, e) => { e.Handled = true; CloseHomeMenu(); };
             visuals.Children.Add(dim);
 
@@ -1923,7 +1927,7 @@ namespace Scarlett.Pages
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             // Clock and battery (ApplyMenuState fills them in), then the tabs.
-            _menuStatus = new TextBlock { FontSize = 15, FontWeight = FontWeights.Medium, Margin = new Thickness(6, 0, 6, 16) };
+            _menuStatus = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Medium, Margin = new Thickness(6, 0, 6, 16) };
             layout.Children.Add(_menuStatus);
 
             var strip = new Grid { Margin = new Thickness(0, 0, 0, 10) };
@@ -1937,8 +1941,8 @@ namespace Scarlett.Pages
             _tabDotIndex = -1;
             foreach (var tab in _menuTabs)
             {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = 20 };
-                var t = new Border { Background = Brush(0, 0, 0, 0), Padding = new Thickness(8, 6, 8, 6), Child = icon };
+                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.TitleSmall };
+                var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
                 t.Tapped += (_, _) => SetMenuTab(tab);
                 icon.OpacityTransition = new ScalarTransition { Duration = TabFade };
@@ -1971,14 +1975,14 @@ namespace Scarlett.Pages
             var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new Thickness(6, 12, 0, 0) };
             var prompts = new List<(string, string)> { ("A", L10n.Get("Select")), ("B", L10n.Get("Close")) };
             foreach (var (k, l) in prompts)
-                hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { PadPanel.Glyph(k), new TextBlock { Text = l, FontSize = 13, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center } } });
+                hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { PadPanel.Glyph(k), new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center } } });
             Grid.SetRow(hints, 3);
             layout.Children.Add(hints);
 
             _menuSidebar = new Border
             {
                 Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
-                Background = Brush(0xF5, 0x17, 0x1A, 0x19), BorderBrush = Brush(0x14, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(0, 0, 1, 0),
+                Background = Paint(Palette.Alpha(Palette.Surface, 0xF5)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)), BorderThickness = new Thickness(0, 0, 1, 0),
                 Child = layout,
                 Translation = new System.Numerics.Vector3(-(float)_menuSidebarWidth, 0, 0),
                 TranslationTransition = new Vector3Transition { Duration = SidebarSlide },
@@ -1993,10 +1997,10 @@ namespace Scarlett.Pages
         // whatever the UI thread is doing, such as building the next tab's rows.
         private const float TabDotSize = 6;
         private const float TabBarThickness = 3, TabBarLength = 26;                     // the side rail's bar
-        private static readonly TimeSpan TabDotLead = TimeSpan.FromMilliseconds(260);   // the leading edge's move
-        private static readonly TimeSpan TabDotTrailDelay = TimeSpan.FromMilliseconds(55);
-        private static readonly TimeSpan TabDotTrail = TimeSpan.FromMilliseconds(300);  // the trailing edge's move
-        private static readonly TimeSpan TabFade = TimeSpan.FromMilliseconds(180);      // icons dimming, rows fading in
+        private static TimeSpan TabDotLead => Motion.Scaled(260);                       // the leading edge's move
+        private static TimeSpan TabDotTrailDelay => Motion.Scaled(55);
+        private static TimeSpan TabDotTrail => Motion.Scaled(300);                      // the trailing edge's move
+        private static TimeSpan TabFade => Motion.Normal;                               // icons dimming, rows fading in
         private const float TabRowsSlide = 14;                                          // how far the next tab's rows slide in
         private readonly List<FrameworkElement> _tabIcons = new();
         private Canvas? _tabDotCanvas;
@@ -2021,9 +2025,9 @@ namespace Scarlett.Pages
         {
             var compositor = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(host).Compositor;
             var shape = compositor.CreateRoundedRectangleGeometry();
-            shape.CornerRadius = new System.Numerics.Vector2(thickness / 2);
+            shape.CornerRadius = new System.Numerics.Vector2((float)Shape.Pill(thickness));
             var sprite = compositor.CreateSpriteShape(shape);
-            sprite.FillBrush = compositor.CreateColorBrush(Microsoft.UI.Colors.White);
+            sprite.FillBrush = compositor.CreateColorBrush(Palette.Text);
             var visual = compositor.CreateShapeVisual();
             visual.RelativeSizeAdjustment = System.Numerics.Vector2.One;
             visual.Shapes.Add(sprite);
@@ -2084,8 +2088,8 @@ namespace Scarlett.Pages
 
         /// <summary>The dark layer under a dialog or dropdown: the whole screen over a game; over Home, only the sidebar.</summary>
         private Grid MenuScrim() => _menuSidebar != null
-            ? new Grid { Background = Brush(0x99, 0, 0, 0), Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left }
-            : new Grid { Background = Brush(0x99, 0, 0, 0) };
+            ? new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)), Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left }
+            : new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
 
         /// <summary>Dialogs and dropdowns over the menu: centred over a game; over Home, inside the sidebar.</summary>
         private void PlaceOverMenu(FrameworkElement box, double width)
@@ -2188,8 +2192,8 @@ namespace Scarlett.Pages
 
         private MenuItem AddItem(Border el, int row, int col, Action? activate = null, Action<int>? adjust = null, Action<JsonObject>? update = null)
         {
-            el.BorderThickness = new Thickness(3);
-            el.BorderBrush = Brush(0, 0, 0, 0);
+            el.BorderThickness = Shape.FocusRingThicknessLarge;
+            el.BorderBrush = Paint(Palette.Clear);
             var item = new MenuItem { El = el, Row = row, Col = col };
             _menuItems.Add(item);
             if (_tourMenuShowing) return item;
@@ -2246,12 +2250,12 @@ namespace Scarlett.Pages
             // in its top line), on the side rail the game's art beside them.
             var chip = new Border
             {
-                CornerRadius = new CornerRadius(6), Padding = new Thickness(9, 3, 9, 4), Background = Brush(0x8C, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new TextBlock { Text = L10n.SourceLabel(g), FontSize = 12.5, FontWeight = FontWeights.SemiBold },
+                CornerRadius = Shape.CornerSmall, Padding = new Thickness(9, 3, 9, 4), Background = Paint(Palette.ShadeAt(Theming.Opacity.Pill)), HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock { Text = L10n.SourceLabel(g), FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold },
             };
             var title = new TextBlock
             {
-                Text = g.Name, FontSize = rail ? 34 : shelf ? 38 : 42, FontWeight = FontWeights.ExtraBold,
+                Text = g.Name, FontSize = rail ? TypeRamp.Display : TypeRamp.Spotlight, FontWeight = TypeRamp.DisplayWeight,
                 TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Left,
             };
             FrameworkElement hero;
@@ -2269,7 +2273,7 @@ namespace Scarlett.Pages
             else
             {
                 // Paused · playing for · FPS: live (not focusable), ApplyMenuState keeps it current.
-                var statusText = new TextBlock { FontSize = 15.5, Foreground = Brush(0xFF, 0xD4, 0xD9, 0xD6), Text = MenuStatusLine() };
+                var statusText = new TextBlock { FontSize = TypeRamp.BodyLarge, Foreground = Paint(Palette.TextBody), Text = MenuStatusLine() };
                 _menuLiveStatus = statusText;
                 hero = new StackPanel { Spacing = 8, Children = { chip, title, statusText } };
             }
@@ -2282,18 +2286,18 @@ namespace Scarlett.Pages
             for (int c = 0; c < 3; c++) actions.ColumnDefinitions.Add(new ColumnDefinition());
             actions.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             actions.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var dark = Brush(0xFF, 0x0B, 0x1A, 0x0C);
+            var dark = Paint(Palette.TextOnAccent);
             var resume = new Border
             {
-                Height = ResumeHeight, CornerRadius = new CornerRadius(12), Padding = new Thickness(20, 0, 20, 0), Background = Brush(0xFF, 0x84, 0xE0, 0x8C),
+                Height = ResumeHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(20, 0, 20, 0), Background = Paint(Palette.Accent),
                 Child = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), BorderBrush = dark, VerticalAlignment = VerticalAlignment.Center,
-                            Child = new TextBlock { Text = "A", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = dark, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight } },
-                        new TextBlock { Text = L10n.Get("Resume"), FontSize = 20, FontWeight = FontWeights.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new Border { Width = 28, Height = 28, CornerRadius = Shape.PillCorner(28), BorderThickness = new Thickness(2), BorderBrush = dark, VerticalAlignment = VerticalAlignment.Center,
+                            Child = new TextBlock { Text = "A", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, Foreground = dark, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight } },
+                        new TextBlock { Text = L10n.Get("Resume"), FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
             };
@@ -2311,14 +2315,14 @@ namespace Scarlett.Pages
                 var d = defs[i];
                 var tile = new Border
                 {
-                    Height = ActionTileHeight, CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 8, 10, 8), Background = TileFill,
+                    Height = ActionTileHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(10, 8, 10, 8), Background = TileFill,
                     Child = new StackPanel
                     {
                         Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                         Children =
                         {
-                            new FontIcon { Glyph = d.Glyph, FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center },
-                            new TextBlock { Text = d.Label, FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                            new FontIcon { Glyph = d.Glyph, FontSize = TypeRamp.TitleLarge, HorizontalAlignment = HorizontalAlignment.Center },
+                            new TextBlock { Text = d.Label, FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                         },
                     },
                 };
@@ -2336,12 +2340,12 @@ namespace Scarlett.Pages
             if (shelf)
             {
                 var head = new Grid();
-                head.Children.Add(new TextBlock { Text = L10n.Get("SwitchToHeading"), FontSize = 13, FontWeight = FontWeights.Bold, CharacterSpacing = 80, Foreground = Paint(MenuMuted) });
+                head.Children.Add(new TextBlock { Text = L10n.Get("SwitchToHeading"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing, Foreground = Paint(MenuMuted) });
                 long held = _tourMenuShowing ? 3L << 30 : QuickResume.Games.Sum(x => x.CommitBytes);
                 head.Children.Add(new TextBlock
                 {
                     Text = L10n.Format("Text000GBHeldBySuspendedGames", held / 1073741824.0),
-                    FontSize = 13, Foreground = Paint(MenuMuted), HorizontalAlignment = HorizontalAlignment.Right,
+                    FontSize = TypeRamp.BodySmall, Foreground = Paint(MenuMuted), HorizontalAlignment = HorizontalAlignment.Right,
                 });
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20, Padding = new Thickness(14, 12, 14, 12) };
                 int col = 0;
@@ -2394,10 +2398,10 @@ namespace Scarlett.Pages
                 : ClipSheet.ArtBrush(g.LocalCover ?? g.LocalLandscape ?? g.LocalHero);
             var thumb = new Border
             {
-                Width = 80, Height = 80, CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Center,
-                Background = art ?? Brush(0xFF, 0x1B, 0x22, 0x1D), BorderBrush = Brush(0x1F, 0xFF, 0xFF, 0xFF), BorderThickness = new Thickness(1),
+                Width = 80, Height = 80, CornerRadius = Shape.CornerXL, VerticalAlignment = VerticalAlignment.Center,
+                Background = art ?? Paint(Palette.Surface), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Fill)), BorderThickness = new Thickness(1),
             };
-            if (art == null) thumb.Child = new FontIcon { Glyph = "", FontSize = 30, Foreground = Paint(MenuFaint), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            if (art == null) thumb.Child = new FontIcon { Glyph = "", FontSize = TypeRamp.Headline, Foreground = Paint(MenuFaint), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             return thumb;
         }
 
@@ -2406,8 +2410,10 @@ namespace Scarlett.Pages
 
         // The Game tab's sizes: Resume, the three action tiles under it, and the quick tiles beside them, two rows as tall
         // as the actions.
-        private const double ResumeHeight = 64, ActionTileHeight = 104, QuickTileGap = 10;
-        private const double QuickTileHeight = (ResumeHeight + ActionTileHeight) / 2;
+        private static double ResumeHeight => Metrics.GameMenu.ResumeHeight;
+        private static double ActionTileHeight => Metrics.GameMenu.ActionTileHeight;
+        private static double QuickTileGap => Metrics.GameMenu.QuickTileGap;
+        private static double QuickTileHeight => (ResumeHeight + ActionTileHeight) / 2;
         private const int QuickTileColumns = 4;
         /// <summary>The tiles' fill: the Game tab's quick tiles and action tiles (MenuSurface).</summary>
         private static SolidColorBrush TileFill => Paint(MenuSurface);
@@ -2454,22 +2460,22 @@ namespace Scarlett.Pages
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             if (headGlyph != null)
-                head.Children.Add(new FontIcon { Glyph = headGlyph, FontSize = 15, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center });
+                head.Children.Add(new FontIcon { Glyph = headGlyph, FontSize = TypeRamp.BodyLarge, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center });
             var name = new TextBlock
             {
-                Text = label, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6),
+                Text = label, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary),
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(name, 1);
             head.Children.Add(name);
-            view.Sub = new TextBlock { FontSize = 13, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Top };
+            view.Sub = new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Top };
             Grid.SetColumn(view.Sub, 2);
             head.Children.Add(view.Sub);
 
-            view.Value = new TextBlock { FontSize = 19, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            view.Value = new TextBlock { FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             TextBlock Chevron(string c) => new()
             {
-                Text = c, FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brush(0xFF, 0x84, 0xE0, 0x8C),
+                Text = c, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, Foreground = Paint(Palette.Accent),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0), Visibility = Visibility.Collapsed,
             };
             view.Less = Chevron("‹");
@@ -2492,14 +2498,14 @@ namespace Scarlett.Pages
                 // It grows on the compositor.
                 view.Fill = new Border
                 {
-                    CornerRadius = new CornerRadius(2), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF),
-                    Scale = new System.Numerics.Vector3(0, 1, 1), ScaleTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(150) },
+                    CornerRadius = Shape.PillCorner(4), Background = Paint(Palette.OverlayLight),
+                    Scale = new System.Numerics.Vector3(0, 1, 1), ScaleTransition = new Vector3Transition { Duration = Motion.Fast },
                 };
-                var track = new Grid { Height = 4, Children = { new Border { CornerRadius = new CornerRadius(2), Background = Brush(0x33, 0xFF, 0xFF, 0xFF) }, view.Fill } };
+                var track = new Grid { Height = 4, Children = { new Border { CornerRadius = Shape.PillCorner(4), Background = Paint(Palette.LightAt(Theming.Opacity.Strong)) }, view.Fill } };
                 Grid.SetRow(track, 3);
                 content.Children.Add(track);
             }
-            view.El = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 7, 14, 9), Background = TileFill, Child = content };
+            view.El = new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(14, 7, 14, 9), Background = TileFill, Child = content };
             view.El.SizeChanged += (_, _) => view.Fit();
             return view;
         }
@@ -2618,16 +2624,16 @@ namespace Scarlett.Pages
             head.Children.Add(lt);
             head.Children.Add(new TextBlock
             {
-                Text = L10n.Get("Power"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6),
+                Text = L10n.Get("Power"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             });
             head.Children.Add(rt);
 
             var view = new MenuTileView { Sub = new TextBlock(), Holdable = true };
-            view.Value = new TextBlock { FontSize = 19, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            view.Value = new TextBlock { FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             TextBlock Chevron(string c) => new()
             {
-                Text = c, FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brush(0xFF, 0x84, 0xE0, 0x8C),
+                Text = c, FontSize = TypeRamp.Title, FontWeight = TypeRamp.Bold, Foreground = Paint(Palette.Accent),
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0), Visibility = Visibility.Collapsed,
             };
             view.Less = Chevron("‹");
@@ -2638,7 +2644,7 @@ namespace Scarlett.Pages
             var markEls = new List<Border>();
             foreach (var mode in MenuModeChoices)
             {
-                var mark = new Border { Width = 22, Height = 4, CornerRadius = new CornerRadius(2), Background = Brush(0x40, 0xFF, 0xFF, 0xFF) };
+                var mark = new Border { Width = 22, Height = 4, CornerRadius = Shape.PillCorner(4), Background = Paint(Palette.LightAt(Theming.Opacity.Stronger)) };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mark, L10n.Get(mode.Key));
                 markEls.Add(mark);
                 marks.Children.Add(mark);
@@ -2646,7 +2652,7 @@ namespace Scarlett.Pages
             void Light(string? mode)
             {
                 for (int i = 0; i < MenuModeChoices.Length; i++)
-                    markEls[i].Background = MenuModeChoices[i].Id == mode ? Brush(0xFF, 0x84, 0xE0, 0x8C) : Brush(0x40, 0xFF, 0xFF, 0xFF);
+                    markEls[i].Background = MenuModeChoices[i].Id == mode ? Paint(Palette.Accent) : Paint(Palette.LightAt(Theming.Opacity.Stronger));
             }
 
             var content = new Grid { RowSpacing = 4 };
@@ -2659,7 +2665,7 @@ namespace Scarlett.Pages
             content.Children.Add(valueRow);
             Grid.SetRow(marks, 3);
             content.Children.Add(marks);
-            view.El = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 7, 12, 9), Background = TileFill, Child = content };
+            view.El = new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(12, 7, 12, 9), Background = TileFill, Child = content };
             view.El.SizeChanged += (_, _) => view.Fit();
             place(view.El, 2);
 
@@ -2701,31 +2707,31 @@ namespace Scarlett.Pages
         private Border SwitchCard(string? image, string name, string sub, string? glyph)
         {
             // The picture is the card's background brush, so it follows the rounded corners.
-            Brush back = Brush(0xFF, 0x1B, 0x22, 0x1D);
+            Brush back = Paint(Palette.Surface);
             if (image != null)
             {
                 back = ClipSheet.ArtBrush(image) ?? back;
             }
             var inner = new Grid();
-            if (glyph != null) inner.Children.Add(new FontIcon { Glyph = glyph, FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 26) });
+            if (glyph != null) inner.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.Headline, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 26) });
             // The name and line under it on a dark band across the card's foot, so they read on any picture.
             inner.Children.Add(new Border
             {
-                VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(0, 0, 9, 9), Padding = new Thickness(12, 6, 12, 8),
+                VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(0, 0, Shape.RadiusMedium, Shape.RadiusMedium), Padding = new Thickness(12, 6, 12, 8),
                 Background = Paint(MenuSurface),
                 Child = new StackPanel
                 {
                     Spacing = 1,
                     Children =
                     {
-                        new TextBlock { Text = name, FontSize = 15, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis },
-                        new TextBlock { Text = sub, FontSize = 12, Foreground = Brush(0xE0, 0xFF, 0xFF, 0xFF), TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = name, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis },
+                        new TextBlock { Text = sub, FontSize = TypeRamp.Label, Foreground = Paint(Palette.LightAt(Theming.Opacity.Glyph)), TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
             });
-            var card = new Border { Width = 236, Height = 133, CornerRadius = new CornerRadius(12), Background = back, Child = inner, Tag = "grow" };
+            var card = new Border { Width = 236, Height = 133, CornerRadius = Shape.CornerXL, Background = back, Child = inner, Tag = "grow" };
             card.CenterPoint = new System.Numerics.Vector3(118, 66.5f, 0);
-            card.ScaleTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(160) };
+            card.ScaleTransition = new Vector3Transition { Duration = Motion.Fast };
             return card;
         }
 
@@ -2737,13 +2743,17 @@ namespace Scarlett.Pages
         private double MenuListWidth => _menuSidebarWidth - 2 * SidebarInset - 1;
 
         // The settings tabs full screen: cards in up to three columns, paging sideways when they don't all fit.
-        private const double BoardMinColumn = 340, BoardMaxColumn = 520, BoardColumnGap = 20, BoardCardGap = 16;
-        private const double CardPadX = 16, CardPadY = 14;
-        private const double SettingsDetailHeight = 82;     // the description along the foot: a title line and two lines, on its panel
-        private const double SettingsTopPad = 8;
+        private static double BoardMinColumn => Metrics.GameMenu.BoardMinColumn;
+        private static double BoardMaxColumn => Metrics.GameMenu.BoardMaxColumn;
+        private static double BoardColumnGap => Metrics.GameMenu.BoardColumnGap;
+        private static double BoardCardGap => Metrics.GameMenu.BoardCardGap;
+        private static double CardPadX => Metrics.GameMenu.CardPadX;
+        private static double CardPadY => Metrics.GameMenu.CardPadY;
+        private static double SettingsDetailHeight => Metrics.GameMenu.SettingsDetailHeight;     // the description along the foot: a title line and two lines, on its panel
+        private static double SettingsTopPad => Metrics.GameMenu.SettingsTopPad;
         /// <summary>A control's own fill inside its card (rows, the segments' bar, the action tiles).</summary>
         private static SolidColorBrush ControlFill => Paint(MenuControl);
-        private static readonly TimeSpan ControlMotion = TimeSpan.FromMilliseconds(140);
+        private static TimeSpan ControlMotion => Motion.Fast;
 
         /// <summary>The kind of control a settings row is, full screen (in the Home sidebar every row is a list row).</summary>
         private enum RowKind
@@ -2810,10 +2820,10 @@ namespace Scarlett.Pages
             var cards = new List<(FrameworkElement Card, double Estimate)>();
             double estimate = 0;                       // the card being filled, should measuring it give nothing
             int row = 0;
-            const double labelSize = 15;
+            double labelSize = TypeRamp.BodyLarge;
             var rowPadding = new Thickness(14, 10, 14, 10);
             const double knobSize = 16;
-            var muted = narrow ? Brush(0xFF, 0x8F, 0x98, 0x92) : Paint(MenuFaint);
+            var muted = narrow ? Paint(Palette.TextDim) : Paint(MenuFaint);
             // The sidebar's slider track: the row's width less its padding, the focus border (3 px each side) and the − / +
             // either side of the track.
             double trackWidth = Math.Max(120, listWidth - rowPadding.Left - rowPadding.Right - 6 - 2 * (12 + 10));
@@ -2825,7 +2835,7 @@ namespace Scarlett.Pages
                 if (body.Children.Count == 0) return;
                 if (narrow)
                 {
-                    cols.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = 12, FontWeight = FontWeights.Bold, CharacterSpacing = 80,
+                    cols.Children.Add(new TextBlock { Text = title.ToUpperInvariant(), FontSize = TypeRamp.Label, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing,
                         TextWrapping = TextWrapping.WrapWholeWords,
                         Foreground = muted, Margin = new Thickness(6, cols.Children.Count == 0 ? 0 : 16, 0, 4) });
                     cols.Children.Add(body);
@@ -2833,7 +2843,7 @@ namespace Scarlett.Pages
                 }
                 var card = new Border
                 {
-                    Width = cardWidth, CornerRadius = new CornerRadius(14), Padding = new Thickness(CardPadX, CardPadY - 2, CardPadX, CardPadY),
+                    Width = cardWidth, CornerRadius = Shape.CornerXL, Padding = new Thickness(CardPadX, CardPadY - 2, CardPadX, CardPadY),
                     Background = Paint(MenuSurface), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top,
                     Child = new StackPanel
                     {
@@ -2842,7 +2852,7 @@ namespace Scarlett.Pages
                         {
                             new TextBlock
                             {
-                                Text = title.ToUpperInvariant(), FontSize = 12, FontWeight = FontWeights.Bold, CharacterSpacing = 80, Foreground = muted,
+                                Text = title.ToUpperInvariant(), FontSize = TypeRamp.Label, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing, Foreground = muted,
                                 TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 0, 0, 0),
                             },
                             body,
@@ -2873,9 +2883,9 @@ namespace Scarlett.Pages
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
                 // The sidebar is labels and values only: no descriptions under them.
-                text.Children.Add(new TextBlock { Text = label, FontSize = labelSize, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.WrapWholeWords });
+                text.Children.Add(new TextBlock { Text = label, FontSize = labelSize, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.WrapWholeWords });
                 g.Children.Add(text);
-                var val = new TextBlock { FontSize = labelSize, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
+                var val = new TextBlock { FontSize = labelSize, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
                 // A long value wraps rather than pushing the label out.
                 val.MaxWidth = 150;
                 val.TextWrapping = TextWrapping.WrapWholeWords;
@@ -2885,14 +2895,14 @@ namespace Scarlett.Pages
                 if (fraction != null)
                 {
                     var track = new Grid { Width = trackWidth, Height = knobSize, VerticalAlignment = VerticalAlignment.Center };
-                    track.Children.Add(new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0x33, 0xFF, 0xFF, 0xFF) });
-                    fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+                    track.Children.Add(new Border { Height = 6, CornerRadius = Shape.PillCorner(6), Background = Paint(Palette.LightAt(Theming.Opacity.Strong)) });
+                    fill = new Border { Height = 6, CornerRadius = Shape.PillCorner(6), Background = Paint(Palette.OverlayLight), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
                     track.Children.Add(fill);
-                    knob = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), HorizontalAlignment = HorizontalAlignment.Left };
+                    knob = new Border { Width = 16, Height = 16, CornerRadius = Shape.PillCorner(16), Background = Paint(Palette.OverlayLight), HorizontalAlignment = HorizontalAlignment.Left };
                     track.Children.Add(knob);
                     slider = track;
-                    var minus = new TextBlock { Text = "−", FontSize = 18, Width = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center };
-                    var plus = new TextBlock { Text = "+", FontSize = 18, Width = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center };
+                    var minus = new TextBlock { Text = "−", FontSize = TypeRamp.TitleSmall, Width = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center };
+                    var plus = new TextBlock { Text = "+", FontSize = TypeRamp.TitleSmall, Width = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center };
                     // The value beside the label, the slider on a second line across the row.
                     var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 8, 0, 0), Children = { minus, track, plus } };
                     Grid.SetRow(bar, 1);
@@ -2906,15 +2916,15 @@ namespace Scarlett.Pages
                 else if (dropdown)
                 {
                     right.Children.Add(val);
-                    right.Children.Add(new FontIcon { Glyph = "", FontSize = 14, Foreground = muted });
+                    right.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Body, Foreground = muted });
                 }
                 else if (adjust != null)
                 {
-                    right.Children.Add(new TextBlock { Text = "‹", FontSize = 20, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
+                    right.Children.Add(new TextBlock { Text = "‹", FontSize = TypeRamp.TitleSmall, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
                     val.MinWidth = 96;
                     val.TextAlignment = TextAlignment.Center;
                     right.Children.Add(val);
-                    right.Children.Add(new TextBlock { Text = "›", FontSize = 20, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
+                    right.Children.Add(new TextBlock { Text = "›", FontSize = TypeRamp.TitleSmall, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
                 }
                 else
                 {
@@ -2923,7 +2933,7 @@ namespace Scarlett.Pages
                 }
                 Grid.SetColumn(right, 1);
                 g.Children.Add(right);
-                el = new Border { CornerRadius = new CornerRadius(10), Padding = rowPadding, Background = Brush(0x14, 0xFF, 0xFF, 0xFF), Child = g };
+                el = new Border { CornerRadius = Shape.CornerLarge, Padding = rowPadding, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g };
                 host.Children.Add(el);
                 // Show the change straight away (not when Command Center next reports), and knock against the end when
                 // the value can't go further.
@@ -2962,7 +2972,7 @@ namespace Scarlett.Pages
             // A row's name, full screen.
             TextBlock RowName(string label) => new()
             {
-                Text = label, FontSize = labelSize, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+                Text = label, FontSize = labelSize, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis,
             };
             // Full screen, a row as the control it is: a switch, a slider (held with A), a dropdown or an action button.
@@ -2975,13 +2985,13 @@ namespace Scarlett.Pages
                 g.ColumnDefinitions.Add(new ColumnDefinition());
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 if (kind == RowKind.Button && icon != null)
-                    g.Children.Add(new FontIcon { Glyph = icon, FontSize = 18, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), VerticalAlignment = VerticalAlignment.Center });
+                    g.Children.Add(new FontIcon { Glyph = icon, FontSize = TypeRamp.TitleSmall, Foreground = Paint(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
                 var text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { RowName(label) } };
                 Grid.SetColumn(text, 1);
                 g.Children.Add(text);
                 var val = new TextBlock
                 {
-                    FontSize = labelSize, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = labelSize, FontWeight = TypeRamp.Bold, VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = Math.Max(80, inner * 0.45),
                 };
                 var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
@@ -2998,13 +3008,13 @@ namespace Scarlett.Pages
                         // Green with a dark knob when on, grey when off; the knob slides across.
                         var knob = new Border
                         {
-                            Width = 20, Height = 20, CornerRadius = new CornerRadius(10), HorizontalAlignment = HorizontalAlignment.Left,
-                            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0), Background = Brush(0xFF, 0xE6, 0xE9, 0xE7),
+                            Width = 20, Height = 20, CornerRadius = Shape.PillCorner(20), HorizontalAlignment = HorizontalAlignment.Left,
+                            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0), Background = Paint(Palette.Selection),
                             TranslationTransition = new Vector3Transition { Duration = ControlMotion }, BackgroundTransition = new BrushTransition { Duration = ControlMotion },
                         };
                         var track = new Border
                         {
-                            Width = 46, Height = 26, CornerRadius = new CornerRadius(13), Background = Brush(0x55, 0xFF, 0xFF, 0xFF),
+                            Width = 46, Height = 26, CornerRadius = Shape.PillCorner(26), Background = Paint(Palette.LightAt(Theming.Opacity.FocusDim)),
                             BackgroundTransition = new BrushTransition { Duration = ControlMotion }, Child = new Grid { Children = { knob } },
                         };
                         right.Children.Add(track);
@@ -3015,20 +3025,20 @@ namespace Scarlett.Pages
                             bool now = on?.Invoke(st) ?? false;
                             if (shown == now) return;
                             shown = now;
-                            track.Background = now ? Brush(0xFF, 0x84, 0xE0, 0x8C) : Brush(0x55, 0xFF, 0xFF, 0xFF);
-                            knob.Background = now ? Brush(0xFF, 0x10, 0x14, 0x12) : Brush(0xFF, 0xE6, 0xE9, 0xE7);
+                            track.Background = now ? Paint(Palette.Accent) : Paint(Palette.LightAt(Theming.Opacity.FocusDim));
+                            knob.Background = now ? Paint(Palette.TextOnLight) : Paint(Palette.Selection);
                             knob.Translation = new System.Numerics.Vector3(now ? 20 : 0, 0, 0);
                         };
                         break;
                     }
                     case RowKind.Dropdown:
                         right.Children.Add(val);
-                        right.Children.Add(new FontIcon { Glyph = "", FontSize = 12, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
+                        right.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Label, Foreground = muted, VerticalAlignment = VerticalAlignment.Center });
                         break;
                     case RowKind.Button:
                     {
                         // A short state under the name ("Custom", what Lossless Scaling last did), when there is one.
-                        var sub = new TextBlock { FontSize = 12.5, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed };
+                        var sub = new TextBlock { FontSize = TypeRamp.Label, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed };
                         text.Children.Add(sub);
                         right.Children.Add(KeyGlyph("A", Paint(MenuMuted)));
                         draw = st =>
@@ -3044,7 +3054,7 @@ namespace Scarlett.Pages
                         // A slider: ‹ › beside the value while it is held, and its track across the row under the name.
                         TextBlock Chevron(string c) => new()
                         {
-                            Text = c, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Brush(0xFF, 0x84, 0xE0, 0x8C),
+                            Text = c, FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = Paint(Palette.Accent),
                             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -3, 0, 0), Visibility = Visibility.Collapsed,
                         };
                         var less = Chevron("‹");
@@ -3058,12 +3068,12 @@ namespace Scarlett.Pages
                             double guess = inner - 24 - 6;
                             var fillBar = new Border
                             {
-                                Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF), VerticalAlignment = VerticalAlignment.Center,
+                                Height = 6, CornerRadius = Shape.PillCorner(6), Background = Paint(Palette.OverlayLight), VerticalAlignment = VerticalAlignment.Center,
                                 Scale = new System.Numerics.Vector3(0, 1, 1), ScaleTransition = new Vector3Transition { Duration = ControlMotion },
                             };
                             var knob = new Border
                             {
-                                Width = 14, Height = 14, CornerRadius = new CornerRadius(7), Background = Brush(0xFF, 0xFF, 0xFF, 0xFF),
+                                Width = 14, Height = 14, CornerRadius = Shape.PillCorner(14), Background = Paint(Palette.OverlayLight),
                                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
                                 TranslationTransition = new Vector3Transition { Duration = ControlMotion },
                             };
@@ -3072,7 +3082,7 @@ namespace Scarlett.Pages
                                 Height = 16, Margin = new Thickness(0, 8, 0, 0),
                                 Children =
                                 {
-                                    new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Brush(0x33, 0xFF, 0xFF, 0xFF), VerticalAlignment = VerticalAlignment.Center },
+                                    new Border { Height = 6, CornerRadius = Shape.PillCorner(6), Background = Paint(Palette.LightAt(Theming.Opacity.Strong)), VerticalAlignment = VerticalAlignment.Center },
                                     fillBar, knob,
                                 },
                             };
@@ -3096,7 +3106,7 @@ namespace Scarlett.Pages
                         break;
                     }
                 }
-                var el = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8, 12, 8), MinHeight = 46, Background = ControlFill, Child = g };
+                var el = new Border { CornerRadius = Shape.CornerLarge, Padding = new Thickness(12, 8, 12, 8), MinHeight = 46, Background = ControlFill, Child = g };
                 host.Children.Add(el);
                 estimate += height;
                 // Show the change straight away (not when Command Center next reports), and knock against the end when
@@ -3138,11 +3148,11 @@ namespace Scarlett.Pages
             // <paramref name="hideEmpty"/> it is left out while there is no reading.
             Border Readout(StackPanel host, string caption, Func<JsonObject, string?> figure, bool hideEmpty)
             {
-                var number = new TextBlock { FontSize = 26, FontWeight = FontWeights.Bold, Text = "—" };
+                var number = new TextBlock { FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.Bold, Text = "—" };
                 var el = new Border
                 {
                     Padding = new Thickness(12, 0, 12, 2), Visibility = hideEmpty ? Visibility.Collapsed : Visibility.Visible,
-                    Child = new StackPanel { Children = { number, new TextBlock { Text = caption, FontSize = 12.5, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis } } },
+                    Child = new StackPanel { Children = { number, new TextBlock { Text = caption, FontSize = TypeRamp.Label, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis } } },
                 };
                 host.Children.Add(el);
                 estimate += 54;
@@ -3176,11 +3186,11 @@ namespace Scarlett.Pages
                 double segment = (inner - 6 - 2 * (labels.Length - 1)) / labels.Length;
                 TextBlock SegmentText(string text, double size) => new()
                 {
-                    Text = text, FontSize = size, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
+                    Text = text, FontSize = size, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1,
                 };
                 // The names at their size, or a little smaller, inside the segments (less the focus ring and a margin).
-                double? textSize = new[] { 13.5, 12 }.Cast<double?>().FirstOrDefault(size => labels.All(t =>
+                double? textSize = new[] { TypeRamp.BodySmall, TypeRamp.Label }.Cast<double?>().FirstOrDefault(size => labels.All(t =>
                 {
                     var probe = SegmentText(t, size!.Value);
                     probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -3197,15 +3207,15 @@ namespace Scarlett.Pages
                     return;
                 }
                 var head = new Grid { Margin = new Thickness(4, 0, 4, 0) };
-                head.Children.Add(new TextBlock { Text = label, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6), TextTrimming = TextTrimming.CharacterEllipsis });
+                head.Children.Add(new TextBlock { Text = label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis });
                 if (note != null)
                 {
-                    var noteText = new TextBlock { FontSize = 13, Foreground = muted, HorizontalAlignment = HorizontalAlignment.Right };
+                    var noteText = new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = muted, HorizontalAlignment = HorizontalAlignment.Right };
                     head.Children.Add(noteText);
                     _menuReadouts.Add(st => noteText.Text = note(st));
                 }
                 var bar = new Grid { ColumnSpacing = 2 };
-                var group = new StackPanel { Spacing = 6, Children = { head, new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(3), Background = ControlFill, Child = bar } } };
+                var group = new StackPanel { Spacing = 6, Children = { head, new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(3), Background = ControlFill, Child = bar } } };
                 host.Children.Add(group);
                 estimate += 66;
                 if (enabled != null) _menuReadouts.Add(st => group.Opacity = enabled(st) ? 1 : 0.45);
@@ -3216,7 +3226,7 @@ namespace Scarlett.Pages
                     var text = SegmentText(labels[i], textSize.Value);
                     var seg = new Border
                     {
-                        Height = 38, CornerRadius = new CornerRadius(9), Background = Brush(0, 0, 0, 0), Child = text,
+                        Height = 38, CornerRadius = Shape.CornerMedium, Background = Paint(Palette.ShadeAt(0)), Child = text,
                         BackgroundTransition = new BrushTransition { Duration = ControlMotion },
                     };
                     Grid.SetColumn(seg, i);
@@ -3228,8 +3238,8 @@ namespace Scarlett.Pages
                         bool now = selected(st) == index;
                         if (shown == now) return;
                         shown = now;
-                        seg.Background = now ? Brush(0xFF, 0xF2, 0xF4, 0xF3) : Brush(0, 0, 0, 0);
-                        text.Foreground = now ? Brush(0xFF, 0x10, 0x14, 0x12) : Brush(0xFF, 0xFF, 0xFF, 0xFF);
+                        seg.Background = now ? Paint(Palette.Selection) : Paint(Palette.ShadeAt(0));
+                        text.Foreground = now ? Paint(Palette.TextOnLight) : Paint(Palette.Text);
                         if (me != null && _menuItems.IndexOf(me) == _menuFocus) seg.BorderBrush = MenuRing(me);
                     });
                     me.Tile = true;
@@ -3253,14 +3263,14 @@ namespace Scarlett.Pages
                     grid.ColumnDefinitions.Add(new ColumnDefinition());
                     var tile = new Border
                     {
-                        Height = 82, CornerRadius = new CornerRadius(12), Background = ControlFill,
+                        Height = 82, CornerRadius = Shape.CornerXL, Background = ControlFill,
                         Child = new StackPanel
                         {
                             Spacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
                             Children =
                             {
-                                new FontIcon { Glyph = t.Icon, FontSize = 22 },
-                                new TextBlock { Text = t.Label, FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 },
+                                new FontIcon { Glyph = t.Icon, FontSize = TypeRamp.Title },
+                                new TextBlock { Text = t.Label, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 },
                             },
                         },
                     };
@@ -3275,11 +3285,11 @@ namespace Scarlett.Pages
                 estimate += 82;
             }
             // A note in a card (or the sidebar): smaller text across it.
-            void Note(StackPanel host, string text, Color color, double size = 13, double top = 4)
+            void Note(StackPanel host, string text, Color color, double? size = null, double top = 4)
             {
                 host.Children.Add(new TextBlock
                 {
-                    Text = text, FontSize = size, Foreground = new SolidColorBrush(color), TextWrapping = TextWrapping.WrapWholeWords,
+                    Text = text, FontSize = size ?? TypeRamp.BodySmall, Foreground = new SolidColorBrush(color), TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(narrow ? 6 : 4, top, 0, 0),
                 });
                 estimate += 20 * Math.Max(1, Math.Ceiling(text.Length * 7.0 / Math.Max(100, inner)));
@@ -3292,7 +3302,7 @@ namespace Scarlett.Pages
             }
             JsonObject? St() => _menuState;
             string OnOff(bool on) => L10n.Get(on ? "On" : "Off");
-            var noteColor = narrow ? Color.FromArgb(0xFF, 0xA3, 0xAB, 0xA6) : MenuMuted;
+            var noteColor = narrow ? Palette.TextTertiary : MenuMuted;
 
             if (tab == MenuTab.Performance)
             {
@@ -3358,7 +3368,7 @@ namespace Scarlett.Pages
                         bool hasGame = !_menuHome && (st0 == null || Obj(st0, "game") != null);
                         if (!scarlett)
                         {
-                            Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, 14, 0);
+                            Note(body, PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance")), noteColor, TypeRamp.Body, 0);
                             return;
                         }
                         if (_menuHome)
@@ -3534,7 +3544,7 @@ namespace Scarlett.Pages
                             body.Children.Add(new TextBlock
                             {
                                 Text = L10n.Get("OverGameScarlettSeesOneTrigger"),
-                                FontSize = 13, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center,
+                                FontSize = TypeRamp.BodySmall, TextWrapping = TextWrapping.WrapWholeWords, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center,
                                 TextAlignment = TextAlignment.Center, Foreground = muted, Margin = new Thickness(0, 0, 0, narrow ? 8 : 2),
                             });
                             estimate += 40;
@@ -3650,11 +3660,11 @@ namespace Scarlett.Pages
             page.RowDefinitions.Add(new RowDefinition());
             page.RowDefinitions.Add(new RowDefinition { Height = new GridLength(SettingsDetailHeight) });
             page.Children.Add(_menuBoard);
-            _menuDetailTitle = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Bottom };
-            _menuDetailExtra = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brush(0xFF, 0x84, 0xE0, 0x8C), VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
+            _menuDetailTitle = new TextBlock { FontSize = TypeRamp.Subtitle, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Bottom };
+            _menuDetailExtra = new TextBlock { FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = Paint(Palette.Accent), VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
             _menuDetailText = new TextBlock
             {
-                FontSize = 14, LineHeight = 20, Foreground = Brush(0xFF, 0xC4, 0xCA, 0xC6),
+                FontSize = TypeRamp.Body, LineHeight = 20, Foreground = Paint(Palette.TextSecondary),
                 TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 1100, HorizontalAlignment = HorizontalAlignment.Left,
             };
             _menuDetailContent = new StackPanel
@@ -3665,7 +3675,7 @@ namespace Scarlett.Pages
             _menuDetailPanel = new Border
             {
                 Margin = new Thickness(BoardPadLeft, 2, MenuPad, 2), Padding = new Thickness(14, 6, 14, 6), VerticalAlignment = VerticalAlignment.Top,
-                CornerRadius = new CornerRadius(12), Background = Paint(MenuSurface), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(1),
+                CornerRadius = Shape.CornerXL, Background = Paint(MenuSurface), BorderBrush = Paint(MenuEdge), BorderThickness = new Thickness(1),
                 Opacity = 0, OpacityTransition = new ScalarTransition { Duration = MenuDetailFade },
                 Child = _menuDetailContent,
             };

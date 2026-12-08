@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **One set of design tokens, the groundwork for themes.** Scarlett's colours, text sizes, corners and animation
+  speeds now come from one place instead of being set screen by screen. Near-identical values were merged, so a few
+  corners and text sizes move by a pixel or two, onboarding's white is a touch softer, and the window behind
+  Scarlett while it starts is now the same dark as Home.
 - **Desktop controls in a game.** A game can use desktop controls instead of its own controls, so a browser added
   to the Games tab can be frozen and switched to with Quick Resume like any game and still be driven with the
   controller. Turn it on with **Desktop controls in this game** in the game's options or below its map in

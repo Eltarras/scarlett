@@ -8,6 +8,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -330,8 +331,8 @@ namespace Scarlett.Pages
                 if (group.Count == 0) return;
                 list.Children.Add(new TextBlock
                 {
-                    Text = $"{title} · {group.Count}", FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(12, 10, 0, 4),
-                    Foreground = green ? new SolidColorBrush(Color.FromArgb(255, 0x84, 0xE0, 0x8C)) : (Brush)Resources["Muted"],
+                    Text = $"{title} · {group.Count}", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(12, 10, 0, 4),
+                    Foreground = green ? new SolidColorBrush(Palette.Accent) : new SolidColorBrush(Palette.TextSecondary),
                 });
                 foreach (var p in group) list.Children.Add(FriendRow(p));
             }
@@ -343,7 +344,7 @@ namespace Scarlett.Pages
             left.Children.Add(_frScroll);
             root.Children.Add(left);
 
-            _frSpotlight = new Grid { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromArgb(255, 0x16, 0x1C, 0x19)) };
+            _frSpotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
             Grid.SetColumn(_frSpotlight, 1);
             root.Children.Add(_frSpotlight);
 
@@ -368,19 +369,19 @@ namespace Scarlett.Pages
             if (!p.Online) face.Opacity = 0.7;
             row.Children.Add(face);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = p.Name, FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            text.Children.Add(new TextBlock { Text = StatusLine(p), FontSize = 13, Foreground = (Brush)Resources["Muted"], TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            text.Children.Add(new TextBlock { Text = StatusLine(p), FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
             var badge = new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromArgb(255, 0x4A, 0x52, 0x4D)), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = p.ServiceName, FontSize = 11, Foreground = (Brush)Resources["Muted"] },
+                BorderBrush = new SolidColorBrush(Palette.Border), BorderThickness = new Thickness(1),
+                CornerRadius = Theming.Shape.CornerLarge, Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = p.ServiceName, FontSize = TypeRamp.Caption, Foreground = new SolidColorBrush(Palette.TextSecondary) },
             };
             Grid.SetColumn(badge, 2);
             row.Children.Add(badge);
-            var view = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), BorderBrush = NoRing, Child = row, Tag = p };
+            var view = new Border { CornerRadius = Theming.Shape.CornerLarge, BorderThickness = Theming.Shape.FocusRingThickness, BorderBrush = NoRing, Child = row, Tag = p };
             int index = _frRows.Count;
             view.Tapped += (_, _) => { _frIndex = index; ShowSpotlight(); RefreshFriendsFocus(); };
             _frRows.Add(view);
@@ -406,7 +407,7 @@ namespace Scarlett.Pages
                     : L10n.Get("LinkSteamEpicOrXboxInSettings");
                 host.Children.Add(new TextBlock
                 {
-                    Text = message, FontSize = 16, Foreground = (Brush)Resources["Muted"], TextWrapping = TextWrapping.Wrap,
+                    Text = message, FontSize = TypeRamp.Subtitle, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap,
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(40),
                 });
                 _frSelectedKey = null;
@@ -419,7 +420,7 @@ namespace Scarlett.Pages
             {
                 // A faint copy of the game's background fills the panel; the game itself is shown as square art.
                 var backdrop = new Image { Stretch = Stretch.UniformToFill, Opacity = 0 };
-                backdrop.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) };
+                backdrop.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
                 host.Children.Add(backdrop);
                 string key = UnifiedStore.Key(game);
                 _ = Task.Run(async () =>
@@ -446,8 +447,8 @@ namespace Scarlett.Pages
                 gameRow.ColumnDefinitions.Add(new ColumnDefinition());
                 var tile = new Grid
                 {
-                    Width = 300, Height = 300, CornerRadius = new CornerRadius(14),
-                    Background = new SolidColorBrush(Color.FromArgb(255, 0x1D, 0x23, 0x20)),
+                    Width = 300, Height = 300, CornerRadius = Theming.Shape.CornerXL,
+                    Background = new SolidColorBrush(Palette.SurfaceRaised),
                 };
                 // Home's square tiles: SteamGridDB's square art, or the game's background with its logo on top.
                 var probe = entry?.Primary ?? new Game { Name = shown, Source = GameSource.Manual, Key = "friend:" + UnifiedStore.Key(shown) };
@@ -457,14 +458,14 @@ namespace Scarlett.Pages
                 var about = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
                 about.Children.Add(new TextBlock
                 {
-                    Text = L10n.Get(p.Game != null ? "PlayingNowUpper" : "LastPlayedUpper"), FontSize = 12, FontWeight = FontWeights.SemiBold, CharacterSpacing = 80,
-                    Foreground = p.Game != null ? new SolidColorBrush(Color.FromArgb(255, 0x84, 0xE0, 0x8C)) : (Brush)Resources["Muted"],
+                    Text = L10n.Get(p.Game != null ? "PlayingNowUpper" : "LastPlayedUpper"), FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, CharacterSpacing = TypeRamp.OverlineSpacing,
+                    Foreground = p.Game != null ? new SolidColorBrush(Palette.Accent) : new SolidColorBrush(Palette.TextSecondary),
                 });
-                about.Children.Add(new TextBlock { Text = shown, FontSize = 32, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis });
+                about.Children.Add(new TextBlock { Text = shown, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis });
                 about.Children.Add(new TextBlock
                 {
                     Text = entry == null ? L10n.Get("NotInYourLibrary") : entry.Installed ? L10n.Get("Installed") : L10n.Get("YouOwnIt"),
-                    FontSize = 15, Foreground = (Brush)Resources["Muted"],
+                    FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary),
                 });
                 Grid.SetColumn(about, 1);
                 gameRow.Children.Add(about);
@@ -475,12 +476,12 @@ namespace Scarlett.Pages
             var face = Avatar(p, 72);
             who.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(39), Padding = new Thickness(3), Child = face,
-                BorderThickness = new Thickness(3), BorderBrush = p.Online ? new SolidColorBrush(Color.FromArgb(255, 0x84, 0xE0, 0x8C)) : NoRing,
+                CornerRadius = Theming.Shape.PillCorner(78), Padding = new Thickness(3), Child = face,
+                BorderThickness = new Thickness(3), BorderBrush = p.Online ? new SolidColorBrush(Palette.Accent) : NoRing,
             });
             var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-            name.Children.Add(new TextBlock { Text = p.Name, FontSize = 30, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            name.Children.Add(new TextBlock { Text = p.ServiceName + " · " + SpotlightStatus(p), FontSize = 15, Foreground = (Brush)Resources["Muted"], TextWrapping = TextWrapping.Wrap });
+            name.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
+            name.Children.Add(new TextBlock { Text = p.ServiceName + " · " + SpotlightStatus(p), FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap });
             who.Children.Add(name);
             Grid.SetRow(who, 1);
             layout.Children.Add(who);
@@ -507,12 +508,12 @@ namespace Scarlett.Pages
                 bool on = filter == _frFilter;
                 var chip = new Border
                 {
-                    CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6, 14, 6),
-                    Background = new SolidColorBrush(on ? Color.FromArgb(255, 0xEC, 0xEE, 0xED) : Color.FromArgb(0x1F, 255, 255, 255)),
+                    CornerRadius = Theming.Shape.CornerXXL, Padding = new Thickness(14, 6, 14, 6),
+                    Background = new SolidColorBrush(on ? Palette.Selection : Palette.LightAt(Theming.Opacity.Fill)),
                     Child = new TextBlock
                     {
-                        Text = label, FontSize = 13, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal,
-                        Foreground = new SolidColorBrush(on ? Color.FromArgb(255, 0x0E, 0x12, 0x10) : Color.FromArgb(255, 0xC9, 0xCF, 0xCB)),
+                        Text = label, FontSize = TypeRamp.BodySmall, FontWeight = on ? TypeRamp.SemiBold : TypeRamp.Regular,
+                        Foreground = new SolidColorBrush(on ? Palette.TextOnLight : Palette.TextSecondary),
                     },
                 };
                 chip.Tapped += (_, _) => SetFriendsFilter(filter);
@@ -551,23 +552,17 @@ namespace Scarlett.Pages
             SetFriendsFilter(options[(i + delta + options.Count) % options.Count].Filter);
         }
 
-        private static readonly Color[] AvatarColors =
-        {
-            Color.FromArgb(255, 0x6F, 0x5B, 0xD6), Color.FromArgb(255, 0x3E, 0x8E, 0x5E), Color.FromArgb(255, 0xB0, 0x56, 0x3E),
-            Color.FromArgb(255, 0x2F, 0x6F, 0x8F), Color.FromArgb(255, 0x8F, 0x6A, 0x2F), Color.FromArgb(255, 0x7A, 0x3E, 0x6E),
-        };
-
         /// <summary>The friend's picture over a coloured initial (shown while it loads, or when there's no picture).</summary>
         private static Grid Avatar(Person p, double size)
         {
             var face = new Grid { Width = size, Height = size };
             int hash = 0;
             foreach (char c in p.Key) hash = unchecked(hash * 31 + c);
-            face.Children.Add(new Ellipse { Fill = new SolidColorBrush(AvatarColors[(hash & int.MaxValue) % AvatarColors.Length]) });
+            face.Children.Add(new Ellipse { Fill = new SolidColorBrush(Palette.Avatars[(hash & int.MaxValue) % Palette.Avatars.Length]) });
             var initial = p.Name.FirstOrDefault(char.IsLetterOrDigit);
             face.Children.Add(new TextBlock
             {
-                Text = initial == default ? "?" : char.ToUpperInvariant(initial).ToString(), FontSize = size * 0.38, FontWeight = FontWeights.Bold,
+                Text = initial == default ? "?" : char.ToUpperInvariant(initial).ToString(), FontSize = size * 0.38, FontWeight = TypeRamp.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             });
             if (p.Avatar is string url && Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -580,7 +575,7 @@ namespace Scarlett.Pages
                 {
                     Width = 12, Height = 12, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
                     Margin = new Thickness(0, 0, -1, -1),
-                    Fill = new SolidColorBrush(Color.FromArgb(255, 0x84, 0xE0, 0x8C)), Stroke = new SolidColorBrush(Color.FromArgb(255, 0x0E, 0x12, 0x10)), StrokeThickness = 2,
+                    Fill = new SolidColorBrush(Palette.Accent), Stroke = new SolidColorBrush(Palette.TextOnLight), StrokeThickness = 2,
                 });
             return face;
         }
@@ -599,7 +594,7 @@ namespace Scarlett.Pages
             {
                 bool selected = i == _frIndex;
                 _frRows[i].BorderBrush = selected && content ? RingBrush : NoRing;
-                _frRows[i].Background = selected ? new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255)) : null;
+                _frRows[i].Background = selected ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)) : null;
             }
             if (_frIndex < _frRows.Count && _frScroll is { } scroll)
             {

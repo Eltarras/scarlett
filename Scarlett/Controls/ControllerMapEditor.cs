@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -73,12 +74,12 @@ namespace Scarlett.Controls
         }
 
         // The app's row card colours (PadList, SettingsHub).
-        private static readonly SolidColorBrush CardBrush = new(ColorHelper.FromArgb(255, 29, 33, 30));
-        private static readonly SolidColorBrush FocusedBrush = new(ColorHelper.FromArgb(255, 58, 63, 59));
-        private static readonly SolidColorBrush ChipBrush = new(ColorHelper.FromArgb(0x14, 255, 255, 255));
-        private static readonly SolidColorBrush ChipBorder = new(ColorHelper.FromArgb(0x60, 255, 255, 255));
+        private static readonly SolidColorBrush CardBrush = new(Palette.Surface);
+        private static readonly SolidColorBrush FocusedBrush = new(Palette.SurfaceFocused);
+        private static readonly SolidColorBrush ChipBrush = new(Palette.LightAt(Theming.Opacity.Subtle));
+        private static readonly SolidColorBrush ChipBorder = new(Palette.LightAt(Theming.Opacity.FocusDim));
         private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
-        private static readonly SolidColorBrush White = new(Colors.White);
+        private static readonly SolidColorBrush White = new(Palette.FocusRing);
         private static readonly Color Accent = ControllerMapPreview.Accent;
 
         /// <summary>Below this height per label, a label puts its name and primary function on one line.</summary>
@@ -104,12 +105,12 @@ namespace Scarlett.Controls
         // ── Head ──
         private readonly TextBlock _mapTitle = new()
         {
-            FontSize = 14, FontWeight = FontWeights.SemiBold, MaxWidth = 360, TextTrimming = TextTrimming.CharacterEllipsis,
+            FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, MaxWidth = 360, TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
         private readonly TextBlock _layerText = new()
         {
-            FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Right,
+            FontSize = TypeRamp.BodySmall, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
         private readonly StackPanel _layer;
@@ -131,10 +132,10 @@ namespace Scarlett.Controls
 
         // ── Foot ──
         private readonly Border _bottom;
-        private readonly TextBlock _bottomTitle = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _bottomTitle = new() { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _bottomValue = new()
         {
-            FontSize = 13.5, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            FontSize = TypeRamp.BodySmall, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
         };
         /// <summary>The foot's row: the triggers entry, and beside it the gyro aiming entry where the page adds one.</summary>
         private readonly Grid _footRow = new() { ColumnSpacing = 12 };
@@ -187,7 +188,7 @@ namespace Scarlett.Controls
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var chip = new Border
             {
-                CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), BorderBrush = ChipBorder, Background = ChipBrush,
+                CornerRadius = Theming.Shape.CornerXXL, BorderThickness = new Thickness(1), BorderBrush = ChipBorder, Background = ChipBrush,
                 Padding = new Thickness(8, 5, 14, 5), VerticalAlignment = VerticalAlignment.Center,
                 Child = new StackPanel
                 {
@@ -195,9 +196,9 @@ namespace Scarlett.Controls
                     Children =
                     {
                         PadPanel.Glyph("Y"),
-                        new TextBlock { Text = L10n.Get("Editing"), FontSize = 13, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = L10n.Get("Editing"), FontSize = TypeRamp.BodySmall, Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center },
                         _mapTitle,
-                        new FontIcon { Glyph = "", FontSize = 10, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center },
+                        new FontIcon { Glyph = "", FontSize = TypeRamp.Caption, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center },
                     },
                 },
             };
@@ -239,17 +240,17 @@ namespace Scarlett.Controls
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            foot.Children.Add(new FontIcon { Glyph = "", FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+            foot.Children.Add(new FontIcon { Glyph = "", FontSize = TypeRamp.Subtitle, VerticalAlignment = VerticalAlignment.Center });
             SetColumn(_bottomTitle, 1);
             foot.Children.Add(_bottomTitle);
             SetColumn(_bottomValue, 2);
             foot.Children.Add(_bottomValue);
-            var chevron = new TextBlock { Text = "›", FontSize = 16, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+            var chevron = new TextBlock { Text = "›", FontSize = TypeRamp.Subtitle, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
             SetColumn(chevron, 3);
             foot.Children.Add(chevron);
             _bottom = new Border
             {
-                Background = CardBrush, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), BorderBrush = Transparent,
+                Background = CardBrush, CornerRadius = Theming.Shape.CornerMedium, BorderThickness = new Thickness(2), BorderBrush = Transparent,
                 Padding = new Thickness(16, 9, 16, 9), Child = foot,
             };
             _bottom.Tapped += (_, e) =>
@@ -299,22 +300,22 @@ namespace Scarlett.Controls
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            foot.Children.Add(new FontIcon { Glyph = "\uE7AD", FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
-            var name = new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            foot.Children.Add(new FontIcon { Glyph = "\uE7AD", FontSize = TypeRamp.Subtitle, VerticalAlignment = VerticalAlignment.Center });
+            var name = new TextBlock { Text = title, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             SetColumn(name, 1);
             foot.Children.Add(name);
             _gyroValue = new TextBlock
             {
-                FontSize = 13.5, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                FontSize = TypeRamp.BodySmall, Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
             };
             SetColumn(_gyroValue, 2);
             foot.Children.Add(_gyroValue);
-            var chevron = new TextBlock { Text = "›", FontSize = 16, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
+            var chevron = new TextBlock { Text = "›", FontSize = TypeRamp.Subtitle, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
             SetColumn(chevron, 3);
             foot.Children.Add(chevron);
             _gyro = new Border
             {
-                Background = CardBrush, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), BorderBrush = Transparent,
+                Background = CardBrush, CornerRadius = Theming.Shape.CornerMedium, BorderThickness = new Thickness(2), BorderBrush = Transparent,
                 Padding = new Thickness(16, 9, 16, 9), Child = foot,
             };
             _gyro.Tapped += (_, e) =>
@@ -444,11 +445,11 @@ namespace Scarlett.Controls
         {
             var name = new TextBlock
             {
-                Text = label.Name, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Opacity = 0.7,
+                Text = label.Name, FontSize = TypeRamp.Label, FontWeight = TypeRamp.SemiBold, Opacity = 0.7,
                 TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
             };
-            var primary = new TextBlock { FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center };
-            var secondary = new TextBlock { FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center };
+            var primary = new TextBlock { FontSize = TypeRamp.BodyLarge, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center };
+            var secondary = new TextBlock { FontSize = TypeRamp.Label, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1, VerticalAlignment = VerticalAlignment.Center };
             // The secondary function hangs under the primary with the elbow settings rows use for a dependent row.
             var secondaryLine = new StackPanel
             {
@@ -458,8 +459,8 @@ namespace Scarlett.Controls
                     new Border
                     {
                         Width = 9, Height = 9, Margin = new Thickness(2, -5, 0, 0), VerticalAlignment = VerticalAlignment.Top,
-                        BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(0x60, 255, 255, 255)),
-                        BorderThickness = new Thickness(1.5, 0, 0, 1.5), CornerRadius = new CornerRadius(0, 0, 0, 4),
+                        BorderBrush = new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)),
+                        BorderThickness = new Thickness(1.5, 0, 0, 1.5), CornerRadius = new CornerRadius(0, 0, 0, 4), // tokens: local (corner bracket drawing geometry)
                     },
                     secondary,
                 },
@@ -473,7 +474,7 @@ namespace Scarlett.Controls
             content.Children.Add(secondaryLine);
             var box = new Border
             {
-                Background = CardBrush, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2), BorderBrush = Transparent,
+                Background = CardBrush, CornerRadius = Theming.Shape.CornerMedium, BorderThickness = new Thickness(2), BorderBrush = Transparent,
                 Padding = new Thickness(12, 6, 12, 7), VerticalAlignment = VerticalAlignment.Center, Child = content,
             };
             var card = new Card { Label = label, Box = box, Content = content, Name = name, Primary = primary, Secondary = secondary, SecondaryLine = secondaryLine };
@@ -618,7 +619,7 @@ namespace Scarlett.Controls
         {
             text.Text = value;
             text.Opacity = opacity;
-            text.FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal;
+            text.FontWeight = strong ? TypeRamp.SemiBold : TypeRamp.Regular;
         }
 
         /// <summary>
@@ -758,7 +759,7 @@ namespace Scarlett.Controls
                 }
                 catch { continue; } // not laid out yet
                 bool focused = label == Current;
-                var brush = new SolidColorBrush(focused ? Accent : ColorHelper.FromArgb(0x50, 255, 255, 255));
+                var brush = new SolidColorBrush(focused ? Accent : Palette.LightAt(Theming.Opacity.FocusDim));
                 double startX = label.Left ? box.Right : box.Left, y = box.Top + box.Height / 2;
                 double stubX = startX + (label.Left ? 14 : -14);
                 // A button on the back: the line goes under the picture and ends out of sight, with no dot.
@@ -780,7 +781,7 @@ namespace Scarlett.Controls
         /// <summary>A small back paddle (Scarlett's own mark, as on the picture) for the secondary layer's state.</summary>
         private static FrameworkElement PaddleIcon() => new Border
         {
-            Width = 7, Height = 15, CornerRadius = new CornerRadius(3.5), BorderThickness = new Thickness(1.5),
+            Width = 7, Height = 15, CornerRadius = Theming.Shape.PillCorner(7), BorderThickness = new Thickness(1.5),
             BorderBrush = new SolidColorBrush(Accent), VerticalAlignment = VerticalAlignment.Center,
         };
     }

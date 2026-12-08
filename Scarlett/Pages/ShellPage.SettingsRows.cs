@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -184,14 +185,14 @@ namespace Scarlett.Pages
                 string text = i == 0 ? L10n.Get("DeviceControlScarlettDescription")
                     : L10n.Format("DeviceControlAppDescription", choices[i - 1].Name);
                 var preview = new StackPanel { Spacing = 10 };
-                preview.Children.Add(new TextBlock { Text = text, FontSize = 16, TextWrapping = TextWrapping.WrapWholeWords });
+                preview.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.WrapWholeWords });
                 if (i == Current())
                 {
-                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = 14, Opacity = 0.7 });
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = TypeRamp.Body, Opacity = 0.7 });
                     if (AlsoRunningNote(PowerService.ControlStatus) is { } also)
-                        preview.Children.Add(new TextBlock { Text = also, FontSize = 14, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = also, FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
                     if (ToTurnOff(i) is { Count: > 0 } off)
-                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = 14, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 }
                 return preview;
             }
@@ -624,7 +625,7 @@ namespace Scarlett.Pages
                 Children =
                 {
                     code,
-                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = 14, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White) },
+                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) },
                 },
             };
 

@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,7 +33,7 @@ namespace Scarlett.Pages
 
         /// <summary>Unselected cards: the game still running gets a green edge, the rest none.</summary>
         private static Brush RestBorder(GameRunState state) =>
-            state == GameRunState.Running ? new SolidColorBrush(ColorHelper.FromArgb(0x99, 0x84, 0xE0, 0x8C)) : NoRing;
+            state == GameRunState.Running ? new SolidColorBrush(Palette.Alpha(Palette.Accent, 0x99)) : NoRing;
         private string? _qrMembers;
         private int _qrIndex;
         /// <summary>Game that Scarlett paused with Esc before going Home (Return to game presses Esc again).</summary>
@@ -58,12 +59,12 @@ namespace Scarlett.Pages
         // ── Layout "row": Quick Resume games first in the row ──
         private bool RowLayout => SettingsStore.Data.HomeQuickResume == "row";
         private bool DockLayout => SettingsStore.Data.HomeQuickResume == "dock";
-        private const double GroupGap = 44;
+        private static double GroupGap => Metrics.HomeRow.GroupGap;
         private int _qrInRow;
         private StackPanel? _qrLabel;
         private TextBlock? _jumpLabel;
 
-        private static readonly SolidColorBrush Green = new(ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C));
+        private static readonly SolidColorBrush Green = new(Palette.Accent);
 
         /// <summary>State badge on individual Quick Resume covers.</summary>
         private static Border RunBadge(Game g)
@@ -72,8 +73,8 @@ namespace Scarlett.Pages
             return new Border
             {
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8),
-                CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 2, 8, 3),
-                Background = new SolidColorBrush(ColorHelper.FromArgb(0xDF, 0x11, 0x14, 0x12)),
+                CornerRadius = Shape.CornerLarge, Padding = new Thickness(8, 2, 8, 3),
+                Background = new SolidColorBrush(Palette.Alpha(Palette.SurfaceSunken, 0xDF)),
                 Child = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 5,
@@ -81,14 +82,14 @@ namespace Scarlett.Pages
                     {
                         new FontIcon
                         {
-                            Glyph = running ? "\uE768" : "\uE769", FontSize = 10,
-                            Foreground = running ? Green : new SolidColorBrush(Colors.White),
+                            Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption,
+                            Foreground = running ? Green : new SolidColorBrush(Palette.Text),
                             VerticalAlignment = VerticalAlignment.Center,
                         },
                         new TextBlock
                         {
-                            Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = 11, FontWeight = FontWeights.SemiBold,
-                            Foreground = new SolidColorBrush(Colors.White),
+                            Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold,
+                            Foreground = new SolidColorBrush(Palette.Text),
                         },
                     },
                 },
@@ -106,7 +107,7 @@ namespace Scarlett.Pages
             bool on = _qrInRow > 0;
             if (_qrLabel == null)
             {
-                var heading = new SolidColorBrush(ColorHelper.FromArgb(255, 0xC9, 0xCF, 0xCB));
+                var heading = new SolidColorBrush(Palette.TextSecondary);
                 _qrLabel = new StackPanel
                 {
                     Orientation = Orientation.Horizontal, Spacing = 8,
@@ -115,13 +116,13 @@ namespace Scarlett.Pages
                     {
                         new Border
                         {
-                            Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Green,
+                            Width = 6, Height = 6, CornerRadius = Shape.PillCorner(6), Background = Green,
                             VerticalAlignment = VerticalAlignment.Center,
                         },
-                        new TextBlock { Text = L10n.Get("QuickResume"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading },
+                        new TextBlock { Text = L10n.Get("QuickResume"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = heading },
                     },
                 };
-                _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = heading, IsHitTestVisible = false };
+                _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = heading, IsHitTestVisible = false };
                 RowLabels.Children.Add(_qrLabel);
                 _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
                 RowLabels.Children.Add(_jumpLabel);
@@ -203,7 +204,7 @@ namespace Scarlett.Pages
             {
                 var state = RunState(g);
                 var entry = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key);
-                var thumb = new Border { Width = dock ? 88 : 72, Height = dock ? 50 : 40, CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)) };
+                var thumb = new Border { Width = dock ? 88 : 72, Height = dock ? 50 : 40, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder) };
                 // The clip (first frame, plays when highlighted); without one, the game's art.
                 var sheet = SettingsStore.Data.ClipsOnHome ? ClipSheet.Ready(entry?.Clip) : null;
                 ImageBrush? sheetBrush = null;
@@ -225,8 +226,8 @@ namespace Scarlett.Pages
                 var card = new Border
                 {
                     // Panel cards use the row's look: rounded like its tiles, the same white ring when selected.
-                    CornerRadius = new CornerRadius(13), Padding = dock ? new Thickness(4) : new Thickness(4, 4, 14, 4), BorderThickness = new Thickness(3), BorderBrush = RestBorder(state),
-                    Background = new SolidColorBrush(ColorHelper.FromArgb(dock ? (byte)0x14 : (byte)0x24, 255, 255, 255)),
+                    CornerRadius = Shape.CornerXL, Padding = dock ? new Thickness(4) : new Thickness(4, 4, 14, 4), BorderThickness = Shape.FocusRingThicknessLarge, BorderBrush = RestBorder(state),
+                    Background = new SolidColorBrush(Palette.LightAt(dock ? Theming.Opacity.Subtle : Theming.Opacity.Fill)),
                     Child = new StackPanel
                     {
                         Orientation = Orientation.Horizontal, Spacing = 10,
@@ -238,8 +239,8 @@ namespace Scarlett.Pages
                                 VerticalAlignment = VerticalAlignment.Center, Spacing = 1,
                                 Children =
                                 {
-                                    new TextBlock { Text = g.Name, FontSize = dock ? 14 : 13.5, FontWeight = FontWeights.Bold, MaxWidth = dock ? 170 : 180, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = dock ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap, MaxLines = dock ? 2 : 1 },
-                                    new TextBlock { Text = sub, FontSize = 12, Foreground = new SolidColorBrush(state == GameRunState.Running ? ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C) : ColorHelper.FromArgb(255, 0xC4, 0xCA, 0xC6)) },
+                                    new TextBlock { Text = g.Name, FontSize = dock ? TypeRamp.Body : TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, MaxWidth = dock ? 170 : 180, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = dock ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap, MaxLines = dock ? 2 : 1 },
+                                    new TextBlock { Text = sub, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(state == GameRunState.Running ? Palette.Accent : Palette.TextSecondary) },
                                 },
                             },
                         },
@@ -279,7 +280,7 @@ namespace Scarlett.Pages
             HeroHost.Height = Math.Round(Math.Min(width * 0.36, height * 0.86));
 
             double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
-            double fontSize = _heroCompact ? 40 : 48, lineHeight = _heroCompact ? 44 : 52;
+            double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;
             double shortBy = Math.Max(0, InterfaceScale.DesignHeight - height);
             double fromTop = Math.Min(shortBy, top - 72);
             shortBy -= fromTop;
@@ -484,7 +485,7 @@ namespace Scarlett.Pages
             var state = RunState(g);
             PlayLabel.Text = state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") };
             bool green = state == GameRunState.Running;
-            PlayButton.Background = new SolidColorBrush(green ? ColorHelper.FromArgb(255, 0x84, 0xE0, 0x8C) : ColorHelper.FromArgb(255, 0xF2, 0xF2, 0xF2));
+            PlayButton.Background = new SolidColorBrush(green ? Palette.Accent : Palette.ButtonPrimary);
         }
     }
 }

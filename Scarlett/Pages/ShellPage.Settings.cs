@@ -9,6 +9,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -235,7 +236,7 @@ namespace Scarlett.Pages
 
             var panel = new PadPanel(PanelSide.Full, "", L10n.Get("Settings"))
             {
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 17, 20, 18)),
+                Background = new SolidColorBrush(Palette.SurfaceSunken),
                 Padding = new Thickness(30, 24, 30, 20),
             };
             // SettingsView draws its own head ("Settings", the layout switch, the hub's device and page heads).

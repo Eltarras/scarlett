@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Scarlett.Theming;
 using System;
 
 namespace Scarlett.Pages
@@ -8,7 +9,7 @@ namespace Scarlett.Pages
     {
         private void InitAmbient()
         {
-            AmbientBackdrop.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(300) };
+            AmbientBackdrop.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             GpShelves.CurrentArtChanged += UpdateAmbient;
             StoreShelves.CurrentArtChanged += UpdateAmbient;
         }

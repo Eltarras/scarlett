@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -190,9 +191,9 @@ namespace Scarlett.Pages
             _ = ShowCoverAsync(image, game);
             return new Border
             {
-                Width = 180, Height = 270, CornerRadius = new CornerRadius(8),
+                Width = 180, Height = 270, CornerRadius = Shape.CornerMedium,
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Background = new SolidColorBrush(ColorHelper.FromArgb(255, 0x2A, 0x2E, 0x31)),
+                Background = new SolidColorBrush(Palette.ArtPlaceholder),
                 Child = image,
             };
 

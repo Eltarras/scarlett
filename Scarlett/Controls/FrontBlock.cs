@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -28,12 +29,12 @@ namespace Scarlett.Controls
 
     internal sealed class FrontBlock(string? artworkPrefix = null) : Grid
     {
-        private static readonly SolidColorBrush White = new(Colors.White), Transparent = new(Colors.Transparent);
-        private static readonly SolidColorBrush Muted = Brush(0xFF, 0xC9, 0xCF, 0xCB), Accent = Brush(0xFF, 0x84, 0xE0, 0x8C);
-        private static readonly SolidColorBrush Ink = Brush(0xFF, 0x0D, 0x0F, 0x0E), Light = Brush(0xFF, 0xF2, 0xF2, 0xF2);
-        private static readonly SolidColorBrush LabelBrush = Brush(0xFF, 0xE7, 0xE7, 0xE7);
-        private static readonly SolidColorBrush PanelFill = Brush(0x12, 0xFF, 0xFF, 0xFF), DateFill = Brush(0x1A, 0xFF, 0xFF, 0xFF);
-        private static readonly SolidColorBrush Placeholder = Brush(0xFF, 0x2A, 0x2E, 0x31), ChipFill = Brush(0x99, 0, 0, 0);
+        private static readonly SolidColorBrush White = new(Palette.Text), Transparent = new(Colors.Transparent), RingBrush = new(Palette.FocusRing);
+        private static readonly SolidColorBrush Muted = new(Palette.TextSecondary), Accent = new(Palette.Accent);
+        private static readonly SolidColorBrush Ink = new(Palette.Background), Light = new(Palette.ButtonPrimary);
+        private static readonly SolidColorBrush LabelBrush = new(Palette.TextStrong);
+        private static readonly SolidColorBrush PanelFill = new(Palette.LightAt(Theming.Opacity.Subtle)), DateFill = new(Palette.LightAt(Theming.Opacity.Hairline));
+        private static readonly SolidColorBrush Placeholder = new(Palette.ArtPlaceholder), ChipFill = new(Palette.ShadeAt(Theming.Opacity.Scrim));
 
         private sealed class Target(Border ring, FrontCard card, Action<FrontCard> bind, bool viewAll = false, CardArtwork? artwork = null,
             CardGlow? glow = null)
@@ -266,7 +267,7 @@ namespace Scarlett.Controls
             }
             if (next != null)
             {
-                next.Ring.BorderBrush = White;
+                next.Ring.BorderBrush = RingBrush;
                 next.Glow?.SetFocused(true);
             }
             _ringed = next;
@@ -320,36 +321,36 @@ namespace Scarlett.Controls
                     StartPoint = new(0, 1), EndPoint = new(0, 0),
                     GradientStops =
                     {
-                        new GradientStop { Color = ColorHelper.FromArgb(feature ? (byte)0xF5 : (byte)0xEB, 0x0D, 0x0F, 0x0E), Offset = 0 },
+                        new GradientStop { Color = Palette.Alpha(Palette.Background, feature ? 0xF5 : 0xEB), Offset = 0 },
                         new GradientStop { Color = Colors.Transparent, Offset = 1 },
                     },
                 },
             };
             // The feature's label and title stay white on any art, so its scrim reaches higher and stays dark longer.
             if (feature)
-                ((LinearGradientBrush)shade.Background).GradientStops.Insert(1, new GradientStop { Color = ColorHelper.FromArgb(0xB8, 0x0D, 0x0F, 0x0E), Offset = 0.55 });
+                ((LinearGradientBrush)shade.Background).GradientStops.Insert(1, new GradientStop { Color = Palette.Alpha(Palette.Background, 0xB8), Offset = 0.55 });
             var scrim = new Grid();
             scrim.RowDefinitions.Add(new RowDefinition { Height = new GridLength(feature ? 25 : 38, GridUnitType.Star) });
             scrim.RowDefinitions.Add(new RowDefinition { Height = new GridLength(feature ? 75 : 62, GridUnitType.Star) });
             SetRow(shade, 1);
             scrim.Children.Add(shade);
 
-            var label = Text(12, FontWeights.SemiBold, feature ? LabelBrush : Muted);
+            var label = Text(TypeRamp.Label, TypeRamp.SemiBold, feature ? LabelBrush : Muted);
             var labelLine = new Grid { ColumnSpacing = 6 };
             labelLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             labelLine.ColumnDefinitions.Add(new ColumnDefinition());
             var dot = new Ellipse { Width = 7, Height = 7, Fill = Accent, VerticalAlignment = VerticalAlignment.Center };
             labelLine.Children.Add(dot);
             At(labelLine, label, 1);
-            var title = Text(feature ? 36 : 20, FontWeights.ExtraBold);
+            var title = Text(feature ? TypeRamp.Display : TypeRamp.TitleSmall, TypeRamp.DisplayWeight);
             if (feature)
             {
                 title.LineHeight = 38;
                 title.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
             }
 
-            var detail = Text(13, feature ? FontWeights.Normal : FontWeights.Bold);
-            var regular = Struck(feature ? 12 : 13, Muted);
+            var detail = Text(TypeRamp.BodySmall, feature ? TypeRamp.Regular : TypeRamp.Bold);
+            var regular = Struck(feature ? TypeRamp.Label : TypeRamp.BodySmall, Muted);
             var price = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             if (!feature)
             {
@@ -368,8 +369,8 @@ namespace Scarlett.Controls
             };
             body.Children.Add(feature ? detail : price);
             if (feature) body.Children.Add(chips);
-            var inner = new Grid { CornerRadius = new CornerRadius(10), Background = Placeholder, Children = { art, scrim, body } };
-            var border = Ring(inner, feature ? 15 : 13);
+            var inner = new Grid { CornerRadius = Theming.Shape.CornerLarge, Background = Placeholder, Children = { art, scrim, body } };
+            var border = Ring(inner, Theming.Shape.RingAround(feature ? Theming.Shape.RadiusXL : Theming.Shape.RadiusLarge));
             border.Padding = new Thickness(3);
             return self = new Target(border, card, next =>
             {
@@ -389,9 +390,9 @@ namespace Scarlett.Controls
 
         private FrameworkElement MakePanel(Column column, List<Target> targets, out TextBlock title)
         {
-            title = Text(14, FontWeights.Bold);
-            var all = Text(12, FontWeights.Normal, Muted);
-            var allRing = Ring(all, 8);
+            title = Text(TypeRamp.Body, TypeRamp.Bold);
+            var all = Text(TypeRamp.Label, TypeRamp.Regular, Muted);
+            var allRing = Ring(all, Theming.Shape.RadiusMedium);
             allRing.Padding = new Thickness(3, 0, 3, 0);
             targets.Add(new Target(allRing, column.Cards[0], next => all.Text = next.Item.Title, viewAll: true));
 
@@ -408,7 +409,7 @@ namespace Scarlett.Controls
             }
             return new Border
             {
-                Child = content, CornerRadius = new CornerRadius(12), Background = PanelFill,
+                Child = content, CornerRadius = Theming.Shape.CornerXL, Background = PanelFill,
                 Padding = new Thickness(FrontNavigation.PanelPadding),
             };
         }
@@ -420,22 +421,22 @@ namespace Scarlett.Controls
             artwork.Resolved += () => { if (self != null && HasTargets && Selected == self) NotifyArt(); };
             var wide = new Border
             {
-                Width = 88, Height = 50, CornerRadius = new CornerRadius(6), Background = Placeholder,
+                Width = 88, Height = 50, CornerRadius = Theming.Shape.CornerSmall, Background = Placeholder,
                 VerticalAlignment = VerticalAlignment.Center, Child = art,
             };
-            var month = Text(10, FontWeights.Bold, Muted);
-            var day = Text(18, FontWeights.ExtraBold);
+            var month = Text(TypeRamp.Caption, TypeRamp.Bold, Muted);
+            var day = Text(TypeRamp.TitleSmall, TypeRamp.DisplayWeight);
             month.TextAlignment = day.TextAlignment = TextAlignment.Center;
             var date = new Border
             {
-                Width = 50, Height = 50, CornerRadius = new CornerRadius(8), Background = DateFill,
+                Width = 50, Height = 50, CornerRadius = Theming.Shape.CornerMedium, Background = DateFill,
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { month, day } },
             };
             var leading = new Grid { Children = { wide, date } };
-            var title = Text(13, FontWeights.SemiBold);
-            var detail = Text(12, FontWeights.Normal, Muted);
-            var accent = Text(13, FontWeights.Bold, Accent);
+            var title = Text(TypeRamp.BodySmall, TypeRamp.SemiBold);
+            var detail = Text(TypeRamp.Label, TypeRamp.Regular, Muted);
+            var accent = Text(TypeRamp.BodySmall, TypeRamp.Bold, Accent);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, detail } };
             const double gap = 8;
             var row = new Grid { ColumnSpacing = gap, Children = { leading } };
@@ -444,7 +445,7 @@ namespace Scarlett.Controls
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             At(row, text, 1);
             At(row, accent, 2);
-            var border = Ring(row, 8);
+            var border = Ring(row, Theming.Shape.RadiusMedium);
             border.Height = FrontNavigation.RowHeight;
             return self = new Target(border, card, next =>
             {
@@ -491,12 +492,12 @@ namespace Scarlett.Controls
 
         private static ChipView MakeChip()
         {
-            var label = Text(12, FontWeights.SemiBold);
-            var price = Text(15, FontWeights.Bold);
-            var regular = Struck(12, Ink);
+            var label = Text(TypeRamp.Label, TypeRamp.SemiBold);
+            var price = Text(TypeRamp.BodyLarge, TypeRamp.Bold);
+            var regular = Struck(TypeRamp.Label, Ink);
             var box = new Border
             {
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 7, 9, 7), MaxWidth = 140,
+                CornerRadius = Theming.Shape.CornerMedium, Padding = new Thickness(9, 7, 9, 7), MaxWidth = 140,
                 Child = new StackPanel
                 {
                     Children = { label, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Children = { price, regular } } },
@@ -507,7 +508,7 @@ namespace Scarlett.Controls
 
         private static Border Ring(UIElement child, double radius) => new()
         {
-            Child = child, CornerRadius = new CornerRadius(radius), BorderThickness = new Thickness(3),
+            Child = child, CornerRadius = new CornerRadius(radius), BorderThickness = Theming.Shape.FocusRingThicknessLarge,
             BorderBrush = Transparent, Background = Transparent,
         };
 
@@ -519,7 +520,7 @@ namespace Scarlett.Controls
 
         private static TextBlock Struck(double size, Brush foreground)
         {
-            var text = Text(size, FontWeights.Normal, foreground);
+            var text = Text(size, TypeRamp.Regular, foreground);
             text.TextDecorations = TextDecorations.Strikethrough;
             return text;
         }
@@ -541,7 +542,5 @@ namespace Scarlett.Controls
             var visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             if (element.Visibility != visibility) element.Visibility = visibility;
         }
-
-        private static SolidColorBrush Brush(byte a, byte r, byte g, byte b) => new(ColorHelper.FromArgb(a, r, g, b));
     }
 }

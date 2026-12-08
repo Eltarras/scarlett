@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 
@@ -35,7 +36,7 @@ namespace Scarlett.Pages
             row(L10n.Get("LosslessOpen"), () => "", MenuOpenLossless, null, L10n.Get("LosslessOpenMenuDescription"));
             // Driver frame generation on top of Lossless Scaling's generates frames twice over.
             if (AmdGraphics.Read().FrameGen.On)
-                body.Children.Add(new TextBlock { FontSize = 13, Foreground = Brush(0xFF, 0xF5, 0x9E, 0x0B), TextWrapping = TextWrapping.WrapWholeWords,
+                body.Children.Add(new TextBlock { FontSize = TypeRamp.BodySmall, Foreground = Palette.Paint(Palette.Warning), TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(6, 4, 0, 0), Text = L10n.Get("LosslessAndAfmf") });
         }
 

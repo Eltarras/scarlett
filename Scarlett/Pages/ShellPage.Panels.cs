@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -342,7 +343,7 @@ namespace Scarlett.Pages
             {
                 Text = g.Name,
                 PlaceholderText = storeName,
-                FontSize = 18,
+                FontSize = TypeRamp.TitleSmall,
                 MaxLength = 120,
                 Margin = new Thickness(0, 0, 0, 16),
                 IsSpellCheckEnabled = false,
@@ -1080,7 +1081,7 @@ namespace Scarlett.Pages
                 Extra = new TextBlock
                 {
                     Text = L10n.Get("XboxArtworkThatUsedOldTile"),
-                    FontSize = 17,
+                    FontSize = TypeRamp.Subtitle,
                     TextWrapping = TextWrapping.WrapWholeWords,
                     Margin = new Thickness(16, 0, 16, 20),
                 }
@@ -1309,7 +1310,7 @@ namespace Scarlett.Pages
             {
                 Text = current ?? "",
                 PlaceholderText = hint,
-                FontSize = 18,
+                FontSize = TypeRamp.TitleSmall,
                 Margin = new Thickness(16, 0, 16, 16),
                 IsSpellCheckEnabled = false,
             };
