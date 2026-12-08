@@ -219,13 +219,14 @@ namespace Scarlett.Services
                     OverlayService.Changed();
                     break;
                 }
-                case "gfx": // AMD driver features: fsr / framegen / sharpen, with "on" and/or "sharp"
+                case "gfx": // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp"
                 {
                     bool? on = c["on"] is JsonValue ov && ov.TryGetValue<bool>(out var ob) ? ob : null;
                     int? sharp = (int?)c["sharp"];
                     _lastError = (string?)c["what"] switch
                     {
-                        "fsr" => AmdGraphics.SetFsr(on, sharp),
+                        "rsr" => AmdGraphics.SetRsr(on, sharp),
+                        "fsr4" => on is bool f4 ? AmdGraphics.SetFsr4(f4) : null,
                         "framegen" => on is bool f ? AmdGraphics.SetFrameGen(f) : null,
                         "sharpen" => AmdGraphics.SetSharpening(on, sharp),
                         "frtc" => AmdGraphics.SetFrameLimit(on, (int?)c["fps"]),
@@ -252,7 +253,7 @@ namespace Scarlett.Services
             var l = g.FrameLimit;
             return new JsonObject
             {
-                ["fsr"] = F(g.Fsr), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
+                ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
                 ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max },
             };
         }

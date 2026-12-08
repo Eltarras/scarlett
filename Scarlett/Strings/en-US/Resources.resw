@@ -525,16 +525,24 @@
     <value>Epic install folder</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolution" xml:space="preserve">
-    <value>FSR (Radeon Super Resolution)</value>
+  <data name="Fsr4Upscaling" xml:space="preserve">
+    <value>FSR 4.1</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+  <data name="Fsr4UpscalingDescription" xml:space="preserve">
+    <value>Upgrades games made with FSR 3.1 or newer to AMD's FSR 4.1 upscaler, for a sharper picture. Turn on FSR in the game's own settings too. It can cost a few frames.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolution" xml:space="preserve">
+    <value>RSR (Radeon Super Resolution)</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolutionDescription" xml:space="preserve">
     <value>Upscales games that run full screen at a lower resolution than the display, for more frames with a sharp image. Lower the game's resolution, or use the Resolution tile in the Command Center.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRSharpness" xml:space="preserve">
-    <value>FSR sharpness</value>
+  <data name="RSRSharpness" xml:space="preserve">
+    <value>RSR sharpness</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">
@@ -5422,12 +5430,12 @@
     <value>Needs Scarlett performance control</value>
     <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
   </data>
-  <data name="FsrOn" xml:space="preserve">
-    <value>FSR on</value>
+  <data name="RsrOn" xml:space="preserve">
+    <value>RSR on</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
   </data>
-  <data name="FsrOff" xml:space="preserve">
-    <value>FSR off</value>
+  <data name="RsrOff" xml:space="preserve">
+    <value>RSR off</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
   </data>
   <data name="MenuOn" xml:space="preserve">

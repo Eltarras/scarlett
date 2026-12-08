@@ -1403,7 +1403,8 @@ namespace Scarlett.Pages
             ApplyMenuState();
         }
 
-        private void MenuToggleFsr() => MenuGfxResult(AmdGraphics.SetFsr(!AmdGraphics.Read().Fsr.On, null));
+        private void MenuToggleRsr() => MenuGfxResult(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null));
+        private void MenuToggleFsr4() => MenuGfxResult(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On));
         private void MenuToggleFrameGen() => MenuGfxResult(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On));
 
         /// <summary>
@@ -2512,7 +2513,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The Game tab's quick tiles beside the actions, four across: Power first and twice as wide, then Brightness and
-        /// Volume, which adjust while A holds them (Left / Right; A or B let go), and Overlay, FSR and AFMF, which change
+        /// Volume, which adjust while A holds them (Left / Right; A or B let go), and Overlay, RSR, FSR 4.1 and AFMF, which change
         /// on A. They send what the settings rows send. Each is left out where the device doesn't have it.
         /// </summary>
         private void BuildQuickTiles(Grid main)
@@ -2526,7 +2527,8 @@ namespace Scarlett.Pages
             if (!DeviceProfile.IsLivingRoom)
             {
                 var amd = AmdGraphics.Read();
-                if (amd.Fsr.Supported) ids.Add("fsr");
+                if (amd.Rsr.Supported) ids.Add("rsr");
+                if (amd.Fsr4.Supported) ids.Add("fsr4");
                 if (amd.FrameGen.Supported) ids.Add("afmf");
             }
             _menuTileIds = ids;
@@ -2599,8 +2601,11 @@ namespace Scarlett.Pages
                     case "ov":
                         Tile("", L10n.Get("Overlay"), MenuOverlayStyleName, (L10n.Get("Off"), null), toggle: MenuCycleOverlayStyle);
                         break;
-                    case "fsr":
-                        Tile("", "FSR", _ => OnOff(AmdGraphics.Read().Fsr.On), (OnOff(false), null), toggle: MenuToggleFsr);
+                    case "rsr":
+                        Tile("", "RSR", _ => OnOff(AmdGraphics.Read().Rsr.On), (OnOff(false), null), toggle: MenuToggleRsr);
+                        break;
+                    case "fsr4":
+                        Tile("", "FSR 4.1", _ => OnOff(AmdGraphics.Read().Fsr4.On), (OnOff(false), null), toggle: MenuToggleFsr4);
                         break;
                     case "afmf":
                         Tile("", "AFMF", _ => OnOff(AmdGraphics.Read().FrameGen.On), (OnOff(false), null), toggle: MenuToggleFrameGen);
@@ -3427,7 +3432,7 @@ namespace Scarlett.Pages
                     });
                     if (!narrow && scarlett) AddCard(L10n.Get("Device"), DeviceRows);
                 }
-                // The screen and the graphics driver's FSR and frame generation (a Display tab of their own before).
+                // The screen and the graphics driver's upscaling and frame generation (a Display tab of their own before).
                 AddCard(L10n.Get("Screen"), body =>
                 {
                     List<string> Modes(JsonObject st) => (Obj(st, "disp")?["modes"] as JsonArray)?.Select(x => x?.GetValue<string>() ?? "").Where(x => x.Length > 0).ToList() ?? new();
@@ -3460,19 +3465,22 @@ namespace Scarlett.Pages
                 if (!DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("AMDRadeon"), body =>
                     {
-                        // The driver's FSR and frame generation, as Settings → Graphics and the Command Center widget set
+                        // The driver's upscaling and frame generation, as Settings → Graphics and the Command Center widget set
                         // them (AmdGraphics). What the driver doesn't offer is left out; with neither, so is the card.
                         var amd = AmdGraphics.Read();
-                        if (amd.Fsr.Supported)
+                        if (amd.Fsr4.Supported)
+                            Row(body, RowKind.Switch, L10n.Get("Fsr4Upscaling"), _ => OnOff(AmdGraphics.Read().Fsr4.On), null,
+                                _ => MenuToggleFsr4(), L10n.Get("Fsr4UpscalingDescription"), on: _ => AmdGraphics.Read().Fsr4.On);
+                        if (amd.Rsr.Supported)
                         {
-                            Row(body, RowKind.Switch, L10n.Get("FSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Read().Fsr.On), null,
-                                _ => MenuToggleFsr(), L10n.Get("FSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Read().Fsr.On);
+                            Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Read().Rsr.On), null,
+                                _ => MenuToggleRsr(), L10n.Get("RSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Read().Rsr.On);
                             static double? Share(AmdGraphics.Feature f) => f.On && f.Max > f.Min ? (double)(f.Sharpness - f.Min) / (f.Max - f.Min) : null;
-                            Row(body, RowKind.Slider, L10n.Get("FSRSharpness"), _ => Share(AmdGraphics.Read().Fsr) is double v ? $"{Math.Round(100 * v):0}%" : "—", null, dir =>
+                            Row(body, RowKind.Slider, L10n.Get("RSRSharpness"), _ => Share(AmdGraphics.Read().Rsr) is double v ? $"{Math.Round(100 * v):0}%" : "—", null, dir =>
                             {
-                                var f = AmdGraphics.Read().Fsr;
-                                if (f.On) MenuGfxResult(AmdGraphics.SetFsr(null, Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max)));
-                            }, enabled: _ => AmdGraphics.Read().Fsr.On, fraction: _ => Share(AmdGraphics.Read().Fsr) ?? 0);
+                                var f = AmdGraphics.Read().Rsr;
+                                if (f.On) MenuGfxResult(AmdGraphics.SetRsr(null, Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max)));
+                            }, enabled: _ => AmdGraphics.Read().Rsr.On, fraction: _ => Share(AmdGraphics.Read().Rsr) ?? 0);
                         }
                         if (amd.FrameGen.Supported)
                             Row(body, RowKind.Switch, L10n.Get("FrameGenerationAFMF"), _ => OnOff(AmdGraphics.Read().FrameGen.On), null,

@@ -525,16 +525,24 @@
     <value>Epic 安装文件夹</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolution" xml:space="preserve">
-    <value>FSR（Radeon Super Resolution）</value>
+  <data name="Fsr4Upscaling" xml:space="preserve">
+    <value>FSR 4.1</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+  <data name="Fsr4UpscalingDescription" xml:space="preserve">
+    <value>将使用 FSR 3.1 或更新版本制作的游戏升级为 AMD 的 FSR 4.1 超分辨率技术，画面更清晰。还需在游戏自身设置中开启 FSR。可能会略微降低帧率。</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolution" xml:space="preserve">
+    <value>RSR（Radeon Super Resolution）</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolutionDescription" xml:space="preserve">
     <value>对以低于显示器分辨率全屏运行的游戏进行画面升采样，在保持画面清晰的同时提高帧率。请降低游戏分辨率，或使用控制中心中的「分辨率」磁贴。</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRSharpness" xml:space="preserve">
-    <value>FSR 锐度</value>
+  <data name="RSRSharpness" xml:space="preserve">
+    <value>RSR 锐度</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">

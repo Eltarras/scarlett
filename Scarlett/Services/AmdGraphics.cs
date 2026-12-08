@@ -5,8 +5,9 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// AMD driver graphics features through ADLX (amdadlx64.dll, installed with the Radeon driver):
-    /// Radeon Super Resolution (the driver's FSR 1 upscaler, shown as "FSR"), AMD Fluid Motion Frames
-    /// (driver frame generation), Radeon Image Sharpening and Frame Rate Target Control (the driver's frame rate
+    /// Radeon Super Resolution (RSR: the driver's FSR 1 upscaler, for any full-screen game), the FSR upscaling upgrade
+    /// (shown as "FSR 4.1": games made with FSR 3.1 or newer get the driver's FSR 4 upscaler instead), AMD Fluid Motion
+    /// Frames (driver frame generation), Radeon Image Sharpening and Frame Rate Target Control (the driver's frame rate
     /// limit). Calls go straight through the ADLX C vtables (layout from the ADLX SDK headers). Everything is
     /// optional: on other GPUs, or older drivers, the features report as unsupported.
     /// </summary>
@@ -14,7 +15,7 @@ namespace Scarlett.Services
     {
         public sealed record Feature(bool Supported, bool On, int Sharpness = 0, int Min = 0, int Max = 0);
         public sealed record FrameRate(bool Supported, bool On, int Fps = 0, int Min = 0, int Max = 0);
-        public sealed record Snapshot(Feature Fsr, Feature FrameGen, Feature Sharpening, FrameRate FrameLimit);
+        public sealed record Snapshot(Feature Rsr, Feature Fsr4, Feature FrameGen, Feature Sharpening, FrameRate FrameLimit);
 
         private static readonly Feature None = new(false, false);
         private static readonly FrameRate NoLimit = new(false, false);
@@ -37,13 +38,14 @@ namespace Scarlett.Services
             lock (Gate)
             {
                 if (_cached != null && DateTime.UtcNow - _cachedAt < TimeSpan.FromSeconds(5)) return _cached;
-                _cached = new Snapshot(Fsr(null, null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null));
+                _cached = new Snapshot(Rsr(null, null), Fsr4(null), FrameGen(null), Sharpening(null, null), FrameRateTarget(null, null));
                 _cachedAt = DateTime.UtcNow;
                 return _cached;
             }
         }
 
-        public static string? SetFsr(bool? on, int? sharpness) => Change(() => Fsr(on, sharpness).Supported, "FSR");
+        public static string? SetRsr(bool? on, int? sharpness) => Change(() => Rsr(on, sharpness).Supported, "RSR");
+        public static string? SetFsr4(bool on) => Change(() => Fsr4(on).Supported, "FSR 4.1");
         public static string? SetFrameGen(bool on) => Change(() => FrameGen(on).Supported, "frame generation");
         public static string? SetSharpening(bool? on, int? sharpness) => Change(() => Sharpening(on, sharpness).Supported, "image sharpening");
         /// <summary>Off (on = false) keeps the driver's last value for the next time it's turned on.</summary>
@@ -101,7 +103,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>Radeon Super Resolution: services slot 14; IsSupported 3, IsEnabled 4, SetEnabled 5, range 6, get 7, set 8.</summary>
-        private static Feature Fsr(bool? on, int? sharpness)
+        private static Feature Rsr(bool? on, int? sharpness)
         {
             IntPtr svc = Services(), rsr = IntPtr.Zero;
             try
@@ -111,17 +113,47 @@ namespace Scarlett.Services
                 byte supported = 0, enabled = 0;
                 ((delegate* unmanaged<IntPtr, byte*, int>)v[3])(rsr, &supported);
                 if (supported == 0) return None;
-                if (on is bool o) Log("FSR", ((delegate* unmanaged<IntPtr, byte, int>)v[5])(rsr, (byte)(o ? 1 : 0)));
+                if (on is bool o) Log("RSR", ((delegate* unmanaged<IntPtr, byte, int>)v[5])(rsr, (byte)(o ? 1 : 0)));
                 IntRange range;
                 ((delegate* unmanaged<IntPtr, IntRange*, int>)v[6])(rsr, &range);
-                if (sharpness is int s) Log("FSR sharpness", ((delegate* unmanaged<IntPtr, int, int>)v[8])(rsr, Math.Clamp(s, range.Min, range.Max)));
+                if (sharpness is int s) Log("RSR sharpness", ((delegate* unmanaged<IntPtr, int, int>)v[8])(rsr, Math.Clamp(s, range.Min, range.Max)));
                 int sharp = 0;
                 ((delegate* unmanaged<IntPtr, byte*, int>)v[4])(rsr, &enabled);
                 ((delegate* unmanaged<IntPtr, int*, int>)v[7])(rsr, &sharp);
                 return new Feature(true, enabled != 0, sharp, range.Min, range.Max);
             }
-            catch (Exception ex) { DebugLogger.Log($"[AMD] FSR: {ex.Message}"); return None; }
+            catch (Exception ex) { DebugLogger.Log($"[AMD] RSR: {ex.Message}"); return None; }
             finally { Release(rsr); Release(svc); }
+        }
+
+        /// <summary>
+        /// The FSR upscaling upgrade on the first GPU (ADLX 1.5, drivers with FSR 4): IADLX3DSettingsServices3
+        /// GetFidelityFXSuperResolution (slot 19); IsSupported 3, IsEnabled 4, SetEnabled 5. The driver applies it only in
+        /// games made with FSR 3.1 or newer, where the game's own FSR setting is on.
+        /// </summary>
+        private static Feature Fsr4(bool? on)
+        {
+            IntPtr svc = Services(), svc3 = IntPtr.Zero, list = IntPtr.Zero, gpu = IntPtr.Zero, fsr = IntPtr.Zero;
+            try
+            {
+                if (svc == IntPtr.Zero) return None;
+                // Older drivers don't have the third services interface: FSR 4.1 is then unsupported.
+                fixed (char* iid = "IADLX3DSettingsServices3")
+                    if (!Ok(((delegate* unmanaged<IntPtr, char*, IntPtr*, int>)Vtbl(svc)[2])(svc, iid, &svc3)) || svc3 == IntPtr.Zero) return None;
+                if (!Ok(((delegate* unmanaged<IntPtr, IntPtr*, int>)Vtbl(_system)[1])(_system, &list)) || list == IntPtr.Zero) return None;
+                if (((delegate* unmanaged<IntPtr, uint>)Vtbl(list)[3])(list) == 0) return None;
+                if (!Ok(((delegate* unmanaged<IntPtr, uint, IntPtr*, int>)Vtbl(list)[11])(list, 0, &gpu)) || gpu == IntPtr.Zero) return None;
+                if (!Ok(((delegate* unmanaged<IntPtr, IntPtr, IntPtr*, int>)Vtbl(svc3)[19])(svc3, gpu, &fsr)) || fsr == IntPtr.Zero) return None;
+                var v = Vtbl(fsr);
+                byte supported = 0, enabled = 0;
+                ((delegate* unmanaged<IntPtr, byte*, int>)v[3])(fsr, &supported);
+                if (supported == 0) return None;
+                if (on is bool o) Log("FSR 4.1", ((delegate* unmanaged<IntPtr, byte, int>)v[5])(fsr, (byte)(o ? 1 : 0)));
+                ((delegate* unmanaged<IntPtr, byte*, int>)v[4])(fsr, &enabled);
+                return new Feature(true, enabled != 0);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[AMD] FSR 4.1: {ex.Message}"); return None; }
+            finally { Release(fsr); Release(gpu); Release(list); Release(svc3); Release(svc); }
         }
 
         /// <summary>Fluid Motion Frames: IADLX3DSettingsServices1 slot 17; IsSupported 3, IsEnabled 4, SetEnabled 5.</summary>
