@@ -463,7 +463,7 @@ namespace Scarlett.Pages
                     Detail = L10n.Get("ReDownloadAllArtworkDescription"),
                     Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); _heroKey = null; _heroPath = null; Rebuild(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
                 new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
-                    Invoke = () => { _gpLoaded = false; _storeFeed.Invalidate(); if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) _storeFeed.Load(force: true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
+                    Invoke = () => { _gamePassFeed.Invalidate(); _storeFeed.Invalidate(); if (_tab == Tab.GamePass) _gamePassFeed.Load(force: true); if (_tab == Tab.Store) _storeFeed.Load(force: true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
                 new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase },
             ];
         }

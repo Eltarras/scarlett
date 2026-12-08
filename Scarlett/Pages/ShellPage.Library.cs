@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Scarlett.Pages
 {
-    // Library, Game Pass and Store tabs.
+    // The Library tab, the search bars' cursor, and getting store games.
     public sealed partial class ShellPage
     {
         private enum RailKind { Installed, AllGames, Emulated, Achievements, Apps, Downloads, Hidden }
@@ -84,8 +84,6 @@ namespace Scarlett.Pages
         private int _libRailIndex;
         private LibrarySort _sort = LibrarySort.Recent;
 
-        private bool _gpLoaded;
-        private List<StoreItem> _gamePass = new();
         private readonly Dictionary<GameSource, List<StoreItem>> _owned = new();
 
         private void InitLibraryAndStores()
@@ -99,18 +97,10 @@ namespace Scarlett.Pages
                 else if (item.Tag is string s && s == "add:emulated") OpenAddEmulated();
                 else if (item.Tag is string s2 && s2.StartsWith("add:")) OpenAddPicker(isApp: s2 == "add:app");
             };
-            GpShelves.SetHeader(_gpFront);
-            GpShelves.SelectedWithPointer += SelectCatalogContent;
-            GpShelves.Activated += OnGpActivated;
-            GpSearchResults.Activated += item => { if (item.Tag is StoreItem game) OpenGamePassItem(game); };
             LibrarySearch.Placeholder = L10n.Get("SearchLibrary");
-            GamePassSearch.Placeholder = L10n.Get("SearchPCGamePass");
             LibrarySearch.QueryChanged += BuildLibrary;
-            GamePassSearch.QueryChanged += () => { if (GamePassSearch.Query.Length == 0) ShowGamePass(); else ShowGamePassResults(); };
             LibrarySearch.ExitRequested += up => LeaveSearch(up);
-            GamePassSearch.ExitRequested += up => LeaveSearch(up);
             LibrarySearch.FocusChanged += RefreshFocusVisuals;
-            GamePassSearch.FocusChanged += RefreshFocusVisuals;
             _ = LoadOwnedAsync();
         }
 
@@ -596,262 +586,6 @@ namespace Scarlett.Pages
             Push(panel);
         }
 
-        // ── Game Pass: shelves (recommended, curated lists, genres) and the full list ──
-
-        private Dictionary<string, List<string>> _gpLists = new();
-        private List<StoreItem> _gpExtras = new();                  // e.g. coming soon (not in the catalog yet)
-        private List<(string Title, List<StoreItem> Items)> _gpShelves = new();
-        private bool _gpReady;
-        private Task<List<StoreItem>>? _gpCatalogTask;
-        private readonly FrontBlock _gpFront = new();
-        private FrontPicks.GamePass<StoreItem>? _gpPicks;
-        private int _gpLeavingIndex, _gpComingIndex;
-
-        // The Store needs the base catalog too. Share it if both tabs are opened while it loads.
-        private Task<List<StoreItem>> LoadGamePassCatalogAsync(bool force = false) =>
-            _gpCatalogTask is { IsCompleted: false } && !force ? _gpCatalogTask : (_gpCatalogTask = StoreCatalog.GamePassAsync(force));
-
-        private async void EnsureGamePassLoaded(bool force = false)
-        {
-            if (_gpLoaded && !_gpReady) return;
-            if (_gpLoaded && !force)
-            {
-                if (GamePassSearch.Query.Length == 0) RefreshGamePassFront();
-                return;
-            }
-            _gpLoaded = true;
-            _gpReady = false;
-            GpShelves.ShowHeader(false);
-            UpdateGamePassLoading();
-            GpCountText.Text = "";
-            try
-            {
-                _gamePass = await LoadGamePassCatalogAsync(force);
-                _gpLists = await StoreCatalog.GamePassListIdsAsync(force);
-                var known = _gamePass.Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                var missing = _gpLists.Values.SelectMany(v => v).Where(id => !known.Contains(id)).Distinct().ToList();
-                _gpExtras = missing.Count > 0 ? await StoreCatalog.GamePassExtrasAsync(missing, force) : new();
-            }
-            catch (Exception ex) { DebugLogger.Log($"[GamePass] load failed: {ex.Message}"); }
-            _gpReady = true;
-            ShowGamePass();
-            UpdateGamePassLoading();
-        }
-
-        private HashSet<string> InstalledStoreIds() =>
-            LibraryService.Games.Where(g => g.StoreId != null).Select(g => g.StoreId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        private void ShowGamePass()
-        {
-            if (GamePassSearch.Query.Length > 0) { ShowGamePassResults(); return; }
-            GpSearchResults.Visibility = Visibility.Collapsed;
-            GpShelves.Visibility = Visibility.Visible;
-            RefreshPresentation();
-            var installed = InstalledStoreIds();
-            var byId = _gamePass.Concat(_gpExtras).GroupBy(i => i.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            var curated = _gpLists.ToDictionary(pair => pair.Key, pair => pair.Value.Where(byId.ContainsKey)
-                .Select(id => byId[id]).DistinctBy(item => item.Id, StringComparer.OrdinalIgnoreCase).ToList());
-            List<StoreItem> List(string title) => curated.GetValueOrDefault(title) ?? new();
-            var popular = List("Most popular");
-            var popularRank = popular.Select((i, n) => (i.Id, n)).ToDictionary(x => x.Id, x => x.n, StringComparer.OrdinalIgnoreCase);
-            int Rank(StoreItem i) => popularRank.TryGetValue(i.Id, out var r) ? r : 1000;
-
-            var shelves = new List<(string, List<StoreItem>)>();
-            // Recommendations: genres of the games you play (Game Pass ones we know the genre of), most recent first.
-            var genreWeight = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-            StoreItem? recentGp = null;
-            foreach (var g in LibraryService.Games.Where(g => !g.IsApp).OrderByDescending(g => g.LastPlayed).Take(15).Select((g, n) => (g, n)))
-            {
-                var match = _gamePass.FirstOrDefault(i => (g.g.StoreId != null && i.Id.Equals(g.g.StoreId, StringComparison.OrdinalIgnoreCase))
-                                                          || UnifiedStore.Key(i.Title) == UnifiedStore.Key(g.g.MatchName));
-                if (match?.Categories is not { Count: > 0 } cats) continue;
-                recentGp ??= g.g.LastPlayed > 0 ? match : null;
-                foreach (var c in cats) genreWeight[c] = genreWeight.GetValueOrDefault(c) + 1.0 / (1 + g.n * 0.3);
-            }
-            var notMine = _gamePass.Where(i => !installed.Contains(i.Id)).ToList();
-            List<StoreItem> recommended = genreWeight.Count > 0
-                ? notMine.Select(i => (i, score: (i.Categories ?? new()).Sum(c => genreWeight.GetValueOrDefault(c)) + (Rank(i) < 1000 ? 0.5 : 0)))
-                         .Where(x => x.score > 0).OrderByDescending(x => x.score).ThenBy(x => Rank(x.i)).Select(x => x.i).Take(30).ToList()
-                : new();
-            if (recommended.Count < 10) recommended = recommended.Concat(popular.Concat(List("Recently added")).Where(i => !installed.Contains(i.Id))).Distinct().Take(30).ToList();
-            shelves.Add((L10n.Get("RecommendedForYou"), recommended));
-            if (recentGp?.Categories is { Count: > 0 } rc)
-            {
-                var played = LibraryService.Games.OrderByDescending(g => g.LastPlayed).First(g => UnifiedStore.Key(g.MatchName) == UnifiedStore.Key(recentGp.Title) || g.StoreId == recentGp.Id);
-                var similar = notMine.Where(i => i.Id != recentGp.Id && i.Categories != null && i.Categories.Intersect(rc).Any()).OrderBy(Rank).Take(30).ToList();
-                if (similar.Count >= 4) shelves.Add((L10n.Format("BecauseYouPlayed0", played.Name), similar));
-            }
-            _gpLeavingIndex = _gpComingIndex = -1;
-            foreach (var (title, _) in StoreCatalog.GamePassLists)
-                if (List(title) is { Count: > 0 } l)
-                {
-                    if (title == "Leaving soon") _gpLeavingIndex = shelves.Count;
-                    if (title == "Coming soon") _gpComingIndex = shelves.Count;
-                    shelves.Add((UnifiedStore.ShelfLabel(title), l));
-                }
-
-            // Genres, biggest first
-            foreach (var genre in _gamePass.SelectMany(i => (i.Categories ?? new()).Take(1)).GroupBy(c => c, StringComparer.OrdinalIgnoreCase)
-                                           .Where(g => g.Count() >= 6).OrderByDescending(g => g.Count()).Select(g => g.Key).Take(8))
-                shelves.Add((UnifiedStore.ShelfLabel(genre), _gamePass.Where(i => i.Categories?.FirstOrDefault()?.Equals(genre, StringComparison.OrdinalIgnoreCase) == true).OrderBy(Rank).ThenBy(i => i.Title).ToList()));
-
-            shelves.Add((L10n.Get("AllGames"), _gamePass));
-            _gpShelves = shelves;
-
-            _gpPicks = _gpReady && _gamePass.Count > 0
-                ? FrontPicks.ForGamePass(List, recommended, item => item.Id, item => installed.Contains(item.Id), item => item.ReleaseDate, DateOnly.FromDateTime(DateTime.Today))
-                : null;
-            RefreshGamePassFront(installed);
-            GpShelves.ShowHeader(_gpReady);
-
-            var view = new List<Shelf>();
-            for (int n = 0; n < shelves.Count; n++)
-            {
-                var (title, items) = shelves[n];
-                bool ranked = ReferenceEquals(items, popular);
-                int limit = ranked ? 10 : StoreViewModel.ShelfPreview;
-                var tiles = items.Take(limit).ToList();
-                if (ranked || items.Count > limit) tiles.Add(GpViewAllTile(n, items.Count));
-                view.Add(new Shelf(title, tiles, RankedCovers: ranked));
-            }
-            GpShelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => GpBadge(item, installed));
-        }
-
-        private static StoreItem GpViewAllTile(int index, int count) =>
-            new() { Id = $"gpall:{index}", Title = L10n.Format("ViewAll0", count) };
-
-        private void RefreshGamePassFront(HashSet<string>? installed = null)
-        {
-            installed ??= InstalledStoreIds();
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            FrontCard? feature = null;
-            FrontPanel? leaving = null, coming = null;
-            if (_gpPicks is { } picks)
-            {
-                if (picks.Feature is { } pick)
-                {
-                    string label = pick.Shelf == "RecommendedForYou" ? L10n.Get("RecommendedForYou") : UnifiedStore.ShelfLabel(pick.Shelf);
-                    string detail = L10n.Get("IncludedWithGamePass");
-                    if (pick.Game.Categories?.FirstOrDefault() is string category)
-                        detail += " · " + UnifiedStore.ShelfLabel(category);
-                    feature = new FrontCard(pick.Game, Label: label, Detail: detail, Dot: true);
-                }
-
-                FrontPanel? Panel(int index, List<StoreItem> rows, bool showDates)
-                {
-                    if (index < 0 || rows.Count == 0) return null;
-                    var (title, items) = _gpShelves[index];
-                    var cards = rows.Select(item => new FrontCard(item,
-                        Detail: GpDownloadBadge(item) ?? (!showDates && installed.Contains(item.Id) ? L10n.Get("Installed")
-                            : item.Categories?.FirstOrDefault() is string category ? UnifiedStore.ShelfLabel(category) : null),
-                        Date: showDates ? FrontPicks.UpcomingDate(item.ReleaseDate, today) : null)).ToList();
-                    return new FrontPanel(title, GpViewAllTile(index, items.Count), cards);
-                }
-
-                leaving = Panel(_gpLeavingIndex, picks.Leaving, false);
-                coming = Panel(_gpComingIndex, picks.Coming, true);
-            }
-            _gpFront.Update(new(feature, Middle: leaving, Right: coming));
-            if (GamePassSearch.Query.Length == 0 && _gpReady)
-            {
-                int count = _gamePass.Count(item => installed.Contains(item.Id));
-                GpCountText.Text = _gamePass.Count == 0 ? "" : count == 0 ? L10n.Format("GameCount", _gamePass.Count)
-                    : L10n.Format("GamePassCountInstalled", _gamePass.Count, count);
-            }
-        }
-
-        private static string? GpDownloadBadge(StoreItem item) =>
-            DownloadManager.Find(item) is { Active: true } job ? job.Badge : null;
-
-        private string? GpBadge(StoreItem s) => GpBadge(s, InstalledStoreIds());
-
-        private string? GpBadge(StoreItem s, HashSet<string> installed)
-        {
-            if (s.Id.StartsWith("gpall:")) return null;
-            if (GpDownloadBadge(s) is string badge) return badge;
-            if (installed.Contains(s.Id)) return L10n.Get("Installed");
-            if (_gpLists.TryGetValue("Coming soon", out var soon) && soon.Contains(s.Id)) return L10n.Get("ComingSoon");
-            if (_gpLists.TryGetValue("Leaving soon", out var leaving) && leaving.Contains(s.Id)) return L10n.Get("LeavingSoon");
-            return null;
-        }
-
-        private void OnGpActivated(StoreItem tile)
-        {
-            if (tile.Id.StartsWith("gpall:"))
-            {
-                var (title, items) = _gpShelves[int.Parse(tile.Id["gpall:".Length..])];
-                OpenGamePassGrid(title, items);
-                return;
-            }
-            OpenGamePassItem(tile);
-        }
-
-        /// <summary>The game page for a Game Pass game (install with Game Pass, or play if installed).</summary>
-        private void OpenGamePassItem(StoreItem s)
-        {
-            var key = UnifiedStore.Key(s.Title);
-            bool inCatalog = _gamePass.Any(i => i.Id == s.Id);
-            if (!_storeFeed.Games.TryGetValue(key, out var g))
-            {
-                g = new StoreGame { Key = key, Title = s.Title, CoverUrl = s.CoverUrl, HeroUrl = s.HeroUrl, WideUrl = s.WideUrl, Description = s.Description };
-                _storeFeed.Games[key] = g;
-            }
-            if (inCatalog && !g.Offers.Any(o => o.GamePass))
-                g.Offers.Add(new StoreOffer { Source = GameSource.Xbox, GamePass = true, PriceText = "Game Pass", Item = s });
-            g.Description ??= s.Description;
-            OpenStoreProduct(g);
-        }
-
-        /// <summary>A full grid of Game Pass games (a shelf's "View all", or every game).</summary>
-        private void OpenGamePassGrid(string title, List<StoreItem> list)
-        {
-            var installed = InstalledStoreIds();
-            var items = list.Select(item => StoreCover(item, GpBadge(item, installed) ?? ""));
-            OpenCatalogGrid<StoreItem>(L10n.Get("GamePass"), L10n.Format("Text01Games", title, list.Count), items, OpenGamePassItem);
-        }
-
-        private static CoverItem StoreCover(StoreItem s, string badge) => new()
-        {
-            Title = s.Title, Tag = s, Badge = badge,
-            Artwork = () => ArtworkService.StoreArtAsync(s.CoverUrl, s.Title, ArtKind.Cover, $"store_{s.Source}_{s.Id}_cover"),
-        };
-
-        private void GamePassInput(PadButton b)
-        {
-            bool searching = GamePassSearch.Query.Length > 0;
-            switch (b)
-            {
-                case PadButton.Y: BeginSearch(); break;
-                case PadButton.X: OpenGamePassGrid(L10n.Get("AllGames"), _gamePass); break;
-                case PadButton.B when searching: GamePassSearch.Clear(); break;
-                case PadButton.B: ShowTab(Tab.Home); break;
-                default:
-                    if (!(searching ? GpSearchResults.Handle(b) : GpShelves.Handle(b)))
-                    {
-                        if (b == PadButton.Up) SelectSearch();
-                        else LeaveContent(b, hasRail: false);
-                    }
-                    break;
-            }
-        }
-
-        private void ShowGamePassResults()
-        {
-            string query = GamePassSearch.Query;
-            var matches = _gamePass.Concat(_gpExtras)
-                .Where(game => LibraryCatalog.MatchesSearch(game.Title, query))
-                .DistinctBy(game => game.Id, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(game => game.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
-            GpShelves.Visibility = Visibility.Collapsed;
-            GpSearchResults.Visibility = Visibility.Visible;
-            RefreshPresentation();
-            GpSearchResults.SetColumns(6, 150, 232);
-            GpSearchResults.SetItems(matches.Select(game => StoreCover(game, GpBadge(game) ?? "")).ToList(),
-                _gpReady ? L10n.Format("NoMatchesFor0", query) : L10n.Get("LoadingGamePass"), GpSearchResults.Current?.Tag);
-            GpCountText.Text = L10n.Format(matches.Count == 1 ? "OneResult" : "ResultCount", matches.Count);
-            UpdateFooter();
-        }
-
         // ── Search bars (Library, Game Pass, Store) ─────────────────────
         // Moving onto a search bar only puts the cursor there; A starts typing and brings up the keyboard. Y does both.
         // A screen moved out of ShellPage keeps its own box (ISearchable); the cursor on it is still kept here.
@@ -861,12 +595,11 @@ namespace Scarlett.Pages
         private bool SearchEditing => _tab switch
         {
             Tab.Library => LibrarySearch.IsEditing,
-            Tab.GamePass => GamePassSearch.IsEditing,
             _ => SurfaceOf(_tab) is ISearchable search && search.SearchEditing,
         };
 
         /// <summary>The cursor is on the current page's search bar (typing or not), so the page's own ring steps aside.</summary>
-        private bool CursorOnSearch => (_searchSelected || SearchEditing) && (_tab is Tab.Library or Tab.GamePass || SurfaceOf(_tab) is ISearchable);
+        private bool CursorOnSearch => (_searchSelected || SearchEditing) && (_tab == Tab.Library || SurfaceOf(_tab) is ISearchable);
 
         private void SelectSearch()
         {
@@ -883,7 +616,6 @@ namespace Scarlett.Pages
             switch (_tab)
             {
                 case Tab.Library: LibrarySearch.Begin(); break;
-                case Tab.GamePass: GamePassSearch.Begin(); break;
                 default: (SurfaceOf(_tab) as ISearchable)?.BeginTyping(); break;
             }
             UpdateFooter();
@@ -940,15 +672,6 @@ namespace Scarlett.Pages
             }
         }
 
-        // ── Loading screens (Library, Game Pass) ────────────────────────
-
-        private void UpdateGamePassLoading()
-        {
-            bool loading = LauncherIsActive && _tab == Tab.GamePass && _gpLoaded && !_gpReady;
-            GpLoading.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
-            GpLoadingSpinner.IsActive = loading;
-        }
-
         private static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
             (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
             (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
@@ -982,9 +705,7 @@ namespace Scarlett.Pages
         /// <summary>Keep tile badges, the Downloads section and the header indicator in sync with downloads.</summary>
         private void OnDownloadsChanged()
         {
-            var installed = InstalledStoreIds();
-            GpShelves.UpdateBadges(item => GpBadge(item, installed));
-            RefreshGamePassFront(installed);
+            _gamePassFeed.RefreshBadges();
             _storeFeed.RefreshPrices();
             if (_product != null) UpdateProductButtons();
             if (!LauncherIsActive || _tab != Tab.Library) _libraryDirty = true;

@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
     /// buying is the only hand-off to a store (checkout). The view for <see cref="StoreViewModel"/>; the games come
     /// from <see cref="StoreFeed"/>.
     /// </summary>
-    internal sealed class StoreSurface : ISurface, ISearchable
+    internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface
     {
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -66,6 +66,7 @@ namespace Scarlett.Surfaces
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
             shelves.Activated += tile => _model.Run(StoreViewModel.Open, Cursor(tile));
+            shelves.CurrentArtChanged += host.UpdateAmbient;
             title.Text = L10n.Get("Store");
             title.SizeChanged += (_, _) => AlignInfo();
             info.SizeChanged += (_, _) => AlignInfo();
@@ -121,6 +122,10 @@ namespace Scarlett.Surfaces
         private StoreTile Cursor(StoreItem tile) => new(tile.Id, _shelves.HeaderFocused);
 
         // ── Shelves ─────────────────────────────────────────────────────
+
+        public string? AmbientArt => _shelves.CurrentArtPath;
+
+        public void Present(bool browsing, bool launcher) => _shelves.SetActive(browsing, keepArtwork: launcher);
 
         private void AlignInfo() => _info.Translation =
             new System.Numerics.Vector3(0, (float)(_title.BaselineOffset - _info.BaselineOffset), 0);

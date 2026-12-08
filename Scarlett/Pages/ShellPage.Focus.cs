@@ -54,12 +54,9 @@ namespace Scarlett.Pages
             // One cursor: while a search box has it, the page's own highlight steps aside.
             bool onSearch = _zone == Zone.Content && CursorOnSearch;
             LibrarySearch.Selected = onSearch && _tab == Tab.Library;
-            GamePassSearch.Selected = onSearch && _tab == Tab.GamePass;
             bool content = _zone == Zone.Content && !onSearch;
             UpdateRowRing();
             LibGrid.SetRingVisible(content);
-            GpShelves.SetRingVisible(content);
-            GpSearchResults.SetRingVisible(content);
             foreach (var surface in _tabSurfaces) surface.RefreshFocus();
             if (InDownloads) UpdateDownloadRows();
         }

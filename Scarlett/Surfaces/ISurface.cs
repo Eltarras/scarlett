@@ -93,6 +93,33 @@ namespace Scarlett.Surfaces
 
         /// <summary>Something in the content was picked with the pointer: the cursor moves there.</summary>
         void SelectContentWithPointer();
+
+        /// <summary>Scarlett is on screen and in front (no game or other app has the screen).</summary>
+        bool LauncherIsActive { get; }
+
+        /// <summary>What a screen shows changed (its shelves swapped for search results): the screens are told again what's presented.</summary>
+        void RefreshPresentation();
+
+        /// <summary>The showing screen's focused art changed: the wash behind it follows (<see cref="IShelfSurface.AmbientArt"/>).</summary>
+        void UpdateAmbient();
+    }
+
+    /// <summary>
+    /// A screen of game shelves (Game Pass, the Store). The shell washes the focused game's art behind it, and tells it
+    /// when its art is on screen, so the art can be decoded then and released once a game takes the screen.
+    /// </summary>
+    internal interface IShelfSurface
+    {
+        /// <summary>The focused game's art, for the blurred wash behind the screen. Null for none.</summary>
+        string? AmbientArt { get; }
+
+        /// <summary>
+        /// What's on screen may have changed (a tab, the game page or a menu over it, Scarlett in front or not).
+        /// <paramref name="browsing"/>: the screen is showing with nothing over it. <paramref name="launcher"/>: Scarlett is
+        /// in front, so art decoded for the screen stays while it's hidden; it's released when a game (or anything else)
+        /// takes the screen.
+        /// </summary>
+        void Present(bool browsing, bool launcher);
     }
 
     /// <summary>
