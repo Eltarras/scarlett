@@ -7,7 +7,8 @@ namespace ScarlettWidget
 {
     /// <summary>
     /// The widget's side of the link with Scarlett (see CommandCenterBridge in Scarlett): both apps share the publisher
-    /// folder "ScarlettShared". The widget says it's open (widget-alive), reads state.json, and drops cmd-*.json files.
+    /// folder "ScarlettShared". The widget says it's open (widget-alive), reads state.json, and drops cmd-*.json files
+    /// (a "hello" as it opens, so Scarlett writes fresh state straight away).
     /// </summary>
     internal static class Bridge
     {
@@ -34,17 +35,34 @@ namespace ScarlettWidget
             catch { }
         }
 
-        /// <summary>The latest state from Scarlett, or null if Scarlett isn't publishing (not running, or too old).</summary>
-        public static JsonObject ReadState()
+        /// <summary>
+        /// The last state Scarlett wrote, however old (null if there is none or it can't be read), and when it was written.
+        /// The widget shows an old one while it opens, and decides itself when it is too old.
+        /// </summary>
+        public static JsonObject ReadState(out DateTime writtenUtc)
         {
+            writtenUtc = DateTime.MinValue;
             if (Dir == null) return null;
             try
             {
                 var path = Path.Combine(Dir, "state.json");
-                if (!File.Exists(path) || DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > TimeSpan.FromSeconds(6)) return null;
+                if (!File.Exists(path)) return null;
+                writtenUtc = File.GetLastWriteTimeUtc(path);
                 return JsonObject.TryParse(File.ReadAllText(path), out var o) ? o : null;
             }
             catch { return null; }
+        }
+
+        /// <summary>When Scarlett last wrote state.json (DateTime.MinValue if never): a cheap look before reading it again.</summary>
+        public static DateTime StateWritten()
+        {
+            if (Dir == null) return DateTime.MinValue;
+            try
+            {
+                var path = Path.Combine(Dir, "state.json");
+                return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+            }
+            catch { return DateTime.MinValue; }
         }
 
         public static void Send(JsonObject command)

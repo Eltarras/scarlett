@@ -257,8 +257,8 @@ namespace Scarlett.Pages
         }
 
         /// <summary>
-        /// "Scarlett · FSR off": who controls performance (where that can change), "G-Helper +1" while other control apps
-        /// run beside it, and FSR (where the driver has it).
+        /// "Scarlett · RSR off": who controls performance (where that can change), "G-Helper +1" while other control apps
+        /// run beside it, and RSR (where the driver has it).
         /// </summary>
         private static string PerformanceSummary()
         {
@@ -268,8 +268,8 @@ namespace Scarlett.Pages
                 int others = PowerService.ControlStatus.AlsoRunning.Count;
                 parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware) + (others > 0 ? $" +{others}" : ""));
             }
-            var fsr = AmdGraphics.Read().Fsr;
-            if (fsr.Supported) parts.Add(L10n.Get(fsr.On ? "FsrOn" : "FsrOff"));
+            var rsr = AmdGraphics.Read().Rsr;
+            if (rsr.Supported) parts.Add(L10n.Get(rsr.On ? "RsrOn" : "RsrOff"));
             return string.Join(" · ", parts);
         }
 

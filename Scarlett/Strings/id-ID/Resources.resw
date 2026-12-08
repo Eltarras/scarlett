@@ -525,16 +525,24 @@
     <value>Folder Instalasi Epic</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolution" xml:space="preserve">
-    <value>FSR (Radeon Super Resolution)</value>
+  <data name="Fsr4Upscaling" xml:space="preserve">
+    <value>FSR 4.1</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+  <data name="Fsr4UpscalingDescription" xml:space="preserve">
+    <value>Meningkatkan game yang dibuat dengan FSR 3.1 atau yang lebih baru ke upscaler FSR 4.1 dari AMD untuk gambar yang lebih tajam. Aktifkan juga FSR di pengaturan game. Bisa sedikit mengurangi FPS.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolution" xml:space="preserve">
+    <value>RSR (Radeon Super Resolution)</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolutionDescription" xml:space="preserve">
     <value>Meningkatkan skala resolusi game layar penuh yang berjalan di bawah resolusi layar untuk mendongkrak FPS sambil menjaga ketajaman gambar. Turunkan resolusi game atau gunakan ubin "Resolusi" di Command Center.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRSharpness" xml:space="preserve">
-    <value>Ketajaman FSR</value>
+  <data name="RSRSharpness" xml:space="preserve">
+    <value>Ketajaman RSR</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">

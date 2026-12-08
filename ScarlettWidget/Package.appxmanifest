@@ -34,7 +34,7 @@
           <uap:Protocol Name="ms-gamebarwidget" />
         </uap:Extension>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="CommandCenter" DisplayName="Scarlett Command Center"
+          <uap3:AppExtension Name="microsoft.gameBarUIExtension" Id="CommandCenter" DisplayName="Scarlett"
             Description="Performance, metrics, display, controller and system controls" PublicFolder="GameBar">
             <uap3:Properties>
               <GameBarWidget Type="Standard">

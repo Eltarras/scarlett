@@ -4,45 +4,36 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent"
     RequestedTheme="Dark">
-    <Page.Resources>
-        <!-- Buttons keep their own fills; hover / press only lighten them a little. Those brushes are set from the
-             palette in MainPage(), with the other colors. -->
-        <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="Transparent"/>
-        <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="Transparent"/>
-    </Page.Resources>
-
-    <Grid x:Name="Root">
+    <!-- Laid out like Scarlett's in-game menu: the Power tile, the quick tiles, More settings, and battery and the button
+         hints along the foot. The page itself is clear, so Game Bar's own widget background (and its title bar's color)
+         runs through it. The colors, type sizes and radii are set in MainPage(), from Scarlett's tokens. -->
+    <Grid x:Name="Root" Background="Transparent">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Header: name, APU power, battery -->
-        <Grid x:Name="Header" Height="52" Padding="18,0" BorderThickness="0,0,0,1">
-            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xF0E2;" FontSize="16"/>
-                <TextBlock Text="Command Center" FontSize="15" FontWeight="Bold"/>
-            </StackPanel>
-            <TextBlock x:Name="Status" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13"/>
-        </Grid>
-
-        <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden" XYFocusKeyboardNavigation="Enabled">
-            <StackPanel x:Name="Body" Padding="14,0,14,14" Spacing="8"/>
+        <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Hidden" XYFocusKeyboardNavigation="Enabled">
+            <StackPanel x:Name="Body"/>
         </ScrollViewer>
 
-        <!-- Footer: error on the left, controller hints on the right -->
-        <Grid x:Name="Footer" Grid.Row="2" Height="46" Padding="18,0" BorderThickness="0,1,0,0">
-            <TextBlock x:Name="Error" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,250,0"/>
-            <StackPanel x:Name="Hints" Orientation="Horizontal" Spacing="18" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <!-- Foot: battery (or an error) on the left and the controller hints on the right, above a faint hairline -->
+        <Grid x:Name="Foot" Grid.Row="1" Height="44" BorderThickness="0,1,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+            <TextBlock x:Name="Error" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+            <Grid x:Name="Hints" Grid.Column="1" VerticalAlignment="Center"/>
         </Grid>
 
-        <!-- Option sheet (opens from a tile or row with ›) -->
-        <Grid x:Name="SheetHost" Grid.RowSpan="3" Visibility="Collapsed">
+        <!-- Option sheet (opens from a tile with Menu, or from More settings) -->
+        <Grid x:Name="SheetHost" Grid.RowSpan="2" Visibility="Collapsed">
             <Border x:Name="SheetScrim"/>
-            <Border x:Name="SheetPanel" VerticalAlignment="Bottom" MaxHeight="560" CornerRadius="16,16,0,0" BorderThickness="0,1,0,0">
+            <Border x:Name="SheetPanel" VerticalAlignment="Bottom" MaxHeight="560" BorderThickness="0,1,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Hidden" XYFocusKeyboardNavigation="Enabled">
-                    <StackPanel x:Name="Sheet" Padding="18" Spacing="16"/>
+                    <StackPanel x:Name="Sheet" Padding="20,18,20,16" Spacing="16"/>
                 </ScrollViewer>
             </Border>
         </Grid>

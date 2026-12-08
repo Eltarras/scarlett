@@ -623,16 +623,24 @@
     <value>Cartella di installazione epica</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolution" xml:space="preserve">
-    <value>FSR (Radeon Super Resolution)</value>
+  <data name="Fsr4Upscaling" xml:space="preserve">
+    <value>FSR 4.1</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+  <data name="Fsr4UpscalingDescription" xml:space="preserve">
+    <value>Porta i giochi creati con FSR 3.1 o versioni successive all'upscaler FSR 4.1 di AMD, per un'immagine più nitida. Attiva anche FSR nelle impostazioni del gioco. Può costare qualche fotogramma.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolution" xml:space="preserve">
+    <value>RSR (Radeon Super Resolution)</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="RSRRadeonSuperResolutionDescription" xml:space="preserve">
     <value>Migliora i giochi che vengono eseguiti a schermo intero con una risoluzione inferiore rispetto al display, per più fotogrammi con un'immagine nitida. Riduci la risoluzione nel gioco, altrimenti usa l'opzione Risoluzione nel Command Center.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
-  <data name="FSRSharpness" xml:space="preserve">
-    <value>Nitidezza FSR</value>
+  <data name="RSRSharpness" xml:space="preserve">
+    <value>Nitidezza RSR</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
   <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">

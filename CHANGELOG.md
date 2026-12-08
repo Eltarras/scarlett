@@ -5,6 +5,18 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
+  and has fresh ones within half a second, instead of "Connecting…" for a few seconds, and nothing pops in or moves
+  while it loads. It now matches Game Bar's own title bar colour. Power leads as one tile: LT / RT change the mode and
+  the watts slider sits right in it (hold A, then Left / Right), so power is set in one place. Below it are two-column
+  tiles for Brightness and Volume (hold A to slide), Overlay, RSR, FSR 4.1, AFMF, FPS limit, Game profile and Desktop
+  controls, and **More settings** holds resolution, refresh rate, fan, CPU boost, Lossless Scaling, stick lighting,
+  charge limit and the tools.
+- **FSR 4.1 (AMD drivers with FSR 4, such as the ROG Xbox Ally X preview driver).** A new switch in the Command
+  Center, the in-game menu and Settings → Graphics upgrades games made with FSR 3.1 or newer to FSR 4.1. Turn on FSR
+  in the game's own settings too.
+- **"FSR" is now called RSR.** The switch was always Radeon Super Resolution, the driver's upscaler for any full-screen
+  game, which AMD calls RSR. Only the name changed.
 - **Games no longer crash or lose the controller when they resume after sleep.** Haste and Hollow Knight: Silksong
   could crash a few seconds after waking: the controller dropped at sleep and came back at wake while the game was
   frozen, and the game got those changes all at once right after it was unfrozen. Scarlett now disconnects the
