@@ -16,7 +16,7 @@ namespace Scarlett.Surfaces
     /// search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
     /// installed). The view for <see cref="GamePassViewModel"/>; the catalog comes from <see cref="GamePassFeed"/>.
     /// </summary>
-    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface
+    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface
     {
         private readonly IShellHost _host;
         private readonly GamePassFeed _feed;
@@ -91,7 +91,7 @@ namespace Scarlett.Surfaces
         public string? FocusId => (_search.Query.Length > 0 ? _results.Current?.Tag as StoreItem : _shelves.Current)?.Id;
 
         /// <summary>The game under the cursor on the shelves, for ≡ Options.</summary>
-        public StoreItem? FocusedItem => _shelves.Current is StoreItem item && !GamePassViewModel.IsViewAll(item.Id) ? item : null;
+        public object? OptionsItem => _shelves.Current is StoreItem item && !GamePassViewModel.IsViewAll(item.Id) ? item : null;
 
         public void Activate()
         {

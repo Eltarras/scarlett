@@ -54,12 +54,17 @@ namespace Scarlett.Pages
         /// <summary>Settings, a panel on <see cref="_panels"/>: the shell opens it and builds its categories' rows.</summary>
         private readonly SettingsSurface _settings;
 
-        /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
+        /// <summary>The tabs, in <see cref="ShellTabs.Order"/>: the header's labels and the views go by their place here.</summary>
         private readonly ISurface[] _tabSurfaces;
 
         private readonly SurfaceStack _surfaces = new();
 
-        private ISurface SurfaceOf(Tab tab) => _tabSurfaces[(int)tab];
+        /// <summary>The tab showing: the surface stack's base (Home from the start).</summary>
+        private ISurface ShowingTab => (ISurface)_surfaces.Base!;
+
+        private int TabPlace(ISurface tab) => Array.IndexOf(_tabSurfaces, tab);
+
+        private ISurface TabById(string id) => _tabSurfaces[Array.FindIndex(_tabSurfaces, tab => tab.Id == id)];
 
         /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/>, <see cref="_homeSurface"/>, <see cref="_librarySurface"/>, <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.</summary>
         private ISurface[] CreateTabSurfaces() => new ISurface[]
@@ -113,13 +118,13 @@ namespace Scarlett.Pages
 
         // ── What the shell offers its screens ──
 
-        bool IShellHost.IsShowing(ISurface surface) => SurfaceOf(_tab) == surface;
+        bool IShellHost.IsShowing(ISurface surface) => ShowingTab == surface;
 
-        bool IShellHost.HasFocus(ISurface surface) => _zone == Zone.Content && SurfaceOf(_tab) == surface;
+        bool IShellHost.HasFocus(ISurface surface) => _zone == Zone.Content && ShowingTab == surface;
 
         void IShellHost.UpdateFooter() => UpdateFooter();
 
-        void IShellHost.GoHome() => ShowTab(Tab.Home);
+        void IShellHost.GoHome() => ShowTab(_homeSurface);
 
         void IShellHost.LeaveContent(PadButton button) => LeaveContent(button);
 
@@ -144,7 +149,7 @@ namespace Scarlett.Pages
 
         bool IShellHost.CursorInContent => _zone == Zone.Content && !CursorOnSearch;
 
-        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && SurfaceOf(_tab) == surface;
+        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && ShowingTab == surface;
 
         void IShellHost.SelectSearch() => SelectSearch();
 
@@ -162,7 +167,7 @@ namespace Scarlett.Pages
 
         bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _gameMenu.IsOpen;
 
-        bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && SurfaceOf(_tab) == surface;
+        bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && ShowingTab == surface;
 
         void IShellHost.OpenEntry(LibraryEntry entry) => _gamePage.OpenEntry(entry);
 
@@ -184,9 +189,9 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
 
-        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && SurfaceOf(_tab) == surface ? _zoneIndex : -1;
+        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && ShowingTab == surface ? _zoneIndex : -1;
 
-        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && SurfaceOf(_tab) == surface;
+        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && ShowingTab == surface;
 
         void IShellHost.SelectHero(int index) => SetZone(Zone.Hero, index);
 
@@ -194,7 +199,7 @@ namespace Scarlett.Pages
 
         void IShellHost.SelectContent() => SetZone(Zone.Content);
 
-        void IShellHost.OpenLibrary() => ShowTab(Tab.Library);
+        void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 
         void IShellHost.OpenOptions() => OpenOptions();
 
@@ -207,7 +212,7 @@ namespace Scarlett.Pages
         void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
 
         // The tab names are the same strings the page's Back button names its tab by.
-        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : TabNames[(int)_tab];
+        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : TabNames[TabPlace(ShowingTab)];
 
         void IShellHost.PageClosed(bool back) => FinishCatalogGame(back);
 

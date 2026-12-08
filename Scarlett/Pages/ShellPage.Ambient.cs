@@ -11,7 +11,7 @@ namespace Scarlett.Pages
 
         private void UpdateAmbient()
         {
-            var shelves = SurfaceOf(_tab) as IShelfSurface;
+            var shelves = ShowingTab as IShelfSurface;
             double opacity = shelves != null ? 1 : 0;
             if (AmbientBackdrop.Opacity != opacity) AmbientBackdrop.Opacity = opacity;
             if (shelves != null) AmbientBackdrop.Show(shelves.AmbientArt);

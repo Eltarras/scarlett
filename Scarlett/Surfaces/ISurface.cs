@@ -287,6 +287,13 @@ namespace Scarlett.Surfaces
         void SelectRail(int index);
     }
 
+    /// <summary>A screen whose picked game ≡ Options is for (Home's hero, the tile under the cursor on the Library, Game Pass and the Store).</summary>
+    internal interface IOptionsSurface
+    {
+        /// <summary>What ≡ Options is for: a game, a store copy or a download's game. Null when nothing is picked.</summary>
+        object? OptionsItem { get; }
+    }
+
     /// <summary>
     /// A screen with a search bar. The shell keeps the bar's cursor, which the Library's and Game Pass's bars share:
     /// moving onto a bar only puts the cursor there; A starts typing and brings up the keyboard, Y does both.

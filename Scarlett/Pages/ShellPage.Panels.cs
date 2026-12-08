@@ -111,14 +111,8 @@ namespace Scarlett.Pages
 
         private void OpenOptions()
         {
-            object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item ?? _tab switch
-            {
-                Tab.Home => _homeSurface.HeroGame,
-                Tab.Library => _librarySurface.FocusedItem,
-                Tab.GamePass => _gamePassSurface.FocusedItem,
-                Tab.Store => _storeSurface.FocusedGame?.Cheapest?.Item,
-                _ => null,
-            };
+            object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item
+                ?? (ShowingTab as IOptionsSurface)?.OptionsItem;
             var rows = new List<PadRow>();
             string title;
             if (focused is Game g)
@@ -1029,7 +1023,7 @@ namespace Scarlett.Pages
         {
             var settings = SettingsStore.Data;
             if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || Visibility != Visibility.Visible
-                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _gameMenu.IsOpen || _gamePage.Viewer.IsOpen
+                || ShowingTab != _homeSurface || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _gameMenu.IsOpen || _gamePage.Viewer.IsOpen
                 || GameStarting || !GameSession.IsForeground(App.MainHwnd))
                 return;
             var xboxGames = LibraryService.Games.Where(game => game.Source == GameSource.Xbox).ToArray();
@@ -1386,7 +1380,7 @@ namespace Scarlett.Pages
             CloseAllPanels();
             // Show it where it landed.
             _librarySurface.ShowNext(isApp ? LibrarySection.Apps : LibrarySection.Installed);
-            ShowTab(Tab.Library);
+            ShowTab(_librarySurface);
             ShowToast(L10n.Format("Added0To1", name, L10n.Get(isApp ? "Apps" : "Games")));
         }
 

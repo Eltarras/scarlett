@@ -60,7 +60,7 @@ namespace Scarlett.Pages
                 CheckTourProgress();
                 return;
             }
-            if (_tab != Tab.Home || _gameMenu.IsOpen || _gamePage.IsOpen) return;
+            if (ShowingTab != _homeSurface || _gameMenu.IsOpen || _gamePage.IsOpen) return;
 
             CloseAllPanels();
             _tourStops = new List<TourStop> { TourStop.Welcome, TourStop.Browse, TourStop.Options, TourStop.CloseOptions,
@@ -87,7 +87,7 @@ namespace Scarlett.Pages
             SettingsStore.Data.WelcomeTourCompleted = false;
             SettingsStore.Save();
             CloseAllPanels();
-            if (_tab != Tab.Home) ShowTab(Tab.Home); // starts the tour
+            if (ShowingTab != _homeSurface) ShowTab(_homeSurface); // starts the tour
             else ShowWelcomeTourIfNeeded();
         }
 
@@ -106,7 +106,7 @@ namespace Scarlett.Pages
             _tourMoves = 0;
             var stop = CurrentTourStop;
             bool hasGame = _homeSurface.HeroGame != null;
-            bool moreTabs = IsTabVisible(Tab.GamePass) || IsTabVisible(Tab.Store) || IsTabVisible(Tab.Friends);
+            bool moreTabs = IsTabVisible(ShellTabs.GamePass) || IsTabVisible(ShellTabs.Store) || IsTabVisible(ShellTabs.Friends);
 
             (string title, string body, (string Glyph, string Text)[] prompt) = stop switch
             {
@@ -227,8 +227,8 @@ namespace Scarlett.Pages
             TourStop.CloseOptions => _panels.Count == 0,
             TourStop.System => HomeMenuOpen,
             TourStop.CloseSystem => !_gameMenu.IsOpen,
-            TourStop.Library => _tab == Tab.Library,
-            TourStop.BackHome => _tab == Tab.Home,
+            TourStop.Library => ShowingTab == _librarySurface,
+            TourStop.BackHome => ShowingTab == _homeSurface,
             TourStop.GameMenu => _gameMenu.TourPreviewShowing,
             _ => false,
         };
@@ -555,7 +555,7 @@ namespace Scarlett.Pages
             CloseAllPanels();
             SettingsStore.Data.WelcomeTourCompleted = true;
             SettingsStore.Save();
-            if (_tab != Tab.Home) ShowTab(Tab.Home);
+            if (ShowingTab != _homeSurface) ShowTab(_homeSurface);
             Focus(FocusState.Programmatic);
             DebugLogger.Log("[Onboarding] tour finished");
             if (_addEmulatedAfterTour)
