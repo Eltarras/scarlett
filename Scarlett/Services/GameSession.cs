@@ -40,6 +40,16 @@ namespace Scarlett.Services
 
         public static bool IsForeground(IntPtr hwnd) => hwnd != IntPtr.Zero && GetForegroundWindow() == hwnd;
 
+        /// <summary>
+        /// A Direct3D game holds the screen in exclusive full screen. Windows draws no other window over it then, so a
+        /// topmost window over the game (the in-game menu's overlay) counts as shown but is never seen.
+        /// </summary>
+        public static bool ExclusiveFullScreen()
+        {
+            try { return SHQueryUserNotificationState(out int state) == 0 && state == 3 /* QUNS_RUNNING_D3D_FULL_SCREEN */; }
+            catch { return false; }
+        }
+
         /// <summary>Hold the game's last presented frame while the menu owns input.</summary>
         public static IDisposable? TryFreezeWindow(IntPtr hwnd)
         {
@@ -226,6 +236,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll", EntryPoint = "SendInput")] private static extern uint SendOneInput(uint n, ref INPUT input, int size);

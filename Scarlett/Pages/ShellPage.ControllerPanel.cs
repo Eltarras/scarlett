@@ -730,6 +730,7 @@ namespace Scarlett.Pages
                 Value = () => string.Join("  ·  ", new[]
                 {
                     entry.IsRunning ? L10n.Get("Running") : null,
+                    entry.Game is { IsApp: false } game && ControllerMap.DesktopInGame(game) ? L10n.Get("DesktopControls") : null,
                     entry.Changes > 0 ? L10n.Format("0Changed", entry.Changes) : null,
                 }.Where(part => part != null)),
                 Invoke = () =>
@@ -753,6 +754,12 @@ namespace Scarlett.Pages
                 var rows = TriggerRows(map).ToList();
                 rows.AddRange(StickRows(map));
                 rows.AddRange(VibrationRows(map));
+                // A game's map: desktop controls may stand in for it (the same switch as in the game's options).
+                if (map != null)
+                {
+                    rows.Add(PadRow.Section(L10n.Get("DesktopControls")));
+                    rows.Add(DesktopInGameRow(map));
+                }
                 rows.Add(PadRow.Section(L10n.Get("Reset")));
                 rows.Add(new PadRow
                 {

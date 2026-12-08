@@ -169,6 +169,10 @@ namespace Scarlett.Pages
                         Value = () => PowerService.Summary(g),
                         Invoke = () => OpenGamePower(g),
                     });
+                // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick
+                // Resume can switch to it. Apps have them on already (and off from the layout card).
+                if (!g.IsApp)
+                    rows.Add(DesktopInGameRow(g));
                 if (!g.IsApp) // apps get no game art
                     rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
                 if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)

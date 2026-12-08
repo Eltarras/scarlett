@@ -534,8 +534,8 @@ namespace Scarlett.Services
         }
 
         /// <summary>
-        /// Desktop controls for the widget's tile: the app they would be turned on or off for (the one behind Game Bar)
-        /// and whether they are set to be on there. Null while there is no such app (a game in front, or none seen yet).
+        /// Desktop controls for the widget's tile: the app or library game they would be turned on or off for (the one
+        /// behind Game Bar) and whether they are set to be on there. Null while there is none (none seen yet).
         /// </summary>
         private static JsonObject? DesktopState()
         {
