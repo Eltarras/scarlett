@@ -359,6 +359,24 @@ Progress (one PR per screen, each tested on the Ally before the next):
   `settings.rows` contributions replace. The row builders (ShellPage.SettingsRows.cs and the other Settings partials) stay
   in ShellPage, as do the panels' contents (≡ Options, the pickers, the control switch), until their own steps: they read
   and write shell state throughout.
+- **Shell** (branch `surface-shell`). The `Tab` enum is gone: the tab showing is the surface stack's base, and the
+  shell asks the surface itself (`IOptionsSurface` for what ≡ Options is for, `IRailSurface`, `ISearchable`,
+  `IShelfSurface`) or compares against it. `ShellTabs` (no XAML; linked into the tests) has the tabs by their screens' IDs
+  in the header's order, which the `Hide*` settings hide (by the same settings as before), and LB / RB's step round from
+  the ends; the header, the views and the tab names go by a tab's place in that order, so the strip, the slide and the
+  sounds are unchanged. Game Bar's "home" and "library" are the tabs' IDs. The welcome tour is the stack's guide while
+  it runs: it sees each press first (after the sleep screen, the idle-sleep notice and the control switch's window, as
+  before) and holds back what its stop doesn't allow, letting the rest through to the panels, the screens and the
+  shell's own buttons; it covers nothing. `WelcomeTourViewModel` (no XAML; linked into the tests) has the stops in order,
+  the ones passed over without a game, the count, what each stop points at and the button it asks for, and the presses
+  that go through, under `tour.*` IDs. `WelcomeTourSurface` is the view, the old file moved with its code unchanged; the
+  shell forwards to it under the old names. Focus restore already goes by identity in each screen (Home's tile by game,
+  Settings by category ID, the screens keeping their own cursor across a tab switch, an overlay or a rebuild); the
+  shell's own cursor (the header's icons, the rail, the hero) has no logical ID to restore by yet, so it is unchanged.
+  Phase 2 stays open for what is still a screen or a flow in ShellPage rather than a row or a panel: the loading screen
+  and the hand-over to a game (ShellPage.Launch.cs), the Quick Resume screen (ShellPage.ResumeTransition.cs), the control
+  switch's window (OnPad's check ahead of the tour), and the shell's own cursor zones, search-bar cursor and update
+  install, which want a focus manager (phase 4) or a service of their own.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
@@ -367,6 +385,16 @@ Branch `contributions`.
 - Add the projected `GameInfo` DTO and opaque request IDs.
 - Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required.
 - Done when adding a built-in tab or game action is one registration call with no switch edits.
+- Move what's left in ShellPage out as contributions and panels of their own. Settings rows (`settings.rows`, built per
+  category through `ShellPage.SettingsCategory`): ShellPage.SettingsRows.cs and the category partials (Settings,
+  Sleep, Storage, StickLighting, OverlaySettings, PerformanceControls, LosslessScaling's rows, DesktopControls'
+  settings rows, the Living room's Settings pages). The controller map editor (ControllerPanel, ControllerMaps,
+  ControllerFeel, GyroAim, DesktopControls' pages), a page of its own that Settings → Controller and the in-game menu
+  both open. Game actions (`game.action`): ≡ Options and what it opens (rename, art, hide, uninstall, launch options,
+  power, achievements) in ShellPage.Panels.cs. Panels of their own: adding games and apps (the pickers and the file
+  browser), emulated games (ShellPage.Emulation.cs), the Epic, Steam and Xbox sign-ins, and the control switch with the
+  Armoury Crate, G-Helper and unfinished-switch checks. Each needs the shell state it reads behind `IShellHost` or a
+  store first (the panel stack, `ActiveSettings`, the game page, the library feed).
 
 ### Phase 4: layout renderer and focus manager (zero visual change)
 Branch `layout-renderer`.

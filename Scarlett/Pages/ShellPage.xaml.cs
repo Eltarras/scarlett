@@ -26,7 +26,7 @@ namespace Scarlett.Pages
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
-    /// page, the game menu, the living room's menus, the panel stack and the Settings root moved out.
+    /// page, the game menu, the living room's menus, the panel stack, the Settings root and the welcome tour moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
