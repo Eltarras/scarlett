@@ -124,7 +124,7 @@ namespace Scarlett.Services
 
         // ------------------------------------------------------------------ device and buttons
 
-        /// <summary>Scarlett writes the controller chip here (ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).</summary>
+        /// <summary>Scarlett writes the controller chip here (ROG Ally, ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).</summary>
         public static bool ChipRemapping => GameControllerMapping.HardwareRemappingAvailable;
 
         /// <summary>The 16 buttons in panel order (face, bumpers and triggers, stick clicks, D-pad, back paddles), with what the device has.</summary>

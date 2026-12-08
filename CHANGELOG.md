@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Back paddle mapping on the original ROG Ally.** The paddles can now be set in Settings → Controller on the
+  original ROG Ally too, to a controller button, a key or Secondary function, with a map per game, as on the ROG Ally
+  X and the Xbox Allys. They start as D-pad left / right, like Armoury Crate's default: if you set them in Armoury
+  Crate before, set them again in Scarlett.
+
 ## 0.2.2 (2026-12-08)
 
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
