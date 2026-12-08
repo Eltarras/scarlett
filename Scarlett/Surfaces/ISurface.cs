@@ -189,6 +189,18 @@ namespace Scarlett.Surfaces
 
         /// <summary>Buying in the living room: the checkout as a code to open on the phone.</summary>
         void OpenPhoneCheckout(string checkout);
+
+        /// <summary>
+        /// A page over the screen: inside Settings when Settings is open (B goes back to the page before), otherwise a panel
+        /// of its own (B closes it).
+        /// </summary>
+        void OpenSettingsPage(PadPanel page, string name);
+
+        /// <summary>Closes every panel, Settings included.</summary>
+        void CloseAllPanels();
+
+        /// <summary>The game page, when it's open, shows its title again (the games owned changed).</summary>
+        void RefreshGamePage();
     }
 
     /// <summary>

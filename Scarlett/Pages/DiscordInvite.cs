@@ -54,7 +54,7 @@ namespace Scarlett.Pages
 
         private static async void Draw(Image image)
         {
-            try { await ShellPage.ShowPhoneCodeAsync(image, new Uri(Link)); }
+            try { await Controls.PhoneCode.ShowAsync(image, new Uri(Link)); }
             catch (Exception ex) { DebugLogger.Log($"[Discord] QR code: {ex.GetType().Name}"); }
         }
 

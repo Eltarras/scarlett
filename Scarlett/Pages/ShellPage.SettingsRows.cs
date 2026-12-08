@@ -610,7 +610,7 @@ namespace Scarlett.Pages
             if (DeviceProfile.IsLivingRoom)
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"),
-                    Value = LauncherDisplayName, Invoke = OpenLauncherDisplays });
+                    Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
             rows.AddRange(StickLightingRows());
             return rows.ToArray();
         }
@@ -686,7 +686,7 @@ namespace Scarlett.Pages
 
             static async Task ShowDiscordCodeAsync(Image image)
             {
-                try { await ShowPhoneCodeAsync(image, new Uri(UpdateCheck.DiscordInvite)); }
+                try { await PhoneCode.ShowAsync(image, new Uri(UpdateCheck.DiscordInvite)); }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] QR code: {ex.GetType().Name}"); }
             }
         }
