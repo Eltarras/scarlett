@@ -5,6 +5,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+## 0.2.2 (2026-12-08)
+
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
   and has fresh ones within half a second, instead of "Connecting…" for a few seconds, and nothing pops in or moves
   while it loads. It now matches Game Bar's own title bar colour. Power leads as one tile: LT / RT change the mode and
