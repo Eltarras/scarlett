@@ -78,7 +78,14 @@ namespace Scarlett.Controls
         {
             _content.Children.Add(_rows);
             _scroll.Content = _content;
-            _scroll.ViewChanged += (_, _) => QueueArtwork();
+            _scroll.ViewChanged += (_, e) =>
+            {
+                // Gliding up to the header brings no tile into view (the rows only leave at the bottom), so which tiles show
+                // their art is worked out once, where the glide ends, rather than on every frame of it.
+                if (_glidingToHeader && _inHeader && e.IsIntermediate) return;
+                _glidingToHeader = false;
+                QueueArtwork();
+            };
             _content.SizeChanged += (_, _) => QueueArtwork();
             SizeChanged += (_, _) => QueueArtwork();
             Loaded += (_, _) => QueueArtwork();
@@ -122,6 +129,9 @@ namespace Scarlett.Controls
             if (_ringVisible) UiSound.Play(ElementSoundKind.Focus);
             SelectedWithPointer?.Invoke();
         }
+
+        /// <summary>An animated scroll up to the header is under way (see the scroll's ViewChanged).</summary>
+        private bool _glidingToHeader;
 
         /// <param name="animate">Moving up from the shelves glides there like every other move between rows; the header
         /// appearing (a load, or search cleared) puts the page straight back at the top.</param>
@@ -434,6 +444,12 @@ namespace Scarlett.Controls
                     // Read the tile's place before the page scrolls back to the top; sideways it stays the same.
                     if (FocusX() is double x) _header?.EnterFromBelow(x, _scroll);
                     _inHeader = true;
+                    if (_scroll.VerticalOffset > 0)
+                    {
+                        // The header is about to slide in: its art shows from the glide's first frame, as it did when each frame checked.
+                        _glidingToHeader = true;
+                        _header?.SetActive(true);
+                    }
                     ScrollToHeader(animate: true);
                     break;
                 case PadButton.Up: return false;
