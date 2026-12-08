@@ -9,6 +9,31 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   speeds now come from one place instead of being set screen by screen. Near-identical values were merged, so a few
   corners and text sizes move by a pixel or two, onboarding's white is a touch softer, and the window behind
   Scarlett while it starts is now the same dark as Home.
+- **Desktop controls in a game.** A game can use desktop controls instead of its own controls, so a browser added
+  to the Games tab can be frozen and switched to with Quick Resume like any game and still be driven with the
+  controller. Turn it on with **Desktop controls in this game** in the game's options or below its map in
+  **Settings → Controller**, or from the Command Center widget or the desktop controls hold shortcut while it is in
+  front; games stay off by default, and the ones turned on are listed in **Settings → Desktop controls**. Scarlett
+  doesn't press Esc to pause such a game when its menu opens, since in a browser Esc leaves full screen. Freezing
+  Chrome freezes every Chrome window, not just one tab. Suggested by C on Discord.
+- **The in-game menu shows over games in exclusive full screen.** In a game running in exclusive full screen (such
+  as Batman: Arkham Knight), pressing the menu button froze the picture and the menu never appeared, though it
+  still took presses. Scarlett now notices exclusive full screen and opens the menu in its own window instead,
+  which brings the game out of exclusive full screen while the menu is up. Reported by fool on Discord.
+- **The touch keyboard comes up when docked.** Pressing Y (or A) on a search bar while docked with an external
+  controller focused the box but left the keyboard closed: Windows agreed to show it and then didn't. Scarlett now
+  checks a moment later and opens the keyboard itself when it isn't there. Reported by JuJoAr on Discord.
+- **Updates clean up after themselves.** Each update from inside Scarlett left its downloaded setup file (about
+  110 MB) behind, so Scarlett grew with every update. Scarlett now deletes those files when it starts, including the
+  ones earlier updates left. Reported by C on Discord.
+- Fixed the charge limit staying at a limit set in Armoury Crate. The device can't tell Scarlett its limit, so
+  until you set one in Scarlett, **Settings → Performance → Charge limit** shows 100%, and choosing 100% there
+  changed nothing because it was already shown as current. Choosing an option now always sends it to the device.
+  Reported by OFgeo on Discord.
+- Fixed switching performance control to Scarlett on the ROG Ally and Ally X (the models without an Xbox button):
+  Scarlett asked you to approve the Windows prompt, but none came. Since 0.2.1 the switch also sets up the frame
+  counter and Enhanced sleep, and on these models that made the admin command too long for Windows to start.
+  Scarlett now sends it compressed, and the frame counter's setup the same way. Reported by Reba on Discord.
 
 ## 0.2.1 (2026-12-07)
 

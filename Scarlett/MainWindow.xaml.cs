@@ -1115,6 +1115,8 @@ namespace Scarlett
                     {
                         if (!GameSession.IsForeground(hwnd)) return (false, false);
                         if (QuickResume.Blocker(game) == null) return (false, true);
+                        // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
+                        if (DesktopControlsService.OnInGame(game.Key)) return (false, false);
                         GameSession.TapKey(GameSession.VkEscape);
                         return (true, false);
                     });
