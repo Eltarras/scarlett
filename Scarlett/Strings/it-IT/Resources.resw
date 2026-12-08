@@ -120,2194 +120,2120 @@
   <data name="AConfirmBBack" xml:space="preserve">
     <value>A  Conferma   ·   B  Indietro</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="AMDRadeon" xml:space="preserve">
+  </data>  <data name="AMDRadeon" xml:space="preserve">
     <value>AMD Radeon</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="APIKeys" xml:space="preserve">
+  </data>  <data name="APIKeys" xml:space="preserve">
     <value>API keys</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="AResume" xml:space="preserve">
+  </data>  <data name="AResume" xml:space="preserve">
     <value>Ⓐ  Riprendi</value>
     <comment>ShellPreview.cs</comment>
-  </data>
-  <data name="ATogglePageSettingsHome" xml:space="preserve">
+  </data>  <data name="ATogglePageSettingsHome" xml:space="preserve">
     <value>A  Toggle pagina   ·   Impostazioni → Home</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="AZ" xml:space="preserve">
+  </data>  <data name="AZ" xml:space="preserve">
     <value>A–Z</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="About" xml:space="preserve">
+  </data>  <data name="About" xml:space="preserve">
     <value>Informazioni</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Accounts" xml:space="preserve">
+  </data>  <data name="Accounts" xml:space="preserve">
     <value>Account</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Achievements" xml:space="preserve">
+  </data>  <data name="Achievements" xml:space="preserve">
     <value>Obiettivi</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ActuatesAt" xml:space="preserve">
+  </data>  <data name="ActuatesAt" xml:space="preserve">
     <value>Attiva qui </value>
     <comment>TriggerMeter.cs</comment>
-  </data>
-  <data name="AddAGame" xml:space="preserve">
+  </data>  <data name="AddAGame" xml:space="preserve">
     <value>Aggiungi gioco</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="AddAGame2" xml:space="preserve">
+  </data>  <data name="AddAGame2" xml:space="preserve">
     <value>Aggiungi gioco…</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="AddAGame2Description" xml:space="preserve">
+  </data>  <data name="AddAGame2Description" xml:space="preserve">
     <value>Scegli un programma installato o cerca l'eseguibile di un gioco.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="AddAnApp" xml:space="preserve">
+  </data>  <data name="AddAnApp" xml:space="preserve">
     <value>Aggiungi applicazione</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="AddAnApp2" xml:space="preserve">
+  </data>  <data name="AddAnApp2" xml:space="preserve">
     <value>Aggiungi applicazione…</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="AddAnApp2Description" xml:space="preserve">
+  </data>  <data name="AddAnApp2Description" xml:space="preserve">
     <value>Scegli un programma installato o cerca l'eseguibile di un app.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="AddAs" xml:space="preserve">
+  </data>  <data name="AddAs" xml:space="preserve">
     <value>Aggiungi come "</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddAs01" xml:space="preserve">
+  </data>  <data name="AddAs01" xml:space="preserve">
     <value>Aggiungi come "{0}"
 {1}</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AllGames" xml:space="preserve">
+  </data>  <data name="AllGames" xml:space="preserve">
     <value>Giochi</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="AllYourGames" xml:space="preserve">
+  </data>  <data name="AllYourGames" xml:space="preserve">
     <value>Tutti i tuoi giochi</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="AlsoWorks" xml:space="preserve">
+  </data>  <data name="AlsoWorks" xml:space="preserve">
     <value>funziona anche</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="AlsoWorksHere" xml:space="preserve">
+  </data>  <data name="AlsoWorksHere" xml:space="preserve">
     <value>funziona anche qui</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="AlwaysShown" xml:space="preserve">
+  </data>  <data name="AlwaysShown" xml:space="preserve">
     <value>Sempre visibile</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="AnotherAppTurnedArmouryCrateBackOn" xml:space="preserve">
+  </data>  <data name="AnotherAppTurnedArmouryCrateBackOn" xml:space="preserve">
     <value>Un'altra App ha riattivato Armoury Crate</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AnotherAppTurnedArmouryCrateBackOnDescription" xml:space="preserve">
+  </data>  <data name="AnotherAppTurnedArmouryCrateBackOnDescription" xml:space="preserve">
     <value>Scarlett controlla le prestazioni, ma Armoury Crate si è riattivato. Questo accade dopo la disinstallazione di un tool analogo. Mentre entrambi girano, vanno in conflitto per la gestione delle prestazioni e il bottone Command Center potrebbe riaprire Armoury Crate.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AnotherButton" xml:space="preserve">
+  </data>  <data name="AnotherButton" xml:space="preserve">
     <value>Un altro tasto</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ApproveAdminPromptTurnOffArmoury" xml:space="preserve">
+  </data>  <data name="ApproveAdminPromptTurnOffArmoury" xml:space="preserve">
     <value>Approva la richiesta di amministratore per disattivare il TDP di Armoury Crate...</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArmouryCrateControlSwitchScarlettPerformance" xml:space="preserve">
+  </data>  <data name="ArmouryCrateControlSwitchScarlettPerformance" xml:space="preserve">
     <value>Armoury Crate ha il controllo delle prestazioni. Passa il controllo a Scarlett nelle Impostazioni per settare modalità e profili per gioco.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="ArmouryCrateControlSwitchScarlettPerformance2" xml:space="preserve">
+  </data>  <data name="ArmouryCrateControlSwitchScarlettPerformance2" xml:space="preserve">
     <value>Armoury Crate ha il controllo delle prestazioni. Passa il controllo a Scarlett nelle Impostazioni per cambiare modalità qui.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="ArmouryCrateIsBackOn" xml:space="preserve">
+  </data>  <data name="ArmouryCrateIsBackOn" xml:space="preserve">
     <value>Armoury Crate è di nuovo attivo</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArmouryCrateIsControllingPerformance" xml:space="preserve">
+  </data>  <data name="ArmouryCrateIsControllingPerformance" xml:space="preserve">
     <value>Armoury Crate ha il controllo delle prestazioni</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArmouryCrateIsControllingPerformanceDescription" xml:space="preserve">
+  </data>  <data name="ArmouryCrateIsControllingPerformanceDescription" xml:space="preserve">
     <value>Non può essere cambiato per gioco da fuori: le modifiche fatte da altre app saranno ignorate.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Artwork" xml:space="preserve">
+  </data>  <data name="Artwork" xml:space="preserve">
     <value>Copertine</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ArtworkSearch" xml:space="preserve">
+  </data>  <data name="ArtworkSearch" xml:space="preserve">
     <value>Ricerca copertine</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArtworkUpdate" xml:space="preserve">
+  </data>  <data name="ArtworkUpdate" xml:space="preserve">
     <value>Aggiorna copertine</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArtworkUpdated" xml:space="preserve">
+  </data>  <data name="ArtworkUpdated" xml:space="preserve">
     <value>Copertine aggiornate</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AskAgainTheNextTimeScarlettStarts" xml:space="preserve">
+  </data>  <data name="AskAgainTheNextTimeScarlettStarts" xml:space="preserve">
     <value>Chiedi al prossimo avvio di Scarlett.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AutomaticallySuspend" xml:space="preserve">
-    <value>Sospeso automaticamente</value>
+  </data>  <data name="AutomaticallySuspend" xml:space="preserve">
+    <value>Sospensione automatica</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="Back" xml:space="preserve">
+  </data>  <data name="Back" xml:space="preserve">
     <value>Indietro</value>
     <comment>PadPanel.cs</comment>
-  </data>
-  <data name="BackToGames" xml:space="preserve">
+  </data>  <data name="BackToGames" xml:space="preserve">
     <value>Torna ai giochi</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="BackToHome" xml:space="preserve">
+  </data>  <data name="BackToHome" xml:space="preserve">
     <value>Torna alla Home</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="Background" xml:space="preserve">
+  </data>  <data name="Background" xml:space="preserve">
     <value>Sfondo</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="BackgroundDescription" xml:space="preserve">
+  </data>  <data name="BackgroundDescription" xml:space="preserve">
     <value>Mostra un fotogramma sfocato del momento in cui hai sospeso il gioco, oppure usa le sue copertine.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Banner" xml:space="preserve">
+  </data>  <data name="Banner" xml:space="preserve">
     <value>Banner</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="BringInYourGames" xml:space="preserve">
+  </data>  <data name="BringInYourGames" xml:space="preserve">
     <value>Porta i tuoi giochi</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="BrowseAndInstallGamePassGames" xml:space="preserve">
+  </data>  <data name="BrowseAndInstallGamePassGames" xml:space="preserve">
     <value>Sfoglia e installa i giochi da Game Pass</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="BrowseDealsAndNewReleases" xml:space="preserve">
+  </data>  <data name="BrowseDealsAndNewReleases" xml:space="preserve">
     <value>Sfoglia nuove uscite e offerte</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="BrowseForAProgram" xml:space="preserve">
+  </data>  <data name="BrowseForAProgram" xml:space="preserve">
     <value>Cerca un programma...</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="BrowseForAProgramDescription" xml:space="preserve">
+  </data>  <data name="BrowseForAProgramDescription" xml:space="preserve">
     <value>Apri Esplora Risorse e seleziona un programma o un collegamento</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ByTimePlayedFromYourLaunchersAndScarlett" xml:space="preserve">
+  </data>  <data name="ByTimePlayedFromYourLaunchersAndScarlett" xml:space="preserve">
     <value>Per tempo di gioco, dai tuoi launcher e Scarlett</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="CanTOpenThisFolder" xml:space="preserve">
+  </data>  <data name="CanTOpenThisFolder" xml:space="preserve">
     <value>Impossibile aprire la cartella</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Cancel" xml:space="preserve">
+  </data>  <data name="Cancel" xml:space="preserve">
     <value>Annulla</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CancelAll" xml:space="preserve">
+  </data>  <data name="CancelAll" xml:space="preserve">
     <value>Annulla tutto</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="CancelAllDownloads" xml:space="preserve">
+  </data>  <data name="CancelAllDownloads" xml:space="preserve">
     <value>Annullare tutti i download?</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="CancelDownload" xml:space="preserve">
+  </data>  <data name="CancelDownload" xml:space="preserve">
     <value>Annulla download</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="CancelDownloading0" xml:space="preserve">
+  </data>  <data name="CancelDownloading0" xml:space="preserve">
     <value>Annullare il download di {0}?</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="ChangeArtwork" xml:space="preserve">
+  </data>  <data name="ChangeArtwork" xml:space="preserve">
     <value>Cambia copertine</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="CheckForUpdates" xml:space="preserve">
+  </data>  <data name="CheckForUpdates" xml:space="preserve">
     <value>Controlla aggiornamenti</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="CheckForUpdatesDescription" xml:space="preserve">
-    <value>Controlla GitHub per una nuova release. Quando disponibilè verrà scaricata ed installata.</value>
+  </data>  <data name="CheckForUpdatesDescription" xml:space="preserve">
+    <value>Controlla aggiornamenti su GitHub. Quando disponibile verrà scaricata ed installata.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="CheckingForUpdates" xml:space="preserve">
+  </data>  <data name="CheckingForUpdates" xml:space="preserve">
     <value>Ricerca aggiornamenti in corso…</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="CheckingYourEpicAccount" xml:space="preserve">
+  </data>  <data name="CheckingYourEpicAccount" xml:space="preserve">
     <value>Controllo account Epic in corso…</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Choose" xml:space="preserve">
+  </data>  <data name="Choose" xml:space="preserve">
     <value>Scegli</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="ChooseA" xml:space="preserve">
+  </data>  <data name="ChooseA" xml:space="preserve">
     <value>Scegli un {0}</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ChooseHowToConnectYourEpicAccount" xml:space="preserve">
+  </data>  <data name="ChooseHowToConnectYourEpicAccount" xml:space="preserve">
     <value>Scegli come connettere il tuo account Epic.</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="ChooseStore" xml:space="preserve">
+  </data>  <data name="ChooseStore" xml:space="preserve">
     <value>Scegli store</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="ChooseTheTimeFormatInTheLauncherHeader" xml:space="preserve">
+  </data>  <data name="ChooseTheTimeFormatInTheLauncherHeader" xml:space="preserve">
     <value>Scegli il formato dell'ora nell'header del launcher.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ChooseWhatScarlettShows" xml:space="preserve">
+  </data>  <data name="ChooseWhatScarlettShows" xml:space="preserve">
     <value>Scegli cosa mostra Scarlett</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="ChooseWhatThe0OverlayShows" xml:space="preserve">
+  </data>  <data name="ChooseWhatThe0OverlayShows" xml:space="preserve">
     <value>Schegli cosa mostra l'overlay {0}.</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="Clear" xml:space="preserve">
+  </data>  <data name="Clear" xml:space="preserve">
     <value>Pulisci</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="Clear0" xml:space="preserve">
+  </data>  <data name="Clear0" xml:space="preserve">
     <value>Pulire {0}?</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ClearThisMap" xml:space="preserve">
+  </data>  <data name="ClearThisMap" xml:space="preserve">
     <value>Pulisci mappatura</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ClearThisMapDescription" xml:space="preserve">
+  </data>  <data name="ClearThisMapDescription" xml:space="preserve">
     <value>Rimuove ogni modifica di chiavi e bottoni nel mapping in corso. Il mapping del gioco tornerà a quello predefinito; i bottoni posteriori torneranno alla mappatura predefinita.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ClipStarts" xml:space="preserve">
+  </data>  <data name="ClipStarts" xml:space="preserve">
     <value>Inizio clip</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ClipStartsDescription" xml:space="preserve">
+  </data>  <data name="ClipStartsDescription" xml:space="preserve">
     <value>Quanto a lugno tagliare la clip prima dell'uscita dal gioco. Tagliare prima salta il momento in cui metti in pausa.
 </value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Clock" xml:space="preserve">
+  </data>  <data name="Clock" xml:space="preserve">
     <value>Orologio</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Close" xml:space="preserve">
+  </data>  <data name="Close" xml:space="preserve">
     <value>Chiudi</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Close0" xml:space="preserve">
+  </data>  <data name="Close0" xml:space="preserve">
     <value>Chiudere {0}?</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Close0ClosesRightAwayAnything" xml:space="preserve">
+  </data>  <data name="Close0ClosesRightAwayAnything" xml:space="preserve">
     <value>Chiudere {0}? Verrà chiuso immediatamente e perderai ogni progesso dopo l'ultimo salvataggio.</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.HomeQuickResume.cs</comment>
-  </data>
-  <data name="CloseGame" xml:space="preserve">
+  </data>  <data name="CloseGame" xml:space="preserve">
     <value>Chiudi il gioco</value>
     <comment>ShellPage.HomeQuickResume.cs</comment>
-  </data>
-  <data name="CloseSettings" xml:space="preserve">
+  </data>  <data name="CloseSettings" xml:space="preserve">
     <value>Chiudi impostazioni</value>
     <comment>SettingsView.cs</comment>
-  </data>
-  <data name="CloseSuspendedGame" xml:space="preserve">
+  </data>  <data name="CloseSuspendedGame" xml:space="preserve">
     <value>Chiudi gioco sospeso</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CloseSystem" xml:space="preserve">
+  </data>  <data name="CloseSystem" xml:space="preserve">
     <value>Chiudi Sistema</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="CloseThePanel" xml:space="preserve">
+  </data>  <data name="CloseThePanel" xml:space="preserve">
     <value>Chiudi pannello</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="ComingSoon" xml:space="preserve">
+  </data>  <data name="ComingSoon" xml:space="preserve">
     <value>In arrivo</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommunityArtwork" xml:space="preserve">
+  </data>  <data name="CommunityArtwork" xml:space="preserve">
     <value>Copertine della community</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="Confirm" xml:space="preserve">
+  </data>  <data name="Confirm" xml:space="preserve">
     <value>Conferma</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ConnectingEpicGames" xml:space="preserve">
+  </data>  <data name="ConnectingEpicGames" xml:space="preserve">
     <value>Connessione ad Epic Games in corso...</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ConnectingToEpicGames" xml:space="preserve">
+  </data>  <data name="ConnectingToEpicGames" xml:space="preserve">
     <value>Connessione ad Epic Games...</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="Controller" xml:space="preserve">
+  </data>  <data name="Controller" xml:space="preserve">
     <value>Controller</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ControllerButton" xml:space="preserve">
+  </data>  <data name="ControllerButton" xml:space="preserve">
     <value>Bottone controller</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ControllerPreview" xml:space="preserve">
+  </data>  <data name="ControllerPreview" xml:space="preserve">
     <value>Anteprima controller</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="CopyAPIKeyFromSteamGridDBThen" xml:space="preserve">
+  </data>  <data name="CopyAPIKeyFromSteamGridDBThen" xml:space="preserve">
     <value>Copia la tua API key da SteamGridDB, poi prova di nuovo Incolla chiave.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="CouldnOpenSteamGridDBVisitSteamgriddbCom" xml:space="preserve">
+  </data>  <data name="CouldnOpenSteamGridDBVisitSteamgriddbCom" xml:space="preserve">
     <value>Impossibile aprire SteamGridDB. Vai su steamgriddb.com → Preferenze → API.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="CouldnReachMicrosoftSignCheckConnection" xml:space="preserve">
+  </data>  <data name="CouldnReachMicrosoftSignCheckConnection" xml:space="preserve">
     <value>Impossibile raggiungere Microsoft sing-in. Controlla la connessione e riprova.</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
-  </data>
-  <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
+  </data>  <data name="CouldnStartUpdateSelectUpdatesTry" xml:space="preserve">
     <value>Impossibile avviare l'aggiornamento. Seleziona Aggiornamenti e riprova.</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="CouldnTConnectEpicGamesTrySigningInAgain" xml:space="preserve">
+  </data>  <data name="CouldnTConnectEpicGamesTrySigningInAgain" xml:space="preserve">
     <value>Impossibile connettersi ad Epic Games. Rieffettua il login.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="CouldnTDownloadThatImage" xml:space="preserve">
+  </data>  <data name="CouldnTDownloadThatImage" xml:space="preserve">
     <value>Impossibile scaricare l'immagine</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="EpicSignInPageOpenFailed" xml:space="preserve">
+  </data>  <data name="EpicSignInPageOpenFailed" xml:space="preserve">
     <value>Impossibile aprire la pagina di accesso di Epic</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="CouldnTRefreshXboxArtwork" xml:space="preserve">
+  </data>  <data name="CouldnTRefreshXboxArtwork" xml:space="preserve">
     <value>Impossibile ricaricare le copertine Xbox</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="CouldnTUninstall01" xml:space="preserve">
+  </data>  <data name="CouldnTUninstall01" xml:space="preserve">
     <value>Impossibile installare {0}: {1}</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
-  </data>
-  <data name="CouldntConnectToEpicGamesTryAgain" xml:space="preserve">
+  </data>  <data name="CouldntConnectToEpicGamesTryAgain" xml:space="preserve">
     <value>Impossibile connettersi ad Epic Games. Riprova.</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="CouldntOpenTheEpicSignInPage" xml:space="preserve">
+  </data>  <data name="CouldntOpenTheEpicSignInPage" xml:space="preserve">
     <value>Impossibile aprire la pagina di accesso di Epic.</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="Cover" xml:space="preserve">
+  </data>  <data name="Cover" xml:space="preserve">
     <value>Copertina</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DeleteAllCachedArtworkAndDownloadItAgain" xml:space="preserve">
+  </data>  <data name="DeleteAllCachedArtworkAndDownloadItAgain" xml:space="preserve">
     <value>Cancellare la cache delle copertine e scaricarle di nuovo?</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="DeletesTheGameFromThisDevice" xml:space="preserve">
+  </data>  <data name="DeletesTheGameFromThisDevice" xml:space="preserve">
     <value>Elimina il gioco da questo dispositivo</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Details" xml:space="preserve">
+  </data>  <data name="Details" xml:space="preserve">
     <value>Dettagli</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Device" xml:space="preserve">
+  </data>  <data name="Device" xml:space="preserve">
     <value>Dispositivo</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="DeviceControl" xml:space="preserve">
+  </data>  <data name="DeviceControl" xml:space="preserve">
     <value>Controllo del dispositivo</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="DeviceProfile" xml:space="preserve">
+  </data>  <data name="DeviceProfile" xml:space="preserve">
     <value>Profilo del dispositivo</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="DeviceProfileDescription" xml:space="preserve">
+  </data>  <data name="DeviceProfileDescription" xml:space="preserve">
     <value>Imposta il dispositivo mostrato in Impostazioni controller. I limiti TDP saranno rilevati automaticamente.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Done" xml:space="preserve">
+  </data>  <data name="Done" xml:space="preserve">
     <value>Fine</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="DownloadAndInstall" xml:space="preserve">
+  </data>  <data name="DownloadAndInstall" xml:space="preserve">
     <value>Scarica e installa</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DownloadNow" xml:space="preserve">
+  </data>  <data name="DownloadNow" xml:space="preserve">
     <value>Scarica ora</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="Downloading0" xml:space="preserve">
+  </data>  <data name="Downloading0" xml:space="preserve">
     <value>Download di {0}</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
-  </data>
-  <data name="DownloadingArtwork" xml:space="preserve">
+  </data>  <data name="DownloadingArtwork" xml:space="preserve">
     <value>Download delle copertine in corso…</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="DownloadingScarlett0" xml:space="preserve">
+  </data>  <data name="DownloadingScarlett0" xml:space="preserve">
     <value>Download di Scarlett {0}…</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
-  </data>
-  <data name="Editing" xml:space="preserve">
+  </data>  <data name="Editing" xml:space="preserve">
     <value>Modifica</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="EditingDescription" xml:space="preserve">
+  </data>  <data name="EditingDescription" xml:space="preserve">
     <value>La mappatura predefinita si applica a ogni gioco. Quella specifica cambia solo i bottoni modificati; il resto segue la mappatura predefinita.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="Enter" xml:space="preserve">
+  </data>  <data name="Enter" xml:space="preserve">
     <value>Invio</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="EpicAuthorizationCode" xml:space="preserve">
+  </data>  <data name="EpicAuthorizationCode" xml:space="preserve">
     <value>Codice di autorizzazione Epic</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="EpicGamesAccount" xml:space="preserve">
+  </data>  <data name="EpicGamesAccount" xml:space="preserve">
     <value>Account Epic Games</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="EpicGamesAccountDescription" xml:space="preserve">
+  </data>  <data name="EpicGamesAccountDescription" xml:space="preserve">
     <value>Accedi per scaricare e avviare i giochi Epic tramite Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="EpicGamesAccountLinked" xml:space="preserve">
+  </data>  <data name="EpicGamesAccountLinked" xml:space="preserve">
     <value>Account Epic Games collegato.</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="EpicGamesSignIn" xml:space="preserve">
+  </data>  <data name="EpicGamesSignIn" xml:space="preserve">
     <value>Accesso a Epic Games</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="EpicInstallFolder" xml:space="preserve">
+  </data>  <data name="EpicInstallFolder" xml:space="preserve">
     <value>Cartella di installazione epica</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="FSRRadeonSuperResolution" xml:space="preserve">
+  </data>  <data name="FSRRadeonSuperResolution" xml:space="preserve">
     <value>FSR (Radeon Super Resolution)</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
+  </data>  <data name="FSRRadeonSuperResolutionDescription" xml:space="preserve">
     <value>Migliora i giochi che vengono eseguiti a schermo intero con una risoluzione inferiore rispetto al display, per più fotogrammi con un'immagine nitida. Riduci la risoluzione nel gioco, altrimenti usa l'opzione Risoluzione nel Command Center.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FSRSharpness" xml:space="preserve">
+  </data>  <data name="FSRSharpness" xml:space="preserve">
     <value>Nitidezza FSR</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">
+  </data>  <data name="FetchArtAgainYourPicksAreKept" xml:space="preserve">
     <value>Recupera di nuovo le copertine (le tue scelte vengono mantenute)</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="FixXboxArtwork" xml:space="preserve">
+  </data>  <data name="FixXboxArtwork" xml:space="preserve">
     <value>Correggi le copertine Xbox</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="FixXboxTileArtwork" xml:space="preserve">
+  </data>  <data name="FixXboxTileArtwork" xml:space="preserve">
     <value>Correggere le copertine dei tile Xbox?</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="FixedPortrait" xml:space="preserve">
+  </data>  <data name="FixedPortrait" xml:space="preserve">
     <value>Ritratto fisso</value>
     <comment>HomeTheme.cs</comment>
-  </data>
-  <data name="FixedSquare" xml:space="preserve">
+  </data>  <data name="FixedSquare" xml:space="preserve">
     <value>Quadrato fisso</value>
     <comment>HomeTheme.cs</comment>
-  </data>
-  <data name="FrameGenerationAFMF" xml:space="preserve">
+  </data>  <data name="FrameGenerationAFMF" xml:space="preserve">
     <value>Generazione di frame (AFMF)</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="FrameGenerationAFMFDescription" xml:space="preserve">
+  </data>  <data name="FrameGenerationAFMFDescription" xml:space="preserve">
     <value>AMD Fluid Motion Frames aggiunge fotogrammi generati nei giochi DirectX 11 e 12 per un movimento più fluido. </value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="Friends" xml:space="preserve">
+  </data>  <data name="Friends" xml:space="preserve">
     <value>Amici</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="FriendsPage" xml:space="preserve">
+  </data>  <data name="FriendsPage" xml:space="preserve">
     <value>Scheda amici</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="FrozenFrame" xml:space="preserve">
+  </data>  <data name="FrozenFrame" xml:space="preserve">
     <value>Frame congelato</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="FullLibrary" xml:space="preserve">
+  </data>  <data name="FullLibrary" xml:space="preserve">
     <value>Raccolta completa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="GameArt" xml:space="preserve">
+  </data>  <data name="GameArt" xml:space="preserve">
     <value>Copertine</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GameClosesRightAwayAnythingSince" xml:space="preserve">
+  </data>  <data name="GameClosesRightAwayAnythingSince" xml:space="preserve">
     <value>La partita si chiude subito. Perderai i progressi non salvati.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="GameLogos" xml:space="preserve">
+  </data>  <data name="GameLogos" xml:space="preserve">
     <value>Loghi dei giochi</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GameLogosDescription" xml:space="preserve">
+  </data>  <data name="GameLogosDescription" xml:space="preserve">
     <value>Mostra il logo del gioco come titolo nella Home. Disattiva per mostrare il titolo testuale.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GameName" xml:space="preserve">
+  </data>  <data name="GameName" xml:space="preserve">
     <value>Nome del gioco</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="GamePass" xml:space="preserve">
+  </data>  <data name="GamePass" xml:space="preserve">
     <value>Game Pass</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="GamePassPage" xml:space="preserve">
+  </data>  <data name="GamePassPage" xml:space="preserve">
     <value>Pagina del Game Pass</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GameplayClips" xml:space="preserve">
+  </data>  <data name="GameplayClips" xml:space="preserve">
     <value>Clip di gioco</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GameplayClipsDescription" xml:space="preserve">
+  </data>  <data name="GameplayClipsDescription" xml:space="preserve">
     <value>Mostra una clip di 3 secondi del momendo in cui hai lasciato il gioco: nella Home, nel menu di gioco o in entrambi. Off disattiva la registrazione in background, che ha un leggero impatto su batteria e CPU mentre giochi.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GamesShown" xml:space="preserve">
+  </data>  <data name="GamesShown" xml:space="preserve">
     <value>Giochi mostrati</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GamesShownDescription" xml:space="preserve">
+  </data>  <data name="GamesShownDescription" xml:space="preserve">
     <value>Scegli quanti giochi recenti verranno visualizzati in Home.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="GamesWithTheirOwnMap" xml:space="preserve">
+  </data>  <data name="GamesWithTheirOwnMap" xml:space="preserve">
     <value>Giochi con il proprio mapping</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="GetTheTool" xml:space="preserve">
+  </data>  <data name="GetTheTool" xml:space="preserve">
     <value>Ottieni lo strumento</value>
     <comment>SetupPage.xaml.cs</comment>
-  </data>
-  <data name="GettingASignInCode" xml:space="preserve">
+  </data>  <data name="GettingASignInCode" xml:space="preserve">
     <value>Ottenimento di un codice di accesso…</value>
     <comment>ShellPage.XboxSignIn.cs</comment>
-  </data>
-  <data name="GoToLibrary" xml:space="preserve">
+  </data>  <data name="GoToLibrary" xml:space="preserve">
     <value>Vai alla Raccolta</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="Graphics" xml:space="preserve">
+  </data>  <data name="Graphics" xml:space="preserve">
     <value>Grafica</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HardwareDetected" xml:space="preserve">
+  </data>  <data name="HardwareDetected" xml:space="preserve">
     <value>Hardware rilevato</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Hidden" xml:space="preserve">
+  </data>  <data name="Hidden" xml:space="preserve">
     <value>Nascosto</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="Home" xml:space="preserve">
+  </data>  <data name="Home" xml:space="preserve">
     <value>Home</value>
     <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="HomeAndLibrary" xml:space="preserve">
+  </data>  <data name="HomeAndLibrary" xml:space="preserve">
     <value>Home e Raccolta</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="HomeAndMenu" xml:space="preserve">
+  </data>  <data name="HomeAndMenu" xml:space="preserve">
     <value>Home e menu</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HomeBackground" xml:space="preserve">
+  </data>  <data name="HomeBackground" xml:space="preserve">
     <value>Sfondo Home</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="HomeOnly" xml:space="preserve">
+  </data>  <data name="HomeOnly" xml:space="preserve">
     <value>Solo Home</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve">
+  </data>  <data name="HomeRowInSquareAndFixedSquare" xml:space="preserve">
     <value>Riga iniziale in quadrato e quadrato fisso</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
+  </data>  <data name="HowFarPullBeforeTriggerCounts" xml:space="preserve">
     <value>Quanto a fondo premere il grilletto prima che venga registrata la corsa completa.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="HowGamesOnHomeLookCan" xml:space="preserve">
-    <value>Come appaiono i giochi su Home. Puoi cambiare scelta in Impostazioni → Home.</value>
+  </data>  <data name="HowGamesOnHomeLookCan" xml:space="preserve">
+    <value>Come appaiono i giochi in Home. Puoi cambiare scelta in Impostazioni → Home.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="HowItWorks" xml:space="preserve">
+  </data>  <data name="HowItWorks" xml:space="preserve">
     <value>Come funziona</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="HowShouldQuickResumeWork" xml:space="preserve">
-    <value>Come dovrebbe funzionare Quick Resume?</value>
+  </data>  <data name="HowShouldQuickResumeWork" xml:space="preserve">
+    <value>Come vuoi utilizzare Quick Resume?</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="HowShouldScarlettUpdate" xml:space="preserve">
-    <value>Come dovrebbe aggiornarsi Scarlett?</value>
+  </data>  <data name="HowShouldScarlettUpdate" xml:space="preserve">
+    <value>Come vuoi che si aggiorni Scarlett?</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="ImageSharpening" xml:space="preserve">
+  </data>  <data name="ImageSharpening" xml:space="preserve">
     <value>Nitidezza dell'immagine</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="ImageSharpeningDescription" xml:space="preserve">
+  </data>  <data name="ImageSharpeningDescription" xml:space="preserve">
     <value>Radeon Image Sharpening rende ogni gioco più nitido, soprattutto a risoluzioni più basse.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="InGame" xml:space="preserve">
+  </data>  <data name="InGame" xml:space="preserve">
     <value>Nel gioco</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InGameMenu" xml:space="preserve">
+  </data>  <data name="InGameMenu" xml:space="preserve">
     <value>Menù di gioco</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InGameMenuDescription" xml:space="preserve">
+  </data>  <data name="InGameMenuDescription" xml:space="preserve">
     <value>Il bottone Command Center apre il menu a schermo intero di Scarlett mentre un gioco è in esecuzione. Al di fuori di un gioco, apre la Game Bar.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InGameMenuOnly" xml:space="preserve">
+  </data>  <data name="InGameMenuOnly" xml:space="preserve">
     <value>Solo menu di gioco</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InYourLibraryNotInstalled" xml:space="preserve">
+  </data>  <data name="InYourLibraryNotInstalled" xml:space="preserve">
     <value>Nella tua raccolta · non installato</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="IncludeGamesFrom0InYourLibrary" xml:space="preserve">
+  </data>  <data name="IncludeGamesFrom0InYourLibrary" xml:space="preserve">
     <value>Includi giochi di {0} nella tua raccolta.</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Settings.cs</comment>
-  </data>
-  <data name="IncludedWithGamePass" xml:space="preserve">
+  </data>  <data name="IncludedWithGamePass" xml:space="preserve">
     <value>Incluso con Game Pass</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="InstallScarlett0ScarlettWillClose" xml:space="preserve">
+  </data>  <data name="InstallScarlett0ScarlettWillClose" xml:space="preserve">
     <value>Installare Scarlett {0}? </value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
-  </data>
-  <data name="InstallTheXboxAppToSignIn" xml:space="preserve">
+  </data>  <data name="InstallTheXboxAppToSignIn" xml:space="preserve">
     <value>Installa l'app Xbox per accedere.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InstallUpdatesAutomatically" xml:space="preserve">
+  </data>  <data name="InstallUpdatesAutomatically" xml:space="preserve">
     <value>Installa gli aggiornamenti automaticamente</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InstallUpdatesAutomaticallyDescription" xml:space="preserve">
+  </data>  <data name="InstallUpdatesAutomaticallyDescription" xml:space="preserve">
     <value>Installa automaticamente gli aggiornamenti mentre si è in Home, senza giochi in esecuzione. Scarlett si riavvierà per aggiornarsi e Windows chiederà l'approvazione.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Installed" xml:space="preserve">
+  </data>  <data name="Installed" xml:space="preserve">
     <value>Installati</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="InstalledPrograms" xml:space="preserve">
+  </data>  <data name="InstalledPrograms" xml:space="preserve">
     <value>Programmi installati</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="InstalledPrograms0" xml:space="preserve">
+  </data>  <data name="InstalledPrograms0" xml:space="preserve">
     <value>Programmi installati ({0})</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
-  </data>
-  <data name="InstallsHereInScarlett" xml:space="preserve">
+  </data>  <data name="InstallsHereInScarlett" xml:space="preserve">
     <value>Installa qui in Scarlett</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="IsThereAnyDealAPIKey" xml:space="preserve">
+  </data>  <data name="IsThereAnyDealAPIKey" xml:space="preserve">
     <value>Chiave API IsThereAnyDeal</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="JumpBackIn" xml:space="preserve">
+  </data>  <data name="JumpBackIn" xml:space="preserve">
     <value>Riprendi a giocare</value>
     <comment>ShellPreview.cs</comment>
-  </data>
-  <data name="KeepCurrent" xml:space="preserve">
+  </data>  <data name="KeepCurrent" xml:space="preserve">
     <value>Tieni l'attuale</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="KeepCurrentArtwork" xml:space="preserve">
+  </data>  <data name="KeepCurrentArtwork" xml:space="preserve">
     <value>Mantieni le copertine attuali</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="LastPlayed2" xml:space="preserve">
+  </data>  <data name="LastPlayed2" xml:space="preserve">
     <value>Ultima partita </value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
+  </data>  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
     <value>Esci dalla modalità Xbox e chiudi Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Library" xml:space="preserve">
+  </data>  <data name="Library" xml:space="preserve">
     <value>Raccolta</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="License" xml:space="preserve">
+  </data>  <data name="License" xml:space="preserve">
     <value>Licenza</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="LicenseDescription" xml:space="preserve">
+  </data>  <data name="LicenseDescription" xml:space="preserve">
     <value>Gratuito e open source. I componenti di terze parti mantengono le proprie licenze.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="LinkSteamAccount" xml:space="preserve">
+  </data>  <data name="LinkSteamAccount" xml:space="preserve">
     <value>Collega l'account Steam</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
-  </data>
-  <data name="LoadingTheStore" xml:space="preserve">
+  </data>  <data name="LoadingTheStore" xml:space="preserve">
     <value>Caricamento store…</value>
     <comment>ShellPage.Store.cs</comment>
-  </data>
-  <data name="Look" xml:space="preserve">
+  </data>  <data name="Look" xml:space="preserve">
     <value>Aspetto</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="LookUpEpicAndGOGPricesInYourCurrency" xml:space="preserve">
+  </data>  <data name="LookUpEpicAndGOGPricesInYourCurrency" xml:space="preserve">
     <value>Controlla i prezzi di Epic e GOG nella tua valuta.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="MIT" xml:space="preserve">
+  </data>  <data name="MIT" xml:space="preserve">
     <value>MIT</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ManageLibrary" xml:space="preserve">
+  </data>  <data name="ManageLibrary" xml:space="preserve">
     <value>Gestisci la raccolta</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="MostPlayed" xml:space="preserve">
+  </data>  <data name="MostPlayed" xml:space="preserve">
     <value>Più giocati</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="MoveUp" xml:space="preserve">
+  </data>  <data name="MoveUp" xml:space="preserve">
     <value>Vai su</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="NavigationSounds" xml:space="preserve">
+  </data>  <data name="NavigationSounds" xml:space="preserve">
     <value>Suoni di navigazione</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="NavigationSoundsDescription" xml:space="preserve">
+  </data>  <data name="NavigationSoundsDescription" xml:space="preserve">
     <value>Riproduci suoni mentre ti sposti nei menu e selezioni gli elementi.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="No" xml:space="preserve">
+  </data>  <data name="No" xml:space="preserve">
     <value>No</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="NoAppsYet" xml:space="preserve">
+  </data>  <data name="NoAppsYet" xml:space="preserve">
     <value>Nessuna app presente.</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="NoGamesHereYet" xml:space="preserve">
+  </data>  <data name="NoGamesHereYet" xml:space="preserve">
     <value>Nessun gioco presente.</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="NotLinked" xml:space="preserve">
+  </data>  <data name="NotLinked" xml:space="preserve">
     <value>Non collegato</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="NotPlayedYet" xml:space="preserve">
+  </data>  <data name="NotPlayedYet" xml:space="preserve">
     <value>Non ancora giocato</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="NotSignedIn" xml:space="preserve">
+  </data>  <data name="NotSignedIn" xml:space="preserve">
     <value>Accesso non effettuato</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
+  </data>  <data name="NothingDownloadingPickGameGamePass" xml:space="preserve">
     <value>Non ci sono download in corso.</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="NothingHere" xml:space="preserve">
+  </data>  <data name="NothingHere" xml:space="preserve">
     <value>Niente qui.</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="NothingHidden" xml:space="preserve">
+  </data>  <data name="NothingHidden" xml:space="preserve">
     <value>Non ci sono giochi o app nascosti.</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="NothingToAddHere" xml:space="preserve">
+  </data>  <data name="NothingToAddHere" xml:space="preserve">
     <value>Niente da aggiungere qui</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Off" xml:space="preserve">
+  </data>  <data name="Off" xml:space="preserve">
     <value>Off</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="On" xml:space="preserve">
+  </data>  <data name="On" xml:space="preserve">
     <value>On</value>
-    <comment>ShellPage.Settings.cs </comment>
-  </data>
-  <data name="Open" xml:space="preserve">
+    <comment>ShellPage.Settings.cs</comment>
+  </data>  <data name="Open" xml:space="preserve">
     <value>Apri</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="OpenLibrary" xml:space="preserve">
+  </data>  <data name="OpenLibrary" xml:space="preserve">
     <value>Apri raccolta</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="OpenLogFolder" xml:space="preserve">
+  </data>  <data name="OpenLogFolder" xml:space="preserve">
     <value>Apri la cartella di log</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="OpenLogFolderDescription" xml:space="preserve">
+  </data>  <data name="OpenLogFolderDescription" xml:space="preserve">
     <value>Apri i file di diagnostica locali del launcher in Esplora file.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
+  </data>  <data name="OpenTheReleaseNotesOnGitHub" xml:space="preserve">
     <value>Apri le note di rilascio su GitHub.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="OpenXboxApp" xml:space="preserve">
+  </data>  <data name="OpenXboxApp" xml:space="preserve">
     <value>Apri l'app Xbox</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="OpenXboxAppDescription" xml:space="preserve">
+  </data>  <data name="OpenXboxAppDescription" xml:space="preserve">
     <value>Gestisci l'account Xbox utilizzato dai giochi Xbox e Game Pass.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="OtherWindowsPC" xml:space="preserve">
+  </data>  <data name="OtherWindowsPC" xml:space="preserve">
     <value>Altro PC Windows</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Pause" xml:space="preserve">
+  </data>  <data name="Pause" xml:space="preserve">
     <value>Pausa</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="PauseAll" xml:space="preserve">
+  </data>  <data name="PauseAll" xml:space="preserve">
     <value>Metti tutto in pausa</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="PauseResume" xml:space="preserve">
+  </data>  <data name="PauseResume" xml:space="preserve">
     <value>Pausa/Riprendi</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="PauseWhenTheMenuOpens" xml:space="preserve">
+  </data>  <data name="PauseWhenTheMenuOpens" xml:space="preserve">
     <value>Metti in pausa quando si apre il menu</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
+  </data>  <data name="PauseWhenTheMenuOpensDescription" xml:space="preserve">
     <value>Mantieni il frame del gioco corrente mentre il menu è aperto. </value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Paused2" xml:space="preserve">
+  </data>  <data name="Paused2" xml:space="preserve">
     <value>· in pausa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="PerformanceControl" xml:space="preserve">
+  </data>  <data name="PerformanceControl" xml:space="preserve">
     <value>Controllo delle prestazioni</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="PerformanceControlDescription" xml:space="preserve">
+  </data>  <data name="PerformanceControlDescription" xml:space="preserve">
     <value>Armoury Crate utilizza le proprie modalità di prestazione. Scarlett permette di settare wattaggio custom per gioco e disattiva il controllo di Armoury Crate.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="PlayInstall" xml:space="preserve">
+  </data>  <data name="PlayInstall" xml:space="preserve">
     <value>Riproduci/Installa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="PositionDescription" xml:space="preserve">
+  </data>  <data name="PositionDescription" xml:space="preserve">
     <value>Scegli come mostrare i giochi sospesi.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="PowerUnavailableNoAsusDriver" xml:space="preserve">
+  </data>  <data name="PowerUnavailableNoAsusDriver" xml:space="preserve">
     <value>Non disponibile: manca il driver di sistema ASUS. Necessario reinstaller Armoury Crate.</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
-  </data>
-  <data name="PowerUnavailableNoLenovoInterface" xml:space="preserve">
+  </data>  <data name="PowerUnavailableNoLenovoInterface" xml:space="preserve">
     <value>Non disponibile: su questo dispositivo manca l'interfaccia di alimentazione Lenovo. Prova ad aggiornare BIOS e driver Lenovo.</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
-  </data>
-  <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
+  </data>  <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
     <value>Non disponibile: Scarlett non ha ancora il controllo di questo dispositivo (funziona sui modelli ROG Ally e Legion Go).</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ReDownload" xml:space="preserve">
+  </data>  <data name="ReDownload" xml:space="preserve">
     <value>Riscarica</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ReDownloadAllArtwork" xml:space="preserve">
+  </data>  <data name="ReDownloadAllArtwork" xml:space="preserve">
     <value>Riscarica tutte le copertine</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ReDownloadAllArtworkDescription" xml:space="preserve">
+  </data>  <data name="ReDownloadAllArtworkDescription" xml:space="preserve">
     <value>Cancella copertine, banner e loghi memorizzati nella cache, quindi scaricali di nuovo.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="RecentlyPlayed" xml:space="preserve">
+  </data>  <data name="RecentlyPlayed" xml:space="preserve">
     <value>Giocati di recente</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="RefreshLibraryNow" xml:space="preserve">
+  </data>  <data name="RefreshLibraryNow" xml:space="preserve">
     <value>Aggiorna la raccolta now</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="RefreshStoreLists" xml:space="preserve">
+  </data>  <data name="RefreshStoreLists" xml:space="preserve">
     <value>Aggiorna gli elenchi dei negozi</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="RefreshingLibrary" xml:space="preserve">
+  </data>  <data name="RefreshingLibrary" xml:space="preserve">
     <value>Aggiornamento della raccolta…</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ReloadTheStoreAndGamePassListings" xml:space="preserve">
+  </data>  <data name="ReloadTheStoreAndGamePassListings" xml:space="preserve">
     <value>Ricarica gli elenchi dello Store e del Game Pass.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ResumeAll" xml:space="preserve">
+  </data>  <data name="ResumeAll" xml:space="preserve">
     <value>Riprendi tutto</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="Retry" xml:space="preserve">
+  </data>  <data name="Retry" xml:space="preserve">
     <value>Riprova</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="RunningInTheBackground" xml:space="preserve">
+  </data>  <data name="RunningInTheBackground" xml:space="preserve">
     <value>Avvia in background</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="ScanYourSourcesForChanges" xml:space="preserve">
+  </data>  <data name="ScanYourSourcesForChanges" xml:space="preserve">
     <value>Scansiona fonti per modifiche.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Scarlett0IsAvailable" xml:space="preserve">
+  </data>  <data name="Scarlett0IsAvailable" xml:space="preserve">
     <value>Scarlett {0} è disponibile</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
-  </data>
-  <data name="ScarlettIsTheHomeApp" xml:space="preserve">
+  </data>  <data name="ScarlettIsTheHomeApp" xml:space="preserve">
     <value>Scarlett è la home app</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ScarlettIsTheHomeAppDescription" xml:space="preserve">
+  </data>  <data name="ScarlettIsTheHomeAppDescription" xml:space="preserve">
     <value>Mostra se Windows utilizza Scarlett come app home in modalità Xbox.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ScarlettSetupIsOpenFinishTheUpdateThere" xml:space="preserve">
+  </data>  <data name="ScarlettSetupIsOpenFinishTheUpdateThere" xml:space="preserve">
     <value>La configurazione di Scarlett è completa. </value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="SearchFailedCheckYourConnection" xml:space="preserve">
+  </data>  <data name="SearchFailedCheckYourConnection" xml:space="preserve">
     <value>Ricerca fallita. Controlla la connessione.</value>
     <comment>ShellPage.Store.cs</comment>
-  </data>
-  <data name="ShellPageABOUT.Text" xml:space="preserve">
+  </data>  <data name="ShellPageABOUT.Text" xml:space="preserve">
     <value>INFO</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageAllGames.Text" xml:space="preserve">
+  </data>  <data name="ShellPageAllGames.Text" xml:space="preserve">
     <value>Tutti i giochi</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageCancel.Text" xml:space="preserve">
+  </data>  <data name="ShellPageCancel.Text" xml:space="preserve">
     <value>Annulla</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageClose.Text" xml:space="preserve">
+  </data>  <data name="ShellPageClose.Text" xml:space="preserve">
     <value>Chiudi</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageEmptyText.Text" xml:space="preserve">
+  </data>  <data name="ShellPageEmptyText.Text" xml:space="preserve">
     <value>Ricerca giochi in corso..</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageGpLoadingText.Text" xml:space="preserve">
+  </data>  <data name="ShellPageGpLoadingText.Text" xml:space="preserve">
     <value>Caricamento del Game Pass…</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageGpMediaLabel.Text" xml:space="preserve">
+  </data>  <data name="ShellPageGpMediaLabel.Text" xml:space="preserve">
     <value>MEDIA</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageHoldToSkipTheTour.Text" xml:space="preserve">
+  </data>  <data name="ShellPageHoldToSkipTheTour.Text" xml:space="preserve">
     <value>Tieni premuto per saltare il tour</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageJumpLabel.Text" xml:space="preserve">
+  </data>  <data name="ShellPageJumpLabel.Text" xml:space="preserve">
     <value>Riprendi a giocare</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageLibLoadingText.Text" xml:space="preserve">
+  </data>  <data name="ShellPageLibLoadingText.Text" xml:space="preserve">
     <value>Caricamento della raccolta…</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageOptions.Text" xml:space="preserve">
+  </data>  <data name="ShellPageOptions.Text" xml:space="preserve">
     <value>Opzioni</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPagePlayLabel.Text" xml:space="preserve">
+  </data>  <data name="ShellPagePlayLabel.Text" xml:space="preserve">
     <value>Gioca</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPagePreviousNext.Text" xml:space="preserve">
+  </data>  <data name="ShellPagePreviousNext.Text" xml:space="preserve">
     <value>Precedente/successivo</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageQuickResumeStripHeading.Text" xml:space="preserve">
+  </data>  <data name="ShellPageQuickResumeStripHeading.Text" xml:space="preserve">
     <value>QUICK RESUME</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageQuickResume.Text" xml:space="preserve">
+  </data>  <data name="ShellPageQuickResume.Text" xml:space="preserve">
     <value>Quick Resume</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageSection.Text" xml:space="preserve">
+  </data>  <data name="ShellPageSection.Text" xml:space="preserve">
     <value>Sezione</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageStore.Text" xml:space="preserve">
+  </data>  <data name="ShellPageStore.Text" xml:space="preserve">
     <value>Store</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageStoreSearchBox.PlaceholderText" xml:space="preserve">
+  </data>  <data name="ShellPageStoreSearchBox.PlaceholderText" xml:space="preserve">
     <value>Cerca Steam, Xbox ed Epic</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="ShellPageWelcomeTourSkip.Content" xml:space="preserve">
+  </data>  <data name="ShellPageWelcomeTourSkip.Content" xml:space="preserve">
     <value>Salta il tour</value>
     <comment>ShellPage.xaml</comment>
-  </data>
-  <data name="SignedIn" xml:space="preserve">
+  </data>  <data name="SignedIn" xml:space="preserve">
     <value>Accesso effettuato</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SortAndFilter" xml:space="preserve">
+  </data>  <data name="SortAndFilter" xml:space="preserve">
     <value>Ordina e filtra</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="SortBy" xml:space="preserve">
+  </data>  <data name="SortBy" xml:space="preserve">
     <value>Ordina per</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="Sources" xml:space="preserve">
+  </data>  <data name="Sources" xml:space="preserve">
     <value>Fonti</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="StartInXboxModeAtSignIn" xml:space="preserve">
+  </data>  <data name="StartInXboxModeAtSignIn" xml:space="preserve">
     <value>Avvia in modalità Xbox</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SteamAccount" xml:space="preserve">
+  </data>  <data name="SteamAccount" xml:space="preserve">
     <value>Account Steam</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SteamAccountDescription" xml:space="preserve">
+  </data>  <data name="SteamAccountDescription" xml:space="preserve">
     <value>Collega il tuo profilo Steam a Scarlett per vedere amici ed attività. Steam continuerà a gestire installazioni e avvio giochi.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SteamAccountLinked" xml:space="preserve">
+  </data>  <data name="SteamAccountLinked" xml:space="preserve">
     <value>Account Steam collegato</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
-  </data>
-  <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
+  </data>  <data name="SteamAccountWasntLinkedTrySigningInAgain" xml:space="preserve">
     <value>Account Steam non collegato. Rieffettua il login.</value>
     <comment>ShellPage.SteamSignIn.cs</comment>
-  </data>
-  <data name="SteamGridDBAPIKey" xml:space="preserve">
+  </data>  <data name="SteamGridDBAPIKey" xml:space="preserve">
     <value>Chiave API SteamGridDB</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SteamGridDBAPIKeyDescription" xml:space="preserve">
+  </data>  <data name="SteamGridDBAPIKeyDescription" xml:space="preserve">
     <value>Opzionale. Integra copertine, banner e loghi della community a quelli degli store.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="StoreListsWillRefresh" xml:space="preserve">
+  </data>  <data name="StoreListsWillRefresh" xml:space="preserve">
     <value>Gli elenchi dei negozi verranno aggiornati</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="StorePage" xml:space="preserve">
+  </data>  <data name="StorePage" xml:space="preserve">
     <value>Pagina dello store</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SuspendWhenSwitchingGames" xml:space="preserve">
+  </data>  <data name="SuspendWhenSwitchingGames" xml:space="preserve">
     <value>Sospendi quando cambi gioco</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SuspendWhenSwitchingGamesDescription" xml:space="preserve">
+  </data>  <data name="SuspendWhenSwitchingGamesDescription" xml:space="preserve">
     <value>Sospende automaticamente il gioco in corso quando passi ad un altro.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="SuspendedResumesRightWhereYouLeftOff" xml:space="preserve">
+  </data>  <data name="SuspendedResumesRightWhereYouLeftOff" xml:space="preserve">
     <value>Sospeso · riprendi da dove hai lasciato</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="System" xml:space="preserve">
+  </data>  <data name="System" xml:space="preserve">
     <value>Sistema</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="TakeTheTour" xml:space="preserve">
+  </data>  <data name="TakeTheTour" xml:space="preserve">
     <value>Inizia il tour</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="TakeTheTourDescription" xml:space="preserve">
+  </data>  <data name="TakeTheTourDescription" xml:space="preserve">
     <value>Una tour guidato nelle funzionalità di Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Text01Games" xml:space="preserve">
+  </data>  <data name="Text01Games" xml:space="preserve">
     <value>{0} · {1} giochi</value>
-    <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs </comment>
-  </data>
-  <data name="Text0Games1Apps2Sources" xml:space="preserve">
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
+  </data>  <data name="Text0Games1Apps2Sources" xml:space="preserve">
     <value>{0} giochi · {1} app · {2} fonti</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
-  </data>
-  <data name="Text12Hour" xml:space="preserve">
+  </data>  <data name="Text12Hour" xml:space="preserve">
     <value>12 ore</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Text24Hour" xml:space="preserve">
+  </data>  <data name="Text24Hour" xml:space="preserve">
     <value>24 ore</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ThanksToOmniConsole" xml:space="preserve">
+  </data>  <data name="ThanksToOmniConsole" xml:space="preserve">
     <value>Grazie a OmniConsole</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ThanksToOmniConsoleDescription" xml:space="preserve">
+  </data>  <data name="ThanksToOmniConsoleDescription" xml:space="preserve">
     <value>Scarlett è partita come fork di OmniConsole di 8bit2qubit e utilizza il suo strumento Xbox Full Screen Experience.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Theme" xml:space="preserve">
+  </data>  <data name="Theme" xml:space="preserve">
     <value>Tema</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ThemeDescription" xml:space="preserve">
+  </data>  <data name="ThemeDescription" xml:space="preserve">
     <value>Scegli riquadri larghi, quadrati o verticali. I temi fissi mantengono la propria forma quando vengono selezionati.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
+  </data>  <data name="TimePlayedAndAchievementsDescription" xml:space="preserve">
     <value>Mostra tempo di gioco e obiettivi sotto il gioco selezionato nella Home e nelle pagine dei giochi. Per i giochi Xbox, gli obiettivi non sono ancora supportati e il tempo di gioco parte dal primo avvio in Scarlett.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Type" xml:space="preserve">
+  </data>  <data name="Type" xml:space="preserve">
     <value>Tipo</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="UpNext" xml:space="preserve">
+  </data>  <data name="UpNext" xml:space="preserve">
     <value>Prossimo</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="UpdateMessages" xml:space="preserve">
+  </data>  <data name="UpdateMessages" xml:space="preserve">
     <value>Avviso aggiornamento</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="UpdateMessagesDescription" xml:space="preserve">
+  </data>  <data name="UpdateMessagesDescription" xml:space="preserve">
     <value>Avvisami quando è disponibile una nuova versione e mostra una notifica su Impostazioni finché non viene installata.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Updates" xml:space="preserve">
+  </data>  <data name="Updates" xml:space="preserve">
     <value>Aggiornamenti</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="UpdatingScarlettTo0" xml:space="preserve">
+  </data>  <data name="UpdatingScarlettTo0" xml:space="preserve">
     <value>Aggiornamento di Scarlett a {0}…</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.xaml.cs</comment>
-  </data>
-  <data name="ViewAll0" xml:space="preserve">
+  </data>  <data name="ViewAll0" xml:space="preserve">
     <value>Visualizza tutto ({0})</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.Library.cs</comment>
-  </data>
-  <data name="XboxFriendsDescription" xml:space="preserve">
+  </data>  <data name="XboxFriendsDescription" xml:space="preserve">
     <value>Accedi a Xbox per vedere i tuoi amici e i giochi con cui giocano nella pagina Amici. Questo accesso non è approvato da Microsoft e potrebbe smettere di funzionare, tuttavia i giochi continueranno ad usare l'account dell'app Xbox.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="Yes" xml:space="preserve">
+  </data>  <data name="Yes" xml:space="preserve">
     <value>Sì</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="YourRecentGamesAndFullLibrary" xml:space="preserve">
+  </data>  <data name="YourRecentGamesAndFullLibrary" xml:space="preserve">
     <value>Giocati di recente e raccolta</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="YourSteamGridDBKeyIsAlreadySet" xml:space="preserve">
+  </data>  <data name="YourSteamGridDBKeyIsAlreadySet" xml:space="preserve">
     <value>Chiave SteamGridDB già impostata.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="CouldNotStartGame" xml:space="preserve">
+  </data>  <data name="CouldNotStartGame" xml:space="preserve">
     <value>Impossibile avviare {0}. {1}</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="MinimalUi" xml:space="preserve">
-    <value>Minima UI</value>
+  </data>  <data name="MinimalUi" xml:space="preserve">
+    <value>Minimal UI</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ExperimentalDeviceName" xml:space="preserve">
+  </data>  <data name="ExperimentalDeviceName" xml:space="preserve">
     <value>{0} (sperimentale)&lt;/value&gt;
   </value>
     <comment>LibraryService.cs</comment>
-  </data>
-  <data name="ExperimentalDeviceSupport" xml:space="preserve">
+  </data>  <data name="ExperimentalDeviceSupport" xml:space="preserve">
     <value>Supporto sperimentale</value>
-  </data>
-  <data name="ExperimentalDeviceDescription" xml:space="preserve">
+  </data>  <data name="ExperimentalDeviceDescription" xml:space="preserve">
     <value>Usa i controlli standard del controller in Scarlett. Prestazioni e pulsanti extra resteranno gestiti dal software proprietario del dispositivo.</value>
-  </data>
-  <data name="InterfaceSize" xml:space="preserve">
+  </data>  <data name="InterfaceSize" xml:space="preserve">
     <value>Dimensioni dell'interfaccia</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InterfaceSizeDescription" xml:space="preserve">
+  </data>  <data name="InterfaceSizeDescription" xml:space="preserve">
     <value>Determina la dimensione delle interfacce di Scarlett, oltre al ridimensionamento del display di Windows.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
+  </data>  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
     <value>Determina la dimensione delle interfacce di Scarlett. Al 100% corrisponde a come viene visualizzato sul palmare, indipendentemente da forma, risoluzione o ridimensionamento di Windows.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="EnableScarlettInStartupApps" xml:space="preserve">
+  </data>  <data name="EnableScarlettInStartupApps" xml:space="preserve">
     <value>Per avviare Scarlett all’accesso, abilitalo in Impostazioni di Windows → App → Avvio.</value>
-  </data>
-  <data name="ConfirmDisplayMode" xml:space="preserve">
+  </data>  <data name="ConfirmDisplayMode" xml:space="preserve">
     <value>Mantenere questa modalità schermo? Verrà ripristinata tra 15 secondi.</value>
-  </data>
-  <data name="KeepDisplayMode" xml:space="preserve">
+  </data>  <data name="KeepDisplayMode" xml:space="preserve">
     <value>Mantieni la modalità di visualizzazione</value>
-  </data>
-  <data name="RestartToChangeLanguage" xml:space="preserve">
+  </data>  <data name="RestartToChangeLanguage" xml:space="preserve">
     <value>Riavvia Scarlett per cambiare lingua.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="TourBrowseBodyNoGame" xml:space="preserve">
+  </data>  <data name="TourBrowseBodyNoGame" xml:space="preserve">
     <value>I titoli a cui giochi saranno mostrati qui. Scorri a destra e sinista per selezionarli. L'ultimo tile apre la raccolta.</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="TourBackHomeTitle" xml:space="preserve">
+  </data>  <data name="TourBackHomeTitle" xml:space="preserve">
     <value>Raccolta intera</value>
     <comment>ShellPage.Onboarding.cs</comment>
-  </data>
-  <data name="0Available" xml:space="preserve">
+  </data>  <data name="0Available" xml:space="preserve">
     <value>{0} disponibile</value>
     <comment>Services/UpdateCheck.cs</comment>
-  </data>
-  <data name="ASwitchDidNotFinish" xml:space="preserve">
+  </data>  <data name="ASwitchDidNotFinish" xml:space="preserve">
     <value>Lo switch non è avvenuto</value>
-    <comment>ShellPage.Panels.cs - (in-context check needed)</comment>
-  </data>
-  <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="ASwitchDidNotFinishDescription" xml:space="preserve">
     <value>Armoury Crate è stato spento ma Scarlett non ha il controllo delle performance. Questo può accadere se uno switch non va a buon fine. Finché non scegli, i bottoni del Command Center non faranno nulla e nessuno controlla le performance.</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddEmulatedGames" xml:space="preserve">
+  </data>  <data name="AddEmulatedGames" xml:space="preserve">
     <value>Aggiungi giochi emnulati</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddEmulatedGames2" xml:space="preserve">
+  </data>  <data name="AddEmulatedGames2" xml:space="preserve">
     <value>Aggiungi giochi emnulati...</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="AddEmulatedGames2Description" xml:space="preserve">
+  </data>  <data name="AddEmulatedGames2Description" xml:space="preserve">
     <value>Giochi per EmuDeck, RetroArch, Dolphin e altri emulatori trovati sul dispositivo.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="ChooseAPlatform" xml:space="preserve">
+  </data>  <data name="ChooseAPlatform" xml:space="preserve">
     <value>Scegli una piattaforma</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddAllEmulatedGames" xml:space="preserve">
+  </data>  <data name="AddAllEmulatedGames" xml:space="preserve">
     <value>Aggiungi {0} giochi</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddAllEmulatedGamesDescription" xml:space="preserve">
+  </data>  <data name="AddAllEmulatedGamesDescription" xml:space="preserve">
     <value>Tutti i giochi cpm emulatore</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddToLibrary" xml:space="preserve">
+  </data>  <data name="AddToLibrary" xml:space="preserve">
     <value>Aggiungi</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AlreadyInYourLibrary" xml:space="preserve">
+  </data>  <data name="AlreadyInYourLibrary" xml:space="preserve">
     <value>Già nella raccolta</value>
     <comment>ShellPage.Emulation.cs, ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddedToEmulated" xml:space="preserve">
+  </data>  <data name="AddedToEmulated" xml:space="preserve">
     <value>Aggiunti {0} in Emulati</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddedCountToEmulated" xml:space="preserve">
+  </data>  <data name="AddedCountToEmulated" xml:space="preserve">
     <value>Aggiunti {0} giochi in Emulati</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="CommandCenterRightOfXboxButton" xml:space="preserve">
+  </data>  <data name="CommandCenterRightOfXboxButton" xml:space="preserve">
     <value>(il piccolo bottone subito a destra del bottone Xbox)</value>
     <comment>ShellPage.Onboarding.cs — fits "the {0} button (the small button ...)"</comment>
-  </data>
-  <data name="CommandCenterLowerLeftOfScreen" xml:space="preserve">
+  </data>  <data name="CommandCenterLowerLeftOfScreen" xml:space="preserve">
     <value>(il piccolo bottone in basso a sinistra dello schermo)</value>
     <comment>ShellPage.Onboarding.cs — fits "the {0} button (the lower small button ...)"</comment>
-  </data>
-  <data name="AreYouSure" xml:space="preserve">
+  </data>  <data name="AreYouSure" xml:space="preserve">
     <value>Sei sicuro?</value>
     <comment>ShellPage.Panels.cs — title of the confirmation asked before a destructive action</comment>
-  </data>
-  <data name="ChooseTheNameScarlettShows" xml:space="preserve">
+  </data>  <data name="ChooseTheNameScarlettShows" xml:space="preserve">
     <value>Scegli il nome mostrato in Scarlett</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="BackOnHomeAndInTheLibrary" xml:space="preserve">
+  </data>  <data name="BackOnHomeAndInTheLibrary" xml:space="preserve">
     <value>Indietro in Home e Raccolta</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AppliesRightNow" xml:space="preserve">
+  </data>  <data name="AppliesRightNow" xml:space="preserve">
     <value>Applica ora</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="BatteryPercent" xml:space="preserve">
+  </data>  <data name="BatteryPercent" xml:space="preserve">
     <value>{0}%</value>
     <comment>ShellPage.Panels.cs — {0} is the charge left</comment>
-  </data>
-  <data name="BatteryCharging" xml:space="preserve">
+  </data>  <data name="BatteryCharging" xml:space="preserve">
     <value>{0}% · in carica</value>
     <comment>ShellPage.Panels.cs — {0} is the charge</comment>
-  </data>
-  <data name="AnotherHandheld" xml:space="preserve">
+  </data>  <data name="AnotherHandheld" xml:space="preserve">
     <value>Altra handheld</value>
     <comment>DeviceProfile.cs</comment>
-  </data>
-  <data name="BuiltInScreenAndControls" xml:space="preserve">
+  </data>  <data name="BuiltInScreenAndControls" xml:space="preserve">
     <value>Schermo integrato e controlli</value>
     <comment>DeviceProfile.cs</comment>
-  </data>
-  <data name="AllyDetailOledZ2Extreme" xml:space="preserve">
+  </data>  <data name="AllyDetailOledZ2Extreme" xml:space="preserve">
     <value>AMD Ryzen AI Z2 Extreme · OLED</value>
     <comment>DeviceProfile.cs — the colour and chip of a model, under its name</comment>
-  </data>
-  <data name="AllyDetailBlackZ2Extreme" xml:space="preserve">
+  </data>  <data name="AllyDetailBlackZ2Extreme" xml:space="preserve">
     <value>AMD Ryzen AI Z2 Extreme · Nera</value>
     <comment>DeviceProfile.cs — the colour and chip of a model, under its name</comment>
-  </data>
-  <data name="AllyDetailWhiteZ2A" xml:space="preserve">
+  </data>  <data name="AllyDetailWhiteZ2A" xml:space="preserve">
     <value>AMD Ryzen Z2 · Bianca</value>
     <comment>DeviceProfile.cs — the colour and chip of a model, under its name</comment>
-  </data>
-  <data name="AllyDetailBlackZ1Extreme" xml:space="preserve">
+  </data>  <data name="AllyDetailBlackZ1Extreme" xml:space="preserve">
     <value>AMD Ryzen Z1 Extreme · Nera</value>
     <comment>DeviceProfile.cs — the colour and chip of a model, under its name</comment>
-  </data>
-  <data name="AllyDetailWhiteZ1Series" xml:space="preserve">
+  </data>  <data name="AllyDetailWhiteZ1Series" xml:space="preserve">
     <value>Serie AMD Ryzen Z1 · Bianca</value>
     <comment>DeviceProfile.cs — the colour and chip of a model, under its name</comment>
-  </data>
-  <data name="Continue" xml:space="preserve">
+  </data>  <data name="Continue" xml:space="preserve">
     <value>Continua</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="ChooseWhatManagesPowerOnYour" xml:space="preserve">
+  </data>  <data name="ChooseWhatManagesPowerOnYour" xml:space="preserve">
     <value>Scegli chi controlla le performance sul {0}.</value>
     <comment>OnboardingPage.xaml.cs — {0} is the device name</comment>
-  </data>
-  <data name="BackToAccounts" xml:space="preserve">
+  </data>  <data name="BackToAccounts" xml:space="preserve">
     <value>Torna agli account</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="Compact" xml:space="preserve">
+  </data>  <data name="Compact" xml:space="preserve">
     <value>Compatto</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="BottomLeft" xml:space="preserve">
+  </data>  <data name="BottomLeft" xml:space="preserve">
     <value>In basso a sinistra</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="BottomRight" xml:space="preserve">
+  </data>  <data name="BottomRight" xml:space="preserve">
     <value>In basso a destra</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CommandCenterWidget" xml:space="preserve">
+  </data>  <data name="CommandCenterWidget" xml:space="preserve">
     <value>Widget del Command Center</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Closing0" xml:space="preserve">
+  </data>  <data name="Closing0" xml:space="preserve">
     <value>Chiudo {0}...</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CantSuspend0" xml:space="preserve">
+  </data>  <data name="CantSuspend0" xml:space="preserve">
     <value>Impossibile sospendere: {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CantSuspend0Details1" xml:space="preserve">
+  </data>  <data name="CantSuspend0Details1" xml:space="preserve">
     <value>Impossibile sospendere {0}: {1}</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="0Suspended" xml:space="preserve">
+  </data>  <data name="0Suspended" xml:space="preserve">
     <value>{0} sospeso</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="0Suspended1GBOfMemoryFreed" xml:space="preserve">
+  </data>  <data name="0Suspended1GBOfMemoryFreed" xml:space="preserve">
     <value>{0} sospeso · {1} GB di memoria liberati</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="0Closed" xml:space="preserve">
+  </data>  <data name="0Closed" xml:space="preserve">
     <value>{0} chiuso</value>
     <comment>ShellPage.GameMenu.cs, LaunchMonitor.cs</comment>
-  </data>
-  <data name="0WasClosed" xml:space="preserve">
+  </data>  <data name="0WasClosed" xml:space="preserve">
     <value>{0} è stato chiuso</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
+  </data>  <data name="7To35WChangingItSwitchesToManual" xml:space="preserve">
     <value>7-35 W (modificando si passa in Manuale)</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Brightness" xml:space="preserve">
+  </data>  <data name="Brightness" xml:space="preserve">
     <value>Luminosità</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
+  </data>  <data name="AssignKeyboardKeysToControllerButtons" xml:space="preserve">
     <value>Assegna pulstani tastiera al controller.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="AudioDisplayAndConnections" xml:space="preserve">
+  </data>  <data name="AudioDisplayAndConnections" xml:space="preserve">
     <value>Audio, display e connessioni</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Battery" xml:space="preserve">
+  </data>  <data name="Battery" xml:space="preserve">
     <value>Batteria</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="ChargeLimit" xml:space="preserve">
+  </data>  <data name="ChargeLimit" xml:space="preserve">
     <value>Cambia limite</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="60Percent80Percent100PercentLowerIsKinder" xml:space="preserve">
+  </data>  <data name="60Percent80Percent100PercentLowerIsKinder" xml:space="preserve">
     <value>60% · 80% · 100% — settagi bassi stressano meno la batteria se giochi mentre carichi.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="0MinutesAgo" xml:space="preserve">
+  </data>  <data name="0MinutesAgo" xml:space="preserve">
     <value>{0} minuti fa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="AnHourAgo" xml:space="preserve">
+  </data>  <data name="AnHourAgo" xml:space="preserve">
     <value>un'ora fa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="0HoursAgo" xml:space="preserve">
+  </data>  <data name="0HoursAgo" xml:space="preserve">
     <value>{0} ore fa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="0DaysAgo" xml:space="preserve">
+  </data>  <data name="0DaysAgo" xml:space="preserve">
     <value>{0} giorni fa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="0WeeksAgo" xml:space="preserve">
+  </data>  <data name="0WeeksAgo" xml:space="preserve">
     <value>{0} settimane fa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="0MonthsAgo" xml:space="preserve">
+  </data>  <data name="0MonthsAgo" xml:space="preserve">
     <value>{0} mesi fa</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="0IsPlayingOn1" xml:space="preserve">
+  </data>  <data name="0IsPlayingOn1" xml:space="preserve">
     <value>{0} sta giocando a {1}</value>
     <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="0PlayedRecentlyOn1" xml:space="preserve">
+  </data>  <data name="0PlayedRecentlyOn1" xml:space="preserve">
     <value>{0} ha giocato recentemente a {1}</value>
     <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="AchievementsSummary" xml:space="preserve">
+  </data>  <data name="AchievementsSummary" xml:space="preserve">
     <value>{0} di {1} sbloccati</value>
     <comment>ShellPage.Panels.cs, ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="AchievementsCount" xml:space="preserve">
+  </data>  <data name="AchievementsCount" xml:space="preserve">
     <value>{0} di {1}</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="ChangeValue" xml:space="preserve">
+  </data>  <data name="ChangeValue" xml:space="preserve">
     <value>Cambia valore</value>
     <comment>Controls/SettingsView.cs</comment>
-  </data>
-  <data name="BackToCategories" xml:space="preserve">
+  </data>  <data name="BackToCategories" xml:space="preserve">
     <value>Torna alle categorie</value>
     <comment>Controls/SettingsView.cs</comment>
-  </data>
-  <data name="ApuPower" xml:space="preserve">
+  </data>  <data name="ApuPower" xml:space="preserve">
     <value>Potenza APU</value>
     <comment>Services/OverlayService.cs</comment>
-  </data>
-  <data name="0Items" xml:space="preserve">
+  </data>  <data name="0Items" xml:space="preserve">
     <value>{0} elementi</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="AddsTemperaturesNextToCpuAndGpu" xml:space="preserve">
+  </data>  <data name="AddsTemperaturesNextToCpuAndGpu" xml:space="preserve">
     <value>Aggiungi temperature vicino a CPU e GPU.</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
-  </data>
-  <data name="CheckingYourFriends" xml:space="preserve">
+  </data>  <data name="CheckingYourFriends" xml:space="preserve">
     <value>Cercando i tuoi amici...</value>
     <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
+  </data>  <data name="AutoShowsAGamepadWhenOneIsConnected" xml:space="preserve">
     <value>Auto mostra un controller quando connesso. Scegli Built-in per mantenere {0}.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="BuiltIn" xml:space="preserve">
+  </data>  <data name="BuiltIn" xml:space="preserve">
     <value>Integrato</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ChooseWhatThisButtonSendsInGames" xml:space="preserve">
+  </data>  <data name="ChooseWhatThisButtonSendsInGames" xml:space="preserve">
     <value>Scegli come mappare il tasto</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ChooseAKeyboardKeyToSendWhenYouPress" xml:space="preserve">
+  </data>  <data name="ChooseAKeyboardKeyToSendWhenYouPress" xml:space="preserve">
     <value>Scegli un input tastiera da assegnare a questo tasto.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ABackButtonAnyControllerButtonOrAKey" xml:space="preserve">
+  </data>  <data name="ABackButtonAnyControllerButtonOrAKey" xml:space="preserve">
     <value>Un tasto posteriore: qualsiasi tasto controller o tasto tastiera.</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ChooseAMap" xml:space="preserve">
+  </data>  <data name="ChooseAMap" xml:space="preserve">
     <value>Scegli un mapping</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="0Changed" xml:space="preserve">
+  </data>  <data name="0Changed" xml:space="preserve">
     <value>{0} cambiato</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="BumpersAndTriggers" xml:space="preserve">
+  </data>  <data name="BumpersAndTriggers" xml:space="preserve">
     <value>Bumper e trigger</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="BackButtons" xml:space="preserve">
+  </data>  <data name="BackButtons" xml:space="preserve">
     <value>Pulsanti posteriori</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="0Button" xml:space="preserve">
+  </data>  <data name="0Button" xml:space="preserve">
     <value>Bottne {0}</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="0DotNChanged" xml:space="preserve">
+  </data>  <data name="0DotNChanged" xml:space="preserve">
     <value>{0}  ·  {1} cambiati</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="ApproveAdminPromptTurnArmouryBackOn" xml:space="preserve">
+  </data>  <data name="ApproveAdminPromptTurnArmouryBackOn" xml:space="preserve">
     <value>Approva la richiesta di amministratore per riattivare Armoury Crate...</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArmouryCrateControlsPerformanceAgain" xml:space="preserve">
+  </data>  <data name="ArmouryCrateControlsPerformanceAgain" xml:space="preserve">
     <value>Armoury Crate controlla di nuovo le prestazioni</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ArmouryCrateIsOffAgainScarlettControlsPerformance" xml:space="preserve">
+  </data>  <data name="ArmouryCrateIsOffAgainScarlettControlsPerformance" xml:space="preserve">
     <value>Armoury Crate è di nuovo spento. Scarlett controlla le prestazioni</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ChooseAProgram" xml:space="preserve">
+  </data>  <data name="ChooseAProgram" xml:space="preserve">
     <value>Scegli un programma</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddApp" xml:space="preserve">
+  </data>  <data name="AddApp" xml:space="preserve">
     <value>Aggiungi applicazione</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddGame" xml:space="preserve">
+  </data>  <data name="AddGame" xml:space="preserve">
     <value>Aggiungi un gioco</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Added0To1" xml:space="preserve">
+  </data>  <data name="Added0To1" xml:space="preserve">
     <value>Aggiunto {0} in {1}</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Apps" xml:space="preserve">
+  </data>  <data name="Apps" xml:space="preserve">
     <value>Applicazioni</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddAnAppBrowse" xml:space="preserve">
+  </data>  <data name="AddAnAppBrowse" xml:space="preserve">
     <value>Aggiungi applicazione · sfoglia</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AddAGameBrowse" xml:space="preserve">
+  </data>  <data name="AddAGameBrowse" xml:space="preserve">
     <value>Aggiungi giochi · sfoglia</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Browse" xml:space="preserve">
+  </data>  <data name="Browse" xml:space="preserve">
     <value>Sfoglia</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="BesideTheGameArt" xml:space="preserve">
+  </data>  <data name="BesideTheGameArt" xml:space="preserve">
     <value>accanto alla copertina di gioco</value>
     <comment>ShellPreview.cs</comment>
-  </data>
-  <data name="AtTheStartOfTheRowBeforeJumpBackIn" xml:space="preserve">
+  </data>  <data name="AtTheStartOfTheRowBeforeJumpBackIn" xml:space="preserve">
     <value>all'inizio della riga, prima di Riprendi a giocare</value>
     <comment>ShellPreview.cs</comment>
-  </data>
-  <data name="AboveJumpBackIn" xml:space="preserve">
+  </data>  <data name="AboveJumpBackIn" xml:space="preserve">
     <value>sopra Riprendi a giocare</value>
     <comment>ShellPreview.cs</comment>
-  </data>
-  <data name="CheckingForARepairInstaller" xml:space="preserve">
+  </data>  <data name="CheckingForARepairInstaller" xml:space="preserve">
     <value>Cercando un installer per riparare...</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="AddedByYou" xml:space="preserve">
+  </data>  <data name="AddedByYou" xml:space="preserve">
     <value>Aggiunti da te</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="AllApps" xml:space="preserve">
+  </data>  <data name="AllApps" xml:space="preserve">
     <value>Applicazioni</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="AllStores" xml:space="preserve">
+  </data>  <data name="AllStores" xml:space="preserve">
     <value>Tutti gli store</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="AppCount" xml:space="preserve">
+  </data>  <data name="AppCount" xml:space="preserve">
     <value>{0} applicazioni</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="BecauseYouPlayed0" xml:space="preserve">
+  </data>  <data name="BecauseYouPlayed0" xml:space="preserve">
     <value>Perché hai giocato {0}</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="Close0ImmediatelyUnsavedProgressLost" xml:space="preserve">
+  </data>  <data name="Close0ImmediatelyUnsavedProgressLost" xml:space="preserve">
     <value>Chiudere {0} ora? Tutti i progressi non salvati saranno persi.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="Checkout" xml:space="preserve">
+  </data>  <data name="Checkout" xml:space="preserve">
     <value>Checkout</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="AudioOutput" xml:space="preserve">
+  </data>  <data name="AudioOutput" xml:space="preserve">
     <value>Output audio</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve">
+  </data>  <data name="ChooseWhichDisplayScarlettOpensOn" xml:space="preserve">
     <value>Scegli su quale schermata si apre Scarlett</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CheckThatWindowsSeesYourGamepads" xml:space="preserve">
+  </data>  <data name="CheckThatWindowsSeesYourGamepads" xml:space="preserve">
     <value>Controlla se Windows vede i tuoi controller.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="Bluetooth" xml:space="preserve">
+  </data>  <data name="Bluetooth" xml:space="preserve">
     <value>Bluetooth</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="Connected" xml:space="preserve">
+  </data>  <data name="Connected" xml:space="preserve">
     <value>Connesso</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="AllowWiFiScanningInLocationSettings" xml:space="preserve">
+  </data>  <data name="AllowWiFiScanningInLocationSettings" xml:space="preserve">
     <value>Permetti la scansione Wi-Fi nelle impostazioni di localizzazione</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="ConnectingTo0" xml:space="preserve">
+  </data>  <data name="ConnectingTo0" xml:space="preserve">
     <value>Connessione in corso a {0}...</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="ConnectedTo0" xml:space="preserve">
+  </data>  <data name="ConnectedTo0" xml:space="preserve">
     <value>Connesso a {0}</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="0IsPaired" xml:space="preserve">
+  </data>  <data name="0IsPaired" xml:space="preserve">
     <value>{0} è accoppiato</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="BluetoothPairingFailed" xml:space="preserve">
+  </data>  <data name="BluetoothPairingFailed" xml:space="preserve">
     <value>Accoppiamento Bluethoot non riuscito.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="BluetoothScanningUnavailable" xml:space="preserve">
+  </data>  <data name="BluetoothScanningUnavailable" xml:space="preserve">
     <value>Scansione Bluethoot non disponibile</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="Checking" xml:space="preserve">
+  </data>  <data name="Checking" xml:space="preserve">
     <value>Controllando...</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="Connect" xml:space="preserve">
+  </data>  <data name="Connect" xml:space="preserve">
     <value>Connetti</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="0IsBackInYourLibrary" xml:space="preserve">
+  </data>  <data name="0IsBackInYourLibrary" xml:space="preserve">
     <value>{0} è di nuvo nella raccolta</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="BackTo0" xml:space="preserve">
+  </data>  <data name="BackTo0" xml:space="preserve">
     <value>Torna a {0}</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Applying0" xml:space="preserve">
+  </data>  <data name="Applying0" xml:space="preserve">
     <value>Applicando {0}....</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="0Played" xml:space="preserve">
+  </data>  <data name="0Played" xml:space="preserve">
     <value>  ·  {0} giocati</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="AvailableOn0" xml:space="preserve">
+  </data>  <data name="AvailableOn0" xml:space="preserve">
     <value>Disponibile su {0}</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="Buy" xml:space="preserve">
+  </data>  <data name="Buy" xml:space="preserve">
     <value>Compra</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="0Options" xml:space="preserve">
+  </data>  <data name="0Options" xml:space="preserve">
     <value>  ·  {0} opzioni</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="BuyFrom" xml:space="preserve">
+  </data>  <data name="BuyFrom" xml:space="preserve">
     <value>Compra da</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
+  </data>  <data name="0IsOpenAndMayNeedYouPressY" xml:space="preserve">
     <value>{0} è apeto, premi Y per mostrare</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="0NeedsYou" xml:space="preserve">
+  </data>  <data name="0NeedsYou" xml:space="preserve">
     <value>{0} ha bisogno di te</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="0OpenedAWindow" xml:space="preserve">
+  </data>  <data name="0OpenedAWindow" xml:space="preserve">
     <value>{0} ha aperto una finestra</value>
     <comment>ShellPage.GamePage.cs</comment>
-  </data>
-  <data name="0ResultsFor1" xml:space="preserve">
+  </data>  <data name="0ResultsFor1" xml:space="preserve">
     <value>{0} risultti per "{1}"</value>
     <comment>ShellPage.Store.cs</comment>
-  </data>
-  <data name="ClearSearch" xml:space="preserve">
+  </data>  <data name="ClearSearch" xml:space="preserve">
     <value>Pulisci la ricerca</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="Canceled" xml:space="preserve">
+  </data>  <data name="Canceled" xml:space="preserve">
     <value>Annullato</value>
     <comment>DownloadManager.cs</comment>
-  </data>
-  <data name="0IsReadyToPlay" xml:space="preserve">
+  </data>  <data name="0IsReadyToPlay" xml:space="preserve">
     <value>{0} è pronto a giocare</value>
     <comment>DownloadManager.cs</comment>
-  </data>
-  <data name="0CouldnTBeInstalled" xml:space="preserve">
+  </data>  <data name="0CouldnTBeInstalled" xml:space="preserve">
     <value>{0} non può essere installato</value>
     <comment>DownloadManager.cs</comment>
-  </data>
-  <data name="ContactingTheMicrosoftStore" xml:space="preserve">
+  </data>  <data name="ContactingTheMicrosoftStore" xml:space="preserve">
     <value>Contattando il Microsoft Store...</value>
     <comment>XboxInstaller.cs</comment>
-  </data>
-  <data name="AWindowsComponentItNeeds0CouldnTDownload" xml:space="preserve">
+  </data>  <data name="AWindowsComponentItNeeds0CouldnTDownload" xml:space="preserve">
     <value>Un componente Windows richiesto ({0} non può essere installato. {1}</value>
     <comment>XboxInstaller.cs</comment>
-  </data>
-  <data name="CloseTheSteamGameYouRePlayingFirst" xml:space="preserve">
+  </data>  <data name="CloseTheSteamGameYouRePlayingFirst" xml:space="preserve">
     <value>Prima chiudi il gioco Steam in esecuzione</value>
     <comment>Uninstaller.cs</comment>
-  </data>
-  <data name="App" xml:space="preserve">
+  </data>  <data name="App" xml:space="preserve">
     <value>App</value>
     <comment>Game.cs / ShellPreview.cs</comment>
-  </data>
-  <data name="0DotSuspended" xml:space="preserve">
+  </data>  <data name="0DotSuspended" xml:space="preserve">
     <value>{0} · Sospesi</value>
     <comment>ShellPreview.cs / OverlayService.cs</comment>
-  </data>
-  <data name="BatteryLevel" xml:space="preserve">
+  </data>  <data name="BatteryLevel" xml:space="preserve">
     <value>Batteria</value>
     <comment>ShellPreview.cs / OverlayService.cs</comment>
-  </data>
-  <data name="All0" xml:space="preserve">
+  </data>  <data name="All0" xml:space="preserve">
     <value>Tutti {0}</value>
     <comment>ShellPage.Friends.cs</comment>
-  </data>
-  <data name="0CouldnTUpdate1" xml:space="preserve">
+  </data>  <data name="0CouldnTUpdate1" xml:space="preserve">
     <value>{0} aggiornamento fallito. {1}</value>
     <comment>LaunchMonitor.cs — {1} is the store’s own error message</comment>
-  </data>
-  <data name="0ClosedBeforeItFinishedStarting" xml:space="preserve">
+  </data>  <data name="0ClosedBeforeItFinishedStarting" xml:space="preserve">
     <value>{0} chiuso prima dell'avvio</value>
     <comment>LaunchMonitor.cs</comment>
-  </data>
-  <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
+  </data>  <data name="0IsWorkingPressYToSeeIt" xml:space="preserve">
     <value>{0} funziona   ·  premi Y per vederlo</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
-  </data>
-  <data name="AskingSteamToStartTheDownload" xml:space="preserve">
+  </data>  <data name="AskingSteamToStartTheDownload" xml:space="preserve">
     <value>Chiedendo a Steam di avviare il download...</value>
     <comment>SteamInstaller.cs</comment>
-  </data>
-  <data name="Change" xml:space="preserve">
+  </data>  <data name="Change" xml:space="preserve">
     <value>Cambia</value>
     <comment>Controls/SettingsView.cs — button hint for A on a two-option setting (flips it)</comment>
-  </data>
-  <data name="Clips" xml:space="preserve">
+  </data>  <data name="Clips" xml:space="preserve">
     <value>Clis</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Gameplay clips</comment>
-  </data>
-  <data name="Add" xml:space="preserve">
+  </data>  <data name="Add" xml:space="preserve">
     <value>Aggiungi</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Library section heading over Add a game, Add an app, Add emulated games</comment>
-  </data>
-  <data name="Clips0" xml:space="preserve">
+  </data>  <data name="Clips0" xml:space="preserve">
     <value>Clip: {0}</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume summary line part; {0} is where gameplay clips show, e.g. Home and menu</comment>
-  </data>
-  <data name="AllSources" xml:space="preserve">
+  </data>  <data name="AllSources" xml:space="preserve">
     <value>Tutte le fonti</value>
     <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is on</comment>
-  </data>
-  <data name="AllSettings" xml:space="preserve">
+  </data>  <data name="AllSettings" xml:space="preserve">
     <value>Impostazioni</value>
     <comment>Controls/SettingsView.cs — hint for B on a category page of the tile layout (goes back to the tiles)</comment>
-  </data>
-  <data name="CategoryNOfM" xml:space="preserve">
+  </data>  <data name="CategoryNOfM" xml:space="preserve">
     <value>{0} di {1}</value>
     <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
-  </data>
-  <data name="Combine" xml:space="preserve">
+  </data>  <data name="Combine" xml:space="preserve">
     <value>Combina</value>
     <comment>ShellPage.ControllerMaps.cs — key picker hint: ≡ holds a modifier for a key combination</comment>
-  </data>
-  <data name="ButtonNotOnThisDevice" xml:space="preserve">
+  </data>  <data name="ButtonNotOnThisDevice" xml:space="preserve">
     <value>Queto dispositivo non ha questo tasto</value>
     <comment>Services/ControllerMap.cs — why a slot can't be edited</comment>
-  </data>
-  <data name="ButtonKeyNote" xml:space="preserve">
+  </data>  <data name="ButtonKeyNote" xml:space="preserve">
     <value>Digitato in gioco tenendo premuto il tasto. L'input del tasto stesso viene registrato.</value>
     <comment>Services/ControllerMap.cs — a front button's keyboard key</comment>
-  </data>
-  <data name="0PrimaryFunction" xml:space="preserve">
+  </data>  <data name="0PrimaryFunction" xml:space="preserve">
     <value>{0} · Funzione primaria</value>
     <comment>Controller panel — assign page title, {0} = button</comment>
-  </data>
-  <data name="0SecondaryFunction" xml:space="preserve">
+  </data>  <data name="0SecondaryFunction" xml:space="preserve">
     <value>{0} · Funzione secondaria</value>
     <comment>Controller panel — assign page title, {0} = button</comment>
-  </data>
-  <data name="Button0Does1" xml:space="preserve">
+  </data>  <data name="Button0Does1" xml:space="preserve">
     <value>{0} : {1}</value>
     <comment>Controller panel — a group label's one change, e.g. A: B</comment>
-  </data>
-  <data name="ChangeMap" xml:space="preserve">
+  </data>  <data name="ChangeMap" xml:space="preserve">
     <value>Cambia mapping</value>
     <comment>Controller panel — hint for Y</comment>
-  </data>
-  <data name="ChooseByKind" xml:space="preserve">
+  </data>  <data name="ChooseByKind" xml:space="preserve">
     <value>Per tipo</value>
     <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
-  </data>
-  <data name="CloseAppToSwitchDeviceControl" xml:space="preserve">
+  </data>  <data name="CloseAppToSwitchDeviceControl" xml:space="preserve">
     <value>Chiudi prima {0}, poi fai lo switch. Scarlett non può chiuderlo da sola.</value>
     <comment>ShellPage.Panels.cs. {0} = a device control app Scarlett can't switch off (Handheld Companion)</comment>
-  </data>
-  <data name="App0ControlsPerformance" xml:space="preserve">
+  </data>  <data name="App0ControlsPerformance" xml:space="preserve">
     <value>{0} controlla le prestazini</value>
     <comment>ShellPage.Panels.cs. Device control progress window. Result line. {0} = Armoury Crate, G-Helper…</comment>
-  </data>
-  <data name="CloseAppByHand0" xml:space="preserve">
+  </data>  <data name="CloseAppByHand0" xml:space="preserve">
     <value>Chiudi {0} da solo</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = an app Scarlett can't switch off (Handheld Companion)</comment>
-  </data>
-  <data name="CloseAppByHandDescription0" xml:space="preserve">
+  </data>  <data name="CloseAppByHandDescription0" xml:space="preserve">
     <value>Scarlett non può spegnere {0} da sola.</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = Handheld Companion</comment>
-  </data>
-  <data name="AppsAreOffAgain0" xml:space="preserve">
+  </data>  <data name="AppsAreOffAgain0" xml:space="preserve">
     <value>{0} è di nuovo spento. Scarlett controlla le presazioi</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Progress window result. {0} = a list of two or more app names</comment>
-  </data>
-  <data name="AppStaysOnBesideScarlett0" xml:space="preserve">
+  </data>  <data name="AppStaysOnBesideScarlett0" xml:space="preserve">
     <value>{0} resta attivo accanto a Scarlett</value>
     <comment>ShellPage.Panels.cs. Device control: keeping an app running. Toast</comment>
-  </data>
-  <data name="AppKept0" xml:space="preserve">
+  </data>  <data name="AppKept0" xml:space="preserve">
     <value>{0} (mantenute)</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. An app in the Also running list that the user keeps running</comment>
-  </data>
-  <data name="ChooseAgainToTurnOff0" xml:space="preserve">
+  </data>  <data name="ChooseAgainToTurnOff0" xml:space="preserve">
     <value>Scegli di nuovo per spegnere {0}.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
-  </data>
-  <data name="AddAnotherEmulator" xml:space="preserve">
+  </data>  <data name="AddAnotherEmulator" xml:space="preserve">
     <value>Aggiungi un altro emulatore</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddAnotherEmulatorDescription" xml:space="preserve">
+  </data>  <data name="AddAnotherEmulatorDescription" xml:space="preserve">
     <value>Scegli un emulatore che Scarlett non conosce. Dopo potrai aggiungere i suoi gioichi.</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="ChooseAnEmulatorProgram" xml:space="preserve">
+  </data>  <data name="ChooseAnEmulatorProgram" xml:space="preserve">
     <value>Scegli un emulatore</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddAGameWith0" xml:space="preserve">
+  </data>  <data name="AddAGameWith0" xml:space="preserve">
     <value>Scegli in file di gioco. Inizia per {0}</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddToEmulated" xml:space="preserve">
+  </data>  <data name="AddToEmulated" xml:space="preserve">
     <value>Aggiungi a Emulati</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="AddToEmulatedDescription" xml:space="preserve">
+  </data>  <data name="AddToEmulatedDescription" xml:space="preserve">
     <value>Lo aggiunge in Raccolta → Emulati. iInizia con {0}.</value>
     <comment>ShellPage.Emulation.cs</comment>
-  </data>
-  <data name="CouldntChangeDeviceControlChooseAgain" xml:space="preserve">
+  </data>  <data name="CouldntChangeDeviceControlChooseAgain" xml:space="preserve">
     <value>Impossibile cambiare il controllo dispositivo. Riprova o tieni l'impostazione attuale.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="CouldntBring0Back" xml:space="preserve">
+  </data>  <data name="CouldntBring0Back" xml:space="preserve">
     <value>Impossibile recuperare {0}</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="ControllerMapping" xml:space="preserve">
+  </data>  <data name="ControllerMapping" xml:space="preserve">
     <value>Mapping controller</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CouldntCheck" xml:space="preserve">
+  </data>  <data name="CouldntCheck" xml:space="preserve">
     <value>Impossibile verificare</value>
     <comment>Services/UpdateCheck.cs</comment>
-  </data>
-  <data name="AssignThisButtonInYourDeviceControllerSoftware" xml:space="preserve">
+  </data>  <data name="AssignThisButtonInYourDeviceControllerSoftware" xml:space="preserve">
     <value>Assegna questo tasto nel software proprietario.</value>
-    <comment>ShellPage.ControllerMaps.cs - (in-context check needed)</comment>
-  </data>
-  <data name="0Sends" xml:space="preserve">
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="0Sends" xml:space="preserve">
     <value>{0} inviati</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="0Set" xml:space="preserve">
+  </data>  <data name="0Set" xml:space="preserve">
     <value>{0} impostati</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="CouldntCheckGitHubForUpdates" xml:space="preserve">
+  </data>  <data name="CouldntCheckGitHubForUpdates" xml:space="preserve">
     <value>Impossibile cercare aggiornamenti su GitHub</value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>
-  <data name="CommunityArtworkPreview" xml:space="preserve">
+  </data>  <data name="CommunityArtworkPreview" xml:space="preserve">
     <value>Anteprima delle copertine della community in formato ritratto, banner e lettering</value>
     <comment>ShellPreview.cs</comment>
-  </data>
-  <data name="CopyRecentLog" xml:space="preserve">
+  </data>  <data name="CopyRecentLog" xml:space="preserve">
     <value>Copia log recenti</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldnTCheckForARepairInstaller" xml:space="preserve">
+  </data>  <data name="CouldnTCheckForARepairInstaller" xml:space="preserve">
     <value>Impossibile verificare la presenza di un installer di ripristino.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldntLoadTheGamePassCatalog" xml:space="preserve">
-	  <value>Impossibnile caricare il catalogo Game Pass.</value>
+  </data>  <data name="CouldntLoadTheGamePassCatalog" xml:space="preserve">
+    <value>Impossibnile caricare il catalogo Game Pass.</value>
     <comment>ShellPage.Library.cs</comment>
-  </data>
-  <data name="AskGameToClose" xml:space="preserve">
+  </data>  <data name="AskGameToClose" xml:space="preserve">
     <value>Chiedi di chiudere il gioco</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldnTCreateAPhoneLink" xml:space="preserve">
+  </data>  <data name="CouldnTCreateAPhoneLink" xml:space="preserve">
     <value>mpossibile creare un collegamento al telefono.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="Controllers" xml:space="preserve">
+  </data>  <data name="Controllers" xml:space="preserve">
     <value>Controller</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldnTConnectCheckPasswordOrWindowsSettings" xml:space="preserve">
+  </data>  <data name="CouldnTConnectCheckPasswordOrWindowsSettings" xml:space="preserve">
     <value>Impossibile connettersi. Controlla la password oppure usa le impostazioni di rete di Windows.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="0GB" xml:space="preserve">
+  </data>  <data name="0GB" xml:space="preserve">
     <value> · {0} GB</value>
     <comment>ShellPage.HomeQuickResume.cs</comment>
-  </data>
-  <data name="CouldnTFind0SWindow" xml:space="preserve">
+  </data>  <data name="CouldnTFind0SWindow" xml:space="preserve">
     <value>Finestra di {0} non trovata</value>
     <comment>ShellPage.HomeQuickResume.cs</comment>
-  </data>
-  <data name="CouldnTLoadTheStoreCheckConnection" xml:space="preserve">
+  </data>  <data name="CouldnTLoadTheStoreCheckConnection" xml:space="preserve">
     <value>Impossibile caricare lo store. Controlla la conessione.</value>
     <comment>ShellPage.Store.cs</comment>
-  </data>
-  <data name="ControllerButtonDescription" xml:space="preserve">
+  </data>  <data name="ControllerButtonDescription" xml:space="preserve">
     <value>Invia un altro tasto del controller.</value>
     <comment>Controller panel — assign page</comment>
-  </data>
-  <data name="ControlAlsoRunning0" xml:space="preserve">
+  </data>  <data name="ControlAlsoRunning0" xml:space="preserve">
     <value>Attivi anche: {0}.</value>
     <comment>ShellPage.SettingsRows.cs, Performance control. {0} = G-Helper, or a list such as "G-Helper and Armoury Crate"</comment>
-  </data>
-  <data name="ControlBothActOn0" xml:space="preserve">
+  </data>  <data name="ControlBothActOn0" xml:space="preserve">
     <value>Entrambi gestiscono {0}</value>
-    <comment>Entrambi gestiscono {0}</comment>
-  </data>
-  <data name="ControlTwoActOn012" xml:space="preserve">
+    <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of ControlResource* texts</comment>
+  </data>  <data name="ControlTwoActOn012" xml:space="preserve">
     <value>{0} e {1} entrambi agiscono su {2}</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0}, {1} = app names; {2} = a list of ControlResource* texts</comment>
-  </data>
-  <data name="ControlAllActOn01" xml:space="preserve">
+  </data>  <data name="ControlAllActOn01" xml:space="preserve">
     <value>{0} gestiscono tutte {1}.</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of three or more app names; {1} = a list of ControlResource* texts</comment>
-  </data>
-  <data name="ControlResourcePower" xml:space="preserve">
+  </data>  <data name="ControlResourcePower" xml:space="preserve">
     <value>limiti di potenza</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
-  </data>
-  <data name="ControlResourceController" xml:space="preserve">
+  </data>  <data name="ControlResourceController" xml:space="preserve">
     <value>il controller (modalità e mapping)</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
-  </data>
-  <data name="ControlResourceButtons" xml:space="preserve">
+  </data>  <data name="ControlResourceButtons" xml:space="preserve">
     <value>i pulsanti hardware</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Used inside ControlBothActOn0 and the like</comment>
-  </data>
-  <data name="ControlAppsBackOn0" xml:space="preserve">
+  </data>  <data name="ControlAppsBackOn0" xml:space="preserve">
     <value>{0} di nuovo in esecuzione</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. Prompt title. {0} = a list of two or more app names</comment>
-  </data>
-  <data name="ControlRunningBesideScarlett0" xml:space="preserve">
+  </data>  <data name="ControlRunningBesideScarlett0" xml:space="preserve">
     <value>In esecuzione insieme a Scarlett: {0}</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running. {0} = a list of app names</comment>
-  </data>
-  <data name="DefaultOnBattery" xml:space="preserve">
+  </data>  <data name="DefaultOnBattery" xml:space="preserve">
     <value>Predefinito a batteria</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DefaultPluggedIn" xml:space="preserve">
+  </data>  <data name="DefaultPluggedIn" xml:space="preserve">
     <value>Predefinito in carica</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="Default0" xml:space="preserve">
+  </data>  <data name="Default0" xml:space="preserve">
     <value>Predefinito ({0})</value>
     <comment>ShellPage.Panels.cs — {0} is a watt limit such as "17 W"</comment>
-  </data>
-  <data name="DashPluggedIn" xml:space="preserve">
+  </data>  <data name="DashPluggedIn" xml:space="preserve">
     <value>— (in carica)</value>
     <comment>ShellPage.Panels.cs — shown where there is no battery draw to report</comment>
-  </data>
-  <data name="DeviceControlStayedAsItWas" xml:space="preserve">
+  </data>  <data name="DeviceControlStayedAsItWas" xml:space="preserve">
     <value>Il controllo del dispositivo non è stato modificato. Prova a riselezionare oppure mantieni l'impostazione attuale.</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="DefaultWhilePluggedIn" xml:space="preserve">
+  </data>  <data name="DefaultWhilePluggedIn" xml:space="preserve">
     <value>predefinito, in carica</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="DefaultWhileOnBattery" xml:space="preserve">
+  </data>  <data name="DefaultWhileOnBattery" xml:space="preserve">
     <value>predefinito, a batteria</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CpuBoost" xml:space="preserve">
+  </data>  <data name="CpuBoost" xml:space="preserve">
     <value>CPU Boost</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CpuBoostDescription" xml:space="preserve">
+  </data>  <data name="CpuBoostDescription" xml:space="preserve">
     <value>Consenti overclock del processore. Disattivarlo mantiene il dispositivo più fresco, silenzioso e risparmia batteria.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="CpuBoostNotChanged" xml:space="preserve">
+  </data>  <data name="CpuBoostNotChanged" xml:space="preserve">
     <value>Windows non ha applicato la modifica al boost della CPU.</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Custom" xml:space="preserve">
+  </data>  <data name="Custom" xml:space="preserve">
     <value>Personalizzato</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Default" xml:space="preserve">
+  </data>  <data name="Default" xml:space="preserve">
     <value>Predefinito</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="DefaultGameMap" xml:space="preserve">
+  </data>  <data name="DefaultGameMap" xml:space="preserve">
     <value>Mappatura predefinita del gioco</value>
     <comment>ShellPage.GameMenu.cs</comment>
-  </data>
-  <data name="Cpu" xml:space="preserve">
+  </data>  <data name="Cpu" xml:space="preserve">
     <value>CPU</value>
     <comment>Services/OverlayService.cs</comment>
-  </data>
-  <data name="DefaultSuffixMid" xml:space="preserve">
+  </data>  <data name="DefaultSuffixMid" xml:space="preserve">
     <value>  ·  predefinito</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="DefaultMap" xml:space="preserve">
+  </data>  <data name="DefaultMap" xml:space="preserve">
     <value>Mappatura predefinita</value>
     <comment>ShellPage.ControllerMaps.cs</comment>
-  </data>
-  <data name="CouldnTReadTheLatestLog" xml:space="preserve">
+  </data>  <data name="CouldnTReadTheLatestLog" xml:space="preserve">
     <value>Impossibile leggere l'ultimo log.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CurrentOutput" xml:space="preserve">
+  </data>  <data name="CurrentOutput" xml:space="preserve">
     <value>Output corrente</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
+  </data>  <data name="CouldnTSwitchAudioTrySoundSettings" xml:space="preserve">
     <value>Impossibile cambiare uscita audio. Prova dalle impostazioni audio di Windows.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldnTScanForNetworks" xml:space="preserve">
+  </data>  <data name="CouldnTScanForNetworks" xml:space="preserve">
     <value>Impossibile eseguire ricerca reti</value>
     <comment>ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="CouldnTReachTheMicrosoftStore" xml:space="preserve">
+  </data>  <data name="CouldnTReachTheMicrosoftStore" xml:space="preserve">
     <value>Impossibile raggiungere Microsoft Store. Controlla la connessione internet (0x{0}).</value>
     <comment>XboxInstaller.cs</comment>
-  </data>
-  <data name="DeviceProfile0" xml:space="preserve">
+  </data>  <data name="DeviceProfile0" xml:space="preserve">
     <value>{0} profilo</value>
     <comment>ShellPage.Settings.cs — Settings tile layout header, after the detected device when the chosen Device profile differs, e.g. "Living-room PC profile"</comment>
-  </data>
-  <data name="DeviceControlAppDescription" xml:space="preserve">
+  </data>  <data name="DeviceControlAppDescription" xml:space="preserve">
     <value>{0} gestisce prestazioni e controlli. Scarlett li ignora e spegne gli altri.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control option. {0} = Armoury Crate, G-Helper…</comment>
-  </data>
-  <data name="DeviceControlScarlettDescription" xml:space="preserve">
+  </data>  <data name="DeviceControlScarlettDescription" xml:space="preserve">
     <value>Scarlett imposta wattaggio per gioco, a batteria e in carica, e disattiva altre app di controllo.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control option</comment>
-  </data>
-  <data name="Q" type="System.Resources.ResXNullRef, System.Windows.Forms">
-    <value />
-  </data>
-  <data name="DeviceControlOnlyOne" xml:space="preserve">
+  </data>  <data name="DeviceControlOnlyOne" xml:space="preserve">
     <value>Soolo un app dovrebbe controllare le prestazioni e i controlli built-in.</value>
     <comment>ShellPage.Panels.cs. Device control: other control apps running</comment>
-  </data>
-  <data name="CustomEmulatorMissing" xml:space="preserve">
+  </data>  <data name="CustomEmulatorMissing" xml:space="preserve">
     <value>{0} non si trova più nella posizione precedente. Apri Aggiungi giochi emulati, aggiungi di nuovo l'emulatore e associa questo gioco.</value>
     <comment>ShellPage.Emulation.cs</comment>
+  </data>  <data name="KeepPlaceFreeMemoryGamePlay" xml:space="preserve">
+    <value>Salva i tuoi progressi e libera memoria per il prossimo gioco.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="LeaveGamesRunning" xml:space="preserve">
+    <value>Lacia i giochi attivi</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="QuickResumeHeading" xml:space="preserve">
+    <value>QUICK RESUME</value>
+    <comment>ShellPage.ResumeTransition.cs</comment>
+  </data>  <data name="QuickResume" xml:space="preserve">
+    <value>Quick Resume</value>
+    <comment>ShellPreview.cs</comment>
+  </data>  <data name="QuickResumeAboveYourRecentGames" xml:space="preserve">
+    <value>Quick Resume sopra i recenti</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="RectangleTile" xml:space="preserve">
+    <value>Tile rettangolare</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="RefreshArtwork" xml:space="preserve">
+    <value>Ricarica copertine</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="Remove" xml:space="preserve">
+    <value>Rimuovi</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="Remove0" xml:space="preserve">
+    <value>Rimuovere {0}?</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="RemoveFromLibrary" xml:space="preserve">
+    <value>Rimuovi dalla raccolta</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="Removed0" xml:space="preserve">
+    <value>{0} rimosso</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Panels.cs</comment>
+  </data>  <data name="RemovesThisGameSOwnSettingForTheButton" xml:space="preserve">
+    <value>Rimuovi il mapping del tasto per questo gioco</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="Rename" xml:space="preserve">
+    <value>Rinomina</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="Reset" xml:space="preserve">
+    <value>Resetta</value>
+    <comment>ShellPage.ControllerMaps.cs</comment>
+  </data>  <data name="ResetAllToDefault" xml:space="preserve">
+    <value>Reimposta ai valori predefiniti</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="ResetToDefault" xml:space="preserve">
+    <value>Reimposta</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="Restart" xml:space="preserve">
+    <value>Riavvia</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="RestartTheDevice" xml:space="preserve">
+    <value>Riavviare il dispositivo?</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="Resume" xml:space="preserve">
+    <value>Riprendi</value>
+    <comment>ShellPreview.cs</comment>
+  </data>  <data name="SETUP0OF1" xml:space="preserve">
+    <value>CONFIGURAZIONE  · {0} DI {1}</value>
+    <comment>Keep the numbered placeholders when translating.  OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SwitchToHeading" xml:space="preserve">
+    <value>PASSA A</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="ScarlettCanSuspendCurrentGameWhen" xml:space="preserve">
+    <value>Scarlett può sospendere i giochi in background, per poi riprendere successivamente da dove hai lasciato.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="Strip" xml:space="preserve">
+    <value>Barra</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="Style" xml:space="preserve">
+    <value>Stile</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="StyleDescription" xml:space="preserve">
+    <value>L'overlay delle prestazioni mostrato sopra i giochi. Il tileOverlay nel Command Center permette di scorrere tra questi stili.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>  <data name="Suspended" xml:space="preserve">
+    <value>Sospeso</value>
+    <comment>ShellPage.HomeQuickResume.cs</comment>
+  </data>  <data name="SuspendedAndRecentGamesTogether" xml:space="preserve">
+    <value>Giochi sospesi e recenti insieme</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SuspendedGamesBesideTheSpotlight" xml:space="preserve">
+    <value>Giochi sospesi accanto allo spotlight </value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SuspendedQuickResume" xml:space="preserve">
+    <value>Sospesi · Quick Resume</value>
+    <comment>ShellPreview.cs</comment>
+  </data>  <data name="SwitchGamesWithoutAutomaticallySuspendingThem" xml:space="preserve">
+    <value>I giochi restano attivi in background se non sospesi manualmente.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SwitchTo" xml:space="preserve">
+    <value>Passo a</value>
+    <comment>ShellPreview.cs</comment>
+  </data>  <data name="SwitchToDesktop" xml:space="preserve">
+    <value>Passa al Desktop</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="SwitchToDesktopMode" xml:space="preserve">
+    <value>Passa alla modalità desktop</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="SwitchToDesktopMode2" xml:space="preserve">
+    <value>Passare alla modalità desktop?</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="RestartNow" xml:space="preserve">
+    <value>Riavvia adesso</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>  <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
+    <value>Che dispositivo usi?</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SETUP0OF1DeviceDetectedTitle" xml:space="preserve">
+    <value>Che dispositivo hai?</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SETUP0OF1DeviceDescription" xml:space="preserve">
+    <value>Scegli come vuoi giocare. Scarlett funziona con handheld o con un controller su TV.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SETUP0OF1DeviceDetectedDescription" xml:space="preserve">
+    <value>Windows ha identificato {0}. Scegli il profilo che desideri utilizzare.</value>
+    <comment>OnboardingPage.xaml.cs — {0} is the detected device name</comment>
+  </data>  <data name="QuickResumeInThePanelOnTheRight" xml:space="preserve">
+    <value>nel pannello di destra</value>
+    <comment>ShellPage.Onboarding.cs — fits "...and keeps it {0}."</comment>
+  </data>  <data name="QuickResumeAtTheStartOfTheRow" xml:space="preserve">
+    <value>a inizio riga</value>
+    <comment>ShellPage.Onboarding.cs — fits "...and keeps it {0}."</comment>
+  </data>  <data name="QuickResumeInTheStripAboveTheRow" xml:space="preserve">
+    <value>nella riga sopra i giochi recenti</value>
+    <comment>ShellPage.Onboarding.cs — fits "...and keeps it {0}."</comment>
+  </data>  <data name="QuickSettings" xml:space="preserve">
+    <value>Impostazioni rapide</value>
+    <comment>ShellPage.Panels.cs, ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="RefreshingArtworkFor0" xml:space="preserve">
+    <value>Ricarica copertine per {0}</value>
+    <comment>ShellPage.Panels.cs — {0} is a game name</comment>
+  </data>  <data name="RecognizedYourHandheld" xml:space="preserve">
+    <value>Abbiamo riconosciuto il tuo handheld</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="Recommended" xml:space="preserve">
+    <value>Consigliato</value>
+    <comment>OnboardingPage.xaml.cs, OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="Suspend" xml:space="preserve">
+    <value>Sospendi</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="Suspended0Ago" xml:space="preserve">
+    <value>Sospeso {0} fa</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="Suspends0" xml:space="preserve">
+    <value>Sospsndo {0}</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="RadeonSuperResolution" xml:space="preserve">
+    <value>Radeon Super Resolution</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="Resolution" xml:space="preserve">
+    <value>Risoluzione</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="RefreshRate" xml:space="preserve">
+    <value>Frequnza di ricarica</value>
+    <comment>ShellPage.GameMenu.cs</comment>
+  </data>  <data name="SwitchCategory" xml:space="preserve">
+    <value>Cambia categoria</value>
+    <comment>Controls/SettingsView.cs</comment>
+  </data>  <data name="RepairScarlett" xml:space="preserve">
+    <value>Ripara Scarlett</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>  <data name="RecentLog" xml:space="preserve">
+    <value>Log recenti</value>
+    <comment>ShellPage.Settings.cs, ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Ram" xml:space="preserve">
+    <value>RAM</value>
+    <comment>Services/OverlayService.cs</comment>
+  </data>  <data name="RefreshLibrary" xml:space="preserve">
+    <value>Ricarica la raccolta</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="RecommendedForYou" xml:space="preserve">
+    <value>Consigliati per te</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>  <data name="ResultCount" xml:space="preserve">
+    <value>{0} risultati</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>  <data name="SwitchGamesOrCloseOneThatIsStuck" xml:space="preserve">
+    <value>Passa da un gioco all'altro o chiudi un gioco bloccato.</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="RefreshOwnedGames" xml:space="preserve">
+    <value>Ricarica i giochi posseduti</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="SwitchBetweenTheTvSpeakersAndHeadphones" xml:space="preserve">
+    <value>Cambia tra TV, speakers e cuffie.</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="Refresh" xml:space="preserve">
+    <value>Ricarica</value>
+    <comment>ShellPage.LivingRoom.cs</comment>
+  </data>  <data name="ResumeDownload" xml:space="preserve">
+    <value>Riprendi il download</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="RenamedTo0" xml:space="preserve">
+    <value>Rinominato in {0}</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>  <data name="SuspendedWithQuickResumePicksUpWhereYouLeft" xml:space="preserve">
+    <value>Sospeso con  Quick Resume · riprendi da dove hai lasciato</value>
+    <comment>ShellPage.GamePage.cs</comment>
+  </data>  <data name="Queued" xml:space="preserve">
+    <value>In coda</value>
+    <comment>DownloadManager.cs</comment>
+  </data>  <data name="ResultsFor0" xml:space="preserve">
+    <value>Risultati per "{0}"</value>
+    <comment>ShellPage.Store.cs</comment>
+  </data>  <data name="Ready" xml:space="preserve">
+    <value>Pronto</value>
+    <comment>LaunchMonitor.cs</comment>
+  </data>  <data name="QueuedInSteam" xml:space="preserve">
+    <value>In coda su Steam</value>
+    <comment>SteamInstaller.cs</comment>
+  </data>  <data name="SettingsLayoutSidebarDescription" xml:space="preserve">
+    <value>Categorie nella colonna di sinistra e relative impostazioni nel pannello di destra.</value>
+    <comment>FeatureSteps.cs — under "Sidebar" on the Settings layout page of first-run setup and the update screen</comment>
+  </data>  <data name="SettingsLayoutTilesDescription" xml:space="preserve">
+    <value>Categorie raggruppate per tile nella stessa pagina. Apri un tile per vedere le impostazioni.</value>
+    <comment>FeatureSteps.cs — under "Tiles" on the Settings layout page of first-run setup and the update screen</comment>
+  </data>  <data name="SettingsLayoutLater" xml:space="preserve">
+    <value>Può essere cambiato successivamente in {0}.</value>
+    <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
+  </data>  <data name="Reset0" xml:space="preserve">
+    <value>Resettare {0}?</value>
+    <comment>Controller panel — confirm resetting a group of buttons, {0} = A B X Y or D-pad</comment>
+  </data>  <data name="ResetThisButton" xml:space="preserve">
+    <value>Reimposta questo tasto</value>
+    <comment>Controller panel — label menu</comment>
+  </data>  <data name="ResetThisButtonDescription" xml:space="preserve">
+    <value>Torna alla funzione predefinita. Cancella ancha l'azione secondaria.</value>
+    <comment>Controller panel — label menu, default map</comment>
+  </data>  <data name="ResetThisButtonInGameDescription" xml:space="preserve">
+    <value>Questo gioco usa di nuovo il mapping predefinito per questo tasto. Le funzionalità sono uguali per tutti i giochi e saranno mantenute.</value>
+    <comment>Controller panel — label menu, a game's map</comment>
+  </data>  <data name="ResetTheseButtons" xml:space="preserve">
+    <value>Reimposta questi tasti</value>
+    <comment>Controller panel — group menu</comment>
+  </data>  <data name="SwitchingTo0" xml:space="preserve">
+    <value>Passando a {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Scarlett, Armoury Crate, G-Helper…</comment>
+  </data>  <data name="SwitchStepApprove" xml:space="preserve">
+    <value>Approva la richiesta di Windows</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>  <data name="SwitchStepApproveHelp" xml:space="preserve">
+    <value>Windows ti chiederà se Powershell può apportare modifche al tuo dispositivo. Scegli Sì.</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>  <data name="SwitchStepTurnOff0" xml:space="preserve">
+    <value>Spengo {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Armoury Crate, Legion Space</comment>
+  </data>  <data name="SwitchStepTurnOn0" xml:space="preserve">
+    <value>Accendo {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = Armoury Crate, Legion Space</comment>
+  </data>  <data name="SwitchStepClose0" xml:space="preserve">
+    <value>Chiudo {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = G-Helper</comment>
+  </data>  <data name="SwitchStepStart0" xml:space="preserve">
+    <value>Avvio {0}</value>
+    <comment>ShellPage.Panels.cs. Device control progress window. {0} = G-Helper</comment>
+  </data>  <data name="SwitchStepSlowHelp" xml:space="preserve">
+    <value>Sta impiegando più tempo del previsto. Scarlett ci sta ancora lavorando.</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>  <data name="SwitchStepWidget" xml:space="preserve">
+    <value>Aggiorno il widget in Game Bar</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>  <data name="SwitchStepControls" xml:space="preserve">
+    <value>Passo alla modalità controller</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>  <data name="SwitchStepFinish" xml:space="preserve">
+    <value>Salvo e applico</value>
+    <comment>ShellPage.Panels.cs. Device control progress window</comment>
+  </data>  <data name="RemoveEmulator" xml:space="preserve">
+    <value>Rimuovi emulatore</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>  <data name="RemoveEmulatorDescription" xml:space="preserve">
+    <value>I giochi aggiunti con l'emulatore resteranno nella raccolta e partiranno allo stesso modo.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>  <data name="RetroArchCore" xml:space="preserve">
+    <value>RetroArch core</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>  <data name="MoveBetweenOptionsPreviewWhereSuspended" xml:space="preserve">
+    <value>Muoviti tra le opzioni per vedere come saranno mostrati i giochi sospesi.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="NewVersionsBringFixesFeaturesCan" xml:space="preserve">
+    <value>Gli aggiornamenti portano correzioni e nuove funzionalità. Potrai cambiare scelta in Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="Panel" xml:space="preserve">
+    <value>Pannello</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PasteAPIKeyFromSteamGridDBSelect" xml:space="preserve">
+    <value>Incolla la chiave API da SteamGridDB oppure salta per ora.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PasteYourAPIKey" xml:space="preserve">
+    <value>Incolla la tua chiave API</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PickATheme" xml:space="preserve">
+    <value>Scegli un tema</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="Row" xml:space="preserve">
+    <value>Riga</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="ScarlettCanFetchArtworkFromStores" xml:space="preserve">
+    <value>Scarlett può recuperatre le copertine dagli stor senza una chiave SteamGridDB.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="ScarlettUsesModelShowRightControls" xml:space="preserve">
+    <value>Scarlett identifica il tuo modello per mostrare i controlli corretti e i limiti di potenza supportati.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SeeAndInstallTheGamesYouOwn" xml:space="preserve">
+    <value>Vedi e installa i giochi che possiedi.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SeeWhatSteamEpicXboxFriends" xml:space="preserve">
+    <value>Guarda a cosa stanno giocando i tuoi amici di Steam, Epic e Xbox.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SignAddMoreGamesActivityInstalled" xml:space="preserve">
+    <value>Accedi per aggiungere giochi e attività. I giochi installati verranno aggiunti automaticamente.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignInOnEpicsWebsite" xml:space="preserve">
+    <value>Accedi dal sito di Epic</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignInToEpicGames" xml:space="preserve">
+    <value>Accedi a Epic Games</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignInToSteam" xml:space="preserve">
+    <value>Accedi a Steam</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignInWithABrowser" xml:space="preserve">
+    <value>Accedi nel browser</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignMethodsEpicPageWonAllow" xml:space="preserve">
+    <value>Per metodi di accesso che la pagina di Epic non permette qui, come Google o Apple, accedi da browser, copia l'authorizationCode mostrato e incollalo qui.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignOnSteamPageBelowLink" xml:space="preserve">
+    <value>Accedi alla pagina Steam qui sotto per collegare il tuo profilo a Scarlett.</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="SignSteamGridDBCreateAPIKeyPreferences" xml:space="preserve">
+    <value>Accedi a SteamGridDB, crea una chiave API in Preferenze e incollala qui.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SteamGridDBAddsCommunityMadeCoversBanners" xml:space="preserve">
+    <value>SteamGridDB aggiunge alla tua raccola copertine, banner e loghi realizzati dalla community.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="Store" xml:space="preserve">
+    <value>Store</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="TimePlayedAndAchievements" xml:space="preserve">
+    <value>Tempo giocato e obiettivi</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="TurnOptionalPagesHomeDetailsOn" xml:space="preserve">
+    <value>Attiva o disattiva le pagine opzionalli. Usa LB e RB per muoverti tra le pagine.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="UnderEachGameOnHomeOn" xml:space="preserve">
+    <value>Sotto ogni gioco in Home e nella sua scheda, da Steam, Epic e Scarlett</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="VisibleTabs" xml:space="preserve">
+    <value>Tab attivi</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="WaitingForWindowsApproval" xml:space="preserve">
+    <value>Aspettando l'autorizzazione di Windows...</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="WhereShouldQuickResumeGo" xml:space="preserve">
+    <value>Dove posizionare Quick Resme?</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="WindowsCouldnSaveKeyTryAgain" xml:space="preserve">
+    <value>Windows non ha potuto salvare la chiave. Riprova oppure salta per ora.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="WindowsMayAskAdministratorApprovalChange" xml:space="preserve">
+    <value>Se Windows richiede di autorizzare PowerShell ad apportare modifiche al dispositivo, seleziona Sì. Potrai cambiare scelta in Impostazioni → Prestazioni.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="YouCanChangeThisLaterInSettingsAccounts" xml:space="preserve">
+    <value>Potrai cambiare scelta in Impostazioni →  Account.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="ThatsMyDevice" xml:space="preserve">
+    <value>È il mio dispositivo</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PickAnotherDevice" xml:space="preserve">
+    <value>Scegli un altro dispositivo</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PlayFromTheCouch" xml:space="preserve">
+    <value>Gioca dal divano</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="UseXboxCompatibleControllerOrKeyboard" xml:space="preserve">
+    <value>Usa un controller compatibile Xbox oppure una tastiera.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="MoveAndSelect" xml:space="preserve">
+    <value>Muovi e seleziona</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="MoveAndSelectDescription" xml:space="preserve">
+    <value>D-pad o levetta sinistra · Frecce
+A per selezionare · Invio o Spazio
+B per tornare indietro · Esc</value>
+    <comment>OnboardingPage.xaml.cs — one line per row, the input on the left and its keyboard equivalent on the right</comment>
+  </data>  <data name="PagesAndOptions" xml:space="preserve">
+    <value>Pagine e opzioni</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PagesAndOptionsDescription" xml:space="preserve">
+    <value>LB / RB · Q / E
+LT / RT · Pag Su / Pag Giù
+X / Y · X / Y
+Menu · M    View · V</value>
+    <comment>OnboardingPage.xaml.cs — one line per row, the controller button on the left and its keyboard key on the right</comment>
+  </data>  <data name="GetBackToScarlett" xml:space="preserve">
+    <value>Torna a Scarlett</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="GetBackToScarlettDescription" xml:space="preserve">
+    <value>Premi View + Menu insieme oppure Ctrl + Maiusc + M. In un gioco riconosciuto apre il menu in gioco. Ctrl + Maiusc + H porta direttamente in Home. Impostazioni → Gioco → Cambia tasto Menu in tasto Xbox.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="ScarlettWillStartWhenSignInToWindows" xml:space="preserve">
+    <value>Scarlett partirà all'avvio di Windows.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PressLegionRToResumeSuspendAdjust" xml:space="preserve">
+    <value>Premi Legion R per riprendere, sospendere o regolare impostazioni.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PressCommandCenterToResumeSuspend" xml:space="preserve">
+    <value>Premi Command Center per riprendere, sospendere o regolare impostazioni.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PerGameTDP" xml:space="preserve">
+    <value>TDP per gioco</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SetSeparateWattLimitsBatteryPluggedIn" xml:space="preserve">
+    <value>Imposta limiti di watt separati per profilo batteria e in carica.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SavePowerWhenYouSuspend" xml:space="preserve">
+    <value>Risparmia energia quando sospendi</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="LowerPowerLimitWhenGamesSuspended" xml:space="preserve">
+    <value>Diminuisci il limite di potenza quando i giochi sono sospesi e nessuno è attivo.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="KeepScarlettControl" xml:space="preserve">
+    <value>Lascia il controllo a Scarlett</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="EnableScarlettControl" xml:space="preserve">
+    <value>Dai il controllo a Scarlett</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="UseArmouryCrate" xml:space="preserve">
+    <value>Usa Armoury Crate</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="KeepArmouryCrate" xml:space="preserve">
+    <value>Maniteni Armoury Crate</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="InstallUpdatesAutomaticallyDescription2" xml:space="preserve">
+    <value>Scarlett si aggiorna da solo quando sei in Home e non ci sono giochi attivi. Windows potrebbe chiedere l'approvazione.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="TellMeWhenTheresAnUpdate" xml:space="preserve">
+    <value>Avvisami quando è disponibile un aggiornamento</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="TellMeWhenTheresAnUpdateDescription" xml:space="preserve">
+    <value>Riceverai un messaggio e una notifica sull'icona Impostazioni, e potrai aggiornare da Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="DontTellMe" xml:space="preserve">
+    <value>Non dirmelo</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="DontTellMeDescription" xml:space="preserve">
+    <value>Nessun messaggio e nessuna installazione automatica. Potrai controllare gli aggiornamenti in Impostazioni → Aggiornamenti e informazioni.</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PageName" xml:space="preserve">
+    <value>{0} pagina</value>
+    <comment>OnboardingPage.xaml.cs — {0} is a page name, read out as the name of its toggle</comment>
+  </data>  <data name="OpenSteamGridDB" xml:space="preserve">
+    <value>Apri SteamGridDB</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="PasteKey" xml:space="preserve">
+    <value>Incolla la chiave</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SaveKeyAndContinue" xml:space="preserve">
+    <value>Salva la chiave e continua</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="SkipForNow" xml:space="preserve">
+    <value>Salta per ora</value>
+    <comment>OnboardingPage.xaml.cs</comment>
+  </data>  <data name="EpicGames" xml:space="preserve">
+    <value>Epic Games</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="XboxAppDetected" xml:space="preserve">
+    <value>App Xbox rilevata</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="XboxAppNotDetected" xml:space="preserve">
+    <value>App Xbox non trovata</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
+  </data>  <data name="GoToHome" xml:space="preserve">
+    <value>Torna in Home</value>
+    <comment>OnboardingPage.Accounts.cs</comment>
   </data>
 </root>
