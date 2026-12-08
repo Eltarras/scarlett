@@ -141,7 +141,8 @@ What is missing:
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
 - **Lenovo's thermal modes and fan control.** Quiet, Balanced and Performance in Scarlett are watt presets
-  (8, 15 and 25 W), not Lenovo's own modes, and there is no fan curve or fan speed setting.
+  (8, 15 and 25 W; Performance is 20 W on the original Legion Go), not Lenovo's own modes, and there is no fan
+  curve or fan speed setting.
 - **The Legion Go S's higher limits.** It is capped at 30 W until its real ceiling is confirmed.
 - **Charge limit**, and fan speed and temperature readings.
 - **The Command Center widget in Game Bar** still shows the Ally's mode names and may show empty readings.

@@ -18,20 +18,41 @@ namespace Scarlett.Services.Power
     /// <param name="Id">Device profile id, shared with <see cref="ExperimentalHandheld"/>.</param>
     /// <param name="MaxWatts">Highest sustained limit. Where the two references disagree (Go S: 30 and 33/40), the lower one.</param>
     /// <param name="Controller">Which controller protocol carries the Legion L / Legion R buttons.</param>
-    internal sealed record LegionModel(string Id, string Name, int MaxWatts, LegionControllerKind Controller, params string[] ProductIds)
+    /// <param name="Presets">Lenovo's own modes, with the sustained limit each stands for on this model, lowest first.</param>
+    internal sealed record LegionModel(string Id, string Name, int MaxWatts, (string Name, int Watts)[] Presets,
+        LegionControllerKind Controller, params string[] ProductIds)
     {
         /// <summary>Lowest limit Scarlett writes. Handheld Daemon treats anything under 7 W as outside the device's spec.</summary>
         internal const int MinWatts = 7;
 
-        /// <summary>Lenovo's own modes, with the limits Handheld Companion gives them.</summary>
-        internal static readonly (string Name, int Watts)[] Presets = { ("Quiet", 8), ("Balanced", 15), ("Performance", 25) };
+        // Handheld Companion gives every model 8, 15 and 25 W. Handheld Daemon puts the original Go's Performance mode at
+        // 20 W and the Go S's at 25 W (performance_tdp in
+        // https://github.com/hhd-dev/hhd/blob/master/src/adjustor/drivers/lenovo/__init__.py).
+        private static readonly (string Name, int Watts)[] LenovoModes = { ("Quiet", 8), ("Balanced", 15), ("Performance", 25) };
 
         internal static IReadOnlyList<LegionModel> Models { get; } = new LegionModel[]
         {
-            new("legion-go", "Lenovo Legion Go", 30, LegionControllerKind.Detachable, "83E1"),
-            new("legion-go-2", "Lenovo Legion Go 2", 35, LegionControllerKind.Detachable, "83N0", "83N1"),
-            new("legion-go-s", "Lenovo Legion Go S", 30, LegionControllerKind.BuiltIn, "83L3", "83N6", "83Q2", "83Q3"),
+            // Performance at 20 W on the original Go: Handheld Daemon's performance_tdp (above).
+            new("legion-go", "Lenovo Legion Go", 30, new[] { ("Quiet", 8), ("Balanced", 15), ("Performance", 20) },
+                LegionControllerKind.Detachable, "83E1"),
+            new("legion-go-2", "Lenovo Legion Go 2", 35, LenovoModes, LegionControllerKind.Detachable, "83N0", "83N1"),
+            new("legion-go-s", "Lenovo Legion Go S", 30, LenovoModes, LegionControllerKind.BuiltIn, "83L3", "83N6", "83Q2", "83Q3"),
         };
+
+        /// <summary>
+        /// The limit to write: <paramref name="watts"/> inside Scarlett's range for the model, narrowed to the firmware's own
+        /// range when it gave one that makes sense. The firmware's range never widens Scarlett's.
+        /// </summary>
+        internal static int Clamp(int watts, int maxWatts, (uint Min, uint Max, uint Step)? firmware)
+        {
+            int low = MinWatts, high = maxWatts;
+            if (firmware is { } r && r.Max >= r.Min && r.Max >= MinWatts)
+            {
+                if (r.Max < high) high = (int)r.Max;
+                if (r.Min > low && r.Min <= high) low = (int)r.Min;
+            }
+            return Math.Clamp(watts, low, high);
+        }
 
         private static readonly Lazy<LegionModel?> Detected = new(Detect);
 
