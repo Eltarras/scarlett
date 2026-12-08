@@ -65,7 +65,7 @@ namespace Scarlett.Pages
             GpShelves.SetRingVisible(content);
             GpSearchResults.SetRingVisible(content);
             StoreShelves.SetRingVisible(content);
-            RefreshFriendsFocus();
+            foreach (var surface in _tabSurfaces) surface.RefreshFocus();
             if (InDownloads) UpdateDownloadRows();
         }
 

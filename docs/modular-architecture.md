@@ -266,6 +266,15 @@ Branch `surface-modules`.
 - Replace the `Tab` enum and the `OnPad` flag chain with the stack. Focus restore uses logical IDs.
 - Done when `ShellPage.*.cs` holds only the frame, every screen is its own class with a view model, and Home row animation, Quick Resume, resume transitions and controller paths behave as they do now on the Ally.
 
+Progress (one PR per screen, each tested on the Ally before the next):
+- **Friends** (branch `surface-friends`), the pilot. Adds `Scarlett/Surfaces/`: `ISurface`, `IShellHost` (what the
+  shell offers a screen; ShellPage implements it explicitly), `SurfaceStack` (tab level only so far: OnPad routes the
+  tab's input through it after the overlay checks, which move in as each overlay does) and `SurfaceModel` (feeds and
+  actions by ID). Tabs not moved yet are `LegacyTab` adapters over ShellPage's methods, so OnPad, UpdateFooter and
+  ShowTab no longer switch on the tab. Friends is `FriendsFeed` (the shared store: refresh, history, Home's "is
+  playing" line), `FriendsViewModel` (no XAML; linked into the tests) and `FriendsSurface` (the view). The `Tab` enum
+  stays until every tab has moved.
+
 ### Phase 3: contribution registry and events
 Branch `contributions`.
 - Built-ins register tabs, Home shelves, game actions, Settings categories, in-game menu tiles and HUD metrics. Tab order and visibility come from the registry, and the `Hide*` settings stay compatible.

@@ -11,6 +11,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -96,7 +97,10 @@ namespace Scarlett.Pages
             PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
-            _views = new FrameworkElement[] { HomeView, LibraryView, GamePassView, StoreView, FriendsView };
+            _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
+            _friendsFeed.Changed += () => { if (_tab == Tab.Home) UpdateHeroMeta(); };
+            _tabSurfaces = CreateTabSurfaces();
+            _views = _tabSurfaces.Select(s => s.View).ToArray();
 
             var fade = Motion.Normal;
             for (int i = 1; i < _views.Length; i++)
@@ -403,14 +407,7 @@ namespace Scarlett.Pages
                 case PadButton.View: ToggleHomeMenu(); return;
             }
             if (_zone != Zone.Content && ZoneInput(b)) return;
-            switch (_tab)
-            {
-                case Tab.Home: HomeInput(b); break;
-                case Tab.Library: LibraryInput(b); break;
-                case Tab.GamePass: GamePassInput(b); break;
-                case Tab.Store: StoreInput(b); break;
-                case Tab.Friends: FriendsInput(b); break;
-            }
+            _surfaces.Route(b);
         }
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
@@ -466,7 +463,7 @@ namespace Scarlett.Pages
             _qrMembers = null;
             RefreshQuickResumeUi();
             Rebuild();
-            _nextFriendsRefresh = DateTimeOffset.MinValue;
+            _friendsFeed.RefreshSoon();
             if (epicLinked)
             {
                 _epicSignedIn = true;
@@ -480,6 +477,7 @@ namespace Scarlett.Pages
             if (_tab != tab) ResetSearchCursor();
             int to = (int)tab;
             _tab = tab;
+            _surfaces.SetBase(SurfaceOf(tab));
             _zone = Zone.Content;
             // A tab's view stays laid out once it has been shown (transparent and not hit-testable while another tab is
             // up). Collapsing it after the slide meant every switch laid the whole tab out again in one frame:
@@ -506,9 +504,7 @@ namespace Scarlett.Pages
             UpdateFooter();
             RefreshFocusVisuals();
 
-            if (tab == Tab.GamePass) EnsureGamePassLoaded();
-            if (tab == Tab.Store) EnsureStoreLoaded();
-            if (tab == Tab.Friends) ShowFriendsPage();
+            SurfaceOf(tab).Activate();
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
             LayoutHomeRow();
@@ -534,26 +530,7 @@ namespace Scarlett.Pages
                 hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
                 hints.Add(("B", L10n.Get("BackToGames")));
             }
-            else switch (_tab)
-            {
-                case Tab.Home when _zone == Zone.Strip: hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); break;
-                case Tab.Home:
-                    hints.Add(("A", _homeIndex < _recent.Count ? PlayLabel.Text : "Open"));
-                    if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
-                    break;
-                case Tab.Library when InDownloads:
-                    hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
-                    hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
-                    hints.Add(("B", L10n.Get("Home"))); break;
-                case Tab.Library:
-                    hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
-                    if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
-                    hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
-                case Tab.GamePass: hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
-                    hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home"))); break;
-                case Tab.Store: hints.Add(("A", L10n.Get("Open"))); hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get("Home"))); break;
-                case Tab.Friends: AddFriendsHints(hints); break;
-            }
+            else SurfaceOf(_tab).AddHints(hints);
             hints.Add(("≡", L10n.Get("Options")));
             hints.Add(("⧉", L10n.Get("System")));
             // Called on every move: rebuild (and re-lay out) the footer only when its hints change.
@@ -568,6 +545,38 @@ namespace Scarlett.Pages
                 sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
                 FooterHints.Children.Add(sp);
             }
+        }
+
+        private void AddHomeHints(List<(string, string)> hints)
+        {
+            if (_zone == Zone.Strip) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
+            hints.Add(("A", _homeIndex < _recent.Count ? PlayLabel.Text : "Open"));
+            if (_homeIndex < _recent.Count && RunState(_recent[_homeIndex]) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
+        }
+
+        private void AddLibraryHints(List<(string, string)> hints)
+        {
+            if (InDownloads)
+            {
+                hints.Add(("A", L10n.Get("PauseResume"))); hints.Add(("X", L10n.Get("Cancel")));
+                hints.Add(("Y", FocusedJob is { } focusedJob && NeedsSpace(focusedJob) ? L10n.Get("FreeUpSpace") : L10n.Get("MoveUp")));
+                hints.Add(("B", L10n.Get("Home")));
+                return;
+            }
+            hints.Add(("A", L10n.Get(InAchievements ? "Select" : "Play")));
+            if (LibraryHasSort) hints.Add(("X", L10n.Get("SortAndFilter")));
+            hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home")));
+        }
+
+        private void AddGamePassHints(List<(string, string)> hints)
+        {
+            hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
+            hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home")));
+        }
+
+        private void AddStoreHints(List<(string, string)> hints)
+        {
+            hints.Add(("A", L10n.Get("Open"))); hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get("Home")));
         }
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
@@ -827,7 +836,7 @@ namespace Scarlett.Pages
             {
                 text += L10n.Get("PowerColon") + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
             }
-            var activity = FriendActivity(g.MatchName);
+            var activity = _friendsFeed.Activity(g.MatchName);
             HeroFriendActivity.Text = activity ?? "";
             HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
             HeroMeta.Text = text;
@@ -1284,7 +1293,7 @@ namespace Scarlett.Pages
 
         private void UpdateStatus()
         {
-            _ = RefreshFriendsAsync();
+            _ = _friendsFeed.RefreshAsync();
             ClockText.Text = ClockString();
             if (QrStrip.Tag != null && !RowLayout) { QrStrip.Tag = null; RefreshQuickResumeUi(); } // keeps "12 min ago" current
             var (pct, charging) = BatteryState();
@@ -1298,17 +1307,6 @@ namespace Scarlett.Pages
             else BatteryPanel.Visibility = Visibility.Collapsed;
         }
 
-        private static string Ago(long unix)
-        {
-            var span = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(unix);
-            if (span.TotalMinutes < 2) return L10n.Get("JustNow");
-            if (span.TotalHours < 1) return L10n.Format("0MinutesAgo", (int)span.TotalMinutes);
-            if (span.TotalHours < 24) return (int)span.TotalHours == 1 ? L10n.Get("AnHourAgo") : L10n.Format("0HoursAgo", (int)span.TotalHours);
-            if (span.TotalDays < 2) return L10n.Get("Yesterday");
-            if (span.TotalDays < 7) return L10n.Format("0DaysAgo", (int)span.TotalDays);
-            if (span.TotalDays < 14) return L10n.Get("LastWeek");
-            if (span.TotalDays < 60) return L10n.Format("0WeeksAgo", (int)(span.TotalDays / 7));
-            return L10n.Format("0MonthsAgo", (int)(span.TotalDays / 30));
-        }
+        private static string Ago(long unix) => RelativeTime.Ago(unix);
     }
 }

@@ -22,8 +22,8 @@ namespace Scarlett.Pages
                 {
                     XboxFriends.SignOut();
                     settings.Refresh();
-                    _nextFriendsRefresh = DateTimeOffset.MinValue;
-                    _ = RefreshFriendsAsync();
+                    _friendsFeed.RefreshSoon();
+                    _ = _friendsFeed.RefreshAsync();
                 });
                 return;
             }
@@ -64,8 +64,8 @@ namespace Scarlett.Pages
                 settings.Refresh();
                 if (!ok) { ShowToast(L10n.Get("XboxSignInDidntFinishTryAgain")); return; }
                 ShowToast(XboxFriends.Gamertag is string tag ? L10n.Format("SignedInToXboxAs0", tag) : L10n.Get("SignedInToXbox"));
-                _nextFriendsRefresh = DateTimeOffset.MinValue;
-                _ = RefreshFriendsAsync();
+                _friendsFeed.RefreshSoon();
+                _ = _friendsFeed.RefreshAsync();
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
