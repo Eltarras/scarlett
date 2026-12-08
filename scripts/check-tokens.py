@@ -2,7 +2,7 @@
 """Check that the launcher draws only with design tokens (Scarlett/Theming, docs/design-tokens.md).
 
 Reports every color, font size, corner radius and animation-duration literal outside Scarlett/Theming (and every color
-literal in the Command Center widget, which shares Palette.cs), and every
+literal in the Command Center widget, which shares Palette.cs and SharedTokens.cs), and every
 {StaticResource} key a XAML file uses that neither that file nor Theming/TokenResources.cs defines (a missing key
 only fails at runtime, when the page is parsed).
 
@@ -17,8 +17,7 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Scarlett")
-# The Command Center widget compiles Scarlett/Theming/Palette.cs, so its colors are checked too (only colors: type and
-# shapes aren't shared with it).
+# The Command Center widget compiles Scarlett/Theming/Palette.cs and SharedTokens.cs, so it is checked too.
 WIDGET = os.path.join(ROOT, "..", "ScarlettWidget")
 SKIP_DIRS = {"obj", "bin", "Theming"}
 ALLOW = "tokens: local"
@@ -115,7 +114,7 @@ def main():
     summary = "--summary" in sys.argv
     installed = token_resource_keys()
     problems = []
-    for root, kinds in ((ROOT, None), (WIDGET, {"color"})):
+    for root, kinds in ((ROOT, None), (WIDGET, None)):
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
             for name in sorted(filenames):
