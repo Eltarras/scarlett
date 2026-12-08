@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
@@ -15,24 +16,24 @@ namespace Scarlett.Surfaces
     /// Settings: its panel, the category list in the layout chosen (<see cref="SettingsView"/>), and the pages opened inside
     /// it. The view for <see cref="SettingsViewModel"/>. Settings is a panel, so it is on the surface stack's panel layer
     /// (<see cref="PanelStack"/>) rather than a screen of its own there: its pages open inside it, and other panels opened
-    /// while it shows go over it. The categories are built by the shell, one by ID, in the model's order; phase 3's registry
-    /// takes the shell's place there (settings.category, settings.rows).
+    /// while it shows go over it. The categories are the registry's (settings.category, which the shell fills), in the
+    /// model's order, each built afresh on every build.
     /// </summary>
     internal sealed class SettingsSurface
     {
         private readonly IShellHost _host;
         private readonly PanelStack _panels;
-        private readonly Func<string, bool, SettingsView.Category> _category;
+        private readonly ContributionRegistry _contributions;
         private readonly SettingsViewModel _model = new();
 
         /// <param name="host">The shell, which gets the keyboard focus back when a page closes.</param>
         /// <param name="panels">The panels Settings opens on.</param>
-        /// <param name="category">Builds a category, by its ID, for the hub layout (true) or the rail; called on every build.</param>
-        public SettingsSurface(IShellHost host, PanelStack panels, Func<string, bool, SettingsView.Category> category)
+        /// <param name="contributions">The registry the Settings categories are on.</param>
+        public SettingsSurface(IShellHost host, PanelStack panels, ContributionRegistry contributions)
         {
             _host = host;
             _panels = panels;
-            _category = category;
+            _contributions = contributions;
         }
 
         /// <summary>Settings' view while Settings is the top panel (with a page of its own open or not), otherwise null.</summary>
@@ -119,7 +120,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>Every category of the layout, in the model's order; SettingsView leaves out those with nothing to show.</summary>
         private IReadOnlyList<SettingsView.Category> Build(bool hub) =>
-            SettingsViewModel.Order(hub).Select(id => _category(id, hub)).ToArray();
+            SettingsViewModel.Order(_contributions, ShellContributions.SettingsCategories, hub).Select(c => c.Value.Build(hub)).ToArray();
 
         /// <summary>The hub header's device: the detected hardware, and the chosen Device profile when it is another one.</summary>
         private static (string Glyph, string Name, string? Profile) Device()

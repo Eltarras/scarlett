@@ -44,7 +44,7 @@ namespace Scarlett.Pages
         {
             InitializeComponent();
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
-            _settings = new SettingsSurface(this, _panels, SettingsCategory);
+            _settings = new SettingsSurface(this, _panels, _contributions);
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
@@ -102,6 +102,7 @@ namespace Scarlett.Pages
             });
             _tour.Finished += OnWelcomeTourFinished;
             RegisterTabs();
+            RegisterSettingsCategories();
             _tabs = _contributions.All(ShellContributions.Tabs);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
