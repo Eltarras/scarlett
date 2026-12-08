@@ -65,7 +65,9 @@ namespace Scarlett.Tests
 
         /// <summary>
         /// Run (not elevated): functions the script defines are there for the rest of it, its preference variables hold,
-        /// and its exit code is PowerShell's, as the callers read it.
+        /// and its exit code is PowerShell's, as the callers read it. With its streams redirected, Windows PowerShell writes
+        /// anything besides output (such as progress while it prepares modules on a fresh machine) to stderr as CLIXML:
+        /// only error records there fail the test.
         /// </summary>
         [Fact]
         public void PowerShellRunsTheScriptAndKeepsItsExitCode()
@@ -83,10 +85,14 @@ namespace Scarlett.Tests
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
             })!;
-            string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+            // Both streams at once: reading one to the end first could leave PowerShell stuck writing the other.
+            var error = process.StandardError.ReadToEndAsync();
+            string output = process.StandardOutput.ReadToEnd();
             process.WaitForExit();
+            string errors = error.Result;
+            Assert.True(!errors.Contains("S=\"Error\"", StringComparison.Ordinal), "PowerShell reported an error:\n" + errors);
             Assert.Equal("step one;step caught;", output.Trim());
-            Assert.Equal(7, process.ExitCode);
+            Assert.True(process.ExitCode == 7, $"exit code {process.ExitCode}, stderr:\n{errors}");
         }
     }
 }
