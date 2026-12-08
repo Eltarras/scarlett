@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Updates clean up after themselves.** Each update from inside Scarlett left its downloaded setup file (about
+  110 MB) behind, so Scarlett grew with every update. Scarlett now deletes those files when it starts, including the
+  ones earlier updates left. Reported by C on Discord.
+
 ## 0.2.1 (2026-12-07)
 
 - **Achievements for Steam and Epic games.** Library has an **Achievements** page: the games you've unlocked
