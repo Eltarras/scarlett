@@ -14,6 +14,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
   leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
   listens to Windows saying the keyboard is up before it does.
+- **Changing a game's artwork keeps your place in the Library.** After picking new art, renaming a game or refreshing
+  its artwork, the Library jumped back to the first tile at the top of the page. The cursor now stays on the same game.
+  Reported by [kyleconrad](https://github.com/kyleconrad) in [#89](https://github.com/Eltarras/scarlett/issues/89).
 
 ## 0.2.2 (2026-12-08)
 
