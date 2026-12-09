@@ -133,10 +133,40 @@ namespace Scarlett.Surfaces
         /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
         void Confirm(PanelSide side, string question, string yes, Action action);
 
-        void ShowToast(string text);
+        void ShowToast(string text, int ms = 3000);
 
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
+
+        /// <summary>
+        /// Which of the buttons above the screen's content has the cursor (Home's hero: its main button 0, Options 1), or -1
+        /// when the cursor isn't on them or the screen isn't showing.
+        /// </summary>
+        int HeroCursor(ISurface surface);
+
+        /// <summary>The screen is showing and the cursor is on its Quick Resume cards (Home's strip or panel).</summary>
+        bool StripHasCursor(ISurface surface);
+
+        /// <summary>The cursor moves onto the button above the content at that place (Home's hero).</summary>
+        void SelectHero(int index);
+
+        /// <summary>The cursor moves onto the Quick Resume card at that place.</summary>
+        void SelectStrip(int index);
+
+        /// <summary>The cursor moves back into the showing screen's content (Home's row).</summary>
+        void SelectContent();
+
+        /// <summary>Shows the Library tab.</summary>
+        void OpenLibrary();
+
+        /// <summary>≡ Options for what the showing screen has picked.</summary>
+        void OpenOptions();
+
+        /// <summary>Wakes a game from Quick Resume behind the resume screen, and gives it the screen.</summary>
+        Task ResumeSuspendedAsync(Game game);
+
+        /// <summary>The library changed (or what's in Quick Resume): every screen is laid out again from it, the game page too.</summary>
+        void Rebuild();
     }
 
     /// <summary>
@@ -235,34 +265,5 @@ namespace Scarlett.Surfaces
                 if (_over[i].HandleInput(button)) return true;
             return Base?.HandleInput(button) ?? false;
         }
-    }
-
-    /// <summary>
-    /// A tab still built into ShellPage, until it moves into its own surface (phase 2 moves them one at a time). Its
-    /// focus ring is still drawn by ShellPage.RefreshFocusVisuals.
-    /// </summary>
-    internal sealed class LegacyTab : ISurface
-    {
-        private readonly Action<PadButton> _input;
-        private readonly Action<List<(string Glyph, string Label)>> _hints;
-        private readonly Action? _activate;
-
-        public LegacyTab(string id, FrameworkElement view, Action<PadButton> input, Action<List<(string Glyph, string Label)>> hints, Action? activate = null)
-        {
-            Id = id;
-            View = view;
-            _input = input;
-            _hints = hints;
-            _activate = activate;
-        }
-
-        public string Id { get; }
-        public FrameworkElement View { get; }
-        public string? FocusId => null;
-        public void Activate() => _activate?.Invoke();
-        public void Deactivate() { }
-        public bool HandleInput(PadButton button) { _input(button); return true; }
-        public void AddHints(List<(string Glyph, string Label)> hints) => _hints(hints);
-        public void RefreshFocus() { }
     }
 }

@@ -13,6 +13,12 @@ namespace Scarlett.Pages
     // The screens moved out of ShellPage (docs/modular-architecture.md, phase 2), and what the shell offers them.
     public sealed partial class ShellPage : IShellHost
     {
+        /// <summary>Quick Resume as Home shows it: the game page, the game menu and the living-room menus share it with Home.</summary>
+        private readonly HomeFeed _homeFeed;
+
+        /// <summary>The Home tab, which ≡ Options asks for the game its hero shows, and the shell tells when the cursor moves.</summary>
+        private readonly HomeSurface _homeSurface;
+
         /// <summary>The library as titles: the Library tab, and the game page, ≡ Options and the other tabs finding a game's title.</summary>
         private readonly LibraryFeed _libraryFeed;
 
@@ -34,17 +40,17 @@ namespace Scarlett.Pages
         /// <summary>The Store tab, which ≡ Options asks for its focused game.</summary>
         private readonly StoreSurface _storeSurface;
 
-        /// <summary>The tabs, in <see cref="Tab"/>'s order. The ones not moved out yet are <see cref="LegacyTab"/>s.</summary>
+        /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
         private readonly ISurface[] _tabSurfaces;
 
         private readonly SurfaceStack _surfaces = new();
 
         private ISurface SurfaceOf(Tab tab) => _tabSurfaces[(int)tab];
 
-        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/>, <see cref="_librarySurface"/>, <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.</summary>
+        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/>, <see cref="_homeSurface"/>, <see cref="_librarySurface"/>, <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.</summary>
         private ISurface[] CreateTabSurfaces() => new ISurface[]
         {
-            new LegacyTab("home", HomeView, HomeInput, AddHomeHints),
+            _homeSurface,
             _librarySurface,
             _gamePassSurface,
             _storeSurface,
@@ -69,7 +75,7 @@ namespace Scarlett.Pages
 
         LibraryEntry? IShellHost.EntryForTitle(string title) => _libraryFeed.EntryForTitle(title);
 
-        Task IShellHost.LoadSquareArtAsync(Game game, Grid tile) => LoadSquareArtAsync(game, tile);
+        Task IShellHost.LoadSquareArtAsync(Game game, Grid tile) => _homeSurface.LoadSquareArtAsync(game, tile);
 
         void IShellHost.OpenUri(string uri) => _ = OpenUriAsync(uri);
 
@@ -118,8 +124,26 @@ namespace Scarlett.Pages
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
-        void IShellHost.ShowToast(string text) => ShowToast(text);
+        void IShellHost.ShowToast(string text, int ms) => ShowToast(text, ms: ms);
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
+
+        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && SurfaceOf(_tab) == surface ? _zoneIndex : -1;
+
+        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && SurfaceOf(_tab) == surface;
+
+        void IShellHost.SelectHero(int index) => SetZone(Zone.Hero, index);
+
+        void IShellHost.SelectStrip(int index) => SetZone(Zone.Strip, index);
+
+        void IShellHost.SelectContent() => SetZone(Zone.Content);
+
+        void IShellHost.OpenLibrary() => ShowTab(Tab.Library);
+
+        void IShellHost.OpenOptions() => OpenOptions();
+
+        Task IShellHost.ResumeSuspendedAsync(Game game) => ResumeSuspendedAsync(game);
+
+        void IShellHost.Rebuild() => Rebuild();
     }
 }

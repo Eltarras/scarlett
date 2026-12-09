@@ -1,0 +1,1419 @@
+using Microsoft.UI;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Scarlett.Controls;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Services.Library;
+using Scarlett.Services.Power;
+using Scarlett.Theming;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Windows.Foundation;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// Home's elements in ShellPage.xaml. The hero's art (<see cref="HeroHost"/>, <see cref="HeroA"/>, <see cref="HeroB"/>
+    /// and <see cref="DockScrim"/>) is in the shell's backdrop, behind every tab; the rest is in <see cref="HomeView"/>.
+    /// </summary>
+    internal sealed class HomeParts
+    {
+        /// <summary>The shell's root: the hero is sized for the screen.</summary>
+        public required FrameworkElement Root;
+        public required Grid HomeView;
+        public required Grid HeroHost;
+        public required Image HeroA, HeroB;
+        public required UIElement DockScrim;
+        public required StackPanel HeroPanel;
+        public required Border HeroSourcePill;
+        public required TextBlock HeroSource;
+        public required Grid HeroLogoBox;
+        public required Image HeroLogo;
+        public required TextBlock HeroTitle, HeroMeta, HeroFriendActivity;
+        public required Border PlayButton;
+        public required TextBlock PlayLabel;
+        public required Border OptionsButton;
+        public required StackPanel HeroStats;
+        public required StackPanel QrDock;
+        public required TextBlock QrDockInfo;
+        public required ScrollViewer QrDockScroll;
+        public required StackPanel QrDockList;
+        public required UIElement QrDockFade;
+        public required Grid QrStripRow;
+        public required StackPanel QrStrip;
+        public required TextBlock JumpLabel;
+        public required Grid RowHost;
+        public required RectangleGeometry RowClip;
+        public required Canvas RowCanvas, RowLabels;
+        public required Border RowRing;
+        public required TextBlock EmptyText;
+    }
+
+    /// <summary>
+    /// The Home tab: the hero (the focused game's art, name, state and buttons), the row of the games played last with its
+    /// compositor motion, and Quick Resume at the start of the row, in a strip above it or in a panel beside the hero. The view
+    /// for <see cref="HomeViewModel"/>; the games in Quick Resume and their state come from <see cref="HomeFeed"/>. The
+    /// shell keeps the cursor: on Home it can also be on the hero's buttons or the Quick Resume cards. The game page, the
+    /// resume screen, ≡ Options and the panels are the shell's, reached through <see cref="IShellHost"/>.
+    /// </summary>
+    internal sealed class HomeSurface : ISurface
+    {
+        private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
+        private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
+
+        // Home row geometry (effective pixels) and animation speeds (exponential ease-out, per second)
+        private static double FocusH => Metrics.HomeRow.FocusHeight;
+        private static double WideTileH => Metrics.HomeRow.WideTileHeight;
+        private static double TileSquare => Metrics.HomeRow.TileSquare;
+        private static double PortraitTileH => Metrics.HomeRow.PortraitTileHeight;
+        private static double TileGap => Metrics.HomeRow.TileGap;
+        private static double RowLeft => Metrics.HomeRow.RowLeft;
+        private static double RingPad => Metrics.HomeRow.RingPad;
+        private static double TileSpeed => Motion.TileSpeed;
+        private static double RingSpeed => Motion.RingSpeed;
+        private static double ScrollSpeed => Motion.ScrollSpeed;
+
+        private readonly IShellHost _host;
+        private readonly HomeFeed _feed;
+        private readonly FriendsFeed _friends;
+        private readonly HomeViewModel _model;
+        private readonly HomeParts _ui;
+
+        private bool _homePresenting;
+        private bool _homeDirty = true;
+
+        private sealed class HomeTile
+        {
+            public required Grid Root;
+            public required HomeRowMotion Motion;
+            public double FocusAmount;
+            /// <summary>Wide artwork that fades in as a square or portrait tile grows.</summary>
+            public UIElement? Wide;
+            /// <summary>
+            /// Set for an emulated game shown as its cartridge or case: the tile is that drawing alone, sized by its own
+            /// shape. It grows when focused and keeps its art.
+            /// </summary>
+            public CartridgeTemplate? Cartridge;
+            /// <summary>The cartridge's focus ring, which follows its outline.</summary>
+            public CartridgeRing? Ring;
+            public (double Width, double Height) Compact, Expanded;
+        }
+        private readonly List<HomeTile> _tiles = new();
+        private HomeTheme _homeTheme = HomeTheme.All[0];
+        private double _scroll, _scrollTarget, _rowMaxScroll;
+        private (double Width, double Height) _compactTile, _expandedTile;
+        private Rect _rowRing;
+        private readonly Stopwatch _rowClock = new();
+        private bool _rowSnap = true, _rowAnimating;
+        private HomeRowMotion? _ringMotion;
+        private bool _heroOnA;
+        private string? _heroPath;
+        private string? _heroKey;
+        private int _heroRequest;
+
+        // Home's Quick Resume strip (design B): small cards above "Jump back in" for the game running in the background and
+        // the suspended ones. Also the game-state-aware main button: Return to game (running), Resume (suspended) or Play
+        // (closed).
+        private readonly List<(Game Game, Border Card)> _qrCards = new();
+        // Gameplay clips on Home's cards: the thumbnail shows the clip's first frame, and plays it when highlighted.
+        private readonly Dictionary<Border, (Border Thumb, ImageBrush Brush, ClipSheet Sheet)> _qrClips = new();
+        private SheetPlayer? _qrClipPlayer;
+        private readonly List<GameRunState> _qrStates = new();
+        private string? _qrMembers;
+
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, HomeParts ui)
+        {
+            _host = host;
+            _feed = feed;
+            _friends = friends;
+            _ui = ui;
+            _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
+                () => HomeFeed.Placement, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
+
+            // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
+            // green that UpdatePlayButton may already have set by then.
+            PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
+            HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+            HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
+            HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
+
+            friends.Changed += () => { if (_host.IsShowing(this)) UpdateHeroMeta(); };
+            Root.SizeChanged += (_, _) =>
+            {
+                FitHero();
+                if (QrDock.Visibility == Visibility.Visible) FitDock();
+            };
+            RowHost.SizeChanged += (_, e) =>
+            {
+                RowClip.Rect = new Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
+                _rowSnap = true;
+                LayoutHomeRow();
+            };
+            RowHost.ManipulationStarted += RowHost_ManipulationStarted;
+            RowHost.ManipulationDelta += RowHost_ManipulationDelta;
+            PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
+            Palette.Changed += OnColorsChanged;
+        }
+
+        // ShellPage.xaml's elements, by their names there.
+        private FrameworkElement Root => _ui.Root;
+        private Grid HomeView => _ui.HomeView;
+        private Grid HeroHost => _ui.HeroHost;
+        private Image HeroA => _ui.HeroA;
+        private Image HeroB => _ui.HeroB;
+        private UIElement DockScrim => _ui.DockScrim;
+        private StackPanel HeroPanel => _ui.HeroPanel;
+        private Border HeroSourcePill => _ui.HeroSourcePill;
+        private TextBlock HeroSource => _ui.HeroSource;
+        private Grid HeroLogoBox => _ui.HeroLogoBox;
+        private Image HeroLogo => _ui.HeroLogo;
+        private TextBlock HeroTitle => _ui.HeroTitle;
+        private TextBlock HeroMeta => _ui.HeroMeta;
+        private TextBlock HeroFriendActivity => _ui.HeroFriendActivity;
+        private Border PlayButton => _ui.PlayButton;
+        private TextBlock PlayLabel => _ui.PlayLabel;
+        private Border OptionsButton => _ui.OptionsButton;
+        private StackPanel HeroStats => _ui.HeroStats;
+        private StackPanel QrDock => _ui.QrDock;
+        private TextBlock QrDockInfo => _ui.QrDockInfo;
+        private ScrollViewer QrDockScroll => _ui.QrDockScroll;
+        private StackPanel QrDockList => _ui.QrDockList;
+        private UIElement QrDockFade => _ui.QrDockFade;
+        private Grid QrStripRow => _ui.QrStripRow;
+        private StackPanel QrStrip => _ui.QrStrip;
+        private TextBlock JumpLabel => _ui.JumpLabel;
+        private Grid RowHost => _ui.RowHost;
+        private RectangleGeometry RowClip => _ui.RowClip;
+        private Canvas RowCanvas => _ui.RowCanvas;
+        private Canvas RowLabels => _ui.RowLabels;
+        private Border RowRing => _ui.RowRing;
+        private TextBlock EmptyText => _ui.EmptyText;
+        private DispatcherQueue DispatcherQueue => _ui.HomeView.DispatcherQueue;
+
+        public string Id => "home";
+        public FrameworkElement View => HomeView;
+
+        public string? FocusId => _model.Hero?.Key ?? HomeViewModel.LibraryTileId;
+
+        public void Activate() { }
+
+        public void Deactivate() { }
+
+        public bool HandleInput(PadButton b)
+        {
+            int hero = _host.HeroCursor(this);
+            if (hero >= 0) return HeroInput(b, hero);
+            if (_host.StripHasCursor(this)) return StripInput(b);
+            HomeInput(b);
+            return true;
+        }
+
+        public void AddHints(List<(string Glyph, string Label)> hints)
+        {
+            if (_host.StripHasCursor(this)) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
+            hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
+            if (_model.Selected is Game selected && HomeFeed.RunState(selected) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
+        }
+
+        public void RefreshFocus()
+        {
+            int hero = _host.HeroCursor(this);
+            PlayButton.BorderBrush = hero == 0 ? Palette.AccentBrush : NoRing;
+            OptionsButton.BorderBrush = hero == 1 ? RingBrush : NoRing;
+
+            RefreshStripRing();
+            UpdateRowRing();
+        }
+
+        // ── Asked for by the shell ──────────────────────────────────────
+
+        /// <summary>The row's games (without the Full library tile).</summary>
+        public IReadOnlyList<Game> Games => _model.Games;
+
+        /// <summary>The game the hero shows, which ≡ Options is for; null on the Full library tile.</summary>
+        public Game? HeroGame => _model.Hero;
+
+        // ── Layout "row": Quick Resume games first in the row ──
+        public static bool RowLayout => HomeFeed.Placement == QuickResumePlacement.Row;
+        public static bool DockLayout => HomeFeed.Placement == QuickResumePlacement.Dock;
+
+        /// <summary>
+        /// Home is on screen with nothing over it, or no longer: the row and the hero are brought up to date, or their
+        /// motion, clips and pending art stop.
+        /// </summary>
+        public void Present(bool home)
+        {
+            if (home == _homePresenting) return;
+            _homePresenting = home;
+            _rowSnap = true;
+            if (home)
+            {
+                RefreshQuickResumeUi();
+                if (_homeDirty) RebuildHome();
+                UpdateHero();
+                RefreshStripRing();
+                LayoutHomeRow();
+            }
+            else
+            {
+                StopHomeRowMotion();
+                _heroKey = null;
+                _heroRequest++;
+                ShowHeroClip(null);
+                _qrClipPlayer?.Stop();
+            }
+        }
+
+        /// <summary>The library changed: the row is built again now if Home is on screen, otherwise the next time it is.</summary>
+        public void Build()
+        {
+            _homeDirty = true;
+            if (_homePresenting) RebuildHome();
+        }
+
+        /// <summary>
+        /// The shell's cursor moved. The hero shows the strip card the cursor went to, and the row's tile again once the
+        /// cursor is back in the row; the focused tile grows only while the row has the cursor.
+        /// </summary>
+        public void CursorMoved(bool toStrip, bool toContent)
+        {
+            if (toStrip) _model.HeroFromQuickResume = true;
+            else if (toContent) _model.HeroFromQuickResume = false;
+            if (_host.IsShowing(this)) { UpdateHero(); LayoutHomeRow(); }
+        }
+
+        /// <summary>The row follows what changed (a tab shown, the cursor moved): it eases there, or snaps after a rebuild.</summary>
+        public void LayoutRow() => LayoutHomeRow();
+
+        /// <summary>The hero loads the focused game's art and logo again the next time it's brought up to date.</summary>
+        public void ForgetHero() => _heroKey = null;
+
+        /// <summary>As <see cref="ForgetHero"/>, and the background is set again even when it's the same file (new art on disk).</summary>
+        public void ForgetHeroArt()
+        {
+            _heroKey = null;
+            _heroPath = null;
+        }
+
+        /// <summary>The cards and the row are built again with Quick Resume's games as they are now (its settings changed).</summary>
+        public void RebuildQuickResume()
+        {
+            QrStrip.Tag = null;
+            _qrMembers = null;
+            RefreshQuickResumeUi();
+        }
+
+        /// <summary>The strip's or the panel's cards are drawn again (their art changed).</summary>
+        public void RedrawQuickResume()
+        {
+            if (!RowLayout)
+            {
+                QrStrip.Tag = null;
+                RefreshQuickResumeUi();
+            }
+        }
+
+        /// <summary>Keeps the cards' "12 min ago" current.</summary>
+        public void RefreshQuickResumeAges()
+        {
+            if (QrStrip.Tag != null && !RowLayout) { QrStrip.Tag = null; RefreshQuickResumeUi(); }
+        }
+
+        /// <summary>Rebuild the strip and the hero button (game started/closed, suspended/resumed).</summary>
+        public void RefreshQuickResume() => RefreshQuickResumeUi();
+
+        // ── Home ────────────────────────────────────────────────────────
+
+        private void RebuildHome()
+        {
+            _homeDirty = false;
+            _model.Refresh();
+            BuildRecentRow();
+        }
+
+        public void BuildRecentRow()
+        {
+            if (!_homePresenting) { _homeDirty = true; return; }
+            _homeTheme = HomeTheme.FromId(SettingsStore.Data.HomeTileStyle);
+            foreach (var t in _tiles) RowCanvas.Children.Remove(t.Root);
+            _tiles.Clear();
+            EmptyText.Visibility = _model.Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            for (int gi = 0; gi < _model.Games.Count; gi++)
+            {
+                var game = _model.Games[gi];
+                var surface = new SolidColorBrush(Palette.ArtPlaceholder);
+                var root = new Grid
+                {
+                    CornerRadius = new CornerRadius(Shape.RadiusMedium),
+                    Background = surface,
+                    Children =
+                    {
+                        new TextBlock { Text = game.Name, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10), VerticalAlignment = VerticalAlignment.Bottom },
+                    }
+                };
+                var tile = AddTile(root, game);
+                if (LibraryFeed.CartridgeFor(game) is { } cartridge)
+                {
+                    // The cartridge or case is the tile: no rectangle behind it, no change of art when focused.
+                    tile.Cartridge = cartridge;
+                    tile.Ring = new CartridgeRing();
+                    root.Background = null;
+                    root.CornerRadius = new CornerRadius(0);
+                    root.Children.Clear();
+                    var drawing = new Image { Stretch = Stretch.Uniform };
+                    root.Children.Add(tile.Ring.Element);
+                    root.Children.Add(drawing);
+                    _ = LoadCartridgeAsync(game, src => drawing.Source = src);
+                    if (gi < _model.QuickResumeInRow) root.Children.Add(RunBadge(game));
+                    continue;
+                }
+                if (_homeTheme.RestingArt == ArtKind.Square)
+                {
+                    var square = new Grid();
+                    root.Children.Add(square);
+                    _ = LoadSquareArtAsync(game, square, _homeTheme.FocusedArt == ArtKind.Square ? surface : null, !SettingsStore.Data.HideHomeGameLogos);
+                }
+                else if (_homeTheme.RestingArt == ArtKind.Cover)
+                {
+                    var cover = new Image { Stretch = game.Source == GameSource.Xbox ? Stretch.UniformToFill : Stretch.Uniform };
+                    var portrait = new Grid { Children = { cover } };
+                    cover.ImageOpened += (_, _) => portrait.Background = surface;
+                    root.Children.Add(portrait);
+                    _ = LoadArtAsync(game, ArtKind.Cover, 460, src => cover.Source = src, fallback: ArtKind.Landscape);
+                }
+                if (_homeTheme.FocusedArt == ArtKind.Landscape)
+                {
+                    var art = new Image { Stretch = Stretch.UniformToFill };
+                    var wide = new Grid { Children = { art } };
+                    if (_homeTheme.RestingArt != ArtKind.Landscape)
+                    {
+                        wide.Opacity = 0;
+                        tile.Wide = wide;
+                    }
+                    art.ImageOpened += (_, _) => wide.Background = surface;
+                    root.Children.Add(wide);
+                    _ = LoadArtAsync(game, ArtKind.Landscape, 760, src => art.Source = src);
+                }
+                if (gi < _model.QuickResumeInRow) root.Children.Add(RunBadge(game));
+            }
+
+            var libRoot = new Grid
+            {
+                CornerRadius = new CornerRadius(Shape.RadiusMedium),
+                Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)),
+                Children =
+                {
+                    new StackPanel
+                    {
+                        Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        Children =
+                        {
+                            new FontIcon { Glyph = "", FontSize = TypeRamp.TitleLarge },
+                            new TextBlock { Text = L10n.Get("FullLibrary"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold },
+                        }
+                    }
+                }
+            };
+            AddTile(libRoot, null);
+            UpdateGroupDecor();
+            _rowSnap = true;
+            UpdateHero();
+            LayoutHomeRow();
+        }
+
+        private HomeTile AddTile(Grid root, Game? game)
+        {
+            var tile = new HomeTile { Root = root, Motion = new HomeRowMotion(root) };
+            int index = _tiles.Count;
+            root.Tapped += (_, _) =>
+            {
+                // The library tile opens right away; game tiles select first, then launch on a second tap.
+                if (game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
+                else if (_model.Index == index) HomeInput(PadButton.A);
+                else { _model.Run(HomeViewModel.Select, index); OnHomeFocusChanged(); }
+            };
+            _tiles.Add(tile);
+            RowCanvas.Children.Add(root);
+            return tile;
+        }
+
+        /// <summary>
+        /// Use square artwork when available. The expanding theme can also compose a square with the game's background
+        /// and logo. The fixed square theme fits the whole image inside the tile.
+        /// </summary>
+        public async Task LoadSquareArtAsync(Game g, Grid host, Brush? fitBackground = null, bool showLogo = true)
+        {
+            bool fit = fitBackground != null;
+            try
+            {
+                var square = await ArtworkService.GetAsync(g, ArtKind.Square);
+                string? background = square ?? await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape);
+                string? logo = square == null && !fit && showLogo ? await ArtworkService.GetAsync(g, ArtKind.Logo) : null;
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (background == null) return;
+                    var art = new Image
+                    {
+                        Stretch = fit && g.Source != GameSource.Xbox ? Stretch.Uniform : Stretch.UniformToFill,
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    };
+                    if (fit) art.ImageOpened += (_, _) => host.Background = fitBackground;
+                    art.Source = new BitmapImage { UriSource = new Uri(background), DecodePixelWidth = square == null ? 640 : fit ? 480 : 320 };
+                    host.Children.Add(art);
+                    if (square != null || logo == null) return;
+                    // Darken the background a little so the logo reads on bright art.
+                    host.Children.Add(new Border
+                    {
+                        Background = new LinearGradientBrush
+                        {
+                            StartPoint = new Windows.Foundation.Point(0.5, 0), EndPoint = new Windows.Foundation.Point(0.5, 1),
+                            GradientStops =
+                            {
+                                new GradientStop { Color = Palette.ShadeAt(0x30), Offset = 0 },
+                                new GradientStop { Color = Palette.ShadeAt(0x80), Offset = 1 },
+                            },
+                        },
+                    });
+                    host.Children.Add(new Image
+                    {
+                        Stretch = Stretch.Uniform, Margin = new Thickness(14), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        Source = new BitmapImage { UriSource = new Uri(logo), DecodePixelWidth = 320 },
+                    });
+                });
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] square art failed for {g.Key}: {ex.Message}"); }
+        }
+
+        private void OnHomeFocusChanged()
+        {
+            _touchScrolling = false;
+            UiSound.Play(ElementSoundKind.Focus);
+            UpdateHero();
+            _host.UpdateFooter();
+            LayoutHomeRow();
+        }
+
+        public void UpdateHero()
+        {
+            if (!_homePresenting) return;
+            bool onGame = HeroGame != null;
+            HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
+            PlayLabel.Text = onGame ? L10n.Get("Play") : L10n.Get("OpenLibrary");
+            PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
+            OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
+            if (!onGame)
+            {
+                _heroKey = null;
+                _heroRequest++;
+                ShowHeroClip(null);
+                HeroSource.Text = L10n.Get("Library");
+                HeroTitle.Text = L10n.Get("AllYourGames");
+                HeroTitle.Visibility = Visibility.Visible;
+                HeroLogo.Opacity = 0;
+                int stores = LibraryService.Games.Select(g => g.Source).Distinct().Count();
+                HeroMeta.Text = L10n.Format("Text0Games1Apps2Sources", LibraryService.Games.Count, LibraryService.Apps.Count, stores);
+                HeroFriendActivity.Visibility = Visibility.Collapsed;
+                SetHero(null);
+                return;
+            }
+            var g = HeroGame!;
+            UpdatePlayButton();
+            UpdateHeroMeta();
+            if (_heroKey == g.Key) return;
+            _heroKey = g.Key;
+            ShowHeroClip(null);
+            HeroSource.Text = L10n.SourceLabel(g);
+            HeroTitle.Text = g.Name;
+            HeroTitle.Visibility = Visibility.Visible;
+            HeroLogo.Opacity = 0;
+            _ = SetHeroForAsync(g, ++_heroRequest);
+        }
+
+        public void UpdateHeroMeta()
+        {
+            if (HeroGame is not Game g) return;
+            var text = HomeFeed.RunState(g) switch
+            {
+                GameRunState.Suspended => L10n.Get("SuspendedResumesRightWhereYouLeftOff"),
+                GameRunState.Running => L10n.Get("RunningInTheBackground") + (_feed.PausedKey == g.Key ? L10n.Get("Paused2") : ""),
+                _ => g.LastPlayed > 0 ? L10n.Get("LastPlayed2") + Ago(g.LastPlayed) : L10n.Get("NotPlayedYet"),
+            };
+            if (PowerService.Supported && PowerService.ScarlettControl)
+            {
+                text += L10n.Get("PowerColon") + PowerService.Describe(PowerService.EffectiveWatts(g, PowerService.Source)) + " " + PowerService.SourceName(PowerService.Source);
+            }
+            var activity = _friends.Activity(g.MatchName);
+            HeroFriendActivity.Text = activity ?? "";
+            HeroFriendActivity.Visibility = activity == null ? Visibility.Collapsed : Visibility.Visible;
+            HeroMeta.Text = text;
+            ShowHeroStats(g);
+        }
+
+        /// <summary>
+        /// Time played and achievement progress for the selected game, as pills beside Play and Options: time played, and
+        /// unlocked out of total with a progress bar. Off in Settings → Home → Time played and achievements.
+        /// </summary>
+        private Border? _playedPill, _achPill, _achFill;
+        private TextBlock? _playedText, _achText;
+        private string? _achTip;
+        private int _statsRequest;
+
+        private void ShowHeroStats(Game g)
+        {
+            int request = ++_statsRequest;
+            if (SettingsStore.Data.HidePlayStats || g.IsApp) { HeroStats.Visibility = Visibility.Collapsed; return; }
+            // The pills are made once and updated in place: rebuilding them on every move along the row cost frames.
+            if (_playedPill == null)
+            {
+                _playedPill = StatPill("\uE916", "", out _playedText);
+                var bar = new Grid { Width = 72, Height = 4, VerticalAlignment = VerticalAlignment.Center };
+                bar.Children.Add(new Border { CornerRadius = Shape.PillCorner(bar.Height), Background = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger)) });
+                bar.Children.Add(_achFill = new Border
+                {
+                    CornerRadius = Shape.PillCorner(bar.Height), HorizontalAlignment = HorizontalAlignment.Left, Width = 0,
+                    Background = new SolidColorBrush(Palette.Callout),
+                });
+                _achPill = StatPill("\uE734", "", out _achText, bar);
+                HeroStats.Children.Add(_playedPill);
+                HeroStats.Children.Add(_achPill);
+            }
+            var played = PlayStats.Describe(g);
+            if (played != null && _playedText!.Text != played) _playedText.Text = played;
+            _playedPill.Visibility = played != null ? Visibility.Visible : Visibility.Collapsed;
+
+            // Steam's achievement files are read on a pool thread; what's already known shows straight away.
+            var (known, fresh, list) = PlayStats.CachedAchievements(g);
+            if (known) ShowAchievements(list);
+            else ShowAchievements(null);
+            if (!fresh)
+                _ = Task.Run(() => PlayStats.Achievements(g)).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (request == _statsRequest && t.Status == TaskStatus.RanToCompletion) ShowAchievements(t.Result);
+                }), TaskScheduler.Default);
+        }
+
+        private void ShowAchievements(List<Achievement>? all)
+        {
+            if (_achPill == null) return;
+            if (all is { Count: > 0 })
+            {
+                int got = all.Count(a => a.Unlocked);
+                var text = L10n.Format("AchievementsCount", got, all.Count);
+                if (_achText!.Text != text) _achText.Text = text;
+                _achFill!.Width = 72.0 * got / all.Count;
+                var latest = all.Where(a => a.Unlocked && a.UnlockedAt != null).MaxBy(a => a.UnlockedAt);
+                var tip = latest == null ? null : L10n.Format("LatestAchievement", latest.Name, Ago(latest.UnlockedAt!.Value.ToUnixTimeSeconds()));
+                if (tip != _achTip) { _achTip = tip; ToolTipService.SetToolTip(_achPill, tip); }
+                _achPill.Visibility = Visibility.Visible;
+            }
+            else _achPill.Visibility = Visibility.Collapsed;
+            HeroStats.Visibility = _playedPill!.Visibility == Visibility.Visible || _achPill.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static Border StatPill(string glyph, string text, out TextBlock label, UIElement? extra = null)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(new FontIcon { Glyph = glyph, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.Callout) });
+            row.Children.Add(label = new TextBlock { Text = text, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+                MaxWidth = 280, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (extra != null) row.Children.Add(extra);
+            return new Border { CornerRadius = Shape.PillCorner(32), Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Pill)), Padding = new Thickness(12, 0, 12, 0), Height = 32, Child = row };
+        }
+
+        private Border? _heroClip, _heroFrost;
+        /// <summary>How much of the frosted (blurred) layer covers the clip: 0 = sharp, 1 = fully frosted.</summary>
+        private static double HeroFrostAmount => Effects.HeroFrost;
+        private SheetPlayer? _heroPlayer;
+
+        /// <summary>A suspended game on Home: the background plays its clip (looping) over the still.</summary>
+        private void ShowHeroClip(ClipSheet? sheet)
+        {
+            if (sheet == null)
+            {
+                _heroPlayer?.Stop();
+                if (_heroClip != null) _heroClip.Opacity = 0;
+                if (_heroFrost != null) _heroFrost.Opacity = 0;
+                return;
+            }
+            if (_heroClip == null)
+            {
+                _heroClip = new Border { Opacity = 0, IsHitTestVisible = false, OpacityTransition = new ScalarTransition { Duration = Motion.Normal } };
+                HeroHost.Children.Insert(HeroHost.Children.IndexOf(HeroB) + 1, _heroClip);
+                // Frosted glass over the clip: the motion shows through, the low resolution doesn't.
+                _heroFrost = new Border
+                {
+                    Opacity = 0, IsHitTestVisible = false, OpacityTransition = new ScalarTransition { Duration = Motion.Normal },
+                    Background = new AcrylicBrush
+                    {
+                        TintColor = Palette.Background, TintOpacity = 0.1, TintLuminosityOpacity = 0.2,
+                        FallbackColor = Palette.Alpha(Palette.Background, 0xB0),
+                    },
+                };
+                HeroHost.Children.Insert(HeroHost.Children.IndexOf(_heroClip) + 1, _heroFrost);
+            }
+            var brush = sheet.CreateBrush();
+            _heroClip.Background = brush;
+            _heroClip.Opacity = 1;
+            if (_heroFrost != null) _heroFrost.Opacity = HeroFrostAmount;
+            (_heroPlayer ??= new SheetPlayer(DispatcherQueue)).Stop();
+            _heroPlayer.Play(_heroClip, brush, sheet, loop: false);
+        }
+
+        private long _heroChangedAt;
+
+        private async Task SetHeroForAsync(Game g, int request)
+        {
+            // Holding a direction moves along the row every ~95 ms: decoding a full-screen background (and its logo) for
+            // each game passed over cost frames. While moving that fast, only the game you stop on loads its art.
+            long now = Environment.TickCount64;
+            bool quick = now - _heroChangedAt < 200;
+            _heroChangedAt = now;
+            if (quick)
+            {
+                await Task.Delay(130);
+                if (request != _heroRequest) return;
+            }
+            var entry = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key);
+            var data = SettingsStore.Data;
+            var sheet = data.ClipsOnHome && data.QuickResumeFrameHero && entry?.Clip != null ? await ClipSheet.LoadAsync(entry.Clip) : null;
+            if (request != _heroRequest) return;
+            ShowHeroClip(sheet);
+            var frame = SettingsStore.Data.QuickResumeFrameHero ? QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.HeroFrame : null;
+            // Finding the files (disk checks, maybe a download) happens on a pool thread, not in the input handler.
+            var path = await Task.Run(async () => frame != null && System.IO.File.Exists(frame) ? frame
+                     : await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape));
+            if (request != _heroRequest) return;
+            SetHero(path);
+
+            if (data.HideHomeGameLogos) return;
+            var logo = await Task.Run(() => ArtworkService.GetAsync(g, ArtKind.Logo));
+            if (request != _heroRequest || logo == null) return;
+            try
+            {
+                HeroLogo.Source = new BitmapImage { UriSource = new Uri(logo), DecodePixelHeight = 240 };
+                HeroLogo.Opacity = 1;
+                HeroTitle.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Shell] logo load failed: {ex.Message}"); }
+        }
+
+        private void SetHero(string? path)
+        {
+            if (path == _heroPath) return;
+            _heroPath = path;
+            var front = _heroOnA ? HeroB : HeroA;
+            var back = _heroOnA ? HeroA : HeroB;
+            _heroOnA = !_heroOnA;
+            if (path != null)
+                front.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 1920 };
+            front.Opacity = path != null ? 1 : 0;
+            back.Opacity = 0;
+        }
+
+        private void HomeInput(PadButton b)
+        {
+            switch (b)
+            {
+                case PadButton.Left:
+                    if (_model.Run(HomeViewModel.Previous)) OnHomeFocusChanged();
+                    break;
+                case PadButton.Right:
+                    if (_model.Run(HomeViewModel.Next)) OnHomeFocusChanged(); // up to the "Full library" tile
+                    break;
+                case PadButton.A:
+                    _model.Run(HomeViewModel.Open); break; // the game by its state, or the Library from the "Full library" tile
+                case PadButton.Y:
+                    _model.Run(HomeViewModel.Close); break;
+                case PadButton.Up when StripVisible && !DockLayout:
+                    _host.SelectStrip(_model.QuickResumeIndex); break;
+                case PadButton.Up:
+                    SelectAboveRow(); break;
+            }
+        }
+
+        /// <summary>Up from the row or the strip: the hero's main button when a game is picked, otherwise the header.</summary>
+        private void SelectAboveRow()
+        {
+            if (_model.OnGame) _host.SelectHero(0);
+            else _host.LeaveContent(PadButton.Up);
+        }
+
+        /// <summary>The cursor is on the hero's buttons: Play (or Resume, Return to game) at 0 and Options at 1.</summary>
+        private bool HeroInput(PadButton b, int index)
+        {
+            switch (b)
+            {
+                case PadButton.Left when index > 0: _host.SelectHero(0); break;
+                case PadButton.Right when index == 0 && OptionsButton.Visibility == Visibility.Visible: _host.SelectHero(1); break;
+                case PadButton.Right when DockLayout && StripVisible: _host.SelectStrip(_model.QuickResumeIndex); break; // to the panel
+                case PadButton.Up: _host.LeaveContent(PadButton.Up); break;
+                case PadButton.Down when StripVisible && !DockLayout: _host.SelectStrip(_model.QuickResumeIndex); break;
+                case PadButton.Down or PadButton.B: _host.SelectContent(); break;
+                case PadButton.Y when HeroGame is Game closing:
+                    CloseGameWithWarning(closing); break;
+                case PadButton.A:
+                    if (index != 0) _host.OpenOptions();
+                    else if (HeroGame is Game hg) _ = PlayByStateAsync(hg);
+                    else _model.Run(HomeViewModel.OpenLibrary);
+                    break;
+            }
+            return true;
+        }
+
+        // ── Home row layout and compositor motion ────────────────────────────
+
+        private double RowViewport => Math.Max(0, RowHost.ActualWidth - RowLeft * 2);
+
+        private (double Width, double Height) TileSize(bool focused, double viewport)
+        {
+            var art = focused ? _homeTheme.FocusedArt : _homeTheme.RestingArt;
+            double ratio = ArtworkService.TileAspect(art);
+            double height = focused ? FocusH : art switch
+            {
+                ArtKind.Square => TileSquare,
+                ArtKind.Cover => PortraitTileH,
+                _ => WideTileH,
+            };
+            if (viewport > 0) height = Math.Min(height, viewport / ratio);
+            return (height * ratio, height);
+        }
+
+        /// <summary>
+        /// A tile's size at rest or focused. A cartridge keeps its own shape: it fits the height of the tiles around it,
+        /// and may be somewhat wider than a square.
+        /// </summary>
+        private (double Width, double Height) TileSize(HomeTile tile, bool focused)
+        {
+            var size = focused ? _expandedTile : _compactTile;
+            if (tile.Cartridge == null) return size;
+            return focused
+                ? tile.Cartridge.Fit(_expandedTile.Height * 1.5, _expandedTile.Height - CartridgeLift * 2)
+                : tile.Cartridge.Fit(Math.Max(_compactTile.Width, _compactTile.Height * 1.25), _compactTile.Height);
+        }
+
+        /// <summary>How far a cartridge sits above the row's baseline, so its ring and shadow stay inside the row.</summary>
+        private static double CartridgeLift => Metrics.HomeRow.CartridgeLift;
+
+        private void UpdateRowRing()
+        {
+            bool cartridge = _model.Index < _tiles.Count && _tiles[_model.Index].Cartridge != null;
+            double opacity = _host.CursorInContent && !cartridge ? 1 : 0;
+            if (RowRing.Opacity != opacity) RowRing.Opacity = opacity;
+        }
+
+        private void LayoutHomeRow()
+        {
+            double viewport = RowViewport;
+            if (!_homePresenting || _tiles.Count == 0 || viewport <= 0) return;
+            _compactTile = TileSize(focused: false, viewport);
+            _expandedTile = TileSize(focused: true, viewport);
+            UpdateRowRing();
+
+            bool grouped = _model.QuickResumeInRow > 0;
+            bool rowHasCursor = _host.HasFocus(this);
+            double right = 0, focusLeft = 0, focusWidth = 0;
+            for (int i = 0; i < _tiles.Count; i++)
+            {
+                var tile = _tiles[i];
+                tile.Compact = TileSize(tile, focused: false);
+                tile.Expanded = TileSize(tile, focused: true);
+                if (grouped && i == _model.QuickResumeInRow) right += GroupGap;
+                double width = i == _model.Index && rowHasCursor ? tile.Expanded.Width : tile.Compact.Width;
+                if (i == _model.Index) { focusLeft = right; focusWidth = width; }
+                right += width + TileGap;
+            }
+            double rowWidth = right - TileGap;
+            _rowMaxScroll = Math.Max(0, rowWidth - viewport);
+            if (!_touchScrolling)
+                _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
+            _scrollTarget = Math.Clamp(_scrollTarget, 0, _rowMaxScroll);
+
+            if (_rowSnap)
+            {
+                _rowSnap = false;
+                StopHomeRowMotion();
+                DrawHomeRow(1, 1, 1);
+            }
+            else if (!_rowAnimating)
+            {
+                _rowAnimating = true;
+                _rowClock.Restart();
+                CompositionTarget.Rendering += OnHomeRowFrame;
+            }
+        }
+
+        private void StopHomeRowMotion()
+        {
+            if (!_rowAnimating) return;
+            CompositionTarget.Rendering -= OnHomeRowFrame;
+            _rowClock.Stop();
+            _rowAnimating = false;
+        }
+
+        private void OnHomeRowFrame(object? sender, object args)
+        {
+            double dt = Math.Min(0.05, _rowClock.Elapsed.TotalSeconds);
+            _rowClock.Restart();
+            long t = FrameProbe.Stamp();
+            if (!_homePresenting || !DrawHomeRow(Ease(TileSpeed, dt), Ease(RingSpeed, dt), Ease(ScrollSpeed, dt)))
+                StopHomeRowMotion();
+            FrameProbe.AddWorkSince("row", t);
+        }
+
+        private static double Ease(double speed, double elapsed) => 1 - Math.Exp(-speed * elapsed);
+
+        private static bool Approach(ref double current, double target, double amount, double epsilon = 0.3)
+        {
+            double distance = target - current;
+            if (Math.Abs(distance) < epsilon || amount == 1) { current = target; return false; }
+            current += distance * amount;
+            return true;
+        }
+
+        private bool DrawHomeRow(double tileEase, double ringEase, double scrollEase)
+        {
+            double oldScroll = _scroll;
+            bool moving = Approach(ref _scroll, _scrollTarget, scrollEase);
+            if ((float)oldScroll != (float)_scroll) RowCanvas.Translation = new Vector3((float)-_scroll, 0, 0);
+
+            double x = RowLeft, groupRight = 0, jumpLeft = 0;
+            double bottom = RowHost.Height - RingPad;
+            int inRow = _model.QuickResumeInRow, index = _model.Index;
+            bool rowHasCursor = _host.HasFocus(this);
+            Rect focus = default;
+            for (int i = 0; i < _tiles.Count; i++)
+            {
+                if (inRow > 0 && i == inRow) { x += GroupGap; jumpLeft = x; }
+                var tile = _tiles[i];
+                bool selected = i == index;
+                double previous = tile.FocusAmount;
+                moving |= Approach(ref tile.FocusAmount, selected && rowHasCursor ? 1 : 0, tileEase, epsilon: 0.001);
+                double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * tile.FocusAmount;
+                double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * tile.FocusAmount;
+                double top = bottom - height;
+                if (tile.Cartridge == null) tile.Motion.Place(new Rect(x, top, width, height));
+                else
+                {
+                    // The drawing reaches past the cartridge's outline (shadow, ring): the outline is what lines up.
+                    top -= CartridgeLift;
+                    double over = tile.Cartridge.Overhang(width);
+                    tile.Motion.Place(new Rect(x - over, top - over, width + over * 2, height + over * 2));
+                    if (previous != tile.FocusAmount || tile.FocusAmount == 1)
+                    {
+                        tile.Ring!.Show(tile.Cartridge, width + over * 2);
+                        tile.Ring.Element.Opacity = tile.FocusAmount;
+                    }
+                }
+                // Match the crossfade to the same progress that changes the artwork's crop.
+                if (tile.Wide != null && previous != tile.FocusAmount) tile.Wide.Opacity = tile.FocusAmount;
+                if (selected) focus = new Rect(x - _scroll - RingPad, top - RingPad, width + RingPad * 2, height + RingPad * 2);
+                if (i == inRow - 1) groupRight = x + width;
+                x += width + TileGap;
+            }
+
+            if (inRow > 0 && _qrLabel != null && _jumpLabel != null)
+            {
+                double first = RowLeft - _scroll;
+                double last = Math.Max(first, groupRight - _scroll - _qrLabel.ActualWidth);
+                MoveLabel(_qrLabel, Math.Clamp(RowLeft, first, last));
+                MoveLabel(_jumpLabel, Math.Max(RowLeft, jumpLeft - _scroll));
+            }
+
+            // The ring follows the tile's live screen position and size with its own easing.
+            double rx = _rowRing.X, ry = _rowRing.Y, rw = _rowRing.Width, rh = _rowRing.Height;
+            moving |= Approach(ref rx, focus.X, ringEase) | Approach(ref ry, focus.Y, ringEase)
+                | Approach(ref rw, focus.Width, ringEase) | Approach(ref rh, focus.Height, ringEase);
+            _rowRing = new Rect(rx, ry, rw, rh);
+            (_ringMotion ??= new HomeRowMotion(RowRing)).Place(_rowRing);
+            return moving;
+        }
+
+        private static void MoveLabel(UIElement label, double x)
+        {
+            var translation = new Vector3((float)x, 0, 0);
+            if (label.Translation != translation) label.Translation = translation;
+        }
+
+        private bool _touchScrolling;
+
+        private void RowHost_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
+        {
+            _touchScrolling = true;
+            _scrollTarget = _scroll;
+        }
+
+        private void RowHost_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
+        {
+            if (!_homePresenting) return;
+            _touchScrolling = true;
+            _scrollTarget = Math.Clamp(_scrollTarget - e.Delta.Translation.X, 0, _rowMaxScroll);
+            // Touch follows the finger immediately. Any tile/ring easing continues on the next frame.
+            _scroll = _scrollTarget;
+            RowCanvas.Translation = new Vector3((float)-_scroll, 0, 0);
+            LayoutHomeRow();
+        }
+
+        // ── Quick Resume on Home ────────────────────────────────────────
+
+        /// <summary>Unselected cards: the game still running gets a green edge, the rest none.</summary>
+        private static Brush RestBorder(GameRunState state) =>
+            state == GameRunState.Running ? new SolidColorBrush(Palette.Alpha(Palette.Accent, 0x99)) : NoRing;
+
+        private bool StripVisible => _qrCards.Count > 0;
+
+        private static double GroupGap => Metrics.HomeRow.GroupGap;
+        private StackPanel? _qrLabel;
+        private TextBlock? _jumpLabel;
+
+        private static SolidColorBrush Green => Palette.AccentBrush;
+
+        /// <summary>State badge on individual Quick Resume covers.</summary>
+        private static Border RunBadge(Game g)
+        {
+            bool running = HomeFeed.RunState(g) == GameRunState.Running;
+            return new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8),
+                CornerRadius = Shape.CornerLarge, Padding = new Thickness(8, 2, 8, 3),
+                Background = new SolidColorBrush(Palette.Alpha(Palette.SurfaceSunken, 0xDF)),
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 5,
+                    Children =
+                    {
+                        new FontIcon
+                        {
+                            Glyph = running ? "\uE768" : "\uE769", FontSize = TypeRamp.Caption,
+                            Foreground = running ? Green : new SolidColorBrush(Palette.Text),
+                            VerticalAlignment = VerticalAlignment.Center,
+                        },
+                        new TextBlock
+                        {
+                            Text = running ? L10n.Get("Running") : L10n.Get("Suspended"), FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold,
+                            Foreground = new SolidColorBrush(Palette.Text),
+                        },
+                    },
+                },
+            };
+        }
+
+        /// <summary>Standalone heading; the grouped row draws its own labels when Quick Resume shares it.</summary>
+        public void UpdateJumpLabel() =>
+            JumpLabel.Visibility = SettingsStore.Data.MinimalHomeUi || _model.QuickResumeInRow > 0 || (!DockLayout && !RowLayout && _qrCards.Count > 0)
+                ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>Show the two section headings above the covers in Row layout.</summary>
+        private void UpdateGroupDecor()
+        {
+            bool on = _model.QuickResumeInRow > 0;
+            if (_qrLabel == null)
+            {
+                var heading = new SolidColorBrush(Palette.TextSecondary);
+                _qrLabel = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 8,
+                    IsHitTestVisible = false,
+                    Children =
+                    {
+                        new Border
+                        {
+                            Width = 6, Height = 6, CornerRadius = Shape.PillCorner(6), Background = Green,
+                            VerticalAlignment = VerticalAlignment.Center,
+                        },
+                        new TextBlock { Text = L10n.Get("QuickResume"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = heading },
+                    },
+                };
+                _jumpLabel = new TextBlock { Text = L10n.Get("JumpBackIn"), FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, Foreground = heading, IsHitTestVisible = false };
+                RowLabels.Children.Add(_qrLabel);
+                _qrLabel.SizeChanged += (_, _) => LayoutHomeRow();
+                RowLabels.Children.Add(_jumpLabel);
+            }
+            var vis = on ? Visibility.Visible : Visibility.Collapsed;
+            _qrLabel.Visibility = _jumpLabel!.Visibility = vis;
+            UpdateJumpLabel();
+            RowHost.Height = on ? 258 : 232;
+        }
+
+        /// <summary>Rebuild the strip and the hero button (game started/closed, suspended/resumed).</summary>
+        private void RefreshQuickResumeUi()
+        {
+            if (!_homePresenting) return;
+            var games = HomeFeed.QuickResumeGames();
+            var keys = string.Join("|", games.Select(g => g.Key + ":" + HomeFeed.RunState(g)));
+            if (RowLayout)
+            {
+                if (_qrCards.Count > 0 || QrStrip.Visibility == Visibility.Visible) BuildStrip(new List<Game>());
+                if (keys != (string?)QrStrip.Tag) { QrStrip.Tag = keys; _qrMembers = null; _host.Rebuild(); } // badges follow the state
+                UpdatePlayButton();
+                UpdateHeroMeta();
+                return;
+            }
+            if (keys != (string?)QrStrip.Tag)
+            {
+                bool membersChanged = string.Join("|", games.Select(g => g.Key)) != _qrMembers;
+                QrStrip.Tag = keys;
+                _qrMembers = string.Join("|", games.Select(g => g.Key));
+                BuildStrip(games);
+                if (membersChanged) _host.Rebuild(); // games in Quick Resume leave "Jump back in" (and come back)
+            }
+            UpdatePlayButton();
+            UpdateHeroMeta();
+        }
+
+        private void BuildStrip(List<Game> games)
+        {
+            QrStrip.Children.Clear();
+            QrDockList.Children.Clear();
+            _qrCards.Clear();
+            _model.ShowQuickResume(games);
+            _qrClipPlayer?.Stop();
+            _qrClips.Clear();
+            _qrStates.Clear();
+            bool dock = DockLayout;
+            if (games.Count == 0)
+            {
+                QrStrip.Visibility = Visibility.Collapsed;
+                QrStripRow.Visibility = Visibility.Collapsed;
+                QrDock.Visibility = Visibility.Collapsed;
+                DockScrim.Opacity = 0;
+                UpdateJumpLabel();
+                CompactHero(false);
+                _model.HeroFromQuickResume = false;
+                if (_host.StripHasCursor(this)) _host.SelectContent();
+                return;
+            }
+            QrStrip.Visibility = dock ? Visibility.Collapsed : Visibility.Visible;
+            QrStripRow.Visibility = QrStrip.Visibility;
+            QrDock.Visibility = dock ? Visibility.Visible : Visibility.Collapsed;
+            DockScrim.Opacity = dock ? 1 : 0;
+            if (dock) FitDock();
+            CompactHero(!dock); // the panel sits beside the hero, so it doesn't need the room
+            UpdateJumpLabel();
+            var host = dock ? QrDockList : QrStrip;
+            if (dock)
+            {
+                long held = QuickResume.Games.Sum(x => x.CommitBytes);
+                QrDockInfo.Text = L10n.Format(games.Count == 1 ? "OneGame" : "GameCount", games.Count) + (held > 0 ? L10n.Format("0GB", (held / 1073741824.0).ToString("0.0")) : "");
+            }
+            foreach (var g in games)
+            {
+                var state = HomeFeed.RunState(g);
+                var entry = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key);
+                var thumb = new Border { Width = dock ? 88 : 72, Height = dock ? 50 : 40, CornerRadius = Shape.CornerSmall, Background = new SolidColorBrush(Palette.ArtPlaceholder) };
+                // The clip (first frame, plays when highlighted); without one, the game's art.
+                var sheet = SettingsStore.Data.ClipsOnHome ? ClipSheet.Ready(entry?.Clip) : null;
+                ImageBrush? sheetBrush = null;
+                if (sheet != null) thumb.Background = sheetBrush = sheet.CreateBrush();
+                else if (SettingsStore.Data.ClipsOnHome && entry?.Clip != null)
+                {
+                    _ = ClipSheet.LoadAsync(entry.Clip).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (t.Result != null) { QrStrip.Tag = null; RefreshQuickResumeUi(); } // rebuild with the clip
+                    }), TaskScheduler.Default);
+                }
+                if (sheet == null)
+                {
+                    thumb.Height = thumb.Width / ArtworkService.LandscapeAspect;
+                    _ = LoadArtAsync(g, ArtKind.Landscape, 240, source =>
+                        thumb.Background = new ImageBrush { ImageSource = source, Stretch = Stretch.UniformToFill });
+                }
+                string sub = state == GameRunState.Running ? "● Running" : "Suspended " + AgoShort(entry?.At ?? DateTime.Now);
+                var card = new Border
+                {
+                    // Panel cards use the row's look: rounded like its tiles, the same white ring when selected.
+                    CornerRadius = Shape.CornerXL, Padding = dock ? new Thickness(4) : new Thickness(4, 4, 14, 4), BorderThickness = Shape.FocusRingThicknessLarge, BorderBrush = RestBorder(state),
+                    Background = new SolidColorBrush(Palette.LightAt(dock ? Theming.Opacity.Subtle : Theming.Opacity.Fill)),
+                    Child = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal, Spacing = 10,
+                        Children =
+                        {
+                            thumb,
+                            new StackPanel
+                            {
+                                VerticalAlignment = VerticalAlignment.Center, Spacing = 1,
+                                Children =
+                                {
+                                    new TextBlock { Text = g.Name, FontSize = dock ? TypeRamp.Body : TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, MaxWidth = dock ? 170 : 180, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = dock ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap, MaxLines = dock ? 2 : 1 },
+                                    new TextBlock { Text = sub, FontSize = TypeRamp.Label, Foreground = state == GameRunState.Running ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary) },
+                                },
+                            },
+                        },
+                    },
+                };
+                int index = _qrCards.Count;
+                card.Tapped += (_, _) =>
+                {
+                    if (_host.StripHasCursor(this) && _model.QuickResumeIndex == index) StripActivate();
+                    else { _model.Run(HomeViewModel.QuickResumeSelect, index); _host.SelectStrip(index); }
+                };
+                _qrCards.Add((g, card));
+                if (sheet != null && sheetBrush != null) _qrClips[card] = (thumb, sheetBrush, sheet);
+                _qrStates.Add(state);
+                host.Children.Add(card);
+            }
+            RefreshStripRing();
+        }
+
+        private bool _heroCompact;
+
+        /// <summary>Make room for the strip: the hero moves up and its logo area gets a little smaller.</summary>
+        private void CompactHero(bool compact)
+        {
+            _heroCompact = compact;
+            FitHero();
+        }
+
+        /// <summary>
+        /// Size Home's artwork and the hero text above the game row for the screen. Home is designed for a screen 720
+        /// high. A shorter one (an ultrawide scaled up, a larger Interface size) would push the text into the row, so
+        /// it gives up what it is short by: first the space above the text, then logo height, then line spacing.
+        /// </summary>
+        private void FitHero()
+        {
+            double width = Root.ActualWidth, height = Root.ActualHeight;
+            if (width <= 0 || height <= 0) return;
+            // The artwork follows the width, but on a very wide screen that is taller than the screen itself: keep
+            // its faded lower edge behind the row instead of below the screen.
+            HeroHost.Height = Math.Round(Math.Min(width * 0.36, height * 0.86));
+
+            double top = _heroCompact ? 84 : 124, spacing = _heroCompact ? 8 : 12, logo = _heroCompact ? 92 : 120;
+            double fontSize = _heroCompact ? TypeRamp.Spotlight : TypeRamp.Hero, lineHeight = _heroCompact ? 44 : 52;
+            double shortBy = Math.Max(0, InterfaceScale.DesignHeight - height);
+            double fromTop = Math.Min(shortBy, top - 72);
+            shortBy -= fromTop;
+            double fromLogo = Math.Min(shortBy, logo - 56);
+            shortBy -= fromLogo;
+            double fromSpacing = Math.Min(shortBy / 4, spacing - 4); // four gaps between the hero's lines
+            logo -= fromLogo;
+
+            HeroPanel.Margin = new Thickness(64, top - fromTop, 0, 0);
+            HeroPanel.Spacing = spacing - fromSpacing;
+            HeroLogoBox.Height = logo;
+            HeroLogo.MaxHeight = logo;
+            HeroTitle.FontSize = fontSize;
+            HeroTitle.LineHeight = lineHeight;
+            HeroTitle.MaxLines = logo >= lineHeight * 2 ? 2 : 1;
+        }
+
+        /// <summary>
+        /// Coming back to Home with games in Quick Resume: the hero shows the last one (the game still running,
+        /// otherwise the most recently suspended) with Resume / Return to game selected, so A puts you back in.
+        /// </summary>
+        public void FocusLastQuickResume()
+        {
+            if (!_host.IsShowing(this) || _host.PageOrMenuOpen) return;
+            // Focus starts on the game's card (not the button), so Left / Right browse games right away;
+            // the hero above shows it with Resume, and A resumes.
+            _heroKey = null;
+            if (RowLayout)
+            {
+                if (_model.QuickResumeInRow == 0) return;
+                _model.Run(HomeViewModel.Select, 0);
+                _host.SelectContent();
+            }
+            else
+            {
+                if (_qrCards.Count == 0) return;
+                _model.Run(HomeViewModel.QuickResumeSelect, 0);
+                _host.SelectStrip(0);
+            }
+        }
+
+        private static string AgoShort(DateTime at)
+        {
+            var t = DateTime.Now - at;
+            return t.TotalMinutes < 1 ? "just now" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00} ago" : $"{(int)t.TotalMinutes} min ago";
+        }
+
+        /// <summary>A new accent or highlight: the running game's card edge is a see-through copy of the accent, so it's
+        /// painted again (everything else here uses the shared brushes, which follow by themselves).</summary>
+        private void OnColorsChanged()
+        {
+            bool strip = _host.StripHasCursor(this);
+            for (int i = 0; i < _qrCards.Count && i < _qrStates.Count; i++)
+                if (!(strip && i == _model.QuickResumeIndex)) _qrCards[i].Card.BorderBrush = RestBorder(_qrStates[i]);
+        }
+
+        private void RefreshStripRing()
+        {
+            bool strip = _host.StripHasCursor(this);
+            for (int i = 0; i < _qrCards.Count; i++)
+            {
+                bool on = strip && i == _model.QuickResumeIndex;
+                _qrCards[i].Card.BorderBrush = on ? RingBrush : RestBorder(_qrStates[i]);
+                if (on) _qrCards[i].Card.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = true, VerticalAlignmentRatio = 0.5, HorizontalAlignmentRatio = 0.5 });
+            }
+            // The highlighted card plays its clip; the others show their first frame.
+            var focused = _homePresenting && strip && _model.QuickResumeIndex < _qrCards.Count ? _qrCards[_model.QuickResumeIndex].Card : null;
+            if (focused != null && _qrClips.TryGetValue(focused, out var c))
+                (_qrClipPlayer ??= new SheetPlayer(DispatcherQueue)).Play(c.Thumb, c.Brush, c.Sheet, loop: false);
+            else _qrClipPlayer?.Stop();
+        }
+
+        /// <summary>
+        /// The panel must end above the row's big focused tile (it grows up out of the row), so its list gets
+        /// the height that's left and scrolls if there are more games than that.
+        /// </summary>
+        private int _fitTries;
+        private bool _fadeHooked;
+
+        /// <summary>Fade the bottom while more games are below.</summary>
+        private void UpdateDockFade() =>
+            QrDockFade.Visibility = QrDockScroll.ScrollableHeight > 1 && QrDockScroll.VerticalOffset < QrDockScroll.ScrollableHeight - 1 ? Visibility.Visible : Visibility.Collapsed;
+
+        private void FitDock()
+        {
+            try
+            {
+                var rowTop = RowHost.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                double bigTileTop = rowTop + RowHost.Height - RingPad - FocusH - RingPad; // where the ring of a focused tile starts
+                var listTop = QrDockScroll.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                if (rowTop <= 0 || listTop <= 0)
+                {
+                    if (++_fitTries < 20) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FitDock); // not laid out yet
+                    return;
+                }
+                _fitTries = 0;
+                QrDockScroll.MaxHeight = Math.Max(80, bigTileTop - 14 - listTop);
+                if (!_fadeHooked)
+                {
+                    _fadeHooked = true;
+                    QrDockScroll.ViewChanged += (_, _) => UpdateDockFade();
+                    QrDockScroll.SizeChanged += (_, _) => UpdateDockFade();
+                    QrDockList.SizeChanged += (_, _) => UpdateDockFade();
+                }
+                UpdateDockFade();
+            }
+            catch { }
+        }
+
+        /// <summary>The cursor is on the strip's or the panel's cards.</summary>
+        private bool StripInput(PadButton b)
+        {
+            if (DockLayout)
+            {
+                switch (b)
+                {
+                    case PadButton.Up:
+                        if (_model.Run(HomeViewModel.QuickResumePrevious)) _host.SelectStrip(_model.QuickResumeIndex);
+                        else _host.LeaveContent(PadButton.Up);
+                        break;
+                    case PadButton.Down:
+                        if (_model.Run(HomeViewModel.QuickResumeNext)) _host.SelectStrip(_model.QuickResumeIndex);
+                        else _host.SelectContent();
+                        break;
+                    case PadButton.Left: _host.SelectHero(OptionsButton.Visibility == Visibility.Visible ? 1 : 0); break;
+                    case PadButton.B: _host.SelectContent(); break;
+                    case PadButton.A: StripActivate(); break;
+                    case PadButton.Y: StripClose(); break;
+                    case PadButton.X: StripForceClose(); break;
+                }
+                return true;
+            }
+            switch (b)
+            {
+                case PadButton.Left:
+                    if (_model.Run(HomeViewModel.QuickResumePrevious)) _host.SelectStrip(_model.QuickResumeIndex);
+                    break;
+                case PadButton.Right:
+                    if (_model.Run(HomeViewModel.QuickResumeNext)) _host.SelectStrip(_model.QuickResumeIndex);
+                    break;
+                case PadButton.Up: SelectAboveRow(); break;
+                case PadButton.Down or PadButton.B: _host.SelectContent(); break;
+                case PadButton.A: StripActivate(); break;
+                case PadButton.Y: StripClose(); break;
+                case PadButton.X: StripForceClose(); break;
+            }
+            return true;
+        }
+
+        private void StripActivate() => _model.Run(HomeViewModel.QuickResumeOpen);
+
+        private void StripForceClose() => StripClose();
+
+        /// <summary>Y: close the game right away (running or suspended), after a warning about unsaved progress.</summary>
+        private void StripClose() => _model.Run(HomeViewModel.QuickResumeClose);
+
+        /// <summary>Close a running or suspended game right away, after a warning about unsaved progress.</summary>
+        private void CloseGameWithWarning(Game g)
+        {
+            if (HomeFeed.RunState(g) == GameRunState.Closed) return;
+            _host.Confirm(PanelSide.Full, L10n.Format("Close0ClosesRightAwayAnything", g.Name), L10n.Get("CloseGame"), async () =>
+            {
+                if (QuickResume.Games.FirstOrDefault(x => x.Key == g.Key) is { } entry)
+                {
+                    if (!await QuickResume.ForceCloseSuspendedAsync(entry)) { _host.ShowToast(L10n.Format("WindowsDidntLetScarlettClose0", g.Name), ms: 4500); return; }
+                }
+                else GameSession.ForceClose(g);
+                _host.ShowToast(L10n.Format("0Closed", g.Name));
+                _ = Task.Delay(800).ContinueWith(_ => DispatcherQueue.TryEnqueue(RefreshQuickResumeUi));
+            });
+        }
+
+        /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
+        private async Task PlayByStateAsync(Game g)
+        {
+            switch (HomeFeed.RunState(g))
+            {
+                case GameRunState.Running:
+                    _feed.ReturnToRunning(g);
+                    break;
+                case GameRunState.Suspended:
+                    _feed.SuspendRunningOtherThan(g);
+                    await _host.ResumeSuspendedAsync(g);
+                    break;
+                default:
+                    _host.OpenGame(g);
+                    break;
+            }
+        }
+
+        /// <summary>The hero's main button follows the focused game's state.</summary>
+        private void UpdatePlayButton()
+        {
+            if (HeroGame is not Game g) return;
+            var state = HomeFeed.RunState(g);
+            PlayLabel.Text = state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") };
+            bool green = state == GameRunState.Running;
+            PlayButton.Background = green ? Palette.AccentBrush : new SolidColorBrush(Palette.ButtonPrimary);
+        }
+
+        // ── Art ─────────────────────────────────────────────────────────
+
+        private async Task LoadCartridgeAsync(Game g, Action<ImageSource> apply)
+        {
+            void Show(string path) => DispatcherQueue.TryEnqueue(() =>
+            {
+                try { apply(new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 600 }); }
+                catch (Exception ex) { DebugLogger.Log($"[Shell] cartridge load failed for {g.Key}: {ex.Message}"); }
+            });
+            // While the art downloads, the cartridge shows with the game's name on its label.
+            if (await ArtworkService.CartridgeAsync(g, early: Show) is string path) Show(path);
+        }
+
+        private async Task LoadArtAsync(Game g, ArtKind kind, int decodeWidth, Action<ImageSource> apply, ArtKind? fallback = null)
+        {
+            var path = await ArtworkService.GetAsync(g, kind);
+            if (path == null && fallback != null) path = await ArtworkService.GetAsync(g, fallback.Value);
+            if (path == null) return;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                try { apply(new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = decodeWidth }); }
+                catch (Exception ex) { DebugLogger.Log($"[Shell] art load failed for {g.Key}: {ex.Message}"); }
+            });
+        }
+
+        private static string Ago(long unix) => RelativeTime.Ago(unix);
+    }
+}

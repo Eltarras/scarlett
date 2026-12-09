@@ -298,6 +298,17 @@ Progress (one PR per screen, each tested on the Ally before the next):
   `IRailSurface`: the shell keeps the rail's cursor as it keeps the header's. `IArtSurface` is split out of
   `IShelfSurface` so the shell tells the Library's grid when its art is on screen as it tells the shelves. Sort and filter,
   the game page, achievements and adding games open over it as the shell's panels and overlays, through `IShellHost`.
+- **Home** (branch `surface-home`). `HomeFeed` is what Home shares with the game page, the game menu and the living-room
+  menus: the games in Quick Resume, a game's state (running, suspended, closed), the game Scarlett paused before going
+  Home, Return to game, and suspending the game in the background before another starts. QuickResume and PowerService
+  stay the source of truth. `HomeViewModel` (no XAML; linked into the tests) has the row (Quick Resume first when it
+  shares the row, then the games played last, then Full library) with the tile picked kept by game across a rebuild,
+  where Quick Resume goes and the card picked in the strip or panel, which game the hero shows, and what A and Y do.
+  `HomeSurface` is the view, with the row's motion, the hero and Quick Resume's strip and panel moved unchanged. The
+  shell still keeps the one cursor: the hero's buttons and the Quick Resume cards stay its zones, and Home handles the
+  presses there and is told when the cursor moves. Home's elements stay in ShellPage.xaml, handed over as `HomeParts`.
+  The game page, the resume screen, ≡ Options and the panels stay the shell's, reached through `IShellHost`. Every tab
+  is a surface now, so `LegacyTab` is gone.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.

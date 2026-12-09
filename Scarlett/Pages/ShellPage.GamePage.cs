@@ -547,8 +547,8 @@ namespace Scarlett.Pages
             var g = _launchGame;
             if (g == null || _launching) return;
             if (QuickResume.IsSuspended(g.Key)) { await ResumeSuspendedAsync(g); return; }
-            if (RunState(g) == GameRunState.Running) { CloseLaunch(); ReturnToRunning(g); return; }
-            SuspendRunningOtherThan(g); // another game in the background is suspended first
+            if (HomeFeed.RunState(g) == GameRunState.Running) { CloseLaunch(); _homeFeed.ReturnToRunning(g); return; }
+            _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             _launching = true;
             _relayed = null;
             _surfaced = IntPtr.Zero;
