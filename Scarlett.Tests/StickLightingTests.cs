@@ -203,6 +203,20 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void CustomColoursAreSavedAsThreeChannels()
+        {
+            string id = StickLightingReports.CustomId(12, 200, 255);
+            Assert.True(StickLightingReports.IsCustom(id));
+            Assert.False(StickLightingReports.IsCustom("red"));
+            Assert.Equal(new StickColour(id, 12, 200, 255), StickLightingReports.ColourOf(id));
+            Assert.Equal(StickLightingReports.Palette.Length, StickLightingReports.ColourIndex(id));
+            Assert.Equal(new StickLightingReports.Look(0x00, 12, 200, 255, 3),
+                StickLightingReports.LookFor(Lighting(colour: id), dark: false));
+            // A broken custom id falls back like any other unknown one.
+            Assert.Equal(StickLightingReports.ColourOf("teal"), StickLightingReports.ColourOf("custom:12,x"));
+        }
+
+        [Fact]
         public void CopyIsIndependent()
         {
             var original = Lighting(colour: "pink");

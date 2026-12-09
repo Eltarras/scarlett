@@ -2546,4 +2546,12 @@
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Disattivati in questo gioco</value>
   </data>
+  <data name="StickColourCustom" xml:space="preserve">
+    <value>Personalizzato</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCustomDescription" xml:space="preserve">
+    <value>Imposta un colore esatto per le luci delle levette con i cursori dei canali.</value>
+    <comment>Settings → System — the custom colour page</comment>
+  </data>
 </root>

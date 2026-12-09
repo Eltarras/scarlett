@@ -80,6 +80,9 @@ namespace Scarlett.Services
         };
 
         public const string DefaultColour = "white";
+        /// <summary>The extra palette option: an exact colour the user picks, saved as <c>custom:R,G,B</c>.</summary>
+        public const string Custom = "custom";
+        private const string CustomPrefix = Custom + ":";
 
         /// <summary>
         /// Full-strength colours: the rings mix them from red, green and blue LEDs, so in-between shades lean towards the
@@ -92,14 +95,29 @@ namespace Scarlett.Services
             new("white", 255, 255, 255),
         };
 
-        /// <summary>A palette colour by id; an unknown id is white.</summary>
+        /// <summary>A palette colour by id, or an exact custom colour; an unknown id is white.</summary>
         public static StickColour ColourOf(string? id)
         {
+            if (IsCustom(id))
+            {
+                var parts = id![CustomPrefix.Length..].Split(',');
+                if (parts.Length == 3 && byte.TryParse(parts[0], out byte r) && byte.TryParse(parts[1], out byte g) && byte.TryParse(parts[2], out byte b))
+                    return new StickColour(id, r, g, b);
+            }
             foreach (var colour in Palette) if (colour.Id == id) return colour;
             return Palette[^1];
         }
 
-        public static int ColourIndex(string? id) => Array.FindIndex(Palette, colour => colour.Id == ColourOf(id).Id);
+        /// <summary>Whether a colour id is one of the exact colours rather than a palette entry.</summary>
+        public static bool IsCustom(string? id) => id != null && id.StartsWith(CustomPrefix, StringComparison.Ordinal);
+
+        /// <summary>The id Settings saves for an exact colour: the prefix and three channel bytes.</summary>
+        public static string CustomId(byte r, byte g, byte b) => $"{CustomPrefix}{r},{g},{b}";
+
+        /// <summary>The palette entry for a custom colour: the extra option after the fixed ones.</summary>
+        public static int CustomIndex => Palette.Length;
+
+        public static int ColourIndex(string? id) => IsCustom(id) ? CustomIndex : Array.FindIndex(Palette, colour => colour.Id == ColourOf(id).Id);
 
         /// <summary>An effect's place in <see cref="Effects"/>; an unknown id is static.</summary>
         public static int EffectIndex(string? id) => Math.Max(0, Array.FindIndex(Effects, effect => effect.Id == id));
