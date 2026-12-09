@@ -140,6 +140,7 @@ namespace Scarlett.Surfaces
         /// <summary>Screen pixels per effective pixel: tiles the compositor draws are sized to whole pixels, as XAML sizes its own.</summary>
         private double _scale = 1;
         private bool _heroOnA;
+        private SolidColorBrush? _playBrush;
         private string? _heroPath;
         private string? _heroKey;
         private int _heroRequest;
@@ -165,7 +166,7 @@ namespace Scarlett.Surfaces
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
-            PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
+            PlayButton.Background = PrimaryBrush();
             HeroLogo.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
             HeroA.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
             HeroB.OpacityTransition = new ScalarTransition { Duration = Motion.Slow };
@@ -529,7 +530,7 @@ namespace Scarlett.Surfaces
                 if (tile.Closed) return;
                 try
                 {
-                    var lease = HomeArtSurfaces.Take(path, stamp, decodeWidth, _scale, () => { if (!tile.Closed) opened?.Invoke(); });
+                    var lease = HomeArtSurfaces.Take(path, stamp, decodeWidth, () => { if (!tile.Closed) opened?.Invoke(); });
                     tile.Leases.Add(lease);
                     add(lease.Art);
                 }
@@ -619,10 +620,17 @@ namespace Scarlett.Surfaces
         private void OnHomeFocusChanged()
         {
             _touchScrolling = false;
+            FrameProbe.Mark();
             UiSound.Play(ElementSoundKind.Focus);
+            long t = FrameProbe.Stamp();
             UpdateHero();
+            FrameProbe.AddWorkSince("hero", t);
+            t = FrameProbe.Stamp();
             _host.UpdateFooter();
+            FrameProbe.AddWorkSince("footer", t);
+            t = FrameProbe.Stamp();
             LayoutHomeRow();
+            FrameProbe.AddWorkSince("move", t);
         }
 
         public void UpdateHero()
@@ -630,8 +638,7 @@ namespace Scarlett.Surfaces
             if (!_homePresenting) return;
             bool onGame = HeroGame != null;
             HeroSourcePill.Visibility = SettingsStore.Data.MinimalHomeUi ? Visibility.Collapsed : Visibility.Visible;
-            PlayLabel.Text = onGame ? L10n.Get("Play") : L10n.Get("OpenLibrary");
-            PlayButton.Background = new SolidColorBrush(Palette.ButtonPrimary);
+            if (!onGame) ShowPlay(L10n.Get("OpenLibrary"), running: false);
             OptionsButton.Visibility = onGame ? Visibility.Visible : Visibility.Collapsed;
             if (!onGame)
             {
@@ -649,8 +656,12 @@ namespace Scarlett.Surfaces
                 return;
             }
             var g = HeroGame!;
+            long t = FrameProbe.Stamp();
             UpdatePlayButton();
+            FrameProbe.AddWorkSince("hero.button", t);
+            t = FrameProbe.Stamp();
             UpdateHeroMeta();
+            FrameProbe.AddWorkSince("hero.meta", t);
             if (_heroKey == g.Key) return;
             _heroKey = g.Key;
             ShowHeroClip(null);
@@ -815,16 +826,20 @@ namespace Scarlett.Surfaces
             var path = await Task.Run(async () => frame != null && System.IO.File.Exists(frame) ? frame
                      : await ArtworkService.GetAsync(g, ArtKind.Hero) ?? await ArtworkService.GetAsync(g, ArtKind.Landscape));
             if (request != _heroRequest) return;
+            long t = FrameProbe.Stamp();
             SetHero(path);
+            FrameProbe.AddWorkSince("art", t);
 
             if (data.HideHomeGameLogos) return;
             var logo = await Task.Run(() => ArtworkService.GetAsync(g, ArtKind.Logo));
             if (request != _heroRequest || logo == null) return;
             try
             {
+                t = FrameProbe.Stamp();
                 HeroLogo.Source = new BitmapImage { UriSource = new Uri(logo), DecodePixelHeight = 240 };
                 HeroLogo.Opacity = 1;
                 HeroTitle.Visibility = Visibility.Collapsed;
+                FrameProbe.AddWorkSince("logo", t);
             }
             catch (Exception ex) { DebugLogger.Log($"[Shell] logo load failed: {ex.Message}"); }
         }
@@ -978,9 +993,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Sends the row to where the selection and the scroll now put it. The compositor does the moving: this starts
-        /// an ease for each tile whose focus changed, for the scroll and for the ring, and is done. A cartridge is laid
-        /// out once, at the size it is going to. Only the library tile and a tile still waiting for its art are sized
-        /// from here frame by frame while they change.
+        /// an ease for each tile whose focus changed, for the scroll and for the ring, and is done. Only the library
+        /// tile and a tile still waiting for its art are sized from here, frame by frame while they change.
         /// </summary>
         private void MoveHomeRow(bool rowHasCursor)
         {
@@ -1000,7 +1014,7 @@ namespace Scarlett.Surfaces
                     i == 0 ? 0 : TileGap + (inRow > 0 && i == inRow ? GroupGap : 0),
                     tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
                 double to = i == index && rowHasCursor ? 1 : 0;
-                if (tile.Cartridge != null) LayCartridge(tile, to == 1);
+                if (tile.Cartridge != null) LayCartridge(tile);
                 if (snap)
                 {
                     tile.Focus.Jump(to);
@@ -1069,20 +1083,19 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Lays a cartridge out at the size it is going to. XAML draws it once at that size and the compositor scales
-        /// that while it grows or shrinks, so the move needs one layout and at rest it is exactly as XAML drew it.
+        /// Lays a cartridge out, once, at its focused size. XAML draws it at that size and the compositor scales that
+        /// to the size it has: laying it out again for each size it rests at cost a frame on every press onto or off one.
         /// </summary>
-        private void LayCartridge(HomeTile tile, bool focused)
+        private void LayCartridge(HomeTile tile)
         {
-            var size = focused ? tile.Expanded : tile.Compact;
             // The drawing reaches past the cartridge's outline (shadow, ring): the outline is what lines up.
-            double over = tile.Cartridge!.Overhang(size.Width);
-            double width = size.Width + over * 2, height = size.Height + over * 2;
+            double over = tile.Cartridge!.Overhang(tile.Expanded.Width);
+            double width = tile.Expanded.Width + over * 2, height = tile.Expanded.Height + over * 2;
             if (tile.DrawnWidth == width && tile.DrawnHeight == height) return;
             tile.Root.Width = tile.DrawnWidth = width;
             tile.Root.Height = tile.DrawnHeight = height;
             tile.Ring!.Show(tile.Cartridge, width);
-            RowMotion.Laid(tile.Part, size.Width);
+            RowMotion.Laid(tile.Part, tile.Expanded.Width);
         }
 
         private double RowBottom => RowHost.Height - RingPad;
@@ -1597,9 +1610,25 @@ namespace Scarlett.Surfaces
         {
             if (HeroGame is not Game g) return;
             var state = HomeFeed.RunState(g);
-            PlayLabel.Text = state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") };
-            bool green = state == GameRunState.Running;
-            PlayButton.Background = green ? Palette.AccentBrush : new SolidColorBrush(Palette.ButtonPrimary);
+            ShowPlay(state switch { GameRunState.Running => L10n.Get("ReturnToGame"), GameRunState.Suspended => L10n.Get("Resume"), _ => L10n.Get("Play") },
+                running: state == GameRunState.Running);
+        }
+
+        /// <summary>
+        /// The main button's label and colour, written only when they change. Every press along the row asks for them,
+        /// and a new brush or a label set twice cost the next frame a redraw of the button for nothing.
+        /// </summary>
+        private void ShowPlay(string label, bool running)
+        {
+            if (PlayLabel.Text != label) PlayLabel.Text = label;
+            SolidColorBrush brush = running ? Palette.AccentBrush : PrimaryBrush();
+            if (!ReferenceEquals(PlayButton.Background, brush)) PlayButton.Background = brush;
+        }
+
+        private SolidColorBrush PrimaryBrush()
+        {
+            if (_playBrush == null || _playBrush.Color != Palette.ButtonPrimary) _playBrush = new SolidColorBrush(Palette.ButtonPrimary);
+            return _playBrush;
         }
 
         // ── Art ─────────────────────────────────────────────────────────

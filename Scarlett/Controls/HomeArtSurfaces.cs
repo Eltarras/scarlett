@@ -34,15 +34,15 @@ namespace Scarlett.Controls
 
         /// <param name="stamp">Tells a file that was replaced from the one decoded before (its time of last change).</param>
         /// <param name="decodeWidth">The widest the picture is decoded, in screen pixels.</param>
-        /// <param name="scale">Screen pixels per effective pixel.</param>
         /// <param name="opened">Called once the picture can be seen: right away for one already decoded. Never if it can't be read.</param>
-        internal static Lease Take(string path, long stamp, int decodeWidth, double scale, Action? opened)
+        internal static Lease Take(string path, long stamp, int decodeWidth, Action? opened)
         {
-            string key = $"{path}|{stamp}|{decodeWidth}|{scale}";
+            string key = $"{path}|{stamp}|{decodeWidth}";
             if (!Entries.TryGetValue(key, out var entry))
             {
                 // Only the width is limited: no art is anywhere near this tall for its width.
-                double width = decodeWidth / scale;
+                // The size a surface is asked for is in screen pixels, as an Image's DecodePixelWidth is.
+                double width = decodeWidth;
                 var art = LoadedImageSurface.StartLoadFromUri(new Uri(path), new Size(width, width * 8));
                 entry = new Entry { Art = art };
                 Entries[key] = entry;

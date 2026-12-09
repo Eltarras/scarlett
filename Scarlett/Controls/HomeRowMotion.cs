@@ -127,8 +127,7 @@ namespace Scarlett.Controls
 
         /// <summary>
         /// A tile whose content XAML lays out and which keeps its proportions as it grows (a cartridge): XAML lays it
-        /// out once per move, at the size it is going to (<see cref="Laid"/>), and the compositor scales that to the size
-        /// it has reached. <paramref name="ring"/> fades in with the growth. <paramref name="steady"/>, if any, is a child
+        /// out once, at its focused size (<see cref="Laid"/>), and the compositor scales that to the size it has. <paramref name="ring"/> fades in with the growth. <paramref name="steady"/>, if any, is a child
         /// that keeps its own size and its distance from the tile's corner (<paramref name="inset"/>).
         /// </summary>
         internal void Scale(Part part, UIElement ring, UIElement? steady, double inset)
