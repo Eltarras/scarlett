@@ -562,8 +562,9 @@ namespace Scarlett.Pages
                     Label = label, OpensPage = true,
                     Value = () => ControllerMap.DeviceSlotText(button, slot),
                     Blocked = () => Reason(ControllerMap.DeviceSlotAvailable(button, slot)),
-                    // That press is the only button for the in-game menu on the device.
-                    Note = () => slot == DeviceSlot.Press && ControllerMap.DevicePressLeavesNoMenu(button) ? L10n.Get("DevicePressLeavesNoMenu") : null,
+                    // That press is the only button for the in-game menu on the device; the Xbox button's press turns
+                    // Game Bar's controller shortcut off.
+                    Note = () => ControllerMap.DeviceSlotNoteKey(button, slot) is { } note ? L10n.Get(note) : null,
                     Preview = preview,
                     Invoke = () => OpenDeviceAssignPage(button, slot),
                 });
@@ -595,9 +596,10 @@ namespace Scarlett.Pages
         }
 
         /// <summary>
-        /// What one slot of a device button does: in a game's or app's map first "Use In games", then nothing, one of
-        /// Scarlett's actions, a Windows action, or a key or combination. Never a controller button: the device buttons
-        /// aren't part of the gamepad. The current choice is ticked; a pick applies and goes back to the button's menu.
+        /// What one slot of a device button does: in a game's or app's map first "Use In games", then "Windows" (the
+        /// Xbox button only: Windows keeps it), nothing, one of Scarlett's actions, a Windows action, or a key or
+        /// combination. Never a controller button: the device buttons aren't part of the gamepad. The current choice is
+        /// ticked; a pick applies and goes back to the button's menu.
         /// </summary>
         private void OpenDeviceAssignPage(string button, DeviceSlot slot)
         {
@@ -617,9 +619,10 @@ namespace Scarlett.Pages
                 panel.Back?.Invoke();
             }
 
-            PadRow Choice(string label, bool ticked, Action pick) => new()
+            PadRow Choice(string label, bool ticked, Action pick, string? detail = null) => new()
             {
                 Label = label,
+                Detail = detail,
                 Value = () => ticked ? "✓" : "",
                 Preview = preview,
                 Invoke = pick,
@@ -634,6 +637,9 @@ namespace Scarlett.Pages
                     panel.Back?.Invoke();
                 }));
             }
+            if (ControllerMap.DeviceOffersWindows(button))
+                rows.Add(Choice(ControllerMap.DeviceFunctionName(DeviceFunction.LeftToWindows), own && current.IsWindows,
+                    () => Pick(DeviceFunction.LeftToWindows), L10n.Get(slot == DeviceSlot.Hold ? "XboxHoldWindowsDescription" : "XboxPressWindowsDescription")));
             rows.Add(Choice(L10n.Get("Nothing"), own && current.IsNothing, () => Pick(DeviceFunction.None)));
             rows.Add(PadRow.Section(L10n.Get("ScarlettAction")));
             foreach (var action in ControllerMap.DeviceScarlettActions)

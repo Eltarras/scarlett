@@ -364,6 +364,35 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AfterARebuildTheCursorFindsItsTileByKey()
+        {
+            // Changing a game's artwork (or renaming or hiding one) groups the titles again: every title is a new object,
+            // so the tile the cursor was on is found by its key, not by the object (#89).
+            var h = Library();
+            h.Show(LibrarySection.Installed);
+            var before = h.Model.List().Tiles.First(t => t.Tag is LibraryEntry { Name: "Bravo" });
+            var after = h.Model.List();
+            Assert.NotSame(before.Tag, after.Tiles.First(t => t.Tag is LibraryEntry { Name: "Bravo" }).Tag);
+            var found = after.Find(LibraryViewModel.TileKey(before.Tag));
+            Assert.NotNull(found);
+            Assert.Equal("Bravo", Assert.IsType<LibraryEntry>(found.Tag).Name);
+
+            Assert.Equal(LibraryViewModel.AddGameTag, after.Find(LibraryViewModel.AddGameTag)?.Tag);
+            Assert.Null(after.Find(null));
+            Assert.Null(after.Find("steam:gone"));
+            Assert.Null(LibraryViewModel.TileKey(42));
+
+            // Apps, Hidden and Achievements list games: found by the game's key too.
+            h.Show(LibrarySection.Apps);
+            Assert.Same(h.Apps[1], h.Model.List().Find(LibraryViewModel.TileKey(h.Apps[1]))?.Tag);
+            h.Show(LibrarySection.Achievements);
+            h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 2)));
+            h.Model.LayOut();
+            var tile = Assert.IsType<AchievementTile>(h.Model.List().Find(LibraryViewModel.TileKey(new AchievementTile(h.Games[0])))?.Tag);
+            Assert.Same(h.Games[0], tile.Game);
+        }
+
+        [Fact]
         public void AnEmptyLibraryOffersOnlyAdding()
         {
             var h = new Harness();

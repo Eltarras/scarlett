@@ -37,6 +37,7 @@ namespace Scarlett.Pages
             AddGameAction("desktopControls", 200, g => !g.IsApp, DesktopInGameRow);
             // Apps get no game art.
             AddGameAction("artwork", 300, g => !g.IsApp, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
+            AddGameAction("details", 350, g => !g.IsApp, g => new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
             AddGameAction("launchOptions", 400, g => GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null, g => new PadRow
             {
                 Label = L10n.Get("LaunchOptions"),
@@ -51,6 +52,14 @@ namespace Scarlett.Pages
                 Detail = GameNames.IsRenamed(g) ? L10n.Format("StoreName0", g.StoreName ?? g.Name) : L10n.Get("ChooseTheNameScarlettShows"),
                 Glyph = "",
                 Invoke = () => OpenRename(g),
+            });
+            // One added by hand starts whatever was picked for it; picking again keeps the entry (name, art, play time).
+            AddGameAction("changeProgram", 550, g => g.Source == GameSource.Manual, g => new PadRow
+            {
+                Label = L10n.Get("ChangeProgram"),
+                Detail = g.LaunchKind == LaunchKind.Exe ? g.LaunchTarget : L10n.Get("ChangeProgramDescription"),
+                Glyph = "\uE8E5",
+                Invoke = () => { CloseAllPanels(); OpenAddPicker(g.IsApp, g); },
             });
             AddGameAction("hide", 600, null, g =>
             {

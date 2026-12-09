@@ -202,6 +202,17 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// A button of any controller is down, as a game would read it (sticks and triggers don't count). The in-game
+        /// menu waits for this to clear before it unfreezes the game, so the game doesn't take the press that closed it.
+        /// </summary>
+        internal static bool IsAnyButtonDown()
+        {
+            for (uint slot = 0; slot < 4; slot++)
+                if (XInputGetState(slot, out var state) == 0 && state.Buttons != 0) return true;
+            return false;
+        }
+
+        /// <summary>
         /// A controller's Xbox button is down. The documented XInputGetState leaves that button out; the unnamed
         /// export next to it reports it.
         /// </summary>

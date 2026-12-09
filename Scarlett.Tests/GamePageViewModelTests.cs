@@ -278,9 +278,9 @@ namespace Scarlett.Tests
         {
             var h = new Harness();
             var product = Product("Hades");
-            product.Videos.Add(("Trailer", "thumb.jpg", "trailer.mp4"));
-            product.Screenshots.Add("shot.1920x1080.jpg");
-            product.Screenshots.Add("other.1920x1080.jpg");
+            product.Videos.Add(new MetadataVideo("Trailer", "thumb.jpg", "trailer.mp4"));
+            product.Screenshots.Add(new MetadataMedia("shot.600x338.jpg", "shot.1920x1080.jpg"));
+            product.Screenshots.Add(new MetadataMedia("other.600x338.jpg", "other.1920x1080.jpg"));
             h.Model.Open(Entry("Hades", new[] { Game("Hades") }), product, null);
             h.Model.BuildMedia();
 
@@ -311,8 +311,8 @@ namespace Scarlett.Tests
 
             // Another game's page with less media: the pick stays where it was, in range.
             var shorter = Product("Celeste");
-            shorter.Screenshots.Add("a.jpg");
-            shorter.Screenshots.Add("b.jpg");
+            shorter.Screenshots.Add(new MetadataMedia("a.jpg", "a.jpg"));
+            shorter.Screenshots.Add(new MetadataMedia("b.jpg", "b.jpg"));
             h.Model.Open(null, shorter, null);
             h.Model.BuildMedia();
             Assert.Equal(1, h.Model.MediaIndex);

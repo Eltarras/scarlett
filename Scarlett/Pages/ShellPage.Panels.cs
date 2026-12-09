@@ -376,10 +376,10 @@ namespace Scarlett.Pages
 
         }
 
-        private void OpenArtworkSearch(string current, Action<string?> search)
+        private void OpenArtworkSearch(string current, Action<string?> search, string? title = null, string? subtitle = null)
         {
             var box = new TextBox { Text = current, PlaceholderText = L10n.Get("GameName"), MaxLength = 180, IsSpellCheckEnabled = false };
-            var p = new PadPanel(PanelSide.Right, L10n.Get("ArtworkSearch"), L10n.Get("SearchByGameName"), 440) { Extra = box };
+            var p = new PadPanel(PanelSide.Right, title ?? L10n.Get("ArtworkSearch"), subtitle ?? L10n.Get("SearchByGameName"), 440) { Extra = box };
             void Submit(string? query)
             {
                 Pop();
@@ -407,6 +407,121 @@ namespace Scarlett.Pages
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             Push(p);
             DispatcherQueue.TryEnqueue(TypeTitle);
+        }
+
+        // ── Game details ────────────────────────────────────────────────
+
+        private void OpenDetailsMenu(Game g)
+        {
+            var keys = new[] { g.Key };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("GameDetails"), g.Name);
+            var rows = new List<PadRow>();
+            if (g.Source != GameSource.Steam) // a Steam game always uses its own record
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("LookUpDetails"),
+                    Detail = L10n.Get("LookUpDetailsDescription"),
+                    Glyph = "\uE721",
+                    Value = () => GameMetadataService.Choices.Match(keys) is { } pick
+                        ? pick.Source == GameMetadata.NoSource ? L10n.Get("None") : pick.Title
+                        : L10n.Get("Automatic"),
+                    Invoke = () => OpenDetailsPicker(g),
+                });
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("WriteYourOwnDescription"),
+                Detail = L10n.Get("WriteYourOwnDescriptionDetail"),
+                Glyph = "\uE70F",
+                Value = () => GameMetadataService.Choices.Description(keys) != null ? L10n.Get("On") : "",
+                Invoke = () => EditOwnDescription(g),
+            });
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("ResetDetailsToAutomatic"),
+                Glyph = "\uE777",
+                Invoke = () =>
+                {
+                    GameMetadataService.Choices.Clear(g.Key);
+                    _gamePage.ReloadDetails(g);
+                    CloseAllPanels();
+                    ShowToast(L10n.Get("DetailsReset"));
+                },
+            });
+            p.List.SetRows(rows);
+            Push(p);
+        }
+
+        private void EditOwnDescription(Game g)
+        {
+            var panel = _panels[^1];
+            EditText(L10n.Get("WriteYourOwnDescription"), L10n.Get("OwnDescriptionHint"), GameMetadataService.Choices.Description(new[] { g.Key }), value =>
+            {
+                GameMetadataService.Choices.SetDescription(g.Key, value);
+                _gamePage.OwnDescriptionChanged(g);
+                panel.List.RefreshValues();
+            }, multiline: true);
+        }
+
+        /// <summary>
+        /// "Look up details": search Steam, Xbox and GOG and pick the game, like the artwork picker. The pick is kept per
+        /// game; "No match" leaves the page without store details.
+        /// </summary>
+        private void OpenDetailsPicker(Game g)
+        {
+            var grid = new CoverGrid();
+            grid.SetAspectColumns(3, ArtworkService.LandscapeAspect);
+            var searchButton = new Button { Content = L10n.Get("SearchByGameName"), Margin = new Thickness(6, 0, 0, 8) };
+            var p = new PadPanel(PanelSide.Full, L10n.Get("ChooseTheGame"), g.Name) { Extra = searchButton };
+            p.SetBody(grid);
+            p.SetHints(("A", L10n.Get("UseThis")), ("Y", L10n.Get("Search")), ("B", L10n.Get("Back")));
+
+            string? currentSearch = null;
+            int searchRequest = 0;
+            void EditSearch() => OpenArtworkSearch(currentSearch ?? g.MatchName, query => _ = LoadResultsAsync(query), L10n.Get("LookUpDetails"));
+            searchButton.Click += (_, _) => EditSearch();
+            p.ExtraInput = b =>
+            {
+                if (b == PadButton.Y) { EditSearch(); return true; }
+                return b != PadButton.B && grid.Handle(b);
+            };
+            grid.Activated += item =>
+            {
+                if (item.Tag is not MetadataMatch match || _panels.LastOrDefault() != p) return;
+                GameMetadataService.Choices.SetMatch(g.Key, match);
+                _gamePage.ReloadDetails(g);
+                CloseAllPanels();
+                ShowToast(L10n.Get("DetailsUpdated"));
+            };
+            Push(p);
+            _ = LoadResultsAsync(null);
+
+            async Task LoadResultsAsync(string? query)
+            {
+                int request = ++searchRequest;
+                currentSearch = query;
+                p.Title = query ?? g.Name;
+                grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("LookingForGames"));
+                var results = await GameMetadataService.SearchAsync(query ?? g.MatchName);
+                if (request != searchRequest || !_panels.Contains(p)) return;
+                var items = new List<CoverItem>();
+                foreach (var result in results)
+                {
+                    var image = result.ImageUrl;
+                    items.Add(new CoverItem
+                    {
+                        Tag = new MetadataMatch(result.Source, result.Id, result.Title),
+                        Title = result.Title,
+                        // The title under the art is covered once the art loads: the badge names the edition too.
+                        Badge = GameMetadataService.StoreName(result.Source) + " · " + result.Title,
+                        Artwork = image == null ? null : () => ArtworkService.GetUrlAsync(image, GameMetadataService.ImageCacheKey(image)),
+                        DecodeWidth = 600,
+                        ArtStretch = Stretch.UniformToFill,
+                    });
+                }
+                if (items.Count > 0)
+                    items.Add(new CoverItem { Tag = new MetadataMatch(GameMetadata.NoSource, "", ""), Title = L10n.Get("NoMatch"), Icon = "\uE711" });
+                grid.SetItems(items, L10n.Get("NoGamesFoundTryAnotherName"));
+            }
         }
 
         private bool _switchingControl;
@@ -544,7 +659,7 @@ namespace Scarlett.Pages
             foreach (var app in PowerService.ControlChoices)
                 if (app.Maker) return app.Name;
             if (PowerService.ControlOwner is { Maker: true } owner) return owner.Name;
-            return LegionModel.Current != null ? "Legion Space" : "Armoury Crate";
+            return Services.Devices.Handheld.Current.OemSoftware ?? "Armoury Crate";
         }
 
         /// <summary>Rows in Settings follow power control (power defaults, hold shortcuts, the living-room row): build them again.</summary>
@@ -1163,7 +1278,8 @@ namespace Scarlett.Pages
             });
         }
 
-        private void EditText(string title, string hint, string? current, Action<string?> save)
+        /// <param name="multiline">A box for a paragraph or more (a description): Enter starts a new line.</param>
+        private void EditText(string title, string hint, string? current, Action<string?> save, bool multiline = false)
         {
             var box = new TextBox
             {
@@ -1173,6 +1289,14 @@ namespace Scarlett.Pages
                 Margin = new Thickness(16, 0, 16, 16),
                 IsSpellCheckEnabled = false,
             };
+            if (multiline)
+            {
+                box.AcceptsReturn = true;
+                box.TextWrapping = TextWrapping.Wrap;
+                box.Height = 220;
+                box.MaxLength = 4000;
+                ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+            }
             var p = new PadPanel(PanelSide.Full, L10n.Get("Enter"), title, settingsRows: true);
             p.Extra = box;
             p.List.SetRows(new[]
@@ -1189,7 +1313,8 @@ namespace Scarlett.Pages
                     } },
                 new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = () =>
                     {
-                        save(SettingsStore.Clean(box.Text));
+                        // A text box ends its lines with \r; keep plain \n so the text shows the same everywhere.
+                        save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text));
                         p.Back?.Invoke();
                         ShowToast(L10n.Get("Saved"));
                     } },
@@ -1201,13 +1326,17 @@ namespace Scarlett.Pages
 
         // ── Add a game / app ────────────────────────────────────────────
 
-        private void OpenAddPicker(bool isApp)
+        /// <summary>
+        /// The programs to add from. With <paramref name="replace"/>, a game or app added by hand, the pick becomes
+        /// what that entry starts with instead of a new entry.
+        /// </summary>
+        private void OpenAddPicker(bool isApp, Game? replace = null)
         {
-            string title = isApp ? L10n.Get("AddAnApp") : L10n.Get("AddAGame");
+            string title = replace != null ? L10n.Get("ChangeProgram") : isApp ? L10n.Get("AddAnApp") : L10n.Get("AddAGame");
             bool inSettings = ActiveSettings != null;
             var p = new PadPanel(PanelSide.Full, title, L10n.Get("ChooseAProgram"), settingsRows: inSettings);
             var browse = new PadRow { Label = L10n.Get("BrowseForAProgram"), Detail = L10n.Get("BrowseForAProgramDescription"),
-                Glyph = "", Invoke = () => PickProgramFile(isApp) };
+                Glyph = "", Invoke = () => PickProgramFile(isApp, replace) };
             p.List.SetRows(new[]
             {
                 browse,
@@ -1230,15 +1359,16 @@ namespace Scarlett.Pages
                 foreach (var prog in t.Result)
                 {
                     bool added = already.Contains(prog.Target);
+                    bool current = replace != null && string.Equals(prog.Target, replace.LaunchTarget, StringComparison.OrdinalIgnoreCase);
                     bool steamShortcut = prog.Group == ManualLibrary.SteamShortcutGroup;
                     rows.Add(new PadRow
                     {
                         Label = prog.Name,
-                        Detail = added ? L10n.Get("AlreadyInYourLibrary") : steamShortcut ? L10n.Get("SteamShortcutStartsWithSteamInput") : prog.Group,
+                        Detail = current ? L10n.Get("InUse") : added ? L10n.Get("AlreadyInYourLibrary") : steamShortcut ? L10n.Get("SteamShortcutStartsWithSteamInput") : prog.Group,
                         PreviewDetail = $"{prog.Group}\n{prog.Target}",
                         Glyph = prog.Kind == LaunchKind.Aumid ? "" : "",
                         Enabled = !added,
-                        Invoke = () => AddProgram(prog.Name, prog.Kind, prog.Target, isApp),
+                        Invoke = () => AddProgram(prog.Name, prog.Kind, prog.Target, isApp, replace),
                     });
                 }
                 p.List.SetRows(rows, focus: inSettings ? 0 : 2);
@@ -1246,11 +1376,11 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Pick a program or shortcut with File Explorer's picker (the folder browser is the fallback).</summary>
-        private async void PickProgramFile(bool isApp)
+        private async void PickProgramFile(bool isApp, Game? replace = null)
         {
             if (DeviceProfile.IsLivingRoom)
             {
-                OpenFileBrowser(isApp, null);
+                OpenFileBrowser(isApp, null, replace);
                 return;
             }
             try
@@ -1259,7 +1389,7 @@ namespace Scarlett.Pages
                 {
                     SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder,
                     ViewMode = Windows.Storage.Pickers.PickerViewMode.List,
-                    CommitButtonText = isApp ? L10n.Get("AddApp") : L10n.Get("AddGame"),
+                    CommitButtonText = replace != null ? L10n.Get("UseThisProgram") : isApp ? L10n.Get("AddApp") : L10n.Get("AddGame"),
                 };
                 foreach (var type in new[] { ".exe", ".lnk", ".url", ".bat", ".cmd" }) picker.FileTypeFilter.Add(type);
                 WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainHwnd);
@@ -1274,19 +1404,27 @@ namespace Scarlett.Pages
                     if (!string.IsNullOrWhiteSpace(product)) name = product.Trim();
                 }
                 if (ext == ".url" && ManualLibrary.SteamUrl(path) is string steam)
-                    AddProgram(name, LaunchKind.Uri, steam, isApp);
+                    AddProgram(name, LaunchKind.Uri, steam, isApp, replace);
                 else
-                    AddProgram(name, LaunchKind.Exe, path, isApp);
+                    AddProgram(name, LaunchKind.Exe, path, isApp, replace);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Manual] file picker failed: {ex.Message}");
-                OpenFileBrowser(isApp, null);
+                OpenFileBrowser(isApp, null, replace);
             }
         }
 
-        private void AddProgram(string name, LaunchKind kind, string target, bool isApp)
+        private void AddProgram(string name, LaunchKind kind, string target, bool isApp, Game? replace = null)
         {
+            if (replace != null)
+            {
+                LibraryService.ChangeManualProgram(replace, kind, target);
+                CloseAllPanels(); // LibraryService.Changed lays Home and the Library out again
+                // A file by its name ("witcher3.exe"); a Steam shortcut or a Store app by the name it is listed under.
+                ShowToast(L10n.Format("Program0NowStartsWith1", replace.Name, kind == LaunchKind.Exe ? Path.GetFileName(target) : name));
+                return;
+            }
             LibraryService.AddManual(name, kind, target, isApp);
             CloseAllPanels();
             // Show it where it landed.
@@ -1296,7 +1434,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Controller-friendly folder browser: drives → folders → .exe files.</summary>
-        private void OpenFileBrowser(bool isApp, string? folder)
+        private void OpenFileBrowser(bool isApp, string? folder, Game? replace = null)
         {
             bool inSettings = ActiveSettings != null;
             var rows = new List<PadRow>();
@@ -1305,7 +1443,7 @@ namespace Scarlett.Pages
                 foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady))
                     rows.Add(new PadRow { Label = drive.Name.TrimEnd('\\'), Detail = drive.VolumeLabel,
                         PreviewDetail = drive.RootDirectory.FullName, OpensPage = inSettings,
-                        Glyph = "", Invoke = () => OpenFileBrowser(isApp, drive.RootDirectory.FullName) });
+                        Glyph = "", Invoke = () => OpenFileBrowser(isApp, drive.RootDirectory.FullName, replace) });
             }
             else
             {
@@ -1317,7 +1455,7 @@ namespace Scarlett.Pages
                         if ((attrs & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
                         var path = dir;
                         rows.Add(new PadRow { Label = Path.GetFileName(dir), PreviewDetail = path, OpensPage = inSettings,
-                            Glyph = "", Invoke = () => OpenFileBrowser(isApp, path) });
+                            Glyph = "", Invoke = () => OpenFileBrowser(isApp, path, replace) });
                     }
                     foreach (var path in Directory.EnumerateFiles(folder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                     {
@@ -1327,9 +1465,9 @@ namespace Scarlett.Pages
                         var product = extension == ".exe" ? FileVersionInfo.GetVersionInfo(path).ProductName : null;
                         var name = string.IsNullOrWhiteSpace(product) ? Path.GetFileNameWithoutExtension(path) : product.Trim();
                         var steam = extension == ".url" ? ManualLibrary.SteamUrl(path) : null;
-                        rows.Add(new PadRow { Label = Path.GetFileName(path), Detail = L10n.Get("AddAs") + name + "\"",
-                            PreviewDetail = L10n.Format("AddAs01", name, path), Glyph = "",
-                            Invoke = () => AddProgram(name, steam == null ? LaunchKind.Exe : LaunchKind.Uri, steam ?? path, isApp) });
+                        rows.Add(new PadRow { Label = Path.GetFileName(path), Detail = replace != null ? name : L10n.Get("AddAs") + name + "\"",
+                            PreviewDetail = replace != null ? path : L10n.Format("AddAs01", name, path), Glyph = "",
+                            Invoke = () => AddProgram(name, steam == null ? LaunchKind.Exe : LaunchKind.Uri, steam ?? path, isApp, replace) });
                     }
                 }
                 catch (Exception ex)
@@ -1338,9 +1476,9 @@ namespace Scarlett.Pages
                 }
                 if (rows.Count == 0) rows.Add(new PadRow { Label = L10n.Get("NothingToAddHere"), Enabled = false });
             }
-            var p = new PadPanel(PanelSide.Full, isApp ? L10n.Get("AddAnAppBrowse") : L10n.Get("AddAGameBrowse"), folder ?? L10n.Get("ThisDevice"), settingsRows: inSettings);
+            var p = new PadPanel(PanelSide.Full, replace != null ? L10n.Get("ChangeProgramBrowse") : isApp ? L10n.Get("AddAnAppBrowse") : L10n.Get("AddAGameBrowse"), folder ?? L10n.Get("ThisDevice"), settingsRows: inSettings);
             p.List.SetRows(rows);
-            p.SetHints(("A", L10n.Get("OpenAdd")), ("B", L10n.Get("Up")));
+            p.SetHints(("A", replace != null ? L10n.Get("OpenUse") : L10n.Get("OpenAdd")), ("B", L10n.Get("Up")));
             string location = folder == null ? L10n.Get("Browse") : Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
             if (string.IsNullOrEmpty(location)) location = folder!;
             PushSettingsPage(p, location, folder);

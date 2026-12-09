@@ -26,8 +26,12 @@ namespace Scarlett.Services.Library
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
 
-        /// <summary>Raised (on a background thread) after the library changes.</summary>
-        public static event Action? Changed;
+        /// <summary>
+        /// Raised after the library changes, on whichever thread changed it: a pool thread for a rescan after a store's
+        /// folders changed, the UI thread for most of the player's own changes. The host event bus listens from the start
+        /// (library.changed).
+        /// </summary>
+        public static event Action? Changed = HostApi.HostEvents.LibraryChanged;
 
         /// <summary>Every game: scanned from stores, plus ones added by hand and emulated games.</summary>
         public static IReadOnlyList<Game> Games => Named(_games.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp))
@@ -79,6 +83,13 @@ namespace Scarlett.Services.Library
             var g = ManualLibrary.Add(name, kind, target, isApp);
             Changed?.Invoke();
             return g;
+        }
+
+        /// <summary>Start a game or app you added by hand with another program. Everything else about it is kept.</summary>
+        public static void ChangeManualProgram(Game g, LaunchKind kind, string target)
+        {
+            ManualLibrary.SetProgram(g.Key, kind, target);
+            Changed?.Invoke();
         }
 
         /// <summary>Add a game file you picked, started with the emulator you picked.</summary>

@@ -126,6 +126,13 @@ namespace Scarlett.Controls
 
         public void Hide() => ShowWindow(_hwnd, 0 /* SW_HIDE */);
 
+        /// <summary>
+        /// Leave this window out of screen copies (or put it back in): a copy of the screen then shows what is behind it.
+        /// The in-game menu uses it to copy the frozen game with the menu already up.
+        /// </summary>
+        public bool SetCaptureHidden(bool hidden) =>
+            SetWindowDisplayAffinity(_hwnd, hidden ? 0x11u /* WDA_EXCLUDEFROMCAPTURE */ : 0u /* WDA_NONE */);
+
         public void Dispose()
         {
             _source.Dispose();
@@ -162,6 +169,7 @@ namespace Scarlett.Controls
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
         [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr LoadCursor(IntPtr instance, IntPtr name);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr DefWindowProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
         [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

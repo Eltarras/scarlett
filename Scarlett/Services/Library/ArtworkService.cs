@@ -648,7 +648,7 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>Finds the Steam app ID for Steam games and exact matches from other stores.</summary>
-        private static async Task<string?> SteamAppIdAsync(Game game)
+        internal static async Task<string?> SteamAppIdAsync(Game game)
         {
             if (game.Source == GameSource.Steam) return game.SourceId;
             if (game.IsApp) return null;
@@ -696,7 +696,7 @@ namespace Scarlett.Services.Library
             }
         }
 
-        private static Task<string?> SteamTitleAppIdAsync(string name)
+        internal static Task<string?> SteamTitleAppIdAsync(string name)
         {
             string title = UnifiedStore.Key(name);
             return title.Length == 0 ? Task.FromResult<string?>(null) : SteamTitleMatches.GetOrAdd(title,
