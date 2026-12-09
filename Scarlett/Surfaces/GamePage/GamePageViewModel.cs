@@ -263,16 +263,19 @@ namespace Scarlett.Surfaces
         public void Renamed(LibraryEntry entry) => Entry = entry;
 
         /// <summary>The screenshots and trailers from the Store's data, trailers first; the one picked stays in range.</summary>
-        public void BuildMedia()
+        /// <param name="empty">Show no media: the product's are about to be loaded again (the cursor leaves the media row).</param>
+        public void BuildMedia(bool empty = false)
         {
             var media = new List<GamePageMedia>();
-            if (Product is StoreGame p)
+            if (Product is StoreGame p && !empty)
             {
-                foreach (var (_, thumb, url) in p.Videos) media.Add(new GamePageMedia(true, thumb, url));
-                foreach (var shot in p.Screenshots) media.Add(new GamePageMedia(false, shot.Replace(".1920x1080", ".600x338"), shot));
+                // Copies: a details load running on another thread may be refilling the lists.
+                foreach (var video in p.Videos.ToArray()) media.Add(new GamePageMedia(true, video.Thumb, video.Url));
+                foreach (var shot in p.Screenshots.ToArray()) media.Add(new GamePageMedia(false, shot.Thumb, shot.Url));
             }
             _media = media;
             MediaIndex = Math.Min(MediaIndex, Math.Max(0, media.Count - 1));
+            if (empty && Zone == GamePageZone.Media) Zone = GamePageZone.Actions;
         }
 
         /// <summary>The buttons changed (a download started or ended): the one picked stays in range.</summary>

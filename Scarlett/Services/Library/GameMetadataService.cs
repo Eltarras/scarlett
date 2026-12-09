@@ -1,0 +1,244 @@
+using Scarlett.Models;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+using Windows.Storage;
+
+namespace Scarlett.Services.Library
+{
+    /// <summary>One game in the "Look up details" search, from Steam, Xbox or GOG.</summary>
+    internal sealed record MetadataSearchResult(string Source, string Id, string Title, string? ImageUrl);
+
+    /// <summary>
+    /// Where a game page's description and media come from when Steam's record doesn't cover the game: the player's
+    /// pick, an exact Steam title match, or the Xbox / GOG store's own record. Also keeps the last details per page on
+    /// disk, so a library game's page paints at once and offline.
+    /// </summary>
+    internal static class GameMetadataService
+    {
+        private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+
+        public static MetadataChoices Choices { get; } =
+            new(Path.Combine(ApplicationData.Current.LocalFolder.Path, "metadata-choices.json"));
+
+        public static MetadataCache Cache { get; } =
+            new(Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "metadata"));
+
+        static GameMetadataService() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0 (personal handheld game launcher)");
+
+        private static string Language => CultureInfo.CurrentUICulture.Name.ToLowerInvariant() is { Length: > 0 } l ? l : "en-us";
+
+        /// <summary>A store's name for people, from a pick's source ("steam", "xbox", "gog").</summary>
+        public static string StoreName(string source) => source switch
+        {
+            GameMetadata.SteamSource => UnifiedStore.StoreName(GameSource.Steam),
+            GameMetadata.XboxSource => UnifiedStore.StoreName(GameSource.Xbox),
+            GameMetadata.GogSource => UnifiedStore.StoreName(GameSource.Gog),
+            _ => source,
+        };
+
+        /// <summary>A cache name for a search result's picture that stays the same between runs.</summary>
+        public static string ImageCacheKey(string url) =>
+            "meta_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..24];
+
+        // ── Fetching ────────────────────────────────────────────────────
+
+        /// <summary>One store's record for a game; null when it can't be had (logged).</summary>
+        public static async Task<GameDetails?> FetchAsync(string source, string id)
+        {
+            try
+            {
+                var escaped = Uri.EscapeDataString(id);
+                switch (source)
+                {
+                    case GameMetadata.SteamSource:
+                        return GameMetadata.ParseSteam(id, await Http.GetStringAsync(
+                            $"https://store.steampowered.com/api/appdetails?appids={escaped}&cc={UnifiedStore.Country}&l={GameDisplayName.StoreCode()}"));
+                    case GameMetadata.XboxSource:
+                        return GameMetadata.ParseXbox(await Http.GetStringAsync(
+                            $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={escaped}&market={UnifiedStore.Country}&languages={Language},en-us&MS-CV=DGU1mcuYo0WMMp+F.1"));
+                    case GameMetadata.GogSource:
+                        return GameMetadata.ParseGog(await Http.GetStringAsync(
+                            $"https://api.gog.com/products/{escaped}?expand=description,screenshots,videos"));
+                    default:
+                        return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Metadata] {source} {id} failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Steam, Xbox and GOG searched at once, each in its own order; results named exactly like the query come first.
+        /// A store that fails counts as no results.
+        /// </summary>
+        public static async Task<List<MetadataSearchResult>> SearchAsync(string query)
+        {
+            var steam = Safe("Steam", async () => (await StoreBrowse.SteamSearchAsync(query))
+                .Select(i => new MetadataSearchResult(GameMetadata.SteamSource, i.Id, i.Title, i.WideUrl)).ToList());
+            var xbox = Safe("Xbox", async () => (await StoreBrowse.XboxSearchAsync(query))
+                .Select(i => new MetadataSearchResult(GameMetadata.XboxSource, i.Id, i.Title, i.WideUrl)).ToList());
+            var gog = Safe("GOG", async () =>
+            {
+                var json = await Http.GetStringAsync(
+                    $"https://catalog.gog.com/v1/catalog?limit=10&query=like:{Uri.EscapeDataString(query)}&order=desc:score&productType=in:game,pack");
+                return (GameMetadata.ParseGogSearch(json) ?? new List<GogSearchResult>())
+                    .Select(r => new MetadataSearchResult(GameMetadata.GogSource, r.Id, r.Title, r.ImageUrl)).ToList();
+            });
+            var all = (await steam).Concat(await xbox).Concat(await gog).ToList();
+            var wanted = UnifiedStore.Key(query);
+            return all.OrderBy(r => UnifiedStore.Key(r.Title) == wanted ? 0 : 1).ToList(); // stable: each store keeps its order
+
+            static async Task<List<MetadataSearchResult>> Safe(string store, Func<Task<List<MetadataSearchResult>>> search)
+            {
+                try { return await Task.Run(search); }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Metadata] {store} search failed: {ex.Message}");
+                    return new List<MetadataSearchResult>();
+                }
+            }
+        }
+
+        // ── Deciding a page's source ────────────────────────────────────
+
+        /// <summary>
+        /// Before the store enrich: the player's pick if there is one, else an exact Steam match (which the enrich then
+        /// fills), else the Xbox or GOG copy's own record. Never throws.
+        /// </summary>
+        public static async Task ResolveAsync(StoreGame product, LibraryEntry? entry)
+        {
+            try
+            {
+                var keys = entry?.Games.Select(g => g.Key).ToList() ?? new List<string>();
+                if (Choices.Match(keys) is MetadataMatch pick)
+                {
+                    switch (pick.Source)
+                    {
+                        case GameMetadata.NoSource:
+                            product.OwnDetails = true;
+                            product.Description = null;
+                            product.Screenshots.Clear();
+                            product.Videos.Clear();
+                            break;
+                        case GameMetadata.SteamSource:
+                            if (!HasSteamCopy(entry)) { product.SteamAppId = pick.Id; product.SteamIdMatched = true; }
+                            break;
+                        default:
+                            if (await FetchAsync(pick.Source, pick.Id) is { HasContent: true } picked)
+                            {
+                                Apply(product, picked);
+                                product.OwnDetails = true;
+                            }
+                            break;
+                    }
+                    return;
+                }
+
+                if (product.SteamAppId == null && await SteamMatchAsync(product, entry) is string steam)
+                {
+                    product.SteamAppId = steam;
+                    product.SteamIdMatched = true;
+                    return;
+                }
+                if (product.SteamAppId != null) return;
+
+                // Not set OwnDetails here: if a Steam id turns up later (CheapShark), Steam's fuller record may replace it.
+                if (StoreRecord(product, entry) is { } copy && await FetchAsync(copy.Source, copy.Id) is { HasContent: true } found)
+                    Apply(product, found);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Metadata] resolving {product.Title} failed: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// The same exact-title matcher artwork uses. Apps have no store page, and ROM names match the wrong PC game too
+        /// easily, so emulated games are only looked up by hand.
+        /// </summary>
+        private static async Task<string?> SteamMatchAsync(StoreGame product, LibraryEntry? entry)
+        {
+            if (entry?.Primary is Game game)
+            {
+                if (game.IsApp || game.Source == GameSource.Emulated) return null;
+                return await ArtworkService.SteamAppIdAsync(game);
+            }
+            return await ArtworkService.SteamTitleAppIdAsync(product.Title);
+        }
+
+        /// <summary>The Xbox product id, else the GOG product id, of a copy the page knows about.</summary>
+        private static (string Source, string Id)? StoreRecord(StoreGame product, LibraryEntry? entry)
+        {
+            var xbox = entry?.Games.FirstOrDefault(g => g.Source == GameSource.Xbox && !string.IsNullOrWhiteSpace(g.StoreId))?.StoreId
+                       ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Id.Length > 0)?.Id
+                       ?? product.Offers.FirstOrDefault(o => o.Source == GameSource.Xbox && o.Item is { Id.Length: > 0 })?.Item?.Id;
+            if (xbox != null) return (GameMetadata.XboxSource, xbox.Trim().ToUpperInvariant());
+            var gog = entry?.Games.FirstOrDefault(g => g.Source == GameSource.Gog && IsNumber(g.SourceId))?.SourceId
+                      ?? entry?.Owned.FirstOrDefault(o => o.Source == GameSource.Gog && IsNumber(o.Id))?.Id;
+            if (gog != null) return (GameMetadata.GogSource, gog);
+            return null;
+        }
+
+        private static bool IsNumber(string s) => s.Length > 0 && s.All(char.IsAsciiDigit);
+
+        private static bool HasSteamCopy(LibraryEntry? entry) =>
+            entry != null && (entry.Games.Any(g => g.Source == GameSource.Steam) || entry.Owned.Any(o => o.Source == GameSource.Steam));
+
+        private static void Apply(StoreGame product, GameDetails details)
+        {
+            product.Description = details.Description ?? product.Description;
+            product.Screenshots.Clear();
+            product.Screenshots.AddRange(details.Screenshots);
+            product.Videos.Clear();
+            product.Videos.AddRange(details.Videos);
+        }
+
+        // ── Cache and reset ─────────────────────────────────────────────
+
+        /// <summary>
+        /// First paint from the last details seen, until this session's load is in. A store shelf's one-line blurb
+        /// doesn't count as details: the cached record is the fuller one.
+        /// </summary>
+        public static void ApplyCached(StoreGame product, string pageKey)
+        {
+            if (product.Enriched || product.Screenshots.Count > 0) return;
+            if (Cache.Load(pageKey) is not { HasContent: true } cached) return;
+            Apply(product, cached);
+        }
+
+        /// <summary>Keep what the page shows now for next time (library games only).</summary>
+        public static void Remember(StoreGame product, string pageKey)
+        {
+            if (string.IsNullOrWhiteSpace(product.Description) && product.Screenshots.Count == 0) return;
+            Cache.Save(pageKey, new GameDetails
+            {
+                Source = "page", Id = pageKey, Title = product.Title, Description = product.Description,
+                Screenshots = product.Screenshots.ToList(), Videos = product.Videos.ToList(), Fetched = DateTime.UtcNow,
+            });
+        }
+
+        /// <summary>
+        /// Forget the product's details so the page loads them again after the player changed a pick. A Steam id that
+        /// came from a match goes too, with the Steam price it put on the page.
+        /// </summary>
+        public static void Reset(StoreGame product)
+        {
+            product.Enriched = false;
+            product.OwnDetails = false;
+            product.Description = null;
+            product.Screenshots.Clear();
+            product.Videos.Clear();
+            if (!product.SteamIdMatched) return;
+            product.SteamIdMatched = false;
+            product.SteamAppId = null;
+            product.Offers.RemoveAll(o => o.Source == GameSource.Steam);
+        }
+    }
+}

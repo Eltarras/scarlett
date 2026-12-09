@@ -37,6 +37,7 @@ namespace Scarlett.Pages
             AddGameAction("desktopControls", 200, g => !g.IsApp, DesktopInGameRow);
             // Apps get no game art.
             AddGameAction("artwork", 300, g => !g.IsApp, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
+            AddGameAction("details", 350, g => !g.IsApp, g => new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
             AddGameAction("launchOptions", 400, g => GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null, g => new PadRow
             {
                 Label = L10n.Get("LaunchOptions"),

@@ -62,6 +62,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   game, but Scarlett kept it hidden behind the loading screen and pulled focus back when you switched to it. A
   launcher in the game's folder now gets the same treatment as a store launcher: after a few seconds the loading
   screen says it may need you, and Y shows it. Reported by Callum on Discord.
+- **Descriptions, screenshots and trailers for games that aren't from Steam.** A game from Epic, GOG or Xbox, or one
+  you added yourself, now gets the same About text and media on its page as a Steam game. Scarlett finds the game by
+  its exact name on Steam, and uses the Xbox or GOG store's own page when it isn't there. If it finds nothing or the
+  wrong game, Options (≡) → **Game details** → **Look up details** lets you search and pick the right one, and
+  **Write your own description** shows your text instead. Details are kept on the device, so a game's page fills in
+  at once and works offline. Emulated games are not matched automatically; look them up by hand. Suggested by C on
+  Discord.
 
 ## 0.2.2 (2026-12-08)
 
