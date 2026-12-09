@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Apps from your Steam library have a picture, and any app's artwork can be changed.** Software you own on Steam,
+  like Lossless Scaling, showed as a blank tile: Scarlett only knew how to draw a tile from a program or a Store app,
+  and a Steam entry is neither. It now gets the art Steam shows for it, or its own icon when Steam has none. Options
+  (≡) on an app also has **Change artwork** and **Refresh artwork** now, as games do. Reported by
+  [kyleconrad](https://github.com/kyleconrad) in [#100](https://github.com/Eltarras/scarlett/issues/100).
 - **The Store and Game Pass shelves list games only.** DLC, expansions, season passes, soundtracks, artbooks and demos
   no longer fill the shelves, the featured block or View all. Search still finds them. Steam's store says what each
   of its apps is, Epic and the Microsoft Store mark their add-ons, and a deal from another store goes by its title.
