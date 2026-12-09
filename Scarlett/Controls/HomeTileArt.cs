@@ -18,7 +18,6 @@ namespace Scarlett.Controls
         private readonly UIElement _host;
         private readonly Compositor _compositor;
         private readonly RectangleClip _clip;
-        private Vector2 _size = new(-1);
 
         internal HomeTileArt(UIElement host, double cornerRadius)
         {
@@ -85,14 +84,16 @@ namespace Scarlett.Controls
             else into.Children.InsertAtTop(layer);
         }
 
-        /// <summary>The tile's bounds changed: every layer follows, with no layout.</summary>
-        internal void Resize(double width, double height)
+        /// <summary>
+        /// The tile's size is the compositor's from here on: the picture and its rounded edge keep to
+        /// <paramref name="size"/> (<paramref name="right"/> and <paramref name="bottom"/> are its two parts), and every
+        /// layer follows, with no layout.
+        /// </summary>
+        internal void Follow(ExpressionAnimation size, ExpressionAnimation right, ExpressionAnimation bottom)
         {
-            var size = new Vector2((float)width, (float)height);
-            if (size == _size) return;
-            Base.Size = _size = size;
-            _clip.Right = size.X;
-            _clip.Bottom = size.Y;
+            Base.StartAnimation("Size", size);
+            _clip.StartAnimation("Right", right);
+            _clip.StartAnimation("Bottom", bottom);
         }
 
         internal void Close()

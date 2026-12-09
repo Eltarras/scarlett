@@ -95,10 +95,12 @@ namespace Scarlett.Surfaces
         private sealed class HomeTile
         {
             public required FrameworkElement Root;
-            public required HomeRowMotion Motion;
+            /// <summary>The tile's place and size in the row, which the compositor keeps.</summary>
+            public required HomeRowMotion.Part Part;
             /// <summary>Null for the library tile.</summary>
             public Game? Game;
-            public double FocusAmount;
+            /// <summary>How far the tile has grown: 0 at rest, 1 focused. The compositor eases it; this follows along.</summary>
+            public HomeRowGlide Focus;
             /// <summary>
             /// The tile's picture, drawn and fitted to its bounds by the compositor. Null for a tile XAML lays out: a
             /// cartridge and the library tile, which XAML sizes as they grow.
@@ -110,8 +112,6 @@ namespace Scarlett.Surfaces
             /// </summary>
             public Grid? Plain;
             public double DrawnWidth = double.NaN, DrawnHeight = double.NaN;
-            /// <summary>Where the tile is in the row, as last drawn: what a tap is matched against.</summary>
-            public Rect Bounds;
             public readonly List<HomeArtSurfaces.Lease> Leases = new();
             /// <summary>The row was built again without this tile: art still on its way is dropped.</summary>
             public bool Closed;
@@ -128,13 +128,15 @@ namespace Scarlett.Surfaces
         }
         private readonly List<HomeTile> _tiles = new();
         private HomeTheme _homeTheme = HomeTheme.All[0];
-        private double _scroll, _scrollTarget, _rowMaxScroll;
+        private double _scrollTarget, _rowMaxScroll;
+        /// <summary>Where the row has scrolled to. The compositor eases it; this follows along.</summary>
+        private HomeRowGlide _scroll;
         private (double Width, double Height) _compactTile, _expandedTile;
-        private Rect _rowRing;
-        private readonly Stopwatch _rowClock = new();
-        private bool _rowSnap = true, _rowAnimating;
+        private Rect _ringTo;
+        private bool _rowSnap = true, _sizingTiles, _rowWarmed;
         private HomeRowRing? _ring;
-        private HomeRowMotion? _rowMotion, _qrLabelMotion, _jumpLabelMotion;
+        private HomeRowMotion? _rowMotion;
+        private (HomeRowMotion.Part? Last, HomeRowMotion.Part? First, double Width) _labelsAt;
         /// <summary>Screen pixels per effective pixel: tiles the compositor draws are sized to whole pixels, as XAML sizes its own.</summary>
         private double _scale = 1;
         private bool _heroOnA;
@@ -391,7 +393,11 @@ namespace Scarlett.Surfaces
                     held.Cartridge = cartridge;
                     held.Ring = ring;
                     _ = LoadCartridgeAsync(game, src => drawing.Source = src);
-                    if (gi < _model.QuickResumeInRow) shape.Children.Add(RunBadge(game));
+                    Border? badge = gi < _model.QuickResumeInRow ? RunBadge(game) : null;
+                    if (badge != null) shape.Children.Add(badge);
+                    // The ring's fade is the compositor's from here: to XAML it is simply there.
+                    ring.Element.Opacity = 1;
+                    RowMotion.Scale(held.Part, ring.Element, badge, badge?.Margin.Left ?? 0);
                     continue;
                 }
 
@@ -456,6 +462,8 @@ namespace Scarlett.Surfaces
                 }
             };
             AddTile(libRoot, null);
+            foreach (var tile in _tiles)
+                if (tile.Art != null) RowMotion.Draw(tile.Part, tile.Art, tile.Wide);
             UpdateGroupDecor();
             _rowSnap = true;
             UpdateHero();
@@ -466,7 +474,7 @@ namespace Scarlett.Surfaces
         {
             // Taps are matched against where the row drew the tile (RowHost_Tapped): XAML doesn't know where the compositor put it.
             root.IsHitTestVisible = false;
-            var tile = new HomeTile { Root = root, Motion = new HomeRowMotion(root), Game = game };
+            var tile = new HomeTile { Root = root, Part = RowMotion.Add(root, _tiles.Count > 0 ? _tiles[^1].Part : null), Game = game };
             _tiles.Add(tile);
             RowCanvas.Children.Add(root);
             return tile;
@@ -476,7 +484,7 @@ namespace Scarlett.Surfaces
         {
             if (!_homePresenting) return;
             var at = e.GetPosition(RowHost);
-            int index = _tiles.FindIndex(tile => tile.Bounds.Contains(new Point(at.X + _scroll, at.Y)));
+            int index = TileAt(at);
             if (index < 0) return;
             // The library tile opens right away; game tiles select first, then launch on a second tap.
             if (_tiles[index].Game == null) { _model.Run(HomeViewModel.Select, index); _model.Run(HomeViewModel.OpenLibrary); }
@@ -954,47 +962,10 @@ namespace Scarlett.Surfaces
                 _scrollTarget = Math.Max(Math.Min(_scrollTarget, focusLeft), focusLeft + focusWidth - viewport);
             _scrollTarget = ScrollStop(_scrollTarget);
 
-            if (_rowSnap)
-            {
-                _rowSnap = false;
-                StopHomeRowMotion();
-                DrawHomeRow(1, 1, 1);
-            }
-            else if (!_rowAnimating)
-            {
-                _rowAnimating = true;
-                _rowClock.Restart();
-                CompositionTarget.Rendering += OnHomeRowFrame;
-            }
+            MoveHomeRow(rowHasCursor);
         }
 
-        private void StopHomeRowMotion()
-        {
-            if (!_rowAnimating) return;
-            CompositionTarget.Rendering -= OnHomeRowFrame;
-            _rowClock.Stop();
-            _rowAnimating = false;
-        }
-
-        private void OnHomeRowFrame(object? sender, object args)
-        {
-            double dt = Math.Min(0.05, _rowClock.Elapsed.TotalSeconds);
-            _rowClock.Restart();
-            long t = FrameProbe.Stamp();
-            if (!_homePresenting || !DrawHomeRow(Ease(TileSpeed, dt), Ease(RingSpeed, dt), Ease(ScrollSpeed, dt)))
-                StopHomeRowMotion();
-            FrameProbe.AddWorkSince("row", t);
-        }
-
-        private static double Ease(double speed, double elapsed) => 1 - Math.Exp(-speed * elapsed);
-
-        private static bool Approach(ref double current, double target, double amount, double epsilon = 0.3)
-        {
-            double distance = target - current;
-            if (Math.Abs(distance) < epsilon || amount == 1) { current = target; return false; }
-            current += distance * amount;
-            return true;
-        }
+        private HomeRowMotion RowMotion => _rowMotion ??= new HomeRowMotion(RowCanvas);
 
         /// <summary>To a whole screen pixel.</summary>
         private double Snap(double value) => Math.Floor(value * _scale + 0.5) / _scale;
@@ -1005,94 +976,195 @@ namespace Scarlett.Surfaces
         /// </summary>
         private double ScrollStop(double value) => Snap(Math.Clamp(value, 0, _rowMaxScroll));
 
-        private bool DrawHomeRow(double tileEase, double ringEase, double scrollEase)
+        /// <summary>
+        /// Sends the row to where the selection and the scroll now put it. The compositor does the moving: this starts
+        /// an ease for each tile whose focus changed, for the scroll and for the ring, and is done. A cartridge is laid
+        /// out once, at the size it is going to. Only the library tile and a tile still waiting for its art are sized
+        /// from here frame by frame while they change.
+        /// </summary>
+        private void MoveHomeRow(bool rowHasCursor)
         {
-            double oldScroll = _scroll;
-            bool moving = Approach(ref _scroll, _scrollTarget, scrollEase);
-            if ((float)oldScroll != (float)_scroll) MoveRow();
+            var motion = RowMotion;
+            double tileSpeed = TileSpeed, scrollSpeed = ScrollSpeed, ringSpeed = RingSpeed;
+            bool snap = _rowSnap || tileSpeed >= HomeRowMotion.Instant;
+            _rowSnap = false;
+            motion.Frame(RowLeft, RowBottom, _scale);
 
-            double x = RowLeft, groupRight = 0, jumpLeft = 0;
-            double bottom = RowHost.Height - RingPad;
             int inRow = _model.QuickResumeInRow, index = _model.Index;
-            bool rowHasCursor = _host.HasFocus(this);
-            Rect focus = default;
+            bool started = false;
             for (int i = 0; i < _tiles.Count; i++)
             {
-                if (inRow > 0 && i == inRow) { x += GroupGap; jumpLeft = x; }
                 var tile = _tiles[i];
-                bool selected = i == index;
-                double previous = tile.FocusAmount;
-                moving |= Approach(ref tile.FocusAmount, selected && rowHasCursor ? 1 : 0, tileEase, epsilon: 0.001);
-                double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * tile.FocusAmount;
-                double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * tile.FocusAmount;
-                double top = bottom - height;
-                if (tile.Cartridge == null) Place(tile, new Rect(x, top, width, height));
-                else
+                motion.Shape(tile.Part, tile.Compact.Width, tile.Expanded.Width - tile.Compact.Width,
+                    tile.Compact.Height, tile.Expanded.Height - tile.Compact.Height,
+                    i == 0 ? 0 : TileGap + (inRow > 0 && i == inRow ? GroupGap : 0),
+                    tile.Cartridge?.Overhang(1) ?? 0, tile.Cartridge == null ? 0 : CartridgeLift);
+                double to = i == index && rowHasCursor ? 1 : 0;
+                if (tile.Cartridge != null) LayCartridge(tile, to == 1);
+                if (snap)
                 {
-                    // The drawing reaches past the cartridge's outline (shadow, ring): the outline is what lines up.
-                    top -= CartridgeLift;
-                    double over = tile.Cartridge.Overhang(width);
-                    Place(tile, new Rect(x - over, top - over, width + over * 2, height + over * 2));
-                    if (previous != tile.FocusAmount || tile.FocusAmount == 1)
-                    {
-                        tile.Ring!.Show(tile.Cartridge, width + over * 2);
-                        tile.Ring.Element.Opacity = tile.FocusAmount;
-                    }
+                    tile.Focus.Jump(to);
+                    motion.Focus(tile.Part, to, HomeRowMotion.Instant);
                 }
-                // Match the crossfade to the same progress that changes the artwork's crop.
-                if (tile.Wide != null && previous != tile.FocusAmount) tile.Wide.Opacity = (float)tile.FocusAmount;
-                if (selected) focus = new Rect(x - _scroll - RingPad, top - RingPad, width + RingPad * 2, height + RingPad * 2);
-                if (i == inRow - 1) groupRight = x + width;
-                x += width + TileGap;
+                else if (tile.Focus.To != to)
+                {
+                    tile.Focus.Go(to, tileSpeed);
+                    motion.Focus(tile.Part, to, tileSpeed);
+                    started = true;
+                }
             }
 
-            if (inRow > 0 && _qrLabel != null && _jumpLabel != null)
+            // Touch follows the finger at once; the tiles and the ring still ease.
+            if (snap || _touchScrolling)
             {
-                double first = RowLeft - _scroll;
-                double last = Math.Max(first, groupRight - _scroll - _qrLabel.ActualWidth);
-                (_qrLabelMotion ??= new HomeRowMotion(_qrLabel)).Move(Math.Clamp(RowLeft, first, last), 0);
-                (_jumpLabelMotion ??= new HomeRowMotion(_jumpLabel)).Move(Math.Max(RowLeft, jumpLeft - _scroll), 0);
+                if (snap || _scroll.To != _scrollTarget || _scroll.Moving(0)) motion.Scroll(_scrollTarget, HomeRowMotion.Instant);
+                _scroll.Jump(_scrollTarget);
+            }
+            else if (_scroll.To != _scrollTarget)
+            {
+                _scroll.Go(_scrollTarget, scrollSpeed);
+                motion.Scroll(_scrollTarget, scrollSpeed);
+                started = true;
             }
 
-            // The ring follows the tile's live screen position and size with its own easing.
-            double rx = _rowRing.X, ry = _rowRing.Y, rw = _rowRing.Width, rh = _rowRing.Height;
-            moving |= Approach(ref rx, focus.X, ringEase) | Approach(ref ry, focus.Y, ringEase)
-                | Approach(ref rw, focus.Width, ringEase) | Approach(ref rh, focus.Height, ringEase);
-            _rowRing = new Rect(rx, ry, rw, rh);
-            // Its size on whole screen pixels, as XAML's layout rounded the ring it drew; its position is free, as it was.
-            _ring?.Place(new Rect(_rowRing.X, _rowRing.Y, Snap(_rowRing.Width), Snap(_rowRing.Height)));
-            return moving;
+            if (_ring != null && index < _tiles.Count)
+            {
+                _ring.Scale(_scale);
+                // The ring goes to where the focused tile will rest, and on the way trails the tile as it is now.
+                var rest = FocusBounds(index, now: false);
+                var to = new Rect(rest.X - _scrollTarget - RingPad, rest.Y - RingPad, rest.Width + RingPad * 2, rest.Height + RingPad * 2);
+                if (snap || !_ring.Placed) _ring.Jump(to);
+                else if (started || to != _ringTo)
+                {
+                    var now = FocusBounds(index, now: true);
+                    _ring.Glide(motion.Follow(tileSpeed, scrollSpeed, ringSpeed), to,
+                        new Vector4((float)(now.X - rest.X), (float)(now.Y - rest.Y), (float)(now.Width - rest.Width), (float)(now.Height - rest.Height)),
+                        _scrollTarget - _scroll.Now);
+                }
+                _ringTo = to;
+            }
+
+            if (inRow > 0 && inRow < _tiles.Count && _qrLabel != null && _jumpLabel != null)
+            {
+                var labels = (_tiles[inRow - 1].Part, _tiles[inRow].Part, _qrLabel.ActualWidth);
+                if (labels != _labelsAt)
+                {
+                    _labelsAt = labels;
+                    motion.Lead(_qrLabel, labels.Item1, labels.Item3);
+                    motion.Trail(_jumpLabel, labels.Item2);
+                }
+            }
+
+            if (SizeLaidOutTiles() && !_sizingTiles)
+            {
+                _sizingTiles = true;
+                CompositionTarget.Rendering += OnLaidOutTilesFrame;
+            }
+            if (!_rowWarmed)
+            {
+                // The eases are built on first use: do that once Home is up, not on the first press.
+                _rowWarmed = true;
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => motion.Warm(tileSpeed, scrollSpeed, ringSpeed));
+            }
         }
 
         /// <summary>
-        /// Puts a tile where the row has it. The compositor draws a game's tile at that size; a tile XAML lays out is
-        /// sized by XAML. Either way the move itself is the compositor's.
+        /// Lays a cartridge out at the size it is going to. XAML draws it once at that size and the compositor scales
+        /// that while it grows or shrinks, so the move needs one layout and at rest it is exactly as XAML drew it.
         /// </summary>
-        private void Place(HomeTile tile, Rect bounds)
+        private void LayCartridge(HomeTile tile, bool focused)
         {
-            tile.Bounds = bounds;
-            if (tile.Art == null) { tile.Motion.Place(bounds); return; }
-            tile.Motion.Move(bounds.X, bounds.Y);
-            if (tile.DrawnWidth == bounds.Width && tile.DrawnHeight == bounds.Height && tile.Plain == null) return;
-            tile.DrawnWidth = bounds.Width;
-            tile.DrawnHeight = bounds.Height;
-            // To whole screen pixels, as XAML's layout rounds an element's size.
-            tile.Art.Resize(Snap(bounds.Width), Snap(bounds.Height));
-            if (tile.Plain is Grid plain)
-            {
-                if (plain.Width != bounds.Width) plain.Width = bounds.Width;
-                if (plain.Height != bounds.Height) plain.Height = bounds.Height;
-            }
+            var size = focused ? tile.Expanded : tile.Compact;
+            // The drawing reaches past the cartridge's outline (shadow, ring): the outline is what lines up.
+            double over = tile.Cartridge!.Overhang(size.Width);
+            double width = size.Width + over * 2, height = size.Height + over * 2;
+            if (tile.DrawnWidth == width && tile.DrawnHeight == height) return;
+            tile.Root.Width = tile.DrawnWidth = width;
+            tile.Root.Height = tile.DrawnHeight = height;
+            tile.Ring!.Show(tile.Cartridge, width);
+            RowMotion.Laid(tile.Part, size.Width);
         }
 
-        private void MoveRow() => (_rowMotion ??= new HomeRowMotion(RowCanvas)).Move(-_scroll, 0);
+        private double RowBottom => RowHost.Height - RingPad;
+
+        /// <summary>
+        /// The outline of tile <paramref name="index"/> in the row's own coordinates (before scrolling): where it is
+        /// <paramref name="now"/>, or where it will rest. A cartridge's outline sits above the baseline.
+        /// </summary>
+        private Rect FocusBounds(int index, bool now)
+        {
+            double x = RowLeft;
+            int inRow = _model.QuickResumeInRow;
+            for (int i = 0; i <= index && i < _tiles.Count; i++)
+            {
+                var tile = _tiles[i];
+                if (i > 0) x += TileGap + (inRow > 0 && i == inRow ? GroupGap : 0);
+                double focus = now ? tile.Focus.Now : tile.Focus.To;
+                double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * focus;
+                double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * focus;
+                if (i == index) return new Rect(x, RowBottom - height - (tile.Cartridge == null ? 0 : CartridgeLift), width, height);
+                x += width;
+            }
+            return default;
+        }
+
+        /// <summary>The tile at a point of the row as it is on screen now, or -1.</summary>
+        private int TileAt(Point at)
+        {
+            double scroll = _scroll.Now;
+            for (int i = 0; i < _tiles.Count; i++)
+            {
+                var bounds = FocusBounds(i, now: true);
+                // The drawing reaches past a cartridge's outline (shadow, ring), and a tap on that counts too.
+                double over = _tiles[i].Cartridge?.Overhang(bounds.Width) ?? 0;
+                if (at.X + scroll >= bounds.X - over && at.X + scroll < bounds.Right + over && at.Y >= bounds.Y - over && at.Y < bounds.Bottom + over) return i;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Sizes the tiles XAML lays out frame by frame (the library tile, a tile still waiting for its art) to where
+        /// their growth has got to. The compositor moves them like any other tile; their content is XAML's, so their
+        /// size is too. True while any of them is still changing.
+        /// </summary>
+        private bool SizeLaidOutTiles()
+        {
+            bool changing = false;
+            foreach (var tile in _tiles)
+            {
+                if (tile.Cartridge != null || (tile.Art != null && tile.Plain == null)) continue;
+                bool moving = tile.Focus.Moving(0.001);
+                changing |= moving;
+                double focus = moving ? tile.Focus.Now : tile.Focus.To;
+                double width = tile.Compact.Width + (tile.Expanded.Width - tile.Compact.Width) * focus;
+                double height = tile.Compact.Height + (tile.Expanded.Height - tile.Compact.Height) * focus;
+                FrameworkElement sized = tile.Plain ?? tile.Root;
+                if (tile.DrawnWidth != width || sized.Width != width) sized.Width = tile.DrawnWidth = width;
+                if (tile.DrawnHeight != height || sized.Height != height) sized.Height = tile.DrawnHeight = height;
+            }
+            return changing;
+        }
+
+        private void OnLaidOutTilesFrame(object? sender, object args)
+        {
+            long t = FrameProbe.Stamp();
+            if (!_homePresenting || !SizeLaidOutTiles()) StopHomeRowMotion();
+            FrameProbe.AddWorkSince("row", t);
+        }
+
+        private void StopHomeRowMotion()
+        {
+            if (!_sizingTiles) return;
+            CompositionTarget.Rendering -= OnLaidOutTilesFrame;
+            _sizingTiles = false;
+        }
 
         private bool _touchScrolling;
 
         private void RowHost_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
         {
             _touchScrolling = true;
-            _scrollTarget = _scroll;
+            _scrollTarget = _scroll.Now;
         }
 
         private void RowHost_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
@@ -1100,9 +1172,7 @@ namespace Scarlett.Surfaces
             if (!_homePresenting) return;
             _touchScrolling = true;
             _scrollTarget = ScrollStop(_scrollTarget - e.Delta.Translation.X);
-            // Touch follows the finger immediately. Any tile/ring easing continues on the next frame.
-            _scroll = _scrollTarget;
-            MoveRow();
+            // Touch follows the finger immediately; the tiles and the ring keep easing.
             LayoutHomeRow();
         }
 
