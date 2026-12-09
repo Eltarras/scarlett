@@ -102,16 +102,16 @@ namespace Scarlett.Pages
         /// </summary>
         private void RegisterTabs()
         {
-            AddTab(_homeSurface, L10n.Get("Home"), 0);
-            AddTab(_librarySurface, L10n.Get("Library"), 100);
-            AddTab(_gamePassSurface, L10n.Get("GamePass"), 200, d => !d.HideGamePass);
-            AddTab(_storeSurface, L10n.Get("Store"), 300, d => !d.HideStore);
-            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView), L10n.Get("Friends"), 400, d => !d.HideFriends);
+            AddTab(_homeSurface, L10n.Get("Home"), "\uE80F", 0);                                      // Home
+            AddTab(_librarySurface, L10n.Get("Library"), "\uE8F1", 100);                              // Library
+            AddTab(_gamePassSurface, L10n.Get("GamePass"), "\uE7FC", 200, d => !d.HideGamePass);      // Game (a controller)
+            AddTab(_storeSurface, L10n.Get("Store"), "\uE719", 300, d => !d.HideStore);               // Shop
+            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView), L10n.Get("Friends"), "\uE716", 400, d => !d.HideFriends); // People
         }
 
         /// <summary>A tab under its screen's ID, shown for the settings unless <paramref name="visible"/> says otherwise.</summary>
-        private void AddTab(ISurface surface, string label, int order, Func<ScarlettSettingsData, bool>? visible = null) =>
-            _contributions.Add(ShellContributions.Tabs, surface.Id, new NavTab(surface, label), order, visible);
+        private void AddTab(ISurface surface, string label, string glyph, int order, Func<ScarlettSettingsData, bool>? visible = null) =>
+            _contributions.Add(ShellContributions.Tabs, surface.Id, new NavTab(surface, label, glyph), order, visible);
 
         // ── Scarlett's menu, as MainWindow, the services and the rest of the shell ask for it ──
 

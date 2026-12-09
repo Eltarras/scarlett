@@ -24,8 +24,11 @@ namespace Scarlett.Surfaces
         public static readonly ContributionPoint<GameAction, GameActionTarget> GameActions = new("game.action");
     }
 
-    /// <summary>nav.tab: a tab along the header, the screen it shows (its ID is the tab's) and its name.</summary>
-    internal sealed record NavTab(ISurface Surface, string Label);
+    /// <summary>
+    /// nav.tab: a tab along the header, the screen it shows (its ID is the tab's), its name and its icon (a glyph of
+    /// the symbol font). The header shows the icon; the name is what a screen reader says and what Settings lists.
+    /// </summary>
+    internal sealed record NavTab(ISurface Surface, string Label, string Glyph);
 
     /// <summary>
     /// What ≡ Options is open for: a game of the library, or a game of a store with the copy installed and its download, if
