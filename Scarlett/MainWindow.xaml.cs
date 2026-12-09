@@ -851,7 +851,7 @@ namespace Scarlett
             if (taken != _xboxButtonTaken)
                 DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} after a change of settings (map: {XboxButtonContext() ?? "outside games"})");
             _xboxButtonTaken = taken;
-            GameInputGuide.SetExclusive(taken);
+            GameInputGuide.Claim(taken);
         }
 
         /// <summary>
@@ -886,7 +886,7 @@ namespace Scarlett
             if (taken != _xboxButtonTaken)
             {
                 _xboxButtonTaken = taken;
-                GameInputGuide.SetExclusive(taken);
+                GameInputGuide.Claim(taken);
                 DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} (map: {context ?? "outside games"})");
                 ApplyWindowsShortcuts(LivingRoomMenuOn);
             }
@@ -897,7 +897,7 @@ namespace Scarlett
                 // Each press and release as XInput reports it: says whether the button reaches Scarlett at all on this
                 // device, and what was in front then (Windows' own screen for the button, if it still opens).
                 _xboxDown = down;
-                DebugLogger.Log($"[Input] Xbox button {(down ? "down" : "up")} (map: {context ?? "outside games"}, {(taken ? "Scarlett's" : "Windows'")}, in front: {XboxButtonFrontName()})");
+                DebugLogger.Log($"[Input] Xbox button {(down ? "down" : "up")} (map: {context ?? "outside games"}, {(taken ? "Scarlett's" : "Windows'")}, in front: {XboxButtonFrontName()}, GameInput calls so far: {GameInputGuide.Readings})");
             }
             var gesture = _xboxGesture.Poll(down, Environment.TickCount64);
             if (gesture == ButtonGesture.None) return;
