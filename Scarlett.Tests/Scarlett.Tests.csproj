@@ -116,5 +116,9 @@
     <Compile Include="../Scarlett/Services/DesktopPointer.cs" Link="Services/DesktopPointer.cs" />
     <Compile Include="../Scarlett/Services/DesktopAimAssist.cs" Link="Services/DesktopAimAssist.cs" />
     <Compile Include="../Scarlett/Services/Library/AchievementRules.cs" Link="Library/AchievementRules.cs" />
+    <Compile Include="../Scarlett/HostApi/HostEvent.cs" Link="HostApi/HostEvent.cs" />
+    <Compile Include="../Scarlett/HostApi/EventBus.cs" Link="HostApi/EventBus.cs" />
+    <Compile Include="../Scarlett/HostApi/GameInfo.cs" Link="HostApi/GameInfo.cs" />
+    <Compile Include="../Scarlett/HostApi/GameLifecycle.cs" Link="HostApi/GameLifecycle.cs" />
   </ItemGroup>
 </Project>

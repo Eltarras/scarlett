@@ -317,7 +317,9 @@ namespace Scarlett.Services.Sleep
                     Current = State.Asleep;
                     await HibernatePlannedAsync(hibernate ?? Hibernation.PrepareAsync());
                     sleepUtc = DateTime.UtcNow;
+                    HostApi.HostEvents.DeviceSleep();
                     sleptAt = await SleepUntilWakeAsync();
+                    HostApi.HostEvents.DeviceWake(slept: sleptAt != 0);
                 }
                 catch (OperationCanceledException) { DebugLogger.Log("[Sleep] download mode cancelled"); }
                 finally
