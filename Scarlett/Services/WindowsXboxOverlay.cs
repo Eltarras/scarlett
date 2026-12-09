@@ -86,6 +86,62 @@ namespace Scarlett.Services
             }
         }
 
+        /// <summary>
+        /// Developer: for a few seconds after a press, every top-level window that is shown, hidden, moved or brought
+        /// to the front, whatever program it belongs to. Says what Windows opens on the button and when.
+        /// </summary>
+        public static async Task TraceAsync(int forMs = 3500)
+        {
+            var owners = new Dictionary<uint, string?>();
+            long start = Environment.TickCount64;
+            var before = States();
+            IntPtr front = GetForegroundWindow();
+            int lines = 0;
+            DebugLogger.Log($"[XboxButton] trace: {before.Count} top-level windows, in front: {Describe(front, owners)}");
+            foreach (var (window, state) in before)
+                if (state != "hidden" && Owner(window, owners) != null && lines++ < 20)
+                    DebugLogger.Log($"[XboxButton] trace: already there: {Describe(window, owners)} [{state}]");
+            while (Environment.TickCount64 - start < forMs && lines < 120)
+            {
+                await Task.Delay(StepMs);
+                long at = Environment.TickCount64 - start;
+                IntPtr now = GetForegroundWindow();
+                if (now != front)
+                {
+                    front = now;
+                    lines++;
+                    DebugLogger.Log($"[XboxButton] trace +{at} ms: in front: {Describe(now, owners)}");
+                }
+                var states = States();
+                foreach (var (window, state) in states)
+                {
+                    before.TryGetValue(window, out var was);
+                    if (state == was || (was == null && state == "hidden")) continue;
+                    lines++;
+                    DebugLogger.Log($"[XboxButton] trace +{at} ms: {Describe(window, owners)} [{was ?? "new"} -> {state}]");
+                }
+                before = states;
+            }
+            DebugLogger.Log($"[XboxButton] trace ended after {Environment.TickCount64 - start} ms");
+        }
+
+        // Every top-level window with how it is shown: hidden, or cloaked or not, with its place and extended style.
+        private static Dictionary<IntPtr, string> States()
+        {
+            var states = new Dictionary<IntPtr, string>();
+            IntPtr window = IntPtr.Zero;
+            for (int i = 0; i < 4000; i++)
+            {
+                window = FindWindowEx(IntPtr.Zero, window, null, null);
+                if (window == IntPtr.Zero) break;
+                if (!IsWindowVisible(window)) { states[window] = "hidden"; continue; }
+                bool cloaked = DwmGetWindowAttribute(window, 14 /* DWMWA_CLOAKED */, out int value, sizeof(int)) == 0 && value != 0;
+                GetWindowRect(window, out var r);
+                states[window] = $"{(cloaked ? "cloaked" : "shown")} {r.Right - r.Left}x{r.Bottom - r.Top}@{r.Left},{r.Top} ex 0x{GetWindowLongPtr(window, -20).ToInt64() & 0xFFFFFFFF:X}";
+            }
+            return states;
+        }
+
         private static void Tap(params ushort[] keys)
         {
             foreach (ushort key in keys) GameSession.SetMappedKey(key, down: true);
@@ -160,6 +216,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? cls, string? title);
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hwnd);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);

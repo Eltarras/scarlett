@@ -889,6 +889,7 @@ namespace Scarlett
                 // Each press and release as XInput reports it: says whether the button reaches Scarlett at all on this
                 // device, and what was in front then (Windows' own screen for the button, if it still opens).
                 _xboxDown = down;
+                if (down && AllyButtons.DeveloperLog) _ = WindowsXboxOverlay.TraceAsync();
                 DebugLogger.Log($"[Input] Xbox button {(down ? "down" : "up")} (map: {context ?? "outside games"}, {(taken ? "Scarlett's" : "Windows'")}, in front: {XboxButtonFrontName()})");
             }
             var gesture = _xboxGesture.Poll(down, Environment.TickCount64);
