@@ -35,7 +35,7 @@ namespace Scarlett.Pages
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
         // The header's tabs: each one's tap target and the icon in it, in the registry's order, and the dot under the current one.
         private readonly List<Border> _tabButtons = new();
-        private readonly List<FontIcon> _tabIcons = new();
+        private readonly List<FrameworkElement> _tabIcons = new();
         private TabDot? _tabDot;
         private FrameworkElement[] _views = Array.Empty<FrameworkElement>();
         // One per view, in the same order, and one for the backdrop behind Home: shown and hidden on the compositor.
@@ -133,7 +133,19 @@ namespace Scarlett.Pages
             // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
             {
-                var icon = new FontIcon { Glyph = tab.Value.Glyph, FontSize = TypeRamp.Title, Opacity = 0.55, OpacityTransition = new ScalarTransition { Duration = Motion.Normal } };
+                FrameworkElement icon = tab.Value.Outline is { } outline
+                    ? new Viewbox
+                    {
+                        Width = TypeRamp.Title, Height = TypeRamp.Title,
+                        Child = new Microsoft.UI.Xaml.Shapes.Path
+                        {
+                            Width = 24, Height = 24, Fill = Palette.Paint(Palette.Text),
+                            Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), outline),
+                        },
+                    }
+                    : new FontIcon { Glyph = tab.Value.Glyph, FontSize = TypeRamp.Title };
+                icon.Opacity = 0.55;
+                icon.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
                 var button = new Border { Background = Palette.Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, tab.Value.Label);
                 int index = _tabButtons.Count;
