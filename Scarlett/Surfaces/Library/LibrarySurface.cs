@@ -92,14 +92,7 @@ namespace Scarlett.Surfaces
         public string Id => "library";
         public FrameworkElement View => _view;
 
-        public string? FocusId => InDownloads ? FocusedJob?.Item.Id : _grid.Current?.Tag switch
-        {
-            LibraryEntry entry => entry.Key,
-            Game game => game.Key,
-            AchievementTile tile => tile.Game.Key,
-            string tag => tag,
-            _ => null,
-        };
+        public string? FocusId => InDownloads ? FocusedJob?.Item.Id : LibraryViewModel.TileKey(_grid.Current?.Tag);
 
         /// <summary>What's under the cursor, for ≡ Options: a game, an owned store copy, or a download's game.</summary>
         public object? OptionsItem => InDownloads ? FocusedJob?.Item : _grid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
@@ -321,7 +314,7 @@ namespace Scarlett.Surfaces
             _host.UpdateFooter();
             if (downloads) { BuildDownloads(); return; }
 
-            object? focusTag = _grid.Current?.Tag;
+            string? focusKey = LibraryViewModel.TileKey(_grid.Current?.Tag);
             string query = _model.Query;
             // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
             bool squareCells = section == LibrarySection.Emulated && !SettingsStore.Data.HideEmulatedCartridges;
@@ -333,6 +326,8 @@ namespace Scarlett.Surfaces
             }
             var listing = _model.List();
             var items = listing.Tiles.Select(tile => Cover(section, tile)).ToList();
+            // The titles may be new objects (a change to the library groups them again): the cursor stays on the same one by its key.
+            object? focusTag = listing.Find(focusKey)?.Tag;
             int count = listing.Count;
             _count.Text = section switch
             {
