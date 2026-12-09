@@ -5,6 +5,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Going back to the game from the in-game menu is smooth again.** Since 0.2.2, closing the menu in many games
+  took the game from windowed back to full screen, which was slow and juddery. The fix for games in exclusive full
+  screen (0.2.2) also caught games that only look that way to Windows and show the overlay fine. Only games that
+  really hold the screen to themselves now get the menu in Scarlett's window; the rest get the overlay again.
+  Reported by Callum on Discord.
+
 ## 0.2.2 (2026-12-08)
 
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
