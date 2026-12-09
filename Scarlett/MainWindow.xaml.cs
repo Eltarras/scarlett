@@ -827,7 +827,7 @@ namespace Scarlett
         private void UpdateXboxButton()
         {
             var settings = SettingsStore.Data.DeviceButtons;
-            bool watch = !_shuttingDown && SettingsStore.Data.OnboardingCompleted
+            bool watch = DeviceButtons.XboxButtonOffered && !_shuttingDown && SettingsStore.Data.OnboardingCompleted
                 && ControllerMap.DeviceFamily == DeviceButtonFamily.XboxAlly && DeviceButtons.XboxButtonSet(settings);
             _xboxContextPid = -1; // the library or the maps may have changed: look up the game in front again
             if (watch != _xboxButtonPoll.IsRunning)

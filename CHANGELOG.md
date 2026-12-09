@@ -59,12 +59,6 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   wait it had before, and fades in quicker. Going back, the game starts again while the menu fades out, once you
   have let go of the button, so the menu dissolves into a game that is already moving and not into a still picture
   that then jumps ahead.
-- **Choose what the Xbox button does (ROG Xbox Ally and Xbox Ally X).** The Xbox button is now a device button in
-  **Settings → Controller → Device buttons**, next to Armoury Crate and Library, with a press and a hold in the In
-  games and Outside games maps and in a game's own map. Both stay at **Windows** until you change them, so the press
-  still opens Game Bar. Set the press to the Command Center widget, Scarlett's menu or Library, a Windows action or a
-  key, and Scarlett turns off "Allow your controller to open Game Bar" in Windows while that press applies and turns
-  it back on afterwards. A hold runs once you have held the button for half a second. Suggested by Callum on Discord.
 - **Changing a game's artwork keeps your place in the Library.** After picking new art, renaming a game or refreshing
   its artwork, the Library jumped back to the first tile at the top of the page. The cursor now stays on the same game.
   Reported by [kyleconrad](https://github.com/kyleconrad) in [#89](https://github.com/Eltarras/scarlett/issues/89).
