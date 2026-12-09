@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,7 @@ using Windows.ApplicationModel;
 namespace Scarlett.Pages
 {
     // Settings: each group of rows, built once here and composed into categories by ShellPage.Settings.cs
-    // (RailCategories, HubCategories). Every builder is called again by SettingsView.Rebuild, so rows that depend on the
+    // (RegisterSettingsCategories). Every builder is called again by SettingsView.Rebuild, so rows that depend on the
     // device profile or power control follow it. Next to each group, the summary line its category shows.
     public sealed partial class ShellPage
     {
@@ -47,15 +48,15 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("GameLogos"), Glyph = "",
                     Detail = L10n.Get("GameLogosDescription"),
                     IsOn = () => !d.HideHomeGameLogos,
-                    Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; SaveAndApply(); _heroKey = null; BuildRecentRow(); } },
+                    Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; SaveAndApply(); _homeSurface.ForgetHero(); _homeSurface.BuildRecentRow(); } },
                 new() { Label = L10n.Get("MinimalUi"), Glyph = "",
                     Detail = L10n.Get("MinimalUiDescription"),
                     IsOn = () => d.MinimalHomeUi,
-                    Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; SaveAndApply(); UpdateJumpLabel(); UpdateHero(); } },
+                    Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; SaveAndApply(); _homeSurface.UpdateJumpLabel(); _homeSurface.UpdateHero(); } },
                 new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                     IsOn = () => !d.HidePlayStats,
-                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); BuildLibrary(); ActiveSettings?.Rebuild(); } },
+                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _homeSurface.ForgetHero(); _homeSurface.UpdateHeroMeta(); _librarySurface.Build(); ActiveSettings?.Rebuild(); } },
                 .. AchievementPopupRows(),
                 new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                     Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },
@@ -343,20 +344,20 @@ namespace Scarlett.Pages
                     PreviewDetail = L10n.Get("PositionDescription"),
                     Options = QuickResumePositionLabels(),
                     Selected = () => Math.Max(0, Array.IndexOf(QuickResumePositions, d.HomeQuickResume)),
-                    Choose = i => { d.HomeQuickResume = QuickResumePositions[i]; SaveAndApply(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi(); Rebuild(); },
+                    Choose = i => { d.HomeQuickResume = QuickResumePositions[i]; SaveAndApply(); _homeSurface.RebuildQuickResume(); Rebuild(); },
                     Preview = () => HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
                     PreviewOption = i => HomePreview(QuickResumePositions[i], HomeTheme.FromId(d.HomeTileStyle)) },
                 new() { Label = L10n.Get("Background"), Glyph = "",
                     Detail = L10n.Get("BackgroundDescription"),
                     Options = new[] { L10n.Get("FrozenFrame"), L10n.Get("GameArt") },
                     Selected = () => d.QuickResumeFrameHero ? 0 : 1,
-                    Choose = i => { d.QuickResumeFrameHero = i == 0; SaveAndApply(); _heroKey = null; UpdateHero(); } },
+                    Choose = i => { d.QuickResumeFrameHero = i == 0; SaveAndApply(); _homeSurface.ForgetHero(); _homeSurface.UpdateHero(); } },
                 PadRow.Section(L10n.Get("Clips")),
                 new() { Label = L10n.Get("GameplayClips"), Glyph = "",
                     Detail = L10n.Get("GameplayClipsDescription"),
                     Options = ClipPlaceLabels(),
                     Selected = () => Math.Max(0, Array.IndexOf(ClipPlaces, d.QuickResumeClipsWhere)),
-                    Choose = i => { d.QuickResumeClipsWhere = ClipPlaces[i]; SaveAndApply(); QrStrip.Tag = null; _qrMembers = null; RefreshQuickResumeUi(); } },
+                    Choose = i => { d.QuickResumeClipsWhere = ClipPlaces[i]; SaveAndApply(); _homeSurface.RebuildQuickResume(); } },
                 new() { Label = L10n.Get("ClipStarts"), Glyph = "", Stepper = true, Indent = true,
                     Detail = L10n.Get("ClipStartsDescription"),
                     Note = () => d.ClipsRecord ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("GameplayClips")),
@@ -461,9 +462,9 @@ namespace Scarlett.Pages
                     Invoke = () => { _ = LibraryService.ForceRefreshAsync(); ShowToast(L10n.Get("RefreshingLibrary")); } },
                 new() { Label = L10n.Get("ReDownloadAllArtwork"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ReDownloadAllArtworkDescription"),
-                    Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); _heroKey = null; _heroPath = null; Rebuild(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
+                    Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); _homeSurface.ForgetHeroArt(); Rebuild(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
                 new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
-                    Invoke = () => { _gpLoaded = false; _storeFeed.Invalidate(); if (_tab == Tab.GamePass) EnsureGamePassLoaded(true); if (_tab == Tab.Store) _storeFeed.Load(force: true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
+                    Invoke = () => { _gamePassFeed.Invalidate(); _storeFeed.Invalidate(); if (ShowingTab == _gamePassSurface) _gamePassFeed.Load(force: true); if (ShowingTab == _storeSurface) _storeFeed.Load(force: true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
                 new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase },
             ];
         }
@@ -588,10 +589,10 @@ namespace Scarlett.Pages
                     Choose = i => SetSettingsLayout(i == 1) },
                 new() { Label = L10n.Get("MenuLayout"), Glyph = "\uE8A9", Detail = L10n.Get("MenuLayoutDescription"),
                     Options = new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },
-                    Selected = () => GameMenuRailLayout ? 1 : 0,
-                    Preview = () => GameMenuSchematic.Draw(GameMenuRailLayout),
+                    Selected = () => GameMenuSurface.GameMenuRailLayout ? 1 : 0,
+                    Preview = () => GameMenuSchematic.Draw(GameMenuSurface.GameMenuRailLayout),
                     PreviewOption = i => GameMenuSchematic.Draw(i == 1),
-                    Choose = i => SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
+                    Choose = i => GameMenuSurface.SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; SaveAndApply(); } },
                 DeviceProfile.IsLivingRoom
@@ -610,7 +611,7 @@ namespace Scarlett.Pages
             if (DeviceProfile.IsLivingRoom)
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"),
-                    Value = LauncherDisplayName, Invoke = OpenLauncherDisplays });
+                    Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
             rows.AddRange(StickLightingRows());
             return rows.ToArray();
         }
@@ -686,7 +687,7 @@ namespace Scarlett.Pages
 
             static async Task ShowDiscordCodeAsync(Image image)
             {
-                try { await ShowPhoneCodeAsync(image, new Uri(UpdateCheck.DiscordInvite)); }
+                try { await PhoneCode.ShowAsync(image, new Uri(UpdateCheck.DiscordInvite)); }
                 catch (Exception ex) { DebugLogger.Log($"[Settings] QR code: {ex.GetType().Name}"); }
             }
         }

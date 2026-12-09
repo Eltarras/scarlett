@@ -88,8 +88,8 @@ Because themes replace layouts from the first release, every surface is split in
 - **A view** that the layout renderer builds from the active theme's layout for that surface. Scarlett Default's
   layout for each surface reproduces today's screen exactly.
 
-The surface ID, its data feeds and its actions form that surface's contract. A theme can use any of them and can
-leave out anything optional, but it can't add new data or actions.
+The surface ID, its data feeds and its actions form that surface's contract ([reference](surface-contracts.md)). A
+theme can use any of them and can leave out anything optional, but it can't add new data or actions.
 
 ### 2. Contribution registry
 
@@ -281,14 +281,157 @@ Progress (one PR per screen, each tested on the Ally before the next):
   Its search box is `ISearchable`: the shell keeps the search-bar cursor the Library and Game Pass share. The game page
   and View all grid stay overlays in ShellPage, reached through `IShellHost`. The ambient wash and artwork release
   still read the Store's shelves from ShellPage, next to Game Pass's, until Game Pass moves.
+- **Game Pass** (branch `surface-gamepass`). `GamePassFeed` is the shared store: the catalog, the curated lists' IDs and
+  the list games not in the catalog yet, and their loading; the Store's Game Pass shelf takes the catalog from it, and
+  downloads ask it to refresh the badges. `GamePassViewModel` (no XAML; linked into the tests) builds the shelves
+  (recommended from the games you play, "Because you played", the lists, the biggest genres, every game) and the
+  featured block, matches the search, and opens a tile or every game. `GamePassSurface` is the view, and `ISearchable`
+  like the Store's. Both are `IShelfSurface`s: the shell asks the showing one for the ambient wash's art and tells
+  each when its art is on screen, so ShellPage no longer names either's shelves. The game page and View all grid stay
+  overlays in ShellPage.
+- **Library** (branch `surface-library`). `LibraryFeed` is the shared store: the library grouped into titles, with the
+  games you own on other stores (loaded at startup); the game page, ≡ Options, Friends and the Store find a game's title
+  there, and Home and Storage share its tile art. LibraryService stays the source of the games. `LibraryViewModel` (no
+  XAML; linked into the tests) has the rail's sections and the one picked (or asked for by something just added), the
+  sort, the store filter and the search, and what each section lists; opening a tile goes through it. `LibrarySurface` is
+  the view, Downloads included, and `ISearchable`, so the shell's search code no longer names the Library. It's an
+  `IRailSurface`: the shell keeps the rail's cursor as it keeps the header's. `IArtSurface` is split out of
+  `IShelfSurface` so the shell tells the Library's grid when its art is on screen as it tells the shelves. Sort and filter,
+  the game page, achievements and adding games open over it as the shell's panels and overlays, through `IShellHost`.
+- **Home** (branch `surface-home`). `HomeFeed` is what Home shares with the game page, the game menu and the living-room
+  menus: the games in Quick Resume, a game's state (running, suspended, closed), the game Scarlett paused before going
+  Home, Return to game, and suspending the game in the background before another starts. QuickResume and PowerService
+  stay the source of truth. `HomeViewModel` (no XAML; linked into the tests) has the row (Quick Resume first when it
+  shares the row, then the games played last, then Full library) with the tile picked kept by game across a rebuild,
+  where Quick Resume goes and the card picked in the strip or panel, which game the hero shows, and what A and Y do.
+  `HomeSurface` is the view, with the row's motion, the hero and Quick Resume's strip and panel moved unchanged. The
+  shell still keeps the one cursor: the hero's buttons and the Quick Resume cards stay its zones, and Home handles the
+  presses there and is told when the cursor moves. Home's elements stay in ShellPage.xaml, handed over as `HomeParts`.
+  The game page, the resume screen, ≡ Options and the panels stay the shell's, reached through `IShellHost`. Every tab
+  is a surface now, so `LegacyTab` is gone.
+- **Game page** (branch `surface-gamepage`), the first overlay. `SurfaceStack` (now its own file, over `IStackedSurface`,
+  the part of `ISurface` without the view, so it's tested without WinUI) pushes overlays above the tab: OnPad routes to
+  the top one when something is open there, in place of the game page's and media viewer's flags, and removing the top
+  one tells the screen below to redraw its ring. Panels and the game menu keep their checks ahead of the stack until
+  they move. `GamePageViewModel` (no XAML; linked into the tests) has the title, its copies in order (installed, owned,
+  Game Pass, for sale cheapest first) with the copy picked kept across a rebuild, the main button for it, the buttons
+  in their order (Pause and Cancel while it downloads), the cursor, and the screenshots and trailers. `GamePageSurface`
+  is the view and `MediaViewerSurface` the viewer, an overlay of its own above the page that moves the page's pick. No
+  feed: only the shell reads the page's state (≡ Options, renames, refreshes). The page covers the frame's footer and
+  draws its own hints from its `AddHints`; the frame's footer keeps the tab's, which show through as the page fades.
+  The loading screen and the hand-over to the game, the resume screen, ≡ Options, the panels and the View all grid stay
+  the shell's, reached through `IShellHost`.
+- **Living room** (branch `surface-livingroom`). The living room has no screen of its own: its menus are panels (Quick
+  settings and its pages, Running games, a checkout as a code for the phone), opened from the game menu's living-room Home
+  menu, Settings and the game page. `LivingRoomViewModel` (no XAML; linked into the tests) has Quick settings' pages in
+  their order, the running games and what can be done to one, the display Scarlett opens on and the number it's named by,
+  the link a checkout opens as on a phone, and the order Wi-Fi networks and Bluetooth devices are listed in.
+  `LivingRoomPanels` is the view, the old panel code unchanged. It opens them through `IShellHost` on the shell's panel
+  stack (as a page of Settings when Settings is open), whose code drives them until the panels move onto the surface
+  stack. No feed: no other screen reads its state, and the `DeviceProfile.IsLivingRoom` checks elsewhere stay where they
+  are. The Settings pages that shared its file (Store setup, Repair Scarlett, Recent log, the Discord invitation) stay in
+  ShellPage for the Settings step; the QR code they and the checkout draw is `PhoneCode`, in Controls. The sleep screen
+  stays off the stack: it isn't ShellPage's but SleepCoordinator's own window over the game, its one input (B leaving
+  download mode) is OnPad's first check, ahead of everything else, and the flow's timing stays in the coordinator.
+  ShellPage.Sleep.cs is Settings → Sleep, which moves with Settings.
+- **Game menu** (branch `surface-gamemenu`). The menu over a game and over Home is `GameMenuSurface`, pushed on the
+  surface stack while it is open, so OnPad routes to it in place of its flag (panels still come first, and nothing opens
+  over it). `GameMenuViewModel` (no XAML; linked into the tests) has where it is open (over a game or Home), its tabs in
+  order and the one showing, the cursor on the tab kept across a rebuild, the Game tab's buttons, the quick tiles for the
+  device, the suspended games to switch to, and the power mode LT / RT step through; `GameMenuState` reads Command
+  Center's state for it. The settings tabs' cards moved unchanged with the view, gates included, as whole methods, so
+  their own changes carry over. The window over the game, focus, freezing and their timing are unchanged in the view.
+  No feed: MainWindow (the menu button) and the shell read whether it is open through ShellPage. The tour's guards, the resume
+  screen, the trigger settings, the Lossless Scaling card and the panels the menu opens stay the shell's, reached
+  through `IShellHost`.
+- **Panels and Settings** (branch `surface-panels`). The shell's panels (Settings and its pages, ≡ Options, Sort and filter,
+  confirmations, pickers, the controller map, the living room's menus) are `PanelStack`, the surface stack's panel layer
+  while one is open: above every screen whatever opens after them, so OnPad routes to them through the stack in place of
+  its panel check, one opened from the game menu sits over the menu, and B goes back to it. Closing the last gives the
+  keyboard focus back to the screen on top (the menu's own overlay, or the page) without redrawing it: a panel never moves
+  a screen's cursor. ShellPage keeps `_panels` (the stack, read as a list) and its Push / Pop, so the code that builds
+  panels is unchanged. `SettingsViewModel` (no XAML; linked into the tests) has the categories by stable ID in each
+  layout's order (Sleep a tile of its own on the hub, a section of Quick Resume in the rail), the ones shown and the one
+  open, which a rebuild keeps by ID (or the one now at its place), a layout switch and opening at a place find, and LB / RB
+  move round from the ends. `SettingsSurface` is the view: the Settings panel and its `SettingsView`, the layout switch and
+  the pages opened inside it. It's a panel on the panel layer, not a screen of its own on the stack. The shell builds a
+  category by ID (`ShellPage.SettingsCategory`), in the model's order, the seam phase 3's `settings.category` and
+  `settings.rows` contributions replace. The row builders (ShellPage.SettingsRows.cs and the other Settings partials) stay
+  in ShellPage, as do the panels' contents (≡ Options, the pickers, the control switch), until their own steps: they read
+  and write shell state throughout.
+- **Shell** (branch `surface-shell`). The `Tab` enum is gone: the tab showing is the surface stack's base, and the
+  shell asks the surface itself (`IOptionsSurface` for what ≡ Options is for, `IRailSurface`, `ISearchable`,
+  `IShelfSurface`) or compares against it. `ShellTabs` (no XAML; linked into the tests) has the tabs by their screens' IDs
+  in the header's order, which the `Hide*` settings hide (by the same settings as before), and LB / RB's step round from
+  the ends; the header, the views and the tab names go by a tab's place in that order, so the strip, the slide and the
+  sounds are unchanged. Game Bar's "home" and "library" are the tabs' IDs. The welcome tour is the stack's guide while
+  it runs: it sees each press first (after the sleep screen, the idle-sleep notice and the control switch's window, as
+  before) and holds back what its stop doesn't allow, letting the rest through to the panels, the screens and the
+  shell's own buttons; it covers nothing. `WelcomeTourViewModel` (no XAML; linked into the tests) has the stops in order,
+  the ones passed over without a game, the count, what each stop points at and the button it asks for, and the presses
+  that go through, under `tour.*` IDs. `WelcomeTourSurface` is the view, the old file moved with its code unchanged; the
+  shell forwards to it under the old names. Focus restore already goes by identity in each screen (Home's tile by game,
+  Settings by category ID, the screens keeping their own cursor across a tab switch, an overlay or a rebuild); the
+  shell's own cursor (the header's icons, the rail, the hero) has no logical ID to restore by yet, so it is unchanged.
+- **Launch, Quick Resume and the control switch** (branch `surface-launch`), the last flows. `LaunchSurface` is the loading
+  screen and the hand-over to the game, its code moved unchanged and in the same order (the loading window over the game,
+  the foreground lock, the launchers pushed behind, the polls and their timing, the return to Home when the game closes).
+  It sits behind the game page rather than on the stack: the page is the loading screen and hands it its presses, so
+  input reaches it as before. `LaunchViewModel` (no XAML; linked into the tests) has the stage and how far along it is
+  (never going back), the prompt relayed with the button picked on it, whether a launcher's window is offered or shown,
+  and what each button does meanwhile, under `launch.*` IDs; the windows themselves are known by their handles, so they
+  stay the view's. MainWindow still asks ShellPage whether a game is starting and closes the loading window through it.
+  The Quick Resume screen is `ResumeTransition`, with its timing unchanged: a picture over everything with no input of
+  its own, so it stays off the stack (presses go where they did while it shows) and has no model. The control switch's
+  progress window is `ControlSwitchSurface`, the stack's modal layer: above the guide, so it has each press after the sleep
+  screen and the idle-sleep notice and before the tour, and keeps every one while it is up; like the guide it covers
+  nothing. What a switch does and the prompts that start one stay in ShellPage.Panels.cs for phase 3.
+
+Phase 2 is done. Every screen and flow is its own class on or behind the surface stack: the five tabs, the game page and
+its media viewer, the loading screen, the game menu, the panels and Settings, the living room's menus, the welcome tour,
+the Quick Resume screen and the control switch's window. Each has a XAML-free view model with stable IDs, held to its
+contract by the tests, except the Quick Resume screen, which shows one game and takes no input. What ShellPage.*.cs still
+holds is the frame (header, footer, tab strip, the ambient wash, the stack's wiring, the update check and install the
+header's dot and Settings share, the developer frame-time walk), the shell's own cursor zones and search-bar cursor,
+which wait for phase 4's focus manager, and the Settings rows and panel contents that phase 3 moves out as
+contributions and panels of their own.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
 - Built-ins register tabs, Home shelves, game actions, Settings categories, in-game menu tiles and HUD metrics. Tab order and visibility come from the registry, and the `Hide*` settings stay compatible.
 - Add an event bus fed by `LaunchMonitor`, `QuickResume`, `LibraryService.Changed` and the sleep coordinator.
 - Add the projected `GameInfo` DTO and opaque request IDs.
-- Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required.
+- Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required ([surface-contracts.md](surface-contracts.md)).
 - Done when adding a built-in tab or game action is one registration call with no switch edits.
+- Move what's left in ShellPage out as contributions and panels of their own. Settings rows (`settings.rows`, built per
+  category by its `settings.category` registration): ShellPage.SettingsRows.cs and the category partials (Settings,
+  Sleep, Storage, StickLighting, OverlaySettings, PerformanceControls, LosslessScaling's rows, DesktopControls'
+  settings rows, the Living room's Settings pages). The controller map editor (ControllerPanel, ControllerMaps,
+  ControllerFeel, GyroAim, DesktopControls' pages), a page of its own that Settings → Controller and the in-game menu
+  both open. What ≡ Options' rows (`game.action`) open (rename, art, hide, uninstall,
+  launch options, power, achievements) in ShellPage.Panels.cs. Panels of their own: adding games and apps (the pickers and the file
+  browser), emulated games (ShellPage.Emulation.cs), the Epic, Steam and Xbox sign-ins, and the control switch with the
+  Armoury Crate, G-Helper and unfinished-switch checks. Each needs the shell state it reads behind `IShellHost` or a
+  store first (the panel stack, `ActiveSettings`, the game page, the library feed).
+
+Progress:
+- **Registry and built-ins** (branch `contributions`). Adds `ContributionRegistry` to `Scarlett/HostApi/`, beside the event
+  bus: typed contribution points (`ContributionPoint<TValue, TContext>`), each contribution with an ID, an owner, an order
+  hint and a visibility predicate asked about the point's context. Lookups go by order hint and then by when each was
+  added, so they're stable; a second contribution with an ID already on its point is refused and logged; `RemoveOwner`
+  takes everything a plugin added off every point. It's linked into the tests. The shell owns one registry and registers
+  Scarlett's own at startup, one call each and a hundred apart so a plugin's can go between two (`ShellContributions` has
+  the points): the five tabs (`nav.tab`, visible for the settings, so the `Hide*` settings are the Game Pass, Store and
+  Friends tabs' predicates; the header's names, the views and LB / RB go by the registry's order), the thirteen Settings
+  categories (`settings.category`, visible for the layout; the order hint places a category in the rail and a hub order
+  among the tiles, Sleep shows on the hub only, and the category switch and the two order lists are gone) and the rows of
+  ≡ Options (`game.action`, visible for what the menu is open for: a library game, or a store game with its installed copy
+  and its download; what each row does stays in the shell, and the details under the rows aren't contributions). Adding a
+  built-in tab, Settings category or ≡ Options row is one registration call, with no switch to edit; a new tab's view still
+  needs its place in the frame's XAML. The surface contracts and the built-in contributions' IDs are written down in
+  [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
+  page's buttons as game actions, `library.collection`, `settings.rows`, and a notice from the registry so the shell
+  rebuilds what's showing when a plugin's contributions come or go (phase 6).
 
 ### Phase 4: layout renderer and focus manager (zero visual change)
 Branch `layout-renderer`.

@@ -6,8 +6,6 @@ using Windows.Gaming.Input;
 
 namespace Scarlett.Services
 {
-    public enum PadButton { Up, Down, Left, Right, A, B, X, Y, LB, RB, LT, RT, Menu, View }
-
     /// <summary>
     /// Polls controllers at ~60 Hz and turns them into button presses, with auto-repeat for
     /// directions. Fires on the UI thread. The non-activating in-game menu leaves the game's window in the
