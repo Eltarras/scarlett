@@ -55,6 +55,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   still opens Game Bar. Set the press to the Command Center widget, Scarlett's menu or Library, a Windows action or a
   key, and Scarlett turns off "Allow your controller to open Game Bar" in Windows while that press applies and turns
   it back on afterwards. A hold runs once you have held the button for half a second. Suggested by Callum on Discord.
+- **Changing a game's artwork keeps your place in the Library.** After picking new art, renaming a game or refreshing
+  its artwork, the Library jumped back to the first tile at the top of the page. The cursor now stays on the same game.
+  Reported by [kyleconrad](https://github.com/kyleconrad) in [#89](https://github.com/Eltarras/scarlett/issues/89).
 - **A game's own launcher comes up while it starts.** The Witcher 3 opens CD Projekt Red's launcher before the
   game, but Scarlett kept it hidden behind the loading screen and pulled focus back when you switched to it. A
   launcher in the game's folder now gets the same treatment as a store launcher: after a few seconds the loading
