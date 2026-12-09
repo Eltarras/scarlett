@@ -64,6 +64,14 @@ namespace Scarlett.Services
         private static readonly string[] XboxAllyButtons = { Xbox, CommandCenter, Library };
 
         /// <summary>
+        /// Whether the Xbox button is offered as a device button. Off for now: on a ROG Xbox Ally X in Xbox mode
+        /// Windows takes the button before any app, so nothing Scarlett set for it ran (XInput never shows the press
+        /// there) and Game Bar opened all the same. While off, the Controller panel doesn't list the button, Scarlett
+        /// doesn't watch it and Windows' Game Bar setting is left alone, whatever an earlier build saved for it.
+        /// </summary>
+        internal const bool XboxButtonOffered = false;
+
+        /// <summary>
         /// A value only the Xbox button's slots can have, and their default: Windows keeps the button (a press opens
         /// Game Bar, a hold does what Windows does with it), and Scarlett neither reads it nor touches Windows' setting.
         /// </summary>
@@ -84,9 +92,12 @@ namespace Scarlett.Services
 
         // ------------------------------------------------------------------ devices
 
-        /// <summary>A device's buttons, in the order the panel lists them (the Xbox Allys' Xbox button first).</summary>
+        /// <summary>
+        /// A device's buttons, in the order the panel lists them (the Xbox Allys' Xbox button first, while
+        /// <see cref="XboxButtonOffered"/>).
+        /// </summary>
         internal static IReadOnlyList<string> ButtonsOn(DeviceButtonFamily family) =>
-            family == DeviceButtonFamily.XboxAlly ? XboxAllyButtons : Buttons;
+            XboxButtonOffered && family == DeviceButtonFamily.XboxAlly ? XboxAllyButtons : Buttons;
 
         /// <summary>The family for the hardware found, or null where Scarlett handles no device buttons (also a living-room PC).</summary>
         internal static DeviceButtonFamily? FamilyFor(bool ally, bool hasXboxButton, bool legion, bool livingRoom) =>

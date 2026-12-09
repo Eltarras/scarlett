@@ -866,7 +866,8 @@ namespace Scarlett.Tests
                     Assert.False(DeviceButtons.SlotExists(family, Xbox, slot));
                 Assert.DoesNotContain(Xbox, DeviceButtons.ButtonsOn(family));
             }
-            Assert.Equal<string>(new[] { Xbox, CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly));
+            // The Xbox button is listed only while it is offered (DeviceButtons.XboxButtonOffered).
+            Assert.Equal<string>(DeviceButtons.XboxButtonOffered ? new[] { Xbox, CC, Lib } : new[] { CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly));
             Assert.DoesNotContain(Xbox, DeviceButtons.Buttons);
         }
 

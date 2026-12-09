@@ -209,7 +209,7 @@ namespace Scarlett.Services
             button == DeviceButtons.CommandCenter && !EditingOutside && SettingsStore.Data.InGameMenu
             && !DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, _editing?.Key ?? "")
             // The Xbox Allys' Xbox button set to the menu still opens it.
-            && !(DeviceFamily == DeviceButtonFamily.XboxAlly
+            && !(DeviceButtons.XboxButtonOffered && DeviceFamily == DeviceButtonFamily.XboxAlly
                 && DeviceButtons.Resolve(SettingsStore.Data.DeviceButtons, DeviceButtons.Xbox, DeviceSlot.Press, _editing?.Key ?? "") is { IsKey: false, Action: DeviceButtons.Menu });
 
         /// <summary>
