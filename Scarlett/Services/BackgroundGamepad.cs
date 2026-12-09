@@ -49,6 +49,29 @@ namespace Scarlett.Services
         // (Device.Probe), whether or not anything else needs the controller in the background.
         private static volatile bool _probeInput;
 
+        // The Xbox Allys' Xbox button: button 11 of the controller's raw reports, the one place an app can read it
+        // (Windows keeps it from XInput and GameInput). Watched while some map uses the button.
+        private const ushort XboxButtonUsage = 11;
+        private static volatile bool _xboxInput;
+        private static int _xboxDown, _xboxPressed;
+
+        internal static void SetXboxButtonWatch(bool on)
+        {
+            _xboxInput = on;
+            if (!on)
+            {
+                Volatile.Write(ref _xboxDown, 0);
+                Interlocked.Exchange(ref _xboxPressed, 0);
+            }
+            UpdateActive();
+        }
+
+        /// <summary>
+        /// The Xbox button is down, or was pressed and let go since this was last read: a tap shorter than the time
+        /// between two reads still counts as one press.
+        /// </summary>
+        internal static bool ReadXboxButton() => Interlocked.Exchange(ref _xboxPressed, 0) != 0 | Volatile.Read(ref _xboxDown) != 0;
+
         internal static void SetRawProbe(bool on)
         {
             _probeInput = on;
@@ -116,7 +139,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _probeInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -268,9 +291,24 @@ namespace Scarlett.Services
                     }
                 }
                 var report = new byte[sizeHid];
+                if (_xboxInput && device.HasXboxButton)
+                {
+                    // Every report of the batch but the last, which is read below: a tap can begin and end inside one.
+                    for (int i = 0; i < count - 1; i++)
+                    {
+                        Marshal.Copy(buffer + (int)header + 8 + sizeHid * i, report, 0, sizeHid);
+                        if (device.Pressed(report, XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
+                    }
+                }
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
                 var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput || _idleInput);
+                if (_xboxInput && device.HasXboxButton)
+                {
+                    bool xbox = device.Pressed(report, XboxButtonUsage);
+                    if (xbox) Interlocked.Exchange(ref _xboxPressed, 1);
+                    Volatile.Write(ref _xboxDown, xbox ? 1 : 0);
+                }
                 bool wake;
                 lock (Lock)
                 {
@@ -310,6 +348,18 @@ namespace Scarlett.Services
 
             private Device(IntPtr preparsed) => _preparsed = preparsed;
 
+            /// <summary>An ASUS controller: where button 11 is known to be the Xbox button.</summary>
+            public bool HasXboxButton { get; private set; }
+
+            /// <summary>Whether a report has one button down, by its number.</summary>
+            public bool Pressed(byte[] report, ushort button)
+            {
+                uint count = (uint)_probeUsages.Length;
+                if (HidP_GetUsages(0, 0x09, 0, _probeUsages, ref count, _preparsed, report, (uint)report.Length) != HidpStatusSuccess) return false;
+                for (int i = 0; i < count; i++) if (_probeUsages[i] == button) return true;
+                return false;
+            }
+
             public void Release() => Marshal.FreeHGlobal(_preparsed);
 
             public static Device? Open(IntPtr handle)
@@ -332,7 +382,7 @@ namespace Scarlett.Services
                 var preparsed = Marshal.AllocHGlobal((int)size);
                 if (GetRawInputDeviceInfo(handle, RidiPreparsedData, preparsed, ref size) != size) { Marshal.FreeHGlobal(preparsed); return null; }
 
-                var device = new Device(preparsed);
+                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase) };
                 var caps = new byte[64];
                 if (HidP_GetCaps(preparsed, caps) == HidpStatusSuccess)
                 {
