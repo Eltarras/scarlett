@@ -1,4 +1,3 @@
-using Microsoft.UI.Dispatching;
 using System;
 using System.IO;
 using System.Threading;
@@ -60,9 +59,10 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>
         /// Undo <see cref="TurnOff"/>, from this run or one that crashed, and bring back a controller that was left
-        /// off some other way. Does nothing if the controller wasn't switched off.
+        /// off some other way. Does nothing if the controller wasn't switched off. <paramref name="post"/> puts the mapping's
+        /// rewrite on the UI thread (<see cref="DispatcherPost.To"/>); null writes it here.
         /// </summary>
-        public static void TurnOn(DispatcherQueue? ui)
+        public static void TurnOn(Action<Action>? post)
         {
             string? flag = null;
             try { if (File.Exists(StateFile)) flag = File.ReadAllText(StateFile).Trim(); } catch { flag = ""; }
@@ -101,7 +101,8 @@ namespace Scarlett.Services.Sleep
                 DebugLogger.Log("[Sleep] controller on");
             }
             finally { Gamepad.GamepadAdded -= Added; }
-            if (ui == null || !ui.TryEnqueue(GameControllerMapping.Rewrite)) GameControllerMapping.Rewrite();
+            if (post == null) GameControllerMapping.Rewrite();
+            else post(GameControllerMapping.Rewrite);
         }
 
         private static string StateFile => Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, FileName);

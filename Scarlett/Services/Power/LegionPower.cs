@@ -22,7 +22,15 @@ namespace Scarlett.Services.Power
         private Task _work = Task.CompletedTask;
         private int _newest;
         private int _requestId = (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 100_000_000);
-        private int _maxWatts;
+        private readonly int _maxWatts;
+        /// <summary>
+        /// The firmware's own range for the sustained limit, and the power source it was read on. The firmware states
+        /// a different range on battery and plugged in (the Linux driver reads it again on every charger change:
+        /// https://github.com/torvalds/linux/blob/master/drivers/platform/x86/lenovo/wmi-capdata.c), so it is read
+        /// again whenever the source changes. Only touched on the queue's thread.
+        /// </summary>
+        private (uint Min, uint Max, uint Step)? _range;
+        private PowerSource? _rangeSource;
         /// <summary>The firmware answers this process directly, so no helper is needed.</summary>
         private bool _direct;
         /// <summary>Lenovo's mode before Scarlett switched to Custom: where giving power back returns to.</summary>
@@ -41,7 +49,7 @@ namespace Scarlett.Services.Power
         public string DeviceName => _model.Name;
         public string OemSoftware => "Legion Space";
         public int MaxWatts => _maxWatts;
-        public (string Name, int Watts)[] Presets => LegionModel.Presets;
+        public (string Name, int Watts)[] Presets => _model.Presets;
         /// <summary>The firmware keeps custom limits by itself; this only catches a mode changed behind Scarlett's back (Legion L + Y).</summary>
         public TimeSpan Enforce => TimeSpan.FromSeconds(15);
         public bool Busy => false;
@@ -68,11 +76,9 @@ namespace Scarlett.Services.Power
                 DebugLogger.Log($"[Lenovo] firmware interface not reachable from Scarlett ({probe}): power limits go through the helper (installed: {LegionSpace.HelperInstalled})");
                 return null;
             }
-            // The firmware states its own range for the custom limit. It may narrow Scarlett's, never widen it.
-            var range = LenovoWmi.Range(LenovoFirmware.SustainedLimit);
-            if (range is { } r && r.Max > LegionModel.MinWatts && r.Max < _maxWatts) _maxWatts = (int)r.Max;
-            DebugLogger.Log($"[Lenovo] firmware interface reachable, mode {mode}, firmware range for the sustained limit: "
-                + (range is { } shown ? $"{shown.Min}–{shown.Max} W (step {shown.Step})" : "unknown") + $", using up to {_maxWatts} W");
+            // The firmware's range for the custom limit is read before each write on a new power source (Write), where it
+            // narrows what is written; Scarlett's own range (MaxWatts) stays the model's, for every source.
+            DebugLogger.Log($"[Lenovo] firmware interface reachable, mode {mode}, Scarlett's range {LegionModel.MinWatts}–{_maxWatts} W");
             return null;
         }
 
@@ -83,7 +89,7 @@ namespace Scarlett.Services.Power
         {
             watts = Math.Clamp(watts, LegionModel.MinWatts, _maxWatts);
             if (_preview) { if (changed) DebugLogger.Log($"[Lenovo] preview: would switch to Custom mode and write {watts} W"); }
-            else if (_direct) Queue(() => Write(watts, verifyFirst: !changed));
+            else if (_direct) Queue(() => Write(watts, source, verifyFirst: !changed));
             else if (changed) Queue(() => Ask("watts", watts));
         }
 
@@ -139,8 +145,19 @@ namespace Scarlett.Services.Power
                 }, TaskScheduler.Default);
         }
 
-        private void Write(int watts, bool verifyFirst)
+        private void Write(int watts, PowerSource source, bool verifyFirst)
         {
+            // A range that couldn't be read is asked for again at the next write: the read is cheap next to the write.
+            if (_rangeSource != source || _range == null)
+            {
+                _range = LenovoWmi.Range(LenovoFirmware.SustainedLimit);
+                _rangeSource = _range == null ? null : source;
+                DebugLogger.Log($"[Lenovo] firmware range for the sustained limit {PowerService.SourceName(source)}: "
+                    + (_range is { } r ? $"{r.Min}–{r.Max} W (step {r.Step})" : "unknown"));
+            }
+            int requested = watts;
+            watts = LegionModel.Clamp(watts, _maxWatts, _range);
+            if (watts != requested) DebugLogger.Log($"[Lenovo] {requested} W is outside the firmware's range {PowerService.SourceName(source)}: writing {watts} W");
             var read = LenovoWmi.GetMode(out uint mode);
             if (verifyFirst && read == LenovoWmi.Outcome.Ok && mode == LenovoFirmware.ModeCustom
                 && LenovoWmi.GetFeature(LenovoFirmware.SustainedLimit, out uint current) == LenovoWmi.Outcome.Ok && current == watts)

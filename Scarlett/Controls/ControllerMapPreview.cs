@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -35,7 +36,7 @@ namespace Scarlett.Controls
                 {
                     var vid = controller.HardwareVendorId;
                     var pid = controller.HardwareProductId;
-                    bool builtIn = AllyController.IsBuiltInGamepad(vid, pid) || LegionButtons.IsBuiltInGamepad(vid, pid);
+                    bool builtIn = Handheld.IsBuiltInGamepad(vid, pid);
                     bool virtualPad = vid == 0x28DE || (vid == 0x045E && pid == 0x028E);
                     if (!builtIn && !virtualPad && Gamepad.FromGameController(controller) != null) return true;
                 }

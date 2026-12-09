@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
 using System;
@@ -191,7 +192,8 @@ namespace Scarlett.Services
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
             if (current == null) TurnOn(settings);
-            Announce($"on for {decision.App}{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
+            // With the window's class: what tells one of an app's windows from another (File Explorer, the desktop, a switcher).
+            Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
         }
 
         private void TurnOn(DesktopControlsSettings settings)
@@ -557,7 +559,7 @@ namespace Scarlett.Services
             foreach (var id in DesktopMap.Buttons)
             {
                 uint mask = MaskOf(id);
-                if (AllyController.IsBackButton(id))
+                if (Handheld.IsBackButton(id))
                 {
                     if (!paddles) continue;
                     if (GameControllerMapping.IsSecondaryPaddle(id)) { s.SecondaryMask |= mask; continue; }
@@ -578,7 +580,7 @@ namespace Scarlett.Services
                         b.Action = function.Action;
                         break;
                 }
-                if (AllyController.IsBackButton(id) && b.Kind != DesktopFunctionKind.Nothing) s.PaddleMask |= mask;
+                if (Handheld.IsBackButton(id) && b.Kind != DesktopFunctionKind.Nothing) s.PaddleMask |= mask;
                 if (id == GamepadInputId.View) s.View = b;
                 else if (id == GamepadInputId.Menu) s.Menu = b;
                 else buttons.Add(b);

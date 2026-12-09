@@ -21,7 +21,14 @@ namespace Scarlett.Surfaces
     internal sealed record LibraryTile(object Tag, AchievementGameSummary? Achievements = null);
 
     /// <summary>What a section lists: its tiles in order, and how many games or apps matched (not counting the extra tiles).</summary>
-    internal sealed record LibraryListing(IReadOnlyList<LibraryTile> Tiles, int Count);
+    internal sealed record LibraryListing(IReadOnlyList<LibraryTile> Tiles, int Count)
+    {
+        /// <summary>
+        /// The tile with this key (<see cref="LibraryViewModel.TileKey"/>), or null. Titles are grouped afresh whenever the
+        /// library changes, so after a rebuild the cursor finds its tile again by key, not by the object it was on.
+        /// </summary>
+        public LibraryTile? Find(string? key) => key == null ? null : Tiles.FirstOrDefault(tile => LibraryViewModel.TileKey(tile.Tag) == key);
+    }
 
     /// <summary>
     /// The Library page's model: the rail's sections (Achievements only while time played shows, Hidden only when
@@ -42,6 +49,16 @@ namespace Scarlett.Surfaces
         /// <summary>The extra tiles' tags: Recent unlocks leads Achievements; an Add tile ends a list when nothing is searched.</summary>
         public const string RecentUnlocksTag = "achievements:recent", AddGameTag = "add:game", AddAppTag = "add:app",
             AddEmulatedTag = "add:emulated";
+
+        /// <summary>What a tile stands for, kept across rebuilds: a title's key, a game's key (an achievement tile's game), or an extra's tag.</summary>
+        public static string? TileKey(object? tag) => tag switch
+        {
+            LibraryEntry entry => entry.Key,
+            Game game => game.Key,
+            AchievementTile tile => tile.Game.Key,
+            string extra => extra,
+            _ => null,
+        };
 
         /// <summary>The sorts, in the order Sort and filter lists them.</summary>
         public static readonly LibrarySort[] Sorts = { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed };

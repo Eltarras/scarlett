@@ -14,6 +14,54 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
   leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
   listens to Windows saying the keyboard is up before it does.
+- **Legion Go: Legion L and Legion R should now work** (experimental, untested on Legion hardware). Scarlett looked
+  for the buttons one byte too early in the controller's reports on the Legion Go and Go 2, and read the wrong byte
+  on the Legion Go S, so the buttons most likely did nothing. The layouts now follow open-source projects' documented
+  protocols.
+- **Legion Go: power limits follow what the firmware allows on battery and plugged in** (experimental, untested on
+  Legion hardware). Scarlett reads the firmware's own range again whenever the charger is plugged in or out, and
+  never writes outside it. Performance on the original Legion Go is now 20 W, as in Lenovo's own Performance mode.
+- **A diagnostics script for Legion Go owners.** `scripts/legion-diagnostics.ps1` only reads: it collects the device's
+  firmware, sleep and controller details and a short button capture into one text file to attach to the
+  [call for Legion Go testers](https://github.com/Eltarras/scarlett/issues/11). See CONTRIBUTING.md.
+- **Going back to the game from the in-game menu is smooth again.** Since 0.2.2, closing the menu in many games
+  took the game from windowed back to full screen, which was slow and juddery. The fix for games in exclusive full
+  screen (0.2.2) also caught games that only look that way to Windows and show the overlay fine. Only games that
+  really hold the screen to themselves now get the menu in Scarlett's window; the rest get the overlay again.
+  Reported by Callum on Discord.
+- **Back paddle mapping on the original ROG Ally.** The paddles can now be set in Settings → Controller on the
+  original ROG Ally too, to a controller button, a key or Secondary function, with a map per game, as on the ROG Ally
+  X and the Xbox Allys. They start as D-pad left / right, like Armoury Crate's default: if you set them in Armoury
+  Crate before, set them again in Scarlett.
+- **Change the program of a game or app you added.** Options (≡) on a game or app added by hand has a new **Change
+  program** row: pick another program, shortcut or installed app and the entry starts that instead. It stays the same
+  entry, so its name, artwork, play time, launch options and power limits are kept. Suggested by C on Discord.
+- **Brightness on the first tab of the menu over Home.** The menu that opens over Home starts on System, which now
+  begins with a **Screen** card holding the brightness slider, above Volume. It is still under Performance → Screen
+  too. Suggested by Oye.5ive on Discord.
+- **Fixed the D-pad and A acting twice in Task View.** Desktop controls stayed on in Task View and Alt + Tab, which
+  read the controller themselves, so a D-pad press also typed an arrow key and A also clicked. They now turn off
+  there and come back with the window you pick. Reported by Oye.5ive on Discord.
+- **The in-game menu opens faster, over the game as it was when it stopped.** The menu used to copy the game's
+  picture when you pressed the button and freeze the game a moment later, so the blurred background was a split
+  second older than the game behind it and seemed to jump back. The game is now frozen first and copied after, so
+  the background is the exact frame it stopped on. The menu also shows as soon as it is ready, without the short
+  wait it had before, and fades in quicker. Going back, the game starts again while the menu fades out, once you
+  have let go of the button, so the menu dissolves into a game that is already moving and not into a still picture
+  that then jumps ahead.
+- **Choose what the Xbox button does (ROG Xbox Ally and Xbox Ally X).** The Xbox button is now a device button in
+  **Settings → Controller → Device buttons**, next to Armoury Crate and Library, with a press and a hold in the In
+  games and Outside games maps and in a game's own map. Both stay at **Windows** until you change them, so the press
+  still opens Game Bar. Set the press to the Command Center widget, Scarlett's menu or Library, a Windows action or a
+  key, and Scarlett turns off "Allow your controller to open Game Bar" in Windows while that press applies and turns
+  it back on afterwards. A hold runs once you have held the button for half a second. Suggested by Callum on Discord.
+- **Changing a game's artwork keeps your place in the Library.** After picking new art, renaming a game or refreshing
+  its artwork, the Library jumped back to the first tile at the top of the page. The cursor now stays on the same game.
+  Reported by [kyleconrad](https://github.com/kyleconrad) in [#89](https://github.com/Eltarras/scarlett/issues/89).
+- **A game's own launcher comes up while it starts.** The Witcher 3 opens CD Projekt Red's launcher before the
+  game, but Scarlett kept it hidden behind the loading screen and pulled focus back when you switched to it. A
+  launcher in the game's folder now gets the same treatment as a store launcher: after a few seconds the loading
+  screen says it may need you, and Y shows it. Reported by Callum on Discord.
 - **Descriptions, screenshots and trailers for games that aren't from Steam.** A game from Epic, GOG or Xbox, or one
   you added yourself, now gets the same About text and media on its page as a Steam game. Scarlett finds the game by
   its exact name on Steam, and uses the Xbox or GOG store's own page when it isn't there. If it finds nothing or the

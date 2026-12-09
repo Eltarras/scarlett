@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Sleep;
 using Scarlett.Theming;
@@ -286,10 +287,11 @@ namespace Scarlett.Controls
         /// <summary>
         /// How far in from the screen's right edge the hint is centred, as a share of the screen's width. Every Ally
         /// has its power button on the top edge at the right: just past the screen's corner on the Xbox Ally models
-        /// (so the hint sits in the corner), a little further in on the ROG Ally and Ally X.
+        /// (so the hint sits in the corner), a little further in on the ROG Ally and Ally X. The layout below is made for
+        /// the right edge: the device's <see cref="IPowerButton.HintEdgeSide"/> isn't read yet, as no device Enhanced
+        /// sleep runs on has its button on the left.
         /// </summary>
-        private static double PowerButtonInset =>
-            Scarlett.Services.Power.AllyModel.Current?.BoardPrefix is "RC71L" or "RC72L" ? 0.09 : 0.058;
+        private static double PowerButtonInset => Handheld.Current.PowerButton?.HintInset ?? 0.058;
 
         /// <summary>
         /// The power button is held down (true) or let go: the hint's bulge dips a little further while it is held.

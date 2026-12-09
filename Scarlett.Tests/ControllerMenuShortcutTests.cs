@@ -62,5 +62,46 @@ namespace Scarlett.Tests
             tap.Reset();
             Assert.False(tap.Poll(false, 300));
         }
+
+        private const int LongPress = ControllerTapShortcut.LongPressMs;
+
+        [Fact]
+        public void AShortPressIsATapWhenLetGo()
+        {
+            var gesture = new ControllerPressOrHold();
+            Assert.Equal(ButtonGesture.None, gesture.Poll(false, 0));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 50));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 300));
+            Assert.Equal(ButtonGesture.Tap, gesture.Poll(false, 350));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(false, 400));
+        }
+
+        [Fact]
+        public void AHoldFiresOnceWhileStillDownAndTheReleaseIsNoTap()
+        {
+            var gesture = new ControllerPressOrHold();
+            Assert.Equal(ButtonGesture.None, gesture.Poll(false, 0));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 100));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 100 + LongPress - 1));
+            Assert.Equal(ButtonGesture.Hold, gesture.Poll(true, 100 + LongPress));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 2000));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(false, 2100));
+            // The next press starts afresh.
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 2200));
+            Assert.Equal(ButtonGesture.Tap, gesture.Poll(false, 2300));
+        }
+
+        [Fact]
+        public void APressOrHoldIgnoresAButtonAlreadyDownWhenWatchingStarts()
+        {
+            var gesture = new ControllerPressOrHold();
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 0));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 2000));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(false, 2100));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 2200));
+            gesture.Reset();
+            Assert.Equal(ButtonGesture.None, gesture.Poll(true, 2300 + LongPress));
+            Assert.Equal(ButtonGesture.None, gesture.Poll(false, 2400 + LongPress));
+        }
     }
 }

@@ -43,12 +43,35 @@ namespace Scarlett.Services.Library
                 IsApp = isApp,
                 LaunchKind = kind,
                 LaunchTarget = target,
-                WorkingDir = kind == LaunchKind.Exe && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(target) : null,
+                WorkingDir = WorkingDirFor(kind, target),
                 Added = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             };
             Entries.Add(entry);
             Save();
             return entry;
+        }
+
+        /// <summary>A program starts in its own folder; a shortcut, link or packaged app decides for itself.</summary>
+        private static string? WorkingDirFor(LaunchKind kind, string target) =>
+            kind == LaunchKind.Exe && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(target) : null;
+
+        /// <summary>
+        /// Start an entry with another program. It stays the same entry (its key), so its name, art, play time and
+        /// own settings are kept. What it ran as before (<see cref="Game.RunsAs"/>) belonged to the old program.
+        /// </summary>
+        public static void SetProgram(string key, LaunchKind kind, string target)
+        {
+            foreach (var entry in Entries)
+            {
+                if (entry.Key != key) continue;
+                DebugLogger.Log($"[Manual] {entry.Name} now starts with {target} (was {entry.LaunchTarget})");
+                entry.SourceId = target;
+                entry.LaunchKind = kind;
+                entry.LaunchTarget = target;
+                entry.WorkingDir = WorkingDirFor(kind, target);
+                entry.RunsAs = null;
+            }
+            Save();
         }
 
         public static void Remove(string key)
