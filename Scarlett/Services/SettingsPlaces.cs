@@ -19,7 +19,7 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The category the Sleep rows (Enhanced sleep, Download mode, Sleep animation) are in: a tile of their own in
-        /// the tile layout, a section of Quick Resume in the sidebar (ShellPage.HubCategories, RailCategories).
+        /// the tile layout, a section of Quick Resume in the sidebar (ShellPage.RegisterSettingsCategories).
         /// </summary>
         internal static string SleepCategoryKey(string? layout) => IsHub(layout) ? "Sleep" : "QuickResume";
 

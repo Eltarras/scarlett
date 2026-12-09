@@ -42,6 +42,10 @@ namespace Scarlett.Services.Library
         /// </summary>
         public bool OwnDetails { get; set; }
         public bool IsHardware { get; set; }
+        /// <summary>DLC, an expansion, a soundtrack or the like (<see cref="StoreProductKind"/>): search finds it, the shelves leave it out.</summary>
+        public bool IsAddOn { get; set; }
+        /// <summary>A game of its own, which the shelves and the featured block list: not hardware or an add-on.</summary>
+        public bool IsGame => !IsHardware && !IsAddOn;
         public (GameSource Source, string? Price, int? Savings)? FeaturedDeal { get; set; }
         public string? EpicPromotion { get; set; }
 

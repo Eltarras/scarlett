@@ -68,8 +68,8 @@ namespace Scarlett.Surfaces
 
         public void RefreshPrices() => PricesChanged?.Invoke();
 
-        /// <summary>Takes off the hardware that games' details revealed (the name filter missed it).</summary>
-        public void RemoveHardware() =>
-            Shelves = Shelves.Select(shelf => (shelf.Title, shelf.Games.Where(game => !game.IsHardware).ToList())).ToList();
+        /// <summary>Takes off the hardware and add-ons that games' details revealed (the earlier checks missed them).</summary>
+        public void RemoveNonGames() =>
+            Shelves = Shelves.Select(shelf => (shelf.Title, shelf.Games.Where(game => game.IsGame).ToList())).ToList();
     }
 }

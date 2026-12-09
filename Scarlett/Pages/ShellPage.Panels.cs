@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -22,42 +23,24 @@ namespace Scarlett.Pages
     // Panels: game options (≡), Settings, add pickers, text entry, confirmations.
     public sealed partial class ShellPage
     {
-        private readonly List<PadPanel> _panels = new();
+        /// <summary>The panels, over every screen while one is open (the panel layer of <see cref="_surfaces"/>).</summary>
+        private readonly PanelStack _panels;
         private (PadPanel Panel, CoverGrid Grid)? _catalogBehindGame;
 
         // ── Panel stack ─────────────────────────────────────────────────
 
-        private void Push(PadPanel p, Grid? host = null)
-        {
-            p.Back ??= Pop;
-            (host ?? PanelHost).Children.Add(p);
-            _panels.Add(p);
-            UpdatePanelScrim();
-            DispatcherQueue.TryEnqueue(p.Show); // after it's in the tree, so the slide-in animates
-            UiSound.Play(ElementSoundKind.Show);
-        }
+        private void Push(PadPanel p, Grid? host = null) => _panels.Push(p, host);
 
-        private void Pop()
-        {
-            if (_panels.Count == 0) return;
-            var p = _panels[^1];
-            _panels.RemoveAt(_panels.Count - 1);
-            p.Hide();
-            _ = RemoveLater(p);
-            UpdatePanelScrim();
-            if (_panels.Count == 0)
-            {
-                if (_menuOpen) GameMenuOverlay.Focus(FocusState.Programmatic);
-                else Focus(FocusState.Programmatic);
-            }
-            UiSound.Play(ElementSoundKind.Hide);
-        }
+        private void Pop() => _panels.Pop();
 
-        private void UpdatePanelScrim()
+        /// <summary>
+        /// The last panel closed: the keyboard focus goes back to the screen on top of the stack, the menu's own overlay
+        /// when the menu is open (over a game it is a window of its own), Scarlett's page for every other screen.
+        /// </summary>
+        private void FocusTopScreen()
         {
-            bool hasPanel = _panels.Count > 0;
-            Scrim.Opacity = hasPanel ? 1 : 0;
-            Scrim.IsHitTestVisible = hasPanel;
+            if (_surfaces.Contains(_gameMenu)) _gameMenu.Overlay.Focus(FocusState.Programmatic);
+            else Focus(FocusState.Programmatic);
         }
 
         private void OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open)
@@ -73,14 +56,14 @@ namespace Scarlett.Pages
             grid.Activated += item =>
             {
                 if (item.Tag is not T game || _panels.Count == 0 || _panels[^1] != panel) return;
-                _panels.RemoveAt(_panels.Count - 1);
+                _panels.TakeTop();
                 // Keep the grid laid out so Back can reveal the same scroll offset, covers and selection.
                 _catalogBehindGame = (panel, grid);
                 panel.IsHitTestVisible = false;
                 panel.Opacity = 0;
                 grid.SetActive(false, keepArtwork: true);
                 CloseAllPanels();
-                UpdatePanelScrim();
+                _panels.UpdateScrim();
                 Focus(FocusState.Programmatic);
                 open(game);
             };
@@ -98,30 +81,13 @@ namespace Scarlett.Pages
                 return;
             }
 
-            _panels.Add(catalog.Panel);
-            UpdatePanelScrim();
+            _panels.PutBack(catalog.Panel);
             catalog.Panel.Show();
             catalog.Grid.SetActive(true);
             Focus(FocusState.Programmatic);
         }
 
-        private async Task RemoveLater(PadPanel p)
-        {
-            await Task.Delay(300);
-            if (p.Parent is Grid host) host.Children.Remove(p);
-        }
-
-        private void CloseAllPanels()
-        {
-            while (_panels.Count > 0) Pop();
-        }
-
-        private void PanelInput(PadButton b)
-        {
-            var top = _panels[^1];
-            if (top.Handle(b)) return;
-            if (b is PadButton.B or PadButton.Menu or PadButton.View) Pop();
-        }
+        private void CloseAllPanels() => _panels.CloseAll();
 
         private void Confirm(PanelSide side, string question, string yes, Action action)
         {
@@ -143,115 +109,31 @@ namespace Scarlett.Pages
         // ── ≡ Game options (game-specific only) ─────────────────────────
 
 
+        /// <summary>
+        /// ≡ Options for the game the game page shows, or else the one the tab has picked: the rows that apply to it
+        /// (game.action, ShellPage.GameActions.cs), in their order, then its details.
+        /// </summary>
         private void OpenOptions()
         {
-            object? focused = (object?)_launchGame ?? CurrentVersionItem ?? _product?.Cheapest?.Item ?? _tab switch
-            {
-                Tab.Home => HeroGame,
-                Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
-                    : LibGrid.Current?.Tag is AchievementTile tile ? tile.Game : LibGrid.Current?.Tag,
-                Tab.GamePass => GpShelves.Current is StoreItem gpi && !gpi.Id.StartsWith("gpall:") ? gpi : null,
-                Tab.Store => _storeSurface.FocusedGame?.Cheapest?.Item,
-                _ => null,
-            };
-            var rows = new List<PadRow>();
+            object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item
+                ?? (ShowingTab as IOptionsSurface)?.OptionsItem;
+            GameActionTarget target;
             string title;
             if (focused is Game g)
             {
                 title = g.Name;
-                rows.Add(new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "", Invoke = () => { CloseAllPanels(); if (_launchGame == g) ConfirmLaunch(); else OpenLaunch(g); } });
-                if (PowerService.Supported && !g.IsApp)
-                    rows.Add(new PadRow
-                    {
-                        Label = PowerService.ScarlettControl ? L10n.Get("PowerLimits") : L10n.Get("PerformanceMode"),
-                        Detail = L10n.Get("OnBatteryPluggedAppliedAutomaticallyWhile"),
-                        Glyph = "\uE945",
-                        Value = () => PowerService.Summary(g),
-                        Invoke = () => OpenGamePower(g),
-                    });
-                // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick
-                // Resume can switch to it. Apps have them on already (and off from the layout card).
-                if (!g.IsApp)
-                    rows.Add(DesktopInGameRow(g));
-                if (!g.IsApp) // apps get no game art
-                    rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
-                if (!g.IsApp)
-                    rows.Add(new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
-                if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)
-                    rows.Add(new PadRow
-                    {
-                        Label = L10n.Get("LaunchOptions"),
-                        Detail = L10n.Get("LaunchOptionsDescription"),
-                        Glyph = "\uE756",
-                        Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
-                        Invoke = () => EditLaunchOptions(g),
-                    });
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("Rename"),
-                    Detail = GameNames.IsRenamed(g) ? L10n.Format("StoreName0", g.StoreName ?? g.Name) : L10n.Get("ChooseTheNameScarlettShows"),
-                    Glyph = "\uE8AC",
-                    Invoke = () => OpenRename(g),
-                });
-                bool isHidden = LibraryService.IsHidden(g);
-                rows.Add(new PadRow
-                {
-                    Label = isHidden ? L10n.Get("ShowInLibrary") : L10n.Get("Hide"),
-                    Detail = isHidden ? L10n.Get("BackOnHomeAndInTheLibrary") : L10n.Get("HidesItFromHomeAndTheLibrary"),
-                    Glyph = isHidden ? "\uE7B3" : "\uED1A",
-                    Invoke = () => SetHidden(g, !isHidden),
-                });
-                if (!g.IsApp && PlayStats.AchievementSummary(g) is { } earned)
-                    rows.Add(new PadRow { Label = L10n.Get("Achievements"), Detail = L10n.Format("AchievementsSummary", earned.Unlocked, earned.Total), Glyph = "\uE734", Invoke = () => OpenAchievements(g) });
-                if (!g.IsApp)
-                    rows.Add(new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
-                if (g.InstallDir != null && Directory.Exists(g.InstallDir))
-                    rows.Add(new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
-                if (g.Source is GameSource.Manual or GameSource.Emulated)
-                    rows.Add(new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "", Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); ShowToast(L10n.Format("Removed0", g.Name)); }) });
-                if (Uninstaller.CanUninstall(g))
-                    rows.Add(new PadRow
-                    {
-                        Label = L10n.Get("Uninstall"),
-                        Detail = L10n.Get("DeletesTheGameFromThisDevice"),
-                        Glyph = "\uE74D",
-                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
-                    });
-                rows.Add(PadRow.Section(L10n.Get("Details")));
-                rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true });
-                if (g.Source == GameSource.Emulated)
-                {
-                    rows.Add(new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name });
-                    rows.Add(new PadRow { Label = L10n.Get("Emulator"), Value = () => EmulatedLibrary.Describe(g), Detail = g.SourceId, PreviewDetail = g.SourceId });
-                }
-                rows.Add(new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : L10n.Get("Never") });
-                if (!g.IsApp) rows.Add(new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") });
+                target = new(g, null, null, null);
             }
             else if (focused is StoreItem s)
             {
                 title = s.Title;
                 var job = DownloadManager.Find(s);
-                if (InstalledFor(s) is Game installed)
-                    rows.Add(new PadRow { Label = L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { CloseAllPanels(); OpenLaunch(installed); } });
-                else if (job is { Active: true })
-                {
-                    rows.Add(new PadRow { Label = L10n.Get("Status"), Value = () => job.Status });
-                    if (job.CanPause)
-                        rows.Add(new PadRow
-                        {
-                            Label = L10n.Get(job.State == DownloadState.Paused ? "ResumeDownload" : "PauseDownload"),
-                            Glyph = job.State == DownloadState.Paused ? "\uE768" : "\uE769",
-                            Invoke = () => { if (job.State == DownloadState.Paused) DownloadManager.Resume(job); else DownloadManager.Pause(job); CloseAllPanels(); },
-                        });
-                    rows.Add(new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "\uE711", Invoke = () => Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", s.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job)) });
-                }
-                else
-                    rows.Add(new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "\uE896", Invoke = () => { CloseAllPanels(); _ = GetStoreItemAsync(s); } });
-                rows.Add(PadRow.Section(L10n.Get("Details")));
-                rows.Add(new PadRow { Label = L10n.Get("Store"), Value = () => s.Source == GameSource.Xbox ? "Xbox / Game Pass" : s.Source.ToString() });
+                target = new(null, s, InstalledFor(s), job);
             }
             else return; // nothing selected (e.g. the "Full library" tile): ≡ is game-only
 
+            var rows = _contributions.Visible(ShellContributions.GameActions, target).Select(action => action.Value.Row(target)).ToList();
+            rows.AddRange(OptionsDetails(target));
             var p = new PadPanel(PanelSide.Right, L10n.Get("Options"), title);
             p.List.SetRows(rows);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));
@@ -276,7 +158,7 @@ namespace Scarlett.Pages
                 return;
             }
             _uninstalling = g;
-            CloseLaunch();
+            _gamePage.Close();
             ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
             try
             {
@@ -338,7 +220,7 @@ namespace Scarlett.Pages
 
         private void OpenRename(Game g)
         {
-            var copies = EntryFor(g).Games.ToList();
+            var copies = _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             var storeName = g.StoreName ?? g.Name;
             var box = new TextBox
@@ -373,13 +255,12 @@ namespace Scarlett.Pages
         /// <summary>Hide a game (every installed copy of it) or an app, or show it again.</summary>
         private void SetHidden(Game g, bool hidden)
         {
-            var copies = g.IsApp ? new List<Game> { g } : EntryFor(g).Games.ToList();
+            var copies = g.IsApp ? new List<Game> { g } : _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
-            if (hidden) CloseLaunch();
+            if (hidden) _gamePage.Close();
             CloseAllPanels();
             LibraryService.SetHidden(copies, hidden);
-            _heroKey = null;
-            _heroPath = null;
+            _homeSurface.ForgetHeroArt();
             Rebuild();
             ShowToast(hidden ? L10n.Format("Hid0FindItUnderLibraryHidden", g.Name) : L10n.Format("0IsBackInYourLibrary", g.Name));
         }
@@ -391,14 +272,9 @@ namespace Scarlett.Pages
             LibraryService.Rename(copies, string.IsNullOrEmpty(name) ? null : name);
             foreach (var c in copies.Where(c => c.Source is GameSource.Manual or GameSource.Emulated)) ArtworkService.Forget(c); // its art follows its name
             CloseAllPanels();
-            _heroKey = null;
-            _heroPath = null;
+            _homeSurface.ForgetHeroArt();
             Rebuild();
-            if (_pageOpen && _pageEntry != null && _pageEntry.Games.Intersect(copies).Any())
-            {
-                _pageEntry = EntryFor(copies[0]);
-                GpTitle.Text = _pageEntry.Name;
-            }
+            _gamePage.Renamed(copies);
             var after = copies[0].Name;
             ShowToast(after == before ? L10n.Get("NameUnchanged") : GameNames.IsRenamed(copies[0]) ? L10n.Format("RenamedTo0", after) : L10n.Format("BackTo0", after));
         }
@@ -566,7 +442,7 @@ namespace Scarlett.Pages
                 Invoke = () =>
                 {
                     GameMetadataService.Choices.Clear(g.Key);
-                    ReloadPageDetails(g);
+                    _gamePage.ReloadDetails(g);
                     CloseAllPanels();
                     ShowToast(L10n.Get("DetailsReset"));
                 },
@@ -581,8 +457,7 @@ namespace Scarlett.Pages
             EditText(L10n.Get("WriteYourOwnDescription"), L10n.Get("OwnDescriptionHint"), GameMetadataService.Choices.Description(new[] { g.Key }), value =>
             {
                 GameMetadataService.Choices.SetDescription(g.Key, value);
-                if (_pageOpen && _pageEntry != null && _pageEntry.Games.Contains(g))
-                    GpDesc.Text = PageDescription(_product?.Enriched == true ? "NoDescriptionAvailable" : "LoadingDetails");
+                _gamePage.OwnDescriptionChanged(g);
                 panel.List.RefreshValues();
             }, multiline: true);
         }
@@ -613,7 +488,7 @@ namespace Scarlett.Pages
             {
                 if (item.Tag is not MetadataMatch match || _panels.LastOrDefault() != p) return;
                 GameMetadataService.Choices.SetMatch(g.Key, match);
-                ReloadPageDetails(g);
+                _gamePage.ReloadDetails(g);
                 CloseAllPanels();
                 ShowToast(L10n.Get("DetailsUpdated"));
             };
@@ -650,8 +525,6 @@ namespace Scarlett.Pages
         }
 
         private bool _switchingControl;
-        /// <summary>The progress window of the switch running now (null when none). It takes every button (OnPad).</summary>
-        private ControlSwitchWindow? _switchWindow;
 
         /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate.</summary>
         internal void HandPowerBackForLivingRoom()
@@ -724,12 +597,12 @@ namespace Scarlett.Pages
             var closed = new TaskCompletionSource();
             window.Closed += () =>
             {
-                if (_switchWindow == window) _switchWindow = null;
-                if (_panels.Count == 0 && _menuOpen) GameMenuOverlay.Focus(FocusState.Programmatic);
+                _controlSwitch.Closed(window);
+                if (_panels.Count == 0 && _gameMenu.IsOpen) _gameMenu.Overlay.Focus(FocusState.Programmatic);
                 else Focus(FocusState.Programmatic);
                 closed.TrySetResult();
             };
-            ShowSwitchWindow(window);
+            _controlSwitch.Show(window);
 
             // Created here, on the UI thread, so the reports arrive here; each one is a step starting.
             var progress = new Progress<ControlSwitchStep>(step =>
@@ -748,18 +621,6 @@ namespace Scarlett.Pages
             if (ok) window.Succeed(success);
             else window.Fail(L10n.Get("NotChangedAdminPromptDeclined"));
             await closed.Task;
-        }
-
-        /// <summary>Over everything but the toast, wherever Scarlett is (Settings in either layout, another panel, Home).</summary>
-        private void ShowSwitchWindow(ControlSwitchWindow window)
-        {
-            _switchWindow = window;
-            int toast = Root.Children.IndexOf(Toast);
-            if (toast >= 0) Root.Children.Insert(toast, window);
-            else Root.Children.Add(window);
-            // Keys reach OnKeyDown (and so the window), not a text box behind it.
-            Focus(FocusState.Programmatic);
-            UiSound.Play(ElementSoundKind.Show);
         }
 
         /// <summary>A step's line in the progress window, and the help shown under the list while it runs.</summary>
@@ -821,7 +682,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void OnControlStatusChanged()
         {
-            if (_switchWindow != null || _switchingControl || ActiveSettings is not { } settings) return;
+            if (_controlSwitch.Window != null || _switchingControl || ActiveSettings is not { } settings) return;
             if (_controlChoicesShown != null && _controlChoicesShown != ControlChoicesKey()) settings.Rebuild();
             else settings.Refresh();
         }
@@ -916,7 +777,7 @@ namespace Scarlett.Pages
                 || !SettingsStore.Data.OnboardingCompleted) return;
             string? reason = await Task.Run(() => PowerService.TakenBackReason());
             if (reason == null || _armouryCrateAsked || _switchingControl || !PowerService.ScarlettControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+                || TourActive || _panels.Count > 0 || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             var status = PowerService.ControlStatus;
             // Kept apps run beside Scarlett on purpose: never named, turned off or asked about here.
@@ -1036,7 +897,7 @@ namespace Scarlett.Pages
                 return PowerService.ControlOwner is { Id: ControlSoftware.GHelper, Running: true } && ControlApps.GHelperControllerModeAuto();
             });
             if (!auto || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+                || TourActive || _panels.Count > 0 || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             DebugLogger.Log("[Power] G-Helper is in control with its controller mode on Auto: the controls become a mouse outside games");
 
@@ -1069,7 +930,7 @@ namespace Scarlett.Pages
                 || !SettingsStore.Data.OnboardingCompleted) return;
             bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
             if (!unfinished || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+                || TourActive || _panels.Count > 0 || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
 
@@ -1137,7 +998,7 @@ namespace Scarlett.Pages
             Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
             Enabled = PowerService.Supported,
             Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
-            Adjust = dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); UpdateHeroMeta(); },
+            Adjust = dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); },
         };
 
         /// <summary>A game's power limits: one for battery, one for plugged in. Left/right changes, A resets to default.</summary>
@@ -1151,8 +1012,8 @@ namespace Scarlett.Pages
                 Value = () => PowerService.GameWatts(g, source) is int w && w >= 0
                     ? PowerService.Describe(w)
                     : L10n.Format("Default0", PowerService.Describe(PowerService.DefaultWatts(source))),
-                Adjust = dir => { PowerService.SetGameWatts(g, source, PowerService.StepGame(PowerService.GameWatts(g, source), dir)); UpdateHeroMeta(); },
-                Invoke = () => { PowerService.SetGameWatts(g, source, -1); UpdateHeroMeta(); },
+                Adjust = dir => { PowerService.SetGameWatts(g, source, PowerService.StepGame(PowerService.GameWatts(g, source), dir)); _homeSurface.UpdateHeroMeta(); },
+                Invoke = () => { PowerService.SetGameWatts(g, source, -1); _homeSurface.UpdateHeroMeta(); },
             };
             if (!PowerService.ScarlettControl)
             {
@@ -1188,7 +1049,7 @@ namespace Scarlett.Pages
         {
             var settings = SettingsStore.Data;
             if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || Visibility != Visibility.Visible
-                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _pageOpen || _menuOpen || _mediaOpen
+                || ShowingTab != _homeSurface || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _gameMenu.IsOpen || _gamePage.Viewer.IsOpen
                 || GameStarting || !GameSession.IsForeground(App.MainHwnd))
                 return;
             var xboxGames = LibraryService.Games.Where(game => game.Source == GameSource.Xbox).ToArray();
@@ -1247,13 +1108,8 @@ namespace Scarlett.Pages
 
         private void RefreshArtworkViews()
         {
-            _heroKey = null;
-            _heroPath = null;
-            if (!RowLayout)
-            {
-                QrStrip.Tag = null;
-                RefreshQuickResumeUi();
-            }
+            _homeSurface.ForgetHeroArt();
+            _homeSurface.RedrawQuickResume();
             Rebuild();
         }
 
@@ -1277,7 +1133,7 @@ namespace Scarlett.Pages
                 {
                     _epicSignedIn = true;
                     ActiveSettings?.Refresh();
-                    _ = LoadOwnedAsync(force: true);
+                    _ = _libraryFeed.LoadOwnedAsync(force: true);
                     ShowToast(L10n.Get("SignedInToEpicGames"));
                     after?.Invoke();
                     return;
@@ -1334,7 +1190,7 @@ namespace Scarlett.Pages
                     if (onTop) page.Back?.Invoke();
                 }
                 ActiveSettings?.Refresh();
-                _ = LoadOwnedAsync(force: true);
+                _ = _libraryFeed.LoadOwnedAsync(force: true);
                 ShowToast(L10n.Get("SignedInToEpicGamesSyncingYourLibrary"));
                 after?.Invoke();
             }
@@ -1559,9 +1415,8 @@ namespace Scarlett.Pages
             LibraryService.AddManual(name, kind, target, isApp);
             CloseAllPanels();
             // Show it where it landed.
-            _pendingLibraryRail = isApp ? RailKind.Apps : RailKind.Installed;
-            _libraryDirty = true;
-            ShowTab(Tab.Library);
+            _librarySurface.ShowNext(isApp ? LibrarySection.Apps : LibrarySection.Installed);
+            ShowTab(_librarySurface);
             ShowToast(L10n.Format("Added0To1", name, L10n.Get(isApp ? "Apps" : "Games")));
         }
 

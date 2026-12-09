@@ -1,31 +1,48 @@
-using Scarlett.Services;
-using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Models;
+using Scarlett.Services;
 using Scarlett.Theming;
 using System;
 using System.Threading.Tasks;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
-    public sealed partial class ShellPage
+    /// <summary>
+    /// The Quick Resume screen: full screen while a suspended game wakes up behind it, from Home, the game page or the game
+    /// menu. It's a picture over everything, with no input of its own: it isn't on the surface stack, so presses go where
+    /// they went before it came up (the stack and the shell), while its background takes the taps on what it covers.
+    /// It shows one game and nothing to pick, so it has no model.
+    /// </summary>
+    internal sealed class ResumeTransition
     {
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
-        private static readonly TimeSpan ResumeTransitionTime = Motion.Scaled(1100);
+        public static readonly TimeSpan Time = Motion.Scaled(1100);
 
+        private readonly IShellHost _host;
+        private readonly GamePageSurface _gamePage;
+        private readonly Grid _root;
         private Grid? _resumeTransition;
+
+        /// <param name="root">ShellPage's root: the screen goes on top of everything in it.</param>
+        public ResumeTransition(IShellHost host, GamePageSurface gamePage, Grid root)
+        {
+            _host = host;
+            _gamePage = gamePage;
+            _root = root;
+        }
+
+        private Grid Root => _root;
 
         /// <summary>
         /// Full-screen Quick Resume screen while a suspended game wakes up: the game's art, its logo where Home
         /// shows it, and "Quick Resume" in the corner. Removed once the game is in front.
         /// </summary>
-        private void ShowResumeTransition(Game g)
+        public void Show(Game g)
         {
-            HideResumeTransition();
+            Hide();
             var grid = new Grid { Background = new SolidColorBrush(Palette.Background), Opacity = 0,
                 OpacityTransition = new ScalarTransition { Duration = Motion.Normal } };
 
@@ -88,7 +105,8 @@ namespace Scarlett.Pages
             grid.Opacity = 1;
         }
 
-        private async void HideResumeTransition(int delayMs = 0)
+        /// <summary>The screen fades, after <paramref name="delayMs"/>, and goes.</summary>
+        public async void Hide(int delayMs = 0)
         {
             var grid = _resumeTransition;
             if (grid == null) return;
@@ -97,6 +115,16 @@ namespace Scarlett.Pages
             grid.Opacity = 0;
             await Task.Delay(250);
             Root.Children.Remove(grid);
+        }
+
+        /// <summary>A game in Quick Resume, woken behind the resume screen (from Home or its page).</summary>
+        public async Task ResumeSuspendedAsync(Game g)
+        {
+            _gamePage.Close();
+            Show(g);
+            var ms = await QuickResume.ResumeAsync(g.Key, Time);
+            Hide(delayMs: ms == null ? 0 : 600);
+            if (ms == null) _host.ShowToast(L10n.Format("CouldntBring0Back", g.Name));
         }
     }
 }
