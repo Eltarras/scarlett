@@ -21,6 +21,7 @@
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
     <Compile Include="../Scarlett/Services/ArtToneMath.cs" Link="Services/ArtToneMath.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
+    <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
@@ -90,10 +91,24 @@
     <Compile Include="../Scarlett/Services/ReleaseNotes.cs" Link="Services/ReleaseNotes.cs" />
     <Compile Include="../Scarlett/Services/UpdateFlow.cs" Link="Services/UpdateFlow.cs" />
     <Compile Include="../Scarlett/Services/SetupFlow.cs" Link="Services/SetupFlow.cs" />
+    <Compile Include="../Scarlett/HostApi/ContributionRegistry.cs" Link="HostApi/ContributionRegistry.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceModel.cs" Link="Surfaces/SurfaceModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Friends/FriendsViewModel.cs" Link="Surfaces/FriendsViewModel.cs" />
     <Compile Include="../Scarlett/Services/Library/StoreGame.cs" Link="Library/StoreGame.cs" />
+    <Compile Include="../Scarlett/Services/Library/StoreProductKind.cs" Link="Library/StoreProductKind.cs" />
     <Compile Include="../Scarlett/Surfaces/Store/StoreViewModel.cs" Link="Surfaces/StoreViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePass/GamePassViewModel.cs" Link="Surfaces/GamePassViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Library/LibraryViewModel.cs" Link="Surfaces/LibraryViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Settings/SettingsViewModel.cs" Link="Surfaces/SettingsViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />
+    <Compile Include="../Scarlett/Surfaces/ShellTabs.cs" Link="Surfaces/ShellTabs.cs" />
+    <Compile Include="../Scarlett/Surfaces/Tour/WelcomeTourViewModel.cs" Link="Surfaces/WelcomeTourViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Launch/LaunchViewModel.cs" Link="Surfaces/LaunchViewModel.cs" />
+    <Compile Include="../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
     <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />
     <Compile Include="../Scarlett/Services/DesktopMap.cs" Link="Services/DesktopMap.cs" />

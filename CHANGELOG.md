@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The Store and Game Pass shelves list games only.** DLC, expansions, season passes, soundtracks, artbooks and demos
+  no longer fill the shelves, the featured block or View all. Search still finds them. Steam's store says what each
+  of its apps is, Epic and the Microsoft Store mark their add-ons, and a deal from another store goes by its title.
+- **Scrolling up to the featured block is smooth.** On the Store and Game Pass, moving up from the first shelf to the
+  big featured game at the top now scrolls there like every other move between shelves, instead of jumping.
+- **Y on a search bar keeps the touch keyboard up.** On the Library, Game Pass and Store, the keyboard came up and
+  closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
+  leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
+  listens to Windows saying the keyboard is up before it does.
 - **Change the program of a game or app you added.** Options (≡) on a game or app added by hand has a new **Change
   program** row: pick another program, shortcut or installed app and the entry starts that instead. It stays the same
   entry, so its name, artwork, play time, launch options and power limits are kept. Suggested by C on Discord.

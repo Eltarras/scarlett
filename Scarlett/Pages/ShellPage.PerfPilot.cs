@@ -16,7 +16,7 @@ namespace Scarlett.Pages
 
         private void StartPerfProbe()
         {
-            FrameProbe.StartIfRequested(() => $"{_tab}{(_panels.Count > 0 ? " +panel" : "")}{(_pageOpen ? " +page" : "")}");
+            FrameProbe.StartIfRequested(() => $"{ShowingTab.Id}{(_panels.Count > 0 ? " +panel" : "")}{(_gamePage.IsOpen ? " +page" : "")}");
             if (!FrameProbe.Enabled) return;
             _perfWatch = DispatcherQueue.CreateTimer();
             _perfWatch.Interval = TimeSpan.FromSeconds(2);
@@ -38,8 +38,8 @@ namespace Scarlett.Pages
             try
             {
                 CloseAllPanels();
-                CloseLaunch();
-                ShowTab(Tab.Home);
+                _gamePage.Close();
+                ShowTab(_homeSurface);
                 await Wait(1500);
 
                 await Seg("home-idle", async () => await Wait(3000));
@@ -49,40 +49,40 @@ namespace Scarlett.Pages
                 await Seg("tabs-switch", async () =>
                 {
                     for (int i = 0; i < 5; i++) { await Press(PadButton.RB, 1, 900); }
-                    ShowTab(Tab.Home);
+                    ShowTab(_homeSurface);
                     await Wait(900);
                 });
 
-                await Seg("library-open", async () => { ShowTab(Tab.Library); await Wait(1500); });
+                await Seg("library-open", async () => { ShowTab(_librarySurface); await Wait(1500); });
                 await Seg("library-held", async () => { await Press(PadButton.Down, 10, 95); await Press(PadButton.Right, 4, 95); await Press(PadButton.Up, 10, 95); });
                 await Seg("library-step", async () => { await Press(PadButton.Down, 6, 250); await Press(PadButton.Up, 6, 250); });
 
-                if (IsTabVisible(Tab.GamePass))
+                if (IsTabVisible(_gamePassSurface))
                 {
-                    await Seg("gamepass-open", async () => { ShowTab(Tab.GamePass); await Wait(1500); });
+                    await Seg("gamepass-open", async () => { ShowTab(_gamePassSurface); await Wait(1500); });
                     await Seg("gamepass-shelves", async () => { await Press(PadButton.Down, 6, 250); await Press(PadButton.Up, 6, 250); });
                     await Seg("gamepass-held", async () => { await Press(PadButton.Right, 12, 95); await Press(PadButton.Left, 12, 95); });
                 }
-                if (IsTabVisible(Tab.Store))
+                if (IsTabVisible(_storeSurface))
                 {
-                    await Seg("store-open", async () => { ShowTab(Tab.Store); await Wait(1500); });
+                    await Seg("store-open", async () => { ShowTab(_storeSurface); await Wait(1500); });
                     await Seg("store-shelves", async () => { await Press(PadButton.Down, 5, 250); await Press(PadButton.Up, 5, 250); });
                     await Seg("store-held", async () => { await Press(PadButton.Right, 12, 95); await Press(PadButton.Left, 12, 95); });
                 }
 
-                ShowTab(Tab.Home);
+                ShowTab(_homeSurface);
                 await Wait(1000);
                 await Seg("menu-home", async () => { await Press(PadButton.View, 1, 600); await Press(PadButton.Down, 4, 150); await Press(PadButton.RB, 1, 400); await Press(PadButton.Down, 3, 150); await Press(PadButton.B, 1, 600); });
                 await Seg("panel-options", async () => { await Press(PadButton.Menu, 1, 600); await Press(PadButton.Down, 4, 150); await Press(PadButton.B, 1, 600); });
 
-                if (_recent.Count > 0)
+                if (_homeSurface.Games.Count > 0)
                 {
-                    var game = _recent[Math.Min(1, _recent.Count - 1)];
+                    var game = _homeSurface.Games[Math.Min(1, _homeSurface.Games.Count - 1)];
                     await Seg("gamepage", async () =>
                     {
                         for (int i = 0; i < 2; i++)
                         {
-                            OpenLaunch(game);
+                            _gamePage.OpenGame(game);
                             await Wait(1500);
                             await Press(PadButton.Down, 1, 300);
                             await Press(PadButton.Right, 3, 200);
@@ -91,7 +91,7 @@ namespace Scarlett.Pages
                         }
                     });
                 }
-                ShowTab(Tab.Home);
+                ShowTab(_homeSurface);
                 FrameProbe.Segment("idle");
             }
             catch (Exception ex) { DebugLogger.Log($"[Frame] walk failed: {ex}"); }
@@ -115,7 +115,7 @@ namespace Scarlett.Pages
         {
             for (int i = 0; i < times; i++)
             {
-                if (_panels.Count == 0 && !_pageOpen && b is PadButton.A) return; // never launch anything
+                if (_panels.Count == 0 && !_gamePage.IsOpen && b is PadButton.A) return; // never launch anything
                 long t = FrameProbe.Stamp();
                 OnPad(b);
                 FrameProbe.AddWorkSince("input", t);
