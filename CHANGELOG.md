@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The tabs at the top are icons, and switching between them is quicker.** Home, Library, Game Pass, Store and
+  Friends are now icons with a dot under the current one that glides to the next, like the tabs of the in-game menu.
+  Switching to a tab you had already opened redrew the whole tab in one frame, which showed as a stutter and a late
+  response on a handheld at low power; a tab now stays drawn while another is up, so coming back to it is about twice
+  as quick. The tab sound also plays the moment you press.
 - **The cursor keeps up when you scroll Home with a finger.** Dragging the Home row on the touchscreen moved the
   tiles with your finger, but the cursor around the selected game trailed far behind and only caught up once the row
   stopped. It now moves with the row, like the tile it belongs to.
