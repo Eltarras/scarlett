@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,8 @@ namespace Scarlett.Controls
     /// focused category's rows in the middle, the preview on the right. The hub: a grid of category tiles
     /// (<see cref="SettingsHub"/>); a tile opens a full-width page of that category's rows and the same preview, with a
     /// Back chip, the breadcrumb and an LB / RB switcher in the head. Both share the pages, rows, choice lists, extra
-    /// actions, sub-pages and <see cref="Rebuild"/>; only the way to the categories differs.
+    /// actions, sub-pages and <see cref="Rebuild"/>; only the way to the categories differs. Which category is open, and
+    /// where a rebuild, a layout switch or LB / RB take it, is the model's (<see cref="SettingsViewModel"/>).
     /// </summary>
     internal sealed class SettingsView : Grid
     {
@@ -86,6 +88,7 @@ namespace Scarlett.Controls
         private readonly Grid _body = new() { ColumnSpacing = 18 };
         private readonly PadPanel _host;
         private readonly Func<IReadOnlyList<Category>> _build;
+        private readonly SettingsViewModel _model;
         private Page[] _categories;
         /// <summary>The categories as last built, for laying the rail out again without building them.</summary>
         private Category[] _lastBuilt = Array.Empty<Category>();
@@ -141,12 +144,14 @@ namespace Scarlett.Controls
         /// <param name="build">Builds every category with its rows; called again by <see cref="Rebuild"/>. Empty categories are left out.</param>
         /// <param name="hub">Present the hub layout (tiles, then full-width pages) instead of the rail.</param>
         /// <param name="start">Open at this place (from the other layout's <see cref="Where"/>); null: the first category, on the rail / the hub.</param>
-        public SettingsView(PadPanel host, Func<IReadOnlyList<Category>> build, bool hub = false, Position? start = null)
+        public SettingsView(PadPanel host, Func<IReadOnlyList<Category>> build, SettingsViewModel model, bool hub = false, Position? start = null)
         {
             _host = host;
             _build = build;
+            _model = model;
             var categories = Adopt(_build());
-            int first = StartIndex(categories, start);
+            int first = _model.Open(hub, Ids(categories), start?.Id, start?.Row, (i, row) => Holds(categories[i], row));
+            _model.Moved = MoveTo;
             var rows = new Dictionary<string, string>(start?.Rows ?? new Dictionary<string, string>());
             if (start?.Row is { } startRow && first < categories.Length) rows[categories[first].Id] = startRow;
             _categories = categories.Select(category => NewPage(category, rows)).ToArray();
@@ -262,23 +267,10 @@ namespace Scarlett.Controls
             HidePage(_history[^1]);
         }
 
-        /// <summary>
-        /// The category to open first: the one holding <see cref="Position.Row"/> (preferring the same id), else the one
-        /// with the same id, else the first.
-        /// </summary>
-        private static int StartIndex(Category[] categories, Position? start)
-        {
-            if (start == null || categories.Length == 0) return 0;
-            static bool Holds(Category category, string row) => category.Rows.Any(r => r.Label == row && !r.Header);
-            if (start.Row is { } row)
-            {
-                int same = Array.FindIndex(categories, category => category.Id == start.Id && Holds(category, row));
-                if (same >= 0) return same;
-                int other = Array.FindIndex(categories, category => Holds(category, row));
-                if (other >= 0) return other;
-            }
-            return Math.Max(0, Array.FindIndex(categories, category => category.Id == start.Id));
-        }
+        /// <summary>The category has a row of this label (not a section header): the place another layout's row is in.</summary>
+        private static bool Holds(Category category, string row) => category.Rows.Any(r => r.Label == row && !r.Header);
+
+        private static string[] Ids(Category[] categories) => categories.Select(category => category.Id).ToArray();
 
         private Category[] Adopt(IReadOnlyList<Category> built)
         {
@@ -410,10 +402,7 @@ namespace Scarlett.Controls
 
             if (button is PadButton.LB or PadButton.RB)
             {
-                int step = button == PadButton.LB ? -1 : 1;
-                int next = (CurrentIndex + step + _categories.Length) % _categories.Length;
-                if (_tiles != null) SelectCategory(next);
-                else _rail.Select(next);
+                _model.Run(button == PadButton.LB ? SettingsViewModel.PreviousCategory : SettingsViewModel.NextCategory);
                 return true;
             }
 
@@ -567,7 +556,6 @@ namespace Scarlett.Controls
             Adopt(categories);
             SetValueEditing(false);
             var old = _history[0];
-            int oldIndex = Math.Max(0, Array.IndexOf(_categories, old));
             int oldFocus = old.Panel.List.Index;
             var rows = new Dictionary<string, string>();
             foreach (var page in _categories)
@@ -575,9 +563,7 @@ namespace Scarlett.Controls
             bool showing = _history.Count == 1;
             if (showing) RememberPage();
 
-            int index = Array.FindIndex(categories, category => category.Id == old.Id);
-            bool kept = index >= 0;
-            if (!kept) index = Math.Min(oldIndex, categories.Length - 1);
+            var (index, kept) = _model.Rebuilt(Ids(categories));
             _categories = categories.Select((category, i) =>
             {
                 if (i != index || !kept) return NewPage(category, rows);
@@ -610,9 +596,17 @@ namespace Scarlett.Controls
             else UpdateHead();
         }
 
+        /// <summary>The model moved the selection: the hub opens that category, the rail moves onto it (which selects it).</summary>
+        private void MoveTo(int index)
+        {
+            if (_tiles != null) SelectCategory(index);
+            else _rail.Select(index);
+        }
+
         private void SelectCategory(int index)
         {
             if (_rebuilding || index < 0 || index >= _categories.Length || _history[0] == _categories[index]) return;
+            _model.Show(index);
             SetValueEditing(false);
             RememberPage();
             foreach (var page in _history.Skip(1)) page.Panel.Hide();

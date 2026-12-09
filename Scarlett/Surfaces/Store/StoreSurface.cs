@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
     /// buying is the only hand-off to a store (checkout). The view for <see cref="StoreViewModel"/>; the games come
     /// from <see cref="StoreFeed"/>.
     /// </summary>
-    internal sealed class StoreSurface : ISurface, ISearchable
+    internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface
     {
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -66,6 +66,7 @@ namespace Scarlett.Surfaces
             shelves.SetHeader(_front);
             shelves.SelectedWithPointer += host.SelectContentWithPointer;
             shelves.Activated += tile => _model.Run(StoreViewModel.Open, Cursor(tile));
+            shelves.CurrentArtChanged += host.UpdateAmbient;
             title.Text = L10n.Get("Store");
             title.SizeChanged += (_, _) => AlignInfo();
             info.SizeChanged += (_, _) => AlignInfo();
@@ -80,8 +81,8 @@ namespace Scarlett.Surfaces
         public FrameworkElement View => _view;
         public string? FocusId => _shelves.Current?.Id;
 
-        /// <summary>The game under the cursor, for ≡ Options.</summary>
-        public StoreGame? FocusedGame => _shelves.Current is StoreItem tile ? _model.GameFor(Cursor(tile)) : null;
+        /// <summary>The cheapest copy of the game under the cursor, for ≡ Options.</summary>
+        public object? OptionsItem => (_shelves.Current is StoreItem tile ? _model.GameFor(Cursor(tile)) : null)?.Cheapest?.Item;
 
         public void Activate() => _feed.Load();
 
@@ -121,6 +122,10 @@ namespace Scarlett.Surfaces
         private StoreTile Cursor(StoreItem tile) => new(tile.Id, _shelves.HeaderFocused);
 
         // ── Shelves ─────────────────────────────────────────────────────
+
+        public string? AmbientArt => _shelves.CurrentArtPath;
+
+        public void Present(bool browsing, bool launcher) => _shelves.SetActive(browsing, keepArtwork: launcher);
 
         private void AlignInfo() => _info.Translation =
             new System.Numerics.Vector3(0, (float)(_title.BaselineOffset - _info.BaselineOffset), 0);
@@ -263,9 +268,9 @@ namespace Scarlett.Surfaces
                     await Task.Delay(400); // spread requests out so price services don't rate-limit us
                     if (!ReferenceEquals(shelves, _feed.Shelves) || _feed.Loading) return;
                 }
-                // Details can identify hardware omitted by the name filter. The replacement games need prices too.
-                if (!shelves.Any(shelf => shelf.Games.Any(game => game.IsHardware))) return;
-                _feed.RemoveHardware();
+                // Details can identify hardware or an add-on the earlier checks missed. The replacement games need prices too.
+                if (shelves.All(shelf => shelf.Games.All(game => game.IsGame))) return;
+                _feed.RemoveNonGames();
                 PickFront();
                 ShowStore();
             }

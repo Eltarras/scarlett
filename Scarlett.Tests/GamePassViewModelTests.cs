@@ -1,0 +1,239 @@
+using Scarlett.Models;
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    public sealed class GamePassViewModelTests
+    {
+        private static StoreItem Item(string id, string title, string? genre = null) =>
+            new() { Id = id, Title = title, Source = GameSource.Xbox, Categories = genre == null ? null : new() { genre } };
+
+        private static List<StoreItem> Items(string prefix, string genre, int count) =>
+            Enumerable.Range(1, count).Select(i => Item($"{prefix[0]}{i:00}".ToLowerInvariant(), $"{prefix} {i:00}", genre)).ToList();
+
+        private static readonly string[] ListTitles = { "Most popular", "Recently added", "Leaving soon", "Coming soon" };
+
+        private sealed class Harness
+        {
+            public readonly List<StoreItem> Catalog = new();
+            public readonly List<StoreItem> Extras = new();
+            public readonly Dictionary<string, List<string>> Lists = new();
+            public readonly List<Game> Library = new();
+            public readonly HashSet<string> Installed = new(StringComparer.OrdinalIgnoreCase);
+            public bool Loading, Ready = true;
+            public readonly List<StoreItem> Opened = new();
+            public readonly List<GamePassShelf> OpenedShelves = new();
+            public readonly GamePassViewModel Model;
+
+            public Harness()
+            {
+                Model = new GamePassViewModel(() => Catalog, () => Extras, () => Lists, ListTitles, () => Loading, () => Ready,
+                    () => Library, title => new string(title.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray()),
+                    Opened.Add, OpenedShelves.Add);
+            }
+
+            public void Build() => Model.Build(Installed);
+
+            public StoreItem this[string id] => Catalog.Concat(Extras).First(item => item.Id == id);
+
+            public string[] Shown(int shelf) => Model.Shelves[shelf].Shown.Select(item => item.Id).ToArray();
+        }
+
+        /// <summary>
+        /// Shooter 01–12, Puzzle 01–07 and Racing 01–03; Most popular s01, s02, p01; Recently added p02; Leaving soon r01;
+        /// Coming soon x01, which isn't in the catalog yet.
+        /// </summary>
+        private static Harness GamePass()
+        {
+            var h = new Harness();
+            h.Catalog.AddRange(Items("Shooter", "Shooter", 12));
+            h.Catalog.AddRange(Items("Puzzle", "Puzzle", 7));
+            h.Catalog.AddRange(Items("Racing", "Racing", 3));
+            h.Extras.Add(Item("x01", "Xeno Soon"));
+            h.Lists["Most popular"] = new() { "s01", "s02", "p01" };
+            h.Lists["Recently added"] = new() { "p02" };
+            h.Lists["Leaving soon"] = new() { "r01" };
+            h.Lists["Coming soon"] = new() { "x01" };
+            return h;
+        }
+
+        [Fact]
+        public void TheContractIdsNeverChange()
+        {
+            // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
+            var model = new Harness().Model;
+            Assert.Equal(
+                new[] { "gamepass.front", "gamepass.loading", "gamepass.search.results", "gamepass.shelves" },
+                model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal(
+                new[] { "gamepass.all", "gamepass.open", "gamepass.search" },
+                model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal("gpall:3", GamePassViewModel.ViewAllId(3));
+            Assert.True(GamePassViewModel.IsViewAll("gpall:0"));
+            Assert.False(GamePassViewModel.IsViewAll("s01"));
+        }
+
+        [Fact]
+        public void TheShelvesComeRecommendedThenTheListsThenTheBiggestGenresThenEveryGame()
+        {
+            var h = GamePass();
+            h.Build();
+            var shelves = h.Model.Shelves;
+            Assert.Equal(
+                new[] { (GamePassShelfKind.Recommended, ""), (GamePassShelfKind.List, "Most popular"), (GamePassShelfKind.List, "Recently added"),
+                    (GamePassShelfKind.List, "Leaving soon"), (GamePassShelfKind.List, "Coming soon"), (GamePassShelfKind.Genre, "Shooter"),
+                    (GamePassShelfKind.Genre, "Puzzle"), (GamePassShelfKind.All, "") },
+                shelves.Select(s => (s.Kind, s.Name)));
+            // Racing has too few games for a shelf of its own.
+            Assert.Equal(3, h.Model.LeavingIndex);
+            Assert.Equal(4, h.Model.ComingIndex);
+            // With nothing played, recommendations are the popular and recent games.
+            Assert.Equal(new[] { "s01", "s02", "p01", "p02" }, h.Shown(0));
+            Assert.Same(h.Catalog, shelves[^1].Games);
+            // A list may hold a game that isn't in the catalog yet.
+            Assert.Equal(new[] { "x01" }, h.Shown(4));
+        }
+
+        [Fact]
+        public void MostPopularIsRankedWithTenAndViewAllTheOthersPreviewFive()
+        {
+            var h = GamePass();
+            h.Build();
+            var popular = h.Model.Shelves[1];
+            Assert.True(popular.Ranked);
+            Assert.True(popular.ViewAll);
+            Assert.Equal(new[] { "s01", "s02", "p01" }, h.Shown(1));
+
+            var shooter = h.Model.Shelves[5];
+            Assert.False(shooter.Ranked);
+            Assert.True(shooter.ViewAll);
+            // Popular games first, then by title.
+            Assert.Equal(new[] { "s01", "s02", "s03", "s04", "s05" }, h.Shown(5));
+            Assert.Equal(12, shooter.Games.Count);
+
+            var recent = h.Model.Shelves[2];
+            Assert.False(recent.ViewAll);
+            Assert.Single(recent.Games);
+            Assert.All(h.Model.Shelves.Where(s => !s.Ranked), s => Assert.True(s.Shown.Count() <= 5));
+        }
+
+        [Fact]
+        public void RecommendationsFollowTheGenresYouPlayAndSkipWhatIsInstalled()
+        {
+            var h = GamePass();
+            h.Library.Add(new Game { Name = "Puzzle Fan", StoreId = "p03", LastPlayed = 200 });
+            // Matched by name, without a store ID.
+            h.Library.Add(new Game { Name = "Shooter 05", LastPlayed = 100 });
+            // Apps don't count, however recently they ran.
+            h.Library.Add(new Game { Name = "Racer", StoreId = "r01", LastPlayed = 300, IsApp = true });
+            h.Installed.Add("p03");
+            h.Build();
+
+            var recommended = h.Model.Shelves[0].Games.Select(i => i.Id).ToList();
+            Assert.Equal(new[] { "p01", "s01", "s02", "p02", "p04", "p05", "p06", "p07", "s03", "s04" }, recommended.Take(10));
+            Assert.DoesNotContain("p03", recommended);
+            Assert.Equal(18, recommended.Count);
+
+            // The game played last gets a row of its own when Game Pass has four or more like it.
+            var because = h.Model.Shelves[1];
+            Assert.Equal((GamePassShelfKind.BecauseYouPlayed, "Puzzle Fan"), (because.Kind, because.Name));
+            Assert.Equal(new[] { "p01", "p02", "p04", "p05", "p06", "p07" }, because.Games.Select(i => i.Id));
+            Assert.Equal(4, h.Model.LeavingIndex);
+            Assert.Equal(5, h.Model.ComingIndex);
+        }
+
+        [Fact]
+        public void TheFrontFeaturesARecentGameWithWhatIsLeavingAndComing()
+        {
+            var h = GamePass();
+            h.Build();
+            var front = h.Model.Front;
+            Assert.NotNull(front);
+            Assert.Equal("p02", front!.Feature?.Game.Id);
+            Assert.Equal("Recently added", front.Feature?.Shelf);
+            Assert.Equal(new[] { "r01" }, front.Leaving.Select(i => i.Id));
+            Assert.Equal(new[] { "x01" }, front.Coming.Select(i => i.Id));
+            Assert.Same(front, h.Model.Read(GamePassViewModel.FrontFeed));
+
+            // Built again once it's installed, the feature moves on to the most popular game.
+            h.Installed.Add("p02");
+            h.Build();
+            Assert.Equal("s01", h.Model.Front?.Feature?.Game.Id);
+            Assert.Equal("Most popular", h.Model.Front?.Feature?.Shelf);
+        }
+
+        [Fact]
+        public void BeforeTheCatalogIsReadyThereIsNoFront()
+        {
+            var h = GamePass();
+            h.Ready = false;
+            h.Loading = true;
+            h.Build();
+            Assert.Null(h.Model.Front);
+            Assert.True(h.Model.Read(GamePassViewModel.LoadingFeed) is true);
+        }
+
+        [Fact]
+        public void SearchMatchesTheCatalogAndTheListsOnceEachByTitle()
+        {
+            var h = GamePass();
+            h.Extras.Add(Item("S10", "Shooter 10 again"));
+            Assert.Equal(new[] { "Shooter 10", "Shooter 11", "Shooter 12" }, h.Model.Matches("shooter 1").Select(i => i.Title));
+            Assert.Equal(new[] { "Xeno Soon" }, h.Model.Matches("XENO").Select(i => i.Title));
+            Assert.Empty(h.Model.Matches("zelda"));
+
+            Assert.Null(h.Model.Read(GamePassViewModel.ResultsFeed));
+            Assert.True(h.Model.Run(GamePassViewModel.Search, "  racing "));
+            Assert.Equal("racing", h.Model.Query);
+            Assert.Equal(new[] { "r01", "r02", "r03" }, ((List<StoreItem>)h.Model.Read(GamePassViewModel.ResultsFeed)!).Select(i => i.Id));
+            Assert.True(h.Model.Run(GamePassViewModel.Search, ""));
+            Assert.Null(h.Model.Read(GamePassViewModel.ResultsFeed));
+            Assert.False(h.Model.Run(GamePassViewModel.Search, 42));
+        }
+
+        [Fact]
+        public void OpenTakesAGameOrARowsViewAllAndAllOpensEveryGame()
+        {
+            var h = GamePass();
+            h.Build();
+            Assert.True(h.Model.Run(GamePassViewModel.Open, h["s03"]));
+            Assert.Equal(new[] { h["s03"] }, h.Opened);
+
+            Assert.True(h.Model.Run(GamePassViewModel.Open, new StoreItem { Id = GamePassViewModel.ViewAllId(5) }));
+            Assert.Same(h.Model.Shelves[5], h.OpenedShelves[0]);
+
+            Assert.True(h.Model.Run(GamePassViewModel.OpenAll));
+            Assert.Equal(GamePassShelfKind.All, h.OpenedShelves[1].Kind);
+            Assert.Same(h.Catalog, h.OpenedShelves[1].Games);
+
+            Assert.False(h.Model.Run(GamePassViewModel.Open, new StoreItem { Id = GamePassViewModel.ViewAllId(8) }));
+            Assert.False(h.Model.Run(GamePassViewModel.Open, new StoreItem { Id = "gpall:x" }));
+            Assert.False(h.Model.Run(GamePassViewModel.Open, "s03")); // not a tile
+            Assert.False(h.Model.Run("gamepass.unknown"));
+            Assert.Single(h.Opened);
+            Assert.Equal(2, h.OpenedShelves.Count);
+        }
+
+        [Fact]
+        public void AnEmptyCatalogLeavesAnEmptyRecommendedRowAndEveryGame()
+        {
+            var h = new Harness();
+            Assert.Empty(h.Model.Shelves);
+            h.Build();
+            Assert.Equal(new[] { GamePassShelfKind.Recommended, GamePassShelfKind.All }, h.Model.Shelves.Select(s => s.Kind));
+            Assert.All(h.Model.Shelves, s => Assert.Empty(s.Games));
+            Assert.All(h.Model.Shelves, s => Assert.False(s.ViewAll));
+            Assert.Null(h.Model.Front);
+            Assert.Equal(-1, h.Model.LeavingIndex);
+            Assert.Equal(-1, h.Model.ComingIndex);
+            Assert.True(h.Model.Run(GamePassViewModel.Open, new StoreItem { Id = GamePassViewModel.ViewAllId(0) }));
+            Assert.Empty(h.OpenedShelves[0].Games);
+            Assert.True(h.Model.Run(GamePassViewModel.OpenAll));
+            Assert.Empty(h.OpenedShelves[^1].Games);
+        }
+    }
+}

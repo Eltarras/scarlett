@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://discord.gg/aXgXAAMtWu"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Scarlett Discord server"></a>
+  <a href="https://www.patreon.com/cw/buildscarlett"><img src="https://img.shields.io/badge/Patreon-Support%20Scarlett-FF424D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support Scarlett on Patreon"></a>
 </p>
 
 <p align="center">
@@ -15,7 +16,8 @@
 
 <p align="center">
   <a href="https://eltarras.github.io/scarlett/">Website</a> ·
-  <a href="https://github.com/Eltarras/scarlett/releases/latest">Download</a>
+  <a href="https://github.com/Eltarras/scarlett/releases/latest">Download</a> ·
+  <a href="https://www.patreon.com/cw/buildscarlett">Support on Patreon</a>
 </p>
 
 ---
@@ -251,6 +253,11 @@ import the release certificate first if you have it).
 
 Found a bug? Please open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).
+
+## Support Scarlett
+
+Scarlett is free and open source, built by a single maintainer in their spare time. If you enjoy it, you can
+[support its development on Patreon](https://www.patreon.com/cw/buildscarlett).
 
 ## Contributing
 
