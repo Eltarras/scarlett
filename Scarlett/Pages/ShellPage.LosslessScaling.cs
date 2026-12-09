@@ -23,7 +23,7 @@ namespace Scarlett.Pages
             // Frame generation through Lossless Scaling's settings, where Scarlett can change them.
             if (LosslessScaling.SettingsEditable)
                 row(L10n.Get("LosslessFrameGeneration"), () => LosslessFrameGenValue(game), () => MenuLosslessFrameGen(game),
-                    dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(_lsMenuChoice ?? LosslessScaling.ActiveFrameGen(game, _menuHwnd), dir),
+                    dir => _lsMenuChoice = LosslessScalingRules.SteppedFrameGen(_lsMenuChoice ?? LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow), dir),
                     L10n.Get("LosslessFrameGenerationDescription"));
             var shortcut = LosslessScaling.Shortcut;
             row(L10n.Get("LosslessScaleThisGame"), () => LosslessValue(game), () => MenuLosslessScale(game), null,
@@ -43,7 +43,7 @@ namespace Scarlett.Pages
         /// <summary>What Scarlett last did for the game in front: it can't see whether Lossless Scaling is scaling.</summary>
         private string LosslessValue(Game game)
         {
-            var (outcome, toScale) = LosslessScaling.LastFor(game, _menuHwnd);
+            var (outcome, toScale) = LosslessScaling.LastFor(game, _gameMenu.GameWindow);
             return outcome switch
             {
                 LosslessOutcome.Asked => L10n.Get(toScale ? "LosslessAskedToScale" : "LosslessAskedToStop"),
@@ -66,7 +66,7 @@ namespace Scarlett.Pages
             if (_lsMenuChoice is int pick) return FrameGenLabel(pick);
             var status = LosslessScaling.FrameGenStatusFor(game);
             if (status is { Busy: true }) return FrameGenLabel(status.Target);
-            int active = LosslessScaling.ActiveFrameGen(game, _menuHwnd);
+            int active = LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow);
             if (status != null)
                 return status.Problem switch
                 {
@@ -87,7 +87,7 @@ namespace Scarlett.Pages
         private void MenuLosslessFrameGen(Game game)
         {
             // Toggled from what the row shows: a switch still under way counts as done.
-            int shown = LosslessScaling.FrameGenStatusFor(game) is { Busy: true } busy ? busy.Target : LosslessScaling.ActiveFrameGen(game, _menuHwnd);
+            int shown = LosslessScaling.FrameGenStatusFor(game) is { Busy: true } busy ? busy.Target : LosslessScaling.ActiveFrameGen(game, _gameMenu.GameWindow);
             int x = _lsMenuChoice ?? LosslessScalingRules.ToggledFrameGen(shown);
             _lsMenuChoice = null;
             var shortcut = LosslessScaling.Shortcut;
@@ -96,7 +96,7 @@ namespace Scarlett.Pages
                 ShowToast(L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""), ms: 5000);
                 return;
             }
-            var window = _menuHwnd;
+            var window = _gameMenu.GameWindow;
             ResumeFromMenu();
             LosslessScaling.SetFrameGen(game, window, x, TimeSpan.Zero); // applied 700 ms later, after the menu has gone
         }
@@ -110,7 +110,7 @@ namespace Scarlett.Pages
                 ShowToast(L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""), ms: 5000);
                 return;
             }
-            var window = _menuHwnd;
+            var window = _gameMenu.GameWindow;
             ResumeFromMenu();
             LosslessScaling.Ask(game, window, auto: false, TimeSpan.FromMilliseconds(700));
         }

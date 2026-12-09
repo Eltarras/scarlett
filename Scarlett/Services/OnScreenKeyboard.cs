@@ -12,9 +12,14 @@ namespace Scarlett.Services
     ///
     /// InputPane.TryShow follows Windows' own rule for when the touch keyboard may appear, and it can say yes without
     /// showing anything: docked to a TV with an external controller the keyboard stayed closed although TryShow
-    /// succeeded. So Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's keyboard
-    /// button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is closed
-    /// the same way if InputPane.TryHide leaves it up.
+    /// succeeded. So, docked, Show looks again a moment later and opens the keyboard with its toggle (as the taskbar's
+    /// keyboard button does, which ignores that rule) when it still isn't there. A keyboard Scarlett opened that way is
+    /// closed the same way if InputPane.TryHide leaves it up.
+    ///
+    /// The toggle closes a keyboard that is up, so that second look is risky wherever it can miss one. On the ROG Xbox
+    /// Ally X's own screen the keyboard came up and closed again a moment later, which is what the toggle would do to a
+    /// keyboard the look missed. There TryShow's yes is trusted as it was before, and docked the look also counts the
+    /// input pane saying the keyboard showed or covers part of the window.
     /// </summary>
     internal static class OnScreenKeyboard
     {
@@ -26,9 +31,23 @@ namespace Scarlett.Services
         /// <summary>The keyboard showing now was opened with the toggle, not by InputPane.</summary>
         private static bool _toggledOpen;
 
+        private static InputPane? _pane;
+        private static IntPtr _paneWindow;
+        /// <summary>The request during which the input pane last said the keyboard was coming up.</summary>
+        private static int _paneShowedFor = -1;
+
+        /// <summary>Scarlett's window's input pane, fetched once per window so its Showing event is heard.</summary>
         private static InputPane? Pane()
         {
-            try { return App.MainHwnd != IntPtr.Zero ? InputPaneInterop.GetForWindow(App.MainHwnd) : null; }
+            if (App.MainHwnd == IntPtr.Zero) return null;
+            if (_pane != null && _paneWindow == App.MainHwnd) return _pane;
+            try
+            {
+                var pane = InputPaneInterop.GetForWindow(App.MainHwnd);
+                pane.Showing += (_, _) => _paneShowedFor = _request;
+                (_pane, _paneWindow) = (pane, App.MainHwnd);
+                return pane;
+            }
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] no input pane: {ex.Message}"); return null; }
         }
 
@@ -41,13 +60,15 @@ namespace Scarlett.Services
             catch (Exception ex) { DebugLogger.Log($"[Keyboard] show failed: {ex.Message}"); }
             if (!asked)
             {
-                OpenWithToggle(pane, "Windows refused to show it");
+                OpenWithToggle(pane, request, "Windows refused to show it");
                 return;
             }
+            // Windows agreeing and showing nothing was only seen docked; on the device's own screen it shows the keyboard.
+            if (BuiltInDisplay.Contains(App.MainHwnd)) return;
             Later(() =>
             {
-                if (request != _request || Showing(pane, out string how)) return;
-                OpenWithToggle(pane, $"Windows agreed to show it but it isn't there ({how})");
+                if (request != _request || Showing(pane, request, out string how)) return;
+                OpenWithToggle(pane, request, $"Windows agreed to show it but it isn't there ({how})");
             });
         }
 
@@ -62,7 +83,7 @@ namespace Scarlett.Services
             if (!toggledOpen) return;
             Later(() =>
             {
-                if (request != _request || !Showing(pane, out string how)) return;
+                if (request != _request || !Showing(pane, request, out string how)) return;
                 DebugLogger.Log($"[Keyboard] still up after hiding it ({how}); closing it with its toggle");
                 Toggle();
             });
@@ -83,21 +104,28 @@ namespace Scarlett.Services
         }
 
         /// <summary>The toggle closes an open keyboard, so it's used only once Scarlett is sure the keyboard isn't up.</summary>
-        private static void OpenWithToggle(InputPane? pane, string why)
+        private static void OpenWithToggle(InputPane? pane, int request, string why)
         {
-            if (Showing(pane, out _)) return;
+            if (Showing(pane, request, out _)) return;
             DebugLogger.Log($"[Keyboard] {why}; opening it with its toggle");
             Toggle();
             _toggledOpen = true;
         }
 
-        private static bool Showing(InputPane? pane, out string how)
+        /// <summary>Whether anything says the keyboard is up: the input pane (now, or by its Showing event since the request) or its window.</summary>
+        private static bool Showing(InputPane? pane, int request, out string how)
         {
-            bool visible = false;
-            try { visible = pane?.Visible == true; } catch { }
+            bool visible = false, covering = false;
+            try
+            {
+                visible = pane?.Visible == true;
+                covering = pane is { OccludedRect: { Width: > 0, Height: > 0 } };
+            }
+            catch { }
+            bool showed = _paneShowedFor == request;
             bool window = WindowShowing(out how);
-            how = $"input pane visible {visible}, {how}";
-            return visible || window;
+            how = $"input pane visible {visible}, covering {covering}, showed {showed}, {how}";
+            return visible || covering || showed || window;
         }
 
         /// <summary>Runs on the UI thread a moment from now; Show and Hide are called from it.</summary>
