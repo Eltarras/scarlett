@@ -191,7 +191,8 @@ namespace Scarlett.Services
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
             if (current == null) TurnOn(settings);
-            Announce($"on for {decision.App}{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
+            // With the window's class: what tells one of an app's windows from another (File Explorer, the desktop, a switcher).
+            Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
         }
 
         private void TurnOn(DesktopControlsSettings settings)

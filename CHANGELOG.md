@@ -11,6 +11,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **Brightness on the first tab of the menu over Home.** The menu that opens over Home starts on System, which now
   begins with a **Screen** card holding the brightness slider, above Volume. It is still under Performance → Screen
   too. Suggested by Oye.5ive on Discord.
+- **Fixed the D-pad and A acting twice in Task View.** Desktop controls stayed on in Task View and Alt + Tab, which
+  read the controller themselves, so a D-pad press also typed an arrow key and A also clicked. They now turn off
+  there and come back with the window you pick. Reported by Oye.5ive on Discord.
 
 ## 0.2.2 (2026-12-08)
 
