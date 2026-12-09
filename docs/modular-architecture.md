@@ -105,7 +105,7 @@ an ID, an owner (`scarlett` or a plugin ID), an order hint and a visibility pred
 | `settings.category` / `settings.rows` | Every Settings category | v1, a plugin's own settings page | none |
 | `gamemenu.tile` | In-game menu entries (More, Game Bar, Task View, …) | v1.1 | `ingame.menu` |
 | `hud.metric` | FPS, power, temperature and other HUD lines | v1.1 | `ingame.hud` |
-| `events` | `game.started`, `game.exited`, `game.suspended`, `library.changed`, `device.sleep` | v1 | `library.read` for game events |
+| `events` | `game.started`, `game.exited`, `game.suspended`, `game.resumed`, `library.changed`, `device.sleep`, `device.wake` ([reference](host-events.md)) | v1 | `library.read` for game events |
 | `library.source`, `artwork.provider` | Steam, Epic, Xbox, manual; SteamGridDB | Later, after a separate data review | separate |
 
 Plugin UI uses the same schema the built-ins use. Scarlett already renders that schema:
@@ -432,6 +432,19 @@ Progress:
   [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
   page's buttons as game actions, `library.collection`, `settings.rows`, and a notice from the registry so the shell
   rebuilds what's showing when a plugin's contributions come or go (phase 6).
+
+Progress:
+- **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or
+  surfaces). Adds `Scarlett/HostApi/`, the "Host API" layer above. `EventBus` is typed and in-process. Subscriptions are
+  disposable, handlers run in subscription order, and a handler that throws is logged without affecting the others. A
+  `post` delegate is the explicit way to run a handler on another thread. `GameInfo` is the projected game, with an
+  opaque stable ID (a hash of the library key) and no paths, launch arguments or account IDs. `HostEvents` is the
+  launcher's bus and is fed by one call at each source: `LaunchMonitor` (`game.started`, `game.exited`), `QuickResume`
+  (`game.suspended`, `game.resumed`, and exits of frozen games), `LibraryService.Changed` (`library.changed`) and the
+  Enhanced sleep flow (`device.sleep`, `device.wake`). Nothing subscribes yet, and no existing subscriber moved to the
+  bus. The bus, the projection and the duplicate filter (`GameLifecycle`) are linked into the tests. Opaque
+  request-scoped IDs wait for the plugin message contract in phase 6. Reference, threads and gaps:
+  [host-events.md](host-events.md).
 
 ### Phase 4: layout renderer and focus manager (zero visual change)
 Branch `layout-renderer`.
