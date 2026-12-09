@@ -310,6 +310,9 @@
         <!-- ── Friends (built in ShellPage.Friends.cs) ─────────────── -->
         <Grid x:Name="FriendsView" Margin="48,80,48,52"/>
 
+        <!-- Over the tabs' views, under everything else: takes the touches while one tab fades into another. -->
+        <Grid x:Name="TabShield" Background="Transparent" IsHitTestVisible="False"/>
+
         <!-- ── Header ──────────────────────────────────────────────── -->
         <Grid Height="72" VerticalAlignment="Top" Padding="40,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Left">

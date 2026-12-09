@@ -32,6 +32,46 @@ namespace Scarlett.Tests
             public string[] Names => Model.List.Select(p => p.Name).ToArray();
         }
 
+        // The words a time is shown as: whole hours, as the page would say "3 h ago".
+        private static string Hours(DateTimeOffset when) => $"{(int)(Now - when).TotalHours} h ago";
+
+        [Fact]
+        public void ThePageIsNotBuiltAgainForATimeThatReadsTheSame()
+        {
+            var h = new Harness(Steam("Ada", last: "Hades", hoursAgo: 3), Steam("Bo", online: true));
+            string key = h.Model.ContentKey(Hours);
+
+            // A refresh that moves the exact time but not the words shown.
+            h.People[0] = h.People[0] with { LastSeen = Now.AddHours(-3).AddMinutes(-20) };
+            Assert.Equal(key, h.Model.ContentKey(Hours));
+
+            h.People[0] = h.People[0] with { LastSeen = Now.AddHours(-5) };
+            Assert.NotEqual(key, h.Model.ContentKey(Hours));
+        }
+
+        [Fact]
+        public void ThePageIsBuiltAgainWhenAFriendOrTheOrderChanges()
+        {
+            var h = new Harness(Steam("Ada", last: "Hades", hoursAgo: 3), Steam("Bo", last: "Celeste", hoursAgo: 4), Xbox("Cy"));
+            string key = h.Model.ContentKey(Hours);
+
+            // Somebody starts a game.
+            h.People[2] = h.People[2] with { Online = true, Game = "Forza Horizon 6" };
+            string playing = h.Model.ContentKey(Hours);
+            Assert.NotEqual(key, playing);
+
+            // The same words for both, but the other was seen last: they change places in the offline list.
+            h.People[0] = h.People[0] with { LastSeen = Now.AddHours(-4).AddMinutes(-30) };
+            h.People[1] = h.People[1] with { LastSeen = Now.AddHours(-4).AddMinutes(-10) };
+            string a = h.Model.ContentKey(Hours);
+            h.People[1] = h.People[1] with { LastSeen = Now.AddHours(-4).AddMinutes(-50) };
+            Assert.NotEqual(a, h.Model.ContentKey(Hours));
+
+            // The filter is part of what is shown.
+            h.Model.Run(FriendsViewModel.FilterNext);
+            Assert.NotEqual(a, h.Model.ContentKey(Hours));
+        }
+
         [Fact]
         public void TheContractIdsNeverChange()
         {

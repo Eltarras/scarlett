@@ -99,21 +99,28 @@ namespace Scarlett.Surfaces
         /// <summary>Regroups from the friends as they are now, keeping the same friend selected.</summary>
         public void Refresh()
         {
-            var people = Filter is FriendService s ? _people().Where(p => p.Service == s).ToList() : _people().ToList();
-            var byName = StringComparer.CurrentCultureIgnoreCase;
-            Playing = people.Where(p => p.Game != null).OrderBy(p => p.Name, byName).ToList();
-            Online = people.Where(p => p.Online && p.Game == null).OrderBy(p => p.Name, byName).ToList();
-            // Offline: friends with a known last game first (most recent first), then the rest by when they were last seen.
-            Offline = people.Where(p => !p.Online)
-                .OrderBy(p => p.LastGame == null)
-                .ThenByDescending(p => p.LastSeen ?? DateTimeOffset.MinValue)
-                .ThenBy(p => p.Name, byName).ToList();
+            (Playing, Online, Offline) = Arrange();
             List = Playing.Concat(Online).Concat(Offline).ToList();
 
             var key = SelectedKey;
             int kept = key == null ? -1 : List.ToList().FindIndex(p => p.Key == key);
             Index = kept >= 0 ? kept : Math.Clamp(Index, 0, Math.Max(0, List.Count - 1));
             Remember();
+        }
+
+        /// <summary>The friends of the service shown, in the page's three groups and their order.</summary>
+        private (List<Person> Playing, List<Person> Online, List<Person> Offline) Arrange()
+        {
+            var people = Filter is FriendService s ? _people().Where(p => p.Service == s).ToList() : _people().ToList();
+            var byName = StringComparer.CurrentCultureIgnoreCase;
+            var playing = people.Where(p => p.Game != null).OrderBy(p => p.Name, byName).ToList();
+            var online = people.Where(p => p.Online && p.Game == null).OrderBy(p => p.Name, byName).ToList();
+            // Offline: friends with a known last game first (most recent first), then the rest by when they were last seen.
+            var offline = people.Where(p => !p.Online)
+                .OrderBy(p => p.LastGame == null)
+                .ThenByDescending(p => p.LastSeen ?? DateTimeOffset.MinValue)
+                .ThenBy(p => p.Name, byName).ToList();
+            return (playing, online, offline);
         }
 
         /// <summary>"All" first, then each service that has friends, with how many.</summary>
@@ -129,11 +136,17 @@ namespace Scarlett.Surfaces
             return options;
         }
 
-        /// <summary>Everything the page shows, to the minute (it says "5 minutes ago"): the page is rebuilt when it changes.</summary>
-        public string ContentKey()
+        /// <summary>
+        /// Everything the page shows, as it shows it: the page is rebuilt when this changes. Each friend in the page's
+        /// order with what is drawn of them, a time as the words <paramref name="ago"/> gives it ("5 minutes ago",
+        /// "yesterday"). With the clock's minute and the exact times in it, as before, the page was built again on
+        /// nearly every visit: 50–140 ms, and as long again to draw, at low power.
+        /// </summary>
+        public string ContentKey(Func<DateTimeOffset, string> ago)
         {
-            var people = _people();
-            return $"{Filter}|{DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute}|{people.Count}|{string.Join("\n", people)}";
+            var (playing, online, offline) = Arrange();
+            string Shown(Person p) => $"{p.Key}|{p.Name}|{p.Avatar}|{p.Online}|{p.Game}|{p.LastGame}|{(p.LastSeen is DateTimeOffset seen ? ago(seen) : "")}";
+            return $"{Filter}|{_people().Count}|{playing.Count}|{online.Count}\n{string.Join("\n", playing.Concat(online).Concat(offline).Select(Shown))}";
         }
 
         private bool SetFilter(FriendService? filter)

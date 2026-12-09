@@ -39,6 +39,12 @@ namespace Scarlett.Surfaces
         /// <summary>The screen is the one showing.</summary>
         bool IsShowing(ISurface surface);
 
+        /// <summary>
+        /// What a tab shows changed while another tab is up: its <see cref="IWarmSurface.Warm"/> is called again once
+        /// Scarlett has been left alone for a moment, so the tab is up to date before it's opened.
+        /// </summary>
+        void WarmSoon(IWarmSurface surface);
+
         /// <summary>The screen is showing and the cursor is in its content (not the header).</summary>
         bool HasFocus(ISurface surface);
 
@@ -261,6 +267,18 @@ namespace Scarlett.Surfaces
 
         /// <summary>Lossless Scaling's rows for a game, built with the menu's own <paramref name="row"/> (label, value, A, Left / Right, description).</summary>
         void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row);
+    }
+
+    /// <summary>A tab whose first showing takes long enough to be worth doing ahead of time.</summary>
+    internal interface IWarmSurface
+    {
+        /// <summary>
+        /// Builds what the screen shows from what is already on the device, before the screen is first shown: the shell
+        /// calls it after start, and again when the screen asked for it (<see cref="IShellHost.WarmSoon"/>), while
+        /// Scarlett is in front and left alone and another tab is up, so that switching to the tab doesn't have to.
+        /// Nothing is asked of the network for it.
+        /// </summary>
+        void Warm();
     }
 
     /// <summary>

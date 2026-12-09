@@ -19,16 +19,21 @@ namespace Scarlett.Controls
     internal sealed class LayerFade
     {
         private readonly Visual _visual;
+        private readonly Action? _onAway;
         private bool _shown;
         // Off the screen's drawing list: the fade out has ended.
         private bool _away;
         private Vector3 _at;
+        // Asked to go and not yet gone.
+        private bool _fadingOut;
         // Counts the changes: a fade out that ends after the layer was asked for again leaves it visible.
         private int _change;
 
         /// <param name="aside">Where the layer rests while hidden, from its place when shown.</param>
-        internal LayerFade(UIElement layer, bool shown, Vector3 aside = default)
+        /// <param name="away">Called when the layer has faded out and is off the screen.</param>
+        internal LayerFade(UIElement layer, bool shown, Vector3 aside = default, Action? away = null)
         {
+            _onAway = away;
             ElementCompositionPreview.SetIsTranslationEnabled(layer, true);
             _visual = ElementCompositionPreview.GetElementVisual(layer);
             _shown = shown;
@@ -39,6 +44,9 @@ namespace Scarlett.Controls
             _visual.Properties.InsertVector3("Translation", _at);
         }
 
+        /// <summary>Fading out: asked to go, and still on the screen.</summary>
+        internal bool FadingOut => _fadingOut;
+
         /// <summary>What the compositor has, for the developer's tab walk: "1.00 visible".</summary>
         internal string State => FormattableString.Invariant($"{_visual.Opacity:F2} {(_visual.IsVisible ? "visible" : "hidden")}");
 
@@ -46,17 +54,19 @@ namespace Scarlett.Controls
         /// Fades the layer in to its place, or out to <paramref name="aside"/>. A layer that stays hidden only takes its
         /// new resting place, so it comes in from the right side the next time.
         /// </summary>
-        internal void Show(bool shown, TimeSpan duration, Vector3 aside = default)
+        /// <returns>Whether the layer started to fade out.</returns>
+        internal bool Show(bool shown, TimeSpan duration, Vector3 aside = default)
         {
             var to = shown ? Vector3.Zero : aside;
             if (shown == _shown)
             {
                 if (to != _at) Slide(to, duration);
-                return;
+                return false;
             }
             _shown = shown;
             int change = ++_change;
             var compositor = _visual.Compositor;
+            _fadingOut = !shown;
             if (shown)
             {
                 _visual.IsVisible = true;
@@ -68,14 +78,17 @@ namespace Scarlett.Controls
             var batch = shown ? null : compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
             _visual.StartAnimation("Opacity", fade);
             if (to != _at) Slide(to, duration);
-            if (batch == null) return;
+            if (batch == null) return false;
             batch.Completed += (_, _) =>
             {
                 if (change != _change) return;
+                _fadingOut = false;
                 _visual.IsVisible = false;
                 _away = true;
+                _onAway?.Invoke();
             };
             batch.End();
+            return true;
         }
 
         private void Slide(Vector3 to, TimeSpan duration)

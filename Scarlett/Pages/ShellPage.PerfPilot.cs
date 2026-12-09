@@ -20,6 +20,7 @@ namespace Scarlett.Pages
         {
             FrameProbe.StartIfRequested(() => $"{ShowingTab.Id}{(_panels.Count > 0 ? " +panel" : "")}{(_gamePage.IsOpen ? " +page" : "")}");
             if (!FrameProbe.Enabled) return;
+            LayoutUpdated += (_, _) => FrameProbe.NoteLayout();
             _perfWatch = DispatcherQueue.CreateTimer();
             _perfWatch.Interval = TimeSpan.FromSeconds(2);
             _perfWatch.Tick += (_, _) =>

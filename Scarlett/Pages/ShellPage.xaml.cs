@@ -40,6 +40,12 @@ namespace Scarlett.Pages
         private FrameworkElement[] _views = Array.Empty<FrameworkElement>();
         // One per view, in the same order, and one for the backdrop behind Home: shown and hidden on the compositor.
         private LayerFade[] _viewFades = Array.Empty<LayerFade>();
+        // One per view: where XAML takes the view to be, for touches. A hidden view is far off to the side (TabFar), so
+        // nothing in it can be touched. Its IsHitTestVisible would say the same, but changing that made XAML walk the
+        // whole view (20 ms of every tab switch at low power), and raising the view over the others cost more still.
+        private TranslateTransform[] _viewShifts = Array.Empty<TranslateTransform>();
+        private const double TabFar = 100000;
+
         private LayerFade? _homeBackdropFade;
         private bool _shellActive, _launcherForeground;
         private bool LauncherIsActive => _shellActive && _launcherForeground;
@@ -116,14 +122,12 @@ namespace Scarlett.Pages
             _views = _tabs.Select(t => t.Value.Surface.View).ToArray();
 
             var fade = Motion.Normal;
-            for (int i = 1; i < _views.Length; i++)
-            {
-                _views[i].Visibility = Visibility.Collapsed;
-                _views[i].IsHitTestVisible = false;
-            }
+            for (int i = 1; i < _views.Length; i++) _views[i].Visibility = Visibility.Collapsed;
+            _viewShifts = _views.Select((view, i) => new TranslateTransform { X = i == 0 ? 0 : TabFar }).ToArray();
+            for (int i = 0; i < _views.Length; i++) _views[i].RenderTransform = _viewShifts[i];
             // The views and Home's backdrop fade and slide on the compositor (LayerFade), so they get none of XAML's own
             // transitions: an element with one doesn't give its visual out.
-            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true))).ToArray();
+            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true), away: () => TabFadedOut(i))).ToArray();
             _homeBackdropFade = new LayerFade(HomeBackdrop, shown: true);
             foreach (var el in new UIElement[] { PlainBackdrop, Scrim, Toast })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
@@ -205,6 +209,7 @@ namespace Scarlett.Pages
             LosslessScaling.Start(DispatcherQueue, () => GameMenuOverGame);
             Rebuild();
             ShowTab(_homeSurface);
+            StartWarmingTabs();
             _ = LibraryService.RefreshAsync();
             StartPerfProbe();
         }
@@ -384,6 +389,7 @@ namespace Scarlett.Pages
 
         private void OnPad(PadButton b)
         {
+            _lastInput = Environment.TickCount64;
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
@@ -462,6 +468,14 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>A view has faded out: it goes out of reach of touches, and the shield comes down with the last one.</summary>
+        private void TabFadedOut(int view)
+        {
+            _viewShifts[view].X = TabFar;
+            // A view asked for again before it had gone doesn't report: the one that went out for it does.
+            if (!_viewFades.Any(fade => fade.FadingOut)) TabShield.IsHitTestVisible = false;
+        }
+
         /// <summary>Where a tab's view rests while another tab is up: a little to its side.</summary>
         private static Vector3 TabAside(bool right) => new(right ? 60 : -60, 0, 0);
 
@@ -473,8 +487,8 @@ namespace Scarlett.Pages
             int to = TabPlace(tab);
             _surfaces.SetBase(tab);
             _zone = Zone.Content;
-            // A tab's view stays laid out and drawn once it has been shown: hidden on the compositor (LayerFade) and not
-            // hit-testable while another tab is up. Collapsing it after the slide meant every switch laid the whole tab
+            // A tab's view stays laid out and drawn once it has been shown: hidden on the compositor (LayerFade) and
+            // out of reach of touches (TabFar) while another tab is up. Collapsing it after the slide meant every switch laid the whole tab
             // out again in one frame (100+ ms with Game Pass's and the Store's shelves at low power), and fading it with
             // its own Opacity meant every switch drew it again in one frame (40–75 ms).
             var fade = Motion.Normal;
@@ -483,8 +497,10 @@ namespace Scarlett.Pages
                 bool on = i == to;
                 if (on) _views[i].Visibility = Visibility.Visible;
                 // Tabs sit side by side: views to the left of the current one slide left, to the right slide right.
-                _viewFades[i].Show(on, fade, TabAside(right: i > to));
-                _views[i].IsHitTestVisible = on;
+                // The view coming in is back in its place for touches; the one going out leaves when it has faded
+                // (TabFadedOut), and the shield takes the touches until then.
+                if (on && _viewShifts[i].X != 0) _viewShifts[i].X = 0;
+                if (_viewFades[i].Show(on, fade, TabAside(right: i > to))) TabShield.IsHitTestVisible = true;
             }
             _homeBackdropFade?.Show(tab == _homeSurface, fade);
             PlainBackdrop.Opacity = tab == _homeSurface ? 0 : 1;

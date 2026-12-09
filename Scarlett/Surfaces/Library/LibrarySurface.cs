@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
     /// <see cref="LibraryViewModel"/>; the titles come from <see cref="LibraryFeed"/>. The game page, panels and the
     /// achievements a tile opens are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface
+    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface, IWarmSurface
     {
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -107,6 +107,16 @@ namespace Scarlett.Surfaces
 
         public void Deactivate() { }
 
+        public void Warm()
+        {
+            if (!_dirty || !_host.LauncherIsActive || _host.IsShowing(this)) return;
+            _dirty = false;
+            try { BuildCore(); }
+            catch (Exception ex) { DebugLogger.Log($"[CRASH/library] {ex}"); }
+            // Not on screen: as for a tab you have switched away from, what was decoded for it stays.
+            _grid.SetActive(false, keepArtwork: true);
+        }
+
         public bool HandleInput(PadButton b)
         {
             switch (b)
@@ -172,6 +182,7 @@ namespace Scarlett.Surfaces
         public void Build()
         {
             _dirty = true;
+            if (!_host.IsShowing(this)) _host.WarmSoon(this);
             if (!_host.IsShowing(this) || !_host.LauncherIsActive || _host.PageOrMenuOpen) return;
             _dirty = false;
             try { BuildCore(); }
