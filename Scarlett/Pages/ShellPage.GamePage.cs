@@ -642,15 +642,6 @@ namespace Scarlett.Pages
 
                     HandlePrompt(stage.Prompt);
 
-                    // The player went to the window the loading screen offers on their own (app switcher, Xbox button, touch):
-                    // show it as if they had pressed Y, instead of covering it and taking the foreground back.
-                    if (_surfaced == IntPtr.Zero && _pendingWindow is { Hint: null } pending && LaunchMonitor.IsAlive(pending.Hwnd))
-                    {
-                        var front = LaunchMonitor.Foreground;
-                        if (front != hwnd && front != (_loadingSurface?.Handle ?? IntPtr.Zero) && LaunchMonitor.SameProcess(front, pending.Hwnd))
-                            ShowPendingWindow(inFront: front);
-                    }
-
                     if (_surfaced == IntPtr.Zero)
                     {
                         LaunchMonitor.PushBehind(monitor.OtherWindows);
@@ -755,9 +746,10 @@ namespace Scarlett.Pages
         {
             if (_loadingWindow == IntPtr.Zero) return;
             RestoreLoadingPage();
+            // Locked while the loading screen holds the front, on the surface too (see ReturnToLoadingSurface).
+            LaunchMonitor.LockForeground(false);
             if (App.KeepOnTop)
             {
-                LaunchMonitor.LockForeground(false);
                 LaunchMonitor.SetTopmost(_loadingWindow, false);
                 App.KeepOnTop = false;
             }
@@ -838,23 +830,18 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
-        /// <param name="inFront">The launcher's window the player already brought to the front themselves: kept there as it is.</param>
-        private void ShowPendingWindow(IntPtr inFront = default)
+        private void ShowPendingWindow()
         {
             if (_pendingWindow is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
-            bool alreadyInFront = inFront != IntPtr.Zero;
-            _surfaced = alreadyInFront ? inFront : w.Hwnd;
+            _surfaced = w.Hwnd;
             _surfacedAt = DateTime.UtcNow;
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
             if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
             LaunchMonitor.LockForeground(false);
-            if (alreadyInFront) LaunchMonitor.SetTopmost(inFront, true);
-            _surfacedInFront = alreadyInFront || LaunchMonitor.Surface(w.Hwnd);
+            _surfacedInFront = LaunchMonitor.Surface(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
-            DebugLogger.Log(alreadyInFront
-                ? $"[Launch] player switched to {w.Owner} window \"{w.Title}\"; showing it"
-                : $"[Launch] player asked to see {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
+            DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
         }
 
         /// <summary>
@@ -883,18 +870,20 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>
+        /// Put the loading screen back over a window that was shown. With <paramref name="restoreFocus"/> (the player
+        /// pressed Y) Scarlett takes the foreground back too: the loading surface never activates, so without that the
+        /// launcher would keep the front, and the controller, behind it.
+        /// </summary>
         private void ReturnToLoadingSurface(bool restoreFocus)
         {
-            if (_loadingPageIndex >= 0)
-            {
-                _loadingSurface?.ShowOver(_loadingWindow);
-                return;
-            }
             if (restoreFocus)
             {
                 LaunchMonitor.BringToFront(App.MainHwnd);
                 if (LaunchMonitor.Foreground != App.MainHwnd) App.ForceForeground();
             }
+            // Shown after taking the foreground, so the main window's brief trip through the topmost band can't end above it.
+            if (_loadingPageIndex >= 0) _loadingSurface?.ShowOver(_loadingWindow);
             LaunchMonitor.LockForeground(true);
         }
 
