@@ -153,7 +153,6 @@ namespace Scarlett.Services.Library
         /// <summary>Official store and SteamGridDB choices for a game or an explicit artwork search.</summary>
         public static async Task<List<ArtChoice>> GetChoicesAsync(Game game, ArtKind kind, string? search = null)
         {
-            if (game.IsApp) return new();
             var xbox = XboxChoiceAsync(game, kind, search);
             var steam = SteamChoiceAsync(game, kind, search);
             var community = ApiKey == null ? Task.FromResult(new List<ArtChoice>())
@@ -359,6 +358,9 @@ namespace Scarlett.Services.Library
                 await Gate.WaitAsync();
                 try
                 {
+                    // Software from Steam has the art Steam shows for it, found by its app ID. Without any, its own icon.
+                    if (game.IsApp && game.Source == GameSource.Steam)
+                        return await SteamAppArtAsync(game, kind, file) ?? await IconTileAsync(game, kind, file);
                     // Apps you added aren't games: looking them up by name only finds some game's art. They get their own icon.
                     if (game.IsApp) return await IconTileAsync(game, kind, file);
 
@@ -475,7 +477,19 @@ namespace Scarlett.Services.Library
             }
         }
 
-        // ── Icons (apps you added) ──────────────────────────────────────
+        /// <summary>Steam's own art for software in the Steam library: what the Steam client keeps on disk, then Steam's servers.</summary>
+        private static async Task<string?> SteamAppArtAsync(Game game, ArtKind kind, string file)
+        {
+            if (kind == ArtKind.Landscape && game.LocalLandscape is string header && CopyLocal(header, file)) return file;
+            if (LocalSource(game, kind) is string local && CopyLocal(local, file)) return file;
+            var miss = file + ".miss";
+            if (File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry) return null;
+            if (await DownloadSteamArtAsync(game.SourceId, kind, file)) return file;
+            File.WriteAllText(miss, "");
+            return null;
+        }
+
+        // ── Icons (apps) ────────────────────────────────────────────────
 
         /// <summary>A tile for an app: its own icon, centred on a dark background, in the shape of the art kind.</summary>
         private static async Task<string?> IconTileAsync(Game game, ArtKind kind, string file)
@@ -535,7 +549,10 @@ namespace Scarlett.Services.Library
             }
         }
 
-        /// <summary>The app's own icon: a Store app's logo, or the icon of the program or shortcut.</summary>
+        /// <summary>
+        /// The app's own icon: a Store app's logo, or the icon of the program or shortcut. Software from a store's
+        /// library has no program on record, so the largest one in its folder stands for it.
+        /// </summary>
         private static async Task<Windows.Storage.Streams.IRandomAccessStream?> AppIconAsync(Game game)
         {
             if (game.LaunchKind == LaunchKind.Aumid)
@@ -548,13 +565,14 @@ namespace Scarlett.Services.Library
                             return await entry.DisplayInfo.GetLogo(new Windows.Foundation.Size(256, 256)).OpenReadAsync();
                 return null;
             }
-            if (game.LaunchKind == LaunchKind.Exe && File.Exists(game.LaunchTarget))
-            {
-                var f = await StorageFile.GetFileFromPathAsync(game.LaunchTarget);
-                return await f.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 256,
-                    Windows.Storage.FileProperties.ThumbnailOptions.ResizeThumbnail);
-            }
-            return null;
+            string? program = game.LaunchKind == LaunchKind.Exe && File.Exists(game.LaunchTarget) ? game.LaunchTarget
+                : game.Source != GameSource.Manual && game.InstallDir is string dir && Directory.Exists(dir)
+                    ? new DirectoryInfo(dir).EnumerateFiles("*.exe").OrderByDescending(exe => exe.Length).FirstOrDefault()?.FullName
+                    : null;
+            if (program == null) return null;
+            var f = await StorageFile.GetFileFromPathAsync(program);
+            return await f.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 256,
+                Windows.Storage.FileProperties.ThumbnailOptions.ResizeThumbnail);
         }
 
         // ── Microsoft Store ─────────────────────────────────────────────

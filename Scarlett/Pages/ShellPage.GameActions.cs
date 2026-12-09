@@ -36,7 +36,7 @@ namespace Scarlett.Pages
             // switch to it. Apps have them on already (and off from the layout card).
             AddGameAction("desktopControls", 200, g => !g.IsApp, DesktopInGameRow);
             // Apps get no game art.
-            AddGameAction("artwork", 300, g => !g.IsApp, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
+            AddGameAction("artwork", 300, null, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
             AddGameAction("details", 350, g => !g.IsApp, g => new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
             AddGameAction("launchOptions", 400, g => GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null, g => new PadRow
             {
@@ -77,7 +77,7 @@ namespace Scarlett.Pages
                 var earned = PlayStats.AchievementSummary(g)!.Value;
                 return new PadRow { Label = L10n.Get("Achievements"), Detail = L10n.Format("AchievementsSummary", earned.Unlocked, earned.Total), Glyph = "", Invoke = () => OpenAchievements(g) };
             });
-            AddGameAction("refreshArtwork", 800, g => !g.IsApp, g => new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
+            AddGameAction("refreshArtwork", 800, null, g => new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
             AddGameAction("installFolder", 900, g => g.InstallDir != null && Directory.Exists(g.InstallDir), g => new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "\uE838", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
             AddGameAction("remove", 1000, g => g.Source is GameSource.Manual or GameSource.Emulated, g => new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "\uE74D", Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); ShowToast(L10n.Format("Removed0", g.Name)); }) });
             AddGameAction("uninstall", 1100, Uninstaller.CanUninstall, g => new PadRow
