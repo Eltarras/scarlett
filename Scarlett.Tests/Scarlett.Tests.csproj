@@ -104,6 +104,8 @@
     <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Settings/SettingsViewModel.cs" Link="Surfaces/SettingsViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />
+    <Compile Include="../Scarlett/Surfaces/ShellTabs.cs" Link="Surfaces/ShellTabs.cs" />
+    <Compile Include="../Scarlett/Surfaces/Tour/WelcomeTourViewModel.cs" Link="Surfaces/WelcomeTourViewModel.cs" />
     <Compile Include="../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />
     <Compile Include="../Scarlett/Models/DesktopControlsSettings.cs" Link="Models/DesktopControlsSettings.cs" />

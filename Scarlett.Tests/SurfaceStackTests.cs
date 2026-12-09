@@ -287,5 +287,75 @@ namespace Scarlett.Tests
             stack.Remove(menu);
             Assert.False(stack.Contains(menu));
         }
+
+        [Fact]
+        public void TheGuideSeesEachPressFirstAndHoldsBackWhatItUses()
+        {
+            // The welcome tour: it runs over the panels and the screens, and a press it holds back reaches none of them.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var home = new Screen("home", log);
+            var panels = new Screen("panels", log);
+            var tour = new Screen("tour", log);
+            stack.SetBase(home);
+            stack.OpenPanels(panels);
+            stack.ShowGuide(tour);
+            Assert.Same(tour, stack.Guide);
+            Assert.True(stack.Contains(tour));
+            log.Clear();
+
+            Assert.True(stack.Intercept(PadButton.A));
+            Assert.Equal(new[] { "tour A" }, log);
+        }
+
+        [Fact]
+        public void APressTheGuideLetsThroughGoesOnAsUsual()
+        {
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var home = new Screen("home", log);
+            var tour = new Screen("tour", log) { Uses = false };
+            stack.SetBase(home);
+            stack.ShowGuide(tour);
+            log.Clear();
+
+            Assert.False(stack.Intercept(PadButton.Right));
+            Assert.True(stack.Route(PadButton.Right));
+            Assert.Equal(new[] { "tour Right", "home Right" }, log);
+        }
+
+        [Fact]
+        public void TheGuideCoversNothing()
+        {
+            // The shell's own buttons (LB / RB, ≡, ⧉) still work under it: only panels and screens over the tab cover it.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var home = new Screen("home", log);
+            stack.SetBase(home);
+            stack.ShowGuide(new Screen("tour", log));
+            Assert.False(stack.Covered);
+            Assert.Same(home, stack.Top);
+        }
+
+        [Fact]
+        public void WithNoGuidePressesAreNotIntercepted()
+        {
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var tour = new Screen("tour", log);
+            stack.SetBase(new Screen("home", log));
+            Assert.False(stack.Intercept(PadButton.A));
+
+            stack.ShowGuide(tour);
+            stack.ShowGuide(tour);
+            stack.HideGuide(new Screen("other", log));
+            Assert.Same(tour, stack.Guide);
+            stack.HideGuide(tour);
+            stack.HideGuide(tour);
+            Assert.Null(stack.Guide);
+            Assert.False(stack.Contains(tour));
+            Assert.False(stack.Intercept(PadButton.A));
+            Assert.Equal(new[] { "tour up", "tour down" }, log);
+        }
     }
 }

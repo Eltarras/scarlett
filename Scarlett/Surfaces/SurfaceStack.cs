@@ -28,7 +28,7 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// The screens on top of each other: a tab at the bottom, anything opened over it above (the game page, its media
     /// viewer, the game menu), and the panels over everything while one is open. Input goes to the top and falls through
-    /// until one uses it.
+    /// until one uses it. A guide (the welcome tour) sees each press before all of them.
     /// </summary>
     internal sealed class SurfaceStack
     {
@@ -49,12 +49,19 @@ namespace Scarlett.Surfaces
 
         public IStackedSurface? Top => Panels ?? TopScreen;
 
+        /// <summary>
+        /// The guide while it runs (the welcome tour), over everything: it sees each press before the panels, the screens and
+        /// the shell's own buttons, and holds back the ones it doesn't allow; the rest go on as if it weren't there. It
+        /// covers nothing (<see cref="Covered"/> and <see cref="Top"/> leave it out). Null while none runs.
+        /// </summary>
+        public IStackedSurface? Guide { get; private set; }
+
         /// <summary>Something is open over the tab: a screen or a panel.</summary>
         public bool Covered => Panels != null || _over.Count > 0;
 
         /// <summary>The screen is on the stack: the tab, something open over it, or the panels.</summary>
         public bool Contains(IStackedSurface surface) =>
-            ReferenceEquals(Base, surface) || ReferenceEquals(Panels, surface) || _over.Contains(surface);
+            ReferenceEquals(Base, surface) || ReferenceEquals(Panels, surface) || ReferenceEquals(Guide, surface) || _over.Contains(surface);
 
         /// <summary>A tab takes the bottom; the one it replaces is deactivated. What's open over it stays.</summary>
         public void SetBase(IStackedSurface surface)
@@ -106,6 +113,28 @@ namespace Scarlett.Surfaces
             Panels = null;
             panels.Deactivate();
         }
+
+        /// <summary>The guide starts: it has each press first until it ends.</summary>
+        public void ShowGuide(IStackedSurface guide)
+        {
+            if (ReferenceEquals(Guide, guide)) return;
+            Guide = guide;
+            guide.Activate();
+        }
+
+        /// <summary>The guide ended (or went off screen with the launcher).</summary>
+        public void HideGuide(IStackedSurface guide)
+        {
+            if (!ReferenceEquals(Guide, guide)) return;
+            Guide = null;
+            guide.Deactivate();
+        }
+
+        /// <summary>
+        /// The press goes to the guide, ahead of everything else. True when it used it or held it back: nothing else sees it
+        /// then. False lets it through to the panels, the screens and the shell as usual.
+        /// </summary>
+        public bool Intercept(PadButton button) => Guide?.HandleInput(button) == true;
 
         /// <summary>The press goes to the panels first, then to the top screen, then down. True when one used it.</summary>
         public bool Route(PadButton button)

@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
     /// buying is the only hand-off to a store (checkout). The view for <see cref="StoreViewModel"/>; the games come
     /// from <see cref="StoreFeed"/>.
     /// </summary>
-    internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface
+    internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface
     {
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -81,8 +81,8 @@ namespace Scarlett.Surfaces
         public FrameworkElement View => _view;
         public string? FocusId => _shelves.Current?.Id;
 
-        /// <summary>The game under the cursor, for ≡ Options.</summary>
-        public StoreGame? FocusedGame => _shelves.Current is StoreItem tile ? _model.GameFor(Cursor(tile)) : null;
+        /// <summary>The cheapest copy of the game under the cursor, for ≡ Options.</summary>
+        public object? OptionsItem => (_shelves.Current is StoreItem tile ? _model.GameFor(Cursor(tile)) : null)?.Cheapest?.Item;
 
         public void Activate() => _feed.Load();
 

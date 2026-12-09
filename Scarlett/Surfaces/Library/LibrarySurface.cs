@@ -23,7 +23,7 @@ namespace Scarlett.Surfaces
     /// <see cref="LibraryViewModel"/>; the titles come from <see cref="LibraryFeed"/>. The game page, panels and the
     /// achievements a tile opens are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface
+    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface
     {
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -102,7 +102,7 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>What's under the cursor, for ≡ Options: a game, an owned store copy, or a download's game.</summary>
-        public object? FocusedItem => InDownloads ? FocusedJob?.Item : _grid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
+        public object? OptionsItem => InDownloads ? FocusedJob?.Item : _grid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
             : _grid.Current?.Tag is AchievementTile tile ? tile.Game : _grid.Current?.Tag;
 
         private bool InDownloads => _host.IsShowing(this) && _model.Section == LibrarySection.Downloads;

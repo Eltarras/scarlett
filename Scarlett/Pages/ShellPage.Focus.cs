@@ -58,7 +58,7 @@ namespace Scarlett.Pages
                     {
                         case PadButton.Left when _zoneIndex > 0: SetZone(Zone.Header, _zoneIndex - 1); break;
                         case PadButton.Right when _zoneIndex < items.Count - 1: SetZone(Zone.Header, _zoneIndex + 1); break;
-                        case PadButton.Down or PadButton.B: SetZone(_tab == Tab.Home && _homeSurface.HeroGame != null ? Zone.Hero : Zone.Content); break;
+                        case PadButton.Down or PadButton.B: SetZone(ShowingTab == _homeSurface && _homeSurface.HeroGame != null ? Zone.Hero : Zone.Content); break;
                         case PadButton.A:
                             var target = items[_zoneIndex];
                             SetZone(Zone.Content);
@@ -72,7 +72,7 @@ namespace Scarlett.Pages
                 case Zone.Rail:
                 {
                     // Only a screen with a rail (the Library) has one: switching tabs puts the cursor back in the content.
-                    if (SurfaceOf(_tab) is not IRailSurface rail) return false;
+                    if (ShowingTab is not IRailSurface rail) return false;
                     int index = rail.RailIndex;
                     switch (b)
                     {
@@ -80,7 +80,7 @@ namespace Scarlett.Pages
                         case PadButton.Up: SetZone(Zone.Header, HeaderItems().Count - 1); break;
                         case PadButton.Down when index < rail.RailCount - 1: SelectRail(rail, index + 1); break;
                         case PadButton.Right or PadButton.A: SetZone(Zone.Content); break;
-                        case PadButton.B: SetZone(Zone.Content); ShowTab(Tab.Home); break;
+                        case PadButton.B: SetZone(Zone.Content); ShowTab(_homeSurface); break;
                     }
                     return true;
                 }
@@ -98,7 +98,7 @@ namespace Scarlett.Pages
         /// <summary>Called when content can't move further: hop to the rail (left, on a screen with one) or header (up).</summary>
         private void LeaveContent(PadButton b)
         {
-            if (b == PadButton.Left && SurfaceOf(_tab) is IRailSurface) SetZone(Zone.Rail);
+            if (b == PadButton.Left && ShowingTab is IRailSurface) SetZone(Zone.Rail);
             else if (b == PadButton.Up) SetZone(Zone.Header, HeaderItems().Count - 1);
         }
     }

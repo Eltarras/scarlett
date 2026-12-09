@@ -54,12 +54,20 @@ namespace Scarlett.Pages
         /// <summary>Settings, a panel on <see cref="_panels"/>: the shell opens it and builds its categories' rows.</summary>
         private readonly SettingsSurface _settings;
 
-        /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
+        /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
+        private readonly WelcomeTourSurface _tour;
+
+        /// <summary>The tabs, in <see cref="ShellTabs.Order"/>: the header's labels and the views go by their place here.</summary>
         private readonly ISurface[] _tabSurfaces;
 
         private readonly SurfaceStack _surfaces = new();
 
-        private ISurface SurfaceOf(Tab tab) => _tabSurfaces[(int)tab];
+        /// <summary>The tab showing: the surface stack's base (Home from the start).</summary>
+        private ISurface ShowingTab => (ISurface)_surfaces.Base!;
+
+        private int TabPlace(ISurface tab) => Array.IndexOf(_tabSurfaces, tab);
+
+        private ISurface TabById(string id) => _tabSurfaces[Array.FindIndex(_tabSurfaces, tab => tab.Id == id)];
 
         /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/>, <see cref="_homeSurface"/>, <see cref="_librarySurface"/>, <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.</summary>
         private ISurface[] CreateTabSurfaces() => new ISurface[]
@@ -95,7 +103,7 @@ namespace Scarlett.Pages
         {
             if (!_shellActive || _gameMenu.TourPreviewShowing) return;
             // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
-            if (TourActive && CurrentTourStop != TourStop.System) return;
+            if (TourActive && _tour.Stop != TourStop.System) return;
             _gameMenu.OpenHomeMenu(tab);
         }
 
@@ -111,15 +119,31 @@ namespace Scarlett.Pages
 
         internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
 
+        // ── The welcome tour, as the rest of the shell and MainWindow ask for it ──
+
+        private bool TourActive => _tour.TourActive;
+
+        /// <summary>Start the tour the first time the launcher shows Home after setup; keep it on screen while it runs.</summary>
+        private void ShowWelcomeTourIfNeeded() => _tour.ShowWelcomeTourIfNeeded();
+
+        /// <summary>Take the tour off screen without finishing it (the launcher went away); it starts over next time.</summary>
+        private void HideWelcomeTour() => _tour.HideWelcomeTour();
+
+        /// <summary>Settings → Updates and about → Take the tour.</summary>
+        private void RestartWelcomeTour() => _tour.RestartWelcomeTour();
+
+        /// <summary>The Command Center button while the tour asks for it: the tour shows its preview of the menu.</summary>
+        internal bool TryOpenTourMenu() => _tour.TryOpenTourMenu();
+
         // ── What the shell offers its screens ──
 
-        bool IShellHost.IsShowing(ISurface surface) => SurfaceOf(_tab) == surface;
+        bool IShellHost.IsShowing(ISurface surface) => ShowingTab == surface;
 
-        bool IShellHost.HasFocus(ISurface surface) => _zone == Zone.Content && SurfaceOf(_tab) == surface;
+        bool IShellHost.HasFocus(ISurface surface) => _zone == Zone.Content && ShowingTab == surface;
 
         void IShellHost.UpdateFooter() => UpdateFooter();
 
-        void IShellHost.GoHome() => ShowTab(Tab.Home);
+        void IShellHost.GoHome() => ShowTab(_homeSurface);
 
         void IShellHost.LeaveContent(PadButton button) => LeaveContent(button);
 
@@ -144,7 +168,7 @@ namespace Scarlett.Pages
 
         bool IShellHost.CursorInContent => _zone == Zone.Content && !CursorOnSearch;
 
-        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && SurfaceOf(_tab) == surface;
+        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && ShowingTab == surface;
 
         void IShellHost.SelectSearch() => SelectSearch();
 
@@ -162,7 +186,7 @@ namespace Scarlett.Pages
 
         bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _gameMenu.IsOpen;
 
-        bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && SurfaceOf(_tab) == surface;
+        bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && ShowingTab == surface;
 
         void IShellHost.OpenEntry(LibraryEntry entry) => _gamePage.OpenEntry(entry);
 
@@ -184,9 +208,9 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
 
-        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && SurfaceOf(_tab) == surface ? _zoneIndex : -1;
+        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && ShowingTab == surface ? _zoneIndex : -1;
 
-        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && SurfaceOf(_tab) == surface;
+        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && ShowingTab == surface;
 
         void IShellHost.SelectHero(int index) => SetZone(Zone.Hero, index);
 
@@ -194,7 +218,7 @@ namespace Scarlett.Pages
 
         void IShellHost.SelectContent() => SetZone(Zone.Content);
 
-        void IShellHost.OpenLibrary() => ShowTab(Tab.Library);
+        void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 
         void IShellHost.OpenOptions() => OpenOptions();
 
@@ -207,7 +231,7 @@ namespace Scarlett.Pages
         void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
 
         // The tab names are the same strings the page's Back button names its tab by.
-        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : TabNames[(int)_tab];
+        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : TabNames[TabPlace(ShowingTab)];
 
         void IShellHost.PageClosed(bool back) => FinishCatalogGame(back);
 
@@ -256,6 +280,14 @@ namespace Scarlett.Pages
         void IShellHost.AdjustTrigger(Game? game, bool left, int step) => AdjustTrigger(game, left, step);
 
         void IShellHost.RunFpsSetup() => RunFpsSetup();
+
+        bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
+
+        FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;
+
+        bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
+
+        bool IShellHost.IsTabVisible(string id) => IsTabVisible(id);
 
         void IShellHost.FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             FillLosslessScalingCard(body, game, row);

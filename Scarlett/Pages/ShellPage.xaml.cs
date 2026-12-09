@@ -26,18 +26,17 @@ namespace Scarlett.Pages
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
-    /// page, the game menu, the living room's menus, the panel stack and the Settings root moved out.
+    /// page, the game menu, the living room's menus, the panel stack, the Settings root and the welcome tour moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
-        private enum Tab { Home, Library, GamePass, Store, Friends }
+        /// <summary>The tabs' names along the header, in <see cref="ShellTabs.Order"/>.</summary>
         private static readonly string[] TabNames = { L10n.Get("Home"), L10n.Get("Library"), L10n.Get("GamePass"), L10n.Get("Store"), L10n.Get("Friends") };
 
         private readonly ControllerInput _input;
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
         private readonly List<TextBlock> _tabLabels = new();
         private FrameworkElement[] _views = Array.Empty<FrameworkElement>();
-        private Tab _tab = Tab.Home;
         private bool _shellActive, _launcherForeground;
         private bool LauncherIsActive => _shellActive && _launcherForeground;
 
@@ -87,7 +86,18 @@ namespace Scarlett.Pages
             {
                 Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
             });
+            _tour = new WelcomeTourSurface(this, _surfaces, _homeSurface, _librarySurface, _gameMenu, new WelcomeTourParts
+            {
+                WelcomeTour = WelcomeTour, TourDim = TourDim, TourRing = TourRing, WelcomeTourMenuHost = WelcomeTourMenuHost,
+                TourCard = TourCard, TourPrompt = TourPrompt, TourSkipBar = TourSkipBar, WelcomeTourCount = WelcomeTourCount,
+                WelcomeTourTitle = WelcomeTourTitle, WelcomeTourBody = WelcomeTourBody, TourPromptRow = TourPromptRow,
+                WelcomeTourSkip = WelcomeTourSkip, RowHost = RowHost, OptionsButton = OptionsButton, HeaderPower = HeaderPower,
+                TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
+            });
+            _tour.Finished += OnWelcomeTourFinished;
             _tabSurfaces = CreateTabSurfaces();
+            // Home is the tab from the start: ShowTab brings it up once the rest is ready.
+            _surfaces.SetBase(_homeSurface);
             _views = _tabSurfaces.Select(s => s.View).ToArray();
 
             var fade = Motion.Normal;
@@ -113,7 +123,7 @@ namespace Scarlett.Pages
             {
                 var label = new TextBlock { Text = name, FontSize = TypeRamp.Subtitle, Padding = new Thickness(0, 6, 0, 6) };
                 int index = _tabLabels.Count;
-                label.Tapped += (_, _) => ShowTab((Tab)index);
+                label.Tapped += (_, _) => ShowTab(_tabSurfaces[index]);
                 _tabLabels.Add(label);
                 TabStrip.Children.Add(label);
             }
@@ -165,7 +175,7 @@ namespace Scarlett.Pages
             PowerService.Start(DispatcherQueue);
             LosslessScaling.Start(DispatcherQueue, () => GameMenuOverGame);
             Rebuild();
-            ShowTab(Tab.Home);
+            ShowTab(_homeSurface);
             _ = LibraryService.RefreshAsync();
             StartPerfProbe();
         }
@@ -232,7 +242,7 @@ namespace Scarlett.Pages
 
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
         private bool GoodMomentToUpdate() =>
-            LauncherIsActive && _tab == Tab.Home && _panels.Count == 0 && !_gamePage.IsOpen
+            LauncherIsActive && ShowingTab == _homeSurface && _panels.Count == 0 && !_gamePage.IsOpen
             && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null;
 
         private async void CheckForUpdate()
@@ -307,11 +317,7 @@ namespace Scarlett.Pages
             bool launcher = LauncherIsActive;
             if (launcher && !_clock.IsEnabled) { UpdateStatus(); _clock.Start(); }
             else if (!launcher) _clock.Stop();
-            if (TourActive && _tourTimer != null)
-            {
-                if (launcher && !_tourTimer.IsEnabled) _tourTimer.Start();
-                else if (!launcher) { _tourTimer.Stop(); _tourSkipSince = null; }
-            }
+            _tour.Present(launcher);
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
@@ -326,10 +332,10 @@ namespace Scarlett.Pages
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             foreach (var surface in _tabSurfaces)
-                if (surface is IArtSurface art) art.Present(browse && SurfaceOf(_tab) == surface, launcher);
+                if (surface is IArtSurface art) art.Present(browse && ShowingTab == surface, launcher);
 
             // Home, after the others: its row and hero are brought up to date, or stop.
-            _homeSurface.Present(browse && _tab == Tab.Home);
+            _homeSurface.Present(browse && ShowingTab == _homeSurface);
         }
 
         private void ApplySettings()
@@ -347,7 +353,8 @@ namespace Scarlett.Pages
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
             // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
             if (_switchWindow != null) { _switchWindow.Handle(b); return; }
-            if (HandleWelcomeTour(b)) return;
+            // The welcome tour, while it runs, is the stack's guide: it has each press first and holds back what it doesn't allow.
+            if (_surfaces.Intercept(b)) return;
             // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).
@@ -388,26 +395,20 @@ namespace Scarlett.Pages
 
         private void SwitchTab(int delta)
         {
-            int index = (int)_tab;
-            do { index = (index + delta + TabNames.Length) % TabNames.Length; }
-            while (!IsTabVisible((Tab)index));
-            ShowTab((Tab)index);
+            ShowTab(TabById(ShellTabs.Step(ShowingTab.Id, delta, IsTabVisible)));
             UiSound.Play(ElementSoundKind.MoveNext);
         }
 
-        private static bool IsTabVisible(Tab tab) => tab switch
-        {
-            Tab.GamePass => !SettingsStore.Data.HideGamePass,
-            Tab.Store => !SettingsStore.Data.HideStore,
-            Tab.Friends => !SettingsStore.Data.HideFriends,
-            _ => true,
-        };
+        private static bool IsTabVisible(string id) =>
+            ShellTabs.IsVisible(id, SettingsStore.Data.HideGamePass, SettingsStore.Data.HideStore, SettingsStore.Data.HideFriends);
+
+        private static bool IsTabVisible(ISurface tab) => IsTabVisible(tab.Id);
 
         private void ApplyVisibleTabs()
         {
             for (int i = 0; i < _tabLabels.Count; i++)
-                _tabLabels[i].Visibility = IsTabVisible((Tab)i) ? Visibility.Visible : Visibility.Collapsed;
-            if (!IsTabVisible(_tab)) ShowTab(Tab.Home);
+                _tabLabels[i].Visibility = IsTabVisible(_tabSurfaces[i]) ? Visibility.Visible : Visibility.Collapsed;
+            if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
         }
 
         internal void ApplyOnboardingPreferences(bool epicLinked)
@@ -423,13 +424,12 @@ namespace Scarlett.Pages
             }
         }
 
-        private void ShowTab(Tab tab)
+        private void ShowTab(ISurface tab)
         {
             if (!IsTabVisible(tab)) return;
-            if (_tab != tab) ResetSearchCursor();
-            int to = (int)tab;
-            _tab = tab;
-            _surfaces.SetBase(SurfaceOf(tab));
+            if (ShowingTab != tab) ResetSearchCursor();
+            int to = TabPlace(tab);
+            _surfaces.SetBase(tab);
             _zone = Zone.Content;
             // A tab's view stays laid out once it has been shown (transparent and not hit-testable while another tab is
             // up). Collapsing it after the slide meant every switch laid the whole tab out again in one frame:
@@ -443,8 +443,8 @@ namespace Scarlett.Pages
                 // Tabs sit side by side: views to the left of the current one slide left, to the right slide right.
                 _views[i].Translation = new Vector3(on ? 0 : (i < to ? -60 : 60), 0, 0);
             }
-            HomeBackdrop.Opacity = tab == Tab.Home ? 1 : 0;
-            PlainBackdrop.Opacity = tab == Tab.Home ? 0 : 1;
+            HomeBackdrop.Opacity = tab == _homeSurface ? 1 : 0;
+            PlainBackdrop.Opacity = tab == _homeSurface ? 0 : 1;
             UpdateAmbient();
             for (int i = 0; i < _tabLabels.Count; i++)
             {
@@ -456,7 +456,7 @@ namespace Scarlett.Pages
             UpdateFooter();
             RefreshFocusVisuals();
 
-            SurfaceOf(tab).Activate();
+            tab.Activate();
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
             _homeSurface.LayoutRow();
@@ -464,7 +464,7 @@ namespace Scarlett.Pages
 
         private void PlaceTabLine()
         {
-            var text = _tabLabels[(int)_tab];
+            var text = _tabLabels[TabPlace(ShowingTab)];
             if (!text.IsLoaded || !TabStrip.IsLoaded) return; // re-placed from TabStrip.SizeChanged once laid out
             double x;
             try { x = text.TransformToVisual(TabStrip).TransformPoint(new Point(0, 0)).X; }
@@ -482,7 +482,7 @@ namespace Scarlett.Pages
                 hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
                 hints.Add(("B", L10n.Get("BackToGames")));
             }
-            else SurfaceOf(_tab).AddHints(hints);
+            else ShowingTab.AddHints(hints);
             hints.Add(("≡", L10n.Get("Options")));
             hints.Add(("⧉", L10n.Get("System")));
             // Called on every move: rebuild (and re-lay out) the footer only when its hints change.
@@ -530,10 +530,10 @@ namespace Scarlett.Pages
             if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
             CloseAllPanels();
             _gamePage.Close();
-            if (where == "library") { _librarySurface.LeaveDownloads(); ShowTab(Tab.Library); }
-            else if (where == "home") ShowTab(Tab.Home);
-            else if (where == "system") { ShowTab(Tab.Home); OpenHomeMenu(MenuTab.System); }
-            else if (where == DesktopMapPlace) { ShowTab(Tab.Home); OpenDesktopMapSettings(); }
+            if (where == ShellTabs.Library) { _librarySurface.LeaveDownloads(); ShowTab(_librarySurface); }
+            else if (where == ShellTabs.Home) ShowTab(_homeSurface);
+            else if (where == "system") { ShowTab(_homeSurface); OpenHomeMenu(MenuTab.System); }
+            else if (where == DesktopMapPlace) { ShowTab(_homeSurface); OpenDesktopMapSettings(); }
         }
 
         // ── Shared ──────────────────────────────────────────────────────

@@ -21,10 +21,10 @@ namespace Scarlett.Pages
 
         private bool _searchSelected;
 
-        private bool SearchEditing => SurfaceOf(_tab) is ISearchable search && search.SearchEditing;
+        private bool SearchEditing => ShowingTab is ISearchable search && search.SearchEditing;
 
         /// <summary>The cursor is on the current page's search bar (typing or not), so the page's own ring steps aside.</summary>
-        private bool CursorOnSearch => (_searchSelected || SearchEditing) && SurfaceOf(_tab) is ISearchable;
+        private bool CursorOnSearch => (_searchSelected || SearchEditing) && ShowingTab is ISearchable;
 
         private void SelectSearch()
         {
@@ -38,7 +38,7 @@ namespace Scarlett.Pages
         private void BeginSearch()
         {
             if (!_searchSelected) SelectSearch();
-            (SurfaceOf(_tab) as ISearchable)?.BeginTyping();
+            (ShowingTab as ISearchable)?.BeginTyping();
             UpdateFooter();
         }
 
@@ -78,7 +78,7 @@ namespace Scarlett.Pages
             if (SearchEditing)
             {
                 if (button is PadButton.LB or PadButton.RB) return false;
-                if (button == PadButton.A && SurfaceOf(_tab) is ISearchable search) search.SubmitSearch();
+                if (button == PadButton.A && ShowingTab is ISearchable search) search.SubmitSearch();
                 if (button is PadButton.A or PadButton.B or PadButton.Down) LeaveSearch(false);
                 else if (button == PadButton.Up) LeaveSearch(true);
                 return true;
@@ -127,7 +127,7 @@ namespace Scarlett.Pages
         private void ShowDownloads()
         {
             _librarySurface.ShowNext(LibrarySection.Downloads);
-            ShowTab(Tab.Library);
+            ShowTab(_librarySurface);
         }
 
         /// <summary>Keep tile badges, the Downloads section and the header indicator in sync with downloads.</summary>

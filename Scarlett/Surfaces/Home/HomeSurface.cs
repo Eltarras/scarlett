@@ -65,7 +65,7 @@ namespace Scarlett.Surfaces
     /// shell keeps the cursor: on Home it can also be on the hero's buttons or the Quick Resume cards. The game page, the
     /// resume screen, ≡ Options and the panels are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class HomeSurface : ISurface
+    internal sealed class HomeSurface : ISurface, IOptionsSurface
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -241,6 +241,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>The game the hero shows, which ≡ Options is for; null on the Full library tile.</summary>
         public Game? HeroGame => _model.Hero;
+
+        object? IOptionsSurface.OptionsItem => HeroGame;
 
         // ── Layout "row": Quick Resume games first in the row ──
         public static bool RowLayout => HomeFeed.Placement == QuickResumePlacement.Row;

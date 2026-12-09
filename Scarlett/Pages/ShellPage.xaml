@@ -514,7 +514,7 @@
                 <StackPanel Spacing="9">
                     <Grid>
                         <TextBlock x:Name="WelcomeTourCount" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" VerticalAlignment="Center"/>
-                        <Button x:Name="WelcomeTourSkip" Click="WelcomeTourSkip_Click" x:Uid="ShellPageWelcomeTourSkip" Padding="10,3" FontSize="{x:Bind t:TypeRamp.Label}"
+                        <Button x:Name="WelcomeTourSkip" x:Uid="ShellPageWelcomeTourSkip" Padding="10,3" FontSize="{x:Bind t:TypeRamp.Label}"
                                 HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" IsTabStop="False"/>
                     </Grid>
                     <TextBlock x:Name="WelcomeTourTitle" FontSize="{x:Bind t:TypeRamp.TitleLarge}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" TextWrapping="Wrap"/>
