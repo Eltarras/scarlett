@@ -14,6 +14,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
   leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
   listens to Windows saying the keyboard is up before it does.
+- **Legion Go: Legion L and Legion R should now work** (experimental, untested on Legion hardware). Scarlett looked
+  for the buttons one byte too early in the controller's reports on the Legion Go and Go 2, and read the wrong byte
+  on the Legion Go S, so the buttons most likely did nothing. The layouts now follow open-source projects' documented
+  protocols.
+- **Legion Go: power limits follow what the firmware allows on battery and plugged in** (experimental, untested on
+  Legion hardware). Scarlett reads the firmware's own range again whenever the charger is plugged in or out, and
+  never writes outside it. Performance on the original Legion Go is now 20 W, as in Lenovo's own Performance mode.
+- **A diagnostics script for Legion Go owners.** `scripts/legion-diagnostics.ps1` only reads: it collects the device's
+  firmware, sleep and controller details and a short button capture into one text file to attach to the
+  [call for Legion Go testers](https://github.com/Eltarras/scarlett/issues/11). See CONTRIBUTING.md.
 
 ## 0.2.2 (2026-12-08)
 

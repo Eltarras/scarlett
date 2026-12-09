@@ -7,9 +7,18 @@ namespace Scarlett.Services
     /// Where the Legion Go's two extra front buttons are in its controller's reports. Legion L (left, by default opens
     /// Legion Space) and Legion R (right, by default opens Lenovo's quick settings) are not gamepad buttons: they only
     /// show up in the controller's vendor HID collection (usage page 0xFFA0, usage 1), the collection Legion Space reads.
-    /// Layouts as read by Handheld Companion (Controllers/Lenovo) and Handheld Daemon (device/legion_go, const.py):
-    ///   Legion Go, Go 2   report id 0x74, byte 18: 0x80 Legion L, 0x40 Legion R
-    ///   Legion Go S       no report id, first byte: 0x01 Legion L, 0x02 Legion R (USB interface 6; interface 3 is for settings)
+    /// Layouts as Windows' Raw Input delivers them, which is always report id first (0 when the device has none):
+    ///   Legion Go, Go 2   04 &lt;length&gt; 74 …: report id 0x04, byte 2 is 0x74 for input (other values answer settings
+    ///                     commands), byte 18: 0x80 Legion L, 0x40 Legion R
+    ///   Legion Go S       00 …: no report id, 32 data bytes (USB interface 6; interface 3 is for settings); first data
+    ///                     byte: 0x01 Legion L, 0x02 Legion R
+    /// Sources (facts only, no code taken):
+    ///   InputPlumber      https://github.com/ShadowBlip/InputPlumber/blob/main/src/drivers/legion_go/hid_report.rs
+    ///                     (XInputDataReport: report_id, report_size, hid_cmd 0x74, byte 18) and
+    ///                     https://github.com/ShadowBlip/InputPlumber/blob/main/src/drivers/legion_go_s/hid_report.rs
+    ///   Handheld Companion https://github.com/Valkirie/HandheldCompanion/tree/main/HandheldCompanion/Controllers/Lenovo
+    ///                     (FRONT_IDX 18 with the report id kept; Go S read through hidapi, which drops a zero report id)
+    ///   Handheld Daemon   https://github.com/hhd-dev/hhd/tree/master/src/hhd/device/legion_go
     /// <see cref="AllyButtons"/> does the listening and reports them as the Ally's Library and Command Center buttons.
     /// </summary>
     internal static class LegionButtons
@@ -42,6 +51,10 @@ namespace Scarlett.Services
             return null;
         }
 
+        /// <summary>Go and Go 2: the input report's id, and the byte after the length that marks it as input.</summary>
+        internal const byte DetachableReportId = 0x04, DetachableInput = 0x74;
+        internal const int DetachableFrontByte = 18;
+
         /// <summary>
         /// The Legion buttons held in one report as Windows delivers it (report id first; 0 when the device has none),
         /// or null when it isn't a button report.
@@ -50,13 +63,13 @@ namespace Scarlett.Services
         {
             if (kind == LegionControllerKind.Detachable)
             {
-                if (report.Length <= 18 || report[0] != 0x74) return null;
-                return ((report[18] & 0x80) != 0 ? Buttons.LegionL : 0) | ((report[18] & 0x40) != 0 ? Buttons.LegionR : 0);
+                if (report.Length <= DetachableFrontByte || report[0] != DetachableReportId || report[2] != DetachableInput) return null;
+                byte front = report[DetachableFrontByte];
+                return ((front & 0x80) != 0 ? Buttons.LegionL : 0) | ((front & 0x40) != 0 ? Buttons.LegionR : 0);
             }
-            // 64 data bytes; Windows puts a zero report id in front.
-            int first = report.Length > 64 ? 1 : 0;
-            if (report.Length <= first) return null;
-            return ((report[first] & 0x01) != 0 ? Buttons.LegionL : 0) | ((report[first] & 0x02) != 0 ? Buttons.LegionR : 0);
+            // The Go S has no report ids, so Windows puts a zero in front of its 32 data bytes.
+            if (report.Length < 2 || report[0] != 0) return null;
+            return ((report[1] & 0x01) != 0 ? Buttons.LegionL : 0) | ((report[1] & 0x02) != 0 ? Buttons.LegionR : 0);
         }
     }
 }
