@@ -357,6 +357,8 @@ namespace Scarlett.Services
             IntPtr game = IntPtr.Zero;
             LaunchPrompt? prompt = null;   // needs the player
             LaunchPrompt? offer = null;    // can be shown (Y), but is just progress or the launcher's normal UI
+            LaunchPrompt? launcherWindow = null; // a launcher's own window that has been up a while (the newest)
+            DateTime launcherWindowSeen = default;
             _progressDialog = null;
             _xboxScreen = false;
             var now = DateTime.UtcNow;
@@ -437,11 +439,18 @@ namespace Scarlett.Services
                     prompt = new LaunchPrompt(hwnd, _game.Name, WindowText(hwnd), "", new List<PromptButton>(), Alert: true);
 
                 // A custom launcher window that has stayed up a while may want the player (sign-in,
-                // "play offline?", updates). It can't be read; the loading screen offers to show it (Y).
-                if (fromLauncher && offer == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(15) && !IsHidden(hwnd))
-                    offer = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
+                // "play offline?", a cloud save conflict, updates). It can't be read; the loading screen offers to show
+                // it (Y). The newest one is offered: a question a client opens during the launch, not the client's own
+                // window that was already up behind it.
+                if (fromLauncher && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(15) && !IsHidden(hwnd)
+                    && (launcherWindow == null || _seenWindows[hwnd] > launcherWindowSeen))
+                {
+                    launcherWindow = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
+                    launcherWindowSeen = _seenWindows[hwnd];
+                }
                 return true;
             }, IntPtr.Zero);
+            offer ??= launcherWindow;
             prompt ??= offer;
             OtherWindows = others;
 
@@ -659,12 +668,36 @@ namespace Scarlett.Services
         public static void SetTopmost(IntPtr hwnd, bool topmost) =>
             SetWindowPos(hwnd, topmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, NoSizeMoveActivate);
 
-        /// <summary>Put a launcher's window above the (topmost) loading screen so the player can answer it.</summary>
-        public static void Surface(IntPtr hwnd)
+        /// <summary>
+        /// Put a launcher's window above the (topmost) loading screen so the player can answer it, and give it the
+        /// foreground. Returns true once the window's program is in front.
+        /// </summary>
+        public static bool Surface(IntPtr hwnd)
         {
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, 0x0001 | 0x0002);
             ShowWindow(hwnd, 9 /* SW_RESTORE */);
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            if (pid != 0) AllowSetForegroundWindow(pid);
+            if (SetForegroundWindow(hwnd) && SameProcess(GetForegroundWindow(), hwnd)) return true;
+            // Y came from the controller, which Windows doesn't count as input when it decides who may take the
+            // foreground. A harmless Alt tap does count (as in App.TakeForeground).
+            keybd_event(0x12 /* VK_MENU */, 0, 0, UIntPtr.Zero);
+            keybd_event(0x12 /* VK_MENU */, 0, 0x2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
             SetForegroundWindow(hwnd);
+            return SameProcess(GetForegroundWindow(), hwnd);
+        }
+
+        /// <summary>
+        /// Both windows belong to the same program. A launcher often moves the foreground to another of its own windows
+        /// (its modal dialog, say) when one of them is activated.
+        /// </summary>
+        public static bool SameProcess(IntPtr a, IntPtr b)
+        {
+            if (a == IntPtr.Zero || b == IntPtr.Zero) return false;
+            if (a == b) return true;
+            GetWindowThreadProcessId(a, out uint pa);
+            GetWindowThreadProcessId(b, out uint pb);
+            return pa != 0 && pa == pb;
         }
 
         /// <summary>Undo <see cref="Surface"/> (if the window is still around).</summary>
@@ -705,6 +738,8 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern bool LockSetForegroundWindow(uint code);
+        [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint pid);
+        [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);

@@ -530,6 +530,8 @@ namespace Scarlett.Pages
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
         private DateTime _surfacedAt;
+        /// <summary>The shown window's program has had the foreground since it was shown (see <see cref="KeepSurfacedInFront"/>).</summary>
+        private bool _surfacedInFront;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
         private IntPtr _loadingWindow;
         private GameSurfaceWindow? _loadingSurface;
@@ -636,20 +638,18 @@ namespace Scarlett.Pages
                         continue;
                     }
 
-                    // Back in Scarlett while a window is shown (app switcher, Xbox button, or the window closed): put the
-                    // loading screen back, with its controller input, instead of leaving a half-shown state.
-                    if (_surfaced != IntPtr.Zero && DateTime.UtcNow - _surfacedAt > TimeSpan.FromSeconds(1))
-                    {
-                        var front = LaunchMonitor.Foreground;
-                        if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
-                        {
-                            DebugLogger.Log($"[Launch] {g.Name}: back in Scarlett; showing the loading screen again");
-                            ReleaseSurfaced();
-                            ReturnToLoadingSurface(restoreFocus: false);
-                        }
-                    }
+                    if (_surfaced != IntPtr.Zero) KeepSurfacedInFront(g, hwnd);
 
                     HandlePrompt(stage.Prompt);
+
+                    // The player went to the window the loading screen offers on their own (app switcher, Xbox button, touch):
+                    // show it as if they had pressed Y, instead of covering it and taking the foreground back.
+                    if (_surfaced == IntPtr.Zero && _pendingWindow is { Hint: null } pending && LaunchMonitor.IsAlive(pending.Hwnd))
+                    {
+                        var front = LaunchMonitor.Foreground;
+                        if (front != hwnd && front != (_loadingSurface?.Handle ?? IntPtr.Zero) && LaunchMonitor.SameProcess(front, pending.Hwnd))
+                            ShowPendingWindow(inFront: front);
+                    }
 
                     if (_surfaced == IntPtr.Zero)
                     {
@@ -838,18 +838,49 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Put the window that may need the player above the loading screen (Y returns).</summary>
-        private void ShowPendingWindow()
+        /// <param name="inFront">The launcher's window the player already brought to the front themselves: kept there as it is.</param>
+        private void ShowPendingWindow(IntPtr inFront = default)
         {
             if (_pendingWindow is not LaunchPrompt w || !LaunchMonitor.IsAlive(w.Hwnd)) return;
-            _surfaced = w.Hwnd;
+            bool alreadyInFront = inFront != IntPtr.Zero;
+            _surfaced = alreadyInFront ? inFront : w.Hwnd;
             _surfacedAt = DateTime.UtcNow;
             if (_relayed is { Native: false }) { _relayed = null; GpPromptCard.Visibility = Visibility.Collapsed; }
             if (_loadingPageIndex >= 0) _loadingSurface?.Hide();
             LaunchMonitor.LockForeground(false);
-            LaunchMonitor.Surface(w.Hwnd);
+            if (alreadyInFront) LaunchMonitor.SetTopmost(inFront, true);
+            _surfacedInFront = alreadyInFront || LaunchMonitor.Surface(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
-            DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\"");
+            DebugLogger.Log(alreadyInFront
+                ? $"[Launch] player switched to {w.Owner} window \"{w.Title}\"; showing it"
+                : $"[Launch] player asked to see {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
+        }
+
+        /// <summary>
+        /// While a launcher window is shown: if Windows hasn't let it have the foreground yet, keep asking for a few
+        /// seconds (Scarlett still being in front then is not the player coming back). Once it has been in front, the
+        /// player getting back to Scarlett (app switcher, Xbox button) puts the loading screen back, with its
+        /// controller input, instead of leaving a half-shown state.
+        /// </summary>
+        private void KeepSurfacedInFront(Game g, IntPtr hwnd)
+        {
+            var front = LaunchMonitor.Foreground;
+            if (!_surfacedInFront)
+            {
+                if (LaunchMonitor.SameProcess(front, _surfaced)) { _surfacedInFront = true; return; }
+                if (DateTime.UtcNow - _surfacedAt > TimeSpan.FromSeconds(3) || !LaunchMonitor.IsAlive(_surfaced)) return;
+                _surfacedInFront = LaunchMonitor.Surface(_surfaced);
+                if (_surfacedInFront) DebugLogger.Log($"[Launch] {g.Name}: the shown window has the foreground now");
+                return;
+            }
+            if (DateTime.UtcNow - _surfacedAt <= TimeSpan.FromSeconds(1)) return;
+            if (front == hwnd || (_loadingSurface != null && front == _loadingSurface.Handle))
+            {
+                DebugLogger.Log($"[Launch] {g.Name}: back in Scarlett; showing the loading screen again");
+                ReleaseSurfaced();
+                ReturnToLoadingSurface(restoreFocus: false);
+            }
         }
 
         private void ReturnToLoadingSurface(bool restoreFocus)
@@ -961,6 +992,7 @@ namespace Scarlett.Pages
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
             _surfaced = IntPtr.Zero;
+            _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;
         }
 
