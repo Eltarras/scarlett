@@ -1616,7 +1616,7 @@
     <value>Chiedi di chiudere il gioco</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  <data name="CouldnTCreateAPhoneLink" xml:space="preserve">
-    <value>mpossibile creare un collegamento al telefono.</value>
+    <value>Impossibile creare un collegamento al telefono.</value>
     <comment>ShellPage.LivingRoom.cs</comment>
   </data>  <data name="Controllers" xml:space="preserve">
     <value>Controller</value>
