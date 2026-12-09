@@ -38,6 +38,9 @@ namespace Scarlett.Pages
         private readonly List<FontIcon> _tabIcons = new();
         private TabDot? _tabDot;
         private FrameworkElement[] _views = Array.Empty<FrameworkElement>();
+        // One per view, in the same order, and one for the backdrop behind Home: shown and hidden on the compositor.
+        private LayerFade[] _viewFades = Array.Empty<LayerFade>();
+        private LayerFade? _homeBackdropFade;
         private bool _shellActive, _launcherForeground;
         private bool LauncherIsActive => _shellActive && _launcherForeground;
 
@@ -116,16 +119,13 @@ namespace Scarlett.Pages
             for (int i = 1; i < _views.Length; i++)
             {
                 _views[i].Visibility = Visibility.Collapsed;
-                _views[i].Opacity = 0;
                 _views[i].IsHitTestVisible = false;
-                _views[i].Translation = new Vector3(60, 0, 0);
             }
-            foreach (var el in _views)
-            {
-                el.OpacityTransition = new ScalarTransition { Duration = fade };
-                el.TranslationTransition = new Vector3Transition { Duration = fade };
-            }
-            foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast })
+            // The views and Home's backdrop fade and slide on the compositor (LayerFade), so they get none of XAML's own
+            // transitions: an element with one doesn't give its visual out.
+            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true))).ToArray();
+            _homeBackdropFade = new LayerFade(HomeBackdrop, shown: true);
+            foreach (var el in new UIElement[] { PlainBackdrop, Scrim, Toast })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             InitAmbient();
             StoreRailIndicator.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
@@ -450,6 +450,9 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>Where a tab's view rests while another tab is up: a little to its side.</summary>
+        private static Vector3 TabAside(bool right) => new(right ? 60 : -60, 0, 0);
+
         private void ShowTab(ISurface tab)
         {
             if (!IsTabVisible(tab)) return;
@@ -458,19 +461,20 @@ namespace Scarlett.Pages
             int to = TabPlace(tab);
             _surfaces.SetBase(tab);
             _zone = Zone.Content;
-            // A tab's view stays laid out once it has been shown (transparent and not hit-testable while another tab is
-            // up). Collapsing it after the slide meant every switch laid the whole tab out again in one frame:
-            // 100+ ms with Game Pass's and the Store's shelves at low power.
+            // A tab's view stays laid out and drawn once it has been shown: hidden on the compositor (LayerFade) and not
+            // hit-testable while another tab is up. Collapsing it after the slide meant every switch laid the whole tab
+            // out again in one frame (100+ ms with Game Pass's and the Store's shelves at low power), and fading it with
+            // its own Opacity meant every switch drew it again in one frame (40–75 ms).
+            var fade = Motion.Normal;
             for (int i = 0; i < _views.Length; i++)
             {
                 bool on = i == to;
                 if (on) _views[i].Visibility = Visibility.Visible;
-                _views[i].Opacity = on ? 1 : 0;
-                _views[i].IsHitTestVisible = on;
                 // Tabs sit side by side: views to the left of the current one slide left, to the right slide right.
-                _views[i].Translation = new Vector3(on ? 0 : (i < to ? -60 : 60), 0, 0);
+                _viewFades[i].Show(on, fade, TabAside(right: i > to));
+                _views[i].IsHitTestVisible = on;
             }
-            HomeBackdrop.Opacity = tab == _homeSurface ? 1 : 0;
+            _homeBackdropFade?.Show(tab == _homeSurface, fade);
             PlainBackdrop.Opacity = tab == _homeSurface ? 0 : 1;
             for (int i = 0; i < _tabIcons.Count; i++) _tabIcons[i].Opacity = i == to ? 1 : 0.55;
             PlaceTabDot(animate: true);

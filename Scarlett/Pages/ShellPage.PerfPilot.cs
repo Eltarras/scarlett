@@ -2,6 +2,7 @@ using Scarlett.Services;
 using Scarlett.Surfaces;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Pages
@@ -127,6 +128,9 @@ namespace Scarlett.Pages
                         var button = round == 4 ? PadButton.LB : PadButton.RB;
                         string to = ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, button == PadButton.RB ? 1 : -1);
                         await Seg($"to-{to} {round}", async () => await Press(button, 1, 900));
+                        // What the compositor has for each tab's layer once the switch has settled: only the one
+                        // showing may be visible.
+                        DebugLogger.Log($"[Frame] layers after to-{to} {round}: {string.Join(", ", _tabs.Select((tab, n) => $"{tab.Id} {_viewFades[n].State}"))}; backdrop {_homeBackdropFade?.State}");
                     }
                 ShowTab(_homeSurface);
                 FrameProbe.Segment("idle");
