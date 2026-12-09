@@ -234,6 +234,8 @@ namespace Scarlett.Pages
         private IDisposable? _menuFreeze;
         private bool _menuResuming;
         private static TimeSpan MenuFade => Motion.Normal;
+        /// <summary>The menu's fade in over a game: shorter than its fade out, so it is there the moment it is asked for.</summary>
+        private static TimeSpan MenuOpenFade => Motion.Fast;
 
         // The game behind the in-game menu, to tune on the device: enough for the buttons and text to stand out, not so
         // much that the game seems hidden. The blur radius is in pixels of the half-size copy (MenuBackdrop), so about
@@ -265,12 +267,24 @@ namespace Scarlett.Pages
 
         private MenuBackdrop? _menuCapture;   // the copy of the game taken as the menu opened
         private Image? _menuBackdrop;          // where it shows, behind the menu
+        /// <summary>
+        /// The menu goes over a game that is about to be frozen, and the copy of the game is taken once it is
+        /// (<see cref="CopyFrozenGameAsync"/>): the frame left on screen, not one from when the button was pressed.
+        /// </summary>
+        private bool _menuCopyLater;
+        private int _menuOpenId;               // which opening a late copy belongs to
+        private long _menuPressedAt;           // Stopwatch timestamp of the press, for the log's timings
+        private string MenuElapsed => $"+{System.Diagnostics.Stopwatch.GetElapsedTime(_menuPressedAt).TotalMilliseconds:0} ms";
 
-        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null)
+        /// <param name="backdrop">A copy of the game taken already; null to take it once the game is frozen under the overlay.</param>
+        /// <param name="pressedAt">Stopwatch timestamp of the press that asked for the menu (0: now).</param>
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
             HideWelcomeTour();
             CloseAllPanels();
             _menuCapture = backdrop;
+            _menuOpenId++;
+            _menuPressedAt = pressedAt != 0 ? pressedAt : System.Diagnostics.Stopwatch.GetTimestamp();
             _menuGame = g;
             _menuHwnd = hwnd;
             _menuPaused = paused;
@@ -286,15 +300,20 @@ namespace Scarlett.Pages
             ClipRecorder.MenuOver = true; // the menu is drawn over the game, which stays in front
             try
             {
-                BuildGameMenu();
                 // Leave the game selected in Xbox mode so the shell keeps presenting it.
                 // A game in exclusive full screen would hide the overlay and then be frozen behind it, leaving its last
                 // frame up and the menu taking presses unseen: Scarlett comes to the front instead, which takes the
                 // game out of exclusive full screen.
                 bool exclusive = allowFreeze && !preferKeyboard && GameSession.ExclusiveFullScreen();
                 if (exclusive) DebugLogger.Log($"[GameMenu] {g.Name} is in exclusive full screen: showing the menu in Scarlett's window");
-                if (preferKeyboard || !allowFreeze || exclusive || !TryShowMenuOverGame(hwnd))
+                bool overGame = allowFreeze && !preferKeyboard && !exclusive;
+                _menuCopyLater = overGame && backdrop == null; // before the menu is built: it leaves the backdrop empty for it
+                // No copy was taken because the overlay was expected, and the game has gone exclusive since: copy it now.
+                if (exclusive && backdrop == null && GameSession.IsForeground(hwnd)) _menuCapture = MenuBackdrop.Capture(hwnd);
+                BuildGameMenu();
+                if (!overGame || !TryShowMenuOverGame(hwnd))
                 {
+                    CopyGameForShell(hwnd);
                     ShowMenuInShell();
                 }
                 _ = PresentMenuAsync(_menuVisuals!, hwnd, allowFreeze);
@@ -302,7 +321,7 @@ namespace Scarlett.Pages
                 _menuTimer.Start();
                 RefreshMenuState();
                 UiSound.Play(ElementSoundKind.Show);
-                DebugLogger.Log($"[GameMenu] opened for {g.Name} (paused={paused})");
+                DebugLogger.Log($"[GameMenu] opened for {g.Name} (paused={paused}), {MenuElapsed}");
             }
             catch
             {
@@ -337,6 +356,8 @@ namespace Scarlett.Pages
             _menuClose = "";
             _menuState = null;
             _homeMenuClosing = null;
+            _menuCopyLater = false;
+            _menuPressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             _menuOpen = true;
             GameControllerMapping.MenuContextChanged();
             try
@@ -443,6 +464,8 @@ namespace Scarlett.Pages
                 Root.Children.Remove(Toast);
                 GameMenuOverlay.Children.Add(Toast);
                 _menuWindow.Content = GameMenuOverlay;
+                // Out of screen copies until the game behind it has been copied (CopyFrozenGameAsync).
+                _menuWindow.SetCaptureHidden(_menuCopyLater);
                 _menuWindow.ShowOver(hwnd);
                 return true;
             }
@@ -455,16 +478,25 @@ namespace Scarlett.Pages
 
         private async Task PresentMenuAsync(Grid visuals, IntPtr gameWindow, bool allowFreeze)
         {
-            await Task.Delay(75);
+            bool OverlayReady() => _menuWindow?.IsOnScreen == true && visuals.ActualWidth > 0;
+            if (_menuInShell) await Task.Delay(75);
+            else
+            {
+                // Over a game the menu shows, and the game freezes, as soon as the overlay is on screen and laid out:
+                // a frame or two. 75 ms at most, which is what it always waited before.
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (waited.ElapsedMilliseconds < 75 && !OverlayReady() && _menuVisuals == visuals && !_menuInShell) await Task.Delay(8);
+            }
             if (_menuVisuals != visuals || _menuResuming) return;
             if (!_menuInShell)
             {
-                bool visible = _menuWindow?.IsOnScreen == true && visuals.ActualWidth > 0;
-                DebugLogger.Log($"[GameMenu] native overlay visible={visible} width={visuals.ActualWidth:0}");
+                bool visible = OverlayReady();
+                DebugLogger.Log($"[GameMenu] native overlay visible={visible} width={visuals.ActualWidth:0}, {MenuElapsed}");
                 if (visible && GameSession.IsForeground(gameWindow))
                     _menuFreeze = GameSession.TryFreezeWindow(gameWindow);
                 if (_menuFreeze == null)
                 {
+                    CopyGameForShell(gameWindow);
                     ShowMenuInShell();
                     await Task.Delay(125);
                     if (_menuVisuals != visuals || _menuResuming) return;
@@ -472,14 +504,67 @@ namespace Scarlett.Pages
                 else
                 {
                     RefreshPresentation();
+                    if (_menuCopyLater) _ = CopyFrozenGameAsync(gameWindow, _menuOpenId);
                 }
             }
             if (allowFreeze && MenuOwnsFocus)
                 _menuFreeze ??= GameSession.TryFreezeWindow(gameWindow);
             RefreshMenuPauseStatus();
+            // Over a game the menu comes up quicker than it leaves.
+            if (gameWindow != IntPtr.Zero && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
             visuals.Opacity = 1;
             if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // slides in from the left
-            DebugLogger.Log($"[GameMenu] host={(_menuInShell ? "shell" : "overlay")}, frozen={_menuFreeze != null}");
+            DebugLogger.Log($"[GameMenu] host={(_menuInShell ? "shell" : "overlay")}, frozen={_menuFreeze != null}, {MenuElapsed}");
+        }
+
+        /// <summary>
+        /// The game is frozen under the overlay: copy what it left on screen for the blurred backdrop. The menu's window
+        /// is kept out of screen copies until this one is taken, so the copy is the game's last frame exactly and the
+        /// blurred copy fades in over the very picture it was made from, instead of over a frame from a moment later.
+        /// Two frames pass first, so that frame (and the screen without the performance overlay) is what is on screen.
+        /// </summary>
+        private async Task CopyFrozenGameAsync(IntPtr gameWindow, int openId)
+        {
+            MenuBackdrop? copy = null;
+            try
+            {
+                copy = await Task.Run(() =>
+                {
+                    System.Threading.Thread.Sleep(35);
+                    return MenuBackdrop.Capture(gameWindow);
+                });
+            }
+            finally
+            {
+                // Recordings and screenshots show the menu again.
+                if (openId == _menuOpenId) _menuWindow?.SetCaptureHidden(false);
+            }
+            if (openId != _menuOpenId || !_menuOpen || !_menuCopyLater) return; // closed, or opened again, meanwhile
+            _menuCopyLater = false;
+            DebugLogger.Log($"[GameMenu] frozen game copied: {(copy != null ? "yes" : "no")}, {MenuElapsed}");
+            if (copy != null) ShowGameCopy(copy);
+        }
+
+        /// <summary>
+        /// The menu was to go over the game and copy it once frozen, and goes in Scarlett's window after all (no
+        /// overlay, or the game couldn't be frozen): copy the game now, before that window covers it. Without a copy,
+        /// the clip recorder's last frame.
+        /// </summary>
+        private void CopyGameForShell(IntPtr gameWindow)
+        {
+            if (!_menuCopyLater) return;
+            _menuCopyLater = false;
+            if (GameSession.IsForeground(gameWindow) && MenuBackdrop.Capture(gameWindow) is { } copy) ShowGameCopy(copy);
+            else if (_menuGame != null && _menuBackdrop is { Source: null } target
+                && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame), MenuRecordedBlurRadius) is { } recorded)
+                _ = ShowBackdropAsync(target, new MenuBackdrop(ClipRecorder.Width, ClipRecorder.Height, recorded), 0);
+        }
+
+        /// <summary>A copy of the game that arrived after the menu was built: blur it and fade it in behind the menu.</summary>
+        private void ShowGameCopy(MenuBackdrop copy)
+        {
+            _menuCapture = copy;
+            if (_menuBackdrop is { Source: null } target) _ = ShowBackdropAsync(target, copy, MenuBlurRadius);
         }
 
         private bool MenuGamePaused => _tourMenuShowing || _menuPaused || _menuFreeze != null;
@@ -593,6 +678,7 @@ namespace Scarlett.Pages
             if (_menuBackdrop != null) _menuBackdrop.Source = null;
             _menuBackdrop = null;
             _menuCapture = null;
+            _menuCopyLater = false;
             _menuSidebar = null;
             if (home)
             {
@@ -628,8 +714,26 @@ namespace Scarlett.Pages
                 bool press = unpause && _menuPaused;
                 if (unpause && _menuVisuals != null)
                 {
+                    if (_menuVisuals.OpacityTransition is { } fade) fade.Duration = MenuFade;
                     _menuVisuals.Opacity = 0;
-                    await Task.Delay(MenuFade);
+                    var fading = System.Diagnostics.Stopwatch.StartNew();
+                    // A game frozen under the overlay is let go while the menu fades, not after it. A frozen game's clock
+                    // kept running, so its first frame back catches up in one step (Unity: up to a third of a second);
+                    // under the fading copy of the frame it stopped on that step isn't seen, and the menu dissolves into
+                    // a game that is already moving. Not before the button that closed the menu is let go (the game
+                    // would take it as a press): if it is held past the fade, the game is let go then, as it always was.
+                    if (!_menuInShell && _menuFreeze != null)
+                    {
+                        while (fading.Elapsed < MenuFade && ControllerInput.IsAnyButtonDown()) await Task.Delay(8);
+                        if (!_menuOpen) return;
+                        if (fading.Elapsed < MenuFade)
+                        {
+                            ThawMenuGame();
+                            DebugLogger.Log($"[GameMenu] game let go {fading.ElapsedMilliseconds} ms into the fade");
+                        }
+                    }
+                    var left = MenuFade - fading.Elapsed;
+                    if (left > TimeSpan.Zero) await Task.Delay(left);
                 }
                 if (!_menuOpen) return;
                 if (!LaunchMonitor.IsAlive(hwnd) && _menuGame != null) hwnd = GameSession.MainWindow(_menuGame);
@@ -1592,6 +1696,7 @@ namespace Scarlett.Pages
             {
                 if (previewHost != null) _ = ShowPreviewBackdropAsync(backdrop);
                 else if (_menuCapture is { } capture) _ = ShowBackdropAsync(backdrop, capture, MenuBlurRadius);
+                else if (_menuCopyLater) { } // the copy comes once the game is frozen (CopyFrozenGameAsync)
                 else if (_menuGame != null && ClipRecorder.LatestBlurred(PowerService.GameProcessIds(_menuGame), MenuRecordedBlurRadius) is { } recorded)
                     _ = ShowBackdropAsync(backdrop, new MenuBackdrop(ClipRecorder.Width, ClipRecorder.Height, recorded), 0);
             }
@@ -1859,7 +1964,7 @@ namespace Scarlett.Pages
                 bitmap.Invalidate();
                 target.Source = bitmap;
                 target.Opacity = 1;
-                DebugLogger.Log($"[GameMenu] backdrop {frame.Width}x{frame.Height}, blur {radius}, ready in {started.ElapsedMilliseconds} ms");
+                DebugLogger.Log($"[GameMenu] backdrop {frame.Width}x{frame.Height}, blur {radius}, ready in {started.ElapsedMilliseconds} ms, {MenuElapsed}");
             }
             catch (Exception ex) { DebugLogger.Log("[GameMenu] backdrop failed: " + ex.Message); }
         }

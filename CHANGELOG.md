@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The in-game menu opens faster, over the game as it was when it stopped.** The menu used to copy the game's
+  picture when you pressed the button and freeze the game a moment later, so the blurred background was a split
+  second older than the game behind it and seemed to jump back. The game is now frozen first and copied after, so
+  the background is the exact frame it stopped on. The menu also shows as soon as it is ready, without the short
+  wait it had before, and fades in quicker. Going back, the game starts again while the menu fades out, once you
+  have let go of the button, so the menu dissolves into a game that is already moving and not into a still picture
+  that then jumps ahead.
+
 ## 0.2.2 (2026-12-08)
 
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
