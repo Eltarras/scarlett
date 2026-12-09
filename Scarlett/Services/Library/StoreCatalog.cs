@@ -131,6 +131,8 @@ namespace Scarlett.Services.Library
                 using var doc = JsonDocument.Parse(await Http.GetStringAsync(url));
                 foreach (var p in doc.RootElement.GetProperty("Products").EnumerateArray())
                 {
+                    // Game Pass's lists are games; an add-on in one would sit on the shelves as if it were a game.
+                    if (p.TryGetProperty("ProductKind", out var kind) && kind.ValueKind == JsonValueKind.String && StoreProductKind.XboxIsAddOn(kind.GetString())) continue;
                     var id = p.GetProperty("ProductId").GetString()!;
                     var lp = p.GetProperty("LocalizedProperties")[0];
                     string? Img(string purpose)

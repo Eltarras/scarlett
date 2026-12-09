@@ -8,6 +8,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -28,7 +29,7 @@ namespace Scarlett.Pages
         private bool _storageHooked;
 
         private SettingsView.Category StorageCategory() =>
-            new(StorageId, L10n.Get("Storage"), "", StorageRows(), StorageSummary, Opened: MeasureStorage);
+            new(SettingsViewModel.StorageId, L10n.Get("Storage"), "", StorageRows(), StorageSummary, Opened: MeasureStorage);
 
         /// <summary>
         /// The games Storage lists: every installed game the uninstaller handles (Steam, Xbox, Epic, GOG), hidden ones
@@ -41,7 +42,7 @@ namespace Scarlett.Pages
         {
             _storageSort = StorageSort.Size;
             _storageDrive = null;
-            OpenSettingsAt(new SettingsView.Position(StorageId, null, InCategory: true, new Dictionary<string, string>()));
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.StorageId, null, InCategory: true, new Dictionary<string, string>()));
         }
 
         /// <summary>The Storage page is showing: measure the games again in the background (largest known first).</summary>
@@ -64,7 +65,7 @@ namespace Scarlett.Pages
             // someone who has moved on to another category. (Storage's rows are then in the old order until its next rebuild.)
             StorageService.MeasuringFinished += () => DispatcherQueue.TryEnqueue(() =>
             {
-                if (ActiveSettings is { } settings && settings.Where().Id == StorageId) settings.Rebuild();
+                if (ActiveSettings is { } settings && settings.Where().Id == SettingsViewModel.StorageId) settings.Rebuild();
             });
         }
 
@@ -201,7 +202,7 @@ namespace Scarlett.Pages
             {
                 try
                 {
-                    if (await CoverArtAsync(game) is { } path)
+                    if (await LibraryFeed.CoverArtAsync(game) is { } path)
                         image.Source = new BitmapImage { UriSource = new Uri(path), DecodePixelWidth = 360 };
                 }
                 catch (Exception ex) { DebugLogger.Log($"[Storage] cover for {game.Key}: {ex.Message}"); }

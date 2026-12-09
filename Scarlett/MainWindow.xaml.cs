@@ -1113,7 +1113,7 @@ namespace Scarlett
                     if (!GameSession.IsForeground(hwnd)) return (false, false, null);
                     bool freeze = pause && QuickResume.Blocker(game) == null;
                     // A game that is frozen under the overlay is copied after the freeze, with the menu already up
-                    // (ShellPage.CopyFrozenGameAsync): the copy is then the very frame left on screen, and nothing waits
+                    // (GameMenuSurface.CopyFrozenGameAsync): the copy is then the very frame left on screen, and nothing waits
                     // for it here. Every other way the menu opens puts something else on screen first (Scarlett's own
                     // window, or the game's pause screen after Escape), so the copy is taken now.
                     if (freeze && !preferKeyboard && !GameSession.ExclusiveFullScreen()) return (false, true, null);

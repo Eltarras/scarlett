@@ -9,6 +9,7 @@ using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -743,7 +744,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>As the Settings layout row does it.</summary>
-        private void ApplySettingsLayout() => ShellPage.SaveSettingsLayout(_settingsHub);
+        private void ApplySettingsLayout() => SettingsSurface.SaveLayout(_settingsHub);
 
         // ── Achievement pop-ups (0.2.1) ─────────────────────────────────
 

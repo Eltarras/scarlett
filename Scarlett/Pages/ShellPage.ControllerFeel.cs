@@ -94,7 +94,7 @@ namespace Scarlett.Pages
             {
                 var hints = new List<(string, string)> { ("↑↓", L10n.Get("Move")), ("←→", L10n.Get("ChangeValue")) };
                 if (panel.List.Current?.Invoke != null) hints.Add(("A", L10n.Get("Select")));
-                if (!_menuOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
+                if (!_gameMenu.IsOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
                 hints.Add(("B", L10n.Get("Back")));
                 var array = hints.ToArray();
                 panel.SettingsHints = array;
@@ -188,7 +188,7 @@ namespace Scarlett.Pages
 
         /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
         private bool TakesController(PadPanel panel) =>
-            !Services.Sleep.SleepCoordinator.Active && _switchWindow == null
+            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null
             && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         /// <summary>One stick's inner or outer dead zone as a stepper.</summary>
