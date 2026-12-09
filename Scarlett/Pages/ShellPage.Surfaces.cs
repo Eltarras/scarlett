@@ -148,6 +148,41 @@ namespace Scarlett.Pages
             else if (!_gameMenu.IsOpen) OpenHomeMenu();
         }
 
+        /// <summary>The quick menu is open: the sidebar beside a game or app that keeps running.</summary>
+        internal bool QuickMenuOpen => _gameMenu.QuickOpen;
+
+        /// <summary>
+        /// The quick menu over <paramref name="target"/> (the window in front; <paramref name="game"/> its library game,
+        /// if any): <see cref="GameMenuSurface.OpenQuickMenu"/>. False when it can't open now (Scarlett's shell isn't up,
+        /// the tour runs, another menu is open, or its window failed): the caller falls back.
+        /// </summary>
+        internal bool OpenQuickMenu(IntPtr target, Game? game)
+        {
+            if (!_shellActive || _gameMenu.TourPreviewShowing || TourActive || _gameMenu.IsOpen)
+            {
+                DebugLogger.Log($"[QuickMenu] not opening: shell active={_shellActive}, tour={TourActive || _gameMenu.TourPreviewShowing}, menu open={_gameMenu.IsOpen}");
+                return false;
+            }
+            return _gameMenu.OpenQuickMenu(target, game);
+        }
+
+        /// <summary>Close the quick menu (<see cref="GameMenuSurface.CloseQuickMenu"/>).</summary>
+        internal void CloseQuickMenu(string why, bool giveBack) => _gameMenu.CloseQuickMenu(why, giveBack);
+
+        /// <summary>The quick menu's Full menu row (Y) asks for the full in-game menu over this game, in front of it.</summary>
+        internal event Action<Game, IntPtr>? FullMenuRequested
+        {
+            add => _gameMenu.FullMenuRequested += value;
+            remove => _gameMenu.FullMenuRequested -= value;
+        }
+
+        /// <summary>The quick menu couldn't take the focus and closed: the game (null: none) and window it was over, for the fallback.</summary>
+        internal event Action<Game?, IntPtr>? QuickMenuFailed
+        {
+            add => _gameMenu.QuickMenuFailed += value;
+            remove => _gameMenu.QuickMenuFailed -= value;
+        }
+
         /// <summary>Back to the game: give it the screen again and unpause it (over Home, the menu just closes).</summary>
         public void ResumeFromMenu(bool unpause = true) => _gameMenu.ResumeFromMenu(unpause);
 

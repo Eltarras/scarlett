@@ -232,13 +232,13 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `gamemenu.context` | Where it's open: `game` (over a game, every tab) or `home` (over Home, without the Game tab). |
+| `gamemenu.context` | Where it's open: `game` (over a game, every tab), `home` (over Home, without the Game tab) or `quick` (the quick menu: a sidebar beside a game or app that keeps running, with Performance, Controller and System). |
 | `gamemenu.tabs` | Its tabs in order. |
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
-| `gamemenu.actions` | The Game tab's buttons (their IDs below). |
-| `gamemenu.tiles` | The quick tiles beside them for this device: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf`. |
-| `gamemenu.switch-to` | The suspended games it offers to switch to. |
+| `gamemenu.actions` | The Game tab's buttons (their IDs below); none in the quick menu. |
+| `gamemenu.tiles` | The quick tiles beside them for this device: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf`; the quick menu's Performance tab adds `hz` (refresh rate). |
+| `gamemenu.switch-to` | The suspended games it offers to switch to; none in the quick menu. |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power. |
 
 Actions:
@@ -246,7 +246,7 @@ Actions:
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
 | `gamemenu.resume` | | Back to the game. | Yes, over a game |
-| `gamemenu.home` | | Go Home. | Yes, over a game |
+| `gamemenu.home` | | Go Home (from the quick menu, the game keeps running). | Yes, over a game |
 | `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
 | `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |
 | `gamemenu.close` | | Close the menu. | Yes |
@@ -255,6 +255,7 @@ Actions:
 | `gamemenu.select` | place (int) | Move the cursor. | No |
 | `gamemenu.switch-to.select` | game key | Switch to a suspended game. | No |
 | `gamemenu.power.previous`, `gamemenu.power.next` | | LT / RT: step the power mode. | No |
+| `gamemenu.full-menu` | | Y in the quick menu over a library game with the in-game menu on: close it and open the full in-game menu. | No |
 
 ## Living-room menus (`livingroom`)
 

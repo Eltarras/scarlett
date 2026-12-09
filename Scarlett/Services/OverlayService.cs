@@ -100,6 +100,20 @@ namespace Scarlett.Services
             Changed();
         }
 
+        private static volatile int _sidebarWidth;
+
+        /// <summary>
+        /// The quick menu's sidebar covers the left <paramref name="pixels"/> of the screen (0: it closed). The overlay
+        /// stays up beside it: one that would sit under it moves just right of it until it closes.
+        /// </summary>
+        public static void SetSidebarInset(int pixels)
+        {
+            pixels = Math.Max(0, pixels);
+            if (_sidebarWidth == pixels) return;
+            _sidebarWidth = pixels;
+            Changed();
+        }
+
         /// <summary>Settings changed: redraw now instead of on the next tick.</summary>
         public static void Changed()
         {
@@ -231,9 +245,10 @@ namespace Scarlett.Services
             }
         }
 
+        // The quick menu's sidebar is Scarlett's, but the game beside it is what the player watches: seen through.
         private static bool ScarlettInFront()
         {
-            var fg = GetForegroundWindow();
+            var fg = GameSession.PlayerForeground;
             if (fg == IntPtr.Zero) return false;
             GetWindowThreadProcessId(fg, out uint pid);
             return pid == (uint)Environment.ProcessId;
@@ -474,6 +489,7 @@ namespace Scarlett.Services
                 "top" => work.Left + (work.Right - work.Left - bmp.Width) / 2,
                 _ => work.Right - bmp.Width - margin,
             };
+            x = QuickMenu.OverlayX(x, work.Left, margin, _sidebarWidth);
             int y = pos.StartsWith("bottom") ? work.Bottom - bmp.Height - margin : work.Top + margin;
 
             IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);

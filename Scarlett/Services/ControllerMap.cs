@@ -393,6 +393,7 @@ namespace Scarlett.Services
         public static string ActionName(string action) => action switch
         {
             HoldShortcuts.TaskView => L10n.Get("HoldActionTaskView"),
+            HoldShortcuts.QuickMenu => L10n.Get("HoldActionQuickMenu"),
             HoldShortcuts.GameBar => L10n.Get("HoldActionGameBar"),
             HoldShortcuts.Screenshot => L10n.Get("HoldActionScreenshot"),
             HoldShortcuts.Record => L10n.Get("HoldActionRecord"),

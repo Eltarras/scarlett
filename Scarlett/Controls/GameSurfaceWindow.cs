@@ -13,8 +13,8 @@ namespace Scarlett.Controls
 {
     /// <summary>
     /// A native popup with WinUI content. Normally it never activates and the game stays in the foreground; the in-game
-    /// menu over a game that keeps running is the activating kind, which takes the focus while it is open (see the
-    /// constructor).
+    /// menu over a game that keeps running and the quick menu's sidebar are the activating kind, which takes the focus
+    /// while it is open (see the constructor).
     /// </summary>
     internal sealed class GameSurfaceWindow : IDisposable
     {
@@ -40,7 +40,7 @@ namespace Scarlett.Controls
         /// achievement pop-up. A layered, transparent window, drawn fully opaque.
         /// </param>
         /// <param name="activating">
-        /// The window can be the foreground window (the in-game menu over a game that keeps running): a game keeps reading
+        /// The window can be the foreground window (the in-game menu over a game that keeps running, the quick menu): a game keeps reading
         /// the controller while its own window is in front, so this one takes the focus as Game Bar does. A click or touch
         /// on it activates it too, and <see cref="Deactivated"/> says when something else took the focus.
         /// </param>
@@ -97,7 +97,7 @@ namespace Scarlett.Controls
         /// </summary>
         public static event Action? DisplayChanged;
 
-        /// <summary>Where <see cref="ShowOver"/> last put the window, in physical pixels.</summary>
+        /// <summary>Where <see cref="ShowOver"/> (or <see cref="ShowSidebar"/>) last put the window, in physical pixels.</summary>
         public RectInt32 Bounds { get; private set; }
 
         public UIElement? Content { get => _frame.Child; set => _frame.Child = value; }
@@ -127,13 +127,9 @@ namespace Scarlett.Controls
         /// </summary>
         public void ShowPopup(IntPtr targetWindow, double width, double height, string position, double edge, double side)
         {
-            var display = DisplayArea.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(targetWindow), DisplayAreaFallback.Nearest);
-            RectInt32 bounds = Services.DevPreview.DemoBounds ?? display.OuterBounds;
-            double dpi = GetDpiForMonitor(MonitorFromWindow(targetWindow, 2 /* MONITOR_DEFAULTTONEAREST */), 0 /* MDT_EFFECTIVE_DPI */, out uint dpiX, out _) == 0 && dpiX > 0 ? dpiX / 96.0 : 1;
-            var basis = new Windows.Foundation.Size(bounds.Width / dpi, bounds.Height / dpi);
+            var (bounds, pixels, basis) = Measure(targetWindow);
             _host.ScaleBasis = basis;
             _host.InvalidateMeasure();
-            double pixels = InterfaceScale.For(basis.Width, basis.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize) * dpi;
             int w = Math.Min(bounds.Width, (int)Math.Round(width * pixels)), h = Math.Min(bounds.Height, (int)Math.Round(height * pixels));
             var (x, y) = Services.Library.AchievementPopupLook.Place(position, bounds.X, bounds.Y, bounds.Width, bounds.Height, w, h,
                 (int)Math.Round(edge * pixels), (int)Math.Round(side * pixels));
@@ -141,6 +137,41 @@ namespace Scarlett.Controls
             _source.SiteBridge.MoveAndResize(new RectInt32(0, 0, w, h));
             _source.SiteBridge.Show();
             SetWindowPos(_hwnd, TopmostWindow, 0, 0, 0, 0, ShowWindowFlag | NoActivateFlag | 0x0001 | 0x0002);
+        }
+
+        /// <summary>
+        /// The display <paramref name="targetWindow"/> is on, in physical pixels; how many pixels one of Scarlett's design
+        /// units takes there (Interface size × the display's scaling), as a Scarlett window filling that display draws
+        /// them; and the display's size in Windows' scaled units, the basis the content is laid out against.
+        /// </summary>
+        public static (RectInt32 Bounds, double PixelsPerUnit, Windows.Foundation.Size Basis) Measure(IntPtr targetWindow)
+        {
+            var display = DisplayArea.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(targetWindow), DisplayAreaFallback.Nearest);
+            RectInt32 bounds = Services.DevPreview.DemoBounds ?? display.OuterBounds;
+            double dpi = GetDpiForMonitor(MonitorFromWindow(targetWindow, 2 /* MONITOR_DEFAULTTONEAREST */), 0 /* MDT_EFFECTIVE_DPI */, out uint dpiX, out _) == 0 && dpiX > 0 ? dpiX / 96.0 : 1;
+            var basis = new Windows.Foundation.Size(bounds.Width / dpi, bounds.Height / dpi);
+            double pixels = InterfaceScale.For(basis.Width, basis.Height, DeviceProfile.IsLivingRoom, SettingsStore.Data.InterfaceSize) * dpi;
+            return (bounds, pixels, basis);
+        }
+
+        /// <summary>
+        /// Show the window as a sidebar at the left edge of the display <paramref name="targetWindow"/> is on, full height
+        /// and <paramref name="width"/> design units wide (converted as <see cref="ShowPopup"/> does), topmost. It is only
+        /// shown here, not activated: the caller takes the foreground for it. Returns where it went, in physical pixels.
+        /// </summary>
+        public RectInt32 ShowSidebar(IntPtr targetWindow, double width)
+        {
+            var (display, pixels, basis) = Measure(targetWindow);
+            _host.ScaleBasis = basis;
+            _host.InvalidateMeasure();
+            var bounds = new RectInt32(display.X, display.Y, QuickMenu.SidebarPixels(width, pixels, display.Width), display.Height);
+            Bounds = bounds;
+            SetWindowPos(_hwnd, TopmostWindow, bounds.X, bounds.Y, bounds.Width, bounds.Height, NoActivateFlag);
+            _source.SiteBridge.MoveAndResize(new RectInt32(0, 0, bounds.Width, bounds.Height));
+            _source.SiteBridge.Show();
+            SetWindowPos(_hwnd, TopmostWindow, 0, 0, 0, 0, ShowWindowFlag | NoActivateFlag | 0x0001 | 0x0002);
+            PointerHider.WindowShown("quick menu");
+            return bounds;
         }
 
         public void Hide() => ShowWindow(_hwnd, 0 /* SW_HIDE */);

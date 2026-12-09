@@ -35,7 +35,7 @@ namespace Scarlett.Services
     /// <summary>What a press of the menu button (Command Center, Legion R, View + Menu, the keyboard shortcut) does now.</summary>
     internal enum MenuRequestStep
     {
-        /// <summary>Scarlett's menu is open: the press closes it (over a game, the game resumes).</summary>
+        /// <summary>Scarlett's menu is open (the full menu, over Home, or the quick menu): the press closes it (over a game, the game resumes).</summary>
         CloseMenu,
         /// <summary>A game is starting and the press came from the device's own button: wait for the game.</summary>
         Ignore,
@@ -43,8 +43,8 @@ namespace Scarlett.Services
         OpenGameMenu,
         /// <summary>Scarlett itself is in front: the menu opens over Home, without a game.</summary>
         OpenHomeMenu,
-        /// <summary>Scarlett's Command Center widget in Game Bar.</summary>
-        OpenWidget,
+        /// <summary>The quick menu (QuickMenu): a sidebar over whatever is in front, which keeps running. It took the Command Center widget's place.</summary>
+        OpenQuickMenu,
         /// <summary>Another app is in front on a living-room PC: back to Scarlett's Home.</summary>
         ReturnHome,
     }
@@ -154,21 +154,22 @@ namespace Scarlett.Services
         /// What a menu button press does, in this order: an open menu closes; while a game starts, a press from the
         /// device's button waits (the launch screen is up) and other presses do what they did before the menu came to
         /// Home; a recognized game in front gets the menu when the in-game menu is on; Scarlett in front gets the menu
-        /// over Home, whatever the setting and the device; anything else opens the widget or, on a living-room PC, goes Home.
+        /// over Home, whatever the setting and the device; anything else (another game, an app, the desktop) gets the
+        /// quick menu or, on a living-room PC, goes Home.
         /// </summary>
-        /// <param name="openWidgetInLauncher">The press came from the device's Command Center button (the widget is its fallback).</param>
+        /// <param name="quickMenuOutside">The press came from the device's Command Center button (the quick menu is its fallback).</param>
         public static MenuRequestStep Decide(bool menuOpen, bool gameStarting, bool inGameMenu, bool gameInFront,
-            bool scarlettInFront, bool openWidgetInLauncher)
+            bool scarlettInFront, bool quickMenuOutside)
         {
             if (menuOpen) return MenuRequestStep.CloseMenu;
             if (gameStarting)
             {
-                if (openWidgetInLauncher) return inGameMenu ? MenuRequestStep.Ignore : MenuRequestStep.OpenWidget;
+                if (quickMenuOutside) return inGameMenu ? MenuRequestStep.Ignore : MenuRequestStep.OpenQuickMenu;
                 return scarlettInFront ? MenuRequestStep.Ignore : MenuRequestStep.ReturnHome;
             }
             if (inGameMenu && gameInFront) return MenuRequestStep.OpenGameMenu;
             if (scarlettInFront) return MenuRequestStep.OpenHomeMenu;
-            return openWidgetInLauncher ? MenuRequestStep.OpenWidget : MenuRequestStep.ReturnHome;
+            return quickMenuOutside ? MenuRequestStep.OpenQuickMenu : MenuRequestStep.ReturnHome;
         }
     }
 }

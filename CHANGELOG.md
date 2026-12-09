@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick menu: a sidebar over your game that doesn't pause it.** Wherever Command Center opened the Game Bar widget,
+  it now opens Scarlett's quick menu, a sidebar on the left of the screen while the game keeps running beside it,
+  undimmed. Performance has the Power tile (LT / RT change the mode, hold A for 1 W steps) and the quick tiles,
+  including Refresh rate; Controller and System have the same rows as the menu at Home, plus a Home row that leaves the
+  game running. Over a library game with the in-game menu on, **Full menu** (Y) opens the full in-game menu instead. B
+  or the same button again closes it and gives the game its focus back. The performance overlay stays up and moves out
+  of its way. On the Xbox Allys, holding Command Center opens the quick menu too, in games as well; Game Bar stays a
+  choice for that hold, and the quick menu is a choice for every device button, the Xbox button included.
 - **The game shows through the in-game menu.** The menu used to sit on a blurred picture of the game. Now it sits over
   the game itself, darkened, with no blur. With **Pause when the menu opens** on, the game is held on the frame it
   stopped on, as before. With it off, the game keeps going under the menu instead of carrying on unseen behind a still

@@ -71,7 +71,9 @@ ROG Ally to sleep with almost no battery drain.
 - **In-game menu.** Use the Ally's Command Center button to open Scarlett's full-screen menu to resume,
   suspend or close a game and adjust performance, display and controller settings. The menu can pause the
   current game while it is open. In Scarlett, Command Center or View opens the same menu as a sidebar, for power,
-  the default power limits, display, sound and Settings. The performance overlay offers four layouts and an FPS counter.
+  the default power limits, display, sound and Settings. Over other apps, and over games with the in-game menu off,
+  Command Center opens the quick menu: the same sidebar beside the game, which keeps running. The performance overlay
+  offers four layouts and an FPS counter.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
   for battery and plugged-in play. Remap controller inputs, including the back buttons. The **Scarlett
   Command Center** Game Bar widget offers power modes and quick controls for display resolution, refresh rate,

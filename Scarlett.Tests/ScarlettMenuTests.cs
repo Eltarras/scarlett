@@ -46,9 +46,9 @@ namespace Scarlett.Tests
         [Fact]
         public void AGameInFrontGetsTheMenuWhenTheInGameMenuIsOn()
         {
-            Assert.Equal(MenuRequestStep.OpenGameMenu, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: true, scarlettInFront: false, openWidgetInLauncher: true));
-            Assert.Equal(MenuRequestStep.OpenWidget, ScarlettMenu.Decide(false, false, inGameMenu: false, gameInFront: true, scarlettInFront: false, openWidgetInLauncher: true));
-            Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, false, inGameMenu: false, gameInFront: true, scarlettInFront: false, openWidgetInLauncher: false));
+            Assert.Equal(MenuRequestStep.OpenGameMenu, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: true, scarlettInFront: false, quickMenuOutside: true));
+            Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, false, inGameMenu: false, gameInFront: true, scarlettInFront: false, quickMenuOutside: true));
+            Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, false, inGameMenu: false, gameInFront: true, scarlettInFront: false, quickMenuOutside: false));
         }
 
         [Theory]
@@ -63,17 +63,33 @@ namespace Scarlett.Tests
         public void WhileAGameStartsTheButtonWaitsAsBefore()
         {
             // The launch screen is Scarlett's own, but a press then is for the game that is starting, not Home.
-            Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, openWidgetInLauncher: true));
-            Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, openWidgetInLauncher: false));
-            Assert.Equal(MenuRequestStep.OpenWidget, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: false, gameInFront: false, scarlettInFront: true, openWidgetInLauncher: true));
-            Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: false, openWidgetInLauncher: false));
+            Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
+            Assert.Equal(MenuRequestStep.Ignore, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: true, quickMenuOutside: false));
+            Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: false, gameInFront: false, scarlettInFront: true, quickMenuOutside: true));
+            Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, gameStarting: true, inGameMenu: true, gameInFront: false, scarlettInFront: false, quickMenuOutside: false));
         }
 
         [Fact]
-        public void AnotherAppInFrontOpensTheWidgetOrGoesHome()
+        public void AnotherAppInFrontOpensTheQuickMenuOrGoesHome()
         {
-            Assert.Equal(MenuRequestStep.OpenWidget, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: false, scarlettInFront: false, openWidgetInLauncher: true));
-            Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: false, scarlettInFront: false, openWidgetInLauncher: false));
+            Assert.Equal(MenuRequestStep.OpenQuickMenu, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: false, scarlettInFront: false, quickMenuOutside: true));
+            Assert.Equal(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, false, inGameMenu: true, gameInFront: false, scarlettInFront: false, quickMenuOutside: false));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void APressWhileTheQuickMenuIsOpenClosesIt(bool gameUnder) =>
+            Assert.Equal(MenuRequestStep.CloseMenu, ScarlettMenu.Decide(menuOpen: true, gameStarting: false, inGameMenu: true,
+                gameInFront: gameUnder, scarlettInFront: true, quickMenuOutside: true));
+
+        [Fact]
+        public void TheDeviceButtonNeverSendsAnAllyHome()
+        {
+            foreach (bool inGameMenu in new[] { true, false })
+                foreach (bool game in new[] { true, false })
+                    foreach (bool starting in new[] { true, false })
+                        Assert.NotEqual(MenuRequestStep.ReturnHome, ScarlettMenu.Decide(false, starting, inGameMenu, game, scarlettInFront: false, quickMenuOutside: true));
         }
 
         // MenuLayout is internal, so the cases say whether the side rail is expected.
