@@ -24,6 +24,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 - **A diagnostics script for Legion Go owners.** `scripts/legion-diagnostics.ps1` only reads: it collects the device's
   firmware, sleep and controller details and a short button capture into one text file to attach to the
   [call for Legion Go testers](https://github.com/Eltarras/scarlett/issues/11). See CONTRIBUTING.md.
+- **Going back to the game from the in-game menu is smooth again.** Since 0.2.2, closing the menu in many games
+  took the game from windowed back to full screen, which was slow and juddery. The fix for games in exclusive full
+  screen (0.2.2) also caught games that only look that way to Windows and show the overlay fine. Only games that
+  really hold the screen to themselves now get the menu in Scarlett's window; the rest get the overlay again.
+  Reported by Callum on Discord.
 
 ## 0.2.2 (2026-12-08)
 
