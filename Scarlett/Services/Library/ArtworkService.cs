@@ -570,9 +570,24 @@ namespace Scarlett.Services.Library
                     ? new DirectoryInfo(dir).EnumerateFiles("*.exe").OrderByDescending(exe => exe.Length).FirstOrDefault()?.FullName
                     : null;
             if (program == null) return null;
-            var f = await StorageFile.GetFileFromPathAsync(program);
-            return await f.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 256,
-                Windows.Storage.FileProperties.ThumbnailOptions.ResizeThumbnail);
+            // Asked of the shell, not of Windows' storage classes: those refuse a shortcut in the Start menu ("Access is
+            // denied"), which is where the apps you add come from.
+            if (await ShellIcon.GetAsync(program, 256) is not { } icon) return null;
+            var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            try
+            {
+                var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, stream);
+                encoder.SetPixelData(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Straight,
+                    (uint)icon.Width, (uint)icon.Height, 96, 96, icon.Data);
+                await encoder.FlushAsync();
+                stream.Seek(0);
+                return stream;
+            }
+            catch
+            {
+                stream.Dispose();
+                throw;
+            }
         }
 
         // ── Microsoft Store ─────────────────────────────────────────────
