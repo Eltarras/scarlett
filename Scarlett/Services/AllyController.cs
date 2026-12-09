@@ -8,7 +8,8 @@ using System.Runtime.InteropServices;
 namespace Scarlett.Services
 {
     /// <summary>
-    /// Writes button mappings to the ROG Xbox Ally's controller chip (USB 0B05:1B4C), the way Armoury Crate does.
+    /// Writes button mappings to the Ally's controller chip (USB 0B05:1B4C on the Ally X and the Xbox Allys, 0B05:1ABE
+    /// on the original ROG Ally), the way Armoury Crate does.
     /// Protocol from the Linux hid-asus Ally driver: feature report 0x5A on the vendor collection (usage page 0xFF31,
     /// usage 0x76), command 0x02 = set mapping for one button pair. Each button gets one output: a controller button,
     /// or (back buttons only) a keyboard key. The chip's second "macro" slot does nothing on this model (tested).

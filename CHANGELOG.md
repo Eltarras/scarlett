@@ -29,6 +29,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   screen (0.2.2) also caught games that only look that way to Windows and show the overlay fine. Only games that
   really hold the screen to themselves now get the menu in Scarlett's window; the rest get the overlay again.
   Reported by Callum on Discord.
+- **Back paddle mapping on the original ROG Ally.** The paddles can now be set in Settings → Controller on the
+  original ROG Ally too, to a controller button, a key or Secondary function, with a map per game, as on the ROG Ally
+  X and the Xbox Allys. They start as D-pad left / right, like Armoury Crate's default: if you set them in Armoury
+  Crate before, set them again in Scarlett.
 
 ## 0.2.2 (2026-12-08)
 

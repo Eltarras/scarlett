@@ -5615,7 +5615,7 @@
     <comment>Services/ControllerMap.cs — why a slot can't be edited</comment>
   </data>
   <data name="SecondaryNeedsChipRemapping" xml:space="preserve">
-    <value>Secondary functions need a controller Scarlett can remap: the ROG Ally X, ROG Xbox Ally or ROG Xbox Ally X.</value>
+    <value>Secondary functions need a controller Scarlett can remap: the ROG Ally, ROG Ally X, ROG Xbox Ally or ROG Xbox Ally X.</value>
     <comment>Services/ControllerMap.cs — why the secondary layer isn't available</comment>
   </data>
   <data name="PaddlesHaveNoSecondary" xml:space="preserve">
