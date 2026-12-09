@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -167,7 +168,7 @@ namespace Scarlett.Services
                 {
                     if (!PowerService.Supported) break;
                     int v = (int?)c["v"] ?? 100;
-                    if (AsusAcpi.Set(0x00120057, v)) { _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
+                    if (Handheld.Current.ChargeLimit?.Set(v) == true) { _chargeLimit = v; SettingsStore.Data.ChargeLimit = v; SettingsStore.Save(); }
                     else _lastError = "Couldn't set the charge limit";
                     break;
                 }
@@ -176,7 +177,7 @@ namespace Scarlett.Services
                     if (PowerService.Supported) _lastError = PowerService.ScarlettControl ? CpuBoost.Set((bool?)c["on"] ?? true) : "CPU boost needs Scarlett to control performance";
                     break;
                 case "fanMode":
-                    if (PowerService.Supported) _lastError = AllyPower.SetFanMode((string?)c["v"]);
+                    if (PowerService.Supported) _lastError = Handheld.Current.Thermal is { } thermal ? thermal.Set((string?)c["v"]) : "This device doesn't offer fan profiles";
                     break;
                 case "lighting": // the stick lights: any of "on", "brightness" (1-3), "colour", "effect"
                     _lastError = SetLighting(c);
@@ -266,7 +267,7 @@ namespace Scarlett.Services
         /// </summary>
         private static string? SetLighting(JsonObject c)
         {
-            if (!AllyLighting.Supported) return null;
+            if (Handheld.Current.Lighting?.Supported != true) return null;
             if (AllyLighting.HeldBy() is { } held)
                 return held.InControl ? $"The stick lighting is set by {held.Name}: it needs Scarlett performance control"
                                       : $"The stick lighting is set by {held.Name}, which is running beside Scarlett";
@@ -285,7 +286,7 @@ namespace Scarlett.Services
         /// <summary>The stick lighting as Settings shows it, and who has the lights instead of Scarlett; null where Scarlett can't set them.</summary>
         private static JsonObject? Lighting()
         {
-            if (!AllyLighting.Supported) return null;
+            if (Handheld.Current.Lighting?.Supported != true) return null;
             var saved = SettingsStore.Data.StickLighting;
             var l = saved ?? new StickLighting();
             var held = AllyLighting.HeldBy();
@@ -537,7 +538,7 @@ namespace Scarlett.Services
                         {
                             ["vol"] = (int)Math.Round((Audio.GetVolume() ?? 0) * 100), ["mute"] = Audio.GetMute() ?? false,
                             ["charge"] = PowerService.Supported ? _chargeLimit : null, ["boost"] = PowerService.Supported ? CpuBoost.Get() : null,
-                            ["fanMode"] = PowerService.Supported && AllyPower.FanProfilesAvailable ? FanProfiles.Normalize(SettingsStore.Data.FanMode) : null,
+                            ["fanMode"] = PowerService.Supported && Handheld.Current.Thermal is { Available: true } thermal ? thermal.Normalize(SettingsStore.Data.FanMode) : null,
                         },
                         ["ov"] = new JsonObject
                         {
@@ -619,14 +620,12 @@ namespace Scarlett.Services
                     }
                 }
                 catch { }
-                o["cpuT"] = Sensor(0x00120094);
-                o["gpuT"] = Sensor(0x00120097);
-                o["fan"] = Sensor(0x00110013) is int f ? f * 100 : null;
+                var sensors = Handheld.Current.Sensors;
+                o["cpuT"] = sensors?.CpuTemperature;
+                o["gpuT"] = sensors?.GpuTemperature;
+                o["fan"] = sensors?.FanRpm;
                 return o;
             }
-
-            private static int? Sensor(uint dev) =>
-                AsusAcpi.Get(dev) is int v && (v & 0x00010000) != 0 && (v & 0xFFFF) > 0 ? v & 0xFFFF : null;
 
             private static int? CpuPercent()
             {

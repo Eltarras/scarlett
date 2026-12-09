@@ -54,13 +54,22 @@ namespace Scarlett.Services
         public static bool IsForeground(IntPtr hwnd) => hwnd != IntPtr.Zero && GetForegroundWindow() == hwnd;
 
         /// <summary>
-        /// A Direct3D game holds the screen in exclusive full screen. Windows draws no other window over it then, so a
-        /// topmost window over the game (the in-game menu's overlay) counts as shown but is never seen.
+        /// A Direct3D game holds the screen in true exclusive full screen. Windows draws no other window over it then,
+        /// so a topmost window over the game (the in-game menu's overlay) counts as shown but is never seen.
+        /// Windows also reports most "exclusive" games as full screen when it runs them with full screen
+        /// optimizations, where windows over the game still show. Those keep the overlay: only a game that took
+        /// exclusive ownership of the display counts.
         /// </summary>
         public static bool ExclusiveFullScreen()
         {
-            try { return SHQueryUserNotificationState(out int state) == 0 && state == 3 /* QUNS_RUNNING_D3D_FULL_SCREEN */; }
-            catch { return false; }
+            try
+            {
+                if (SHQueryUserNotificationState(out int state) != 0 || state != 3 /* QUNS_RUNNING_D3D_FULL_SCREEN */) return false;
+                if (D3DKMTCheckExclusiveOwnership()) return true;
+                DebugLogger.Log("[GameMenu] full screen without exclusive ownership: the overlay can show");
+                return false;
+            }
+            catch { return false; } // without the check, the overlay as before 0.2.2
         }
 
         /// <summary>Hold the game's last presented frame while the menu owns input.</summary>
@@ -258,6 +267,7 @@ namespace Scarlett.Services
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+        [DllImport("gdi32.dll")] [return: MarshalAs(UnmanagedType.U1)] private static extern bool D3DKMTCheckExclusiveOwnership();
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] private static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll", EntryPoint = "SendInput")] private static extern uint SendOneInput(uint n, ref INPUT input, int size);
