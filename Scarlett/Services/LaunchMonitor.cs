@@ -197,7 +197,8 @@ namespace Scarlett.Services
 
             // The game (or Xbox's launch screen) ran and closed without the game's window appearing: it crashed,
             // or showed an error and quit.
-            if (gamePids.Count > 0 || _xboxScreen || updating || _progressDialog != null) { _gameSeen = true; _gameGoneAt = null; }
+            // The game's own launcher counts too: closed without Play, the launch is over.
+            if (gamePids.Count > 0 || _folderLaunchers.Count > 0 || _xboxScreen || updating || _progressDialog != null) { _gameSeen = true; _gameGoneAt = null; }
             else if (_gameSeen && prompt == null && running.Count == 0)
             {
                 _gameGoneAt ??= DateTime.UtcNow;
@@ -301,24 +302,36 @@ namespace Scarlett.Services
 
             var result = new List<Proc>();
             var gamePids = new HashSet<uint>();
+            var folderLaunchers = new HashSet<uint>();
             foreach (var p in all)
             {
                 bool isGame = p.IsGame || _family.Contains(p.Pid);
                 if (isGame && !p.IsGame && _loggedProcesses.Add(p.Pid))
                     DebugLogger.Log($"[Launch] {_game.Name}: following {p.Name} ({p.Path ?? "path unknown"}), started by the launch");
                 if (isGame && p.Launcher == null && (_game.IsApp || !IsHelper(p.Name))) gamePids.Add(p.Pid);
+                else if (isGame && p.Launcher == null && IsFolderLauncher(p.Name)) folderLaunchers.Add(p.Pid);
                 if (isGame || p.Launcher != null) result.Add(p with { IsGame = isGame });
             }
             _paths = paths;
             _gamePids = gamePids;
+            _folderLaunchers = folderLaunchers;
             return result;
         }
 
         private readonly HashSet<uint> _loggedProcesses = new();
         /// <summary>The title's own processes in the last snapshot: not launchers, and not helpers in its folder.</summary>
         private HashSet<uint> _gamePids = new();
+        /// <summary>
+        /// The game's own launcher in its folder (The Witcher 3's REDprelauncher): not the game, and waiting for the
+        /// player to press Play before the game starts.
+        /// </summary>
+        private HashSet<uint> _folderLaunchers = new();
 
         private static bool IsHelper(string name) => NotTheGame.Any(n => name.Contains(n, StringComparison.OrdinalIgnoreCase));
+
+        private static bool IsFolderLauncher(string name) =>
+            name.Contains("Launcher", StringComparison.OrdinalIgnoreCase)
+            && !AntiCheats.Any(a => a.Process.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Every running process with its parent's id and its name (without ".exe").</summary>
         private static List<(uint Pid, uint Parent, string Name)> RunningProcesses()
@@ -370,6 +383,8 @@ namespace Scarlett.Services
                 if (!gamePids.Contains(pid) && HostedAppProcess(hwnd) is uint hosted) pid = hosted;
                 bool fromGame = gamePids.Contains(pid);
                 bool fromLauncher = launcherPids.TryGetValue(pid, out var launcherName);
+                bool fromFolderLauncher = !fromGame && !fromLauncher && _folderLaunchers.Contains(pid);
+                if (fromFolderLauncher) { fromLauncher = true; launcherName = _game.Name; }
                 if (!fromGame && !fromLauncher && _game.Source != GameSource.Xbox) return true;
                 if (!GetWindowRect(hwnd, out var r)) return true;
                 int w = r.Right - r.Left, h = r.Bottom - r.Top;
@@ -437,8 +452,9 @@ namespace Scarlett.Services
                     prompt = new LaunchPrompt(hwnd, _game.Name, WindowText(hwnd), "", new List<PromptButton>(), Alert: true);
 
                 // A custom launcher window that has stayed up a while may want the player (sign-in,
-                // "play offline?", updates). It can't be read; the loading screen offers to show it (Y).
-                if (fromLauncher && offer == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(15) && !IsHidden(hwnd))
+                // "play offline?", updates). It can't be read; the loading screen offers to show it (Y). The game's own
+                // launcher waits for Play, so it is offered sooner.
+                if (fromLauncher && offer == null && now - _seenWindows[hwnd] > TimeSpan.FromSeconds(fromFolderLauncher ? 3 : 15) && !IsHidden(hwnd))
                     offer = new LaunchPrompt(hwnd, launcherName!, WindowText(hwnd), "", new List<PromptButton>());
                 return true;
             }, IntPtr.Zero);

@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game's own launcher comes up while it starts.** The Witcher 3 opens CD Projekt Red's launcher before the
+  game, but Scarlett kept it hidden behind the loading screen and pulled focus back when you switched to it. A
+  launcher in the game's folder now gets the same treatment as a store launcher: after a few seconds the loading
+  screen says it may need you, and Y shows it. Reported by Callum on Discord.
+
 ## 0.2.2 (2026-12-08)
 
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
