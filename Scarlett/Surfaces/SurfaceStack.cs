@@ -26,9 +26,9 @@ namespace Scarlett.Surfaces
     }
 
     /// <summary>
-    /// The screens on top of each other: a tab at the bottom, anything opened over it above. Input goes to the top and
-    /// falls through until one uses it. Overlays move in one at a time: the game page, its media viewer and the game menu
-    /// are here; panels still have their own check in ShellPage.OnPad, ahead of the stack.
+    /// The screens on top of each other: a tab at the bottom, anything opened over it above (the game page, its media
+    /// viewer, the game menu), and the panels over everything while one is open. Input goes to the top and falls through
+    /// until one uses it.
     /// </summary>
     internal sealed class SurfaceStack
     {
@@ -37,10 +37,24 @@ namespace Scarlett.Surfaces
         /// <summary>The tab showing.</summary>
         public IStackedSurface? Base { get; private set; }
 
-        public IStackedSurface? Top => _over.Count > 0 ? _over[^1] : Base;
+        /// <summary>
+        /// The panels (Settings, ≡ Options, confirmations, pickers and the other side panels) while one is open: above every
+        /// screen, whatever opens after them, so they have the controller first. One opened from the game menu sits over the
+        /// menu, and the menu has the controller again once it closes. Null while no panel is open.
+        /// </summary>
+        public IStackedSurface? Panels { get; private set; }
 
-        /// <summary>Something is open over the tab.</summary>
-        public bool Covered => _over.Count > 0;
+        /// <summary>The screen on top of the others, under the panels.</summary>
+        private IStackedSurface? TopScreen => _over.Count > 0 ? _over[^1] : Base;
+
+        public IStackedSurface? Top => Panels ?? TopScreen;
+
+        /// <summary>Something is open over the tab: a screen or a panel.</summary>
+        public bool Covered => Panels != null || _over.Count > 0;
+
+        /// <summary>The screen is on the stack: the tab, something open over it, or the panels.</summary>
+        public bool Contains(IStackedSurface surface) =>
+            ReferenceEquals(Base, surface) || ReferenceEquals(Panels, surface) || _over.Contains(surface);
 
         /// <summary>A tab takes the bottom; the one it replaces is deactivated. What's open over it stays.</summary>
         public void SetBase(IStackedSurface surface)
@@ -51,7 +65,10 @@ namespace Scarlett.Surfaces
             old?.Deactivate();
         }
 
-        /// <summary>A screen opens on top. One already open stays where it is (a game page opened again for another game).</summary>
+        /// <summary>
+        /// A screen opens over the others (under the panels, when one is open). One already open stays where it is (a game
+        /// page opened again for another game).
+        /// </summary>
         public void Push(IStackedSurface surface)
         {
             if (_over.Contains(surface)) return;
@@ -59,18 +76,41 @@ namespace Scarlett.Surfaces
             surface.Activate();
         }
 
-        /// <summary>Takes a screen off, wherever it is above the tab. When it was on top, the screen now on top gets the cursor back.</summary>
+        /// <summary>
+        /// Takes a screen off, wherever it is above the tab. When it was the top screen, the screen now on top gets the
+        /// cursor back (under any panel: panels draw their own).
+        /// </summary>
         public void Remove(IStackedSurface surface)
         {
             bool top = _over.Count > 0 && ReferenceEquals(_over[^1], surface);
             if (!_over.Remove(surface)) return;
             surface.Deactivate();
-            if (top) Top?.RefreshFocus();
+            if (top) TopScreen?.RefreshFocus();
         }
 
-        /// <summary>The press goes to the top screen first, then down. True when one used it.</summary>
+        /// <summary>The first panel opened: the panels go over every screen.</summary>
+        public void OpenPanels(IStackedSurface panels)
+        {
+            if (ReferenceEquals(Panels, panels)) return;
+            Panels = panels;
+            panels.Activate();
+        }
+
+        /// <summary>
+        /// The last panel closed. The screen under them keeps the cursor and the ring it had (a panel never moves them), so
+        /// nothing is redrawn; the shell gives it the keyboard focus back.
+        /// </summary>
+        public void ClosePanels(IStackedSurface panels)
+        {
+            if (!ReferenceEquals(Panels, panels)) return;
+            Panels = null;
+            panels.Deactivate();
+        }
+
+        /// <summary>The press goes to the panels first, then to the top screen, then down. True when one used it.</summary>
         public bool Route(PadButton button)
         {
+            if (Panels?.HandleInput(button) == true) return true;
             for (int i = _over.Count - 1; i >= 0; i--)
                 if (_over[i].HandleInput(button)) return true;
             return Base?.HandleInput(button) ?? false;

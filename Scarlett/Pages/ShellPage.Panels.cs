@@ -23,42 +23,24 @@ namespace Scarlett.Pages
     // Panels: game options (≡), Settings, add pickers, text entry, confirmations.
     public sealed partial class ShellPage
     {
-        private readonly List<PadPanel> _panels = new();
+        /// <summary>The panels, over every screen while one is open (the panel layer of <see cref="_surfaces"/>).</summary>
+        private readonly PanelStack _panels;
         private (PadPanel Panel, CoverGrid Grid)? _catalogBehindGame;
 
         // ── Panel stack ─────────────────────────────────────────────────
 
-        private void Push(PadPanel p, Grid? host = null)
-        {
-            p.Back ??= Pop;
-            (host ?? PanelHost).Children.Add(p);
-            _panels.Add(p);
-            UpdatePanelScrim();
-            DispatcherQueue.TryEnqueue(p.Show); // after it's in the tree, so the slide-in animates
-            UiSound.Play(ElementSoundKind.Show);
-        }
+        private void Push(PadPanel p, Grid? host = null) => _panels.Push(p, host);
 
-        private void Pop()
-        {
-            if (_panels.Count == 0) return;
-            var p = _panels[^1];
-            _panels.RemoveAt(_panels.Count - 1);
-            p.Hide();
-            _ = RemoveLater(p);
-            UpdatePanelScrim();
-            if (_panels.Count == 0)
-            {
-                if (_gameMenu.IsOpen) _gameMenu.Overlay.Focus(FocusState.Programmatic);
-                else Focus(FocusState.Programmatic);
-            }
-            UiSound.Play(ElementSoundKind.Hide);
-        }
+        private void Pop() => _panels.Pop();
 
-        private void UpdatePanelScrim()
+        /// <summary>
+        /// The last panel closed: the keyboard focus goes back to the screen on top of the stack, the menu's own overlay
+        /// when the menu is open (over a game it is a window of its own), Scarlett's page for every other screen.
+        /// </summary>
+        private void FocusTopScreen()
         {
-            bool hasPanel = _panels.Count > 0;
-            Scrim.Opacity = hasPanel ? 1 : 0;
-            Scrim.IsHitTestVisible = hasPanel;
+            if (_surfaces.Contains(_gameMenu)) _gameMenu.Overlay.Focus(FocusState.Programmatic);
+            else Focus(FocusState.Programmatic);
         }
 
         private void OpenCatalogGrid<T>(string eyebrow, string title, IEnumerable<CoverItem> items, Action<T> open)
@@ -74,14 +56,14 @@ namespace Scarlett.Pages
             grid.Activated += item =>
             {
                 if (item.Tag is not T game || _panels.Count == 0 || _panels[^1] != panel) return;
-                _panels.RemoveAt(_panels.Count - 1);
+                _panels.TakeTop();
                 // Keep the grid laid out so Back can reveal the same scroll offset, covers and selection.
                 _catalogBehindGame = (panel, grid);
                 panel.IsHitTestVisible = false;
                 panel.Opacity = 0;
                 grid.SetActive(false, keepArtwork: true);
                 CloseAllPanels();
-                UpdatePanelScrim();
+                _panels.UpdateScrim();
                 Focus(FocusState.Programmatic);
                 open(game);
             };
@@ -99,30 +81,13 @@ namespace Scarlett.Pages
                 return;
             }
 
-            _panels.Add(catalog.Panel);
-            UpdatePanelScrim();
+            _panels.PutBack(catalog.Panel);
             catalog.Panel.Show();
             catalog.Grid.SetActive(true);
             Focus(FocusState.Programmatic);
         }
 
-        private async Task RemoveLater(PadPanel p)
-        {
-            await Task.Delay(300);
-            if (p.Parent is Grid host) host.Children.Remove(p);
-        }
-
-        private void CloseAllPanels()
-        {
-            while (_panels.Count > 0) Pop();
-        }
-
-        private void PanelInput(PadButton b)
-        {
-            var top = _panels[^1];
-            if (top.Handle(b)) return;
-            if (b is PadButton.B or PadButton.Menu or PadButton.View) Pop();
-        }
+        private void CloseAllPanels() => _panels.CloseAll();
 
         private void Confirm(PanelSide side, string question, string yes, Action action)
         {

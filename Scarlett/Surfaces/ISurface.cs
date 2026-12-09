@@ -12,9 +12,10 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// One screen of the launcher (a tab, or an overlay over it: the game page, its media viewer and the game menu so far;
-    /// panels as they move out of ShellPage). It keeps its own state and reaches the rest of Scarlett only through
-    /// <see cref="IShellHost"/> and the shared stores. What the surface stack drives is <see cref="IStackedSurface"/>.
+    /// One screen of the launcher (a tab, or an overlay over it: the game page, its media viewer and the game menu; the
+    /// panels are a layer of their own over them, <see cref="PanelStack"/>). It keeps its own state and reaches the rest
+    /// of Scarlett only through <see cref="IShellHost"/> and the shared stores. What the surface stack drives is
+    /// <see cref="IStackedSurface"/>.
     /// </summary>
     internal interface ISurface : IStackedSurface
     {

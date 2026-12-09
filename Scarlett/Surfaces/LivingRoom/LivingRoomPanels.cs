@@ -22,9 +22,8 @@ namespace Scarlett.Surfaces
     /// The living room's own menus, for a PC on a TV with a controller: Quick settings (audio output, the display Scarlett
     /// opens on, Wi-Fi, Bluetooth, controllers), the running games with a way to close one that's stuck, and buying a game
     /// with a code to open the checkout on a phone. The view for <see cref="LivingRoomViewModel"/>. They're panels, so they
-    /// open on the shell's panel stack (as a page of Settings when Settings is open) through <see cref="IShellHost"/>, and
-    /// the shell's panel code drives them until the panels move onto the surface stack. The game menu's living-room Home
-    /// menu, Settings and the game page open them.
+    /// open on the shell's panel stack (as a page of Settings when Settings is open) through <see cref="IShellHost"/>, over
+    /// every screen (<see cref="PanelStack"/>). The game menu's living-room Home menu, Settings and the game page open them.
     /// </summary>
     internal sealed class LivingRoomPanels
     {

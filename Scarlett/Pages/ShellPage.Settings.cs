@@ -9,6 +9,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,8 @@ namespace Scarlett.Pages
 {
     public sealed partial class ShellPage
     {
-        private SettingsView? ActiveSettings => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
+        /// <summary>Settings' view while Settings is the top panel, otherwise null.</summary>
+        private SettingsView? ActiveSettings => _settings.Active;
         private StartupTask? _livingRoomStartup;
         private DispatcherQueueTimer? _powerHandBack;
         private bool _changingStartup;
@@ -63,20 +65,8 @@ namespace Scarlett.Pages
             if (DeviceProfile.IsLivingRoom && PowerService.ScarlettControl) _powerHandBack.Start();
         }
 
-        private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false)
-        {
-            if (ActiveSettings is { } settings)
-            {
-                panel.Back = () =>
-                {
-                    if (ActiveSettings != settings || settings.ActivePage != panel) return;
-                    settings.Back();
-                    Focus(FocusState.Programmatic);
-                };
-                settings.Push(panel, name, detail, wide);
-            }
-            else Push(panel);
-        }
+        private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false) =>
+            _settings.OpenPage(panel, name, detail, wide);
 
         /// <summary>Settings → System → Language: Windows default or one of the languages Scarlett ships.</summary>
         private void OpenLanguagePage()
@@ -178,52 +168,30 @@ namespace Scarlett.Pages
             _ => L10n.Get("HoldActionNothing"),
         };
 
-        // Category ids: stable (not localized), shared by both layouts. SettingsView.Rebuild finds the current category by them.
-        internal const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
-            QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", StorageId = "storage", AccountsId = "accounts",
-            ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", UpdatesId = "updates";
-
         /// <summary>
-        /// The rail layout: twelve categories in this order, so no setting is farther away than before the regrouping.
-        /// Each category is made of the row groups in ShellPage.SettingsRows.cs; Sleep is a section of Quick Resume here.
-        /// Called again by <see cref="SettingsView.Rebuild"/>; categories without rows are left out by SettingsView.
+        /// A Settings category by its ID, for the hub layout or the rail (<see cref="SettingsViewModel"/> has their order):
+        /// the row groups in ShellPage.SettingsRows.cs. Sleep is a tile of its own on the hub (only where the Sleep rows
+        /// apply) and a section of Quick Resume in the rail. Called again by <see cref="SettingsView.Rebuild"/>; categories
+        /// without rows are left out by SettingsView.
         /// </summary>
-        private IReadOnlyList<SettingsView.Category> RailCategories() => new SettingsView.Category[]
+        private SettingsView.Category SettingsCategory(string id, bool hub) => id switch
         {
-            new(HomeId, L10n.Get("Home"), "\uE80F", HomeRows(), HomeSummary),
-            new(PerformanceId, L10n.Get("Performance"), "\uE945", PerformanceRows(), PerformanceSummary),
-            new(InGameId, L10n.Get("InGame"), "\uE7FC", InGameRows(), InGameSummary),
-            new(OverlayId, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary),
-            new(QuickResumeId, L10n.Get("QuickResume"), "\uE768", [.. QuickResumeRows(), .. SleepSettingsRows()], QuickResumeSummary),
-            new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
-            StorageCategory(),
-            new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
-            new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
-            new(DesktopControlsId, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
-            new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
-            new(UpdatesId, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
-        };
-
-        /// <summary>
-        /// The hub layout (thirteen tiles; drawn by the hub view): the same groups, names and summaries as the rail, except
-        /// that Sleep is a tile of its own (only where the Sleep rows apply) instead of a section of Quick Resume.
-        /// Categories without rows are left out by SettingsView, as in the rail.
-        /// </summary>
-        internal IReadOnlyList<SettingsView.Category> HubCategories() => new SettingsView.Category[]
-        {
-            new(HomeId, L10n.Get("Home"), "\uE80F", HomeRows(), HomeSummary),
-            new(QuickResumeId, L10n.Get("QuickResume"), "\uE768", QuickResumeRows(), QuickResumeSummary),
-            new(SleepId, L10n.Get("Sleep"), "\uE708", SleepSettingsRows(header: false), SleepSummary),
-            new(InGameId, L10n.Get("InGame"), "\uE7FC", InGameRows(), InGameSummary),
-            new(OverlayId, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary),
-            new(PerformanceId, L10n.Get("Performance"), "\uE945", PerformanceRows(), PerformanceSummary),
-            new(ControllerId, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
-            new(DesktopControlsId, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
-            new(LibraryId, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
-            StorageCategory(),
-            new(AccountsId, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
-            new(SystemId, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
-            new(UpdatesId, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
+            SettingsViewModel.HomeId => new(id, L10n.Get("Home"), "\uE80F", HomeRows(), HomeSummary),
+            SettingsViewModel.PerformanceId => new(id, L10n.Get("Performance"), "\uE945", PerformanceRows(), PerformanceSummary),
+            SettingsViewModel.InGameId => new(id, L10n.Get("InGame"), "\uE7FC", InGameRows(), InGameSummary),
+            SettingsViewModel.OverlayId => new(id, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary),
+            SettingsViewModel.QuickResumeId => hub
+                ? new(id, L10n.Get("QuickResume"), "\uE768", QuickResumeRows(), QuickResumeSummary)
+                : new(id, L10n.Get("QuickResume"), "\uE768", [.. QuickResumeRows(), .. SleepSettingsRows()], QuickResumeSummary),
+            SettingsViewModel.SleepId => new(id, L10n.Get("Sleep"), "\uE708", SleepSettingsRows(header: false), SleepSummary),
+            SettingsViewModel.LibraryId => new(id, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary),
+            SettingsViewModel.StorageId => StorageCategory(),
+            SettingsViewModel.AccountsId => new(id, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary),
+            SettingsViewModel.ControllerId => new(id, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage),
+            SettingsViewModel.DesktopControlsId => new(id, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary),
+            SettingsViewModel.SystemId => new(id, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary),
+            SettingsViewModel.UpdatesId => new(id, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary),
+            _ => throw new ArgumentOutOfRangeException(nameof(id), id, "not a Settings category"),
         };
 
         private void OpenSettings() => OpenSettingsAt(null);
@@ -234,14 +202,7 @@ namespace Scarlett.Pages
             if (ActiveSettings != null) return;
             _sleepPreviewDownload = false;
 
-            var panel = new PadPanel(PanelSide.Full, "", L10n.Get("Settings"))
-            {
-                Background = new SolidColorBrush(Palette.SurfaceSunken),
-                Padding = new Thickness(30, 24, 30, 20),
-            };
-            // SettingsView draws its own head ("Settings", the layout switch, the hub's device and page heads).
-            panel.HideHead();
-            ShowSettingsView(panel, start);
+            var panel = _settings.Create(start);
             // Storage measures game folders only while Settings is open.
             panel.Closed += StorageService.CancelPending;
             // Control apps that start or stop while Settings is open show in the Performance control row.
@@ -271,58 +232,10 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
-        private static bool SettingsHubLayout => SettingsPlaces.IsHub(SettingsStore.Data.SettingsLayout);
-
-        /// <summary>
-        /// Put a Settings view of the chosen layout into the Settings panel (replacing the one there), opened at
-        /// <paramref name="start"/> (the other layout's place) or at the top.
-        /// </summary>
-        private SettingsView ShowSettingsView(PadPanel panel, SettingsView.Position? start)
-        {
-            bool hub = SettingsHubLayout;
-            var view = new SettingsView(panel, hub ? HubCategories : RailCategories, hub, start)
-            {
-                Device = SettingsDevice,
-            };
-            panel.SetBody(view);
-            panel.ExtraInput = view.Handle;
-            return view;
-        }
-
-        /// <summary>Save the layout choice: the Settings layout row, and the setup and update screens' page (FeatureSteps).</summary>
-        internal static void SaveSettingsLayout(bool hub)
-        {
-            SettingsStore.Data.SettingsLayout = SettingsPlaces.Layout(hub);
-            SettingsStore.Save();
-        }
+        private static bool SettingsHubLayout => SettingsSurface.HubLayout;
 
         /// <summary>Save the layout choice and, when Settings is open in the other layout, switch it there.</summary>
-        private void SetSettingsLayout(bool hub)
-        {
-            SaveSettingsLayout(hub);
-            if (ActiveSettings is not { } old || old.IsHub == hub) return;
-            // After the press that asked for it has finished with the old view.
-            DispatcherQueue.TryEnqueue(() =>
-            {
-                if (ActiveSettings != old || old.IsHub == SettingsHubLayout) return;
-                var where = old.Where();
-                // Sleep is a tile of its own only on the hub; in the rail it is a section of Quick Resume.
-                if (!SettingsHubLayout && where.Id == SleepId) where = where with { Id = QuickResumeId };
-                old.Detach();
-                ShowSettingsView(_panels[^1], where);
-                Focus(FocusState.Programmatic);
-            });
-        }
-
-        /// <summary>The hub header's device: the detected hardware, and the chosen Device profile when it is another one.</summary>
-        private static (string Glyph, string Name, string? Profile) SettingsDevice()
-        {
-            var detected = DeviceProfile.Detected;
-            var chosen = DeviceProfile.Get(SettingsStore.Data.DeviceProfile);
-            string name = detected?.DisplayName ?? AllyModel.Unrecognized?.Name ?? L10n.Get("OtherWindowsPC");
-            string? profile = chosen == detected ? null : L10n.Format("DeviceProfile0", chosen.DisplayName);
-            return (DeviceProfile.IsLivingRoom ? "\uE7F4" : "\uE7FC", name, profile);
-        }
+        private void SetSettingsLayout(bool hub) => _settings.SetLayout(hub);
 
         private async void OpenXboxApp()
         {

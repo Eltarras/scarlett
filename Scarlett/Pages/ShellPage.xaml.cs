@@ -25,7 +25,8 @@ namespace Scarlett.Pages
     /// <summary>
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
-    /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game page and the living room's menus moved out.
+    /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
+    /// page, the game menu, the living room's menus, the panel stack and the Settings root moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -45,6 +46,8 @@ namespace Scarlett.Pages
         public ShellPage()
         {
             InitializeComponent();
+            _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
+            _settings = new SettingsSurface(this, _panels, SettingsCategory);
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
             _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
@@ -345,9 +348,9 @@ namespace Scarlett.Pages
             // A device control switch is running (or showing why it failed): nothing behind its window can be driven.
             if (_switchWindow != null) { _switchWindow.Handle(b); return; }
             if (HandleWelcomeTour(b)) return;
-            if (_panels.Count > 0) { PanelInput(b); return; }
-            // The game page, its media viewer and the game menu are on the surface stack, over the tab: the one on top has the
-            // controller (the menu, while it is open: nothing opens over it).
+            // The panels, the game page, its media viewer and the game menu are on the surface stack, over the tab: the panels
+            // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
+            // over it but panels).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
             if (CatalogSearchInput(b)) return;
             switch (b)

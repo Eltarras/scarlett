@@ -344,6 +344,21 @@ Progress (one PR per screen, each tested on the Ally before the next):
   No feed: MainWindow (the menu button) and the shell read whether it is open through ShellPage. The tour's guards, the resume
   screen, the trigger settings, the Lossless Scaling card and the panels the menu opens stay the shell's, reached
   through `IShellHost`.
+- **Panels and Settings** (branch `surface-panels`). The shell's panels (Settings and its pages, ≡ Options, Sort and filter,
+  confirmations, pickers, the controller map, the living room's menus) are `PanelStack`, the surface stack's panel layer
+  while one is open: above every screen whatever opens after them, so OnPad routes to them through the stack in place of
+  its panel check, one opened from the game menu sits over the menu, and B goes back to it. Closing the last gives the
+  keyboard focus back to the screen on top (the menu's own overlay, or the page) without redrawing it: a panel never moves
+  a screen's cursor. ShellPage keeps `_panels` (the stack, read as a list) and its Push / Pop, so the code that builds
+  panels is unchanged. `SettingsViewModel` (no XAML; linked into the tests) has the categories by stable ID in each
+  layout's order (Sleep a tile of its own on the hub, a section of Quick Resume in the rail), the ones shown and the one
+  open, which a rebuild keeps by ID (or the one now at its place), a layout switch and opening at a place find, and LB / RB
+  move round from the ends. `SettingsSurface` is the view: the Settings panel and its `SettingsView`, the layout switch and
+  the pages opened inside it. It's a panel on the panel layer, not a screen of its own on the stack. The shell builds a
+  category by ID (`ShellPage.SettingsCategory`), in the model's order, the seam phase 3's `settings.category` and
+  `settings.rows` contributions replace. The row builders (ShellPage.SettingsRows.cs and the other Settings partials) stay
+  in ShellPage, as do the panels' contents (≡ Options, the pickers, the control switch), until their own steps: they read
+  and write shell state throughout.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.

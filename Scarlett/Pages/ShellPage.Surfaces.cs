@@ -51,6 +51,9 @@ namespace Scarlett.Pages
         /// <summary>Scarlett's menu, over a game or over Home: MainWindow and the services reach it through the members below.</summary>
         private readonly GameMenuSurface _gameMenu;
 
+        /// <summary>Settings, a panel on <see cref="_panels"/>: the shell opens it and builds its categories' rows.</summary>
+        private readonly SettingsSurface _settings;
+
         /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
         private readonly ISurface[] _tabSurfaces;
 
