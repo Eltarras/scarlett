@@ -99,7 +99,10 @@ namespace Scarlett.Pages
             _input.Pressed += OnPad;
             _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
             _friendsFeed.Changed += () => { if (_tab == Tab.Home) UpdateHeroMeta(); };
-            _storeFeed = new StoreFeed(force => _gpLoaded && _gpReady ? Task.FromResult(_gamePass) : LoadGamePassCatalogAsync(force), InstalledStoreIds);
+            _gamePassFeed = new GamePassFeed();
+            _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
+            _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
+                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner);
             _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
             _tabSurfaces = CreateTabSurfaces();
             _views = _tabSurfaces.Select(s => s.View).ToArray();
@@ -355,12 +358,10 @@ namespace Scarlett.Pages
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             LibGrid.SetActive(browse && _tab == Tab.Library && !InDownloads, keepArtwork: launcher);
-            GpShelves.SetActive(browse && _tab == Tab.GamePass && GpShelves.Visibility == Visibility.Visible, keepArtwork: launcher);
-            GpSearchResults.SetActive(browse && _tab == Tab.GamePass && GpSearchResults.Visibility == Visibility.Visible, keepArtwork: launcher);
-            StoreShelves.SetActive(browse && _tab == Tab.Store, keepArtwork: launcher);
+            foreach (var surface in _tabSurfaces)
+                if (surface is IShelfSurface shelves) shelves.Present(browse && SurfaceOf(_tab) == surface, launcher);
             if (browse && _tab == Tab.Library && _libraryDirty) BuildLibrary();
 
-            UpdateGamePassLoading();
             bool home = browse && _tab == Tab.Home;
             if (home == _homePresenting) return;
             _homePresenting = home;
@@ -573,12 +574,6 @@ namespace Scarlett.Pages
             hints.Add(("Y", L10n.Get("Search"))); hints.Add(("B", L10n.Get(LibrarySearch.Query.Length > 0 ? "ClearSearch" : "Home")));
         }
 
-        private void AddGamePassHints(List<(string, string)> hints)
-        {
-            hints.Add(("A", L10n.Get("PlayInstall"))); hints.Add(("X", L10n.Get("AllGames"))); hints.Add(("Y", L10n.Get("Search")));
-            hints.Add(("B", L10n.Get(GamePassSearch.Query.Length > 0 ? "ClearSearch" : "Home")));
-        }
-
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
         private void NextTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(+1);
         private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => OpenOptions();
@@ -586,7 +581,6 @@ namespace Scarlett.Pages
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu();
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
-        private void GpAllGames_Tapped(object sender, TappedRoutedEventArgs e) => OpenGamePassGrid(L10n.Get("AllGames"), _gamePass);
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); CloseLaunch(); ShowDownloads(); }
 
         // ── Data → UI ───────────────────────────────────────────────────

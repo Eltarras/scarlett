@@ -150,7 +150,7 @@ namespace Scarlett.Pages
                 Tab.Home => HeroGame,
                 Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
                     : LibGrid.Current?.Tag is AchievementTile tile ? tile.Game : LibGrid.Current?.Tag,
-                Tab.GamePass => GpShelves.Current is StoreItem gpi && !gpi.Id.StartsWith("gpall:") ? gpi : null,
+                Tab.GamePass => _gamePassSurface.FocusedItem,
                 Tab.Store => _storeSurface.FocusedGame?.Cheapest?.Item,
                 _ => null,
             };

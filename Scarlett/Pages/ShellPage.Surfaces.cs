@@ -19,6 +19,12 @@ namespace Scarlett.Pages
         /// <summary>The Store's shelves and games: the Store tab, the game page's store data, and Game Pass games opened there.</summary>
         private readonly StoreFeed _storeFeed;
 
+        /// <summary>Game Pass's catalog and lists: the Game Pass tab, and the Store's Game Pass shelf.</summary>
+        private readonly GamePassFeed _gamePassFeed;
+
+        /// <summary>The Game Pass tab, which ≡ Options asks for its focused game.</summary>
+        private readonly GamePassSurface _gamePassSurface;
+
         /// <summary>The Store tab, which ≡ Options asks for its focused game.</summary>
         private readonly StoreSurface _storeSurface;
 
@@ -29,12 +35,12 @@ namespace Scarlett.Pages
 
         private ISurface SurfaceOf(Tab tab) => _tabSurfaces[(int)tab];
 
-        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/> and <see cref="_storeSurface"/> exist.</summary>
+        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/>, <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.</summary>
         private ISurface[] CreateTabSurfaces() => new ISurface[]
         {
             new LegacyTab("home", HomeView, HomeInput, AddHomeHints),
             new LegacyTab("library", LibraryView, LibraryInput, AddLibraryHints),
-            new LegacyTab("game-pass", GamePassView, GamePassInput, AddGamePassHints, () => EnsureGamePassLoaded()),
+            _gamePassSurface,
             _storeSurface,
             new FriendsSurface(this, _friendsFeed, FriendsView),
         };
@@ -79,5 +85,11 @@ namespace Scarlett.Pages
         void IShellHost.LeaveSearch(bool toHeader) => LeaveSearch(toHeader);
 
         void IShellHost.SelectContentWithPointer() => SelectCatalogContent();
+
+        bool IShellHost.LauncherIsActive => LauncherIsActive;
+
+        void IShellHost.RefreshPresentation() => RefreshPresentation();
+
+        void IShellHost.UpdateAmbient() => UpdateAmbient();
     }
 }

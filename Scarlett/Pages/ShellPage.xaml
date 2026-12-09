@@ -234,7 +234,7 @@
                     <TextBlock x:Uid="GamePassPageHeader" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}" VerticalAlignment="Center"/>
                     <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Background="Transparent" Tapped="GpAllGames_Tapped">
+                <StackPanel x:Name="GpAllGames" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Background="Transparent">
                     <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Uid="ShellPageAllGames" Style="{StaticResource HintText}"/>
                 </StackPanel>
