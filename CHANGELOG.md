@@ -5,6 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Change the program of a game or app you added.** Options (≡) on a game or app added by hand has a new **Change
+  program** row: pick another program, shortcut or installed app and the entry starts that instead. It stays the same
+  entry, so its name, artwork, play time, launch options and power limits are kept. Suggested by C on Discord.
+
 ## 0.2.2 (2026-12-08)
 
 - **The Command Center opens straight away and fits in Game Bar.** It shows your last settings the moment it opens
