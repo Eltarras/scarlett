@@ -1,0 +1,157 @@
+using Scarlett.HostApi;
+using Scarlett.Services;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// settings.category: a Settings category, built afresh by <paramref name="Build"/> on every build of Settings, for the
+    /// layout (true: the hub). Its order hint places it in the rail; <see cref="HubOrder"/> places it among the hub's tiles
+    /// when that differs. Visible for the layout.
+    /// </summary>
+    internal sealed record SettingsCategoryContribution<TCategory>(Func<bool, TCategory> Build)
+    {
+        /// <summary>Its order hint among the hub's tiles; null for the same as in the rail.</summary>
+        public int? HubOrder { get; init; }
+    }
+
+    /// <summary>
+    /// The Settings root's model: its categories in each layout's order (the sidebar, "rail", and the tiles, "hub"), as the
+    /// registry has them (settings.category), the ones shown, and the category open, which a rebuild, a layout switch and
+    /// LB / RB keep or move by ID. The categories' rows, the pages opened from them and how the cursor moves on screen are
+    /// the view's (SettingsView), and the rows are built by the shell (ShellPage.SettingsRows.cs and the other row builders).
+    /// </summary>
+    internal sealed class SettingsViewModel : SurfaceModel
+    {
+        /// <summary>The contribution point's ID.</summary>
+        public const string PointId = "settings.category";
+
+        // Data feeds
+        public const string LayoutFeed = "settings.layout", CategoriesFeed = "settings.categories", CategoryFeed = "settings.category";
+
+        // Actions
+        public const string SelectCategory = "settings.category.select", PreviousCategory = "settings.category.previous",
+            NextCategory = "settings.category.next";
+
+        // The categories' IDs: stable (not localized), shared by both layouts. A rebuild finds the open category by them.
+        public const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
+            QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", StorageId = "storage", AccountsId = "accounts",
+            ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", UpdatesId = "updates";
+
+        public SettingsViewModel()
+        {
+            AddFeed(LayoutFeed, () => SettingsPlaces.Layout(Hub));
+            AddFeed(CategoriesFeed, () => Categories);
+            AddFeed(CategoryFeed, () => Selected);
+
+            AddAction(SelectCategory, arg => arg is string id && Move(IndexOf(Categories, id)));
+            AddAction(PreviousCategory, _ => Move(Neighbour(-1)));
+            AddAction(NextCategory, _ => Move(Neighbour(+1)));
+        }
+
+        /// <summary>Settings is shown as tiles (the hub) rather than the sidebar (the rail).</summary>
+        public bool Hub { get; private set; }
+
+        /// <summary>The categories shown, in order: the layout's, without those with nothing to show (no rows, no page of their own).</summary>
+        public IReadOnlyList<string> Categories { get; private set; } = Array.Empty<string>();
+
+        /// <summary>The category open (on the hub, the tile last opened, or the first), or null before Settings is built.</summary>
+        public string? Selected { get; private set; }
+
+        /// <summary>The open category's place among <see cref="Categories"/>, or -1.</summary>
+        public int SelectedIndex => Selected == null ? -1 : IndexOf(Categories, Selected);
+
+        /// <summary>The logical ID of the category open, so a theme swap can put Settings back there. Null before it's built.</summary>
+        public string? FocusId => Selected == null ? null : "settings." + Selected;
+
+        /// <summary>The view goes to the category at this place (an action moved the selection).</summary>
+        public Action<int>? Moved { get; set; }
+
+        /// <summary>
+        /// The categories registered for a layout, in its order: the rail goes by their order hints, the hub by their hub order
+        /// where they have one (equal hints keep the registry's order). The view leaves out those with nothing to show.
+        /// </summary>
+        public static IReadOnlyList<Contribution<SettingsCategoryContribution<TCategory>, bool>> Order<TCategory>(
+            ContributionRegistry registry, ContributionPoint<SettingsCategoryContribution<TCategory>, bool> point, bool hub)
+        {
+            var shown = registry.Visible(point, hub);
+            return hub ? shown.OrderBy(c => c.Value.HubOrder ?? c.Order).ToArray() : shown;
+        }
+
+        /// <summary>Where a category of the other layout is in this one: Sleep is a section of Quick Resume in the rail.</summary>
+        public static string? InLayout(string? id, bool hub) => !hub && id == SleepId ? QuickResumeId : id;
+
+        /// <summary>
+        /// Settings is built in a layout with these categories shown, at <paramref name="startId"/> and
+        /// <paramref name="startRow"/> (the other layout's place) or at the top: the category holding that row (the one with
+        /// that ID first), else the one with that ID, else the first. Returns the place it opens at.
+        /// </summary>
+        /// <param name="holds">The category at a place has a row of that label (not a section header).</param>
+        public int Open(bool hub, IReadOnlyList<string> shown, string? startId, string? startRow, Func<int, string, bool> holds)
+        {
+            Hub = hub;
+            Categories = shown;
+            int first = StartIndex(shown, startId, startRow, holds);
+            Selected = first < shown.Count ? shown[first] : null;
+            return first;
+        }
+
+        private static int StartIndex(IReadOnlyList<string> shown, string? startId, string? startRow, Func<int, string, bool> holds)
+        {
+            if (startRow is { } row)
+            {
+                for (int i = 0; i < shown.Count; i++)
+                    if (shown[i] == startId && holds(i, row)) return i;
+                for (int i = 0; i < shown.Count; i++)
+                    if (holds(i, row)) return i;
+            }
+            return Math.Max(0, startId == null ? -1 : IndexOf(shown, startId));
+        }
+
+        /// <summary>
+        /// The categories were built again (rows that come and go with the device profile or power control, categories that
+        /// become empty or not). The open one stays, by ID; when it's gone, the one now at its place (or the last) opens.
+        /// Returns that place, and whether the open category is still there.
+        /// </summary>
+        public (int Index, bool Kept) Rebuilt(IReadOnlyList<string> shown)
+        {
+            int old = Math.Max(0, SelectedIndex);
+            int index = Selected == null ? -1 : IndexOf(shown, Selected);
+            bool kept = index >= 0;
+            if (!kept) index = Math.Min(old, shown.Count - 1);
+            Categories = shown;
+            Selected = index >= 0 ? shown[index] : null;
+            return (index, kept);
+        }
+
+        /// <summary>The view shows the category at this place.</summary>
+        public void Show(int index)
+        {
+            if (index >= 0 && index < Categories.Count) Selected = Categories[index];
+        }
+
+        /// <summary>The place LB (-1) or RB (+1) goes to: the category before or after the open one, round from the ends.</summary>
+        private int Neighbour(int step)
+        {
+            int count = Categories.Count;
+            return count == 0 ? -1 : (Math.Max(0, SelectedIndex) + step + count) % count;
+        }
+
+        private bool Move(int index)
+        {
+            if (index < 0 || index >= Categories.Count) return false;
+            Selected = Categories[index];
+            Moved?.Invoke(index);
+            return true;
+        }
+
+        private static int IndexOf(IReadOnlyList<string> ids, string id)
+        {
+            for (int i = 0; i < ids.Count; i++)
+                if (ids[i] == id) return i;
+            return -1;
+        }
+    }
+}

@@ -79,7 +79,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void PushMappingPage(PadPanel panel, string title, string? detail, bool wide = false)
         {
-            if (_menuOpen) Push(panel, GameMenuOverlay);
+            if (_gameMenu.IsOpen) Push(panel, _gameMenu.Overlay);
             else PushSettingsPage(panel, title, detail, wide);
         }
     }

@@ -3,13 +3,15 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Scarlett.Pages
 {
-    // Controller focus outside the main content: header icons, the Home buttons and the left-hand rails.
+    // Controller focus outside the main content: header icons, Home's hero buttons and Quick Resume cards (HomeSurface
+    // handles presses there) and the left-hand rails.
     // LB/RB still switch tabs; the tab names themselves are never focused.
     public sealed partial class ShellPage
     {
@@ -17,7 +19,6 @@ namespace Scarlett.Pages
 
         private Zone _zone = Zone.Content;
         private int _zoneIndex;
-        private List<FrameworkElement> _libRailRows = new();
 
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -29,10 +30,8 @@ namespace Scarlett.Pages
         {
             _zone = zone;
             _zoneIndex = index;
-            if (zone == Zone.Strip) _heroFromStrip = true;
-            else if (zone == Zone.Content) _heroFromStrip = false;
             RefreshFocusVisuals();
-            if (_tab == Tab.Home) { UpdateHero(); LayoutHomeRow(); } // the focused tile grows only while the row has focus
+            _homeSurface.CursorMoved(zone == Zone.Strip, zone == Zone.Content);
             UpdateFooter();
             UiSound.Play(ElementSoundKind.Focus);
         }
@@ -44,30 +43,7 @@ namespace Scarlett.Pages
             foreach (var b in new[] { DownloadIndicator, HeaderSettings, HeaderPower })
                 b.BorderBrush = _zone == Zone.Header && header.IndexOf(b) == _zoneIndex ? RingBrush : NoRing;
 
-            PlayButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 0 ? Palette.AccentBrush : NoRing;
-            OptionsButton.BorderBrush = _zone == Zone.Hero && _zoneIndex == 1 ? RingBrush : NoRing;
-
-            for (int i = 0; i < _libRailRows.Count; i++)
-                SetRing(_libRailRows[i], _zone == Zone.Rail && _tab == Tab.Library && i == _libRailIndex);
-
-            RefreshStripRing();
-            // One cursor: while a search box has it, the page's own highlight steps aside.
-            bool onSearch = _zone == Zone.Content && CursorOnSearch;
-            LibrarySearch.Selected = onSearch && _tab == Tab.Library;
-            GamePassSearch.Selected = onSearch && _tab == Tab.GamePass;
-            bool content = _zone == Zone.Content && !onSearch;
-            UpdateRowRing();
-            LibGrid.SetRingVisible(content);
-            GpShelves.SetRingVisible(content);
-            GpSearchResults.SetRingVisible(content);
-            foreach (var surface in _tabSurfaces) surface.RefreshFocus();
-            if (InDownloads) UpdateDownloadRows();
-        }
-
-        private static void SetRing(FrameworkElement el, bool on)
-        {
-            if (el is Grid g) g.BorderBrush = on ? RingBrush : NoRing;
-            else if (el is Border b) b.BorderBrush = on ? RingBrush : NoRing;
+            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
         }
 
         /// <summary>Handles input while focus is outside the content. Returns true if used.</summary>
@@ -82,7 +58,7 @@ namespace Scarlett.Pages
                     {
                         case PadButton.Left when _zoneIndex > 0: SetZone(Zone.Header, _zoneIndex - 1); break;
                         case PadButton.Right when _zoneIndex < items.Count - 1: SetZone(Zone.Header, _zoneIndex + 1); break;
-                        case PadButton.Down or PadButton.B: SetZone(_tab == Tab.Home && HeroGame != null ? Zone.Hero : Zone.Content); break;
+                        case PadButton.Down or PadButton.B: SetZone(ShowingTab == _homeSurface && _homeSurface.HeroGame != null ? Zone.Hero : Zone.Content); break;
                         case PadButton.A:
                             var target = items[_zoneIndex];
                             SetZone(Zone.Content);
@@ -93,37 +69,18 @@ namespace Scarlett.Pages
                     }
                     return true;
                 }
-                case Zone.Hero:
-                    switch (b)
-                    {
-                        case PadButton.Left when _zoneIndex > 0: SetZone(Zone.Hero, 0); break;
-                        case PadButton.Right when _zoneIndex == 0 && OptionsButton.Visibility == Visibility.Visible: SetZone(Zone.Hero, 1); break;
-                        case PadButton.Right when DockLayout && StripVisible: SetZone(Zone.Strip, _qrIndex); break; // to the panel
-                        case PadButton.Up: SetZone(Zone.Header, HeaderItems().Count - 1); break;
-                        case PadButton.Down when StripVisible && !DockLayout: SetZone(Zone.Strip, _qrIndex); break;
-                        case PadButton.Down or PadButton.B: SetZone(Zone.Content); break;
-                        case PadButton.Y when HeroGame is Scarlett.Models.Game closing:
-                            CloseGameWithWarning(closing); break;
-                        case PadButton.A:
-                            if (_zoneIndex != 0) OpenOptions();
-                            else if (HeroGame is Scarlett.Models.Game hg) _ = PlayByStateAsync(hg);
-                            else ShowTab(Tab.Library);
-                            break;
-                    }
-                    return true;
-                case Zone.Strip:
-                    return StripInput(b);
                 case Zone.Rail:
                 {
-                    // Only the Library has a rail: switching tabs puts the cursor back in the content.
-                    int index = _libRailIndex;
+                    // Only a screen with a rail (the Library) has one: switching tabs puts the cursor back in the content.
+                    if (ShowingTab is not IRailSurface rail) return false;
+                    int index = rail.RailIndex;
                     switch (b)
                     {
-                        case PadButton.Up when index > 0: SelectRail(index - 1); break;
+                        case PadButton.Up when index > 0: SelectRail(rail, index - 1); break;
                         case PadButton.Up: SetZone(Zone.Header, HeaderItems().Count - 1); break;
-                        case PadButton.Down when index < _libRail.Count - 1: SelectRail(index + 1); break;
+                        case PadButton.Down when index < rail.RailCount - 1: SelectRail(rail, index + 1); break;
                         case PadButton.Right or PadButton.A: SetZone(Zone.Content); break;
-                        case PadButton.B: SetZone(Zone.Content); ShowTab(Tab.Home); break;
+                        case PadButton.B: SetZone(Zone.Content); ShowTab(_homeSurface); break;
                     }
                     return true;
                 }
@@ -131,18 +88,17 @@ namespace Scarlett.Pages
             return false;
         }
 
-        private void SelectRail(int index)
+        private void SelectRail(IRailSurface rail, int index)
         {
-            _libRailIndex = index;
-            BuildLibrary();
+            rail.SelectRail(index);
             RefreshFocusVisuals();
             UiSound.Play(ElementSoundKind.Focus);
         }
 
-        /// <summary>Called when content can't move further: hop to the rail (left) or header (up).</summary>
-        private void LeaveContent(PadButton b, bool hasRail)
+        /// <summary>Called when content can't move further: hop to the rail (left, on a screen with one) or header (up).</summary>
+        private void LeaveContent(PadButton b)
         {
-            if (b == PadButton.Left && hasRail) SetZone(Zone.Rail);
+            if (b == PadButton.Left && ShowingTab is IRailSurface) SetZone(Zone.Rail);
             else if (b == PadButton.Up) SetZone(Zone.Header, HeaderItems().Count - 1);
         }
     }

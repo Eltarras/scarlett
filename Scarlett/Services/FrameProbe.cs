@@ -29,6 +29,10 @@ namespace Scarlett.Services
         private static readonly List<double> Busy = new(4096);
         private static readonly Dictionary<string, List<double>> Work = new();
         private static Microsoft.UI.Dispatching.DispatcherQueue? _queue;
+        // The frames right after a marked moment (a press), by how many frames after it: what each cost and how late it came.
+        private const int After = 16;
+        private static readonly List<double>[] AfterBusy = new List<double>[After], AfterGap = new List<double>[After];
+        private static int _after = After;
 
         internal static bool Enabled { get; private set; }
 
@@ -75,8 +79,24 @@ namespace Scarlett.Services
                 // Logged with the segment, so writing the log doesn't land in the frames being measured.
                 if (dt > 25 && Hitches.Count < 40) Hitches.Add(FormattableString.Invariant($"[Frame] hitch {dt:F1} ms at {now / 1000:F2} s in {_segment} ({_context?.Invoke()})"));
             }
+            int after = _after < After ? _after++ : -1;
+            if (after >= 0 && _last > 0) (AfterGap[after] ??= new()).Add(now - _last);
             _last = now;
-            _queue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => Busy.Add(Clock.Elapsed.TotalMilliseconds - now));
+            _queue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                double busy = Clock.Elapsed.TotalMilliseconds - now;
+                Busy.Add(busy);
+                if (after >= 0) (AfterBusy[after] ??= new()).Add(busy);
+            });
+        }
+
+        /// <summary>
+        /// Marks a moment (a press being handled): the frames that follow are also reported by their distance from it,
+        /// which shows where the cost of one press lands.
+        /// </summary>
+        internal static void Mark()
+        {
+            if (Enabled) _after = 0;
         }
 
         /// <summary>Times one piece of UI-thread work, reported per segment.</summary>
@@ -111,10 +131,21 @@ namespace Scarlett.Services
             {
                 var b = Busy.OrderBy(x => x).ToArray();
                 string work = string.Concat(Work.Select(w => FormattableString.Invariant(
-                    $", {w.Key} n={w.Value.Count} avg={w.Value.Average():F2} max={w.Value.Max():F1}")));
+                    $", {w.Key} n={w.Value.Count} avg={w.Value.Average():F2} p50={w.Value.OrderBy(x => x).ElementAt(w.Value.Count / 2):F2} max={w.Value.Max():F1}")));
                 DebugLogger.Log(FormattableString.Invariant(
                     $"[Frame] {_segment} ui: busy p50={b[b.Length / 2]:F2} p95={b[Math.Min(b.Length - 1, (int)(b.Length * 0.95))]:F2} p99={b[Math.Min(b.Length - 1, (int)(b.Length * 0.99))]:F2} max={b[^1]:F1} ms{work}"));
             }
+            if (AfterBusy[0] is { Count: > 0 })
+            {
+                static double Mid(List<double> list) => list.OrderBy(x => x).ElementAt(list.Count / 2);
+                // Per frame after a press: typical and worst UI-thread work, and how many of them came late.
+                var parts = Enumerable.Range(0, After).Where(i => AfterBusy[i] is { Count: > 0 }).Select(i => FormattableString.Invariant(
+                    $"+{i}: {Mid(AfterBusy[i]!):F1}/{AfterBusy[i]!.Max():F1} late {AfterGap[i]?.Count(x => x > VsyncMs * 1.5) ?? 0}"));
+                DebugLogger.Log($"[Frame] {_segment} after a press (busy p50/max ms, late frames of {AfterBusy[0]!.Count}): {string.Join(", ", parts)}");
+            }
+            foreach (var list in AfterBusy) list?.Clear();
+            foreach (var list in AfterGap) list?.Clear();
+            _after = After;
             Busy.Clear();
             Work.Clear();
             Frames.Clear();
