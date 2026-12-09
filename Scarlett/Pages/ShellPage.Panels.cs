@@ -48,7 +48,7 @@ namespace Scarlett.Pages
             UpdatePanelScrim();
             if (_panels.Count == 0)
             {
-                if (_menuOpen) GameMenuOverlay.Focus(FocusState.Programmatic);
+                if (_gameMenu.IsOpen) _gameMenu.Overlay.Focus(FocusState.Programmatic);
                 else Focus(FocusState.Programmatic);
             }
             UiSound.Play(ElementSoundKind.Hide);
@@ -601,7 +601,7 @@ namespace Scarlett.Pages
             window.Closed += () =>
             {
                 if (_switchWindow == window) _switchWindow = null;
-                if (_panels.Count == 0 && _menuOpen) GameMenuOverlay.Focus(FocusState.Programmatic);
+                if (_panels.Count == 0 && _gameMenu.IsOpen) _gameMenu.Overlay.Focus(FocusState.Programmatic);
                 else Focus(FocusState.Programmatic);
                 closed.TrySetResult();
             };
@@ -792,7 +792,7 @@ namespace Scarlett.Pages
                 || !SettingsStore.Data.OnboardingCompleted) return;
             string? reason = await Task.Run(() => PowerService.TakenBackReason());
             if (reason == null || _armouryCrateAsked || _switchingControl || !PowerService.ScarlettControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _gamePage.IsOpen) return;
+                || TourActive || _panels.Count > 0 || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             var status = PowerService.ControlStatus;
             // Kept apps run beside Scarlett on purpose: never named, turned off or asked about here.
@@ -912,7 +912,7 @@ namespace Scarlett.Pages
                 return PowerService.ControlOwner is { Id: ControlSoftware.GHelper, Running: true } && ControlApps.GHelperControllerModeAuto();
             });
             if (!auto || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _gamePage.IsOpen) return;
+                || TourActive || _panels.Count > 0 || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             DebugLogger.Log("[Power] G-Helper is in control with its controller mode on Auto: the controls become a mouse outside games");
 
@@ -945,7 +945,7 @@ namespace Scarlett.Pages
                 || !SettingsStore.Data.OnboardingCompleted) return;
             bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
             if (!unfinished || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _gamePage.IsOpen) return;
+                || TourActive || _panels.Count > 0 || _gameMenu.IsOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
 
@@ -1064,7 +1064,7 @@ namespace Scarlett.Pages
         {
             var settings = SettingsStore.Data;
             if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || Visibility != Visibility.Visible
-                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _menuOpen || _gamePage.Viewer.IsOpen
+                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _gameMenu.IsOpen || _gamePage.Viewer.IsOpen
                 || GameStarting || !GameSession.IsForeground(App.MainHwnd))
                 return;
             var xboxGames = LibraryService.Games.Where(game => game.Source == GameSource.Xbox).ToArray();

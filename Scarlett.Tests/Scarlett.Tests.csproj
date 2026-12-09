@@ -21,6 +21,7 @@
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
     <Compile Include="../Scarlett/Services/ArtToneMath.cs" Link="Services/ArtToneMath.cs" />
     <Compile Include="../Scarlett/Models/Game.cs" Link="Models/Game.cs" />
+    <Compile Include="../Scarlett/Models/SuspendedGame.cs" Link="Models/SuspendedGame.cs" />
     <Compile Include="../Scarlett/Models/StoreItem.cs" Link="Models/StoreItem.cs" />
     <Compile Include="../Scarlett/Services/Library/FrontPicks.cs" Link="Library/FrontPicks.cs" />
     <Compile Include="../Scarlett/Controls/FrontNavigation.cs" Link="Controls/FrontNavigation.cs" />
@@ -100,6 +101,7 @@
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/SurfaceStack.cs" Link="Surfaces/SurfaceStack.cs" />
     <Compile Include="../Scarlett/Services/PadButton.cs" Link="Services/PadButton.cs" />
     <Compile Include="../Scarlett/Services/SettingsPlaces.cs" Link="Services/SettingsPlaces.cs" />

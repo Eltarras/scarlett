@@ -11,6 +11,7 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -325,7 +326,7 @@ namespace Scarlett.Pages
                 AddAction(PowerService.Oem(L10n.Get(current ? "KeepArmouryCrate" : "UseArmouryCrate"), app.Name), () => SetDeviceControl(id), current);
             }
             AddBack();
-            return Split(details, ShellPreview.GameMenu(ShellPage.MenuTabs));
+            return Split(details, ShellPreview.GameMenu(GameMenuSurface.MenuTabs));
         }
 
         /// <summary>Hand the device to Scarlett (null) or to a control app (a ControlSoftware id), as Settings does.</summary>

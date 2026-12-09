@@ -1,4 +1,6 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -46,6 +48,9 @@ namespace Scarlett.Pages
         /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
         private readonly LivingRoomPanels _livingRoom;
 
+        /// <summary>Scarlett's menu, over a game or over Home: MainWindow and the services reach it through the members below.</summary>
+        private readonly GameMenuSurface _gameMenu;
+
         /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
         private readonly ISurface[] _tabSurfaces;
 
@@ -62,6 +67,48 @@ namespace Scarlett.Pages
             _storeSurface,
             new FriendsSurface(this, _friendsFeed, FriendsView),
         };
+
+        // ── Scarlett's menu, as MainWindow, the services and the rest of the shell ask for it ──
+
+        public bool GameMenuOpen => _gameMenu.IsOpen;
+
+        internal bool HomeMenuOpen => _gameMenu.HomeMenuOpen;
+
+        /// <summary>The menu is open over a game (not over Home): the game's controller setup and Lossless Scaling wait.</summary>
+        internal bool GameMenuOverGame => _gameMenu.OverGame;
+
+        /// <summary>The game under the menu, when it is open over a game.</summary>
+        internal Game? GameMenuGame => _gameMenu.MenuGame;
+
+        /// <summary>The menu over a game (the Command Center button, Legion R, View + Menu, the keyboard shortcut).</summary>
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null)
+        {
+            HideWelcomeTour();
+            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, preferKeyboard, backdrop);
+        }
+
+        /// <summary>The menu over Home (<see cref="GameMenuSurface.OpenHomeMenu"/>), while Scarlett is up and the tour lets it open.</summary>
+        internal void OpenHomeMenu(MenuTab? tab = null)
+        {
+            if (!_shellActive || _gameMenu.TourPreviewShowing) return;
+            // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
+            if (TourActive && CurrentTourStop != TourStop.System) return;
+            _gameMenu.OpenHomeMenu(tab);
+        }
+
+        /// <summary>View at Home: open the menu, or close it if it is open over Home.</summary>
+        internal void ToggleHomeMenu()
+        {
+            if (HomeMenuOpen) _gameMenu.CloseHomeMenu();
+            else if (!_gameMenu.IsOpen) OpenHomeMenu();
+        }
+
+        /// <summary>Back to the game: give it the screen again and unpause it (over Home, the menu just closes).</summary>
+        public void ResumeFromMenu(bool unpause = true) => _gameMenu.ResumeFromMenu(unpause);
+
+        internal void CloseGameMenuWindow() => _gameMenu.CloseGameMenuWindow();
+
+        // ── What the shell offers its screens ──
 
         bool IShellHost.IsShowing(ISurface surface) => SurfaceOf(_tab) == surface;
 
@@ -110,7 +157,7 @@ namespace Scarlett.Pages
 
         void IShellHost.UpdateAmbient() => UpdateAmbient();
 
-        bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _menuOpen;
+        bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _gameMenu.IsOpen;
 
         bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && SurfaceOf(_tab) == surface;
 
@@ -178,5 +225,36 @@ namespace Scarlett.Pages
         void IShellHost.CloseAllPanels() => CloseAllPanels();
 
         void IShellHost.RefreshGamePage() => _gamePage.Refresh();
+
+        void IShellHost.FocusShell() => Focus(FocusState.Programmatic);
+
+        void IShellHost.HandleKey(object sender, KeyRoutedEventArgs e) => OnKeyDown(sender, e);
+
+        void IShellHost.GoTo(string where) => GoTo(where);
+
+        void IShellHost.ShowResumeTransition(Game game) => ShowResumeTransition(game);
+
+        void IShellHost.HideResumeTransition(int delayMs) => HideResumeTransition(delayMs);
+
+        TimeSpan IShellHost.ResumeTransitionTime => ResumeTransitionTime;
+
+        void IShellHost.ExitToDesktop() => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
+
+        void IShellHost.OpenSettings() => OpenSettings();
+
+        void IShellHost.OpenControllerMap(Game? game) => OpenControllerMap(game);
+
+        bool IShellHost.TriggersAdjustable => TriggersAdjustable;
+
+        (int Left, int Right) IShellHost.TriggerPoints(Game? game) => TriggerPoints(game);
+
+        string IShellHost.TriggerValue(Game? game, bool left) => TriggerValue(game, left);
+
+        void IShellHost.AdjustTrigger(Game? game, bool left, int step) => AdjustTrigger(game, left, step);
+
+        void IShellHost.RunFpsSetup() => RunFpsSetup();
+
+        void IShellHost.FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
+            FillLosslessScalingCard(body, game, row);
     }
 }

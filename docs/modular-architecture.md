@@ -334,6 +334,16 @@ Progress (one PR per screen, each tested on the Ally before the next):
   stays off the stack: it isn't ShellPage's but SleepCoordinator's own window over the game, its one input (B leaving
   download mode) is OnPad's first check, ahead of everything else, and the flow's timing stays in the coordinator.
   ShellPage.Sleep.cs is Settings → Sleep, which moves with Settings.
+- **Game menu** (branch `surface-gamemenu`). The menu over a game and over Home is `GameMenuSurface`, pushed on the
+  surface stack while it is open, so OnPad routes to it in place of its flag (panels still come first, and nothing opens
+  over it). `GameMenuViewModel` (no XAML; linked into the tests) has where it is open (over a game or Home), its tabs in
+  order and the one showing, the cursor on the tab kept across a rebuild, the Game tab's buttons, the quick tiles for the
+  device, the suspended games to switch to, and the power mode LT / RT step through; `GameMenuState` reads Command
+  Center's state for it. The settings tabs' cards moved unchanged with the view, gates included, as whole methods, so
+  their own changes carry over. The window over the game, focus, freezing and their timing are unchanged in the view.
+  No feed: MainWindow (the menu button) and the shell read whether it is open through ShellPage. The tour's guards, the resume
+  screen, the trigger settings, the Lossless Scaling card and the panels the menu opens stay the shell's, reached
+  through `IShellHost`.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -11,13 +12,13 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// One screen of the launcher (a tab, or an overlay over it: the game page and its media viewer so far; panels and the
-    /// menus as they move out of ShellPage). It keeps its own state and reaches the rest of Scarlett only through
+    /// One screen of the launcher (a tab, or an overlay over it: the game page, its media viewer and the game menu so far;
+    /// panels as they move out of ShellPage). It keeps its own state and reaches the rest of Scarlett only through
     /// <see cref="IShellHost"/> and the shared stores. What the surface stack drives is <see cref="IStackedSurface"/>.
     /// </summary>
     internal interface ISurface : IStackedSurface
     {
-        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", "game-page", "media-viewer", …</summary>
+        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", "game-page", "media-viewer", "game-menu", …</summary>
         string Id { get; }
 
         FrameworkElement View { get; }
@@ -201,6 +202,50 @@ namespace Scarlett.Surfaces
 
         /// <summary>The game page, when it's open, shows its title again (the games owned changed).</summary>
         void RefreshGamePage();
+
+        /// <summary>The keyboard focus goes back to the shell (the menu over Home closed).</summary>
+        void FocusShell();
+
+        /// <summary>A key pressed in a window of a screen's own (the menu's over a game), handled as the shell handles its keys.</summary>
+        void HandleKey(object sender, KeyRoutedEventArgs e);
+
+        /// <summary>Home or Library ("home", "library"), the menu on its System tab ("system"), as Game Bar's buttons go there.</summary>
+        void GoTo(string where);
+
+        /// <summary>The Quick Resume screen, while a suspended game wakes up behind it.</summary>
+        void ShowResumeTransition(Game game);
+
+        /// <summary>The Quick Resume screen fades, after <paramref name="delayMs"/>.</summary>
+        void HideResumeTransition(int delayMs);
+
+        /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
+        TimeSpan ResumeTransitionTime { get; }
+
+        /// <summary>Desktop mode: Scarlett leaves Xbox mode and closes.</summary>
+        void ExitToDesktop();
+
+        void OpenSettings();
+
+        /// <summary>The controller map for a game (null: the default game map), as a panel.</summary>
+        void OpenControllerMap(Game? game);
+
+        /// <summary>The controller takes trigger actuation points.</summary>
+        bool TriggersAdjustable { get; }
+
+        /// <summary>How far each trigger is pulled before it counts as fully pressed, for a game's map (null: the default).</summary>
+        (int Left, int Right) TriggerPoints(Game? game);
+
+        /// <summary>A trigger's actuation point as Settings → Controller names it.</summary>
+        string TriggerValue(Game? game, bool left);
+
+        /// <summary>Moves a trigger's actuation point a step, and writes it to the controller.</summary>
+        void AdjustTrigger(Game? game, bool left, int step);
+
+        /// <summary>The frame counter's one-time setup.</summary>
+        void RunFpsSetup();
+
+        /// <summary>Lossless Scaling's rows for a game, built with the menu's own <paramref name="row"/> (label, value, A, Left / Right, description).</summary>
+        void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row);
     }
 
     /// <summary>

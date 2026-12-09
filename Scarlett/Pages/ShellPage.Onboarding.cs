@@ -39,7 +39,6 @@ namespace Scarlett.Pages
         private List<TourStop> _tourStops = new();
         private int _tourIndex;
         private int _tourMoves;
-        private bool _tourMenuShowing;
         private DispatcherTimer? _tourTimer;
         private DateTime? _tourSkipSince;
         private int _tourNudge;
@@ -61,7 +60,7 @@ namespace Scarlett.Pages
                 CheckTourProgress();
                 return;
             }
-            if (_tab != Tab.Home || _menuOpen || _gamePage.IsOpen) return;
+            if (_tab != Tab.Home || _gameMenu.IsOpen || _gamePage.IsOpen) return;
 
             CloseAllPanels();
             _tourStops = new List<TourStop> { TourStop.Welcome, TourStop.Browse, TourStop.Options, TourStop.CloseOptions,
@@ -198,7 +197,7 @@ namespace Scarlett.Pages
             TourStop.Options => OptionsButton,
             TourStop.CloseOptions => _panels.Count > 0 ? _panels[^1] : null,
             TourStop.System => HeaderPower,
-            TourStop.CloseSystem => HomeMenuOpen ? _menuSidebar : null,
+            TourStop.CloseSystem => HomeMenuOpen ? _gameMenu.Sidebar : null,
             TourStop.Library => TabStripHost,
             TourStop.BackHome => LibraryView,
             TourStop.QuickResume => HomeSurface.DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
@@ -227,10 +226,10 @@ namespace Scarlett.Pages
             TourStop.Options => _panels.Count > 0,
             TourStop.CloseOptions => _panels.Count == 0,
             TourStop.System => HomeMenuOpen,
-            TourStop.CloseSystem => !_menuOpen,
+            TourStop.CloseSystem => !_gameMenu.IsOpen,
             TourStop.Library => _tab == Tab.Library,
             TourStop.BackHome => _tab == Tab.Home,
-            TourStop.GameMenu => _tourMenuShowing,
+            TourStop.GameMenu => _gameMenu.TourPreviewShowing,
             _ => false,
         };
 
@@ -334,10 +333,10 @@ namespace Scarlett.Pages
             if (w <= 0 || h <= 0) return;
 
             Rect hole = Rect.Empty;
-            if (CurrentTourStop == TourStop.CloseSystem && HomeMenuOpen && _menuSidebar != null)
+            if (CurrentTourStop == TourStop.CloseSystem && HomeMenuOpen && _gameMenu.Sidebar != null)
             {
                 // The menu's sidebar: its place once it has slid in (it may still be sliding), the full height on the left.
-                hole = new Rect(0, 0, Math.Min(w, _menuSidebarWidth + 10), h);
+                hole = new Rect(0, 0, Math.Min(w, _gameMenu.SidebarWidth + 10), h);
             }
             else if (TourTarget() is { } target && target.Visibility == Visibility.Visible && target.ActualWidth > 0 && target.ActualHeight > 0)
             {
@@ -514,7 +513,7 @@ namespace Scarlett.Pages
         /// <summary>The Command Center button while the tour asks for it: show the real in-game menu with a sample game.</summary>
         internal bool TryOpenTourMenu()
         {
-            if (!TourActive || !CanShowTourMenu || _menuOpen) return false;
+            if (!TourActive || !CanShowTourMenu || _gameMenu.IsOpen) return false;
             if (CurrentTourStop == TourStop.GameMenuPreview)
             {
                 NextTourStop(); // pressed again: close it
@@ -524,36 +523,16 @@ namespace Scarlett.Pages
 
             // Reuse the real Game tab in a read-only host. No game window, game timer or hardware actions are involved.
             CloseAllPanels();
-            _tourMenuShowing = true;
-            _menuGame = new Game { Key = "tour:trailbound", Name = "Trailbound", Source = GameSource.Steam };
-            _menuHome = false;
-            _menuTabs = ScarlettMenu.Tabs(home: false); // the preview shows the menu as it is over a game
-            _menuTab = MenuTab.Game;
-            _menuFocus = 0;
-            _menuState = null;
-            BuildGameMenu(WelcomeTourMenuHost);
+            _gameMenu.ShowTourPreview(WelcomeTourMenuHost);
             CheckTourProgress();
             return true;
         }
 
         private void CloseTourMenu()
         {
-            if (!_tourMenuShowing) return;
+            if (!_gameMenu.TourPreviewShowing) return;
             WelcomeTourMenuHost.Child = null;
-            _tourMenuShowing = false;
-            _menuGame = null;
-            _menuVisuals = null;
-            _menuBody = null;
-            _menuItems.Clear();
-            _menuTabMarks.Clear();
-            _menuBackdrop = null; // drops the preview's blurred art
-            _menuLiveStatus = null;
-            _menuHeading = null;
-            _menuTopStatus = null;
-            _tabIcons.Clear();
-            _tabDotCanvas = null;
-            _tabDotEdges = null;
-            _menuRail = false;
+            _gameMenu.CloseTourPreview();
         }
 
         // ── End ─────────────────────────────────────────────────────────

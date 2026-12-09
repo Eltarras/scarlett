@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -588,10 +589,10 @@ namespace Scarlett.Pages
                     Choose = i => SetSettingsLayout(i == 1) },
                 new() { Label = L10n.Get("MenuLayout"), Glyph = "\uE8A9", Detail = L10n.Get("MenuLayoutDescription"),
                     Options = new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },
-                    Selected = () => GameMenuRailLayout ? 1 : 0,
-                    Preview = () => GameMenuSchematic.Draw(GameMenuRailLayout),
+                    Selected = () => GameMenuSurface.GameMenuRailLayout ? 1 : 0,
+                    Preview = () => GameMenuSchematic.Draw(GameMenuSurface.GameMenuRailLayout),
                     PreviewOption = i => GameMenuSchematic.Draw(i == 1),
-                    Choose = i => SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
+                    Choose = i => GameMenuSurface.SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
                     IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; SaveAndApply(); } },
                 DeviceProfile.IsLivingRoom
