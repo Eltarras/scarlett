@@ -8,6 +8,7 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
+using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -148,8 +149,7 @@ namespace Scarlett.Pages
             object? focused = (object?)_launchGame ?? CurrentVersionItem ?? _product?.Cheapest?.Item ?? _tab switch
             {
                 Tab.Home => HeroGame,
-                Tab.Library => InDownloads ? FocusedJob?.Item : LibGrid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
-                    : LibGrid.Current?.Tag is AchievementTile tile ? tile.Game : LibGrid.Current?.Tag,
+                Tab.Library => _librarySurface.FocusedItem,
                 Tab.GamePass => _gamePassSurface.FocusedItem,
                 Tab.Store => _storeSurface.FocusedGame?.Cheapest?.Item,
                 _ => null,
@@ -336,7 +336,7 @@ namespace Scarlett.Pages
 
         private void OpenRename(Game g)
         {
-            var copies = EntryFor(g).Games.ToList();
+            var copies = _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             var storeName = g.StoreName ?? g.Name;
             var box = new TextBox
@@ -371,7 +371,7 @@ namespace Scarlett.Pages
         /// <summary>Hide a game (every installed copy of it) or an app, or show it again.</summary>
         private void SetHidden(Game g, bool hidden)
         {
-            var copies = g.IsApp ? new List<Game> { g } : EntryFor(g).Games.ToList();
+            var copies = g.IsApp ? new List<Game> { g } : _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
             if (hidden) CloseLaunch();
             CloseAllPanels();
@@ -394,7 +394,7 @@ namespace Scarlett.Pages
             Rebuild();
             if (_pageOpen && _pageEntry != null && _pageEntry.Games.Intersect(copies).Any())
             {
-                _pageEntry = EntryFor(copies[0]);
+                _pageEntry = _libraryFeed.EntryFor(copies[0]);
                 GpTitle.Text = _pageEntry.Name;
             }
             var after = copies[0].Name;
@@ -1159,7 +1159,7 @@ namespace Scarlett.Pages
                 {
                     _epicSignedIn = true;
                     ActiveSettings?.Refresh();
-                    _ = LoadOwnedAsync(force: true);
+                    _ = _libraryFeed.LoadOwnedAsync(force: true);
                     ShowToast(L10n.Get("SignedInToEpicGames"));
                     after?.Invoke();
                     return;
@@ -1216,7 +1216,7 @@ namespace Scarlett.Pages
                     if (onTop) page.Back?.Invoke();
                 }
                 ActiveSettings?.Refresh();
-                _ = LoadOwnedAsync(force: true);
+                _ = _libraryFeed.LoadOwnedAsync(force: true);
                 ShowToast(L10n.Get("SignedInToEpicGamesSyncingYourLibrary"));
                 after?.Invoke();
             }
@@ -1431,8 +1431,7 @@ namespace Scarlett.Pages
             LibraryService.AddManual(name, kind, target, isApp);
             CloseAllPanels();
             // Show it where it landed.
-            _pendingLibraryRail = isApp ? RailKind.Apps : RailKind.Installed;
-            _libraryDirty = true;
+            _librarySurface.ShowNext(isApp ? LibrarySection.Apps : LibrarySection.Installed);
             ShowTab(Tab.Library);
             ShowToast(L10n.Format("Added0To1", name, L10n.Get(isApp ? "Apps" : "Games")));
         }

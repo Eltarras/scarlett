@@ -54,7 +54,7 @@ namespace Scarlett.Surfaces
         /// <summary>Back to Home.</summary>
         void GoHome();
 
-        /// <summary>The content can't move further that way: the cursor goes to the header (Up).</summary>
+        /// <summary>The content can't move further that way: the cursor goes to the header (Up), or to the rail (Left) on a screen with one.</summary>
         void LeaveContent(PadButton button);
 
         /// <summary>A game by its name: its page when it's in the library, its store page otherwise.</summary>
@@ -102,17 +102,49 @@ namespace Scarlett.Surfaces
 
         /// <summary>The showing screen's focused art changed: the wash behind it follows (<see cref="IShelfSurface.AmbientArt"/>).</summary>
         void UpdateAmbient();
+
+        /// <summary>The game page or the game menu is open over the screens.</summary>
+        bool PageOrMenuOpen { get; }
+
+        /// <summary>The screen is showing and the cursor is on its rail (<see cref="IRailSurface"/>).</summary>
+        bool RailHasCursor(ISurface surface);
+
+        /// <summary>A title's page, with its copies on every store.</summary>
+        void OpenEntry(LibraryEntry entry);
+
+        /// <summary>A game's or app's page.</summary>
+        void OpenGame(Game game);
+
+        /// <summary>A game's achievements, from the record.</summary>
+        void OpenAchievements(Game game);
+
+        /// <summary>The newest unlocks across every game.</summary>
+        void OpenRecentUnlocks();
+
+        /// <summary>Adding a game (false) or an app (true) by hand.</summary>
+        void OpenAddProgram(bool isApp);
+
+        /// <summary>Adding emulated games.</summary>
+        void OpenAddEmulated();
+
+        /// <summary>A panel over the screen (B closes it).</summary>
+        void OpenPanel(PadPanel panel);
+
+        /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
+        void Confirm(PanelSide side, string question, string yes, Action action);
+
+        void ShowToast(string text);
+
+        /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
+        void OpenStorageToFreeSpace();
     }
 
     /// <summary>
-    /// A screen of game shelves (Game Pass, the Store). The shell washes the focused game's art behind it, and tells it
-    /// when its art is on screen, so the art can be decoded then and released once a game takes the screen.
+    /// A screen of game art (the Library's grid, Game Pass's and the Store's shelves). The shell tells it when its art is on
+    /// screen, so the art can be decoded then and released once a game takes the screen.
     /// </summary>
-    internal interface IShelfSurface
+    internal interface IArtSurface
     {
-        /// <summary>The focused game's art, for the blurred wash behind the screen. Null for none.</summary>
-        string? AmbientArt { get; }
-
         /// <summary>
         /// What's on screen may have changed (a tab, the game page or a menu over it, Scarlett in front or not).
         /// <paramref name="browsing"/>: the screen is showing with nothing over it. <paramref name="launcher"/>: Scarlett is
@@ -120,6 +152,29 @@ namespace Scarlett.Surfaces
         /// takes the screen.
         /// </summary>
         void Present(bool browsing, bool launcher);
+    }
+
+    /// <summary>A screen of game shelves (Game Pass, the Store). The shell washes the focused game's art behind it.</summary>
+    internal interface IShelfSurface : IArtSurface
+    {
+        /// <summary>The focused game's art, for the blurred wash behind the screen. Null for none.</summary>
+        string? AmbientArt { get; }
+    }
+
+    /// <summary>
+    /// A screen with a rail of sections down its left side (the Library). The shell keeps the rail's cursor, as it keeps
+    /// the header's: Left from the content's edge moves onto the rail, Up and Down there pick a section, and Right or A
+    /// go back to the content.
+    /// </summary>
+    internal interface IRailSurface
+    {
+        /// <summary>The picked section's place on the rail, from the top.</summary>
+        int RailIndex { get; }
+
+        int RailCount { get; }
+
+        /// <summary>Shows the section at that place (the cursor moved onto it).</summary>
+        void SelectRail(int index);
     }
 
     /// <summary>

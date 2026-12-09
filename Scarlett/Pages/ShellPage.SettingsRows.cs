@@ -55,7 +55,7 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                     IsOn = () => !d.HidePlayStats,
-                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); BuildLibrary(); ActiveSettings?.Rebuild(); } },
+                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _heroKey = null; UpdateHeroMeta(); _librarySurface.Build(); ActiveSettings?.Rebuild(); } },
                 .. AchievementPopupRows(),
                 new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                     Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },

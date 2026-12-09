@@ -289,6 +289,15 @@ Progress (one PR per screen, each tested on the Ally before the next):
   like the Store's. Both are `IShelfSurface`s: the shell asks the showing one for the ambient wash's art and tells
   each when its art is on screen, so ShellPage no longer names either's shelves. The game page and View all grid stay
   overlays in ShellPage.
+- **Library** (branch `surface-library`). `LibraryFeed` is the shared store: the library grouped into titles, with the
+  games you own on other stores (loaded at startup); the game page, ≡ Options, Friends and the Store find a game's title
+  there, and Home and Storage share its tile art. LibraryService stays the source of the games. `LibraryViewModel` (no
+  XAML; linked into the tests) has the rail's sections and the one picked (or asked for by something just added), the
+  sort, the store filter and the search, and what each section lists; opening a tile goes through it. `LibrarySurface` is
+  the view, Downloads included, and `ISearchable`, so the shell's search code no longer names the Library. It's an
+  `IRailSurface`: the shell keeps the rail's cursor as it keeps the header's. `IArtSurface` is split out of
+  `IShelfSurface` so the shell tells the Library's grid when its art is on screen as it tells the shelves. Sort and filter,
+  the game page, achievements and adding games open over it as the shell's panels and overlays, through `IShellHost`.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.
