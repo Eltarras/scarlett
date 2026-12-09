@@ -7411,4 +7411,28 @@
     <value>Left / Right  Change   ·   Each color shows straight away.</value>
     <comment>FeatureSteps.cs — Colors page of the update screen and setup: the hint beside the buttons</comment>
   </data>
+  <data name="ChangeProgram" xml:space="preserve">
+    <value>Change program</value>
+    <comment>ShellPage.Panels.cs — Options of a game or app added by hand: pick another program for it to start</comment>
+  </data>
+  <data name="ChangeProgramDescription" xml:space="preserve">
+    <value>Pick another program for it to start. Its name, artwork and play time stay.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ChangeProgramBrowse" xml:space="preserve">
+    <value>Change program · browse</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UseThisProgram" xml:space="preserve">
+    <value>Use this program</value>
+    <comment>ShellPage.Panels.cs — the file picker's button when changing a program</comment>
+  </data>
+  <data name="OpenUse" xml:space="preserve">
+    <value>Open / use</value>
+    <comment>ShellPage.Panels.cs — hint in the folder browser when changing a program</comment>
+  </data>
+  <data name="Program0NowStartsWith1" xml:space="preserve">
+    <value>{0} now starts with {1}</value>
+    <comment>ShellPage.Panels.cs — {0}: the game or app, {1}: the program picked for it</comment>
+  </data>
 </root>

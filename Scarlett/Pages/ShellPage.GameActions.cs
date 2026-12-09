@@ -52,6 +52,14 @@ namespace Scarlett.Pages
                 Glyph = "",
                 Invoke = () => OpenRename(g),
             });
+            // One added by hand starts whatever was picked for it; picking again keeps the entry (name, art, play time).
+            AddGameAction("changeProgram", 550, g => g.Source == GameSource.Manual, g => new PadRow
+            {
+                Label = L10n.Get("ChangeProgram"),
+                Detail = g.LaunchKind == LaunchKind.Exe ? g.LaunchTarget : L10n.Get("ChangeProgramDescription"),
+                Glyph = "\uE8E5",
+                Invoke = () => { CloseAllPanels(); OpenAddPicker(g.IsApp, g); },
+            });
             AddGameAction("hide", 600, null, g =>
             {
                 bool isHidden = LibraryService.IsHidden(g);

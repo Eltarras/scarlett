@@ -3654,6 +3654,12 @@ namespace Scarlett.Surfaces
                 if (DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("QuickSettings"), body => Row(body, RowKind.Button, L10n.Get("AudioDisplayAndConnections"),
                         _ => "", () => OpenFromMenu(_livingRoom.OpenQuickSettings), null, icon: ""));
+                // Over Home the menu opens on this tab, so brightness, changed often, is its first row (over a game it is a
+                // quick tile on the Game tab). The Performance tab's Screen card keeps its own with the display modes.
+                if (_menuHome && !DeviceProfile.IsLivingRoom)
+                    AddCard(L10n.Get("Screen"), body =>
+                        Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
+                            enabled: st => MenuBrightness(st) != null, fraction: st => MenuBrightness(st) / 100));
                 AddCard(L10n.Get("Sound"), body =>
                 {
                     Row(body, RowKind.Slider, L10n.Get("Volume"), st => MenuVolume(st) is double v ? $"{v:0}" : "—", null, MenuStepVolume,

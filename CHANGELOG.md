@@ -33,6 +33,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   original ROG Ally too, to a controller button, a key or Secondary function, with a map per game, as on the ROG Ally
   X and the Xbox Allys. They start as D-pad left / right, like Armoury Crate's default: if you set them in Armoury
   Crate before, set them again in Scarlett.
+- **Change the program of a game or app you added.** Options (≡) on a game or app added by hand has a new **Change
+  program** row: pick another program, shortcut or installed app and the entry starts that instead. It stays the same
+  entry, so its name, artwork, play time, launch options and power limits are kept. Suggested by C on Discord.
+- **Brightness on the first tab of the menu over Home.** The menu that opens over Home starts on System, which now
+  begins with a **Screen** card holding the brightness slider, above Volume. It is still under Performance → Screen
+  too. Suggested by Oye.5ive on Discord.
+- **Fixed the D-pad and A acting twice in Task View.** Desktop controls stayed on in Task View and Alt + Tab, which
+  read the controller themselves, so a D-pad press also typed an arrow key and A also clicked. They now turn off
+  there and come back with the window you pick. Reported by Oye.5ive on Discord.
 
 ## 0.2.2 (2026-12-08)
 

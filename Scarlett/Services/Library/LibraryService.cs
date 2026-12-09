@@ -85,6 +85,13 @@ namespace Scarlett.Services.Library
             return g;
         }
 
+        /// <summary>Start a game or app you added by hand with another program. Everything else about it is kept.</summary>
+        public static void ChangeManualProgram(Game g, LaunchKind kind, string target)
+        {
+            ManualLibrary.SetProgram(g.Key, kind, target);
+            Changed?.Invoke();
+        }
+
         /// <summary>Add a game file you picked, started with the emulator you picked.</summary>
         internal static Game AddEmulatedByHand(string name, EmuPlatform platform, string rom, string emulator, EmulatorCommand command)
         {

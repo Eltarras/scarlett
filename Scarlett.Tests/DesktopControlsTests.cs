@@ -130,6 +130,23 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void TaskViewKeepsTheControllerEvenWhenFileExplorerIsTurnedOn()
+        {
+            var taskView = Edge with { ProgramPath = @"C:\Windows\explorer.exe", WindowClass = "XamlExplorerHostIslandWindow", FullScreen = true };
+            var d = Decide(taskView);
+            Assert.False(d.On);
+            Assert.Equal("Task View", d.Reason);
+            // Still File Explorer for the toggle, and not a game: the desktop behind it keeps desktop controls.
+            Assert.Equal("explorer.exe", d.App);
+            Assert.False(d.CountsAsGame);
+            Assert.True(Decide(taskView with { WindowClass = "CabinetWClass", FullScreen = false }).On);
+
+            var s = new DesktopControlsSettings();
+            s.OnApps.Add("explorer.exe");
+            Assert.False(DesktopControls.Decide(s, taskView).On);
+        }
+
+        [Fact]
         public void AppsThatTakeTheControllerThemselvesAreOff()
         {
             foreach (var cls in new[] { "ApplicationFrameWindow", "Windows.UI.Core.CoreWindow", "WinUIDesktopWin32WindowClass" })
