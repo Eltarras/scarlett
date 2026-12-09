@@ -1047,6 +1047,13 @@ namespace Scarlett.Pages
 
         private void OfferArtworkRefresh()
         {
+            long probe = FrameProbe.Stamp();
+            try { OfferArtworkRefreshCore(); }
+            finally { FrameProbe.AddWorkSince("queued:artwork-offer", probe); }
+        }
+
+        private void OfferArtworkRefreshCore()
+        {
             var settings = SettingsStore.Data;
             if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || Visibility != Visibility.Visible
                 || ShowingTab != _homeSurface || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _gameMenu.IsOpen || _gamePage.Viewer.IsOpen

@@ -33,6 +33,12 @@ namespace Scarlett.Services
         private const int After = 16;
         private static readonly List<double>[] AfterBusy = new List<double>[After], AfterGap = new List<double>[After];
         private static int _after = After;
+        // The same frames split in two: up to XAML having drawn the frame (layout and rendering), and from there to the UI
+        // thread going idle (whatever was queued behind the frame). With how many layout passes the frame had.
+        private static readonly List<double>[] AfterDraw = new List<double>[After], AfterQueued = new List<double>[After];
+        private static readonly List<int>[] AfterLayouts = new List<int>[After];
+        private static double _frameStart, _frameDrawn;
+        private static int _frameAfter = -1, _layouts;
 
         internal static bool Enabled { get; private set; }
 
@@ -52,6 +58,7 @@ namespace Scarlett.Services
             Clock.Start();
             _queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
             CompositionTarget.Rendering += OnFrame;
+            CompositionTarget.Rendered += OnDrawn;
             DebugLogger.Log("[Frame] probe on");
         }
 
@@ -82,12 +89,33 @@ namespace Scarlett.Services
             int after = _after < After ? _after++ : -1;
             if (after >= 0 && _last > 0) (AfterGap[after] ??= new()).Add(now - _last);
             _last = now;
+            _frameStart = now;
+            _frameDrawn = 0;
+            _frameAfter = after;
+            _layouts = 0;
             _queue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                double busy = Clock.Elapsed.TotalMilliseconds - now;
+                double end = Clock.Elapsed.TotalMilliseconds, busy = end - now;
                 Busy.Add(busy);
-                if (after >= 0) (AfterBusy[after] ??= new()).Add(busy);
+                if (after < 0) return;
+                (AfterBusy[after] ??= new()).Add(busy);
+                // Only if this is still the frame OnDrawn answered for.
+                if (_frameStart == now && _frameDrawn > 0) (AfterQueued[after] ??= new()).Add(end - _frameDrawn);
             });
+        }
+
+        private static void OnDrawn(object? sender, RenderedEventArgs e)
+        {
+            _frameDrawn = Clock.Elapsed.TotalMilliseconds;
+            if (_frameAfter < 0) return;
+            (AfterDraw[_frameAfter] ??= new()).Add(_frameDrawn - _frameStart);
+            (AfterLayouts[_frameAfter] ??= new()).Add(_layouts);
+        }
+
+        /// <summary>Counts a layout pass of the page, for the frame it lands in.</summary>
+        internal static void NoteLayout()
+        {
+            if (Enabled) _layouts++;
         }
 
         /// <summary>
@@ -143,6 +171,15 @@ namespace Scarlett.Services
                     $"+{i}: {Mid(AfterBusy[i]!):F1}/{AfterBusy[i]!.Max():F1} late {AfterGap[i]?.Count(x => x > VsyncMs * 1.5) ?? 0}"));
                 DebugLogger.Log($"[Frame] {_segment} after a press (busy p50/max ms, late frames of {AfterBusy[0]!.Count}): {string.Join(", ", parts)}");
             }
+            if (AfterDraw[0] is { Count: > 0 })
+            {
+                var parts = Enumerable.Range(0, 6).Where(i => AfterDraw[i] is { Count: > 0 }).Select(i => FormattableString.Invariant(
+                    $"+{i}: {AfterDraw[i]!.Max():F1} + {(AfterQueued[i] is { Count: > 0 } q ? q.Max() : 0):F1}, {AfterLayouts[i]!.Max()} layouts"));
+                DebugLogger.Log($"[Frame] {_segment} frame parts (worst draw + queued ms): {string.Join("; ", parts)}");
+            }
+            foreach (var list in AfterDraw) list?.Clear();
+            foreach (var list in AfterQueued) list?.Clear();
+            foreach (var list in AfterLayouts) list?.Clear();
             foreach (var list in AfterBusy) list?.Clear();
             foreach (var list in AfterGap) list?.Clear();
             _after = After;

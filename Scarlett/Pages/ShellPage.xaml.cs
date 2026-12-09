@@ -33,8 +33,20 @@ namespace Scarlett.Pages
     {
         private readonly ControllerInput _input;
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
-        private readonly List<TextBlock> _tabLabels = new();
+        // The header's tabs: each one's tap target and the icon in it, in the registry's order, and the dot under the current one.
+        private readonly List<Border> _tabButtons = new();
+        private readonly List<FrameworkElement> _tabIcons = new();
+        private TabDot? _tabDot;
         private FrameworkElement[] _views = Array.Empty<FrameworkElement>();
+        // One per view, in the same order, and one for the backdrop behind Home: shown and hidden on the compositor.
+        private LayerFade[] _viewFades = Array.Empty<LayerFade>();
+        // One per view: where XAML takes the view to be, for touches. A hidden view is far off to the side (TabFar), so
+        // nothing in it can be touched. Its IsHitTestVisible would say the same, but changing that made XAML walk the
+        // whole view (20 ms of every tab switch at low power), and raising the view over the others cost more still.
+        private TranslateTransform[] _viewShifts = Array.Empty<TranslateTransform>();
+        private const double TabFar = 100000;
+
+        private LayerFade? _homeBackdropFade;
         private bool _shellActive, _launcherForeground;
         private bool LauncherIsActive => _shellActive && _launcherForeground;
 
@@ -110,32 +122,42 @@ namespace Scarlett.Pages
             _views = _tabs.Select(t => t.Value.Surface.View).ToArray();
 
             var fade = Motion.Normal;
-            for (int i = 1; i < _views.Length; i++)
-            {
-                _views[i].Visibility = Visibility.Collapsed;
-                _views[i].Opacity = 0;
-                _views[i].IsHitTestVisible = false;
-                _views[i].Translation = new Vector3(60, 0, 0);
-            }
-            foreach (var el in _views)
-            {
-                el.OpacityTransition = new ScalarTransition { Duration = fade };
-                el.TranslationTransition = new Vector3Transition { Duration = fade };
-            }
-            foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast })
+            for (int i = 1; i < _views.Length; i++) _views[i].Visibility = Visibility.Collapsed;
+            _viewShifts = _views.Select((view, i) => new TranslateTransform { X = i == 0 ? 0 : TabFar }).ToArray();
+            for (int i = 0; i < _views.Length; i++) _views[i].RenderTransform = _viewShifts[i];
+            // The views and Home's backdrop fade and slide on the compositor (LayerFade), so they get none of XAML's own
+            // transitions: an element with one doesn't give its visual out.
+            _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true), away: () => TabFadedOut(i))).ToArray();
+            _homeBackdropFade = new LayerFade(HomeBackdrop, shown: true);
+            foreach (var el in new UIElement[] { PlainBackdrop, Scrim, Toast })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             InitAmbient();
-            foreach (var el in new UIElement[] { TabLine, StoreRailIndicator })
-                el.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
+            StoreRailIndicator.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
 
+            // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
             {
-                var label = new TextBlock { Text = tab.Value.Label, FontSize = TypeRamp.Subtitle, Padding = new Thickness(0, 6, 0, 6) };
-                int index = _tabLabels.Count;
-                label.Tapped += (_, _) => ShowTab(_tabs[index].Value.Surface);
-                _tabLabels.Add(label);
-                TabStrip.Children.Add(label);
+                // Two lines of small capitals take the height of a glyph.
+                FrameworkElement icon = tab.Value.Words is { } words
+                    ? new TextBlock
+                    {
+                        Text = words, FontSize = TabWordSize, FontWeight = TypeRamp.SemiBold, CharacterSpacing = 70,
+                        TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = TypeRamp.Title / 2,
+                        Foreground = Palette.Paint(Palette.Text), IsTextScaleFactorEnabled = false,
+                    }
+                    : new FontIcon { Glyph = tab.Value.Glyph, FontSize = TypeRamp.Title };
+                icon.Opacity = 0.55;
+                icon.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
+                var button = new Border { Background = Palette.Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, tab.Value.Label);
+                int index = _tabButtons.Count;
+                button.Tapped += (_, _) => ShowTab(_tabs[index].Value.Surface);
+                _tabButtons.Add(button);
+                _tabIcons.Add(icon);
+                TabStrip.Children.Add(button);
             }
+            _tabDot = new TabDot(TabDotHost);
             ApplyVisibleTabs();
 
             ApplyProfileName();
@@ -147,7 +169,8 @@ namespace Scarlett.Pages
 
             _clock.Tick += (_, _) => { UpdateStatus(); OfferArtworkRefresh(); };
             KeyDown += OnKeyDown;
-            TabStrip.SizeChanged += (_, _) => PlaceTabLine();
+            // Placed once the icons have a size (and again when a tab is hidden or shown), without the slide.
+            TabStrip.SizeChanged += (_, _) => PlaceTabDot(animate: false);
 
             _ = _libraryFeed.LoadOwnedAsync();
             // Pictures of this device for Controller settings, downloaded once in the background.
@@ -185,6 +208,7 @@ namespace Scarlett.Pages
             LosslessScaling.Start(DispatcherQueue, () => GameMenuOverGame);
             Rebuild();
             ShowTab(_homeSurface);
+            StartWarmingTabs();
             _ = LibraryService.RefreshAsync();
             StartPerfProbe();
         }
@@ -341,10 +365,17 @@ namespace Scarlett.Pages
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             foreach (var tab in _tabs)
-                if (tab.Value.Surface is IArtSurface art) art.Present(browse && ShowingTab == tab.Value.Surface, launcher);
+                if (tab.Value.Surface is IArtSurface art)
+                {
+                    long t = FrameProbe.Stamp();
+                    art.Present(browse && ShowingTab == tab.Value.Surface, launcher);
+                    FrameProbe.AddWorkSince("present:" + tab.Id, t);
+                }
 
             // Home, after the others: its row and hero are brought up to date, or stop.
+            long home = FrameProbe.Stamp();
             _homeSurface.Present(browse && ShowingTab == _homeSurface);
+            FrameProbe.AddWorkSince("present:home", home);
         }
 
         private void ApplySettings()
@@ -357,6 +388,7 @@ namespace Scarlett.Pages
 
         private void OnPad(PadButton b)
         {
+            _lastInput = Environment.TickCount64;
             if (Services.Sleep.SleepCoordinator.Active) { Services.Sleep.SleepCoordinator.OnPadButton(b); return; }
             // The press that keeps the device awake (Sleep when idle's notice) does nothing else.
             if (Services.Sleep.IdleSleep.TakesPadPress()) return;
@@ -404,8 +436,10 @@ namespace Scarlett.Pages
 
         private void SwitchTab(int delta)
         {
-            ShowTab(TabById(ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, delta)));
+            // The sound first: it is the quickest answer to the press, and showing the tab takes a moment.
             UiSound.Play(ElementSoundKind.MoveNext);
+            FrameProbe.Mark();
+            ShowTab(TabById(ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, delta)));
         }
 
         /// <summary>The tab shows in the header: its visibility (the Hide* settings for the built-ins) for the settings now.</summary>
@@ -415,8 +449,8 @@ namespace Scarlett.Pages
 
         private void ApplyVisibleTabs()
         {
-            for (int i = 0; i < _tabLabels.Count; i++)
-                _tabLabels[i].Visibility = _tabs[i].IsVisible(SettingsStore.Data) ? Visibility.Visible : Visibility.Collapsed;
+            for (int i = 0; i < _tabButtons.Count; i++)
+                _tabButtons[i].Visibility = _tabs[i].IsVisible(SettingsStore.Data) ? Visibility.Visible : Visibility.Collapsed;
             if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
         }
 
@@ -433,52 +467,79 @@ namespace Scarlett.Pages
             }
         }
 
+        /// <summary>A view has faded out: it goes out of reach of touches, and the shield comes down with the last one.</summary>
+        private void TabFadedOut(int view)
+        {
+            _viewShifts[view].X = TabFar;
+            // A view asked for again before it had gone doesn't report: the one that went out for it does.
+            if (!_viewFades.Any(fade => fade.FadingOut)) TabShield.IsHitTestVisible = false;
+        }
+
+        // A tab whose icon is its name in two lines (NavTab.Words): the letters' size.
+        private const double TabWordSize = 10;
+
+        /// <summary>Where a tab's view rests while another tab is up: a little to its side.</summary>
+        private static Vector3 TabAside(bool right) => new(right ? 60 : -60, 0, 0);
+
         private void ShowTab(ISurface tab)
         {
             if (!IsTabVisible(tab)) return;
+            long t = FrameProbe.Stamp();
             if (ShowingTab != tab) ResetSearchCursor();
             int to = TabPlace(tab);
             _surfaces.SetBase(tab);
             _zone = Zone.Content;
-            // A tab's view stays laid out once it has been shown (transparent and not hit-testable while another tab is
-            // up). Collapsing it after the slide meant every switch laid the whole tab out again in one frame:
-            // 100+ ms with Game Pass's and the Store's shelves at low power.
+            // A tab's view stays laid out and drawn once it has been shown: hidden on the compositor (LayerFade) and
+            // out of reach of touches (TabFar) while another tab is up. Collapsing it after the slide meant every switch laid the whole tab
+            // out again in one frame (100+ ms with Game Pass's and the Store's shelves at low power), and fading it with
+            // its own Opacity meant every switch drew it again in one frame (40–75 ms).
+            var fade = Motion.Normal;
             for (int i = 0; i < _views.Length; i++)
             {
                 bool on = i == to;
                 if (on) _views[i].Visibility = Visibility.Visible;
-                _views[i].Opacity = on ? 1 : 0;
-                _views[i].IsHitTestVisible = on;
                 // Tabs sit side by side: views to the left of the current one slide left, to the right slide right.
-                _views[i].Translation = new Vector3(on ? 0 : (i < to ? -60 : 60), 0, 0);
+                // The view coming in is back in its place for touches; the one going out leaves when it has faded
+                // (TabFadedOut), and the shield takes the touches until then.
+                if (on && _viewShifts[i].X != 0) _viewShifts[i].X = 0;
+                if (_viewFades[i].Show(on, fade, TabAside(right: i > to))) TabShield.IsHitTestVisible = true;
             }
-            HomeBackdrop.Opacity = tab == _homeSurface ? 1 : 0;
+            _homeBackdropFade?.Show(tab == _homeSurface, fade);
             PlainBackdrop.Opacity = tab == _homeSurface ? 0 : 1;
+            for (int i = 0; i < _tabIcons.Count; i++) _tabIcons[i].Opacity = i == to ? 1 : 0.55;
+            PlaceTabDot(animate: true);
+            t = Lap("tab:views", t);
             UpdateAmbient();
-            for (int i = 0; i < _tabLabels.Count; i++)
-            {
-                _tabLabels[i].FontWeight = i == to ? TypeRamp.Bold : TypeRamp.Regular;
-                _tabLabels[i].Opacity = i == to ? 1 : 0.6;
-            }
-            PlaceTabLine();
+            t = Lap("tab:ambient", t);
             RefreshPresentation();
+            t = Lap("tab:present", t);
             UpdateFooter();
+            t = Lap("tab:footer", t);
             RefreshFocusVisuals();
+            t = Lap("tab:focus", t);
 
             tab.Activate();
+            t = Lap("tab:activate", t);
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
+            t = Lap("tab:tour", t);
             _homeSurface.LayoutRow();
+            Lap("tab:homerow", t);
         }
 
-        private void PlaceTabLine()
+        /// <summary>For the developer frame probe: records the time since <paramref name="since"/> under a name, and starts the next lap.</summary>
+        private static long Lap(string name, long since)
         {
-            var text = _tabLabels[TabPlace(ShowingTab)];
-            if (!text.IsLoaded || !TabStrip.IsLoaded) return; // re-placed from TabStrip.SizeChanged once laid out
-            double x;
-            try { x = text.TransformToVisual(TabStrip).TransformPoint(new Point(0, 0)).X; }
-            catch { return; }
-            TabLine.Translation = new Vector3((float)(x + text.ActualWidth / 2 - TabLine.Width / 2), 0, 0);
+            FrameProbe.AddWorkSince(name, since);
+            return FrameProbe.Stamp();
+        }
+
+        /// <summary>The dot goes under the current tab's icon: sliding there on a tab change, straight there after a layout.</summary>
+        private void PlaceTabDot(bool animate)
+        {
+            var button = _tabButtons[TabPlace(ShowingTab)];
+            if (!button.IsLoaded || !TabStrip.IsLoaded) return; // placed from TabStrip.SizeChanged once laid out
+            _tabDot?.Move(button, animate);
         }
 
         private string? _footerKey;

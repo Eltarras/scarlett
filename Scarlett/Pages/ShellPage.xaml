@@ -310,6 +310,9 @@
         <!-- ── Friends (built in ShellPage.Friends.cs) ─────────────── -->
         <Grid x:Name="FriendsView" Margin="48,80,48,52"/>
 
+        <!-- Over the tabs' views, under everything else: takes the touches while one tab fades into another. -->
+        <Grid x:Name="TabShield" Background="Transparent" IsHitTestVisible="False"/>
+
         <!-- ── Header ──────────────────────────────────────────────── -->
         <Grid Height="72" VerticalAlignment="Top" Padding="40,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Left">
@@ -321,10 +324,11 @@
 
             <StackPanel Orientation="Horizontal" Spacing="22" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock Text="LB" Style="{StaticResource GlyphText}"/></Border>
+                <!-- The tabs' icons (built in ShellPage.xaml.cs), with a dot under the current one (TabDot). The dot hangs
+                     below the icons without taking room, so LB and RB stay level with them. -->
                 <Grid x:Name="TabStripHost">
-                    <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="26"/>
-                    <Rectangle x:Name="TabLine" Height="3" Width="24" RadiusX="1.5" RadiusY="1.5"
-                               HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,-4" Fill="{x:Bind t:Palette.Paint(t:Palette.OverlayLight)}"/>
+                    <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="18"/>
+                    <Canvas x:Name="TabDotHost" Height="6" VerticalAlignment="Bottom" Margin="0,0,0,-6" IsHitTestVisible="False"/>
                 </Grid>
                 <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock Text="RB" Style="{StaticResource GlyphText}"/></Border>
             </StackPanel>

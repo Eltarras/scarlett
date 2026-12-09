@@ -20,7 +20,7 @@ namespace Scarlett.Surfaces
     /// The Friends tab: the list on the left (LT/RT filters by service), the selected friend's current or last game
     /// filling the right side. The view for <see cref="FriendsViewModel"/>; the friends come from <see cref="FriendsFeed"/>.
     /// </summary>
-    internal sealed class FriendsSurface : ISurface
+    internal sealed class FriendsSurface : ISurface, IWarmSurface
     {
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -40,7 +40,11 @@ namespace Scarlett.Surfaces
             _feed = feed;
             _view = view;
             _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
-            feed.Changed += () => { if (_host.IsShowing(this)) Build(); };
+            feed.Changed += () =>
+            {
+                if (_host.IsShowing(this)) Build();
+                else _host.WarmSoon(this);
+            };
         }
 
         public string Id => "friends";
@@ -51,11 +55,17 @@ namespace Scarlett.Surfaces
         {
             if (!_feed.Loaded) _feed.RefreshSoon();
             // Rebuilding the page (rows, avatars) on every visit cost 100+ ms at low power: only when what it shows changed.
-            if (_builtKey != _model.ContentKey() || _view.Children.Count == 0) Build();
+            if (_builtKey != _model.ContentKey(RelativeTime.AgoLower) || _view.Children.Count == 0) Build();
             _ = _feed.RefreshAsync();
         }
 
         public void Deactivate() { }
+
+        // With the friends Scarlett already has: the lists themselves are only asked for when the tab is opened.
+        public void Warm()
+        {
+            if (_builtKey != _model.ContentKey(RelativeTime.AgoLower) || _view.Children.Count == 0) Build();
+        }
 
         public bool HandleInput(PadButton button)
         {
@@ -164,7 +174,7 @@ namespace Scarlett.Surfaces
 
             ShowSpotlight();
             RefreshFocus();
-            _builtKey = _model.ContentKey();
+            _builtKey = _model.ContentKey(RelativeTime.AgoLower);
         }
 
         private Border FriendRow(Person p)

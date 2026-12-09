@@ -1,6 +1,8 @@
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Pages
@@ -18,6 +20,7 @@ namespace Scarlett.Pages
         {
             FrameProbe.StartIfRequested(() => $"{ShowingTab.Id}{(_panels.Count > 0 ? " +panel" : "")}{(_gamePage.IsOpen ? " +page" : "")}");
             if (!FrameProbe.Enabled) return;
+            LayoutUpdated += (_, _) => FrameProbe.NoteLayout();
             _perfWatch = DispatcherQueue.CreateTimer();
             _perfWatch.Interval = TimeSpan.FromSeconds(2);
             _perfWatch.Tick += (_, _) =>
@@ -25,8 +28,10 @@ namespace Scarlett.Pages
                 if (_perfRunning) return;
                 var flag = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-perf-run");
                 if (!File.Exists(flag)) return;
-                try { File.Delete(flag); } catch { return; }
-                _ = RunPerfWalkAsync();
+                // "tabs" in the file: only the tabs, each switch measured on its own.
+                bool tabsOnly;
+                try { tabsOnly = File.ReadAllText(flag).Trim().Equals("tabs", StringComparison.OrdinalIgnoreCase); File.Delete(flag); } catch { return; }
+                _ = tabsOnly ? RunTabWalkAsync() : RunPerfWalkAsync();
             };
             _perfWatch.Start();
         }
@@ -99,6 +104,43 @@ namespace Scarlett.Pages
             {
                 _perfRunning = false;
                 DebugLogger.Log("[Frame] walk end");
+            }
+        }
+
+        /// <summary>
+        /// Three times round the tabs with RB and once back with LB, each switch its own segment named after the tab it
+        /// lands on ("to-library 2"), so a slow switch shows which tab it was to and on which visit.
+        /// </summary>
+        private async Task RunTabWalkAsync()
+        {
+            _perfRunning = true;
+            DebugLogger.Log("[Frame] tab walk start");
+            try
+            {
+                CloseAllPanels();
+                _gamePage.Close();
+                ShowTab(_homeSurface);
+                await Wait(1500);
+                int shown = 0;
+                foreach (var tab in _tabs) if (tab.IsVisible(SettingsStore.Data)) shown++;
+                for (int round = 1; round <= 4; round++)
+                    for (int i = 0; i < shown; i++)
+                    {
+                        var button = round == 4 ? PadButton.LB : PadButton.RB;
+                        string to = ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, button == PadButton.RB ? 1 : -1);
+                        await Seg($"to-{to} {round}", async () => await Press(button, 1, 900));
+                        // What the compositor has for each tab's layer once the switch has settled: only the one
+                        // showing may be visible.
+                        DebugLogger.Log($"[Frame] layers after to-{to} {round}: {string.Join(", ", _tabs.Select((tab, n) => $"{tab.Id} {_viewFades[n].State}"))}; backdrop {_homeBackdropFade?.State}");
+                    }
+                ShowTab(_homeSurface);
+                FrameProbe.Segment("idle");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Frame] tab walk failed: {ex}"); }
+            finally
+            {
+                _perfRunning = false;
+                DebugLogger.Log("[Frame] tab walk end");
             }
         }
 

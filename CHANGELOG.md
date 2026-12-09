@@ -5,6 +5,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The tabs at the top are icons, and switching between them is much quicker.** Home, Library, Store and Friends are
+  now icons, and Game Pass is its name in two lines of small capitals, with a dot under the current one that glides
+  to the next, like the tabs of the in-game menu.
+  Switching tabs stuttered and answered late on a handheld at low power: the tab you came back to was drawn again
+  from nothing, and Windows went through the whole tab to switch its touch input. A tab now stays drawn while another
+  is up, so the frame after a press takes a tenth of what it did. The tabs are also laid out in the background a
+  few seconds after Scarlett starts, so the first time you open the Library is as quick as any other, and Friends is
+  no longer built again every time the clock's minute changes. The tab sound plays the moment you press.
 - **The cursor keeps up when you scroll Home with a finger.** Dragging the Home row on the touchscreen moved the
   tiles with your finger, but the cursor around the selected game trailed far behind and only caught up once the row
   stopped. It now moves with the row, like the tile it belongs to.
