@@ -134,6 +134,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void BlackIsOffForColourEffects()
+        {
+            string black = StickLightingReports.CustomId(0, 0, 0);
+            Assert.True(StickLightingReports.IsOff(Lighting(colour: black)));
+            Assert.True(StickLightingReports.IsOff(Lighting(colour: black, effect: StickLightingReports.Breathing)));
+            // Cycle and rainbow choose their own colours: the chosen black doesn't turn them off.
+            Assert.False(StickLightingReports.IsOff(Lighting(colour: black, effect: StickLightingReports.ColourCycle)));
+            Assert.Equal(new StickLightingReports.Look(0x00, 0, 0, 0, 0),
+                StickLightingReports.LookFor(Lighting(colour: black), dark: false));
+            var cycle = StickLightingReports.LookFor(Lighting(colour: black, effect: StickLightingReports.ColourCycle), dark: false);
+            Assert.Equal(StickLightingReports.Effects[StickLightingReports.EffectIndex(StickLightingReports.ColourCycle)].Code, cycle.Effect);
+            Assert.Equal(StickLightingReports.MaxLevel, cycle.Level);
+        }
+
+        [Fact]
         public void UnknownValuesFallBackInsteadOfFailing()
         {
             // Settings from a later version, or edited by hand.

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Theming;
 using System;
@@ -36,6 +37,16 @@ namespace Scarlett.Pages
                 AllyLighting.Changed();
             }
             string? OffNote() => Shown().On ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("StickLighting"));
+            // The exact colour to come back to: the last one the user set, else the colour on screen.
+            string LastCustom()
+            {
+                string? saved = d.LastCustomStickColour;
+                if (StickLightingReports.IsCustom(saved)) return saved!;
+                string shown = Shown().Colour;
+                if (StickLightingReports.IsCustom(shown)) return shown;
+                var c = StickLightingReports.ColourOf(shown);
+                return StickLightingReports.CustomId(c.R, c.G, c.B);
+            }
             var colours = StickLightingReports.Palette;
             var effects = StickLightingReports.Effects;
             var dynamicLighting = new List<PadRow>();
@@ -108,20 +119,20 @@ namespace Scarlett.Pages
                     Choose = i =>
                     {
                         if (i != colours.Length) { Change(lighting => lighting.Colour = colours[i].Id); return; }
-                        // Entering Custom from a palette colour keeps what was on screen, so the sliders start from it.
-                        var shown = Shown();
-                        if (!StickLightingReports.IsCustom(shown.Colour))
+                        // Reopening Custom restores the last exact colour, not a palette colour turned into an id.
+                        string last = LastCustom();
+                        Change(lighting =>
                         {
-                            var current = StickLightingReports.ColourOf(shown.Colour);
-                            Change(lighting => lighting.Colour = StickLightingReports.CustomId(current.R, current.G, current.B));
-                        }
+                            lighting.Colour = last;
+                            d.LastCustomStickColour = last;
+                        });
                         OpenStickColourPage(Change, Shown);
                     },
                     Preview = () => StickLightingPicture(Shown()),
                     PreviewOption = i =>
                     {
                         var lighting = Shown().Copy();
-                        if (i != colours.Length) lighting.Colour = colours[i].Id;
+                        lighting.Colour = i == colours.Length ? LastCustom() : colours[i].Id;
                         return StickLightingPicture(lighting);
                     } },
                 new() { Label = L10n.Get("StickLightingEffect"), Glyph = "\uE8B1", Indent = true,
@@ -147,7 +158,12 @@ namespace Scarlett.Pages
 
             void Set(byte r, byte g, byte b)
             {
-                change(lighting => lighting.Colour = StickLightingReports.CustomId(r, g, b));
+                string customId = StickLightingReports.CustomId(r, g, b);
+                change(lighting =>
+                {
+                    lighting.Colour = customId;
+                    SettingsStore.Data.LastCustomStickColour = customId;
+                });
                 ActiveSettings?.Refresh();
             }
             void SetChannel(int channel, byte value)
@@ -167,7 +183,7 @@ namespace Scarlett.Pages
                 Label = label, Indent = true, Stepper = true,
                 Value = () => Channel(channel).ToString(),
                 Fraction = () => Channel(channel) / 255.0,
-                Adjust = step => SetChannel(channel, (byte)Math.Clamp(Channel(channel) + step * 8, 0, 255)),
+                Adjust = step => SetChannel(channel, (byte)Math.Clamp(Channel(channel) + step * 5, 0, 255)),
                 Preview = () => StickLightingPicture(shown()),
             };
             p.List.SetRows(new[]

@@ -591,13 +591,28 @@ namespace ScarlettWidget
             var l = s?.Obj("lighting");
             if (key == "on") return l?.Bool("on") ?? true;
             if (key == "brightness") return l?.Int("brightness") ?? StickLevels.Length;
-            return l?.Str(key) ?? (key == "colour" ? "white" : "static");
+            if (key == "colour") return l?.Str(key) ?? "white";
+            if (key == "lastCustomColour") return l?.Str(key) ?? CustomColourPrefix + "255,255,255";
+            return l?.Str(key) ?? "static";
         }
 
         /// <summary>The app that sets the lights instead of Scarlett, or null when Scarlett may set them.</summary>
         private static string LightingHeldBy(JsonObject s) => s?.Obj("lighting")?.Str("heldBy");
 
-        private static string StickColourLabel(string id) => StickColours.FirstOrDefault(x => x.Id == id).Label ?? "White";
+        private const string CustomColourPrefix = "custom:";
+
+        private static bool TryCustomColour(string id, out byte r, out byte g, out byte b)
+        {
+            r = g = b = 0;
+            if(!id.StartsWith(CustomColourPrefix, StringComparison.Ordinal)) return false;
+            string[] parts = id.Substring(CustomColourPrefix.Length).Split(',');
+            return parts.Length == 3
+                && byte.TryParse(parts[0], out r)
+                && byte.TryParse(parts[1], out g)
+                && byte.TryParse(parts[2], out b);
+        }
+
+        private static string StickColourLabel(string id) => TryCustomColour(id, out _, out _, out _) ? "Custom" : StickColours.FirstOrDefault(x => x.Id == id).Label ?? "White";
 
         private static string StickEffectLabel(string id) => StickEffects.FirstOrDefault(x => x.Id == id).Label ?? "Static";
 
@@ -1873,7 +1888,18 @@ namespace ScarlettWidget
                     Group("Stick lighting", new[] { Chip("On", on, () => SetLighting("on", true)), Chip("Off", !on, () => SetLighting("on", false)) });
                     Group("Brightness", StickLevels.Select((x, i) => Chip(x, i + 1 == level, () => SetLighting("brightness", i + 1))));
                     if (!EffectUsesColour(effect)) Sheet.Children.Add(Note("Colour cycle and Rainbow choose their own colours."));
-                    Group("Colour", StickColours.Select(x => Swatch(Chip(x.Label, x.Id == colour, () => SetLighting("colour", x.Id)), x.R, x.G, x.B)));
+                    var colours = StickColours.Select(x => Swatch(Chip(x.Label, x.Id == colour, () => SetLighting("colour", x.Id)), x.R, x.G, x.B)).ToList();
+
+                    bool isCustom = TryCustomColour(colour, out byte cr, out byte cg, out byte cb);
+                    string lastCustom = (string)Light(st, "lastCustomColour");
+                    if (!TryCustomColour(lastCustom, out cr, out cg, out cb))
+                    {
+                        lastCustom = CustomColourPrefix + "255,255,255";
+                        cr = cg = cb = 255;
+                    }
+
+                    colours.Add(Swatch(Chip("Custom", isCustom, () => SetLighting("colour", lastCustom)), cr, cg, cb));
+                    Group("Colour", colours);
                     Group("Effect", StickEffects.Select(x => Chip(x.Label, x.Id == effect, () => SetLighting("effect", x.Id))));
                     break;
                 }

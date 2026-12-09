@@ -125,6 +125,18 @@ namespace Scarlett.Services
         /// <summary>Colour cycle and rainbow run through the colours themselves: the chosen colour isn't used.</summary>
         public static bool UsesColour(string? effect) => Effects[EffectIndex(effect)].Code is 0x00 or 0x01;
 
+        /// <summary>
+        /// Whether the rings are to be dark: off, or an exact colour of black with an effect that uses the colour.
+        /// Colour cycle and rainbow pick their own colours, so a chosen black doesn't switch them off.
+        /// </summary>
+        public static bool IsOff(StickLighting lighting)
+        {
+            if (!lighting.On) return true;
+            if (!UsesColour(lighting.Effect)) return false;
+            var colour = ColourOf(lighting.Colour);
+            return colour.R == 0 && colour.G == 0 && colour.B == 0;
+        }
+
         public static int Level(StickLighting lighting) => Math.Clamp(lighting.Brightness, 1, MaxLevel);
 
         /// <summary>A colour at a level: each channel scaled by <see cref="LevelPercent"/>, rounded.</summary>
@@ -147,12 +159,12 @@ namespace Scarlett.Services
         /// <summary>
         /// The look for these settings. Static and breathing: the colour scaled to the level, the chip at its maximum
         /// (see the class notes). Colour cycle and rainbow: no colour (they ignore it), the chip at the chosen level.
-        /// Off, or <paramref name="dark"/> (download mode's screen-off), is static black at level 0: some animated
-        /// effects keep running at level 0, so the effect goes to static too.
+        /// Off, a chosen black (<see cref="IsOff"/>), or <paramref name="dark"/> (download mode's screen-off), is static
+        /// black at level 0: some animated effects keep running at level 0, so the effect goes to static too.
         /// </summary>
         public static Look LookFor(StickLighting lighting, bool dark)
         {
-            if (dark || !lighting.On) return Look.Dark;
+            if (dark || IsOff(lighting)) return Look.Dark;
             var effect = Effects[EffectIndex(lighting.Effect)];
             int level = Level(lighting);
             if (!UsesColour(effect.Id)) return new Look(effect.Code, 0, 0, 0, (byte)level);
