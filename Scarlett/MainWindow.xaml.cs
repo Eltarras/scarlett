@@ -1102,28 +1102,33 @@ namespace Scarlett
             bool opened = false;
             try
             {
-                // The game behind the menu, copied before anything of Scarlett is on screen: the performance overlay steps
-                // aside first (it would be in the copy, and the menu hides it anyway), then the copy is taken before
-                // Escape brings up the game's own pause screen. Off the UI thread; the blur happens as the menu opens.
+                long pressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                // The performance overlay steps aside first: the menu hides it anyway, and it would be in the copy of the
+                // game that goes behind the menu.
                 bool overlay = OverlayService.Showing;
                 if (overlay) OverlayService.HideForMenu(true);
-                var backdrop = await Task.Run(() =>
+                bool pause = SettingsStore.Data.InGameMenuPause;
+                MenuBackdrop? backdrop;
+                (paused, allowFreeze, backdrop) = await Task.Run<(bool, bool, MenuBackdrop?)>(() =>
                 {
+                    if (!GameSession.IsForeground(hwnd)) return (false, false, null);
+                    bool freeze = pause && QuickResume.Blocker(game) == null;
+                    // A game that is frozen under the overlay is copied after the freeze, with the menu already up
+                    // (GameMenuSurface.CopyFrozenGameAsync): the copy is then the very frame left on screen, and nothing waits
+                    // for it here. Every other way the menu opens puts something else on screen first (Scarlett's own
+                    // window, or the game's pause screen after Escape), so the copy is taken now.
+                    if (freeze && !preferKeyboard && !GameSession.ExclusiveFullScreen()) return (false, true, null);
                     if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
-                    return GameSession.IsForeground(hwnd) ? MenuBackdrop.Capture(hwnd) : null;
+                    var copy = MenuBackdrop.Capture(hwnd);
+                    if (!pause) return (false, false, copy);
+                    if (freeze) return (false, true, copy);
+                    // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
+                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy);
+                    GameSession.TapKey(GameSession.VkEscape);
+                    return (true, false, copy);
                 });
-                if (SettingsStore.Data.InGameMenuPause)
-                    (paused, allowFreeze) = await Task.Run(() =>
-                    {
-                        if (!GameSession.IsForeground(hwnd)) return (false, false);
-                        if (QuickResume.Blocker(game) == null) return (false, true);
-                        // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
-                        if (DesktopControlsService.OnInGame(game.Key)) return (false, false);
-                        GameSession.TapKey(GameSession.VkEscape);
-                        return (true, false);
-                    });
                 if (!GameSession.IsForeground(hwnd)) return;
-                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard, backdrop);
+                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard, backdrop, pressedAt);
                 opened = true;
             }
             catch (Exception ex)
