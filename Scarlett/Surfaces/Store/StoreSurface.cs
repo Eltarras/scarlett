@@ -263,9 +263,9 @@ namespace Scarlett.Surfaces
                     await Task.Delay(400); // spread requests out so price services don't rate-limit us
                     if (!ReferenceEquals(shelves, _feed.Shelves) || _feed.Loading) return;
                 }
-                // Details can identify hardware omitted by the name filter. The replacement games need prices too.
-                if (!shelves.Any(shelf => shelf.Games.Any(game => game.IsHardware))) return;
-                _feed.RemoveHardware();
+                // Details can identify hardware or an add-on the earlier checks missed. The replacement games need prices too.
+                if (shelves.All(shelf => shelf.Games.All(game => game.IsGame))) return;
+                _feed.RemoveNonGames();
                 PickFront();
                 ShowStore();
             }
