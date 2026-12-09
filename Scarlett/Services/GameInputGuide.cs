@@ -61,7 +61,34 @@ namespace Scarlett.Services
         /// The button is down, or was pressed and let go since this was last read: a tap shorter than the time between
         /// two reads still counts as one press.
         /// </summary>
-        public static bool ReadDown() => Interlocked.Exchange(ref _pressed, 0) != 0 | Volatile.Read(ref _down) != 0;
+        public static bool ReadDown()
+        {
+            bool told = Interlocked.Exchange(ref _pressed, 0) != 0 | Volatile.Read(ref _down) != 0;
+            // Asked as well as told: the installed GameInput's current reading says whether the button is down now.
+            bool asked = AskDown();
+            if (asked && !told && Interlocked.Exchange(ref _askedOnly, 1) == 0)
+                DebugLogger.Log("[Input] Xbox button: GameInput shows it down when asked, without having called");
+            return told | asked;
+        }
+
+        private static int _askedOnly;
+
+        private static bool AskDown()
+        {
+            if (!_redist || _gameInput == IntPtr.Zero || Volatile.Read(ref _listening) == 0) return false;
+            IntPtr reading = IntPtr.Zero;
+            var current = (delegate* unmanaged[Stdcall]<IntPtr, int, IntPtr, IntPtr*, int>)Method(RedistGetCurrentReading);
+            if (current(_gameInput, KindSystemButton, IntPtr.Zero, &reading) < 0 || reading == IntPtr.Zero) return false;
+            try
+            {
+                int buttons = 0;
+                var state = (delegate* unmanaged[Stdcall]<IntPtr, int*, byte>)Method(reading, ReadingGetSystemButtonState);
+                return state(reading, &buttons) != 0 && (buttons & Guide) != 0;
+            }
+            finally { Marshal.Release(reading); }
+        }
+
+        private static int _listening; // _token != 0, readable without the lock
 
         /// <summary>Start listening to the Xbox button. False when GameInput isn't there or refuses; said once in the log.</summary>
         public static bool Start()
@@ -87,6 +114,7 @@ namespace Scarlett.Services
                 }
                 if (registered < 0 || token == 0) return Unavailable($"registering for the button failed (0x{registered:X8})");
                 _token = token;
+                Volatile.Write(ref _listening, 1);
                 DebugLogger.Log($"[Input] Xbox button: listening through GameInput ({(_redist ? "installed, API 4" : "Windows' own, API 0")})");
                 if (_redist)
                 {
@@ -156,6 +184,7 @@ namespace Scarlett.Services
             {
                 if (_gameInput == IntPtr.Zero) return;
                 ApplyClaim(false);
+                Volatile.Write(ref _listening, 0);
                 if (_token != 0)
                 {
                     if (_redist)
