@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The game shows through the in-game menu.** The menu used to sit on a blurred picture of the game. Now it sits over
+  the game itself, darkened, with no blur. With **Pause when the menu opens** on, the game is held on the frame it
+  stopped on, as before. With it off, the game keeps going under the menu instead of carrying on unseen behind a still
+  picture, and a game that pauses with Esc shows its own pause screen there. In both, the menu takes the controller
+  from the game until it closes.
+  A game in exclusive full screen still gets the menu in Scarlett's own window over a blurred picture, since nothing
+  can be shown over it.
 - **Apps from your Steam library have a picture, and any app's artwork can be changed.** Software you own on Steam,
   like Lossless Scaling, showed as a blank tile: Scarlett only knew how to draw a tile from a program or a Store app,
   and a Steam entry is neither. It now gets the art Steam shows for it, or its own icon when Steam has none. Options

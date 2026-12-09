@@ -126,10 +126,10 @@ namespace Scarlett.Pages
         internal Game? GameMenuGame => _gameMenu.MenuGame;
 
         /// <summary>The menu over a game (the Command Center button, Legion R, View + Menu, the keyboard shortcut).</summary>
-        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null, long pressedAt = 0)
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, MenuPresentation presentation, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
             HideWelcomeTour();
-            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, preferKeyboard, backdrop, pressedAt);
+            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, presentation, backdrop, pressedAt);
         }
 
         /// <summary>The menu over Home (<see cref="GameMenuSurface.OpenHomeMenu"/>), while Scarlett is up and the tour lets it open.</summary>

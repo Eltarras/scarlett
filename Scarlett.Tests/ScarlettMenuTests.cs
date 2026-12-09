@@ -159,5 +159,27 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { 0, 0 }, ScarlettMenu.PlaceCards(new double[] { 200, 184 }, 1, 400, 16));
             Assert.Equal(new[] { 0, 1 }, ScarlettMenu.PlaceCards(new double[] { 200, 185 }, 1, 400, 16));
         }
+
+        [Fact]
+        public void AFrozenGameShowsThroughAWindowThatLeavesItTheFocus() =>
+            Assert.Equal(MenuPresentation.OverFrozenGame, ScarlettMenu.Presentation(freeze: true, exclusiveFullScreen: false, preferKeyboard: false));
+
+        [Fact]
+        public void AGameLeftRunningShowsThroughAWindowThatTakesTheFocus()
+        {
+            // The pause setting off, or a game that can't be frozen (paused with Escape, or not at all): the game runs on.
+            Assert.Equal(MenuPresentation.OverRunningGame, ScarlettMenu.Presentation(freeze: false, exclusiveFullScreen: false, preferKeyboard: false));
+            // From the keyboard the menu needs the focus for its keys, frozen game or not.
+            Assert.Equal(MenuPresentation.OverRunningGame, ScarlettMenu.Presentation(freeze: true, exclusiveFullScreen: false, preferKeyboard: true));
+            Assert.Equal(MenuPresentation.OverRunningGame, ScarlettMenu.Presentation(freeze: false, exclusiveFullScreen: false, preferKeyboard: true));
+        }
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void ExclusiveFullScreenAlwaysGetsTheMenuInScarlettsWindow(bool freeze, bool preferKeyboard) =>
+            Assert.Equal(MenuPresentation.InScarlett, ScarlettMenu.Presentation(freeze, exclusiveFullScreen: true, preferKeyboard));
     }
 }
