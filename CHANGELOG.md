@@ -15,6 +15,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   of its apps is, Epic and the Microsoft Store mark their add-ons, and a deal from another store goes by its title.
 - **Scrolling up to the featured block is smooth.** On the Store and Game Pass, moving up from the first shelf to the
   big featured game at the top now scrolls there like every other move between shelves, instead of jumping.
+- **Moving along the Home row is smoother at low power.** Growing and sliding the row's tiles used to go through a
+  full layout pass on every frame, and each press left more work for the frame after it. The row now moves without
+  that pass and a press only redraws what changed, and it looks the same. On a ROG Xbox Ally at 7 W, the share of
+  frames that arrive late while a direction is held fell from about 4% to about 1.5%. The Store and Game Pass shelves
+  also do less work while they load and scroll.
 - **Y on a search bar keeps the touch keyboard up.** On the Library, Game Pass and Store, the keyboard came up and
   closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
   leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
@@ -67,6 +72,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   game, but Scarlett kept it hidden behind the loading screen and pulled focus back when you switched to it. A
   launcher in the game's folder now gets the same treatment as a store launcher: after a few seconds the loading
   screen says it may need you, and Y shows it. Reported by Callum on Discord.
+- **A launcher's question during a launch can be answered.** Pressing Y on the loading screen to show a launcher
+  window (a Steam cloud save conflict, an Epic save sync, an offline prompt) often put the loading screen back a
+  second later, so the launch sat waiting on a question you couldn't reach. The loading screen now stays away until
+  the window has really been in front, switching to that window yourself counts as pressing Y, and the window offered
+  is the newest one the launcher opened and not its main window. Contributed by
+  [f3zz3h](https://github.com/f3zz3h) in [#92](https://github.com/Eltarras/scarlett/pull/92).
 - **Descriptions, screenshots and trailers for games that aren't from Steam.** A game from Epic, GOG or Xbox, or one
   you added yourself, now gets the same About text and media on its page as a Steam game. Scarlett finds the game by
   its exact name on Steam, and uses the Xbox or GOG store's own page when it isn't there. If it finds nothing or the
