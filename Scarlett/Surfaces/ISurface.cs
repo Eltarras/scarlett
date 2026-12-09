@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -11,30 +12,22 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// One screen of the launcher (a tab now; panels, the game page and the menus as they move out of ShellPage). It
-    /// keeps its own state and reaches the rest of Scarlett only through <see cref="IShellHost"/> and the shared stores.
+    /// One screen of the launcher (a tab, or an overlay over it: the game page, its media viewer and the game menu; the
+    /// panels are a layer of their own over them, <see cref="PanelStack"/>, the welcome tour a guide over everything,
+    /// <see cref="WelcomeTourSurface"/>, and the control switch's window a modal layer over that,
+    /// <see cref="ControlSwitchSurface"/>). It keeps its own state and reaches the rest
+    /// of Scarlett only through <see cref="IShellHost"/> and the shared stores. What the surface stack drives is
+    /// <see cref="IStackedSurface"/>.
     /// </summary>
-    internal interface ISurface
+    internal interface ISurface : IStackedSurface
     {
-        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", …</summary>
+        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", "game-page", "media-viewer", "game-menu", "tour", …</summary>
         string Id { get; }
 
         FrameworkElement View { get; }
 
-        /// <summary>The screen comes up (also when it was already showing and its tab is chosen again).</summary>
-        void Activate();
-
-        /// <summary>Another screen took its place.</summary>
-        void Deactivate();
-
-        /// <summary>A controller press while this screen has the cursor. True when it used it.</summary>
-        bool HandleInput(PadButton button);
-
-        /// <summary>The footer's button hints for this screen (before ≡ Options and ⧉ System, which are the shell's).</summary>
+        /// <summary>The footer's button hints for this screen (a tab's come before ≡ Options and ⧉ System, which are the shell's).</summary>
         void AddHints(List<(string Glyph, string Label)> hints);
-
-        /// <summary>Redraws the focus ring: the cursor moved between the header and the content, or to another screen.</summary>
-        void RefreshFocus();
 
         /// <summary>What has the cursor, by logical ID, so a theme swap or a resume can put it back. Null when nothing does.</summary>
         string? FocusId { get; }
@@ -54,7 +47,7 @@ namespace Scarlett.Surfaces
         /// <summary>Back to Home.</summary>
         void GoHome();
 
-        /// <summary>The content can't move further that way: the cursor goes to the header (Up).</summary>
+        /// <summary>The content can't move further that way: the cursor goes to the header (Up), or to the rail (Left) on a screen with one.</summary>
         void LeaveContent(PadButton button);
 
         /// <summary>A game by its name: its page when it's in the library, its store page otherwise.</summary>
@@ -93,6 +86,226 @@ namespace Scarlett.Surfaces
 
         /// <summary>Something in the content was picked with the pointer: the cursor moves there.</summary>
         void SelectContentWithPointer();
+
+        /// <summary>Scarlett is on screen and in front (no game or other app has the screen).</summary>
+        bool LauncherIsActive { get; }
+
+        /// <summary>What a screen shows changed (its shelves swapped for search results): the screens are told again what's presented.</summary>
+        void RefreshPresentation();
+
+        /// <summary>The showing screen's focused art changed: the wash behind it follows (<see cref="IShelfSurface.AmbientArt"/>).</summary>
+        void UpdateAmbient();
+
+        /// <summary>The game page or the game menu is open over the screens.</summary>
+        bool PageOrMenuOpen { get; }
+
+        /// <summary>The screen is showing and the cursor is on its rail (<see cref="IRailSurface"/>).</summary>
+        bool RailHasCursor(ISurface surface);
+
+        /// <summary>A title's page, with its copies on every store.</summary>
+        void OpenEntry(LibraryEntry entry);
+
+        /// <summary>A game's or app's page.</summary>
+        void OpenGame(Game game);
+
+        /// <summary>A game's achievements, from the record.</summary>
+        void OpenAchievements(Game game);
+
+        /// <summary>The newest unlocks across every game.</summary>
+        void OpenRecentUnlocks();
+
+        /// <summary>Adding a game (false) or an app (true) by hand.</summary>
+        void OpenAddProgram(bool isApp);
+
+        /// <summary>Adding emulated games.</summary>
+        void OpenAddEmulated();
+
+        /// <summary>A panel over the screen (B closes it).</summary>
+        void OpenPanel(PadPanel panel);
+
+        /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
+        void Confirm(PanelSide side, string question, string yes, Action action);
+
+        void ShowToast(string text, int ms = 3000, bool spinner = false);
+
+        /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
+        void OpenStorageToFreeSpace();
+
+        /// <summary>
+        /// Which of the buttons above the screen's content has the cursor (Home's hero: its main button 0, Options 1), or -1
+        /// when the cursor isn't on them or the screen isn't showing.
+        /// </summary>
+        int HeroCursor(ISurface surface);
+
+        /// <summary>The screen is showing and the cursor is on its Quick Resume cards (Home's strip or panel).</summary>
+        bool StripHasCursor(ISurface surface);
+
+        /// <summary>The cursor moves onto the button above the content at that place (Home's hero).</summary>
+        void SelectHero(int index);
+
+        /// <summary>The cursor moves onto the Quick Resume card at that place.</summary>
+        void SelectStrip(int index);
+
+        /// <summary>The cursor moves back into the showing screen's content (Home's row).</summary>
+        void SelectContent();
+
+        /// <summary>Shows the Library tab.</summary>
+        void OpenLibrary();
+
+        /// <summary>≡ Options for what the showing screen has picked.</summary>
+        void OpenOptions();
+
+        /// <summary>Wakes a game from Quick Resume behind the resume screen, and gives it the screen.</summary>
+        Task ResumeSuspendedAsync(Game game);
+
+        /// <summary>The library changed (or what's in Quick Resume): every screen is laid out again from it, the game page too.</summary>
+        void Rebuild();
+
+        /// <summary>A screen opens over the showing one (the game page, its media viewer): it has the controller until it closes.</summary>
+        void OpenOverlay(ISurface overlay);
+
+        /// <summary>The screen over the others closed: the one below gets the cursor back.</summary>
+        void CloseOverlay(ISurface overlay);
+
+        /// <summary>What the game page's Back button names: the View all grid it was opened from, otherwise the tab.</summary>
+        string BackLabel { get; }
+
+        /// <summary>
+        /// The game page closed. <paramref name="back"/>: with B, so the View all grid it was opened from comes back;
+        /// otherwise that grid closes too.
+        /// </summary>
+        void PageClosed(bool back);
+
+        /// <summary>Play was pressed on the game page: it's the loading screen until the game's window is up (or B).</summary>
+        bool Launching { get; }
+
+        /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
+        void Launch();
+
+        /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
+        void LoadingScreenInput(PadButton button);
+
+        /// <summary>Closes the panel on top.</summary>
+        void ClosePanel();
+
+        /// <summary>Plays a store copy if it's installed, shows its download if one is running, otherwise downloads it in Scarlett.</summary>
+        Task GetStoreItemAsync(StoreItem item);
+
+        /// <summary>Buying in the living room: the checkout as a code to open on the phone.</summary>
+        void OpenPhoneCheckout(string checkout);
+
+        /// <summary>
+        /// A page over the screen: inside Settings when Settings is open (B goes back to the page before), otherwise a panel
+        /// of its own (B closes it).
+        /// </summary>
+        void OpenSettingsPage(PadPanel page, string name);
+
+        /// <summary>Closes every panel, Settings included.</summary>
+        void CloseAllPanels();
+
+        /// <summary>The game page, when it's open, shows its title again (the games owned changed).</summary>
+        void RefreshGamePage();
+
+        /// <summary>The keyboard focus goes back to the shell (the menu over Home closed).</summary>
+        void FocusShell();
+
+        /// <summary>A key pressed in a window of a screen's own (the menu's over a game), handled as the shell handles its keys.</summary>
+        void HandleKey(object sender, KeyRoutedEventArgs e);
+
+        /// <summary>Home or Library ("home", "library"), the menu on its System tab ("system"), as Game Bar's buttons go there.</summary>
+        void GoTo(string where);
+
+        /// <summary>The Quick Resume screen, while a suspended game wakes up behind it.</summary>
+        void ShowResumeTransition(Game game);
+
+        /// <summary>The Quick Resume screen fades, after <paramref name="delayMs"/>.</summary>
+        void HideResumeTransition(int delayMs);
+
+        /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
+        TimeSpan ResumeTransitionTime { get; }
+
+        /// <summary>Desktop mode: Scarlett leaves Xbox mode and closes.</summary>
+        void ExitToDesktop();
+
+        void OpenSettings();
+
+        /// <summary>The controller map for a game (null: the default game map), as a panel.</summary>
+        void OpenControllerMap(Game? game);
+
+        /// <summary>The controller takes trigger actuation points.</summary>
+        bool TriggersAdjustable { get; }
+
+        /// <summary>How far each trigger is pulled before it counts as fully pressed, for a game's map (null: the default).</summary>
+        (int Left, int Right) TriggerPoints(Game? game);
+
+        /// <summary>A trigger's actuation point as Settings → Controller names it.</summary>
+        string TriggerValue(Game? game, bool left);
+
+        /// <summary>Moves a trigger's actuation point a step, and writes it to the controller.</summary>
+        void AdjustTrigger(Game? game, bool left, int step);
+
+        /// <summary>The frame counter's one-time setup.</summary>
+        void RunFpsSetup();
+
+        /// <summary>The shell's page is shown (not first-run setup, the update screen or Xbox mode setup in its place).</summary>
+        bool ShellVisible { get; }
+
+        /// <summary>The panel on top, while one is open.</summary>
+        FrameworkElement? TopPanel { get; }
+
+        /// <summary>The button is held down on the controller.</summary>
+        bool ButtonHeld(PadButton button);
+
+        /// <summary>The tab shows in the header, by its ID (<see cref="ShellTabs"/>): Game Pass, the Store and Friends can be hidden.</summary>
+        bool IsTabVisible(string id);
+
+        /// <summary>Lossless Scaling's rows for a game, built with the menu's own <paramref name="row"/> (label, value, A, Left / Right, description).</summary>
+        void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row);
+    }
+
+    /// <summary>
+    /// A screen of game art (the Library's grid, Game Pass's and the Store's shelves). The shell tells it when its art is on
+    /// screen, so the art can be decoded then and released once a game takes the screen.
+    /// </summary>
+    internal interface IArtSurface
+    {
+        /// <summary>
+        /// What's on screen may have changed (a tab, the game page or a menu over it, Scarlett in front or not).
+        /// <paramref name="browsing"/>: the screen is showing with nothing over it. <paramref name="launcher"/>: Scarlett is
+        /// in front, so art decoded for the screen stays while it's hidden; it's released when a game (or anything else)
+        /// takes the screen.
+        /// </summary>
+        void Present(bool browsing, bool launcher);
+    }
+
+    /// <summary>A screen of game shelves (Game Pass, the Store). The shell washes the focused game's art behind it.</summary>
+    internal interface IShelfSurface : IArtSurface
+    {
+        /// <summary>The focused game's art, for the blurred wash behind the screen. Null for none.</summary>
+        string? AmbientArt { get; }
+    }
+
+    /// <summary>
+    /// A screen with a rail of sections down its left side (the Library). The shell keeps the rail's cursor, as it keeps
+    /// the header's: Left from the content's edge moves onto the rail, Up and Down there pick a section, and Right or A
+    /// go back to the content.
+    /// </summary>
+    internal interface IRailSurface
+    {
+        /// <summary>The picked section's place on the rail, from the top.</summary>
+        int RailIndex { get; }
+
+        int RailCount { get; }
+
+        /// <summary>Shows the section at that place (the cursor moved onto it).</summary>
+        void SelectRail(int index);
+    }
+
+    /// <summary>A screen whose picked game ≡ Options is for (Home's hero, the tile under the cursor on the Library, Game Pass and the Store).</summary>
+    internal interface IOptionsSurface
+    {
+        /// <summary>What ≡ Options is for: a game, a store copy or a download's game. Null when nothing is picked.</summary>
+        object? OptionsItem { get; }
     }
 
     /// <summary>
@@ -109,78 +322,5 @@ namespace Scarlett.Surfaces
 
         /// <summary>A while typing: search now rather than after the pause.</summary>
         void SubmitSearch();
-    }
-
-    /// <summary>
-    /// The screens on top of each other: a tab at the bottom, anything opened over it above. Input goes to the top and
-    /// falls through until one uses it. Only the tab level is here so far: panels, the game page, media and the game
-    /// menu still have their own checks in ShellPage.OnPad, and are pushed here as each one moves out.
-    /// </summary>
-    internal sealed class SurfaceStack
-    {
-        private readonly List<ISurface> _over = new();
-
-        /// <summary>The tab showing.</summary>
-        public ISurface? Base { get; private set; }
-
-        public ISurface? Top => _over.Count > 0 ? _over[^1] : Base;
-
-        /// <summary>A tab takes the bottom; the one it replaces is deactivated.</summary>
-        public void SetBase(ISurface surface)
-        {
-            if (ReferenceEquals(Base, surface)) return;
-            var old = Base;
-            Base = surface;
-            old?.Deactivate();
-        }
-
-        public void Push(ISurface surface)
-        {
-            _over.Add(surface);
-            surface.Activate();
-        }
-
-        /// <summary>Takes a screen off, wherever it is above the tab.</summary>
-        public void Remove(ISurface surface)
-        {
-            if (_over.Remove(surface)) surface.Deactivate();
-        }
-
-        /// <summary>The press goes to the top screen first, then down. True when one used it.</summary>
-        public bool Route(PadButton button)
-        {
-            for (int i = _over.Count - 1; i >= 0; i--)
-                if (_over[i].HandleInput(button)) return true;
-            return Base?.HandleInput(button) ?? false;
-        }
-    }
-
-    /// <summary>
-    /// A tab still built into ShellPage, until it moves into its own surface (phase 2 moves them one at a time). Its
-    /// focus ring is still drawn by ShellPage.RefreshFocusVisuals.
-    /// </summary>
-    internal sealed class LegacyTab : ISurface
-    {
-        private readonly Action<PadButton> _input;
-        private readonly Action<List<(string Glyph, string Label)>> _hints;
-        private readonly Action? _activate;
-
-        public LegacyTab(string id, FrameworkElement view, Action<PadButton> input, Action<List<(string Glyph, string Label)>> hints, Action? activate = null)
-        {
-            Id = id;
-            View = view;
-            _input = input;
-            _hints = hints;
-            _activate = activate;
-        }
-
-        public string Id { get; }
-        public FrameworkElement View { get; }
-        public string? FocusId => null;
-        public void Activate() => _activate?.Invoke();
-        public void Deactivate() { }
-        public bool HandleInput(PadButton button) { _input(button); return true; }
-        public void AddHints(List<(string Glyph, string Label)> hints) => _hints(hints);
-        public void RefreshFocus() { }
     }
 }

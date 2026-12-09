@@ -3,6 +3,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +31,7 @@ namespace Scarlett.Pages
         private void OpenDesktopMapSettings()
         {
             ControllerMap.EditingDesktop = true;
-            OpenSettingsAt(new SettingsView.Position(ControllerId, null, true, new Dictionary<string, string>()));
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
         }
 
         /// <summary>The line under "Pointer and sticks": "Off", or "Pointer 50%  ·  Scroll 50%".</summary>

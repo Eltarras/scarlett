@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Scarlett.Services
 {
-    /// <summary>A tab of Scarlett's full-screen menu (ShellPage.GameMenu.cs).</summary>
+    /// <summary>A tab of Scarlett's full-screen menu (GameMenuSurface).</summary>
     internal enum MenuTab { Game, Performance, Controller, System }
 
     /// <summary>
