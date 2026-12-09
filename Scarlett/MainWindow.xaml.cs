@@ -889,6 +889,7 @@ namespace Scarlett
                 // Each press and release as XInput reports it: says whether the button reaches Scarlett at all on this
                 // device, and what was in front then (Windows' own screen for the button, if it still opens).
                 _xboxDown = down;
+                if (down && taken) WindowsXboxOverlay.PressBegan();
                 if (down && AllyButtons.DeveloperLog) _ = WindowsXboxOverlay.TraceAsync();
                 DebugLogger.Log($"[Input] Xbox button {(down ? "down" : "up")} (map: {context ?? "outside games"}, {(taken ? "Scarlett's" : "Windows'")}, in front: {XboxButtonFrontName()})");
             }
@@ -914,6 +915,12 @@ namespace Scarlett
         /// </summary>
         private async void RunXboxButtonFunction(DeviceFunction run)
         {
+            // Game Bar itself and the widget inside it are what Windows has just opened: left as they are.
+            if (!run.IsKey && run.Action is DeviceButtons.Widget or HoldShortcuts.GameBar)
+            {
+                RunDeviceFunction(run);
+                return;
+            }
             _xboxClosingWindows = true;
             try { await WindowsXboxOverlay.CloseAsync(() => _xboxDown); }
             catch (Exception ex) { DebugLogger.Log($"[XboxButton] closing Windows' screen failed: {ex.Message}"); }

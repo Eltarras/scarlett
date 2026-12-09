@@ -18,8 +18,19 @@ namespace Scarlett.Services
         private static readonly string[] Owners = { "GameBar", "ShellHost", "GameBarFTServer", "XboxGameBarWidgets" };
         private const int AppearMs = 900;      // how long after the press (or the release of a hold) Windows' screen may still come
         private const int LongestWaitMs = 6000;
-        private const int GoneMs = 500;        // how long each way of closing gets
+        private const int GoneMs = 800;        // how long closing gets before it is called still open
         private const int StepMs = 30;
+
+        // What was shown when the button went down: Windows' screen is the one that shows after that.
+        private static HashSet<IntPtr>? _atPress;
+        private static long _pressAt;
+
+        /// <summary>The Xbox button went down on a press Scarlett will act on: note what is shown now.</summary>
+        public static void PressBegan()
+        {
+            _atPress = Shown(new Dictionary<uint, string?>());
+            _pressAt = Environment.TickCount64;
+        }
 
         /// <summary>
         /// Wait for Windows' screen for the Xbox button and close it. Returns once it is gone, or once it is clear none
@@ -29,17 +40,16 @@ namespace Scarlett.Services
         public static async Task CloseAsync(Func<bool> buttonDown)
         {
             var owners = new Dictionary<uint, string?>();
-            var before = Shown(owners);
-            IntPtr frontBefore = GetForegroundWindow();
-            long start = Environment.TickCount64, deadline = start + AppearMs;
+            long start = Environment.TickCount64;
+            // From the moment the button went down where that is known: on a hold Windows' screen may be up already.
+            var before = _atPress != null && start - _pressAt < LongestWaitMs ? _atPress : Shown(owners);
+            _atPress = null;
+            long deadline = start + AppearMs;
             IntPtr screen = IntPtr.Zero;
-            string how = "";
             while (true)
             {
-                IntPtr front = GetForegroundWindow();
-                if (front != frontBefore && Owner(front, owners) != null) { screen = front; how = "came to the front"; break; }
                 foreach (var window in Shown(owners))
-                    if (!before.Contains(window)) { screen = window; how = "was shown"; break; }
+                    if (!before.Contains(window)) { screen = window; break; }
                 if (screen != IntPtr.Zero) break;
                 long now = Environment.TickCount64;
                 if (buttonDown() && now - start < LongestWaitMs) deadline = now + AppearMs;
@@ -51,39 +61,34 @@ namespace Scarlett.Services
                 DebugLogger.Log($"[XboxButton] Windows opened nothing in {Environment.TickCount64 - start} ms (in front: {Describe(GetForegroundWindow(), owners)})");
                 return;
             }
-            DebugLogger.Log($"[XboxButton] Windows' screen {how} after {Environment.TickCount64 - start} ms: {Describe(screen, owners)}; in front: {Describe(GetForegroundWindow(), owners)}");
+            DebugLogger.Log($"[XboxButton] Windows' screen was shown after {Environment.TickCount64 - start} ms: {Describe(screen, owners)}; in front: {Describe(GetForegroundWindow(), owners)}");
 
-            // Win + G is Game Bar's own switch; Escape and a plain close follow if it stays. A developer can name one
-            // way alone in LocalState\dev-xbox-close (wing, esc, close or none), read at each press.
-            var ways = new List<string> { "wing", "esc", "close" };
+            // Win + G is Game Bar's own switch. Never a key meant for the window in front, such as Escape: Game Bar
+            // shows without coming to the front, so the game or Home would get it. A developer can name another way
+            // in LocalState\dev-xbox-close (wing, close or none), read at each press.
+            string way = "wing";
             try
             {
                 var file = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-xbox-close");
-                if (System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Trim().ToLowerInvariant() is { Length: > 0 } only)
-                    ways = new List<string> { only };
+                if (System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Trim().ToLowerInvariant() is { Length: > 0 } named) way = named;
             }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
-            foreach (string way in ways)
+            long sent = Environment.TickCount64;
+            switch (way)
             {
-                long sent = Environment.TickCount64;
-                switch (way)
-                {
-                    case "wing": Tap(0x5B /* left Windows key */, 0x47 /* G */); break;
-                    case "esc": Tap(0x1B); break;
-                    case "close": PostMessage(screen, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero); break;
-                    default:
-                        DebugLogger.Log($"[XboxButton] left open ({way})");
-                        return;
-                }
-                while (Environment.TickCount64 - sent < GoneMs)
-                {
-                    await Task.Delay(StepMs);
-                    if (!Open(screen, owners)) break;
-                }
-                bool gone = !Open(screen, owners);
-                DebugLogger.Log($"[XboxButton] {way}: {(gone ? "closed" : "still open")} after {Environment.TickCount64 - sent} ms; in front: {Describe(GetForegroundWindow(), owners)}");
-                if (gone) return;
+                case "wing": Tap(0x5B /* left Windows key */, 0x47 /* G */); break;
+                case "close": PostMessage(screen, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero); break;
+                default:
+                    DebugLogger.Log($"[XboxButton] left open ({way})");
+                    return;
             }
+            while (Environment.TickCount64 - sent < GoneMs)
+            {
+                await Task.Delay(StepMs);
+                if (!(IsWindow(screen) && IsShown(screen))) break;
+            }
+            bool gone = !(IsWindow(screen) && IsShown(screen));
+            DebugLogger.Log($"[XboxButton] {way}: {(gone ? "closed" : "still open")} after {Environment.TickCount64 - sent} ms; in front: {Describe(GetForegroundWindow(), owners)}");
         }
 
         /// <summary>
@@ -148,11 +153,10 @@ namespace Scarlett.Services
             for (int i = keys.Length - 1; i >= 0; i--) GameSession.SetMappedKey(keys[i], down: false);
         }
 
-        // Windows' screen is still there: its window is shown, or one of its programs' windows is in front.
-        private static bool Open(IntPtr screen, Dictionary<uint, string?> owners) =>
-            (IsWindow(screen) && IsShown(screen)) || Owner(GetForegroundWindow(), owners) != null;
-
-        /// <summary>Every shown top-level window of the programs Windows' screens belong to.</summary>
+        /// <summary>
+        /// Every shown top-level window that can be Windows' screen for the button: Game Bar's frame, and the windows
+        /// of the programs the switcher belongs to.
+        /// </summary>
         private static HashSet<IntPtr> Shown(Dictionary<uint, string?> owners)
         {
             var shown = new HashSet<IntPtr>();
@@ -162,10 +166,37 @@ namespace Scarlett.Services
             {
                 window = FindWindowEx(IntPtr.Zero, window, null, null);
                 if (window == IntPtr.Zero) break;
-                if (IsShown(window) && Owner(window, owners) != null) shown.Add(window);
+                if (IsShown(window) && (IsGameBarFrame(window, owners) || Owner(window, owners) != null)) shown.Add(window);
             }
             return shown;
         }
+
+        // Game Bar as measured on a ROG Xbox Ally X: a frame of Explorer's over the whole screen, kept above other
+        // windows and never activated, cloaked while Game Bar is closed. Its widgets' own windows stay cloaked.
+        private static bool IsGameBarFrame(IntPtr window, Dictionary<uint, string?> owners)
+        {
+            const long TopMost = 0x8, NoActivate = 0x08000000;
+            long style = GetWindowLongPtr(window, -20 /* GWL_EXSTYLE */).ToInt64();
+            if ((style & TopMost) == 0 || (style & NoActivate) == 0) return false;
+            var cls = new StringBuilder(64);
+            GetClassName(window, cls, cls.Capacity);
+            if (cls.ToString() != "ApplicationFrameWindow") return false;
+            GetWindowThreadProcessId(window, out uint pid);
+            if (!_explorer.TryGetValue(pid, out bool explorer))
+            {
+                try
+                {
+                    using var process = System.Diagnostics.Process.GetProcessById((int)pid);
+                    explorer = string.Equals(process.ProcessName, "explorer", StringComparison.OrdinalIgnoreCase);
+                }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { explorer = false; }
+                if (_explorer.Count > 64) _explorer.Clear();
+                _explorer[pid] = explorer;
+            }
+            return explorer;
+        }
+
+        private static readonly Dictionary<uint, bool> _explorer = new();
 
         private static bool IsShown(IntPtr window)
         {
