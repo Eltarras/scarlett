@@ -56,6 +56,12 @@ namespace Scarlett
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
         private readonly ControllerTapShortcut _xboxTap = new();
+        // The Xbox Allys' Xbox button once it has a setting of Scarlett's (see UpdateXboxButton).
+        private readonly DispatcherQueueTimer _xboxButtonPoll;
+        private readonly ControllerPressOrHold _xboxGesture = new();
+        private bool _xboxButtonTaken;
+        private int _xboxContextPid = -1;
+        private string? _xboxContextGame;
         private bool _shuttingDown;
         private bool _menuOpening;
         private bool _leaving;
@@ -110,6 +116,9 @@ namespace Scarlett
             _menuShortcut = DispatcherQueue.CreateTimer();
             _menuShortcut.Interval = TimeSpan.FromMilliseconds(50);
             _menuShortcut.Tick += (_, _) => PollMenuShortcut();
+            _xboxButtonPoll = DispatcherQueue.CreateTimer();
+            _xboxButtonPoll.Interval = TimeSpan.FromMilliseconds(50);
+            _xboxButtonPoll.Tick += (_, _) => PollXboxButton();
             SettingsStore.Changed += OnSettingsChanged;
             // The menu over Home takes nothing from a game: Scarlett is in front then anyway.
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
@@ -144,6 +153,13 @@ namespace Scarlett
             Services.Sleep.Hibernation.Init();
             Services.Sleep.PowerButtonService.Start(DispatcherQueue);
             Services.Sleep.IdleSleep.Start(DispatcherQueue);
+            // Windows' Game Bar shortcut on the Xbox button, left off by a Scarlett that didn't close properly, is put
+            // back now unless the Xbox Ally's map in front still wants it off. A living-room PC settles it in ShowShell.
+            if (!DeviceProfile.IsLivingRoom)
+            {
+                UpdateXboxButton();
+                ApplyWindowsShortcuts(livingRoomMenu: false);
+            }
         }
 
         /// <summary>Show the launcher, optionally on a tab ("home", "library", ...).</summary>
@@ -216,12 +232,15 @@ namespace Scarlett
             ApplyLivingRoomDisplay();
         });
 
+        /// <summary>A living-room PC's menu shortcuts (the controller's menu button, the keyboard's) are on.</summary>
+        private bool LivingRoomMenuOn => !_shuttingDown && DeviceProfile.IsLivingRoom && SettingsStore.Data.OnboardingCompleted;
+
         private void UpdateMenuShortcut()
         {
-            bool enabled = !_shuttingDown && DeviceProfile.IsLivingRoom
-                && SettingsStore.Data.OnboardingCompleted;
+            bool enabled = LivingRoomMenuOn;
             if (enabled) _keyboardShortcuts.Enable();
             else _keyboardShortcuts.Dispose();
+            UpdateXboxButton();
             ApplyWindowsShortcuts(enabled);
             if (enabled == _menuShortcut.IsRunning) return;
             _menuPress.Reset();
@@ -236,15 +255,18 @@ namespace Scarlett
 
         /// <summary>
         /// Windows has a shortcut of its own on each menu button: Game Bar on the Xbox button, and View + Menu
-        /// standing in for the Xbox button in apps. The one on Scarlett's menu button is off while Scarlett runs.
+        /// standing in for the Xbox button in apps. On a living-room PC (<paramref name="livingRoomMenu"/>: its menu
+        /// shortcuts are on) the one on Scarlett's menu button is off while Scarlett runs. On an Xbox Ally the Xbox
+        /// button's is off while Scarlett has that button (<see cref="_xboxButtonTaken"/>). This is the one place that
+        /// writes either, so neither rule puts back what the other turned off (WindowsControllerShortcuts.XboxButtonOff).
         /// </summary>
-        private static void ApplyWindowsShortcuts(bool takeOver)
+        private void ApplyWindowsShortcuts(bool livingRoomMenu)
         {
             var data = SettingsStore.Data;
             int? xboxButton = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.XboxButton,
-                takeOver && data.XboxButtonMenu, data.WindowsXboxButtonBefore);
+                WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, data.XboxButtonMenu, _xboxButtonTaken), data.WindowsXboxButtonBefore);
             int? viewAndMenu = WindowsControllerShortcuts.Apply(WindowsControllerShortcuts.ViewAndMenu,
-                takeOver && !data.XboxButtonMenu, data.WindowsViewAndMenuBefore);
+                livingRoomMenu && !data.XboxButtonMenu, data.WindowsViewAndMenuBefore);
             if (xboxButton == data.WindowsXboxButtonBefore && viewAndMenu == data.WindowsViewAndMenuBefore) return;
             data.WindowsXboxButtonBefore = xboxButton;
             data.WindowsViewAndMenuBefore = viewAndMenu;
@@ -626,12 +648,13 @@ namespace Scarlett
             AllyButtons.HasHold = null;
             CommandCenterBridge.MenuRequested -= OnWidgetMenuRequested;
             _menuShortcut.Stop();
+            UpdateXboxButton(); // stops watching it, and gives it back to Windows just below
             _fullScreenCheck?.Stop();
             AppWindow.Changed -= OnAppWindowChanged;
             RemoveWindowSubclass(_hwnd, _frameWatch, UIntPtr.Zero);
             _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);
-            ApplyWindowsShortcuts(takeOver: false);
+            ApplyWindowsShortcuts(livingRoomMenu: false);
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();
             ShellPageControl.Deactivate();
@@ -789,6 +812,78 @@ namespace Scarlett
                 : DeviceButtons.ForPress(settings, family, button, context, GameControllerMapping.SecondaryLayerHeld);
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
+            RunDeviceFunction(run);
+        }
+
+        // ── The Xbox Allys' Xbox button ─────────────────────────────────
+
+        /// <summary>
+        /// Start or stop watching the Xbox Allys' Xbox button, and decide again whether Scarlett has it in the map in
+        /// front. It is watched only while one of its slots in some map is set to something other than Windows (Settings
+        /// → Controller → Device buttons): with all of them at Windows, the default, Scarlett neither reads the button
+        /// nor touches Windows' setting. Not on other devices, before first-run setup is done, or while closing. Sets
+        /// <see cref="_xboxButtonTaken"/> only: the callers write Windows' setting (ApplyWindowsShortcuts).
+        /// </summary>
+        private void UpdateXboxButton()
+        {
+            var settings = SettingsStore.Data.DeviceButtons;
+            bool watch = !_shuttingDown && SettingsStore.Data.OnboardingCompleted
+                && ControllerMap.DeviceFamily == DeviceButtonFamily.XboxAlly && DeviceButtons.XboxButtonSet(settings);
+            _xboxContextPid = -1; // the library or the maps may have changed: look up the game in front again
+            if (watch != _xboxButtonPoll.IsRunning)
+            {
+                _xboxGesture.Reset();
+                if (watch) _xboxButtonPoll.Start();
+                else _xboxButtonPoll.Stop();
+            }
+            _xboxButtonTaken = watch && DeviceButtons.TakesXboxButton(settings, XboxButtonContext());
+        }
+
+        /// <summary>
+        /// <see cref="DeviceButtonContext"/> for the Xbox button's poll, every 50 ms: the library lookup for the window in
+        /// front runs once per process in front rather than on every tick.
+        /// </summary>
+        private string? XboxButtonContext()
+        {
+            if (ShellPageControl.GameMenuOpen || GameSession.IsForeground(_hwnd)) return DeviceButtonContext();
+            int pid = GameSession.ForegroundProcessId;
+            if (pid != _xboxContextPid)
+            {
+                _xboxContextPid = pid;
+                _xboxContextGame = PowerService.GameOrAppForForegroundProcess(pid)?.Key;
+            }
+            return _xboxContextGame;
+        }
+
+        /// <summary>
+        /// Every 50 ms while the Xbox button is watched, Scarlett in front or not (XInput reads the controller from the
+        /// background too). Takes the button from Windows, or gives it back, when the map in front changes whether its
+        /// press is Windows' (Windows' setting is written only then), and runs a tap's press or a hold as that map says.
+        /// A hold of Scarlett's runs even where the press is Windows'; whatever Windows does on a long press may happen
+        /// as well then.
+        /// </summary>
+        private void PollXboxButton()
+        {
+            if (_shuttingDown) return;
+            var settings = SettingsStore.Data.DeviceButtons;
+            string? context = XboxButtonContext();
+            bool taken = DeviceButtons.TakesXboxButton(settings, context);
+            if (taken != _xboxButtonTaken)
+            {
+                _xboxButtonTaken = taken;
+                DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} (map: {context ?? "outside games"})");
+                ApplyWindowsShortcuts(LivingRoomMenuOn);
+            }
+            var gesture = _xboxGesture.Poll(ControllerInput.IsXboxButtonDown(), Environment.TickCount64);
+            if (gesture == ButtonGesture.None) return;
+            // As for the other device buttons: not while asleep or on the update screen.
+            if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
+            bool held = gesture == ButtonGesture.Hold;
+            var function = held ? DeviceButtons.ForHold(settings, DeviceButtonFamily.XboxAlly, DeviceButtons.Xbox, context)
+                : DeviceButtons.ForPress(settings, DeviceButtonFamily.XboxAlly, DeviceButtons.Xbox, context, layerHeld: false);
+            if (function is not { } run) return;
+            if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
+            PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
             RunDeviceFunction(run);
         }
 

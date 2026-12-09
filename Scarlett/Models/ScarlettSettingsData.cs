@@ -232,7 +232,11 @@ namespace Scarlett.Models
         public Dictionary<string, string>? PressShortcuts { get; set; }
         /// <summary>Living-room PC: the Xbox button is the menu button instead of View + Menu.</summary>
         public bool XboxButtonMenu { get; set; }
-        /// <summary>Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set).</summary>
+        /// <summary>
+        /// Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set): for the
+        /// living-room menu button, or for the Xbox Ally's Xbox button set to something of Scarlett's. One value serves
+        /// both, since they never apply at once (WindowsControllerShortcuts.XboxButtonOff).
+        /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? WindowsXboxButtonBefore { get; set; }
         /// <summary>The same for Windows' "View + Menu as Guide button in apps".</summary>

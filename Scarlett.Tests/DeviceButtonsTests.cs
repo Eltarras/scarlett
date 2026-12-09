@@ -795,5 +795,151 @@ namespace Scarlett.Tests
             Assert.Same(s, DeviceButtons.WithSetupHolds(s, holds, holds));
             Assert.Null(DeviceButtons.WithSetupHolds(null, null, null));
         }
+
+        // ── The Xbox Allys' Xbox button ──
+
+        private const string Xbox = DeviceButtons.Xbox;
+        private static DeviceFunction Windows => DeviceFunction.LeftToWindows;
+
+        [Fact]
+        public void TheXboxButtonIsLeftToWindowsByDefault()
+        {
+            Assert.Equal(Windows, DeviceButtons.Default(Xbox, DeviceSlot.Press));
+            Assert.Equal(Windows, DeviceButtons.Default(Xbox, DeviceSlot.Hold));
+            Assert.Equal(DeviceFunction.None, DeviceButtons.Default(Xbox, DeviceSlot.Secondary));
+            Assert.Equal(Windows, Resolve(null, Xbox, DeviceSlot.Press, Game));
+            Assert.Equal(Windows, Resolve(null, Xbox, DeviceSlot.Hold, null));
+        }
+
+        [Fact]
+        public void WithEverythingAtDefaultScarlettLeavesTheXboxButtonAlone()
+        {
+            Assert.False(DeviceButtons.XboxButtonSet(null));
+            Assert.False(DeviceButtons.TakesXboxButton(null, Game));
+            Assert.False(DeviceButtons.TakesXboxButton(null, null));
+            Assert.Null(DeviceButtons.ForPress(null, DeviceButtonFamily.XboxAlly, Xbox, Game, false));
+            Assert.Null(DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, Xbox, null));
+            // Other buttons' settings don't make Scarlett watch it.
+            var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Press, Of(DeviceButtons.Widget));
+            Assert.False(DeviceButtons.XboxButtonSet(s));
+            Assert.False(DeviceButtons.TakesXboxButton(s, Game));
+        }
+
+        [Fact]
+        public void OnlyTheXboxButtonOffersWindows()
+        {
+            Assert.True(DeviceButtons.IsChoice(Xbox, DeviceButtons.Windows));
+            Assert.False(DeviceButtons.IsChoice(CC, DeviceButtons.Windows));
+            Assert.False(DeviceButtons.IsChoice(Lib, DeviceButtons.Windows));
+            Assert.False(DeviceButtons.IsKnownAction(DeviceButtons.Windows));
+            // The Xbox button has every other choice too.
+            Assert.True(DeviceButtons.IsChoice(Xbox, DeviceButtons.Widget));
+            Assert.True(DeviceButtons.IsChoice(Xbox, HoldShortcuts.TaskView));
+            Assert.True(DeviceButtons.IsChoice(Xbox, DeviceButtons.Nothing));
+        }
+
+        [Fact]
+        public void ASavedWindowsOnAnotherButtonReadsAsTheDefault()
+        {
+            var s = new DeviceButtonSettings
+            {
+                InGames = new()
+                {
+                    [CC] = new DeviceButtonSlots { Press = new DeviceButtonFunction { Action = DeviceButtons.Windows } },
+                    [Xbox] = new DeviceButtonSlots { Press = new DeviceButtonFunction { Action = DeviceButtons.Windows } },
+                },
+            };
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, CC, DeviceSlot.Press, Game));
+            Assert.Equal(Windows, Resolve(s, Xbox, DeviceSlot.Press, Game));
+            Assert.Equal(1, DeviceButtons.ChangeCount(s, true, null));
+        }
+
+        [Fact]
+        public void TheXboxButtonIsOnTheXboxAllyOnlyWithAPressAndAHold()
+        {
+            Assert.True(DeviceButtons.SlotExists(DeviceButtonFamily.XboxAlly, Xbox, DeviceSlot.Press));
+            Assert.True(DeviceButtons.SlotExists(DeviceButtonFamily.XboxAlly, Xbox, DeviceSlot.Hold));
+            Assert.False(DeviceButtons.SlotExists(DeviceButtonFamily.XboxAlly, Xbox, DeviceSlot.Secondary));
+            foreach (var family in new[] { DeviceButtonFamily.Ally, DeviceButtonFamily.LegionGo })
+            {
+                foreach (var slot in new[] { DeviceSlot.Press, DeviceSlot.Hold, DeviceSlot.Secondary })
+                    Assert.False(DeviceButtons.SlotExists(family, Xbox, slot));
+                Assert.DoesNotContain(Xbox, DeviceButtons.ButtonsOn(family));
+            }
+            Assert.Equal<string>(new[] { Xbox, CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly));
+            Assert.DoesNotContain(Xbox, DeviceButtons.Buttons);
+        }
+
+        [Fact]
+        public void TheXboxButtonIsNamedAndOnTheLeftAndNeedsNoScarlettControl()
+        {
+            Assert.Equal("DeviceButtonXbox", DeviceButtons.NameKey(DeviceButtonFamily.XboxAlly, Xbox));
+            Assert.True(DeviceButtons.IsLeft(DeviceButtonFamily.XboxAlly, Xbox));
+            Assert.False(DeviceButtons.NeedsScarlettControl(DeviceButtonFamily.XboxAlly, Xbox));
+        }
+
+        [Fact]
+        public void ScarlettTakesTheXboxButtonWhereItsPressIsNotWindows()
+        {
+            var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Press, Of(DeviceButtons.Widget));
+
+            Assert.True(DeviceButtons.XboxButtonSet(s));
+            Assert.True(DeviceButtons.TakesXboxButton(s, Game));
+            Assert.False(DeviceButtons.TakesXboxButton(s, null)); // Outside games keeps Windows
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Widget), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, Game, false));
+            Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false));
+            // The secondary layer never touches it.
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Widget), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, Game, true));
+        }
+
+        [Fact]
+        public void AGameCanGiveTheXboxButtonBackToWindows()
+        {
+            var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Press, Of(DeviceButtons.Menu));
+            s = DeviceButtons.WithGame(s, Game, Xbox, DeviceSlot.Press, Windows);
+
+            Assert.False(DeviceButtons.TakesXboxButton(s, Game));
+            Assert.True(DeviceButtons.TakesXboxButton(s, OtherGame));
+            Assert.Equal(1, DeviceButtons.ChangeCount(s, true, Game));
+        }
+
+        [Fact]
+        public void NothingOnTheXboxButtonsPressStillTakesItFromWindows()
+        {
+            var s = DeviceButtons.WithBase(null, false, Xbox, DeviceSlot.Press, DeviceFunction.None);
+
+            Assert.True(DeviceButtons.TakesXboxButton(s, null));
+            Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false));
+        }
+
+        [Fact]
+        public void AnXboxButtonHoldRunsWithoutTakingThePress()
+        {
+            var s = DeviceButtons.WithBase(null, false, Xbox, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
+
+            Assert.True(DeviceButtons.XboxButtonSet(s));
+            Assert.False(DeviceButtons.TakesXboxButton(s, null));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.Screenshot), DeviceButtons.ForHold(s, DeviceButtonFamily.XboxAlly, Xbox, null));
+            Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false));
+        }
+
+        [Fact]
+        public void WindowsInABaseMapIsTheDefaultAndNotKept()
+        {
+            var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Press, Of(DeviceButtons.Widget));
+            Assert.Null(DeviceButtons.WithBase(s, true, Xbox, DeviceSlot.Press, Windows));
+            // A game map that only says Windows isn't something to watch the button for.
+            Assert.False(DeviceButtons.XboxButtonSet(DeviceButtons.WithGame(null, Game, Xbox, DeviceSlot.Hold, Windows)));
+        }
+
+        [Fact]
+        public void TheOldSettingsAndTheSetupScreensIgnoreTheXboxButton()
+        {
+            Assert.Null(DeviceButtons.Migrate(Saved((Xbox, HoldShortcuts.Screenshot)), Saved((Xbox, HoldShortcuts.Record)), null));
+
+            var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
+            Assert.Null(DeviceButtons.SetupHolds(s));
+            Assert.Same(s, DeviceButtons.WithSetupHolds(s, null, Saved((Xbox, HoldShortcuts.Record))));
+        }
     }
 }

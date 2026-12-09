@@ -29,10 +29,10 @@ namespace Scarlett.Models
 
     /// <summary>
     /// The device buttons' maps (the Ally's Command Center / Armoury Crate / Library buttons, the Legion Go's Legion L
-    /// and R), keyed by button ("library", "commandCenter": the HoldShortcuts slot ids). Two base maps, In games (a
-    /// game or app from the library is in front) and Outside games; a game's or app's own map (by its key) overrides
-    /// either per button and per slot; one global secondary per button, performed while a back paddle set to Secondary
-    /// function is held. Only what differs from the defaults is kept. Replaced as a whole, never changed in place.
+    /// and R), keyed by button ("library", "commandCenter": the HoldShortcuts slot ids; "xbox": the Xbox Allys' Xbox
+    /// button). Two base maps, In games (a game or app from the library is in front) and Outside games; a game's or
+    /// app's own map (by its key) overrides either per button and per slot; one global secondary per button, performed
+    /// while a back paddle set to Secondary function is held. Only what differs from the defaults is kept. Replaced as a whole, never changed in place.
     /// </summary>
     public sealed class DeviceButtonSettings
     {
