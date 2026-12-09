@@ -109,106 +109,31 @@ namespace Scarlett.Pages
         // ── ≡ Game options (game-specific only) ─────────────────────────
 
 
+        /// <summary>
+        /// ≡ Options for the game the game page shows, or else the one the tab has picked: the rows that apply to it
+        /// (game.action, ShellPage.GameActions.cs), in their order, then its details.
+        /// </summary>
         private void OpenOptions()
         {
             object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item
                 ?? (ShowingTab as IOptionsSurface)?.OptionsItem;
-            var rows = new List<PadRow>();
+            GameActionTarget target;
             string title;
             if (focused is Game g)
             {
                 title = g.Name;
-                rows.Add(new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "", Invoke = () => { CloseAllPanels(); if (_gamePage.LaunchGame == g) ConfirmLaunch(); else _gamePage.OpenGame(g); } });
-                if (PowerService.Supported && !g.IsApp)
-                    rows.Add(new PadRow
-                    {
-                        Label = PowerService.ScarlettControl ? L10n.Get("PowerLimits") : L10n.Get("PerformanceMode"),
-                        Detail = L10n.Get("OnBatteryPluggedAppliedAutomaticallyWhile"),
-                        Glyph = "\uE945",
-                        Value = () => PowerService.Summary(g),
-                        Invoke = () => OpenGamePower(g),
-                    });
-                // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick
-                // Resume can switch to it. Apps have them on already (and off from the layout card).
-                if (!g.IsApp)
-                    rows.Add(DesktopInGameRow(g));
-                if (!g.IsApp) // apps get no game art
-                    rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
-                if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)
-                    rows.Add(new PadRow
-                    {
-                        Label = L10n.Get("LaunchOptions"),
-                        Detail = L10n.Get("LaunchOptionsDescription"),
-                        Glyph = "\uE756",
-                        Value = () => GameLaunchOptions.Get(g) ?? L10n.Get("UseDefault"),
-                        Invoke = () => EditLaunchOptions(g),
-                    });
-                rows.Add(new PadRow
-                {
-                    Label = L10n.Get("Rename"),
-                    Detail = GameNames.IsRenamed(g) ? L10n.Format("StoreName0", g.StoreName ?? g.Name) : L10n.Get("ChooseTheNameScarlettShows"),
-                    Glyph = "\uE8AC",
-                    Invoke = () => OpenRename(g),
-                });
-                bool isHidden = LibraryService.IsHidden(g);
-                rows.Add(new PadRow
-                {
-                    Label = isHidden ? L10n.Get("ShowInLibrary") : L10n.Get("Hide"),
-                    Detail = isHidden ? L10n.Get("BackOnHomeAndInTheLibrary") : L10n.Get("HidesItFromHomeAndTheLibrary"),
-                    Glyph = isHidden ? "\uE7B3" : "\uED1A",
-                    Invoke = () => SetHidden(g, !isHidden),
-                });
-                if (!g.IsApp && PlayStats.AchievementSummary(g) is { } earned)
-                    rows.Add(new PadRow { Label = L10n.Get("Achievements"), Detail = L10n.Format("AchievementsSummary", earned.Unlocked, earned.Total), Glyph = "\uE734", Invoke = () => OpenAchievements(g) });
-                if (!g.IsApp)
-                    rows.Add(new PadRow { Label = L10n.Get("RefreshArtwork"), Detail = L10n.Get("FetchArtAgainYourPicksAreKept"), Glyph = "\uE91B", Invoke = () => { CloseAllPanels(); RefreshArt(g); } });
-                if (g.InstallDir != null && Directory.Exists(g.InstallDir))
-                    rows.Add(new PadRow { Label = L10n.Get("ShowInstallFolder"), Detail = g.InstallDir, Glyph = "", Invoke = () => { CloseAllPanels(); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{g.InstallDir}\"") { UseShellExecute = true }); } });
-                if (g.Source is GameSource.Manual or GameSource.Emulated)
-                    rows.Add(new PadRow { Label = L10n.Get("RemoveFromLibrary"), Glyph = "", Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", g.Name), L10n.Get("Remove"), () => { LibraryService.RemoveManual(g); ShowToast(L10n.Format("Removed0", g.Name)); }) });
-                if (Uninstaller.CanUninstall(g))
-                    rows.Add(new PadRow
-                    {
-                        Label = L10n.Get("Uninstall"),
-                        Detail = L10n.Get("DeletesTheGameFromThisDevice"),
-                        Glyph = "\uE74D",
-                        Invoke = () => Confirm(PanelSide.Right, L10n.Format("Uninstall0", g.Name), L10n.Get("Uninstall"), () => UninstallGame(g)),
-                    });
-                rows.Add(PadRow.Section(L10n.Get("Details")));
-                rows.Add(new PadRow { Label = L10n.Get("Source"), Value = () => L10n.SourceLabel(g), Enabled = true });
-                if (g.Source == GameSource.Emulated)
-                {
-                    rows.Add(new PadRow { Label = L10n.Get("Platform"), Value = () => EmuPlatforms.Get(g.Platform).Name });
-                    rows.Add(new PadRow { Label = L10n.Get("Emulator"), Value = () => EmulatedLibrary.Describe(g), Detail = g.SourceId, PreviewDetail = g.SourceId });
-                }
-                rows.Add(new PadRow { Label = L10n.Get("LastPlayed"), Value = () => g.LastPlayed > 0 ? Ago(g.LastPlayed) : L10n.Get("Never") });
-                if (!g.IsApp) rows.Add(new PadRow { Label = L10n.Get("TimePlayed"), Value = () => PlayStats.Describe(g) ?? L10n.Get("NoneRecorded") });
+                target = new(g, null, null, null);
             }
             else if (focused is StoreItem s)
             {
                 title = s.Title;
                 var job = DownloadManager.Find(s);
-                if (InstalledFor(s) is Game installed)
-                    rows.Add(new PadRow { Label = L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { CloseAllPanels(); _gamePage.OpenGame(installed); } });
-                else if (job is { Active: true })
-                {
-                    rows.Add(new PadRow { Label = L10n.Get("Status"), Value = () => job.Status });
-                    if (job.CanPause)
-                        rows.Add(new PadRow
-                        {
-                            Label = L10n.Get(job.State == DownloadState.Paused ? "ResumeDownload" : "PauseDownload"),
-                            Glyph = job.State == DownloadState.Paused ? "\uE768" : "\uE769",
-                            Invoke = () => { if (job.State == DownloadState.Paused) DownloadManager.Resume(job); else DownloadManager.Pause(job); CloseAllPanels(); },
-                        });
-                    rows.Add(new PadRow { Label = L10n.Get("CancelDownload"), Glyph = "\uE711", Invoke = () => Confirm(PanelSide.Right, L10n.Format("CancelDownloading0", s.Title), L10n.Get("CancelDownload"), () => DownloadManager.Cancel(job)) });
-                }
-                else
-                    rows.Add(new PadRow { Label = L10n.Get("DownloadAndInstall"), Detail = L10n.Get("InstallsHereInScarlett"), Glyph = "\uE896", Invoke = () => { CloseAllPanels(); _ = GetStoreItemAsync(s); } });
-                rows.Add(PadRow.Section(L10n.Get("Details")));
-                rows.Add(new PadRow { Label = L10n.Get("Store"), Value = () => s.Source == GameSource.Xbox ? "Xbox / Game Pass" : s.Source.ToString() });
+                target = new(null, s, InstalledFor(s), job);
             }
             else return; // nothing selected (e.g. the "Full library" tile): ≡ is game-only
 
+            var rows = _contributions.Visible(ShellContributions.GameActions, target).Select(action => action.Value.Row(target)).ToList();
+            rows.AddRange(OptionsDetails(target));
             var p = new PadPanel(PanelSide.Right, L10n.Get("Options"), title);
             p.List.SetRows(rows);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Close")));

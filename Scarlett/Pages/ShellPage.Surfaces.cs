@@ -2,12 +2,14 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Pages
@@ -66,27 +68,50 @@ namespace Scarlett.Pages
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 
-        /// <summary>The tabs, in <see cref="ShellTabs.Order"/>: the header's labels and the views go by their place here.</summary>
-        private readonly ISurface[] _tabSurfaces;
+        /// <summary>
+        /// What Scarlett's screens and (from phase 6) plugins contribute: the tabs, the Settings categories, the rows of
+        /// ≡ Options. Scarlett's own are registered by the constructor.
+        /// </summary>
+        private readonly ContributionRegistry _contributions = new();
+
+        /// <summary>
+        /// The tabs (nav.tab), hidden ones too, in the header's order as the constructor registered them: the header's labels
+        /// and the views go by their place here.
+        /// </summary>
+        private readonly IReadOnlyList<Contribution<NavTab, ScarlettSettingsData>> _tabs;
 
         private readonly SurfaceStack _surfaces = new();
 
         /// <summary>The tab showing: the surface stack's base (Home from the start).</summary>
         private ISurface ShowingTab => (ISurface)_surfaces.Base!;
 
-        private int TabPlace(ISurface tab) => Array.IndexOf(_tabSurfaces, tab);
-
-        private ISurface TabById(string id) => _tabSurfaces[Array.FindIndex(_tabSurfaces, tab => tab.Id == id)];
-
-        /// <summary>Called by the constructor, once the XAML is loaded and <see cref="_friendsFeed"/>, <see cref="_homeSurface"/>, <see cref="_librarySurface"/>, <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.</summary>
-        private ISurface[] CreateTabSurfaces() => new ISurface[]
+        private int TabPlace(ISurface tab)
         {
-            _homeSurface,
-            _librarySurface,
-            _gamePassSurface,
-            _storeSurface,
-            new FriendsSurface(this, _friendsFeed, FriendsView),
-        };
+            for (int i = 0; i < _tabs.Count; i++)
+                if (_tabs[i].Value.Surface == tab) return i;
+            return -1;
+        }
+
+        private ISurface TabById(string id) => _tabs.First(tab => tab.Id == id).Value.Surface;
+
+        /// <summary>
+        /// The built-in tabs (nav.tab), left to right along the header, a hundred apart so a plugin's page can go between two.
+        /// Game Pass, the Store and Friends show unless their Hide* setting is on. Called by the constructor, once the XAML is
+        /// loaded and <see cref="_friendsFeed"/>, <see cref="_homeSurface"/>, <see cref="_librarySurface"/>,
+        /// <see cref="_gamePassSurface"/> and <see cref="_storeSurface"/> exist.
+        /// </summary>
+        private void RegisterTabs()
+        {
+            AddTab(_homeSurface, L10n.Get("Home"), 0);
+            AddTab(_librarySurface, L10n.Get("Library"), 100);
+            AddTab(_gamePassSurface, L10n.Get("GamePass"), 200, d => !d.HideGamePass);
+            AddTab(_storeSurface, L10n.Get("Store"), 300, d => !d.HideStore);
+            AddTab(new FriendsSurface(this, _friendsFeed, FriendsView), L10n.Get("Friends"), 400, d => !d.HideFriends);
+        }
+
+        /// <summary>A tab under its screen's ID, shown for the settings unless <paramref name="visible"/> says otherwise.</summary>
+        private void AddTab(ISurface surface, string label, int order, Func<ScarlettSettingsData, bool>? visible = null) =>
+            _contributions.Add(ShellContributions.Tabs, surface.Id, new NavTab(surface, label), order, visible);
 
         // ── Scarlett's menu, as MainWindow, the services and the rest of the shell ask for it ──
 
@@ -251,7 +276,7 @@ namespace Scarlett.Pages
         void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
 
         // The tab names are the same strings the page's Back button names its tab by.
-        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : TabNames[TabPlace(ShowingTab)];
+        string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : _tabs[TabPlace(ShowingTab)].Value.Label;
 
         void IShellHost.PageClosed(bool back) => FinishCatalogGame(back);
 

@@ -43,7 +43,7 @@ namespace Scarlett.Pages
             foreach (var b in new[] { DownloadIndicator, HeaderSettings, HeaderPower })
                 b.BorderBrush = _zone == Zone.Header && header.IndexOf(b) == _zoneIndex ? RingBrush : NoRing;
 
-            foreach (var surface in _tabSurfaces) surface.RefreshFocus();
+            foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
         }
 
         /// <summary>Handles input while focus is outside the content. Returns true if used.</summary>

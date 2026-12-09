@@ -31,9 +31,6 @@ namespace Scarlett.Pages
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
-        /// <summary>The tabs' names along the header, in <see cref="ShellTabs.Order"/>.</summary>
-        private static readonly string[] TabNames = { L10n.Get("Home"), L10n.Get("Library"), L10n.Get("GamePass"), L10n.Get("Store"), L10n.Get("Friends") };
-
         private readonly ControllerInput _input;
         private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(15) };
         private readonly List<TextBlock> _tabLabels = new();
@@ -47,7 +44,7 @@ namespace Scarlett.Pages
         {
             InitializeComponent();
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
-            _settings = new SettingsSurface(this, _panels, SettingsCategory);
+            _settings = new SettingsSurface(this, _panels, _contributions);
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
@@ -104,10 +101,13 @@ namespace Scarlett.Pages
                 TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
             });
             _tour.Finished += OnWelcomeTourFinished;
-            _tabSurfaces = CreateTabSurfaces();
+            RegisterTabs();
+            RegisterSettingsCategories();
+            RegisterGameActions();
+            _tabs = _contributions.All(ShellContributions.Tabs);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
-            _views = _tabSurfaces.Select(s => s.View).ToArray();
+            _views = _tabs.Select(t => t.Value.Surface.View).ToArray();
 
             var fade = Motion.Normal;
             for (int i = 1; i < _views.Length; i++)
@@ -128,11 +128,11 @@ namespace Scarlett.Pages
             foreach (var el in new UIElement[] { TabLine, StoreRailIndicator })
                 el.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
 
-            foreach (var name in TabNames)
+            foreach (var tab in _tabs)
             {
-                var label = new TextBlock { Text = name, FontSize = TypeRamp.Subtitle, Padding = new Thickness(0, 6, 0, 6) };
+                var label = new TextBlock { Text = tab.Value.Label, FontSize = TypeRamp.Subtitle, Padding = new Thickness(0, 6, 0, 6) };
                 int index = _tabLabels.Count;
-                label.Tapped += (_, _) => ShowTab(_tabSurfaces[index]);
+                label.Tapped += (_, _) => ShowTab(_tabs[index].Value.Surface);
                 _tabLabels.Add(label);
                 TabStrip.Children.Add(label);
             }
@@ -340,8 +340,8 @@ namespace Scarlett.Pages
             bool browse = launcher && !_gamePage.IsOpen && (!_gameMenu.IsOpen || _gameMenu.HomeMenuOpen) && !_gamePage.Viewer.IsOpen;
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
-            foreach (var surface in _tabSurfaces)
-                if (surface is IArtSurface art) art.Present(browse && ShowingTab == surface, launcher);
+            foreach (var tab in _tabs)
+                if (tab.Value.Surface is IArtSurface art) art.Present(browse && ShowingTab == tab.Value.Surface, launcher);
 
             // Home, after the others: its row and hero are brought up to date, or stop.
             _homeSurface.Present(browse && ShowingTab == _homeSurface);
@@ -404,19 +404,19 @@ namespace Scarlett.Pages
 
         private void SwitchTab(int delta)
         {
-            ShowTab(TabById(ShellTabs.Step(ShowingTab.Id, delta, IsTabVisible)));
+            ShowTab(TabById(ShellTabs.Step(_tabs, SettingsStore.Data, ShowingTab.Id, delta)));
             UiSound.Play(ElementSoundKind.MoveNext);
         }
 
-        private static bool IsTabVisible(string id) =>
-            ShellTabs.IsVisible(id, SettingsStore.Data.HideGamePass, SettingsStore.Data.HideStore, SettingsStore.Data.HideFriends);
+        /// <summary>The tab shows in the header: its visibility (the Hide* settings for the built-ins) for the settings now.</summary>
+        private bool IsTabVisible(string id) => _tabs.FirstOrDefault(tab => tab.Id == id)?.IsVisible(SettingsStore.Data) == true;
 
-        private static bool IsTabVisible(ISurface tab) => IsTabVisible(tab.Id);
+        private bool IsTabVisible(ISurface tab) => IsTabVisible(tab.Id);
 
         private void ApplyVisibleTabs()
         {
             for (int i = 0; i < _tabLabels.Count; i++)
-                _tabLabels[i].Visibility = IsTabVisible(_tabSurfaces[i]) ? Visibility.Visible : Visibility.Collapsed;
+                _tabLabels[i].Visibility = _tabs[i].IsVisible(SettingsStore.Data) ? Visibility.Visible : Visibility.Collapsed;
             if (!IsTabVisible(ShowingTab)) ShowTab(_homeSurface);
         }
 

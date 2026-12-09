@@ -20,7 +20,7 @@ using Windows.ApplicationModel;
 namespace Scarlett.Pages
 {
     // Settings: each group of rows, built once here and composed into categories by ShellPage.Settings.cs
-    // (RailCategories, HubCategories). Every builder is called again by SettingsView.Rebuild, so rows that depend on the
+    // (RegisterSettingsCategories). Every builder is called again by SettingsView.Rebuild, so rows that depend on the
     // device profile or power control follow it. Next to each group, the summary line its category shows.
     public sealed partial class ShellPage
     {

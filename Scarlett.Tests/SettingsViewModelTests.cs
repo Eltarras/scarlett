@@ -1,3 +1,4 @@
+using Scarlett.HostApi;
 using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
@@ -8,8 +9,22 @@ namespace Scarlett.Tests
 {
     public sealed class SettingsViewModelTests
     {
-        private static readonly string[] Rail = SettingsViewModel.Order(hub: false).ToArray();
-        private static readonly string[] Hub = SettingsViewModel.Order(hub: true).ToArray();
+        // The built-in categories in each layout, as the shell registers them (ShellPage.RegisterSettingsCategories).
+        private static readonly string[] Rail =
+        {
+            "home", "performance", "inGame", "overlay", "quickResume", "library", "storage", "accounts", "controller",
+            "desktopControlsSettings", "system", "updates",
+        };
+        private static readonly string[] Hub =
+        {
+            "home", "quickResume", "sleep", "inGame", "overlay", "performance", "controller", "desktopControlsSettings",
+            "library", "storage", "accounts", "system", "updates",
+        };
+
+        private static readonly ContributionPoint<SettingsCategoryContribution<string>, bool> Categories = new(SettingsViewModel.PointId);
+
+        private static string[] Ids(IEnumerable<Contribution<SettingsCategoryContribution<string>, bool>> categories) =>
+            categories.Select(c => c.Id).ToArray();
 
         /// <summary>Holds no row anywhere: Settings opened at a category, or at the top.</summary>
         private static bool NoRows(int index, string row) => false;
@@ -35,22 +50,43 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheRailListsTwelveCategoriesWithSleepInQuickResume()
+        public void TheRailGoesByTheOrderHintsAndTheHubByItsOwn()
         {
-            Assert.Equal(
-                new[] { "home", "performance", "inGame", "overlay", "quickResume", "library", "storage", "accounts", "controller",
-                    "desktopControlsSettings", "system", "updates" },
-                Rail);
+            var registry = new ContributionRegistry();
+            void Add(string id, int rail, int? hub, Func<bool, bool>? visible = null) =>
+                registry.Add(Categories, id, new SettingsCategoryContribution<string>(layout => id + (layout ? " tile" : " section")) { HubOrder = hub },
+                    rail, visible);
+            Add("system", 200, 100);
+            Add("home", 0, 0);
+            Add("sleep", 150, 50, visible: hub => hub);
+            Add("library", 100, 200);
+
+            Assert.Equal(new[] { "home", "library", "system" }, Ids(SettingsViewModel.Order(registry, Categories, hub: false)));
+            Assert.Equal(new[] { "home", "sleep", "system", "library" }, Ids(SettingsViewModel.Order(registry, Categories, hub: true)));
+            // Each is built for the layout asked for.
+            Assert.Equal("sleep tile", SettingsViewModel.Order(registry, Categories, hub: true)[1].Value.Build(true));
         }
 
         [Fact]
-        public void TheHubHasThirteenTilesWithSleepOfItsOwn()
+        public void WithoutAHubOrderACategoryGoesByItsOrderHintOnTheHubToo()
         {
-            Assert.Equal(
-                new[] { "home", "quickResume", "sleep", "inGame", "overlay", "performance", "controller", "desktopControlsSettings",
-                    "library", "storage", "accounts", "system", "updates" },
-                Hub);
-            // The same categories as the rail, Sleep aside.
+            // A plugin's settings page gives one hint; equal hints keep the order they were added in.
+            var registry = new ContributionRegistry();
+            registry.Add(Categories, "home", new SettingsCategoryContribution<string>(_ => "") { HubOrder = 0 }, 0);
+            registry.Add(Categories, "updates", new SettingsCategoryContribution<string>(_ => "") { HubOrder = 1200 }, 1100);
+            registry.Add(Categories, "example.backlog", new SettingsCategoryContribution<string>(_ => ""), 1100, owner: "example.plugin");
+            registry.Add(Categories, "example.other", new SettingsCategoryContribution<string>(_ => ""), 1000, owner: "example.other");
+
+            Assert.Equal(new[] { "home", "example.other", "updates", "example.backlog" }, Ids(SettingsViewModel.Order(registry, Categories, hub: false)));
+            Assert.Equal(new[] { "home", "example.other", "example.backlog", "updates" }, Ids(SettingsViewModel.Order(registry, Categories, hub: true)));
+        }
+
+        [Fact]
+        public void TheHubHasTheRailsCategoriesAndSleep()
+        {
+            Assert.Equal("settings.category", SettingsViewModel.PointId);
+            Assert.Equal(12, Rail.Length);
+            Assert.Equal(13, Hub.Length);
             Assert.Equal(Rail.OrderBy(id => id), Hub.Where(id => id != SettingsViewModel.SleepId).OrderBy(id => id));
         }
 

@@ -88,8 +88,8 @@ Because themes replace layouts from the first release, every surface is split in
 - **A view** that the layout renderer builds from the active theme's layout for that surface. Scarlett Default's
   layout for each surface reproduces today's screen exactly.
 
-The surface ID, its data feeds and its actions form that surface's contract. A theme can use any of them and can
-leave out anything optional, but it can't add new data or actions.
+The surface ID, its data feeds and its actions form that surface's contract ([reference](surface-contracts.md)). A
+theme can use any of them and can leave out anything optional, but it can't add new data or actions.
 
 ### 2. Contribution registry
 
@@ -401,18 +401,37 @@ Branch `contributions`.
 - Built-ins register tabs, Home shelves, game actions, Settings categories, in-game menu tiles and HUD metrics. Tab order and visibility come from the registry, and the `Hide*` settings stay compatible.
 - Add an event bus fed by `LaunchMonitor`, `QuickResume`, `LibraryService.Changed` and the sleep coordinator.
 - Add the projected `GameInfo` DTO and opaque request IDs.
-- Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required.
+- Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required ([surface-contracts.md](surface-contracts.md)).
 - Done when adding a built-in tab or game action is one registration call with no switch edits.
 - Move what's left in ShellPage out as contributions and panels of their own. Settings rows (`settings.rows`, built per
-  category through `ShellPage.SettingsCategory`): ShellPage.SettingsRows.cs and the category partials (Settings,
+  category by its `settings.category` registration): ShellPage.SettingsRows.cs and the category partials (Settings,
   Sleep, Storage, StickLighting, OverlaySettings, PerformanceControls, LosslessScaling's rows, DesktopControls'
   settings rows, the Living room's Settings pages). The controller map editor (ControllerPanel, ControllerMaps,
   ControllerFeel, GyroAim, DesktopControls' pages), a page of its own that Settings → Controller and the in-game menu
-  both open. Game actions (`game.action`): ≡ Options and what it opens (rename, art, hide, uninstall, launch options,
-  power, achievements) in ShellPage.Panels.cs. Panels of their own: adding games and apps (the pickers and the file
+  both open. What ≡ Options' rows (`game.action`) open (rename, art, hide, uninstall,
+  launch options, power, achievements) in ShellPage.Panels.cs. Panels of their own: adding games and apps (the pickers and the file
   browser), emulated games (ShellPage.Emulation.cs), the Epic, Steam and Xbox sign-ins, and the control switch with the
   Armoury Crate, G-Helper and unfinished-switch checks. Each needs the shell state it reads behind `IShellHost` or a
   store first (the panel stack, `ActiveSettings`, the game page, the library feed).
+
+Progress:
+- **Registry and built-ins** (branch `contributions`). Adds `ContributionRegistry` to `Scarlett/HostApi/`, beside the event
+  bus: typed contribution points (`ContributionPoint<TValue, TContext>`), each contribution with an ID, an owner, an order
+  hint and a visibility predicate asked about the point's context. Lookups go by order hint and then by when each was
+  added, so they're stable; a second contribution with an ID already on its point is refused and logged; `RemoveOwner`
+  takes everything a plugin added off every point. It's linked into the tests. The shell owns one registry and registers
+  Scarlett's own at startup, one call each and a hundred apart so a plugin's can go between two (`ShellContributions` has
+  the points): the five tabs (`nav.tab`, visible for the settings, so the `Hide*` settings are the Game Pass, Store and
+  Friends tabs' predicates; the header's names, the views and LB / RB go by the registry's order), the thirteen Settings
+  categories (`settings.category`, visible for the layout; the order hint places a category in the rail and a hub order
+  among the tiles, Sleep shows on the hub only, and the category switch and the two order lists are gone) and the rows of
+  ≡ Options (`game.action`, visible for what the menu is open for: a library game, or a store game with its installed copy
+  and its download; what each row does stays in the shell, and the details under the rows aren't contributions). Adding a
+  built-in tab, Settings category or ≡ Options row is one registration call, with no switch to edit; a new tab's view still
+  needs its place in the frame's XAML. The surface contracts and the built-in contributions' IDs are written down in
+  [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
+  page's buttons as game actions, `library.collection`, `settings.rows`, and a notice from the registry so the shell
+  rebuilds what's showing when a plugin's contributions come or go (phase 6).
 
 ### Phase 4: layout renderer and focus manager (zero visual change)
 Branch `layout-renderer`.

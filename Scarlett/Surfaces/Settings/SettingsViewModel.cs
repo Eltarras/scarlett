@@ -1,17 +1,33 @@
+using Scarlett.HostApi;
 using Scarlett.Services;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The Settings root's model: its categories in each layout's order (the sidebar, "rail", and the tiles, "hub"), the
-    /// ones shown, and the category open, which a rebuild, a layout switch and LB / RB keep or move by ID. The categories'
-    /// rows, the pages opened from them and how the cursor moves on screen are the view's (SettingsView), and the rows are
-    /// built by the shell (ShellPage.SettingsRows.cs and the other row builders).
+    /// settings.category: a Settings category, built afresh by <paramref name="Build"/> on every build of Settings, for the
+    /// layout (true: the hub). Its order hint places it in the rail; <see cref="HubOrder"/> places it among the hub's tiles
+    /// when that differs. Visible for the layout.
+    /// </summary>
+    internal sealed record SettingsCategoryContribution<TCategory>(Func<bool, TCategory> Build)
+    {
+        /// <summary>Its order hint among the hub's tiles; null for the same as in the rail.</summary>
+        public int? HubOrder { get; init; }
+    }
+
+    /// <summary>
+    /// The Settings root's model: its categories in each layout's order (the sidebar, "rail", and the tiles, "hub"), as the
+    /// registry has them (settings.category), the ones shown, and the category open, which a rebuild, a layout switch and
+    /// LB / RB keep or move by ID. The categories' rows, the pages opened from them and how the cursor moves on screen are
+    /// the view's (SettingsView), and the rows are built by the shell (ShellPage.SettingsRows.cs and the other row builders).
     /// </summary>
     internal sealed class SettingsViewModel : SurfaceModel
     {
+        /// <summary>The contribution point's ID.</summary>
+        public const string PointId = "settings.category";
+
         // Data feeds
         public const string LayoutFeed = "settings.layout", CategoriesFeed = "settings.categories", CategoryFeed = "settings.category";
 
@@ -23,23 +39,6 @@ namespace Scarlett.Surfaces
         public const string HomeId = "home", PerformanceId = "performance", InGameId = "inGame", OverlayId = "overlay",
             QuickResumeId = "quickResume", SleepId = "sleep", LibraryId = "library", StorageId = "storage", AccountsId = "accounts",
             ControllerId = "controller", DesktopControlsId = "desktopControlsSettings", SystemId = "system", UpdatesId = "updates";
-
-        /// <summary>
-        /// The rail: twelve categories in this order, so no setting is farther away than before the regrouping. Sleep is a
-        /// section of Quick Resume here.
-        /// </summary>
-        private static readonly string[] RailOrder =
-        {
-            HomeId, PerformanceId, InGameId, OverlayId, QuickResumeId, LibraryId, StorageId, AccountsId, ControllerId,
-            DesktopControlsId, SystemId, UpdatesId,
-        };
-
-        /// <summary>The hub: thirteen tiles, the same categories with Sleep a tile of its own.</summary>
-        private static readonly string[] HubOrder =
-        {
-            HomeId, QuickResumeId, SleepId, InGameId, OverlayId, PerformanceId, ControllerId, DesktopControlsId, LibraryId,
-            StorageId, AccountsId, SystemId, UpdatesId,
-        };
 
         public SettingsViewModel()
         {
@@ -70,8 +69,16 @@ namespace Scarlett.Surfaces
         /// <summary>The view goes to the category at this place (an action moved the selection).</summary>
         public Action<int>? Moved { get; set; }
 
-        /// <summary>Every category of a layout, in its order; the view leaves out those with nothing to show.</summary>
-        public static IReadOnlyList<string> Order(bool hub) => hub ? HubOrder : RailOrder;
+        /// <summary>
+        /// The categories registered for a layout, in its order: the rail goes by their order hints, the hub by their hub order
+        /// where they have one (equal hints keep the registry's order). The view leaves out those with nothing to show.
+        /// </summary>
+        public static IReadOnlyList<Contribution<SettingsCategoryContribution<TCategory>, bool>> Order<TCategory>(
+            ContributionRegistry registry, ContributionPoint<SettingsCategoryContribution<TCategory>, bool> point, bool hub)
+        {
+            var shown = registry.Visible(point, hub);
+            return hub ? shown.OrderBy(c => c.Value.HubOrder ?? c.Order).ToArray() : shown;
+        }
 
         /// <summary>Where a category of the other layout is in this one: Sleep is a section of Quick Resume in the rail.</summary>
         public static string? InLayout(string? id, bool hub) => !hub && id == SleepId ? QuickResumeId : id;

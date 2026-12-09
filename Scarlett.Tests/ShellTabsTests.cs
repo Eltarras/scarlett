@@ -1,3 +1,4 @@
+using Scarlett.HostApi;
 using Scarlett.Surfaces;
 using System.Collections.Generic;
 using Xunit;
@@ -6,70 +7,120 @@ namespace Scarlett.Tests
 {
     public sealed class ShellTabsTests
     {
-        private static bool All(string id) => true;
+        private static readonly ContributionPoint<string, ISet<string>> Tabs = new(ShellTabs.PointId);
+
+        /// <summary>
+        /// The header as the shell registers it: the built-in tabs a hundred apart, Game Pass, the Store and Friends hidden by
+        /// their settings (here, the set of hidden tabs). Added out of order, as plugins' pages would be.
+        /// </summary>
+        private static IReadOnlyList<Contribution<string, ISet<string>>> Header()
+        {
+            var registry = new ContributionRegistry();
+            registry.Add(Tabs, ShellTabs.Friends, "Friends", 400, hidden => !hidden.Contains(ShellTabs.Friends));
+            registry.Add(Tabs, ShellTabs.Home, "Home", 0);
+            registry.Add(Tabs, ShellTabs.Store, "Store", 300, hidden => !hidden.Contains(ShellTabs.Store));
+            registry.Add(Tabs, ShellTabs.Library, "Library", 100);
+            registry.Add(Tabs, ShellTabs.GamePass, "Game Pass", 200, hidden => !hidden.Contains(ShellTabs.GamePass));
+            return registry.All(Tabs);
+        }
+
+        private static readonly ISet<string> NoneHidden = new HashSet<string>();
 
         [Fact]
         public void TheTabsAreInTheHeadersOrderUnderTheirScreensIds()
         {
             // The screens' IDs (ISurface.Id) and the Game Bar's "home" / "library" go by these: they never change.
-            Assert.Equal(new[] { "home", "library", "game-pass", "store", "friends" }, ShellTabs.Order);
+            Assert.Equal("nav.tab", ShellTabs.PointId);
             Assert.Equal(new[] { "home", "library", "game-pass", "store", "friends" },
                 new[] { ShellTabs.Home, ShellTabs.Library, ShellTabs.GamePass, ShellTabs.Store, ShellTabs.Friends });
+            var header = Header();
+            Assert.Equal(new[] { "home", "library", "game-pass", "store", "friends" }, Ids(header));
         }
 
         [Fact]
-        public void EachHideSettingHidesItsOwnTab()
+        public void EachHiddenTabIsPassedOverByItself()
         {
-            Assert.False(ShellTabs.IsVisible("game-pass", hideGamePass: true, hideStore: false, hideFriends: false));
-            Assert.True(ShellTabs.IsVisible("store", hideGamePass: true, hideStore: false, hideFriends: false));
-            Assert.False(ShellTabs.IsVisible("store", hideGamePass: false, hideStore: true, hideFriends: false));
-            Assert.False(ShellTabs.IsVisible("friends", hideGamePass: false, hideStore: false, hideFriends: true));
-            Assert.True(ShellTabs.IsVisible("friends", hideGamePass: true, hideStore: true, hideFriends: false));
-        }
-
-        [Fact]
-        public void HomeAndTheLibraryAlwaysShow()
-        {
-            Assert.True(ShellTabs.IsVisible("home", true, true, true));
-            Assert.True(ShellTabs.IsVisible("library", true, true, true));
+            var header = Header();
+            var gamePass = new HashSet<string> { "game-pass" };
+            Assert.False(header[2].IsVisible(gamePass));
+            Assert.True(header[3].IsVisible(gamePass));
+            Assert.True(header[4].IsVisible(gamePass));
+            // Home and the Library always show.
+            var all = new HashSet<string> { "home", "library", "game-pass", "store", "friends" };
+            Assert.True(header[0].IsVisible(all));
+            Assert.True(header[1].IsVisible(all));
         }
 
         [Fact]
         public void RbAndLbStepAlongTheHeader()
         {
-            Assert.Equal("library", ShellTabs.Step("home", +1, All));
-            Assert.Equal("game-pass", ShellTabs.Step("library", +1, All));
-            Assert.Equal("store", ShellTabs.Step("game-pass", +1, All));
-            Assert.Equal("friends", ShellTabs.Step("store", +1, All));
-            Assert.Equal("store", ShellTabs.Step("friends", -1, All));
-            Assert.Equal("home", ShellTabs.Step("library", -1, All));
+            var header = Header();
+            Assert.Equal("library", ShellTabs.Step(header, NoneHidden, "home", +1));
+            Assert.Equal("game-pass", ShellTabs.Step(header, NoneHidden, "library", +1));
+            Assert.Equal("store", ShellTabs.Step(header, NoneHidden, "game-pass", +1));
+            Assert.Equal("friends", ShellTabs.Step(header, NoneHidden, "store", +1));
+            Assert.Equal("store", ShellTabs.Step(header, NoneHidden, "friends", -1));
+            Assert.Equal("home", ShellTabs.Step(header, NoneHidden, "library", -1));
         }
 
         [Fact]
         public void TheEndsWrapRound()
         {
-            Assert.Equal("home", ShellTabs.Step("friends", +1, All));
-            Assert.Equal("friends", ShellTabs.Step("home", -1, All));
+            var header = Header();
+            Assert.Equal("home", ShellTabs.Step(header, NoneHidden, "friends", +1));
+            Assert.Equal("friends", ShellTabs.Step(header, NoneHidden, "home", -1));
         }
 
         [Fact]
         public void HiddenTabsArePassedOver()
         {
+            var header = Header();
             var hidden = new HashSet<string> { "game-pass", "friends" };
-            bool Shown(string id) => !hidden.Contains(id);
-            Assert.Equal("store", ShellTabs.Step("library", +1, Shown));
-            Assert.Equal("home", ShellTabs.Step("store", +1, Shown));
-            Assert.Equal("store", ShellTabs.Step("home", -1, Shown));
-            Assert.Equal("library", ShellTabs.Step("store", -1, Shown));
+            Assert.Equal("store", ShellTabs.Step(header, hidden, "library", +1));
+            Assert.Equal("home", ShellTabs.Step(header, hidden, "store", +1));
+            Assert.Equal("store", ShellTabs.Step(header, hidden, "home", -1));
+            Assert.Equal("library", ShellTabs.Step(header, hidden, "store", -1));
         }
 
         [Fact]
         public void WithOnlyHomeAndTheLibraryTheyTakeTurns()
         {
-            bool Shown(string id) => id is "home" or "library";
-            Assert.Equal("library", ShellTabs.Step("home", +1, Shown));
-            Assert.Equal("home", ShellTabs.Step("library", +1, Shown));
-            Assert.Equal("library", ShellTabs.Step("home", -1, Shown));
+            var header = Header();
+            var hidden = new HashSet<string> { "game-pass", "store", "friends" };
+            Assert.Equal("library", ShellTabs.Step(header, hidden, "home", +1));
+            Assert.Equal("home", ShellTabs.Step(header, hidden, "library", +1));
+            Assert.Equal("library", ShellTabs.Step(header, hidden, "home", -1));
+        }
+
+        [Fact]
+        public void APageAddedBetweenTwoTabsIsSteppedThroughInItsPlace()
+        {
+            var registry = new ContributionRegistry();
+            foreach (var tab in Header()) registry.Add(Tabs, tab.Id, tab.Value, tab.Order);
+            registry.Add(Tabs, "example.backlog", "Backlog", 150, owner: "example.plugin");
+            var header = registry.All(Tabs);
+
+            Assert.Equal(new[] { "home", "library", "example.backlog", "game-pass", "store", "friends" }, Ids(header));
+            Assert.Equal("example.backlog", ShellTabs.Step(header, NoneHidden, "library", +1));
+            Assert.Equal("game-pass", ShellTabs.Step(header, NoneHidden, "example.backlog", +1));
+        }
+
+        [Fact]
+        public void WithNothingElseShownTheTabStays()
+        {
+            var registry = new ContributionRegistry();
+            registry.Add(Tabs, "home", "Home");
+            registry.Add(Tabs, "never", "Never", 100, _ => false);
+            var header = registry.All(Tabs);
+            Assert.Equal("home", ShellTabs.Step(header, NoneHidden, "home", +1));
+            Assert.Equal("home", ShellTabs.Step(header, NoneHidden, "home", -1));
+        }
+
+        private static string[] Ids(IReadOnlyList<Contribution<string, ISet<string>>> tabs)
+        {
+            var ids = new string[tabs.Count];
+            for (int i = 0; i < ids.Length; i++) ids[i] = tabs[i].Id;
+            return ids;
         }
     }
 }
