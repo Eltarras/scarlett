@@ -22,8 +22,10 @@ namespace Scarlett.Services
             (GamepadInputId.BackLeft, "Left back button", 0), (GamepadInputId.BackRight, "Right back button", 0),
         };
 
-        // The current chip mapping protocol targets the Ally X controller interface (0B05:1B4C).
-        internal static bool HardwareRemappingAvailable => AllyModel.Current?.BoardPrefix is "RC72L" or "RC73X" or "RC73Y";
+        // The chip mapping protocol (from the Linux hid-asus Ally driver, written first for the original Ally) on the
+        // Ally X and Xbox Allys' controller (0B05:1B4C) and the original ROG Ally's (0B05:1ABE). Not the X20: Scarlett
+        // doesn't open its controller (see ControllerFeel.Supports).
+        internal static bool HardwareRemappingAvailable => AllyModel.Current?.BoardPrefix is "RC71L" or "RC72L" or "RC73X" or "RC73Y";
 
         /// <summary>
         /// A button's name for people. The letters and letters-plus-number names (A, LB, LT) read the same everywhere;
@@ -54,7 +56,7 @@ namespace Scarlett.Services
         }
 
         /// <summary>On supported controllers, the chip is queried before trigger ranges are written.</summary>
-        internal static bool TriggerRangesAvailable => HardwareRemappingAvailable || AllyModel.Current?.BoardPrefix == "RC71L";
+        internal static bool TriggerRangesAvailable => HardwareRemappingAvailable;
 
         /// <summary>A map's trigger ranges (game = null: the default). A game without its own uses the default when inherit is set.</summary>
         internal static TriggerRange? TriggersOf(Game? game, bool inherit = true)

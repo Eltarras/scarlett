@@ -49,4 +49,44 @@ namespace Scarlett.Services
             return tapped;
         }
     }
+
+    /// <summary>What <see cref="ControllerPressOrHold"/> saw on a poll.</summary>
+    internal enum ButtonGesture { None, Tap, Hold }
+
+    /// <summary>
+    /// Tells a tap of a button from a hold, for the Xbox Allys' Xbox button once it has a press or a hold of
+    /// Scarlett's. A tap is reported when the button is let go before <see cref="ControllerTapShortcut.LongPressMs"/>;
+    /// a hold once that time passes while it is still down, so the hold runs while the button is held (as the other
+    /// device buttons' holds do) rather than on release, and the release after it is nothing. The button must be seen
+    /// up first, so a press already down when watching starts counts for nothing.
+    /// </summary>
+    internal sealed class ControllerPressOrHold
+    {
+        private bool _armed, _held;
+        private long? _downAt;
+
+        internal void Reset()
+        {
+            _armed = false;
+            _held = false;
+            _downAt = null;
+        }
+
+        internal ButtonGesture Poll(bool down, long now)
+        {
+            if (!down)
+            {
+                bool tapped = _downAt != null && !_held;
+                _armed = true;
+                _held = false;
+                _downAt = null;
+                return tapped ? ButtonGesture.Tap : ButtonGesture.None;
+            }
+            if (!_armed) return ButtonGesture.None;
+            _downAt ??= now;
+            if (_held || now - _downAt.Value < ControllerTapShortcut.LongPressMs) return ButtonGesture.None;
+            _held = true;
+            return ButtonGesture.Hold;
+        }
+    }
 }

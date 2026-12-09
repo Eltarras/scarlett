@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Diagnostics;
@@ -49,7 +50,7 @@ namespace Scarlett.Services.Sleep
 
         /// <summary>As <see cref="CanRun"/>, for a device choice not saved yet (first-run setup asks before it saves).</summary>
         public static bool CanRunAs(bool livingRoom) =>
-            !livingRoom && !DevPreview.Active && (AllyModel.Current ?? AllyModel.Unrecognized) != null;
+            !livingRoom && !DevPreview.Active && Handheld.Current.PowerButton?.CanRun == true;
 
         /// <summary>On, and not switched off for this run after the daemon kept stopping.</summary>
         public static bool Enabled => SettingsStore.Data.EnhancedSleep && CanRun && !_gaveUp;

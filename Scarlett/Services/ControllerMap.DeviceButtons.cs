@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -15,12 +16,13 @@ namespace Scarlett.Services
     /// <param name="Inherited">A game's or app's map: it follows the In games map for this slot (no own setting).</param>
     internal sealed record DeviceSlotState(DeviceFunction Function, bool IsDefault, bool Inherited);
 
-    // The device buttons in the Controller panel (the Ally's Command Center / Armoury Crate / Library, the Legion Go's
-    // Legion L and R), and the map scopes they add. The maps the panel edits are now: In games (Editing == null, the
-    // map the gamepad buttons always called the default map: it only ever applied in games), Outside games
-    // (EditingOutside), and a game's or app's own map. The gamepad buttons, triggers, dead zones and vibration only
-    // follow games, so in the Outside games map and in an app's map their primaries are fixed (PadLockedReasonKey) and
-    // the pages for them read and write PadMap. What the buttons do is decided in DeviceButtons; this is the editing side.
+    // The device buttons in the Controller panel (the Ally's Command Center / Armoury Crate / Library, the Xbox Allys'
+    // Xbox button, the Legion Go's Legion L and R), and the map scopes they add. The maps the panel edits are now: In
+    // games (Editing == null, the map the gamepad buttons always called the default map: it only ever applied in
+    // games), Outside games (EditingOutside), and a game's or app's own map. The gamepad buttons, triggers, dead zones
+    // and vibration only follow games, so in the Outside games map and in an app's map their primaries are fixed
+    // (PadLockedReasonKey) and the pages for them read and write PadMap. What the buttons do is decided in
+    // DeviceButtons; this is the editing side.
     internal static partial class ControllerMap
     {
         // ------------------------------------------------------------------ map scopes
@@ -73,13 +75,15 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ device and buttons
 
         /// <summary>The device's family as far as its extra buttons go, or null where Scarlett handles none (also a living-room PC).</summary>
-        public static DeviceButtonFamily? DeviceFamily => DeviceButtons.FamilyFor(AllyModel.Current != null,
-            AllyModel.Current?.HasXboxButton == true, LegionModel.Current != null, DeviceProfile.IsLivingRoom);
+        public static DeviceButtonFamily? DeviceFamily => DeviceProfile.IsLivingRoom ? null : Handheld.Current.DeviceButtons?.Family;
 
-        /// <summary>The device buttons, the left one first, named as this device names them. Empty where there are none.</summary>
+        /// <summary>
+        /// The device buttons, the left ones first (on the Xbox Allys the Xbox button, then Armoury Crate), named as this
+        /// device names them. Empty where there are none.
+        /// </summary>
         public static IReadOnlyList<DeviceMapButton> DeviceButtonList() => DeviceFamily is not { } family
             ? Array.Empty<DeviceMapButton>()
-            : DeviceButtons.Buttons
+            : DeviceButtons.ButtonsOn(family)
                 .Select(button => new DeviceMapButton(button, L10n.Get(DeviceButtons.NameKey(family, button)), DeviceButtons.IsLeft(family, button)))
                 .OrderByDescending(button => button.Left).ToList();
 
@@ -93,11 +97,16 @@ namespace Scarlett.Services
         public static IReadOnlyList<string> DeviceScarlettActions => DeviceButtons.ScarlettActions;
 
         /// <summary>
-        /// Whether the panel shows the slot for a button on this device at all. The Legion buttons have a press only.
-        /// The Ally and Ally X's Command Center hold is shown, as a fact that can't be changed (<see cref="DeviceSlotAvailable"/>).
+        /// Whether the panel shows the slot for a button on this device at all. The Legion buttons have a press only,
+        /// the Xbox button a press and a hold. The Ally and Ally X's Command Center hold is shown, as a fact that can't
+        /// be changed (<see cref="DeviceSlotAvailable"/>).
         /// </summary>
         public static bool DeviceSlotShown(string button, DeviceSlot slot) =>
-            DeviceFamily is { } family && (slot == DeviceSlot.Press || family != DeviceButtonFamily.LegionGo);
+            DeviceFamily is { } family && (button == DeviceButtons.Xbox ? DeviceButtons.SlotExists(family, button, slot)
+                : slot == DeviceSlot.Press || family != DeviceButtonFamily.LegionGo);
+
+        /// <summary>Whether the button's press and hold offer "Windows" (Windows keeps the button): the Xbox button only.</summary>
+        public static bool DeviceOffersWindows(string button) => button == DeviceButtons.Xbox;
 
         /// <summary>
         /// The button's hold is the device's own and can't be changed: the Ally and Ally X type Ctrl+Alt+Del on a held
@@ -150,7 +159,7 @@ namespace Scarlett.Services
         public static bool SetDeviceSlot(string button, DeviceSlot slot, DeviceFunction function)
         {
             if (!DeviceSlotAvailable(button, slot).Available) return false;
-            if (!function.IsKey && !DeviceButtons.IsKnownAction(function.Action)) return false;
+            if (!function.IsKey && !DeviceButtons.IsChoice(button, function.Action)) return false;
             WriteDeviceSlot(button, slot, function);
             return true;
         }
@@ -198,17 +207,32 @@ namespace Scarlett.Services
         /// </summary>
         public static bool DevicePressLeavesNoMenu(string button) =>
             button == DeviceButtons.CommandCenter && !EditingOutside && SettingsStore.Data.InGameMenu
-            && !DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, _editing?.Key ?? "");
+            && !DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, _editing?.Key ?? "")
+            // The Xbox Allys' Xbox button set to the menu still opens it.
+            && !(DeviceFamily == DeviceButtonFamily.XboxAlly
+                && DeviceButtons.Resolve(SettingsStore.Data.DeviceButtons, DeviceButtons.Xbox, DeviceSlot.Press, _editing?.Key ?? "") is { IsKey: false, Action: DeviceButtons.Menu });
+
+        /// <summary>
+        /// A note under a slot in a device button's menu, as a resource key, or null: the press that leaves no button
+        /// for the in-game menu (<see cref="DevicePressLeavesNoMenu"/>), and the Xbox button's press set to anything
+        /// but Windows, which turns off Windows' "Allow your controller to open Game Bar" while it applies.
+        /// </summary>
+        public static string? DeviceSlotNoteKey(string button, DeviceSlot slot) =>
+            slot != DeviceSlot.Press ? null
+            : DevicePressLeavesNoMenu(button) ? "DevicePressLeavesNoMenu"
+            : button == DeviceButtons.Xbox && !GetDeviceSlot(button, slot).Function.IsWindows ? "XboxPressTurnsOffGameBar"
+            : null;
 
         // ------------------------------------------------------------------ names
 
-        /// <summary>"Nothing", "In-game menu", "Command Center widget", "Scarlett's Library", "Task View", "Ctrl + Shift + S".</summary>
+        /// <summary>"Nothing", "Windows", "In-game menu", "Command Center widget", "Scarlett's Library", "Task View", "Ctrl + Shift + S".</summary>
         public static string DeviceFunctionName(DeviceFunction function) =>
             function.IsKey ? KeyName(function.Key) : function.Action switch
             {
                 DeviceButtons.Menu => L10n.Get("DeviceActionMenu"),
                 DeviceButtons.Widget => L10n.Get("DeviceActionWidget"),
                 DeviceButtons.OpenLibrary => L10n.Get("DeviceActionLibrary"),
+                DeviceButtons.Windows => L10n.Get("DeviceActionWindows"),
                 { } action when action != DeviceButtons.Nothing => ActionName(action),
                 _ => L10n.Get("Nothing"),
             };

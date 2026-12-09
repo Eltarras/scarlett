@@ -28,8 +28,11 @@ namespace Scarlett.Services
         public static DeviceFunction None => new(DeviceButtons.Nothing);
         public static DeviceFunction Of(string action) => new(action);
         public static DeviceFunction Keyboard(int keyCombo) => new(null, keyCombo);
+        /// <summary>The Xbox button's "Windows": Windows keeps the button (see <see cref="DeviceButtons.Windows"/>).</summary>
+        public static DeviceFunction LeftToWindows => new(DeviceButtons.Windows);
         public bool IsKey => KeyCombo.Key(Key) != 0;
         public bool IsNothing => !IsKey && (Action == null || Action == DeviceButtons.Nothing);
+        public bool IsWindows => !IsKey && Action == DeviceButtons.Windows;
     }
 
     /// <summary>
@@ -37,7 +40,8 @@ namespace Scarlett.Services
     /// app, and what a press does while a Secondary-function paddle is held. The buttons are the two HoldShortcuts
     /// slots: <see cref="CommandCenter"/> (press code 166: Command Center on the Ally and Ally X, Armoury Crate on the
     /// Xbox Allys, Legion R on a Legion Go) and <see cref="Library"/> (147 and 56: the Library button, the older Allys'
-    /// Armoury Crate button, Legion L).
+    /// Armoury Crate button, Legion L). The Xbox Allys add <see cref="Xbox"/>, the Xbox button, read through XInput
+    /// rather than the ASUS chip: a press and a hold, both <see cref="Windows"/> until changed.
     /// A slot's value comes from the game's or app's own map when one is in front and sets that slot; otherwise from
     /// the base map that applies (In games with a library game or app in front, Outside games everywhere else), and a
     /// base map that doesn't set it has the default. The secondary is one global value per button and replaces the
@@ -48,8 +52,22 @@ namespace Scarlett.Services
     internal static class DeviceButtons
     {
         internal const string CommandCenter = HoldShortcuts.CommandCenterSlot, Library = HoldShortcuts.LibrarySlot;
-        /// <summary>Both buttons, the left one of the Allys first.</summary>
+        /// <summary>
+        /// The two chip buttons every family has, the left one of the Allys first. Also what the settings from before
+        /// the maps and the setup screens' holds are about (<see cref="Migrate"/>, <see cref="SetupHolds"/>), so the
+        /// Xbox button is not one of them: <see cref="ButtonsOn"/> lists a device's buttons.
+        /// </summary>
         internal static readonly string[] Buttons = { CommandCenter, Library };
+
+        /// <summary>The Xbox Allys' Xbox button (top left). Only on <see cref="DeviceButtonFamily.XboxAlly"/>.</summary>
+        internal const string Xbox = "xbox";
+        private static readonly string[] XboxAllyButtons = { Xbox, CommandCenter, Library };
+
+        /// <summary>
+        /// A value only the Xbox button's slots can have, and their default: Windows keeps the button (a press opens
+        /// Game Bar, a hold does what Windows does with it), and Scarlett neither reads it nor touches Windows' setting.
+        /// </summary>
+        internal const string Windows = "windows";
 
         internal const string Nothing = HoldShortcuts.Nothing;
         /// <summary>Scarlett's own actions: the in-game menu, the Command Center widget in Game Bar, Scarlett's Library.</summary>
@@ -61,7 +79,14 @@ namespace Scarlett.Services
         internal static bool IsKnownAction(string? action) =>
             action == Nothing || Array.IndexOf(ScarlettActions, action) >= 0 || Array.IndexOf(WindowsActions, action) >= 0;
 
+        /// <summary>Whether a button's slots can have this action: the known ones, and <see cref="Windows"/> for the Xbox button only.</summary>
+        internal static bool IsChoice(string button, string? action) => IsKnownAction(action) || (button == Xbox && action == Windows);
+
         // ------------------------------------------------------------------ devices
+
+        /// <summary>A device's buttons, in the order the panel lists them (the Xbox Allys' Xbox button first).</summary>
+        internal static IReadOnlyList<string> ButtonsOn(DeviceButtonFamily family) =>
+            family == DeviceButtonFamily.XboxAlly ? XboxAllyButtons : Buttons;
 
         /// <summary>The family for the hardware found, or null where Scarlett handles no device buttons (also a living-room PC).</summary>
         internal static DeviceButtonFamily? FamilyFor(bool ally, bool hasXboxButton, bool legion, bool livingRoom) =>
@@ -70,7 +95,7 @@ namespace Scarlett.Services
             : legion ? DeviceButtonFamily.LegionGo : null;
 
         /// <summary>The resource key of a button's name on a device: each device's own name for it.</summary>
-        internal static string NameKey(DeviceButtonFamily family, string button) => (family, button == CommandCenter) switch
+        internal static string NameKey(DeviceButtonFamily family, string button) => button == Xbox ? "DeviceButtonXbox" : (family, button == CommandCenter) switch
         {
             (DeviceButtonFamily.XboxAlly, true) => "DeviceButtonArmouryCrate",
             (DeviceButtonFamily.XboxAlly, false) => "DeviceButtonLibrary",
@@ -80,22 +105,28 @@ namespace Scarlett.Services
             _ => "DeviceButtonLegionL",
         };
 
-        /// <summary>Whether the button is on the left of the device (Legion L is the Library slot, so the sides swap there).</summary>
+        /// <summary>
+        /// Whether the button is on the left of the device (Legion L is the Library slot, so the sides swap there; the
+        /// Xbox button is top left).
+        /// </summary>
         internal static bool IsLeft(DeviceButtonFamily family, string button) =>
-            (button == CommandCenter) != (family == DeviceButtonFamily.LegionGo);
+            button == Xbox || (button == CommandCenter) != (family == DeviceButtonFamily.LegionGo);
 
         /// <summary>
         /// Whether a button has the slot on a device at all. The Legion buttons have a press only: nothing times a hold
         /// for them, and the secondary layer only knows the Ally's paddles. The Ally and Ally X have no Command Center
         /// hold: the device types Ctrl+Alt+Del itself (<see cref="HoldShortcuts.SlotCanHold"/>). Whether the secondary
-        /// layer works on this Ally (chip remapping) is the caller's to check.
+        /// layer works on this Ally (chip remapping) is the caller's to check. The Xbox button is on the Xbox Allys only,
+        /// with a press and a hold and no secondary: the layer belongs to the chip, which never sees that button.
         /// </summary>
-        internal static bool SlotExists(DeviceButtonFamily family, string button, DeviceSlot slot) => slot switch
-        {
-            DeviceSlot.Press => true,
-            DeviceSlot.Hold => family != DeviceButtonFamily.LegionGo && HoldShortcuts.SlotCanHold(button, family == DeviceButtonFamily.XboxAlly),
-            _ => family != DeviceButtonFamily.LegionGo,
-        };
+        internal static bool SlotExists(DeviceButtonFamily family, string button, DeviceSlot slot) => button == Xbox
+            ? family == DeviceButtonFamily.XboxAlly && slot != DeviceSlot.Secondary
+            : slot switch
+            {
+                DeviceSlot.Press => true,
+                DeviceSlot.Hold => family != DeviceButtonFamily.LegionGo && HoldShortcuts.SlotCanHold(button, family == DeviceButtonFamily.XboxAlly),
+                _ => family != DeviceButtonFamily.LegionGo,
+            };
 
         /// <summary>
         /// Whether a button (by press code) obeys its map now; otherwise the press keeps what Scarlett does with it
@@ -112,29 +143,35 @@ namespace Scarlett.Services
             return code == AllyButtonGestures.ArmouryCratePress || scarlettControl;
         }
 
-        /// <summary>The same for a button as Settings shows it: the Ally and Ally X's Armoury Crate button is the one that always counts.</summary>
+        /// <summary>
+        /// The same for a button as Settings shows it: the Ally and Ally X's Armoury Crate button is the one that always
+        /// counts. So does the Xbox button: Scarlett reads it through XInput, not the chip Armoury Crate has, and the
+        /// Windows setting it turns off for it is Game Bar's.
+        /// </summary>
         internal static bool NeedsScarlettControl(DeviceButtonFamily family, string button) =>
-            !(family == DeviceButtonFamily.Ally && button == Library);
+            button != Xbox && !(family == DeviceButtonFamily.Ally && button == Library);
 
         // ------------------------------------------------------------------ reading
 
         /// <summary>
         /// What a slot does until changed. Command Center opens Scarlett's menu, with the widget as a fallback, and
-        /// opens Game Bar on a hold. Library: Scarlett's Library, Task View on a hold. No secondary.
+        /// opens Game Bar on a hold. Library: Scarlett's Library, Task View on a hold. The Xbox button: Windows, for both,
+        /// so Scarlett behaves as it did before the button had a setting. No secondary.
         /// </summary>
         internal static DeviceFunction Default(string button, DeviceSlot slot) => slot switch
         {
+            DeviceSlot.Secondary => DeviceFunction.None,
+            _ when button == Xbox => DeviceFunction.LeftToWindows,
             DeviceSlot.Press => DeviceFunction.Of(button == CommandCenter ? Menu : OpenLibrary),
-            DeviceSlot.Hold => DeviceFunction.Of(HoldShortcuts.Default(button)),
-            _ => DeviceFunction.None,
+            _ => DeviceFunction.Of(HoldShortcuts.Default(button)),
         };
 
-        /// <summary>A saved value as a function, or null when there is none or this version doesn't know it.</summary>
-        internal static DeviceFunction? Read(DeviceButtonFunction? saved)
+        /// <summary>A button's saved value as a function, or null when there is none or this version doesn't know it.</summary>
+        internal static DeviceFunction? Read(DeviceButtonFunction? saved, string button)
         {
             if (saved == null) return null;
             if (KeyCombo.Key(saved.Key) != 0) return DeviceFunction.Keyboard(saved.Key);
-            return IsKnownAction(saved.Action) ? DeviceFunction.Of(saved.Action!) : null;
+            return IsChoice(button, saved.Action) ? DeviceFunction.Of(saved.Action!) : null;
         }
 
         /// <summary>A base map's own value for a press or hold, or null when it has the default.</summary>
@@ -159,7 +196,7 @@ namespace Scarlett.Services
 
         /// <summary>A button's secondary function (global), <see cref="DeviceFunction.None"/> when it has none.</summary>
         internal static DeviceFunction SecondaryOf(DeviceButtonSettings? settings, string button) =>
-            settings != null && settings.Secondary.TryGetValue(button, out var saved) && Read(saved) is { } f ? f : DeviceFunction.None;
+            settings != null && settings.Secondary.TryGetValue(button, out var saved) && Read(saved, button) is { } f ? f : DeviceFunction.None;
 
         /// <summary>Whether the game or app has any setting of its own.</summary>
         internal static bool HasGameMap(DeviceButtonSettings? settings, string gameKey) =>
@@ -168,23 +205,48 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ deciding
 
         /// <summary>
-        /// What a press runs, or null for nothing. While a Secondary-function paddle is held (layerHeld) a button with
-        /// a secondary runs that instead of its press; one without keeps its press.
+        /// What a press runs, or null for nothing (also the Xbox button's Windows: Windows has the press then). While a
+        /// Secondary-function paddle is held (layerHeld) a button with a secondary runs that instead of its press; one
+        /// without keeps its press.
         /// </summary>
         internal static DeviceFunction? ForPress(DeviceButtonSettings? settings, DeviceButtonFamily family, string button, string? gameKey, bool layerHeld)
         {
             if (layerHeld && SlotExists(family, button, DeviceSlot.Secondary) && SecondaryOf(settings, button) is { IsNothing: false } secondary)
                 return secondary;
             var press = Resolve(settings, button, DeviceSlot.Press, gameKey);
-            return press.IsNothing ? null : press;
+            return press.IsNothing || press.IsWindows ? null : press;
         }
 
-        /// <summary>What a hold runs, or null for nothing (also where the button has no hold on this device).</summary>
+        /// <summary>
+        /// What a hold runs, or null for nothing (also where the button has no hold on this device, and the Xbox
+        /// button's Windows: Windows keeps its long presses then).
+        /// </summary>
         internal static DeviceFunction? ForHold(DeviceButtonSettings? settings, DeviceButtonFamily family, string button, string? gameKey)
         {
             if (!SlotExists(family, button, DeviceSlot.Hold)) return null;
             var hold = Resolve(settings, button, DeviceSlot.Hold, gameKey);
-            return hold.IsNothing ? null : hold;
+            return hold.IsNothing || hold.IsWindows ? null : hold;
+        }
+
+        /// <summary>
+        /// Whether Scarlett takes the Xbox button from Windows in a context (as <see cref="Resolve"/>): its press there is
+        /// anything but Windows, "nothing" included. Then Windows' "Allow your controller to open Game Bar" is off and
+        /// Scarlett runs the press itself; with Windows, Game Bar keeps the press. The hold doesn't count: a hold of
+        /// Scarlett's runs either way, and Windows' own long press has no setting to turn off.
+        /// </summary>
+        internal static bool TakesXboxButton(DeviceButtonSettings? settings, string? gameKey) =>
+            !Resolve(settings, Xbox, DeviceSlot.Press, gameKey).IsWindows;
+
+        /// <summary>
+        /// Whether any map gives the Xbox button's press or hold something other than Windows. Only then does Scarlett
+        /// watch the button at all: with every slot at Windows (the default) it costs nothing.
+        /// </summary>
+        internal static bool XboxButtonSet(DeviceButtonSettings? settings)
+        {
+            if (settings == null) return false;
+            return new[] { settings.InGames, settings.OutsideGames }.Concat(settings.Games.Values).Any(map =>
+                map != null && map.TryGetValue(Xbox, out var slots) && slots != null
+                && (Read(slots.Press, Xbox) is { IsWindows: false } || Read(slots.Hold, Xbox) is { IsWindows: false }));
         }
 
         /// <summary>
@@ -250,7 +312,7 @@ namespace Scarlett.Services
         {
             if (settings == null) return 0;
             var map = gameKey != null ? settings.Games.GetValueOrDefault(gameKey) : inGames ? settings.InGames : settings.OutsideGames;
-            return map == null ? 0 : map.Sum(entry => (Read(entry.Value.Press) != null ? 1 : 0) + (Read(entry.Value.Hold) != null ? 1 : 0));
+            return map == null ? 0 : map.Sum(entry => (Read(entry.Value.Press, entry.Key) != null ? 1 : 0) + (Read(entry.Value.Hold, entry.Key) != null ? 1 : 0));
         }
 
         // ------------------------------------------------------------------ settings from before the maps
@@ -321,7 +383,7 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ storage
 
         private static DeviceFunction? SlotOf(Dictionary<string, DeviceButtonSlots>? map, string button, DeviceSlot slot) =>
-            map != null && map.TryGetValue(button, out var slots) ? Read(slot == DeviceSlot.Hold ? slots.Hold : slots.Press) : null;
+            map != null && map.TryGetValue(button, out var slots) ? Read(slot == DeviceSlot.Hold ? slots.Hold : slots.Press, button) : null;
 
         private static void SetSlot(Dictionary<string, DeviceButtonSlots> map, string button, DeviceSlot slot, DeviceFunction? value)
         {

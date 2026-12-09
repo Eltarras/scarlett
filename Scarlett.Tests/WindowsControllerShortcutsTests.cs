@@ -47,5 +47,21 @@ namespace Scarlett.Tests
             Assert.Equal(0, WindowsControllerShortcuts.Next(true, 1, ref restore));
             Assert.Equal(NotSet, restore);
         }
+
+        [Theory]
+        // A living-room PC: off while the Xbox button is the menu button, whatever else says.
+        [InlineData(true, true, false, true)]
+        [InlineData(true, false, false, false)]
+        [InlineData(true, false, true, false)]
+        // Anywhere else (an Xbox Ally): off only while Scarlett has taken the Xbox button; the menu button setting is
+        // the living room's and doesn't count.
+        [InlineData(false, true, false, false)]
+        [InlineData(false, false, true, true)]
+        [InlineData(false, true, true, true)]
+        [InlineData(false, false, false, false)]
+        public void OneRuleDecidesTheXboxButtonShortcut(bool livingRoomMenu, bool xboxButtonMenu, bool xboxAllyTakes, bool off)
+        {
+            Assert.Equal(off, WindowsControllerShortcuts.XboxButtonOff(livingRoomMenu, xboxButtonMenu, xboxAllyTakes));
+        }
     }
 }
