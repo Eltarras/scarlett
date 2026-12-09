@@ -86,7 +86,11 @@ namespace Scarlett.Services
                     DebugLogger.Log(keyboardOn ? "[AllyButtons] listening to the controller's keyboard for holds"
                         : $"[AllyButtons] keyboard registration failed: {Marshal.GetLastWin32Error()}");
                 }
-                if (_rawLog) StartRawLog(hwnd, usagePage, usage);
+                if (_rawLog)
+                {
+                    StartRawLog(hwnd, usagePage, usage);
+                    StartSystemKeyLog();
+                }
                 while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
                 {
                     TranslateMessage(ref msg);

@@ -837,7 +837,7 @@ namespace Scarlett
                 _xboxDown = false;
                 if (watch) _xboxButtonPoll.Start();
                 else _xboxButtonPoll.Stop();
-                DebugLogger.Log($"[Input] Xbox button: {(watch ? "watched" : "not watched")}");
+                DebugLogger.Log($"[Input] Xbox button: {(watch ? $"watched ({ControllerInput.XboxButtonSlots()})" : "not watched")}");
             }
             bool taken = watch && DeviceButtons.TakesXboxButton(settings, XboxButtonContext());
             if (taken != _xboxButtonTaken)

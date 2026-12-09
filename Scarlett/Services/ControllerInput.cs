@@ -235,6 +235,28 @@ namespace Scarlett.Services
 
         private static bool _guideReadable = true;
 
+        /// <summary>
+        /// For the log: what the call that reads the Xbox button answers for each controller slot (0 is a connected
+        /// controller, 1167 none), and each connected slot's buttons as it reports them now.
+        /// </summary>
+        internal static string XboxButtonSlots()
+        {
+            var parts = new List<string>();
+            try
+            {
+                for (uint slot = 0; slot < 4; slot++)
+                {
+                    uint result = XInputGetStateEx(slot, out var state);
+                    parts.Add(result == 0 ? $"{slot}: connected, buttons 0x{state.Buttons:X4}" : $"{slot}: {result}");
+                }
+            }
+            catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
+            {
+                parts.Add($"unreadable ({ex.Message})");
+            }
+            return string.Join("; ", parts);
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct XInputState
         {
