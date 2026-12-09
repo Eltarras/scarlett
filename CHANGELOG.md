@@ -5,6 +5,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **The cursor keeps up when you scroll Home with a finger.** Dragging the Home row on the touchscreen moved the
+  tiles with your finger, but the cursor around the selected game trailed far behind and only caught up once the row
+  stopped. It now moves with the row, like the tile it belongs to.
 - **Apps you add show their icon, and it is larger.** An app added to the Library from the list of installed
   programs had an empty tile: Windows refused Scarlett the shortcut's icon. A Store app had its icon, but tiny, in the
   middle of the tile. Scarlett now takes both the way the Start menu does and draws the icon larger. Tiles drawn by an

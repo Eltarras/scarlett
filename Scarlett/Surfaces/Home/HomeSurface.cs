@@ -132,7 +132,8 @@ namespace Scarlett.Surfaces
         /// <summary>Where the row has scrolled to. The compositor eases it; this follows along.</summary>
         private HomeRowGlide _scroll;
         private (double Width, double Height) _compactTile, _expandedTile;
-        private Rect _ringTo;
+        private Rect _ringTo, _ringRest;
+        private double _ringScroll;
         private bool _rowSnap = true, _sizingTiles, _rowWarmed;
         private HomeRowRing? _ring;
         private HomeRowMotion? _rowMotion;
@@ -1028,7 +1029,7 @@ namespace Scarlett.Surfaces
                 }
             }
 
-            // Touch follows the finger at once; the tiles and the ring still ease.
+            // Touch follows the finger at once; the tiles still ease, and so does the ring towards its tile.
             if (snap || _touchScrolling)
             {
                 if (snap || _scroll.To != _scrollTarget || _scroll.Moving(0)) motion.Scroll(_scrollTarget, HomeRowMotion.Instant);
@@ -1048,6 +1049,9 @@ namespace Scarlett.Surfaces
                 var rest = FocusBounds(index, now: false);
                 var to = new Rect(rest.X - _scrollTarget - RingPad, rest.Y - RingPad, rest.Width + RingPad * 2, rest.Height + RingPad * 2);
                 if (snap || !_ring.Placed) _ring.Jump(to);
+                // A finger dragging the row carries the ring with it at once, as it does the tiles: only the scroll
+                // has changed, and a glide started afresh on every move of the finger left the ring far behind its tile.
+                else if (_touchScrolling && !started && rest == _ringRest) _ring.Carry(_scrollTarget - _ringScroll);
                 else if (started || to != _ringTo)
                 {
                     var now = FocusBounds(index, now: true);
@@ -1056,6 +1060,8 @@ namespace Scarlett.Surfaces
                         _scrollTarget - _scroll.Now);
                 }
                 _ringTo = to;
+                _ringRest = rest;
+                _ringScroll = _scrollTarget;
             }
 
             if (inRow > 0 && inRow < _tiles.Count && _qrLabel != null && _jumpLabel != null)
@@ -1185,7 +1191,7 @@ namespace Scarlett.Surfaces
             if (!_homePresenting) return;
             _touchScrolling = true;
             _scrollTarget = ScrollStop(_scrollTarget - e.Delta.Translation.X);
-            // Touch follows the finger immediately; the tiles and the ring keep easing.
+            // Touch follows the finger immediately, the ring with it (MoveHomeRow); the tiles keep easing.
             LayoutHomeRow();
         }
 
