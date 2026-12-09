@@ -2,6 +2,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -143,7 +144,7 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// First-run setup's "Look for emulated games": setup is followed by the welcome tour, so the panel opens when
-        /// the tour is finished or skipped (FinishWelcomeTour), or straight away if there is no tour. Kept for this run
+        /// the tour is finished or skipped (OnWelcomeTourFinished), or straight away if there is no tour. Kept for this run
         /// only: closing Scarlett first drops it, and the panel is in Library → Emulated and Settings.
         /// </summary>
         internal void OpenAddEmulatedGamesAfterTour()
@@ -155,6 +156,16 @@ namespace Scarlett.Pages
             }
             _addEmulatedAfterTour = true;
             DebugLogger.Log("[Onboarding] Add emulated games opens when the welcome tour is over");
+        }
+
+        /// <summary>The welcome tour was finished or skipped: the panel setup asked for opens now.</summary>
+        private void OnWelcomeTourFinished()
+        {
+            if (_addEmulatedAfterTour)
+            {
+                _addEmulatedAfterTour = false;
+                OpenAddEmulatedGames();
+            }
         }
 
         /// <summary>One platform's games. A adds a game and stays in the list, so several can be added in a row.</summary>
@@ -312,8 +323,7 @@ namespace Scarlett.Pages
                 {
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
-                    _pendingLibraryRail = RailKind.Emulated;
-                    _libraryDirty = true;
+                    _librarySurface.ShowNext(LibrarySection.Emulated);
                     // Back to the emulator's page, past the file browser, ready for the next game.
                     p.Back?.Invoke();
                     browser.Back?.Invoke();
@@ -403,8 +413,7 @@ namespace Scarlett.Pages
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
             // Show them where they landed the next time the Library is in view.
-            _pendingLibraryRail = RailKind.Emulated;
-            _libraryDirty = true;
+            _librarySurface.ShowNext(LibrarySection.Emulated);
             ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
         }
     }

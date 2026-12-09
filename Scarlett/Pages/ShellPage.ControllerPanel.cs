@@ -300,10 +300,10 @@ namespace Scarlett.Pages
             table.CellInvoked += OpenAssignPage;
             panel.Preview = () => ControllerMapArt.Picture(table.FocusedButton is { } focused ? new[] { focused } : label.Buttons);
             var hints = new List<(string, string)> { ("↑↓←→", L10n.Get("Move")), ("A", L10n.Get("Change")) };
-            if (!_menuOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
+            if (!_gameMenu.IsOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
             hints.Add(("B", L10n.Get("Back")));
 
-            if (_menuOpen)
+            if (_gameMenu.IsOpen)
             {
                 // The in-game menu has no preview pane: the picture beside the table.
                 var preview = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -682,7 +682,7 @@ namespace Scarlett.Pages
             rows.AddRange(maps.Where(entry => entry.Game == null).Select(MapRow));
             // The Desktop map, for apps that aren't games. Not in the in-game menu: there the maps are for the game.
             bool desktop = ControllerMap.EditingDesktop;
-            if (!_menuOpen)
+            if (!_gameMenu.IsOpen)
             {
                 rows.Add(new PadRow
                 {
@@ -834,7 +834,7 @@ namespace Scarlett.Pages
         /// <summary>In the in-game menu (no preview pane): the focused row's picture beside the list.</summary>
         private void AddMenuPreview(PadPanel panel, Func<UIElement?> preview)
         {
-            if (!_menuOpen) return;
+            if (!_gameMenu.IsOpen) return;
             var host = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             panel.SetListPreview(host);
             void Update() => host.Content = preview();
