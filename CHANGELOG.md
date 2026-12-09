@@ -5,10 +5,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Apps you add from the Start menu show their icon.** An app added to the Library from the list of installed
-  programs had an empty tile: Windows refused Scarlett the shortcut's icon. Scarlett now asks for it the way
-  Explorer does, so the tile shows the app's own icon. Apps from the Microsoft Store already did. Reported by
-  Oye.5ive on Discord.
+- **Apps you add show their icon, and it is larger.** An app added to the Library from the list of installed
+  programs had an empty tile: Windows refused Scarlett the shortcut's icon. A Store app had its icon, but tiny, in the
+  middle of the tile. Scarlett now takes both the way the Start menu does and draws the icon larger. Tiles drawn by an
+  older version are drawn again the first time this one starts. Reported by Oye.5ive on Discord.
 - **Apps from your Steam library have a picture, and any app's artwork can be changed.** Software you own on Steam,
   like Lossless Scaling, showed as a blank tile: Scarlett only knew how to draw a tile from a program or a Store app,
   and a Steam entry is neither. It now gets the art Steam shows for it, or its own icon when Steam has none. Options

@@ -57,6 +57,33 @@ namespace Scarlett.Services.Library
             Directory.CreateDirectory(CacheDir);
             Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0");
             DropLooseMatches();
+            DropSmallIconTiles();
+        }
+
+        /// <summary>
+        /// Once: forget the tiles drawn from an app's icon by older versions, where the icon was small (and tiny for a
+        /// Store app). They are drawn again, larger, when next shown. Art you picked is not such a tile and is kept.
+        /// </summary>
+        private static void DropSmallIconTiles()
+        {
+            var marker = Path.Combine(CacheDir, "icon-tiles-v2");
+            if (File.Exists(marker)) return;
+            try
+            {
+                int dropped = 0;
+                foreach (var f in Directory.EnumerateFiles(CacheDir))
+                {
+                    bool drawn;
+                    try { using var stream = File.OpenRead(f); drawn = IconTileMath.IsDrawn(stream); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+                    if (!drawn) continue;
+                    TryDelete(f);
+                    dropped++;
+                }
+                File.WriteAllText(marker, "");
+                DebugLogger.Log($"[Art] {dropped} icon tiles from an older version will be drawn again");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Art] icon tile cleanup failed: {ex.Message}"); }
         }
 
         /// <summary>
@@ -491,7 +518,7 @@ namespace Scarlett.Services.Library
 
         // ── Icons (apps) ────────────────────────────────────────────────
 
-        /// <summary>A tile for an app: its own icon, centred on a dark background, in the shape of the art kind.</summary>
+        /// <summary>A tile for an app: its own icon, centred on a dark background, in the shape of the art kind (<see cref="IconTile"/>).</summary>
         private static async Task<string?> IconTileAsync(Game game, ArtKind kind, string file)
         {
             var (w, h) = kind switch
@@ -507,39 +534,7 @@ namespace Scarlett.Services.Library
             {
                 using var icon = await AppIconAsync(game);
                 if (icon == null) return null;
-                var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(icon);
-                int box = Math.Min(256, (int)(Math.Min(w, h) * 0.42));
-                double scale = (double)box / Math.Max(decoder.PixelWidth, decoder.PixelHeight);
-                uint iw = (uint)Math.Max(1, Math.Round(decoder.PixelWidth * scale)), ih = (uint)Math.Max(1, Math.Round(decoder.PixelHeight * scale));
-                var data = await decoder.GetPixelDataAsync(
-                    Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,
-                    new Windows.Graphics.Imaging.BitmapTransform { ScaledWidth = iw, ScaledHeight = ih, InterpolationMode = Windows.Graphics.Imaging.BitmapInterpolationMode.Fant },
-                    Windows.Graphics.Imaging.ExifOrientationMode.IgnoreExifOrientation, Windows.Graphics.Imaging.ColorManagementMode.DoNotColorManage);
-                var px = data.DetachPixelData();
-
-                // Background #2A2E31 (the tile colour), then the icon blended on top (premultiplied alpha).
-                var canvas = new byte[w * h * 4];
-                for (int i = 0; i < canvas.Length; i += 4) { canvas[i] = 0x31; canvas[i + 1] = 0x2E; canvas[i + 2] = 0x2A; canvas[i + 3] = 0xFF; }
-                int ox = (w - (int)iw) / 2, oy = (h - (int)ih) / 2;
-                for (int y = 0; y < ih; y++)
-                    for (int x = 0; x < iw; x++)
-                    {
-                        int s = (y * (int)iw + x) * 4, d = ((oy + y) * w + ox + x) * 4;
-                        int a = px[s + 3];
-                        for (int c = 0; c < 3; c++) canvas[d + c] = (byte)Math.Min(255, px[s + c] + canvas[d + c] * (255 - a) / 255);
-                    }
-
-                var tmp = file + ".tmp";
-                using (var output = new Windows.Storage.Streams.InMemoryRandomAccessStream())
-                {
-                    var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, output);
-                    encoder.SetPixelData(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied, (uint)w, (uint)h, 96, 96, canvas);
-                    await encoder.FlushAsync();
-                    output.Seek(0);
-                    await using var fs = File.Create(tmp);
-                    await output.AsStreamForRead().CopyToAsync(fs);
-                }
-                File.Move(tmp, file, overwrite: true);
+                await IconTile.DrawAsync(icon, w, h, background: kind == ArtKind.Hero, file);
                 return file;
             }
             catch (Exception ex)
@@ -550,13 +545,17 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// The app's own icon: a Store app's logo, or the icon of the program or shortcut. Software from a store's
-        /// library has no program on record, so the largest one in its folder stands for it.
+        /// The app's own icon, as the Start menu shows it: asked of the shell, for a Store app by its place in the
+        /// shell's Applications folder, otherwise for the program or shortcut. Windows' storage classes refuse a
+        /// shortcut in the Start menu ("Access is denied"), and a Store app's logo from its package is often a small
+        /// picture in an empty square; that logo is only the fallback. Software from a store's library has no program
+        /// on record, so the largest one in its folder stands for it.
         /// </summary>
         private static async Task<Windows.Storage.Streams.IRandomAccessStream?> AppIconAsync(Game game)
         {
             if (game.LaunchKind == LaunchKind.Aumid)
             {
+                if (await ShellIcon.GetAsync(@"shell:AppsFolder\" + game.LaunchTarget, 256) is { } listed) return await IconTile.AsStreamAsync(listed);
                 var family = game.LaunchTarget.Split('!')[0];
                 var pm = new Windows.Management.Deployment.PackageManager();
                 foreach (var pkg in pm.FindPackagesForUser(string.Empty, family))
@@ -569,25 +568,7 @@ namespace Scarlett.Services.Library
                 : game.Source != GameSource.Manual && game.InstallDir is string dir && Directory.Exists(dir)
                     ? new DirectoryInfo(dir).EnumerateFiles("*.exe").OrderByDescending(exe => exe.Length).FirstOrDefault()?.FullName
                     : null;
-            if (program == null) return null;
-            // Asked of the shell, not of Windows' storage classes: those refuse a shortcut in the Start menu ("Access is
-            // denied"), which is where the apps you add come from.
-            if (await ShellIcon.GetAsync(program, 256) is not { } icon) return null;
-            var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
-            try
-            {
-                var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, stream);
-                encoder.SetPixelData(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Straight,
-                    (uint)icon.Width, (uint)icon.Height, 96, 96, icon.Data);
-                await encoder.FlushAsync();
-                stream.Seek(0);
-                return stream;
-            }
-            catch
-            {
-                stream.Dispose();
-                throw;
-            }
+            return program != null && await ShellIcon.GetAsync(program, 256) is { } icon ? await IconTile.AsStreamAsync(icon) : null;
         }
 
         // ── Microsoft Store ─────────────────────────────────────────────
