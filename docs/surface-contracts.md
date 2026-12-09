@@ -1,0 +1,291 @@
+# Surface contracts reference
+
+Status: **internal, phase 3**. Gathered from the view models' constants (`Scarlett/Surfaces/*/*ViewModel.cs`), which the
+tests hold to these IDs. Nothing here is public until phase 5, so IDs can still change until then. Once themes can use
+them, an ID is never renamed, an optional addition stays within an API version, and a new required action bumps
+`apiVersion` (see [modular-architecture.md](modular-architecture.md#1-surfaces-and-the-surface-stack-internal)).
+
+Each surface's contract is its ID, its data feeds (what it shows) and its actions (what it does). A theme's layout for a
+surface binds to these and can leave out anything optional. **Required** actions are the ones a layout must keep
+reachable with a controller; the validator checks them before a theme is applied (phase 4). Actions whose argument
+column is empty take none. An action returns false when it had nothing to do (the first tile and Previous, an index out
+of range), so a layout can bind it to a button without checking first.
+
+Feed IDs, action IDs and contribution point IDs are separate namespaces: `settings.category` is both Settings' feed of
+the category open and the contribution point for categories.
+
+## Which surfaces themes lay out
+
+| Surface | ID | View model | First theme release |
+| --- | --- | --- | --- |
+| Home | `home` | `HomeViewModel` | Layout |
+| Library | `library` | `LibraryViewModel` | Layout |
+| Game Pass | `game-pass` | `GamePassViewModel` | Layout |
+| Store | `store` | `StoreViewModel` | Layout |
+| Friends | `friends` | `FriendsViewModel` | Layout |
+| Game page, its media viewer and loading screen | `game-page`, `media-viewer` | `GamePageViewModel`, `LaunchViewModel` | Layout |
+| Settings frame | `settings` (a panel, no surface ID) | `SettingsViewModel` | Layout |
+| In-game menu | `game-menu` | `GameMenuViewModel` | Layout |
+| Living-room menus | `livingroom` (panels, no surface ID) | `LivingRoomViewModel` | Tokens only |
+| Welcome tour | `tour` | `WelcomeTourViewModel` | Tokens only |
+| Quick Resume screen, control switch window, sleep screen | none | none (no input of their own, or Scarlett-only) | Tokens only |
+
+The app shell (header, tabs, footer, status area) has no view model yet. Its tabs are `nav.tab` contributions (below), and
+LB / RB, ≡, View and B stay global whatever the layout.
+
+## Home (`home`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `home.games` | The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile follows them. |
+| `home.selected` | The tile picked: its place in the row (the Full library tile is the place after the last game). |
+| `home.hero` | The game the hero shows, or none on the Full library tile. |
+| `home.quick-resume.in-row` | Whether Quick Resume shares the row. |
+| `home.quick-resume.placement` | Where Quick Resume goes: `Row`, `Strip` (small cards above the row) or `Dock` (a panel beside the hero). |
+| `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. |
+| `home.quick-resume.selected` | The card picked there. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `home.previous`, `home.next` | | Move along the row. | Yes |
+| `home.select` | place (int) | Pick a tile (pointer, touch). | No |
+| `home.open` | | Play or resume the game picked, or open the Library from Full library. | Yes |
+| `home.close` | | Close the game picked, running or in Quick Resume, after a warning about unsaved progress. | Yes |
+| `home.library` | | Open the Library. | Yes |
+| `home.quick-resume.previous`, `home.quick-resume.next` | | Move along the strip or panel. | Yes, with the strip or panel |
+| `home.quick-resume.select` | place (int) | Pick a card. | No |
+| `home.quick-resume.open` | | Resume the card's game. | Yes, with the strip or panel |
+| `home.quick-resume.close` | | Close the card's game. | Yes, with the strip or panel |
+
+Focus IDs: a game's key, or `home:library` for the Full library tile.
+
+## Library (`library`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `library.sections` | The rail's sections in order: Installed, All games, Emulated, Achievements (while time played shows), Apps, Downloads, Hidden (when something is hidden). |
+| `library.section` | The section picked. |
+| `library.counts` | How many games or apps each section lists. |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go. Downloads lists the downloads instead (the view's). |
+| `library.sort` | The sort: Recent, Alphabetical or Most played. |
+| `library.store` | The store the list is filtered to, or none. |
+| `library.stores` | The stores the filter offers. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `library.section.previous`, `library.section.next` | | Move along the rail. | Yes |
+| `library.section.select` | place (int) | Pick a section. | No |
+| `library.open` | tile | Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game. | Yes |
+| `library.sort.set` | sort | Sort the list. | Yes |
+| `library.store.set` | store, or none | Filter the list by store. | No |
+| `library.search` | text | Search the library. | No |
+
+Tags of the extra tiles: `achievements:recent`, `add:game`, `add:app`, `add:emulated`.
+
+## Game Pass (`game-pass`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `gamepass.loading` | The catalog is loading. |
+| `gamepass.front` | The featured block: what's leaving and coming. |
+| `gamepass.shelves` | The shelves: recommended from the games you play, "Because you played", the curated lists, the biggest genres, every game. |
+| `gamepass.search.results` | The games matching the search, or none while nothing is searched. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `gamepass.open` | tile | Open a game's page, or a shelf's View all grid. | Yes |
+| `gamepass.all` | | Open every game in a grid. | Yes |
+| `gamepass.search` | text | Filter the catalog. | No |
+
+Moving along and between shelves is the `carousel` primitive's own, so actions take the tile they act on.
+
+## Store (`store`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `store.loading` | The shelves are loading. |
+| `store.front` | The featured block, picked from the shelves. |
+| `store.sections` | The shelves (each previewing a few games and ending with View all), with the search results above them while there are any. |
+| `store.search.status` | What the search last did: searching, found how many, or failed. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `store.open` | tile | Open a game's page, or a shelf's View all grid. | Yes |
+| `store.search` | text | Search every store now. | No |
+| `store.search.typed` | text | Search once typing pauses. | No |
+
+## Friends (`friends`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `friends.people` | Everyone in the list, in order: playing, online, then offline (those with a known last game first). |
+| `friends.playing`, `friends.online`, `friends.offline` | The three groups. |
+| `friends.filters` | The services the filter offers. |
+| `friends.filter` | The service the list is filtered to, or none. |
+| `friends.selected` | The friend picked. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `friends.select.previous`, `friends.select.next` | | Move through the list. | Yes |
+| `friends.select` | place (int) | Pick a friend. | No |
+| `friends.play` | | Open the game the friend plays or played last. | Yes |
+| `friends.profile` | | Open the friend's profile. | No |
+| `friends.filter.previous`, `friends.filter.next` | | Step the filter. | No |
+| `friends.filter.set` | service, or none | Set the filter. | No |
+
+## Game page (`game-page`) and media viewer (`media-viewer`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `gamepage.title` | The title shown. |
+| `gamepage.copies` | Every way to have it: installed, owned, Game Pass, then for sale, cheapest first. |
+| `gamepage.copy` | The copy picked. |
+| `gamepage.main-button` | What the main button does for that copy: Play, Open, Resume, Install, Install with Game Pass, Buy, Get for free, or not available. |
+| `gamepage.actions` | The buttons in order (their IDs below): the main button, the store picker (when there's a copy) and Options; Pause and Cancel instead while it downloads. |
+| `gamepage.zone` | The row the cursor is on: the buttons, the media, the description. |
+| `gamepage.action` | The button the cursor is on. |
+| `gamepage.media` | The screenshots and trailers. |
+| `gamepage.media.selected` | The one picked, which the media viewer shows. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `gamepage.primary` | | The main button: launch, resume, install or buy. | Yes |
+| `gamepage.options` | | Open ≡ Options for the game. | Yes |
+| `gamepage.store` | | Choose another copy. | Yes, with more than one copy |
+| `gamepage.download.pause`, `gamepage.download.cancel` | | Pause or cancel its download. | Yes, while it downloads |
+| `gamepage.activate` | | Press the button the cursor is on. | Yes |
+| `gamepage.previous`, `gamepage.next`, `gamepage.up`, `gamepage.down` | | Move the cursor. | Yes |
+| `gamepage.copy.select` | place (int) | Pick a copy. | No |
+| `gamepage.media.select` | place (int) | Pick a screenshot or trailer. | No |
+| `gamepage.media.previous`, `gamepage.media.next` | | Step through the media (the viewer uses these). | Yes, with media |
+
+Focus IDs: `gamepage.about` for the description, `gamepage.media:` and a place for a screenshot or trailer.
+
+### Loading screen (`LaunchViewModel`, behind the game page)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `launch.stage` | The stage the launch is at. |
+| `launch.progress` | How far along it is (never going back). |
+| `launch.prompt` | A launcher's prompt relayed on the loading screen, or none. |
+| `launch.prompt.button` | The prompt's button picked. |
+| `launch.window` | Whether a launcher's window is `offered` or `shown`, or neither. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `launch.cancel` | | Stop the launch. | Yes |
+| `launch.prompt.previous`, `launch.prompt.next` | | Move between the prompt's buttons. | Yes, with a prompt |
+| `launch.prompt.answer` | | Press the prompt's button picked. | Yes, with a prompt |
+| `launch.window.show` | | Show the launcher's own window. | Yes, when offered |
+| `launch.window.back` | | Back to the loading screen from that window. | Yes, while it shows |
+
+## Settings (`settings`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `settings.layout` | `rail` (a sidebar beside the rows) or `hub` (tiles). |
+| `settings.categories` | The categories shown, in the layout's order (`settings.category` contributions, below). |
+| `settings.category` | The category open. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `settings.category.previous`, `settings.category.next` | | LB / RB: the category before or after, round from the ends. | Yes |
+| `settings.category.select` | category ID | Open a category. | No |
+
+Focus ID: `settings.` and the category's ID. The rows inside a category are the `padList` primitive's.
+
+## In-game menu (`game-menu`)
+
+Feeds:
+
+| ID | Gives |
+| --- | --- |
+| `gamemenu.context` | Where it's open: `game` (over a game, every tab) or `home` (over Home, without the Game tab). |
+| `gamemenu.tabs` | Its tabs in order. |
+| `gamemenu.tab` | The tab showing. |
+| `gamemenu.cursor` | The cursor on that tab. |
+| `gamemenu.actions` | The Game tab's buttons (their IDs below). |
+| `gamemenu.tiles` | The quick tiles beside them for this device: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf`. |
+| `gamemenu.switch-to` | The suspended games it offers to switch to. |
+| `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power. |
+
+Actions:
+
+| ID | Argument | Does | Required |
+| --- | --- | --- | --- |
+| `gamemenu.resume` | | Back to the game. | Yes, over a game |
+| `gamemenu.home` | | Go Home. | Yes, over a game |
+| `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
+| `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |
+| `gamemenu.close` | | Close the menu. | Yes |
+| `gamemenu.tab.previous`, `gamemenu.tab.next` | | Move between tabs. | Yes |
+| `gamemenu.tab.select` | tab | Show a tab. | No |
+| `gamemenu.select` | place (int) | Move the cursor. | No |
+| `gamemenu.switch-to.select` | game key | Switch to a suspended game. | No |
+| `gamemenu.power.previous`, `gamemenu.power.next` | | LT / RT: step the power mode. | No |
+
+## Living-room menus (`livingroom`)
+
+Tokens only in the first theme release, so a layout has nothing required of it yet.
+
+Feeds: `livingroom.quick-settings` (Quick settings' pages in order), `livingroom.running-games`,
+`livingroom.running-game.actions` (what can be done to a running game), `livingroom.display` (the display Scarlett
+opens on).
+
+Actions: `livingroom.quick-settings.open`, `livingroom.running-games.open`, `livingroom.running-game.open` (a game),
+the Quick settings pages `livingroom.audio-output`, `livingroom.launcher-display`, `livingroom.wifi`,
+`livingroom.bluetooth`, `livingroom.controllers`, the running game's `livingroom.game.return`,
+`livingroom.game.ask-close`, `livingroom.game.force-close` (a game), `livingroom.display.select` (a display) and
+`livingroom.checkout.open` (a checkout link, shown as a code for the phone).
+
+## Welcome tour (`tour`)
+
+Tokens only in the first theme release. Feeds: `tour.stops`, `tour.stop`, `tour.progress`, `tour.target` (what the stop
+points at: `home.row`, `home.options`, `panel`, `header.system`, `gamemenu.sidebar`, `header.tabs`, `library`,
+`home.quick-resume`) and `tour.button` (the button it asks for). Actions: `tour.next`, `tour.open-menu`, `tour.skip`.
+
+## Built-in contributions
+
+What Scarlett registers on the contribution registry at startup (`Scarlett/HostApi/ContributionRegistry.cs`), owner
+`scarlett`. Order hints are a hundred apart, so a plugin's contribution can go between two.
+
+| Point | Context its visibility is asked about | IDs in order (hint) |
+| --- | --- | --- |
+| `nav.tab` | The settings | `home` (0), `library` (100), `game-pass` (200, unless Hide Game Pass), `store` (300, unless Hide Store), `friends` (400, unless Hide Friends) |
+| `settings.category` | The layout | Rail by order hint: `home` (0), `performance` (100), `inGame` (200), `overlay` (300), `quickResume` (400), `sleep` (450, hub only), `library` (500), `storage` (600), `accounts` (700), `controller` (800), `desktopControlsSettings` (900), `system` (1000), `updates` (1100). Hub by its own order: `home` (0), `quickResume` (100), `sleep` (200), `inGame` (300), `overlay` (400), `performance` (500), `controller` (600), `desktopControlsSettings` (700), `library` (800), `storage` (900), `accounts` (1000), `system` (1100), `updates` (1200). |
+| `game.action` | What ≡ Options is open for | A library game: `play` (0), `power` (100), `desktopControls` (200), `artwork` (300), `launchOptions` (400), `rename` (500), `hide` (600), `achievements` (700), `refreshArtwork` (800), `installFolder` (900), `remove` (1000), `uninstall` (1100). A store game: `playInstalled` (0), `downloadStatus` (100), `pauseDownload` (200), `cancelDownload` (300), `install` (400). The details under them aren't contributions. |
+
+A Settings category without rows or a page of its own is left out, so Sleep shows on the hub only where its rows apply.
+In the rail, Sleep's rows are a section of Quick Resume.

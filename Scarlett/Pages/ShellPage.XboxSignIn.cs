@@ -55,7 +55,7 @@ namespace Scarlett.Pages
                 code.Text = device.UserCode;
                 if (Uri.TryCreate(device.VerificationUri, UriKind.Absolute, out var link) && link.Scheme == "https")
                 {
-                    try { await ShowPhoneCodeAsync(phone, link); phone.Visibility = Visibility.Visible; }
+                    try { await PhoneCode.ShowAsync(phone, link); phone.Visibility = Visibility.Visible; }
                     catch (Exception ex) { DebugLogger.Log($"[Xbox] QR code: {ex.GetType().Name}"); }
                 }
                 bool ok = await XboxFriends.FinishSignInAsync(device, cts.Token);

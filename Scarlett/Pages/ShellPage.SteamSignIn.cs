@@ -53,7 +53,7 @@ namespace Scarlett.Pages
                 var cookies = await web.CoreWebView2.CookieManager.GetCookiesAsync("https://steamcommunity.com");
                 SteamCommunity.UseSession(cookies.Select(c => new System.Net.Cookie(c.Name, c.Value, c.Path, c.Domain) { Secure = c.IsSecure, HttpOnly = c.IsHttpOnly }));
                 DebugLogger.Log($"[Friends] Steam session: {cookies.Count} cookies, signed in: {SteamCommunity.HasSession}");
-                _ = RefreshSteamOwnedWithSessionAsync();
+                _ = _libraryFeed.RefreshSteamOwnedWithSessionAsync();
                 if (!renew) Services.Downloads.SteamRemoteProbe.RunIfAsked();
             }
             catch (Exception ex) { DebugLogger.Log($"[Friends] Steam session unavailable: {ex.GetType().Name} {ex.Message}"); }
