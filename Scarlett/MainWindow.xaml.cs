@@ -835,14 +835,23 @@ namespace Scarlett
             {
                 _xboxGesture.Reset();
                 _xboxDown = false;
-                if (watch) _xboxButtonPoll.Start();
-                else _xboxButtonPoll.Stop();
+                if (watch)
+                {
+                    _xboxButtonPoll.Start();
+                    GameInputGuide.Start(); // where the Xbox Allys' Xbox button is reported (XInput never shows it there)
+                }
+                else
+                {
+                    _xboxButtonPoll.Stop();
+                    GameInputGuide.Stop();
+                }
                 DebugLogger.Log($"[Input] Xbox button: {(watch ? $"watched ({ControllerInput.XboxButtonSlots()})" : "not watched")}");
             }
             bool taken = watch && DeviceButtons.TakesXboxButton(settings, XboxButtonContext());
             if (taken != _xboxButtonTaken)
                 DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} after a change of settings (map: {XboxButtonContext() ?? "outside games"})");
             _xboxButtonTaken = taken;
+            GameInputGuide.SetExclusive(taken);
         }
 
         /// <summary>
@@ -877,10 +886,12 @@ namespace Scarlett
             if (taken != _xboxButtonTaken)
             {
                 _xboxButtonTaken = taken;
+                GameInputGuide.SetExclusive(taken);
                 DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} (map: {context ?? "outside games"})");
                 ApplyWindowsShortcuts(LivingRoomMenuOn);
             }
-            bool down = ControllerInput.IsXboxButtonDown();
+            // Read both ways each time: GameInput's also remembers a tap between two reads, which must be collected.
+            bool down = GameInputGuide.ReadDown() | ControllerInput.IsXboxButtonDown();
             if (down != _xboxDown)
             {
                 // Each press and release as XInput reports it: says whether the button reaches Scarlett at all on this
