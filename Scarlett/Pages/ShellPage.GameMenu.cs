@@ -3581,7 +3581,7 @@ namespace Scarlett.Pages
             {
                 if (DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("QuickSettings"), body => Row(body, RowKind.Button, L10n.Get("AudioDisplayAndConnections"),
-                        _ => "", () => OpenFromMenu(OpenLivingRoomQuickSettings), null, icon: ""));
+                        _ => "", () => OpenFromMenu(_livingRoom.OpenQuickSettings), null, icon: ""));
                 AddCard(L10n.Get("Sound"), body =>
                 {
                     Row(body, RowKind.Slider, L10n.Get("Volume"), st => MenuVolume(st) is double v ? $"{v:0}" : "—", null, MenuStepVolume,
@@ -3622,7 +3622,7 @@ namespace Scarlett.Pages
                 AddCard("Scarlett", body =>
                 {
                     if (_menuHome && DeviceProfile.IsLivingRoom)
-                        Row(body, RowKind.Button, L10n.Get("RunningGames"), _ => "", () => OpenFromMenu(OpenRunningGames), null, icon: "");
+                        Row(body, RowKind.Button, L10n.Get("RunningGames"), _ => "", () => OpenFromMenu(_livingRoom.OpenRunningGames), null, icon: "");
                     // Over a game: the menu's own layout, changed in place (SetGameMenuLayout).
                     if (!_menuHome)
                         Segments(body, L10n.Get("MenuLayout"), new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },

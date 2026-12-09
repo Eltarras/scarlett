@@ -43,6 +43,9 @@ namespace Scarlett.Pages
         /// <summary>The game page, over the tabs; ≡ Options, the launch code and the shell's refreshes reach it here.</summary>
         private readonly GamePageSurface _gamePage;
 
+        /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
+        private readonly LivingRoomPanels _livingRoom;
+
         /// <summary>The tabs, in <see cref="Tab"/>'s order.</summary>
         private readonly ISurface[] _tabSurfaces;
 
@@ -168,6 +171,12 @@ namespace Scarlett.Pages
 
         Task IShellHost.GetStoreItemAsync(StoreItem item) => GetStoreItemAsync(item);
 
-        void IShellHost.OpenPhoneCheckout(string checkout) => OpenPhoneCheckout(checkout);
+        void IShellHost.OpenPhoneCheckout(string checkout) => _livingRoom.OpenPhoneCheckout(checkout);
+
+        void IShellHost.OpenSettingsPage(PadPanel page, string name) => PushSettingsPage(page, name);
+
+        void IShellHost.CloseAllPanels() => CloseAllPanels();
+
+        void IShellHost.RefreshGamePage() => _gamePage.Refresh();
     }
 }
