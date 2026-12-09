@@ -338,7 +338,7 @@ namespace Scarlett.Services.Library
                 o.RegularText = i.OriginalPrice;
                 o.Regular = ParsePrice(i.OriginalPrice);
             }
-            g.Description ??= i.Description;
+            if (!g.OwnDetails) g.Description ??= i.Description; // a "No match" pick stays bare
             g.HeroUrl ??= i.HeroUrl;
         }
 
@@ -369,17 +369,24 @@ namespace Scarlett.Services.Library
 
         private static async Task SteamDetailsAsync(StoreGame g)
         {
-            if (g.SteamAppId == null) return;
+            if (g.SteamAppId is not string appId) return;
             var language = GameDisplayName.StoreCode();
-            var json = await GetAsync($"https://store.steampowered.com/api/appdetails?appids={g.SteamAppId}&cc={Country}&l={language}");
+            var json = await GetAsync($"https://store.steampowered.com/api/appdetails?appids={appId}&cc={Country}&l={language}");
             if (json == null) return;
             using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement.GetProperty(g.SteamAppId);
+            var root = doc.RootElement.GetProperty(appId);
             if (!root.GetProperty("success").GetBoolean()) return;
             var d = root.GetProperty("data");
             if (d.TryGetProperty("type", out var type) && type.GetString() is "hardware" or "music" or "video") g.IsHardware = true;
-            var about = d.TryGetProperty("about_the_game", out var a) ? a.GetString() : null;
-            g.Description = HtmlToText(about) ?? g.Description ?? (d.TryGetProperty("short_description", out var sd) ? sd.GetString() : null);
+            // The player's pick keeps its own description and media; a second enrich (after a rate limit) starts afresh.
+            if (!g.OwnDetails && GameMetadata.ParseSteam(appId, json) is GameDetails details)
+            {
+                g.Description = details.Description ?? g.Description;
+                g.Screenshots.Clear();
+                g.Screenshots.AddRange(details.Screenshots);
+                g.Videos.Clear();
+                g.Videos.AddRange(details.Videos);
+            }
             var o = g.Offer(GameSource.Steam);
             if (d.TryGetProperty("is_free", out var free) && free.GetBoolean())
             {
@@ -393,17 +400,6 @@ namespace Scarlett.Services.Library
                 var init = po.TryGetProperty("initial_formatted", out var i) ? i.GetString() : null;
                 o.RegularText = string.IsNullOrEmpty(init) ? null : init;
             }
-            if (d.TryGetProperty("screenshots", out var shots))
-                foreach (var sh in shots.EnumerateArray()) g.Screenshots.Add(sh.GetProperty("path_full").GetString()!);
-            if (d.TryGetProperty("movies", out var movies))
-                foreach (var m in movies.EnumerateArray())
-                {
-                    string? url = null;
-                    foreach (var k in new[] { "hls_h264", "dash_h264" })
-                        if (m.TryGetProperty(k, out var u) && u.GetString() is { Length: > 0 } s) { url = s; break; }
-                    if (url == null && m.TryGetProperty("mp4", out var mp4) && mp4.TryGetProperty("max", out var max)) url = max.GetString();
-                    if (url != null) g.Videos.Add((m.GetProperty("name").GetString() ?? "Trailer", m.GetProperty("thumbnail").GetString() ?? "", url));
-                }
         }
 
         private static async Task XboxOfferAsync(StoreGame g)
@@ -512,17 +508,6 @@ namespace Scarlett.Services.Library
                 .FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency && c.Name.EndsWith(Country, StringComparison.OrdinalIgnoreCase); } catch { return false; } })
                 ?? CultureInfo.GetCultures(CultureTypes.SpecificCultures).FirstOrDefault(c => { try { return new RegionInfo(c.Name).ISOCurrencySymbol == currency; } catch { return false; } });
             return (cents / 100m).ToString("C", culture ?? CultureInfo.CurrentCulture);
-        }
-
-        private static string? HtmlToText(string? html)
-        {
-            if (string.IsNullOrWhiteSpace(html)) return null;
-            var text = Regex.Replace(html, @"<(br|/p|/h\d|/li)\s*/?>", "\n", RegexOptions.IgnoreCase);
-            text = Regex.Replace(text, @"<li[^>]*>", "• ", RegexOptions.IgnoreCase);
-            text = Regex.Replace(text, "<[^>]+>", "");
-            text = WebUtility.HtmlDecode(text);
-            text = Regex.Replace(text, @"\n{3,}", "\n\n").Trim();
-            return text.Length == 0 ? null : text;
         }
     }
 }

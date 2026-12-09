@@ -34,6 +34,7 @@ namespace Scarlett.Pages
         private bool _pageOpen;
         private LibraryEntry? _pageEntry;
         private StoreGame? _product;              // store data: offers, description, media
+        private (StoreGame? Product, Task Load) _detailsLoad = (null, Task.CompletedTask); // the newest details load
         private string _pageKey = "";
         private List<GameCopy> _copies = new();
         private int _copyIndex;
@@ -71,6 +72,7 @@ namespace Scarlett.Pages
             var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
             _pageKey = UnifiedStore.Key(match);
             _product = store ?? (_storeFeed.Games.TryGetValue(_pageKey, out var known) ? known : NewStoreGame(entry));
+            if (entry != null && _product != null) GameMetadataService.ApplyCached(_product, _pageKey);
             _pageZone = 0;
             _pageCol = 0;
             BuildCopies(preferred);
@@ -80,7 +82,7 @@ namespace Scarlett.Pages
             GpLogo.Visibility = Visibility.Collapsed;
             GpLogo.Source = null;
             GpArt.Source = null;
-            GpDesc.Text = _product?.Description ?? L10n.Get("LoadingDetails");
+            GpDesc.Text = PageDescription("LoadingDetails");
             GpDescScroll.ChangeView(null, 0, null, true);
             GpBackText.Text = L10n.Get(_catalogBehindGame != null ? "Back" : _tab switch
             {
@@ -97,19 +99,68 @@ namespace Scarlett.Pages
             UiSound.Play(ElementSoundKind.Show);
 
             LoadPageArt(entry?.Primary, store, match);
-            if (_product != null && !_product.Enriched)
+            if (_product != null && !_product.Enriched) _ = LoadPageDetailsAsync(_product, entry, _pageKey);
+        }
+
+        /// <summary>The About text: the player's own description always wins over the store's.</summary>
+        private string PageDescription(string fallbackKey) =>
+            GameMetadataService.Choices.Description(_pageEntry?.Games.Select(g => g.Key) ?? Enumerable.Empty<string>())
+            ?? _product?.Description ?? L10n.Get(fallbackKey);
+
+        /// <summary>
+        /// Where the details come from (the player's pick, a Steam match, the Xbox / GOG record), then every store's
+        /// offer and Steam's record; a library game's result is kept on disk for next time.
+        /// </summary>
+        private async Task LoadPageDetailsAsync(StoreGame p, LibraryEntry? entry, string pageKey, bool reset = false)
+        {
+            // One load at a time per product: a reload (the player changed a pick) waits for the one still running, then
+            // clears what it loaded, so two loads never fill the same lists at once.
+            var earlier = _detailsLoad.Product == p ? _detailsLoad.Load : Task.CompletedTask;
+            var load = Task.Run(async () =>
             {
-                var p = _product;
-                _ = UnifiedStore.EnrichAsync(p).ContinueWith(_ => DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (!_pageOpen || _product != p) return;
-                    GpDesc.Text = p.Description ?? L10n.Get("NoDescriptionAvailable");
-                    BuildMedia();
-                    BuildCopies(_launchGame);
-                    RefreshGamePage();
-                    _storeFeed.RefreshPrices();
-                }), TaskScheduler.Default);
+                await earlier;
+                if (reset) GameMetadataService.Reset(p);
+                await GameMetadataService.ResolveAsync(p, entry);
+                await UnifiedStore.EnrichAsync(p);
+                if (entry != null) GameMetadataService.Remember(p, pageKey);
+            });
+            // Never faulted, so the next load can await it safely.
+            _detailsLoad = (p, load.ContinueWith(t =>
+            {
+                if (t.Exception != null) DebugLogger.Log($"[Metadata] page details failed: {t.Exception.GetBaseException().Message}");
+            }, TaskScheduler.Default));
+            await _detailsLoad.Load;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_pageOpen || _product != p) return;
+                GpDesc.Text = PageDescription("NoDescriptionAvailable");
+                BuildMedia();
+                BuildCopies(_launchGame);
+                RefreshGamePage();
+                _storeFeed.RefreshPrices();
+            });
+        }
+
+        /// <summary>
+        /// The player changed how a game's details are found: forget what was loaded (and cached) and load them again,
+        /// at once when its page is open, otherwise the next time it opens.
+        /// </summary>
+        private void ReloadPageDetails(Game g)
+        {
+            if (_pageOpen && _pageEntry != null && _pageEntry.Games.Contains(g) && _product is StoreGame p)
+            {
+                GameMetadataService.Cache.Remove(_pageKey);
+                GpDesc.Text = GameMetadataService.Choices.Description(_pageEntry.Games.Select(x => x.Key)) ?? L10n.Get("LoadingDetails");
+                BuildMedia(empty: true);
+                if (_pageZone == 1) _pageZone = 0;
+                RefreshGamePage();
+                _ = LoadPageDetailsAsync(p, _pageEntry, _pageKey, reset: true);
+                return;
             }
+            var entry = EntryFor(g);
+            var key = UnifiedStore.Key(entry.MatchName is { Length: > 0 } m ? m : entry.Name);
+            GameMetadataService.Cache.Remove(key);
+            if (_storeFeed.Games.TryGetValue(key, out var known)) GameMetadataService.Reset(known);
         }
 
         /// <summary>Store data for a library game (description, media) when the Store hasn't loaded it yet.</summary>
@@ -339,15 +390,17 @@ namespace Scarlett.Pages
 
         // ── Media ───────────────────────────────────────────────────────
 
-        private void BuildMedia()
+        /// <param name="empty">Show no media: the product's are about to be loaded again.</param>
+        private void BuildMedia(bool empty = false)
         {
             GpMedia.Children.Clear();
             _media.Clear();
             var p = _product;
-            if (p != null)
+            if (p != null && !empty)
             {
-                foreach (var (_, thumb, url) in p.Videos) AddMedia(true, thumb, url);
-                foreach (var shot in p.Screenshots) AddMedia(false, shot.Replace(".1920x1080", ".600x338"), shot);
+                // Copies: a details load running on another thread may be refilling the lists.
+                foreach (var video in p.Videos.ToArray()) AddMedia(true, video.Thumb, video.Url);
+                foreach (var shot in p.Screenshots.ToArray()) AddMedia(false, shot.Thumb, shot.Url);
             }
             GpMediaLabel.Visibility = _media.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             _mediaIndex = Math.Min(_mediaIndex, Math.Max(0, _media.Count - 1));

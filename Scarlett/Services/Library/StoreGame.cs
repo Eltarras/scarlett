@@ -23,14 +23,24 @@ namespace Scarlett.Services.Library
         public required string Key { get; init; }
         public required string Title { get; set; }
         public string? SteamAppId { get; set; }
+        /// <summary>
+        /// The Steam id came from a title match or the player's pick, not from Steam itself: a changed pick takes it,
+        /// and the Steam price it brought, away again.
+        /// </summary>
+        public bool SteamIdMatched { get; set; }
         public string? WideUrl { get; set; }
         public string? HeroUrl { get; set; }
         public string? CoverUrl { get; set; }
         public string? Description { get; set; }
         public List<StoreOffer> Offers { get; } = new();
-        public List<string> Screenshots { get; } = new();
-        public List<(string Name, string Thumb, string Url)> Videos { get; } = new();
+        public List<MetadataMedia> Screenshots { get; } = new();
+        public List<MetadataVideo> Videos { get; } = new();
         public bool Enriched { get; set; }
+        /// <summary>
+        /// The description and media came from the player's pick (another store's record, or none at all), so Steam's
+        /// record must not replace them; prices still come from every store.
+        /// </summary>
+        public bool OwnDetails { get; set; }
         public bool IsHardware { get; set; }
         public (GameSource Source, string? Price, int? Savings)? FeaturedDeal { get; set; }
         public string? EpicPromotion { get; set; }

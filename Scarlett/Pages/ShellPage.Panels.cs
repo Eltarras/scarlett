@@ -175,6 +175,8 @@ namespace Scarlett.Pages
                     rows.Add(DesktopInGameRow(g));
                 if (!g.IsApp) // apps get no game art
                     rows.Add(new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "\uEB9F", Invoke = () => OpenArtMenu(g) });
+                if (!g.IsApp)
+                    rows.Add(new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
                 if (GameLaunchOptions.Supports(g) || GameLaunchOptions.Get(g) != null)
                     rows.Add(new PadRow
                     {
@@ -498,10 +500,10 @@ namespace Scarlett.Pages
 
         }
 
-        private void OpenArtworkSearch(string current, Action<string?> search)
+        private void OpenArtworkSearch(string current, Action<string?> search, string? title = null, string? subtitle = null)
         {
             var box = new TextBox { Text = current, PlaceholderText = L10n.Get("GameName"), MaxLength = 180, IsSpellCheckEnabled = false };
-            var p = new PadPanel(PanelSide.Right, L10n.Get("ArtworkSearch"), L10n.Get("SearchByGameName"), 440) { Extra = box };
+            var p = new PadPanel(PanelSide.Right, title ?? L10n.Get("ArtworkSearch"), subtitle ?? L10n.Get("SearchByGameName"), 440) { Extra = box };
             void Submit(string? query)
             {
                 Pop();
@@ -529,6 +531,122 @@ namespace Scarlett.Pages
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             Push(p);
             DispatcherQueue.TryEnqueue(TypeTitle);
+        }
+
+        // ── Game details ────────────────────────────────────────────────
+
+        private void OpenDetailsMenu(Game g)
+        {
+            var keys = new[] { g.Key };
+            var p = new PadPanel(PanelSide.Right, L10n.Get("GameDetails"), g.Name);
+            var rows = new List<PadRow>();
+            if (g.Source != GameSource.Steam) // a Steam game always uses its own record
+                rows.Add(new PadRow
+                {
+                    Label = L10n.Get("LookUpDetails"),
+                    Detail = L10n.Get("LookUpDetailsDescription"),
+                    Glyph = "\uE721",
+                    Value = () => GameMetadataService.Choices.Match(keys) is { } pick
+                        ? pick.Source == GameMetadata.NoSource ? L10n.Get("None") : pick.Title
+                        : L10n.Get("Automatic"),
+                    Invoke = () => OpenDetailsPicker(g),
+                });
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("WriteYourOwnDescription"),
+                Detail = L10n.Get("WriteYourOwnDescriptionDetail"),
+                Glyph = "\uE70F",
+                Value = () => GameMetadataService.Choices.Description(keys) != null ? L10n.Get("On") : "",
+                Invoke = () => EditOwnDescription(g),
+            });
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("ResetDetailsToAutomatic"),
+                Glyph = "\uE777",
+                Invoke = () =>
+                {
+                    GameMetadataService.Choices.Clear(g.Key);
+                    ReloadPageDetails(g);
+                    CloseAllPanels();
+                    ShowToast(L10n.Get("DetailsReset"));
+                },
+            });
+            p.List.SetRows(rows);
+            Push(p);
+        }
+
+        private void EditOwnDescription(Game g)
+        {
+            var panel = _panels[^1];
+            EditText(L10n.Get("WriteYourOwnDescription"), L10n.Get("OwnDescriptionHint"), GameMetadataService.Choices.Description(new[] { g.Key }), value =>
+            {
+                GameMetadataService.Choices.SetDescription(g.Key, value);
+                if (_pageOpen && _pageEntry != null && _pageEntry.Games.Contains(g))
+                    GpDesc.Text = PageDescription(_product?.Enriched == true ? "NoDescriptionAvailable" : "LoadingDetails");
+                panel.List.RefreshValues();
+            }, multiline: true);
+        }
+
+        /// <summary>
+        /// "Look up details": search Steam, Xbox and GOG and pick the game, like the artwork picker. The pick is kept per
+        /// game; "No match" leaves the page without store details.
+        /// </summary>
+        private void OpenDetailsPicker(Game g)
+        {
+            var grid = new CoverGrid();
+            grid.SetAspectColumns(3, ArtworkService.LandscapeAspect);
+            var searchButton = new Button { Content = L10n.Get("SearchByGameName"), Margin = new Thickness(6, 0, 0, 8) };
+            var p = new PadPanel(PanelSide.Full, L10n.Get("ChooseTheGame"), g.Name) { Extra = searchButton };
+            p.SetBody(grid);
+            p.SetHints(("A", L10n.Get("UseThis")), ("Y", L10n.Get("Search")), ("B", L10n.Get("Back")));
+
+            string? currentSearch = null;
+            int searchRequest = 0;
+            void EditSearch() => OpenArtworkSearch(currentSearch ?? g.MatchName, query => _ = LoadResultsAsync(query), L10n.Get("LookUpDetails"));
+            searchButton.Click += (_, _) => EditSearch();
+            p.ExtraInput = b =>
+            {
+                if (b == PadButton.Y) { EditSearch(); return true; }
+                return b != PadButton.B && grid.Handle(b);
+            };
+            grid.Activated += item =>
+            {
+                if (item.Tag is not MetadataMatch match || _panels.LastOrDefault() != p) return;
+                GameMetadataService.Choices.SetMatch(g.Key, match);
+                ReloadPageDetails(g);
+                CloseAllPanels();
+                ShowToast(L10n.Get("DetailsUpdated"));
+            };
+            Push(p);
+            _ = LoadResultsAsync(null);
+
+            async Task LoadResultsAsync(string? query)
+            {
+                int request = ++searchRequest;
+                currentSearch = query;
+                p.Title = query ?? g.Name;
+                grid.SetItems(Array.Empty<CoverItem>(), L10n.Get("LookingForGames"));
+                var results = await GameMetadataService.SearchAsync(query ?? g.MatchName);
+                if (request != searchRequest || !_panels.Contains(p)) return;
+                var items = new List<CoverItem>();
+                foreach (var result in results)
+                {
+                    var image = result.ImageUrl;
+                    items.Add(new CoverItem
+                    {
+                        Tag = new MetadataMatch(result.Source, result.Id, result.Title),
+                        Title = result.Title,
+                        // The title under the art is covered once the art loads: the badge names the edition too.
+                        Badge = GameMetadataService.StoreName(result.Source) + " · " + result.Title,
+                        Artwork = image == null ? null : () => ArtworkService.GetUrlAsync(image, GameMetadataService.ImageCacheKey(image)),
+                        DecodeWidth = 600,
+                        ArtStretch = Stretch.UniformToFill,
+                    });
+                }
+                if (items.Count > 0)
+                    items.Add(new CoverItem { Tag = new MetadataMatch(GameMetadata.NoSource, "", ""), Title = L10n.Get("NoMatch"), Icon = "\uE711" });
+                grid.SetItems(items, L10n.Get("NoGamesFoundTryAnotherName"));
+            }
         }
 
         private bool _switchingControl;
@@ -1304,7 +1422,8 @@ namespace Scarlett.Pages
             });
         }
 
-        private void EditText(string title, string hint, string? current, Action<string?> save)
+        /// <param name="multiline">A box for a paragraph or more (a description): Enter starts a new line.</param>
+        private void EditText(string title, string hint, string? current, Action<string?> save, bool multiline = false)
         {
             var box = new TextBox
             {
@@ -1314,6 +1433,14 @@ namespace Scarlett.Pages
                 Margin = new Thickness(16, 0, 16, 16),
                 IsSpellCheckEnabled = false,
             };
+            if (multiline)
+            {
+                box.AcceptsReturn = true;
+                box.TextWrapping = TextWrapping.Wrap;
+                box.Height = 220;
+                box.MaxLength = 4000;
+                ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+            }
             var p = new PadPanel(PanelSide.Full, L10n.Get("Enter"), title, settingsRows: true);
             p.Extra = box;
             p.List.SetRows(new[]
@@ -1330,7 +1457,8 @@ namespace Scarlett.Pages
                     } },
                 new PadRow { Label = L10n.Get("Save"), Glyph = "\uE74E", Invoke = () =>
                     {
-                        save(SettingsStore.Clean(box.Text));
+                        // A text box ends its lines with \r; keep plain \n so the text shows the same everywhere.
+                        save(SettingsStore.Clean(multiline ? box.Text.Replace("\r\n", "\n").Replace('\r', '\n') : box.Text));
                         p.Back?.Invoke();
                         ShowToast(L10n.Get("Saved"));
                     } },
