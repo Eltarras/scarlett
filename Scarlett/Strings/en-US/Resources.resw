@@ -7040,6 +7040,10 @@
     <value>Legion R</value>
     <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Legion Go's Legion R button</comment>
   </data>
+  <data name="DeviceButtonXbox" xml:space="preserve">
+    <value>Xbox button</value>
+    <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Xbox button of the ROG Xbox Ally / Xbox Ally X (top left)</comment>
+  </data>
   <data name="MapInGames" xml:space="preserve">
     <value>In games</value>
     <comment>ControllerMap.cs, ShellPage.ControllerPanel.cs — Controller panel: the base map used while a game or app from the library is in front and has no map of its own (was "Default map")</comment>
@@ -7067,6 +7071,18 @@
   <data name="DeviceActionLibrary" xml:space="preserve">
     <value>Scarlett's Library</value>
     <comment>ControllerMap.DeviceButtons.cs — Controller panel: a device button opens Scarlett's Library</comment>
+  </data>
+  <data name="DeviceActionWindows" xml:space="preserve">
+    <value>Windows</value>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
+  </data>
+  <data name="XboxPressWindowsDescription" xml:space="preserve">
+    <value>Windows keeps the press, as without Scarlett: it opens Game Bar.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+  </data>
+  <data name="XboxHoldWindowsDescription" xml:space="preserve">
+    <value>Windows keeps the long press, as without Scarlett.</value>
+    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Device buttons</value>
@@ -7111,6 +7127,10 @@
   <data name="DevicePressLeavesNoMenu" xml:space="preserve">
     <value>Any other choice leaves no button for the in-game menu.</value>
     <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
+  </data>
+  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
+    <value>While this applies, Scarlett turns off “Allow your controller to open Game Bar” in Windows and turns it back on afterwards.</value>
+    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>Base maps</value>
