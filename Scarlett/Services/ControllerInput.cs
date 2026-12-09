@@ -6,8 +6,6 @@ using Windows.Gaming.Input;
 
 namespace Scarlett.Services
 {
-    public enum PadButton { Up, Down, Left, Right, A, B, X, Y, LB, RB, LT, RT, Menu, View }
-
     /// <summary>
     /// Polls controllers at ~60 Hz and turns them into button presses, with auto-repeat for
     /// directions. Fires on the UI thread. The non-activating in-game menu leaves the game's window in the
@@ -201,6 +199,17 @@ namespace Scarlett.Services
             for (uint slot = 0; slot < 4; slot++)
                 if (XInputGetState(slot, out var state) == 0 && (state.Buttons & viewAndMenu) == viewAndMenu) down = true;
             return down;
+        }
+
+        /// <summary>
+        /// A button of any controller is down, as a game would read it (sticks and triggers don't count). The in-game
+        /// menu waits for this to clear before it unfreezes the game, so the game doesn't take the press that closed it.
+        /// </summary>
+        internal static bool IsAnyButtonDown()
+        {
+            for (uint slot = 0; slot < 4; slot++)
+                if (XInputGetState(slot, out var state) == 0 && state.Buttons != 0) return true;
+            return false;
         }
 
         /// <summary>

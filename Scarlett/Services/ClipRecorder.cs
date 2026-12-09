@@ -104,13 +104,21 @@ namespace Scarlett.Services
             return px;
         }
 
-        /// <summary>One box blur pass over BGRA pixels, along rows or columns (alpha comes out opaque). Also MenuBackdrop's.</summary>
-        internal static void BoxBlur(byte[] src, byte[] dst, int w, int h, int r, bool horizontal)
+        /// <summary>
+        /// One box blur pass over BGRA pixels, along rows or columns (alpha comes out opaque). Also MenuBackdrop's, which
+        /// asks for every core (<paramref name="parallel"/>): the menu is opening and the player is waiting for it. The
+        /// recorder blurs beside a running game and keeps to its one thread.
+        /// </summary>
+        internal static void BoxBlur(byte[] src, byte[] dst, int w, int h, int r, bool horizontal, bool parallel = false)
         {
             int lines = horizontal ? h : w, len = horizontal ? w : h;
             int step = horizontal ? 4 : w * 4, lineStep = horizontal ? w * 4 : 4;
             int window = 2 * r + 1;
-            for (int line = 0; line < lines; line++)
+            // Each line reads and writes only its own pixels.
+            if (parallel) System.Threading.Tasks.Parallel.For(0, lines, Line);
+            else for (int line = 0; line < lines; line++) Line(line);
+
+            void Line(int line)
             {
                 int start = line * lineStep;
                 for (int c = 0; c < 3; c++)

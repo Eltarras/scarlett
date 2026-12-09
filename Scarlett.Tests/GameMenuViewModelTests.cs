@@ -1,0 +1,366 @@
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    public sealed class GameMenuViewModelTests
+    {
+        private static SuspendedGame Frozen(string key, int minutesAgo) =>
+            new() { Key = key, Name = key, At = new DateTime(2026, 12, 8, 12, 0, 0).AddMinutes(-minutesAgo) };
+
+        private sealed class Harness
+        {
+            public readonly List<SuspendedGame> Suspended = new();
+            public JsonObject? State;
+            public bool Power = true;
+            public readonly List<(string Id, object? Argument)> Pressed = new();
+            public readonly GameMenuViewModel Model;
+
+            public Harness(params SuspendedGame[] suspended)
+            {
+                Suspended.AddRange(suspended);
+                Model = new GameMenuViewModel(() => Suspended, () => State, () => Power, (id, argument) => Pressed.Add((id, argument)));
+            }
+        }
+
+        private static JsonObject PowerState(int watts, bool manual = false) => new()
+        {
+            ["src"] = "battery",
+            ["watts"] = new JsonObject
+            {
+                ["default"] = new JsonObject { ["battery"] = watts },
+                ["manual"] = new JsonObject { ["default"] = new JsonObject { ["battery"] = manual } },
+            },
+        };
+
+        [Fact]
+        public void TheContractIdsNeverChange()
+        {
+            // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
+            var model = new Harness().Model;
+            Assert.Equal(
+                new[] { "gamemenu.actions", "gamemenu.context", "gamemenu.cursor", "gamemenu.power-mode", "gamemenu.switch-to",
+                    "gamemenu.tab", "gamemenu.tabs", "gamemenu.tiles" },
+                model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal(
+                new[] { "gamemenu.close", "gamemenu.close-game", "gamemenu.home", "gamemenu.power.next", "gamemenu.power.previous",
+                    "gamemenu.resume", "gamemenu.select", "gamemenu.suspend", "gamemenu.switch-to.select", "gamemenu.tab.next",
+                    "gamemenu.tab.previous", "gamemenu.tab.select" },
+                model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" },
+                new[] { GameMenuViewModel.PowerTile, GameMenuViewModel.BrightnessTile, GameMenuViewModel.VolumeTile,
+                    GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile });
+        }
+
+        [Fact]
+        public void OverAGameEveryTabShowsAndItOpensOnTheGame()
+        {
+            var model = new Harness().Model;
+            model.OpenOverGame("steam:a");
+            Assert.False(model.OverHome);
+            Assert.Equal("game", model.Read(GameMenuViewModel.ContextFeed));
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(MenuTab.Game, model.Read(GameMenuViewModel.TabFeed));
+            Assert.Equal(0, model.TabIndex);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
+                (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.Equal("gamemenu.game:0", model.FocusId);
+        }
+
+        [Fact]
+        public void OverHomeThereIsNoGameTabAndItOpensOnSystem()
+        {
+            var model = new Harness().Model;
+            model.OpenOverHome(null);
+            Assert.True(model.OverHome);
+            Assert.Equal("home", model.Read(GameMenuViewModel.ContextFeed));
+            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.Equal(2, model.TabIndex);
+            Assert.Empty((IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+        }
+
+        [Fact]
+        public void OverHomeTheAskedTabIsHonouredOnlyWhenItIsThere()
+        {
+            var model = new Harness().Model;
+            model.OpenOverHome(MenuTab.Controller);
+            Assert.Equal(MenuTab.Controller, model.Tab);
+            model.OpenOverHome(MenuTab.Game);
+            Assert.Equal(MenuTab.System, model.Tab);
+        }
+
+        [Fact]
+        public void TheTourPreviewIsTheMenuOverAGameOnTheGameTab()
+        {
+            var model = new Harness().Model;
+            model.Preview("steam:a");
+            Assert.False(model.OverHome);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(4, model.Tabs.Count);
+        }
+
+        [Fact]
+        public void LbAndRbGoRoundTheEnds()
+        {
+            var model = new Harness().Model;
+            model.OpenOverGame("steam:a");
+            Assert.True(model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Performance, model.Tab);
+
+            model.OpenOverHome(null);
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(MenuTab.Performance, model.Tab);
+        }
+
+        [Fact]
+        public void ChangingTabPutsTheCursorOnTheFirstThing()
+        {
+            var model = new Harness().Model;
+            model.OpenOverGame("steam:a");
+            model.ItemsBuilt(6);
+            Assert.True(model.Run(GameMenuViewModel.Select, 4));
+            Assert.True(model.Run(GameMenuViewModel.NextTab));
+            Assert.Equal(0, model.Cursor);
+
+            model.ItemsBuilt(6);
+            Assert.True(model.Run(GameMenuViewModel.Select, 3));
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.System));
+            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.Equal(0, model.Cursor);
+        }
+
+        [Fact]
+        public void SelectingATabTheMenuDoesNotHaveDoesNothing()
+        {
+            var model = new Harness().Model;
+            model.OpenOverHome(MenuTab.Controller);
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, MenuTab.Game));
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, "system"));
+            Assert.Equal(MenuTab.Controller, model.Tab);
+        }
+
+        [Fact]
+        public void TheCursorStaysAcrossARebuildAndWithinItsEnds()
+        {
+            var model = new Harness().Model;
+            model.OpenOverGame("steam:a");
+            model.ItemsBuilt(5);
+            Assert.True(model.Run(GameMenuViewModel.Select, 3));
+            model.ItemsBuilt(5);
+            Assert.Equal(3, model.Read(GameMenuViewModel.CursorFeed));
+            Assert.Equal("gamemenu.game:3", model.FocusId);
+
+            // Fewer things after a rebuild: the cursor goes to the last.
+            model.ItemsBuilt(2);
+            Assert.Equal(1, model.Cursor);
+
+            Assert.True(model.Run(GameMenuViewModel.Select, 0));
+            Assert.False(model.Run(GameMenuViewModel.Select, -1));
+            Assert.False(model.Run(GameMenuViewModel.Select, 2));
+            Assert.False(model.Run(GameMenuViewModel.Select, "1"));
+            Assert.Equal(0, model.Cursor);
+        }
+
+        [Fact]
+        public void ATabWithNothingOnItKeepsTheCursorAtTheStart()
+        {
+            var model = new Harness().Model;
+            model.OpenOverGame("steam:a");
+            model.ItemsBuilt(0);
+            Assert.Equal(0, model.Cursor);
+            Assert.False(model.Run(GameMenuViewModel.Select, 0));
+        }
+
+        [Fact]
+        public void OpeningAgainStartsAtTheFirstThing()
+        {
+            var model = new Harness().Model;
+            model.OpenOverGame("steam:a");
+            model.ItemsBuilt(4);
+            model.Run(GameMenuViewModel.Select, 2);
+            model.Closed();
+            model.OpenOverGame("steam:a");
+            Assert.Equal(0, model.Cursor);
+        }
+
+        [Fact]
+        public void TheGameTabsButtonsPressTheirIds()
+        {
+            var harness = new Harness();
+            harness.Model.OpenOverGame("steam:a");
+            foreach (var id in new[] { GameMenuViewModel.Resume, GameMenuViewModel.Home, GameMenuViewModel.Suspend, GameMenuViewModel.CloseGame })
+                Assert.True(harness.Model.Run(id));
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
+                harness.Pressed.Select(p => p.Id));
+        }
+
+        [Fact]
+        public void OverHomeTheGameButtonsDoNothing()
+        {
+            var harness = new Harness(Frozen("steam:b", 1));
+            harness.Model.OpenOverHome(null);
+            foreach (var id in new[] { GameMenuViewModel.Resume, GameMenuViewModel.Home, GameMenuViewModel.Suspend, GameMenuViewModel.CloseGame })
+                Assert.False(harness.Model.Run(id));
+            Assert.False(harness.Model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.Empty(harness.Pressed);
+            Assert.Empty((List<SuspendedGame>)harness.Model.Read(GameMenuViewModel.SwitchToFeed)!);
+        }
+
+        [Fact]
+        public void CloseIsPressedOverAGameAndOverHome()
+        {
+            var harness = new Harness();
+            harness.Model.OpenOverGame("steam:a");
+            Assert.True(harness.Model.Run(GameMenuViewModel.Close));
+            harness.Model.OpenOverHome(null);
+            Assert.True(harness.Model.Run(GameMenuViewModel.Close));
+            Assert.Equal(new[] { "gamemenu.close", "gamemenu.close" }, harness.Pressed.Select(p => p.Id));
+        }
+
+        [Fact]
+        public void SwitchToPressesWithTheGamesKey()
+        {
+            var harness = new Harness();
+            harness.Model.OpenOverGame("steam:a");
+            Assert.True(harness.Model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.False(harness.Model.Run(GameMenuViewModel.SwitchTo, ""));
+            Assert.False(harness.Model.Run(GameMenuViewModel.SwitchTo));
+            Assert.Equal(new[] { ("gamemenu.switch-to.select", (object?)"steam:b") }, harness.Pressed);
+        }
+
+        [Fact]
+        public void SwitchTargetsLeaveOutTheGameAndRepeatsLatestFirst()
+        {
+            var harness = new Harness(Frozen("steam:a", 1), Frozen("steam:b", 30), Frozen("steam:c", 5), Frozen("steam:b", 60));
+            harness.Model.OpenOverGame("steam:a");
+            var targets = (List<SuspendedGame>)harness.Model.Read(GameMenuViewModel.SwitchToFeed)!;
+            Assert.Equal(new[] { "steam:c", "steam:b" }, targets.Select(g => g.Key));
+            Assert.Equal(new[] { "steam:c", "steam:b" }, harness.Model.SwitchTargets("steam:a").Select(g => g.Key));
+            Assert.Empty(new Harness().Model.SwitchTargets("steam:a"));
+        }
+
+        [Fact]
+        public void TheQuickTilesFollowTheDevice()
+        {
+            var model = new Harness().Model;
+            Assert.Empty((IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
+
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" },
+                model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true)));
+            Assert.Equal(new[] { "vol", "ov", "fsr4" },
+                model.PickTiles(new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: true, FrameGen: false)));
+            Assert.Equal(new[] { "vol", "ov", "fsr4" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
+        }
+
+        [Fact]
+        public void ALivingRoomPcHasNoBrightnessOrDriverTiles()
+        {
+            var model = new Harness().Model;
+            Assert.Equal(new[] { "power", "vol", "ov" },
+                model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: true, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true)));
+        }
+
+        [Fact]
+        public void TriggersStepThePowerOnlyOnTheGameTabOverAGame()
+        {
+            var harness = new Harness();
+            harness.Model.OpenOverGame("steam:a");
+            Assert.True(harness.Model.TriggersStepPower);
+            Assert.True(harness.Model.Run(GameMenuViewModel.PowerDown));
+            Assert.True(harness.Model.Run(GameMenuViewModel.PowerUp));
+            Assert.Equal(new[] { "gamemenu.power.previous", "gamemenu.power.next" }, harness.Pressed.Select(p => p.Id));
+
+            harness.Model.Run(GameMenuViewModel.NextTab);
+            Assert.False(harness.Model.Run(GameMenuViewModel.PowerUp));
+
+            harness.Model.OpenOverHome(null);
+            Assert.False(harness.Model.Run(GameMenuViewModel.PowerUp));
+
+            harness.Power = false;
+            harness.Model.OpenOverGame("steam:a");
+            Assert.False(harness.Model.TriggersStepPower);
+            Assert.False(harness.Model.Run(GameMenuViewModel.PowerDown));
+            Assert.Equal(2, harness.Pressed.Count);
+        }
+
+        [Fact]
+        public void ThePowerModeComesFromCommandCentersState()
+        {
+            var harness = new Harness();
+            Assert.Null(harness.Model.Read(GameMenuViewModel.PowerModeFeed));
+
+            harness.State = PowerState(17);
+            Assert.Equal("perf", harness.Model.Read(GameMenuViewModel.PowerModeFeed));
+            harness.State = PowerState(17, manual: true);
+            Assert.Equal("manual", harness.Model.Read(GameMenuViewModel.PowerModeFeed));
+
+            // Scarlett's power control turned off in Command Center: no mode of Scarlett's.
+            harness.State = PowerState(25);
+            harness.State["scarlett"] = false;
+            Assert.Null(harness.Model.Read(GameMenuViewModel.PowerModeFeed));
+        }
+
+        [Fact]
+        public void TheModeReadsPresetsWindowsAndManual()
+        {
+            Assert.Equal("silent", GameMenuState.MenuMode(PowerState(13)));
+            Assert.Equal("turbo", GameMenuState.MenuMode(PowerState(25)));
+            Assert.Equal("windows", GameMenuState.MenuMode(PowerState(0)));
+            Assert.Equal("manual", GameMenuState.MenuMode(PowerState(20)));
+            Assert.Equal(20, GameMenuState.MenuWatts(PowerState(20)));
+            Assert.Equal("battery", GameMenuState.MenuSource(new JsonObject()));
+        }
+
+        [Fact]
+        public void AGamesProfileWinsOverTheDefault()
+        {
+            var st = PowerState(13);
+            st["src"] = "plugged";
+            ((JsonObject)st["watts"]!)["default"]!["plugged"] = 13;
+            ((JsonObject)st["watts"]!)["game"] = new JsonObject { ["battery"] = -1, ["plugged"] = 25 };
+            Assert.True(GameMenuState.MenuProfileOn(st));
+            Assert.Equal(25, GameMenuState.MenuWatts(st));
+            Assert.Equal("turbo", GameMenuState.MenuMode(st));
+        }
+
+        [Fact]
+        public void TheStateReadersAreTyped()
+        {
+            var st = new JsonObject { ["n"] = 4, ["d"] = 2.5, ["b"] = true, ["s"] = "x", ["o"] = new JsonObject() };
+            Assert.Equal(4, GameMenuState.Num(st, "n"));
+            Assert.Equal(2.5, GameMenuState.Num(st, "d"));
+            Assert.Null(GameMenuState.Num(st, "s"));
+            Assert.True(GameMenuState.Bool(st, "b"));
+            Assert.Null(GameMenuState.Bool(st, "n"));
+            Assert.Equal("x", GameMenuState.Str(st, "s"));
+            Assert.NotNull(GameMenuState.Obj(st, "o"));
+            Assert.Null(GameMenuState.Obj(null, "o"));
+
+            var made = GameMenuState.Sub(st, "new");
+            Assert.Same(made, st["new"]);
+        }
+
+        [Fact]
+        public void LtAndRtStepThroughTheModesAndStopAtTheEnds()
+        {
+            Assert.Equal(new[] { "silent", "perf", "turbo", "manual" }, GameMenuState.QuickModes);
+            Assert.Equal("perf", GameMenuState.NextQuickMode("silent", +1));
+            Assert.Equal("turbo", GameMenuState.NextQuickMode("manual", -1));
+            Assert.Null(GameMenuState.NextQuickMode("silent", -1));
+            Assert.Null(GameMenuState.NextQuickMode("manual", +1));
+            Assert.Equal("silent", GameMenuState.NextQuickMode("windows", +1));
+            Assert.Equal("silent", GameMenuState.NextQuickMode("windows", -1));
+        }
+    }
+}

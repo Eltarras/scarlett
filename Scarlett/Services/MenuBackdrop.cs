@@ -78,8 +78,8 @@ namespace Scarlett.Services
             var tmp = new byte[Pixels.Length];
             for (int pass = 0; pass < 3; pass++)
             {
-                ClipRecorder.BoxBlur(Pixels, tmp, Width, Height, radius, horizontal: true);
-                ClipRecorder.BoxBlur(tmp, Pixels, Width, Height, radius, horizontal: false);
+                ClipRecorder.BoxBlur(Pixels, tmp, Width, Height, radius, horizontal: true, parallel: true);
+                ClipRecorder.BoxBlur(tmp, Pixels, Width, Height, radius, horizontal: false, parallel: true);
             }
         }
 

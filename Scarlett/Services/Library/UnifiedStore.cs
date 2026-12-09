@@ -122,7 +122,7 @@ namespace Scarlett.Services.Library
             var shelves = new List<(string, List<StoreGame>)>();
             void Add(string title, IEnumerable<StoreGame> games)
             {
-                var list = games.Where(g => !g.IsHardware && seen.Add(g.Key)).ToList();
+                var list = games.Where(g => g.IsGame && seen.Add(g.Key)).ToList();
                 if (list.Count > 0) shelves.Add((title, list));
             }
 
@@ -141,12 +141,31 @@ namespace Scarlett.Services.Library
                     g.WideUrl = wide;
                     if (g.Offers.FirstOrDefault(o => o.Source == GameSource.Steam)?.Item is StoreItem item) item.WideUrl = wide;
                 }
+            // DLC, soundtracks and the like are left to search: Steam says what each of its apps is, other deals go by title.
+            // Off the caller's thread (the UI's): reading Steam's answers and matching titles would otherwise run on it.
+            var marking = featured.Values.SelectMany(list => list).Concat(dealList).ToList();
+            await Task.Run(() => MarkAddOnsAsync(marking));
             Add("Deals", dealList);
             Add("Free games", await Safe(epic, new List<StoreGame>()));
             if (featured.TryGetValue("specials", out var specials)) Add("On sale", specials);
             Add("Included with Game Pass", gamePass.Take(40).Select(FromGamePass));
             if (featured.TryGetValue("new_releases", out var fresh)) Add("New releases", fresh);
             return shelves;
+        }
+
+        private static async Task MarkAddOnsAsync(IEnumerable<StoreGame> games)
+        {
+            var list = games.ToList();
+            var ids = list.Select(game => game.SteamAppId).OfType<string>().Distinct().ToList();
+            var types = new Dictionary<string, int>();
+            try
+            {
+                foreach (var batch in ids.Chunk(50))
+                    if (await GetAsync(StoreProductKind.SteamItemsUrl(batch, Country)) is string json)
+                        foreach (var (id, type) in StoreProductKind.SteamTypes(json)) types[id] = type;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Store] Steam app types failed: {ex.Message}"); }
+            foreach (var game in list) StoreProductKind.Mark(game, types);
         }
 
         private static async Task<T> Safe<T>(Task<T> task, T fallback)
@@ -377,7 +396,11 @@ namespace Scarlett.Services.Library
             var root = doc.RootElement.GetProperty(g.SteamAppId);
             if (!root.GetProperty("success").GetBoolean()) return;
             var d = root.GetProperty("data");
-            if (d.TryGetProperty("type", out var type) && type.GetString() is "hardware" or "music" or "video") g.IsHardware = true;
+            if (d.TryGetProperty("type", out var type) && type.GetString() is string kind)
+            {
+                if (kind == "hardware") g.IsHardware = true;
+                else if (StoreProductKind.SteamDetailsTypeIsAddOn(kind)) g.IsAddOn = true;
+            }
             var about = d.TryGetProperty("about_the_game", out var a) ? a.GetString() : null;
             g.Description = HtmlToText(about) ?? g.Description ?? (d.TryGetProperty("short_description", out var sd) ? sd.GetString() : null);
             var o = g.Offer(GameSource.Steam);

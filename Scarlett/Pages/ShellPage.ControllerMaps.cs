@@ -10,7 +10,7 @@ namespace Scarlett.Pages
     public sealed partial class ShellPage
     {
         /// <summary>Whether this Ally's controller chip takes trigger actuation points.</summary>
-        private static bool TriggersAdjustable => GameControllerMapping.TriggerRangesAvailable && AllyController.TriggersSupported == true;
+        private static bool TriggersAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.TriggerRanges == true;
 
         /// <summary>
         /// Trigger actuation, on Allys whose controller chip takes it: how far each trigger is pulled before it counts as
@@ -79,7 +79,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void PushMappingPage(PadPanel panel, string title, string? detail, bool wide = false)
         {
-            if (_menuOpen) Push(panel, GameMenuOverlay);
+            if (_gameMenu.IsOpen) Push(panel, _gameMenu.Overlay);
             else PushSettingsPage(panel, title, detail, wide);
         }
     }

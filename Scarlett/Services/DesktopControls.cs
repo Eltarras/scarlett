@@ -72,6 +72,17 @@ namespace Scarlett.Services
         };
 
         /// <summary>
+        /// Windows' own switchers, which belong to explorer.exe and so would count as the desktop: Task View, Alt + Tab
+        /// and the snap layouts share this window class. They move their focus with the D-pad and choose with A
+        /// themselves, so with desktop controls on every press acted twice there (an arrow key as well, a click as well).
+        /// Off whatever the app lists say: those are about File Explorer and the desktop.
+        /// </summary>
+        public static readonly IReadOnlySet<string> SwitcherClasses = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "XamlExplorerHostIslandWindow",
+        };
+
+        /// <summary>
         /// Controller-first programs by file name, for the same reason: the Xbox app, Playnite's full-screen mode, Kodi
         /// and Moonlight. Steam's Big Picture is steamwebhelper.exe shown full screen (the ordinary Steam window is the
         /// same program, which stays a desktop app); see <see cref="ControllerNative"/>.
@@ -135,6 +146,7 @@ namespace Scarlett.Services
             if (facts.ProcessId <= 4 || app == null) return Off("nothing readable in front");
             if (app == LockScreen) return Off("lock screen");
             if (GameBarPrograms.Contains(app)) return Off("Game Bar");
+            if (facts.WindowClass != null && SwitcherClasses.Contains(facts.WindowClass)) return Off("Task View");
             if (Contains(settings.OffApps, app)) return Off($"turned off in {app}");
             if (Contains(settings.OnApps, app)) return new(true, $"turned on in {app}", app, countsAsGame, true);
             if (ControllerNative(app, facts)) return Off($"{app} takes the controller itself");
@@ -153,7 +165,7 @@ namespace Scarlett.Services
         public static bool OnInGame(DesktopControlsSettings settings, string gameKey) =>
             settings.Enabled && Contains(settings.OnGames, gameKey);
 
-        /// <summary>Steps 8 and 9 of <see cref="Decide"/>: the app takes the controller itself, or looks like an unknown game.</summary>
+        /// <summary>The last two rules of <see cref="Decide"/>: the app takes the controller itself, or looks like an unknown game.</summary>
         public static bool RulesKeepOff(string app, DesktopFacts facts) => ControllerNative(app, facts) || LikelyGame(app, facts);
 
         public static bool ControllerNative(string app, DesktopFacts facts) =>

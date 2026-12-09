@@ -126,6 +126,8 @@ namespace Scarlett.Services
         /// <summary>Xbox's launch screen (Gaming Services) is up: it shows the game's splash and any update.</summary>
         private bool _xboxScreen;
         private DateTime? _gameGoneAt;
+        /// <summary>How many <see cref="GameRunning"/> asks in a row found the game gone.</summary>
+        private int _goneAsks;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
 
@@ -181,6 +183,7 @@ namespace Scarlett.Services
                 if (DateTime.UtcNow - _windowSeenAt > TimeSpan.FromMilliseconds(700))
                 {
                     GameProgram = _paths.GetValueOrDefault(_gameWindowPid);
+                    HostApi.HostEvents.GameStarted(_game);
                     return new LaunchStage(L10n.Get("Ready"), 1, gameWindow, null);
                 }
                 OtherWindows = OtherWindows.Append(gameWindow).ToArray();
@@ -246,8 +249,17 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>True while any of the game's own processes is running.</summary>
-        public bool GameRunning() => Snapshot().Any(p => p.IsGame && p.Launcher == null);
+        /// <summary>
+        /// True while any of the game's own processes is running. Asked every couple of seconds once the game is handed
+        /// over; gone at two asks in a row is the game ending (the shell returns to Home on the same rule): game.exited.
+        /// </summary>
+        public bool GameRunning()
+        {
+            bool running = Snapshot().Any(p => p.IsGame && p.Launcher == null);
+            _goneAsks = running ? 0 : _goneAsks + 1;
+            if (_goneAsks == 2) HostApi.HostEvents.GameExited(_game);
+            return running;
+        }
 
         /// <summary>
         /// The program of the title's process that owns the window in front (as of the last <see cref="GameRunning"/> or

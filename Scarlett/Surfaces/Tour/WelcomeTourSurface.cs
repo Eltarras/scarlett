@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -11,17 +12,132 @@ using System.Collections.Generic;
 using System.Linq;
 using Windows.Foundation;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
+    /// <summary>
+    /// The tour's elements in ShellPage.xaml (the overlay and its card), and the parts of the shell its stops point at.
+    /// </summary>
+    internal sealed class WelcomeTourParts
+    {
+        public required Grid WelcomeTour;
+        public required Microsoft.UI.Xaml.Shapes.Path TourDim;
+        public required Border TourRing, WelcomeTourMenuHost, TourCard, TourPrompt, TourSkipBar;
+        public required TextBlock WelcomeTourCount, WelcomeTourTitle, WelcomeTourBody;
+        public required StackPanel TourPromptRow;
+        public required Button WelcomeTourSkip;
+        public required FrameworkElement RowHost, OptionsButton, HeaderPower, TabStripHost, LibraryView, QrDock, QrStripRow;
+    }
+
     /// <summary>
     /// The first-run tour: a guided walk through the real launcher. Each stop highlights one part of the screen and asks
     /// for the button that uses it (move along Home, open options, close them, switch tabs, ...); the press goes through
     /// to the launcher, so the user learns by doing. Buttons that would leave the tour (playing a game, closing one) are
     /// held back until it's over. Holding B for a second skips the tour; Settings → Updates and about can start it again.
+    ///
+    /// The view for <see cref="WelcomeTourViewModel"/>: the surface stack's guide while it runs, so it sees each press
+    /// before the panels, the screens and the shell's own buttons, as it did at the top of the shell's input. The overlay,
+    /// the spotlight, the arrow to the button and the in-game menu's preview are here, unchanged. Home, the panels and the
+    /// menu it watches are reached through <see cref="IShellHost"/> and the screens themselves.
     /// </summary>
-    public sealed partial class ShellPage
+    internal sealed class WelcomeTourSurface : ISurface
     {
-        private enum TourStop { Welcome, Browse, Options, CloseOptions, System, CloseSystem, Library, BackHome, QuickResume, GameMenu, GameMenuPreview, Done }
+        private readonly IShellHost _host;
+        private readonly SurfaceStack _stack;
+        private readonly HomeSurface _homeSurface;
+        private readonly LibrarySurface _librarySurface;
+        private readonly GameMenuSurface _gameMenu;
+        private readonly WelcomeTourParts _ui;
+        private readonly WelcomeTourViewModel _model;
+
+        /// <param name="stack">The surface stack, whose guide the tour is while it runs.</param>
+        /// <param name="homeSurface">Home, where the tour runs: its hero's game decides the options stops.</param>
+        /// <param name="librarySurface">The Library, which a stop asks to go to.</param>
+        /// <param name="gameMenu">Scarlett's menu: a stop opens it over Home, and the tour previews it over a game.</param>
+        public WelcomeTourSurface(IShellHost host, SurfaceStack stack, HomeSurface homeSurface, LibrarySurface librarySurface,
+            GameMenuSurface gameMenu, WelcomeTourParts ui)
+        {
+            _host = host;
+            _stack = stack;
+            _homeSurface = homeSurface;
+            _librarySurface = librarySurface;
+            _gameMenu = gameMenu;
+            _ui = ui;
+            _model = new WelcomeTourViewModel(() => _homeSurface.HeroGame != null, Press);
+            ui.WelcomeTourSkip.Click += WelcomeTourSkip_Click;
+        }
+
+        // ShellPage.xaml's elements, by their names there.
+        private Grid WelcomeTour => _ui.WelcomeTour;
+        private Microsoft.UI.Xaml.Shapes.Path TourDim => _ui.TourDim;
+        private Border TourRing => _ui.TourRing;
+        private Border WelcomeTourMenuHost => _ui.WelcomeTourMenuHost;
+        private Border TourCard => _ui.TourCard;
+        private Border TourPrompt => _ui.TourPrompt;
+        private Border TourSkipBar => _ui.TourSkipBar;
+        private TextBlock WelcomeTourCount => _ui.WelcomeTourCount;
+        private TextBlock WelcomeTourTitle => _ui.WelcomeTourTitle;
+        private TextBlock WelcomeTourBody => _ui.WelcomeTourBody;
+        private StackPanel TourPromptRow => _ui.TourPromptRow;
+        private FrameworkElement RowHost => _ui.RowHost;
+        private FrameworkElement OptionsButton => _ui.OptionsButton;
+        private FrameworkElement HeaderPower => _ui.HeaderPower;
+        private FrameworkElement TabStripHost => _ui.TabStripHost;
+        private FrameworkElement LibraryView => _ui.LibraryView;
+        private FrameworkElement QrDock => _ui.QrDock;
+        private FrameworkElement QrStripRow => _ui.QrStripRow;
+        private DispatcherQueue DispatcherQueue => WelcomeTour.DispatcherQueue;
+
+        // What the tour asks of the shell, by the names it had there.
+        private bool LauncherIsActive => _host.LauncherIsActive;
+        private bool HomeMenuOpen => _gameMenu.HomeMenuOpen;
+        private void CloseAllPanels() => _host.CloseAllPanels();
+        private static string MenuButtonName => LivingRoomPanels.MenuButtonName;
+
+        /// <summary>Where the tour is, from its model.</summary>
+        private int _tourIndex => _model.Index;
+
+        public string Id => "tour";
+        public FrameworkElement View => WelcomeTour;
+        public string? FocusId => _model.FocusId;
+
+        /// <summary>Which stop it is at (<see cref="TourActive"/> first).</summary>
+        public TourStop Stop => CurrentTourStop;
+
+        public void Activate() { }
+
+        public void Deactivate() { }
+
+        public bool HandleInput(PadButton button) => HandleWelcomeTour(button);
+
+        // The tour adds no hints: the screen's show under it.
+        public void AddHints(List<(string Glyph, string Label)> hints) { }
+
+        public void RefreshFocus() { }
+
+        /// <summary>What the model's actions do, by their IDs.</summary>
+        private bool Press(string id)
+        {
+            switch (id)
+            {
+                case WelcomeTourViewModel.Next: NextTourStop(); return true;
+                case WelcomeTourViewModel.OpenMenu: return TryOpenTourMenu();
+                case WelcomeTourViewModel.Skip: FinishWelcomeTour(); return true;
+            }
+            return false;
+        }
+
+        /// <summary>The tour finished or was skipped (not when it only went off screen).</summary>
+        public event Action? Finished;
+
+        /// <summary>Scarlett came to the front or went behind: the tour's timer runs only while Scarlett is in front.</summary>
+        public void Present(bool launcher)
+        {
+            if (TourActive && _tourTimer != null)
+            {
+                if (launcher && !_tourTimer.IsEnabled) _tourTimer.Start();
+                else if (!launcher) { _tourTimer.Stop(); _tourSkipSince = null; }
+            }
+        }
 
         private static readonly TimeSpan TourSkipHold = TimeSpan.FromSeconds(1.1);
         private static bool CanShowTourMenu => SettingsStore.Data.InGameMenu
@@ -35,22 +151,18 @@ namespace Scarlett.Pages
         private static bool CommandCenterOpensMenu => AllyModel.Current == null
             || DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, "");
 
-        private List<TourStop> _tourStops = new();
-        private int _tourIndex;
-        private int _tourMoves;
-        private bool _tourMenuShowing;
         private DispatcherTimer? _tourTimer;
         private DateTime? _tourSkipSince;
         private int _tourNudge;
 
-        private bool TourActive => WelcomeTour.Visibility == Visibility.Visible;
-        private TourStop CurrentTourStop => _tourStops[_tourIndex];
+        public bool TourActive => WelcomeTour.Visibility == Visibility.Visible;
+        private TourStop CurrentTourStop => _model.Stop;
 
         /// <summary>Start the tour the first time the launcher shows Home after setup; keep it on screen while it runs.</summary>
-        private void ShowWelcomeTourIfNeeded()
+        public void ShowWelcomeTourIfNeeded()
         {
             var settings = SettingsStore.Data;
-            if (Visibility != Visibility.Visible || !settings.OnboardingCompleted || settings.WelcomeTourCompleted)
+            if (!_host.ShellVisible || !settings.OnboardingCompleted || settings.WelcomeTourCompleted)
             {
                 if (TourActive) HideWelcomeTour();
                 return;
@@ -60,17 +172,14 @@ namespace Scarlett.Pages
                 CheckTourProgress();
                 return;
             }
-            if (_tab != Tab.Home || _menuOpen || _pageOpen) return;
+            if (!_host.IsShowing(_homeSurface) || _host.PageOrMenuOpen) return;
 
             CloseAllPanels();
-            _tourStops = new List<TourStop> { TourStop.Welcome, TourStop.Browse, TourStop.Options, TourStop.CloseOptions,
-                TourStop.System, TourStop.CloseSystem, TourStop.Library, TourStop.BackHome, TourStop.QuickResume };
-            if (CanShowTourMenu) _tourStops.AddRange(new[] { TourStop.GameMenu, TourStop.GameMenuPreview });
-            _tourStops.Add(TourStop.Done);
-            _tourIndex = 0;
+            _model.Start(CanShowTourMenu);
             _tourSkipSince = null;
-            if (_zone != Zone.Content) SetZone(Zone.Content, 0); // the tour starts on the game row
+            if (!_host.HasFocus(_homeSurface)) _host.SelectContent(); // the tour starts on the game row
             WelcomeTour.Visibility = Visibility.Visible;
+            _stack.ShowGuide(this);
             if (_tourTimer == null)
             {
                 _tourTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
@@ -82,31 +191,23 @@ namespace Scarlett.Pages
         }
 
         /// <summary>Settings → Updates and about → Take the tour.</summary>
-        private void RestartWelcomeTour()
+        public void RestartWelcomeTour()
         {
             SettingsStore.Data.WelcomeTourCompleted = false;
             SettingsStore.Save();
             CloseAllPanels();
-            if (_tab != Tab.Home) ShowTab(Tab.Home); // starts the tour
+            if (!_host.IsShowing(_homeSurface)) _host.GoHome(); // starts the tour
             else ShowWelcomeTourIfNeeded();
         }
 
         // ── Stops ───────────────────────────────────────────────────────
 
-        /// <summary>Stops that don't fit the current state (no game to show options for) are passed over.</summary>
-        private bool TourStopApplies(TourStop stop) => stop switch
-        {
-            TourStop.Options or TourStop.CloseOptions => HeroGame != null,
-            _ => true,
-        };
-
         private void EnterTourStop()
         {
-            while (_tourIndex < _tourStops.Count - 1 && !TourStopApplies(CurrentTourStop)) _tourIndex++;
-            _tourMoves = 0;
+            _model.Enter();
             var stop = CurrentTourStop;
-            bool hasGame = HeroGame != null;
-            bool moreTabs = IsTabVisible(Tab.GamePass) || IsTabVisible(Tab.Store) || IsTabVisible(Tab.Friends);
+            bool hasGame = _homeSurface.HeroGame != null;
+            bool moreTabs = _host.IsTabVisible(ShellTabs.GamePass) || _host.IsTabVisible(ShellTabs.Store) || _host.IsTabVisible(ShellTabs.Friends);
 
             (string title, string body, (string Glyph, string Text)[] prompt) = stop switch
             {
@@ -147,9 +248,8 @@ namespace Scarlett.Pages
                     new[] { ("A", L10n.Get("StartPlaying")) }),
             };
 
-            int shown = _tourStops.Take(_tourIndex + 1).Count(TourStopApplies);
-            int total = _tourStops.Count(s => s is not (TourStop.Options or TourStop.CloseOptions) || hasGame);
-            WelcomeTourCount.Text = L10n.Format("TourProgress", Math.Min(shown, total), total);
+            var (shown, total) = _model.Progress;
+            WelcomeTourCount.Text = L10n.Format("TourProgress", shown, total);
             WelcomeTourTitle.Text = title;
             WelcomeTourBody.Text = body;
             TourPromptRow.Children.Clear();
@@ -164,13 +264,13 @@ namespace Scarlett.Pages
         }
 
         /// <summary>The button that opens Scarlett's menu over a game: the Ally's Command Center, the Legion Go's Legion R.</summary>
-        private static string MenuButton => LegionModel.Current != null ? "Legion R" : "Command Center";
+        private static string MenuButton => Services.Devices.Handheld.Current.DeviceButtons?.MenuButtonName ?? "Command Center";
 
         /// <summary>
         /// That button opens the menu in Scarlett too: on an Ally or a Legion Go that isn't a living-room PC, while Scarlett
         /// is in control (otherwise the button is Armoury Crate's or Legion Space's) and its press isn't set to something else.
         /// </summary>
-        private static bool MenuButtonAtHome => !DeviceProfile.IsLivingRoom && (AllyModel.Current != null || LegionModel.Current != null)
+        private static bool MenuButtonAtHome => !DeviceProfile.IsLivingRoom && Services.Devices.Handheld.Current.DeviceButtons != null
             && PowerService.ScarlettControl && CommandCenterOpensMenu;
 
         /// <summary>Where the Command Center button is on this model, in words.</summary>
@@ -183,53 +283,39 @@ namespace Scarlett.Pages
 
         private string QuickResumeExplainer()
         {
-            string where = DockLayout ? L10n.Get("QuickResumeInThePanelOnTheRight")
-                : RowLayout ? L10n.Get("QuickResumeAtTheStartOfTheRow") : L10n.Get("QuickResumeInTheStripAboveTheRow");
+            string where = HomeSurface.DockLayout ? L10n.Get("QuickResumeInThePanelOnTheRight")
+                : HomeSurface.RowLayout ? L10n.Get("QuickResumeAtTheStartOfTheRow") : L10n.Get("QuickResumeInTheStripAboveTheRow");
             return SettingsStore.Data.AutoSuspendOnSwitch
                 ? L10n.Format("TourQuickResumeAutoSuspendBody", where)
                 : L10n.Format("TourQuickResumeManualBody", where);
         }
 
         /// <summary>The part of the screen the current stop is about (null: dim everything).</summary>
-        private FrameworkElement? TourTarget() => CurrentTourStop switch
+        private FrameworkElement? TourTarget() => _model.Target switch
         {
-            TourStop.Browse => RowHost,
-            TourStop.Options => OptionsButton,
-            TourStop.CloseOptions => _panels.Count > 0 ? _panels[^1] : null,
-            TourStop.System => HeaderPower,
-            TourStop.CloseSystem => HomeMenuOpen ? _menuSidebar : null,
-            TourStop.Library => TabStripHost,
-            TourStop.BackHome => LibraryView,
-            TourStop.QuickResume => DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
+            WelcomeTourViewModel.RowTarget => RowHost,
+            WelcomeTourViewModel.OptionsTarget => OptionsButton,
+            WelcomeTourViewModel.PanelTarget => _host.TopPanel,
+            WelcomeTourViewModel.SystemTarget => HeaderPower,
+            WelcomeTourViewModel.SidebarTarget => HomeMenuOpen ? _gameMenu.Sidebar : null,
+            WelcomeTourViewModel.TabsTarget => TabStripHost,
+            WelcomeTourViewModel.LibraryTarget => LibraryView,
+            WelcomeTourViewModel.QuickResumeTarget => HomeSurface.DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
                 : QrStripRow.Visibility == Visibility.Visible ? QrStripRow : RowHost,
             _ => null,
-        };
-
-        /// <summary>Which presses go through to the launcher at this stop. Everything else waits until the tour is over.</summary>
-        private bool TourAllows(PadButton b) => CurrentTourStop switch
-        {
-            TourStop.Browse => b is PadButton.Left or PadButton.Right,
-            TourStop.Options => b is PadButton.Menu,
-            TourStop.CloseOptions => b is PadButton.B or PadButton.Up or PadButton.Down,
-            // In the menu: look around its list and tabs, then close it. A and Left / Right would change things.
-            TourStop.CloseSystem => b is PadButton.B or PadButton.Up or PadButton.Down or PadButton.LB or PadButton.RB,
-            TourStop.System => b is PadButton.View,
-            TourStop.Library => b is PadButton.RB,
-            TourStop.BackHome => b is PadButton.LB or PadButton.B or PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right,
-            _ => false,
         };
 
         /// <summary>True once the launcher is where the current stop asked the user to go.</summary>
         private bool TourStopDone() => CurrentTourStop switch
         {
-            TourStop.Browse => _tourMoves >= 2,
-            TourStop.Options => _panels.Count > 0,
-            TourStop.CloseOptions => _panels.Count == 0,
+            TourStop.Browse => _model.Moves >= 2,
+            TourStop.Options => _host.TopPanel != null,
+            TourStop.CloseOptions => _host.TopPanel == null,
             TourStop.System => HomeMenuOpen,
-            TourStop.CloseSystem => !_menuOpen,
-            TourStop.Library => _tab == Tab.Library,
-            TourStop.BackHome => _tab == Tab.Home,
-            TourStop.GameMenu => _tourMenuShowing,
+            TourStop.CloseSystem => !_gameMenu.IsOpen,
+            TourStop.Library => _host.IsShowing(_librarySurface),
+            TourStop.BackHome => _host.IsShowing(_homeSurface),
+            TourStop.GameMenu => _gameMenu.TourPreviewShowing,
             _ => false,
         };
 
@@ -241,9 +327,9 @@ namespace Scarlett.Pages
 
         private void NextTourStop()
         {
-            if (_tourIndex >= _tourStops.Count - 1) { FinishWelcomeTour(); return; }
+            if (!_model.HasNext) { FinishWelcomeTour(); return; }
             if (CurrentTourStop == TourStop.GameMenuPreview) CloseTourMenu();
-            _tourIndex++;
+            _model.Advance();
             UiSound.Play(ElementSoundKind.MoveNext);
             EnterTourStop();
         }
@@ -269,13 +355,13 @@ namespace Scarlett.Pages
                 TryOpenTourMenu();
                 return true;
             }
-            if (!TourAllows(button))
+            if (!_model.Allows(button))
             {
                 if (button != PadButton.B) NudgeTour(); // B may be the start of a hold
                 return true;
             }
 
-            if (stop == TourStop.Browse) _tourMoves++;
+            if (stop == TourStop.Browse) _model.Moved();
             DispatcherQueue.TryEnqueue(CheckTourProgress); // after the launcher has handled the press
             return false;
         }
@@ -287,7 +373,7 @@ namespace Scarlett.Pages
 
             if (_tourSkipSince is DateTime since)
             {
-                if (!_input.IsHeld(PadButton.B))
+                if (!_host.ButtonHeld(PadButton.B))
                 {
                     _tourSkipSince = null;
                     TourSkipBar.Width = 0;
@@ -333,10 +419,10 @@ namespace Scarlett.Pages
             if (w <= 0 || h <= 0) return;
 
             Rect hole = Rect.Empty;
-            if (CurrentTourStop == TourStop.CloseSystem && HomeMenuOpen && _menuSidebar != null)
+            if (CurrentTourStop == TourStop.CloseSystem && HomeMenuOpen && _gameMenu.Sidebar != null)
             {
                 // The menu's sidebar: its place once it has slid in (it may still be sliding), the full height on the left.
-                hole = new Rect(0, 0, Math.Min(w, _menuSidebarWidth + 10), h);
+                hole = new Rect(0, 0, Math.Min(w, _gameMenu.SidebarWidth + 10), h);
             }
             else if (TourTarget() is { } target && target.Visibility == Visibility.Visible && target.ActualWidth > 0 && target.ActualHeight > 0)
             {
@@ -392,18 +478,6 @@ namespace Scarlett.Pages
         private int _tourPointerStop = -1;
 
         /// <summary>
-        /// The small button the current stop asks for, by its name in photo-highlights.json. Only these get an arrow: the
-        /// face buttons, bumpers and d-pad are easy to find, so those stay as the usual button legends.
-        /// </summary>
-        private string? TourButton() => CurrentTourStop switch
-        {
-            TourStop.Options => "Menu",
-            TourStop.System => "View",
-            TourStop.GameMenu => "CommandCenter",
-            _ => null,
-        };
-
-        /// <summary>
         /// On a recognized ROG Ally, with Scarlett on its built-in screen, an arrow at the edge of the screen points out
         /// to where the button physically is. The positions come from the same measurements as the controller pictures
         /// (front view: the button and the screen's place on the device), so this works offline too.
@@ -419,7 +493,7 @@ namespace Scarlett.Pages
             if (w <= 0 || h <= 0) return;
             _tourPointerStop = _tourIndex;
             if (h <= w * 0.4 || h > w) return; // landscape only
-            if (AllyModel.Current?.BoardPrefix is not { } board || TourButton() is not { } name) return;
+            if (AllyModel.Current?.BoardPrefix is not { } board || _model.Button is not { } name) return;
             if (DevicePhotos.Info(board, "front") is not { } front || !front.TryGetProperty("screen", out var screen)
                 || !front.TryGetProperty("buttons", out var buttons)) return;
             if (!BuiltInDisplay.Contains(App.MainHwnd)) return;
@@ -511,9 +585,9 @@ namespace Scarlett.Pages
         // ── In-game menu preview ────────────────────────────────────────
 
         /// <summary>The Command Center button while the tour asks for it: show the real in-game menu with a sample game.</summary>
-        internal bool TryOpenTourMenu()
+        public bool TryOpenTourMenu()
         {
-            if (!TourActive || !CanShowTourMenu || _menuOpen) return false;
+            if (!TourActive || !CanShowTourMenu || _gameMenu.IsOpen) return false;
             if (CurrentTourStop == TourStop.GameMenuPreview)
             {
                 NextTourStop(); // pressed again: close it
@@ -523,36 +597,16 @@ namespace Scarlett.Pages
 
             // Reuse the real Game tab in a read-only host. No game window, game timer or hardware actions are involved.
             CloseAllPanels();
-            _tourMenuShowing = true;
-            _menuGame = new Game { Key = "tour:trailbound", Name = "Trailbound", Source = GameSource.Steam };
-            _menuHome = false;
-            _menuTabs = ScarlettMenu.Tabs(home: false); // the preview shows the menu as it is over a game
-            _menuTab = MenuTab.Game;
-            _menuFocus = 0;
-            _menuState = null;
-            BuildGameMenu(WelcomeTourMenuHost);
+            _gameMenu.ShowTourPreview(WelcomeTourMenuHost);
             CheckTourProgress();
             return true;
         }
 
         private void CloseTourMenu()
         {
-            if (!_tourMenuShowing) return;
+            if (!_gameMenu.TourPreviewShowing) return;
             WelcomeTourMenuHost.Child = null;
-            _tourMenuShowing = false;
-            _menuGame = null;
-            _menuVisuals = null;
-            _menuBody = null;
-            _menuItems.Clear();
-            _menuTabMarks.Clear();
-            _menuBackdrop = null; // drops the preview's blurred art
-            _menuLiveStatus = null;
-            _menuHeading = null;
-            _menuTopStatus = null;
-            _tabIcons.Clear();
-            _tabDotCanvas = null;
-            _tabDotEdges = null;
-            _menuRail = false;
+            _gameMenu.CloseTourPreview();
         }
 
         // ── End ─────────────────────────────────────────────────────────
@@ -560,13 +614,15 @@ namespace Scarlett.Pages
         private void WelcomeTourSkip_Click(object sender, RoutedEventArgs e) => FinishWelcomeTour();
 
         /// <summary>Take the tour off screen without finishing it (the launcher went away); it starts over next time.</summary>
-        private void HideWelcomeTour()
+        public void HideWelcomeTour()
         {
             CloseTourMenu();
             _tourTimer?.Stop();
             _tourSkipSince = null;
             TourSkipBar.Width = 0;
             WelcomeTour.Visibility = Visibility.Collapsed;
+            _model.End();
+            _stack.HideGuide(this);
         }
 
         private void FinishWelcomeTour()
@@ -575,14 +631,10 @@ namespace Scarlett.Pages
             CloseAllPanels();
             SettingsStore.Data.WelcomeTourCompleted = true;
             SettingsStore.Save();
-            if (_tab != Tab.Home) ShowTab(Tab.Home);
-            Focus(FocusState.Programmatic);
+            if (!_host.IsShowing(_homeSurface)) _host.GoHome();
+            _host.FocusShell();
             DebugLogger.Log("[Onboarding] tour finished");
-            if (_addEmulatedAfterTour)
-            {
-                _addEmulatedAfterTour = false;
-                OpenAddEmulatedGames();
-            }
+            Finished?.Invoke();
         }
     }
 }
