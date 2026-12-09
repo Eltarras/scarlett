@@ -357,5 +357,83 @@ namespace Scarlett.Tests
             Assert.False(stack.Intercept(PadButton.A));
             Assert.Equal(new[] { "tour up", "tour down" }, log);
         }
+
+        [Fact]
+        public void TheModalWindowTakesEveryPressAheadOfTheGuide()
+        {
+            // The control switch's window: ahead of the welcome tour, the panels and the screens, and it keeps a press even
+            // when it does nothing with it (nothing behind it can be driven until it goes).
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var home = new Screen("home", log);
+            var panels = new Screen("panels", log);
+            var tour = new Screen("tour", log);
+            var window = new Screen("switch", log) { Uses = false };
+            stack.SetBase(home);
+            stack.OpenPanels(panels);
+            stack.ShowGuide(tour);
+            stack.ShowModal(window);
+            Assert.Same(window, stack.Modal);
+            Assert.True(stack.Contains(window));
+            log.Clear();
+
+            Assert.True(stack.Intercept(PadButton.A));
+            Assert.True(stack.Intercept(PadButton.LB));
+            Assert.Equal(new[] { "switch A", "switch LB" }, log);
+        }
+
+        [Fact]
+        public void OnceTheModalWindowGoesTheGuideHasThePressesAgain()
+        {
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var tour = new Screen("tour", log) { Uses = false };
+            var window = new Screen("switch", log);
+            stack.SetBase(new Screen("home", log));
+            stack.ShowGuide(tour);
+            stack.ShowModal(window);
+            stack.HideModal(window);
+            log.Clear();
+
+            Assert.Null(stack.Modal);
+            Assert.False(stack.Contains(window));
+            Assert.False(stack.Intercept(PadButton.Right));
+            Assert.Equal(new[] { "tour Right" }, log);
+        }
+
+        [Fact]
+        public void TheModalWindowCoversNothing()
+        {
+            // Under it the screens keep their place: only the presses are held back.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var home = new Screen("home", log);
+            var page = new Screen("page", log);
+            stack.SetBase(home);
+            stack.ShowModal(new Screen("switch", log));
+            Assert.False(stack.Covered);
+            Assert.Same(home, stack.Top);
+
+            stack.Push(page);
+            Assert.Same(page, stack.Top);
+        }
+
+        [Fact]
+        public void ShowingAndHidingTheModalWindowTwiceChangesNothing()
+        {
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var window = new Screen("switch", log);
+            stack.SetBase(new Screen("home", log));
+            stack.ShowModal(window);
+            stack.ShowModal(window);
+            stack.HideModal(new Screen("other", log));
+            Assert.Same(window, stack.Modal);
+            stack.HideModal(window);
+            stack.HideModal(window);
+            Assert.Null(stack.Modal);
+            Assert.False(stack.Intercept(PadButton.A));
+            Assert.Equal(new[] { "switch up", "switch down" }, log);
+        }
     }
 }

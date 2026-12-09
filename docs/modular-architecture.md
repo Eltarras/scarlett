@@ -373,10 +373,28 @@ Progress (one PR per screen, each tested on the Ally before the next):
   shell forwards to it under the old names. Focus restore already goes by identity in each screen (Home's tile by game,
   Settings by category ID, the screens keeping their own cursor across a tab switch, an overlay or a rebuild); the
   shell's own cursor (the header's icons, the rail, the hero) has no logical ID to restore by yet, so it is unchanged.
-  Phase 2 stays open for what is still a screen or a flow in ShellPage rather than a row or a panel: the loading screen
-  and the hand-over to a game (ShellPage.Launch.cs), the Quick Resume screen (ShellPage.ResumeTransition.cs), the control
-  switch's window (OnPad's check ahead of the tour), and the shell's own cursor zones, search-bar cursor and update
-  install, which want a focus manager (phase 4) or a service of their own.
+- **Launch, Quick Resume and the control switch** (branch `surface-launch`), the last flows. `LaunchSurface` is the loading
+  screen and the hand-over to the game, its code moved unchanged and in the same order (the loading window over the game,
+  the foreground lock, the launchers pushed behind, the polls and their timing, the return to Home when the game closes).
+  It sits behind the game page rather than on the stack: the page is the loading screen and hands it its presses, so
+  input reaches it as before. `LaunchViewModel` (no XAML; linked into the tests) has the stage and how far along it is
+  (never going back), the prompt relayed with the button picked on it, whether a launcher's window is offered or shown,
+  and what each button does meanwhile, under `launch.*` IDs; the windows themselves are known by their handles, so they
+  stay the view's. MainWindow still asks ShellPage whether a game is starting and closes the loading window through it.
+  The Quick Resume screen is `ResumeTransition`, with its timing unchanged: a picture over everything with no input of
+  its own, so it stays off the stack (presses go where they did while it shows) and has no model. The control switch's
+  progress window is `ControlSwitchSurface`, the stack's modal layer: above the guide, so it has each press after the sleep
+  screen and the idle-sleep notice and before the tour, and keeps every one while it is up; like the guide it covers
+  nothing. What a switch does and the prompts that start one stay in ShellPage.Panels.cs for phase 3.
+
+Phase 2 is done. Every screen and flow is its own class on or behind the surface stack: the five tabs, the game page and
+its media viewer, the loading screen, the game menu, the panels and Settings, the living room's menus, the welcome tour,
+the Quick Resume screen and the control switch's window. Each has a XAML-free view model with stable IDs, held to its
+contract by the tests, except the Quick Resume screen, which shows one game and takes no input. What ShellPage.*.cs still
+holds is the frame (header, footer, tab strip, the ambient wash, the stack's wiring, the update check and install the
+header's dot and Settings share, the developer frame-time walk), the shell's own cursor zones and search-bar cursor,
+which wait for phase 4's focus manager, and the Settings rows and panel contents that phase 3 moves out as
+contributions and panels of their own.
 
 ### Phase 3: contribution registry and events
 Branch `contributions`.

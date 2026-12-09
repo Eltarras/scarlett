@@ -188,7 +188,7 @@ namespace Scarlett.Pages
 
         /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
         private bool TakesController(PadPanel panel) =>
-            !Services.Sleep.SleepCoordinator.Active && _switchWindow == null
+            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null
             && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         /// <summary>One stick's inner or outer dead zone as a stepper.</summary>
