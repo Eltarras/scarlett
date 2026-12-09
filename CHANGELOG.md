@@ -14,6 +14,25 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   closed again a moment later, so searching only worked by tapping the box. On the device's own screen Scarlett now
   leaves the keyboard Windows showed alone. Docked, it still opens the keyboard when Windows doesn't, and now also
   listens to Windows saying the keyboard is up before it does.
+- **Legion Go: Legion L and Legion R should now work** (experimental, untested on Legion hardware). Scarlett looked
+  for the buttons one byte too early in the controller's reports on the Legion Go and Go 2, and read the wrong byte
+  on the Legion Go S, so the buttons most likely did nothing. The layouts now follow open-source projects' documented
+  protocols.
+- **Legion Go: power limits follow what the firmware allows on battery and plugged in** (experimental, untested on
+  Legion hardware). Scarlett reads the firmware's own range again whenever the charger is plugged in or out, and
+  never writes outside it. Performance on the original Legion Go is now 20 W, as in Lenovo's own Performance mode.
+- **A diagnostics script for Legion Go owners.** `scripts/legion-diagnostics.ps1` only reads: it collects the device's
+  firmware, sleep and controller details and a short button capture into one text file to attach to the
+  [call for Legion Go testers](https://github.com/Eltarras/scarlett/issues/11). See CONTRIBUTING.md.
+- **Going back to the game from the in-game menu is smooth again.** Since 0.2.2, closing the menu in many games
+  took the game from windowed back to full screen, which was slow and juddery. The fix for games in exclusive full
+  screen (0.2.2) also caught games that only look that way to Windows and show the overlay fine. Only games that
+  really hold the screen to themselves now get the menu in Scarlett's window; the rest get the overlay again.
+  Reported by Callum on Discord.
+- **Back paddle mapping on the original ROG Ally.** The paddles can now be set in Settings → Controller on the
+  original ROG Ally too, to a controller button, a key or Secondary function, with a map per game, as on the ROG Ally
+  X and the Xbox Allys. They start as D-pad left / right, like Armoury Crate's default: if you set them in Armoury
+  Crate before, set them again in Scarlett.
 - **Change the program of a game or app you added.** Options (≡) on a game or app added by hand has a new **Change
   program** row: pick another program, shortcut or installed app and the entry starts that instead. It stays the same
   entry, so its name, artwork, play time, launch options and power limits are kept. Suggested by C on Discord.

@@ -1,5 +1,6 @@
 using Scarlett.Controls;
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
@@ -124,7 +125,7 @@ namespace Scarlett.Services
 
         // ------------------------------------------------------------------ device and buttons
 
-        /// <summary>Scarlett writes the controller chip here (ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).</summary>
+        /// <summary>Scarlett writes the controller chip here (ROG Ally, ROG Ally X, ROG Xbox Ally, ROG Xbox Ally X).</summary>
         public static bool ChipRemapping => GameControllerMapping.HardwareRemappingAvailable;
 
         /// <summary>The 16 buttons in panel order (face, bumpers and triggers, stick clicks, D-pad, back paddles), with what the device has.</summary>
@@ -242,7 +243,7 @@ namespace Scarlett.Services
             {
                 data.DefaultControllerMap.Clear();
                 data.DefaultTriggers = new TriggerRange();
-                foreach (var id in data.DefaultPadRemap.Keys.Where(k => !AllyController.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
+                foreach (var id in data.DefaultPadRemap.Keys.Where(k => !Handheld.IsBackButton(k)).ToList()) data.DefaultPadRemap.Remove(id);
                 data.DeviceButtons = DeviceButtons.WithoutBase(data.DeviceButtons, inGames: true);
             }
             ClearFeel(map);
