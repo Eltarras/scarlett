@@ -25,7 +25,7 @@ namespace Scarlett.Services
         // API 4 (IGameInput F2DAAE4C-…, IGameInputReading, IGameInputDevice)
         private static readonly Guid RedistId = new("F2DAAE4C-4D21-4250-8953-4F791E6279AB");
         private const int KindGamepad = 0x00040000, KindSystemButton = 0x00200000;
-        private const int RedistGetCurrentReading = 4, RedistRegisterReadingCallback = 7, RedistUnregisterCallback = 9, RedistEnableBackgroundInput = 13;
+        private const int RedistGetCurrentReading = 4, RedistRegisterReadingCallback = 7, RedistRegisterDeviceCallback = 8, RedistUnregisterCallback = 9, RedistEnableBackgroundInput = 13;
         private const int ReadingGetDevice = 5, ReadingGetSystemButtonState = 21;
         private const int DeviceGetVendorId = 3, DeviceGetProductId = 4, DeviceGetSupportedSystemButtons = 14;
 
@@ -37,6 +37,8 @@ namespace Scarlett.Services
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate void ReadingCallback(ulong token, IntPtr context, IntPtr reading);
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate void DeviceCallback(ulong token, IntPtr context, int deviceEvent, IntPtr device);
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate void SystemButtonCallback(ulong token, IntPtr context, IntPtr device, ulong timestamp, int current, int previous);
 
         private static readonly object Gate = new();
@@ -44,7 +46,8 @@ namespace Scarlett.Services
         private static bool _redist;                       // which of the two _gameInput is
         private static ReadingCallback? _onReading;        // kept alive for as long as GameInput may call them
         private static SystemButtonCallback? _onSystemButton;
-        private static ulong _token;
+        private static DeviceCallback? _onDevice;
+        private static ulong _token, _deviceToken;
         private static bool _unavailable, _claimed;
         private static int _down, _pressed, _readings;     // written on GameInput's thread
 
@@ -85,7 +88,24 @@ namespace Scarlett.Services
                 if (registered < 0 || token == 0) return Unavailable($"registering for the button failed (0x{registered:X8})");
                 _token = token;
                 DebugLogger.Log($"[Input] Xbox button: listening through GameInput ({(_redist ? "installed, API 4" : "Windows' own, API 0")})");
-                if (_redist) ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(1500); DebugLogger.Log($"[Input] Xbox button: GameInput sees {Describe()}"); });
+                if (_redist)
+                {
+                    // Which controllers GameInput shows this app, and when: said in the log as they come and go.
+                    _onDevice ??= OnDevice;
+                    var devices = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int, IntPtr, IntPtr, ulong*, int>)Method(RedistRegisterDeviceCallback);
+                    ulong deviceToken = 0;
+                    int watched = devices(_gameInput, IntPtr.Zero, KindGamepad | KindSystemButton, IntPtr.Zero, Marshal.GetFunctionPointerForDelegate(_onDevice), &deviceToken);
+                    _deviceToken = watched >= 0 ? deviceToken : 0;
+                    if (watched < 0) DebugLogger.Log($"[Input] Xbox button: GameInput won't tell about controllers (0x{watched:X8})");
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        foreach (int wait in new[] { 1500, 6500 })
+                        {
+                            Thread.Sleep(wait);
+                            DebugLogger.Log($"[Input] Xbox button: GameInput sees {Describe()}; calls so far: {Readings}");
+                        }
+                    });
+                }
                 return true;
             }
         }
@@ -142,6 +162,8 @@ namespace Scarlett.Services
                     {
                         var unregister = (delegate* unmanaged[Stdcall]<IntPtr, ulong, byte>)Method(RedistUnregisterCallback);
                         unregister(_gameInput, _token);
+                        if (_deviceToken != 0) unregister(_gameInput, _deviceToken);
+                        _deviceToken = 0;
                     }
                     else
                     {
@@ -229,6 +251,15 @@ namespace Scarlett.Services
             var state = (delegate* unmanaged[Stdcall]<IntPtr, int*, byte>)Method(reading, ReadingGetSystemButtonState);
             if (state(reading, &buttons) == 0) return;
             Note((buttons & Guide) != 0);
+        }
+
+        private static void OnDevice(ulong token, IntPtr context, int deviceEvent, IntPtr device)
+        {
+            if (device == IntPtr.Zero || deviceEvent > 1) return; // 0 connected, 1 disconnected
+            ushort vendor = ((delegate* unmanaged[Stdcall]<IntPtr, ushort>)Method(device, DeviceGetVendorId))(device);
+            ushort product = ((delegate* unmanaged[Stdcall]<IntPtr, ushort>)Method(device, DeviceGetProductId))(device);
+            int buttons = ((delegate* unmanaged[Stdcall]<IntPtr, int>)Method(device, DeviceGetSupportedSystemButtons))(device);
+            DebugLogger.Log($"[Input] Xbox button: GameInput controller {vendor:X4}:{product:X4} {(deviceEvent == 0 ? "connected" : "disconnected")} (system buttons 0x{buttons:X})");
         }
 
         private static void OnSystemButton(ulong token, IntPtr context, IntPtr device, ulong timestamp, int current, int previous)
