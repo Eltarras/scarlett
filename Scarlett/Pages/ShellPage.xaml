@@ -355,7 +355,7 @@
         <!-- ── Footer hints (built per tab) ────────────────────────── -->
         <StackPanel x:Name="FooterHints" Orientation="Horizontal" Spacing="22" Height="48" Padding="40,0" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
 
-        <!-- ── Game page: one page for every game (play / install / buy / download / loading) ── -->
+        <!-- ── Game page: one page for every game (play / install / buy / download / loading, Surfaces/GamePage/GamePageSurface.cs) ── -->
         <Grid x:Name="GamePageOverlay" Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" Opacity="0" IsHitTestVisible="False" RequestedTheme="Dark">
             <Image x:Name="GpArt" Stretch="UniformToFill"/>
             <Rectangle>
@@ -378,7 +378,7 @@
 
             <!-- Back -->
             <Border x:Name="GpBack" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Shade, 140)}" Margin="56,26,0,0"
-                    HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="2" BorderBrush="Transparent" Tapped="GpBack_Tapped">
+                    HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="2" BorderBrush="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Name="GpBackText" FontSize="{x:Bind t:TypeRamp.BodySmall}" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
@@ -397,20 +397,20 @@
 
             <!-- Main actions: one main button, the store picker, more -->
             <StackPanel x:Name="GpActions" Orientation="Horizontal" Spacing="12" Margin="72,352,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                <Border x:Name="GpPrimary" Height="54" Padding="24,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent" Tapped="GpPrimary_Tapped">
+                <Border x:Name="GpPrimary" Height="54" Padding="24,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <Border x:Name="GpPrimaryGlyph" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpPrimaryGlyphText" Text="A" Style="{StaticResource GlyphText}"/></Border>
                         <TextBlock x:Name="GpPrimaryText" FontWeight="{x:Bind t:TypeRamp.Bold}" FontSize="{x:Bind t:TypeRamp.TitleSmall}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <Border x:Name="GpStore" Height="54" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent" Tapped="GpStore_Tapped">
+                <Border x:Name="GpStore" Height="54" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <Image x:Name="GpStoreIcon" Width="18" Height="18"/>
                         <TextBlock x:Name="GpStoreText" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.Subtitle}" VerticalAlignment="Center"/>
                         <FontIcon Glyph="&#xE70D;" FontSize="{x:Bind t:TypeRamp.Label}"/>
                     </StackPanel>
                 </Border>
-                <Border x:Name="GpMore" Height="54" Width="54" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent" Tapped="GpMore_Tapped">
+                <Border x:Name="GpMore" Height="54" Width="54" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                     <FontIcon Glyph="&#xE700;" FontSize="{x:Bind t:TypeRamp.Subtitle}"/>
                 </Border>
             </StackPanel>
@@ -423,13 +423,13 @@
                 </Grid>
                 <ProgressBar x:Name="GpDlBar" Height="8" Minimum="0" Maximum="1" Foreground="{x:Bind t:Palette.Paint(t:Palette.OverlayLight)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 51)}"/>
                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
-                    <Border x:Name="GpDlPause" Height="44" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent" Tapped="GpDlPause_Tapped">
+                    <Border x:Name="GpDlPause" Height="44" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="A" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Name="GpDlPauseText" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
-                    <Border x:Name="GpDlCancel" Height="44" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent" Tapped="GpDlCancel_Tapped">
+                    <Border x:Name="GpDlCancel" Height="44" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                             <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Uid="ShellPageCancel" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" VerticalAlignment="Center"/>
@@ -480,10 +480,10 @@
             <StackPanel x:Name="GpHints" Orientation="Horizontal" Spacing="20" Margin="0,0,56,16" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
         </Grid>
 
-        <!-- Full-screen screenshot / trailer viewer -->
+        <!-- Full-screen screenshot / trailer viewer (Surfaces/GamePage/MediaViewerSurface.cs) -->
         <Grid x:Name="MediaViewer" Background="{x:Bind t:Palette.Paint(t:Palette.Black)}" Opacity="0" IsHitTestVisible="False">
             <Image x:Name="MediaImage" Stretch="Uniform"/>
-            <!-- The video player is created on demand (see ShowMediaItem) -->
+            <!-- The video player is created on demand (see MediaViewerSurface.ShowMediaItem) -->
             <Grid x:Name="MediaVideoHost"/>
             <StackPanel Orientation="Horizontal" Spacing="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="40,0,40,24">
                 <StackPanel Orientation="Horizontal" Spacing="8">

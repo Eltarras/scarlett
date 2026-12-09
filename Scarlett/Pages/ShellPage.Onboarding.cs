@@ -61,7 +61,7 @@ namespace Scarlett.Pages
                 CheckTourProgress();
                 return;
             }
-            if (_tab != Tab.Home || _menuOpen || _pageOpen) return;
+            if (_tab != Tab.Home || _menuOpen || _gamePage.IsOpen) return;
 
             CloseAllPanels();
             _tourStops = new List<TourStop> { TourStop.Welcome, TourStop.Browse, TourStop.Options, TourStop.CloseOptions,

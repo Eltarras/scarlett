@@ -146,7 +146,7 @@ namespace Scarlett.Pages
 
         private void OpenOptions()
         {
-            object? focused = (object?)_launchGame ?? CurrentVersionItem ?? _product?.Cheapest?.Item ?? _tab switch
+            object? focused = (object?)_gamePage.LaunchGame ?? _gamePage.VersionItem ?? _gamePage.Product?.Cheapest?.Item ?? _tab switch
             {
                 Tab.Home => _homeSurface.HeroGame,
                 Tab.Library => _librarySurface.FocusedItem,
@@ -159,7 +159,7 @@ namespace Scarlett.Pages
             if (focused is Game g)
             {
                 title = g.Name;
-                rows.Add(new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "", Invoke = () => { CloseAllPanels(); if (_launchGame == g) ConfirmLaunch(); else OpenLaunch(g); } });
+                rows.Add(new PadRow { Label = g.IsApp ? L10n.Get("Open") : L10n.Get("Play"), Glyph = "", Invoke = () => { CloseAllPanels(); if (_gamePage.LaunchGame == g) ConfirmLaunch(); else _gamePage.OpenGame(g); } });
                 if (PowerService.Supported && !g.IsApp)
                     rows.Add(new PadRow
                     {
@@ -230,7 +230,7 @@ namespace Scarlett.Pages
                 title = s.Title;
                 var job = DownloadManager.Find(s);
                 if (InstalledFor(s) is Game installed)
-                    rows.Add(new PadRow { Label = L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { CloseAllPanels(); OpenLaunch(installed); } });
+                    rows.Add(new PadRow { Label = L10n.Get("Play"), Glyph = "\uE768", Invoke = () => { CloseAllPanels(); _gamePage.OpenGame(installed); } });
                 else if (job is { Active: true })
                 {
                     rows.Add(new PadRow { Label = L10n.Get("Status"), Value = () => job.Status });
@@ -274,7 +274,7 @@ namespace Scarlett.Pages
                 return;
             }
             _uninstalling = g;
-            CloseLaunch();
+            _gamePage.Close();
             ShowToast(L10n.Format("Uninstalling0", g.Name), spinner: true, ms: 120000);
             try
             {
@@ -373,7 +373,7 @@ namespace Scarlett.Pages
         {
             var copies = g.IsApp ? new List<Game> { g } : _libraryFeed.EntryFor(g).Games.ToList();
             if (!copies.Contains(g)) copies.Add(g);
-            if (hidden) CloseLaunch();
+            if (hidden) _gamePage.Close();
             CloseAllPanels();
             LibraryService.SetHidden(copies, hidden);
             _homeSurface.ForgetHeroArt();
@@ -390,11 +390,7 @@ namespace Scarlett.Pages
             CloseAllPanels();
             _homeSurface.ForgetHeroArt();
             Rebuild();
-            if (_pageOpen && _pageEntry != null && _pageEntry.Games.Intersect(copies).Any())
-            {
-                _pageEntry = _libraryFeed.EntryFor(copies[0]);
-                GpTitle.Text = _pageEntry.Name;
-            }
+            _gamePage.Renamed(copies);
             var after = copies[0].Name;
             ShowToast(after == before ? L10n.Get("NameUnchanged") : GameNames.IsRenamed(copies[0]) ? L10n.Format("RenamedTo0", after) : L10n.Format("BackTo0", after));
         }
@@ -796,7 +792,7 @@ namespace Scarlett.Pages
                 || !SettingsStore.Data.OnboardingCompleted) return;
             string? reason = await Task.Run(() => PowerService.TakenBackReason());
             if (reason == null || _armouryCrateAsked || _switchingControl || !PowerService.ScarlettControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+                || TourActive || _panels.Count > 0 || _menuOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             var status = PowerService.ControlStatus;
             // Kept apps run beside Scarlett on purpose: never named, turned off or asked about here.
@@ -916,7 +912,7 @@ namespace Scarlett.Pages
                 return PowerService.ControlOwner is { Id: ControlSoftware.GHelper, Running: true } && ControlApps.GHelperControllerModeAuto();
             });
             if (!auto || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+                || TourActive || _panels.Count > 0 || _menuOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             DebugLogger.Log("[Power] G-Helper is in control with its controller mode on Auto: the controls become a mouse outside games");
 
@@ -949,7 +945,7 @@ namespace Scarlett.Pages
                 || !SettingsStore.Data.OnboardingCompleted) return;
             bool unfinished = await Task.Run(() => PowerService.SwitchUnfinished());
             if (!unfinished || PowerService.ScarlettControl || _armouryCrateAsked || _switchingControl
-                || TourActive || _panels.Count > 0 || _menuOpen || _pageOpen) return;
+                || TourActive || _panels.Count > 0 || _menuOpen || _gamePage.IsOpen) return;
             _armouryCrateAsked = true;
             DebugLogger.Log($"[Power] {PowerService.OemSoftware} is off but the setting says it controls performance: a switch didn't finish");
 
@@ -1068,7 +1064,7 @@ namespace Scarlett.Pages
         {
             var settings = SettingsStore.Data;
             if (!settings.OnboardingCompleted || settings.XboxArtworkUpdateSeen || Visibility != Visibility.Visible
-                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _pageOpen || _menuOpen || _mediaOpen
+                || _tab != Tab.Home || _panels.Count > 0 || TourActive || _gamePage.IsOpen || _menuOpen || _gamePage.Viewer.IsOpen
                 || GameStarting || !GameSession.IsForeground(App.MainHwnd))
                 return;
             var xboxGames = LibraryService.Games.Where(game => game.Source == GameSource.Xbox).ToArray();

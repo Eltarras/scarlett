@@ -11,30 +11,19 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// One screen of the launcher (a tab now; panels, the game page and the menus as they move out of ShellPage). It
-    /// keeps its own state and reaches the rest of Scarlett only through <see cref="IShellHost"/> and the shared stores.
+    /// One screen of the launcher (a tab, or an overlay over it: the game page and its media viewer so far; panels and the
+    /// menus as they move out of ShellPage). It keeps its own state and reaches the rest of Scarlett only through
+    /// <see cref="IShellHost"/> and the shared stores. What the surface stack drives is <see cref="IStackedSurface"/>.
     /// </summary>
-    internal interface ISurface
+    internal interface ISurface : IStackedSurface
     {
-        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", …</summary>
+        /// <summary>Stable: "home", "library", "game-pass", "store", "friends", "game-page", "media-viewer", …</summary>
         string Id { get; }
 
         FrameworkElement View { get; }
 
-        /// <summary>The screen comes up (also when it was already showing and its tab is chosen again).</summary>
-        void Activate();
-
-        /// <summary>Another screen took its place.</summary>
-        void Deactivate();
-
-        /// <summary>A controller press while this screen has the cursor. True when it used it.</summary>
-        bool HandleInput(PadButton button);
-
-        /// <summary>The footer's button hints for this screen (before ≡ Options and ⧉ System, which are the shell's).</summary>
+        /// <summary>The footer's button hints for this screen (a tab's come before ≡ Options and ⧉ System, which are the shell's).</summary>
         void AddHints(List<(string Glyph, string Label)> hints);
-
-        /// <summary>Redraws the focus ring: the cursor moved between the header and the content, or to another screen.</summary>
-        void RefreshFocus();
 
         /// <summary>What has the cursor, by logical ID, so a theme swap or a resume can put it back. Null when nothing does.</summary>
         string? FocusId { get; }
@@ -133,7 +122,7 @@ namespace Scarlett.Surfaces
         /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
         void Confirm(PanelSide side, string question, string yes, Action action);
 
-        void ShowToast(string text, int ms = 3000);
+        void ShowToast(string text, int ms = 3000, bool spinner = false);
 
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
@@ -167,6 +156,39 @@ namespace Scarlett.Surfaces
 
         /// <summary>The library changed (or what's in Quick Resume): every screen is laid out again from it, the game page too.</summary>
         void Rebuild();
+
+        /// <summary>A screen opens over the showing one (the game page, its media viewer): it has the controller until it closes.</summary>
+        void OpenOverlay(ISurface overlay);
+
+        /// <summary>The screen over the others closed: the one below gets the cursor back.</summary>
+        void CloseOverlay(ISurface overlay);
+
+        /// <summary>What the game page's Back button names: the View all grid it was opened from, otherwise the tab.</summary>
+        string BackLabel { get; }
+
+        /// <summary>
+        /// The game page closed. <paramref name="back"/>: with B, so the View all grid it was opened from comes back;
+        /// otherwise that grid closes too.
+        /// </summary>
+        void PageClosed(bool back);
+
+        /// <summary>Play was pressed on the game page: it's the loading screen until the game's window is up (or B).</summary>
+        bool Launching { get; }
+
+        /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
+        void Launch();
+
+        /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
+        void LoadingScreenInput(PadButton button);
+
+        /// <summary>Closes the panel on top.</summary>
+        void ClosePanel();
+
+        /// <summary>Plays a store copy if it's installed, shows its download if one is running, otherwise downloads it in Scarlett.</summary>
+        Task GetStoreItemAsync(StoreItem item);
+
+        /// <summary>Buying in the living room: the checkout as a code to open on the phone.</summary>
+        void OpenPhoneCheckout(string checkout);
     }
 
     /// <summary>
@@ -221,49 +243,5 @@ namespace Scarlett.Surfaces
 
         /// <summary>A while typing: search now rather than after the pause.</summary>
         void SubmitSearch();
-    }
-
-    /// <summary>
-    /// The screens on top of each other: a tab at the bottom, anything opened over it above. Input goes to the top and
-    /// falls through until one uses it. Only the tab level is here so far: panels, the game page, media and the game
-    /// menu still have their own checks in ShellPage.OnPad, and are pushed here as each one moves out.
-    /// </summary>
-    internal sealed class SurfaceStack
-    {
-        private readonly List<ISurface> _over = new();
-
-        /// <summary>The tab showing.</summary>
-        public ISurface? Base { get; private set; }
-
-        public ISurface? Top => _over.Count > 0 ? _over[^1] : Base;
-
-        /// <summary>A tab takes the bottom; the one it replaces is deactivated.</summary>
-        public void SetBase(ISurface surface)
-        {
-            if (ReferenceEquals(Base, surface)) return;
-            var old = Base;
-            Base = surface;
-            old?.Deactivate();
-        }
-
-        public void Push(ISurface surface)
-        {
-            _over.Add(surface);
-            surface.Activate();
-        }
-
-        /// <summary>Takes a screen off, wherever it is above the tab.</summary>
-        public void Remove(ISurface surface)
-        {
-            if (_over.Remove(surface)) surface.Deactivate();
-        }
-
-        /// <summary>The press goes to the top screen first, then down. True when one used it.</summary>
-        public bool Route(PadButton button)
-        {
-            for (int i = _over.Count - 1; i >= 0; i--)
-                if (_over[i].HandleInput(button)) return true;
-            return Base?.HandleInput(button) ?? false;
-        }
     }
 }

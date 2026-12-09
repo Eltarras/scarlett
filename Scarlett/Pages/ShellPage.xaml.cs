@@ -25,7 +25,7 @@ namespace Scarlett.Pages
     /// <summary>
     /// The launcher: Home · Library · Game Pass · Store, switched with LB/RB.
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
-    /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs moved out.
+    /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs and the game page moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -57,7 +57,18 @@ namespace Scarlett.Pages
             _libraryFeed = new LibraryFeed();
             _librarySurface = new LibrarySurface(this, _libraryFeed, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
                 SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList);
-            _libraryFeed.OwnedChanged += () => { if (_pageOpen) RefreshGamePage(); };
+            _gamePage = new GamePageSurface(this, _libraryFeed, _storeFeed, new GamePageParts
+            {
+                GamePageOverlay = GamePageOverlay, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
+                GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary,
+                GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
+                GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
+                GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
+                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpDetails = GpDetails, GpDescFrame = GpDescFrame,
+                GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
+                MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
+            });
+            _libraryFeed.OwnedChanged += () => _gamePage.Refresh();
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, new HomeParts
             {
                 Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
@@ -84,7 +95,7 @@ namespace Scarlett.Pages
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
                 el.TranslationTransition = new Vector3Transition { Duration = fade };
             }
-            foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast, GamePageOverlay, GpLogo })
+            foreach (var el in new UIElement[] { HomeBackdrop, PlainBackdrop, Scrim, Toast })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             InitAmbient();
             foreach (var el in new UIElement[] { TabLine, StoreRailIndicator })
@@ -123,7 +134,7 @@ namespace Scarlett.Pages
             GamepadRestart.Init();
             OverlayService.Start();
             QuickResume.Prune();
-            QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); if (_pageOpen) RefreshGamePage(); });
+            QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
             Services.Sleep.PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
@@ -140,7 +151,7 @@ namespace Scarlett.Pages
             PlayStats.Changed += () => DispatcherQueue.TryEnqueue(() =>
             {
                 _homeSurface.UpdateHeroMeta();
-                if (_pageOpen) RefreshGamePage();
+                _gamePage.Refresh();
                 _librarySurface.RefreshAchievements(); // new unlocks in the record
             });
             LibraryService.LoadCache();
@@ -214,7 +225,7 @@ namespace Scarlett.Pages
 
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
         private bool GoodMomentToUpdate() =>
-            LauncherIsActive && _tab == Tab.Home && _panels.Count == 0 && !_pageOpen
+            LauncherIsActive && _tab == Tab.Home && _panels.Count == 0 && !_gamePage.IsOpen
             && !QuickResume.HasSuspendedGames && PowerService.ForegroundGame == null;
 
         private async void CheckForUpdate()
@@ -304,7 +315,7 @@ namespace Scarlett.Pages
             else _input.Stop();
 
             // The menu over Home leaves Home showing behind it, dimmed, as a panel does.
-            bool browse = launcher && !_pageOpen && (!_menuOpen || _menuHome) && !_mediaOpen;
+            bool browse = launcher && !_gamePage.IsOpen && (!_menuOpen || _menuHome) && !_gamePage.Viewer.IsOpen;
             // While Scarlett is in front, a tab's artwork stays decoded when you switch away; it's released when a game
             // (or anything else) takes the screen.
             foreach (var surface in _tabSurfaces)
@@ -332,8 +343,8 @@ namespace Scarlett.Pages
             if (HandleWelcomeTour(b)) return;
             if (_panels.Count > 0) { PanelInput(b); return; }
             if (_menuOpen) { GameMenuInput(b); return; }
-            if (_mediaOpen) { MediaInput(b); return; }
-            if (_pageOpen) { GamePageInput(b); return; }
+            // The game page and its media viewer are on the surface stack, over the tab: the one on top has the controller.
+            if (_surfaces.Covered) { _surfaces.Route(b); return; }
             if (CatalogSearchInput(b)) return;
             switch (b)
             {
@@ -487,7 +498,7 @@ namespace Scarlett.Pages
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu();
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
-        private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); CloseLaunch(); ShowDownloads(); }
+        private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); _gamePage.Close(); ShowDownloads(); }
 
         // ── Data → UI ───────────────────────────────────────────────────
 
@@ -503,7 +514,7 @@ namespace Scarlett.Pages
             _homeSurface.Build();
             _librarySurface.Build();
             UpdateFooter();
-            if (_pageOpen && LauncherIsActive) RefreshGamePage();
+            if (LauncherIsActive) _gamePage.Refresh();
         }
 
         /// <summary>Go to Home or Library from outside (Game Bar buttons), to Scarlett's menu on its System tab, or to Settings → Controller on the Desktop map (desktop controls' layout card).</summary>
@@ -516,7 +527,7 @@ namespace Scarlett.Pages
                 HideGameMenu();
             }
             CloseAllPanels();
-            CloseLaunch();
+            _gamePage.Close();
             if (where == "library") { _librarySurface.LeaveDownloads(); ShowTab(Tab.Library); }
             else if (where == "home") ShowTab(Tab.Home);
             else if (where == "system") { ShowTab(Tab.Home); OpenHomeMenu(MenuTab.System); }
