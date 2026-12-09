@@ -90,6 +90,7 @@ namespace Scarlett.Services
                 {
                     StartRawLog(hwnd, usagePage, usage);
                     StartSystemKeyLog();
+                    BackgroundGamepad.SetRawProbe(true);
                 }
                 while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
                 {
