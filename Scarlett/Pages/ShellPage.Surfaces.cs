@@ -104,18 +104,15 @@ namespace Scarlett.Pages
         {
             AddTab(_homeSurface, L10n.Get("Home"), "\uE80F", 0);                                      // Home
             AddTab(_librarySurface, L10n.Get("Library"), "\uE8F1", 100);                              // Library
-            AddTab(_gamePassSurface, L10n.Get("GamePass"), "\uE7FC", 200, d => !d.HideGamePass, XboxMark); // The Xbox sphere, Game Pass's own mark
+            // The service's name as the icon, not translated: its own mark (the Xbox sphere) is Microsoft's.
+            AddTab(_gamePassSurface, L10n.Get("GamePass"), "\uE7FC", 200, d => !d.HideGamePass, words: "GAME\nPASS");
             AddTab(_storeSurface, L10n.Get("Store"), "\uE719", 300, d => !d.HideStore);               // Shop
             AddTab(new FriendsSurface(this, _friendsFeed, FriendsView), L10n.Get("Friends"), "\uE716", 400, d => !d.HideFriends); // People
         }
 
         /// <summary>A tab under its screen's ID, shown for the settings unless <paramref name="visible"/> says otherwise.</summary>
-        private void AddTab(ISurface surface, string label, string glyph, int order, Func<ScarlettSettingsData, bool>? visible = null, string? outline = null) =>
-            _contributions.Add(ShellContributions.Tabs, surface.Id, new NavTab(surface, label, glyph, outline), order, visible);
-
-        /// <summary>The Xbox sphere in a 24×24 box (the outline from the Simple Icons set): the icon font has no Xbox or Game Pass mark.</summary>
-        private const string XboxMark =
-            "M4.102 21.033C6.211 22.881 8.977 24 12 24c3.026 0 5.789-1.119 7.902-2.967 1.877-1.912-4.316-8.709-7.902-11.417-3.582 2.708-9.779 9.505-7.898 11.417zm11.16-14.406c2.5 2.961 7.484 10.313 6.076 12.912C23.002 17.48 24 14.861 24 12.004c0-3.34-1.365-6.362-3.57-8.536 0 0-.027-.022-.082-.042-.063-.022-.152-.045-.281-.045-.592 0-1.985.434-4.805 3.246zM3.654 3.426c-.057.02-.082.041-.086.042C1.365 5.642 0 8.664 0 12.004c0 2.854.998 5.473 2.661 7.533-1.401-2.605 3.579-9.951 6.08-12.91-2.82-2.813-4.216-3.245-4.806-3.245-.131 0-.223.021-.281.046v-.002zM12 3.551S9.055 1.828 6.755 1.746c-.903-.033-1.454.295-1.521.339C7.379.646 9.659 0 11.984 0H12c2.334 0 4.605.646 6.766 2.085-.068-.046-.615-.372-1.52-.339C14.946 1.828 12 3.545 12 3.545v.006z";
+        private void AddTab(ISurface surface, string label, string glyph, int order, Func<ScarlettSettingsData, bool>? visible = null, string? words = null) =>
+            _contributions.Add(ShellContributions.Tabs, surface.Id, new NavTab(surface, label, glyph, words), order, visible);
 
         // ── Scarlett's menu, as MainWindow, the services and the rest of the shell ask for it ──
 

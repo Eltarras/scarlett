@@ -29,8 +29,11 @@ namespace Scarlett.Surfaces
     /// the symbol font). The header shows the icon; the name is what a screen reader says and what Settings lists.
     /// </summary>
     /// <param name="Glyph">The tab's icon, from the icon font.</param>
-    /// <param name="Outline">Instead of <paramref name="Glyph"/>: the icon as path data in a 24×24 box, for a mark the font doesn't have.</param>
-    internal sealed record NavTab(ISurface Surface, string Label, string Glyph, string? Outline = null);
+    /// <param name="Words">
+    /// Instead of <paramref name="Glyph"/>: the icon spelled out in small capitals, a line break between its lines
+    /// ("GAME\nPASS"), for a tab that no plain symbol says and whose own mark isn't Scarlett's to use.
+    /// </param>
+    internal sealed record NavTab(ISurface Surface, string Label, string Glyph, string? Words = null);
 
     /// <summary>
     /// What ≡ Options is open for: a game of the library, or a game of a store with the copy installed and its download, if

@@ -137,15 +137,14 @@ namespace Scarlett.Pages
             // Icons, as the in-game menu's tabs: the current one at full strength, the others dimmed.
             foreach (var tab in _tabs)
             {
-                FrameworkElement icon = tab.Value.Outline is { } outline
-                    ? new Viewbox
+                // Two lines of small capitals take the height of a glyph.
+                FrameworkElement icon = tab.Value.Words is { } words
+                    ? new TextBlock
                     {
-                        Width = TypeRamp.Title, Height = TypeRamp.Title,
-                        Child = new Microsoft.UI.Xaml.Shapes.Path
-                        {
-                            Width = 24, Height = 24, Fill = Palette.Paint(Palette.Text),
-                            Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), outline),
-                        },
+                        Text = words, FontSize = TabWordSize, FontWeight = TypeRamp.SemiBold, CharacterSpacing = 70,
+                        TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = TypeRamp.Title / 2,
+                        Foreground = Palette.Paint(Palette.Text), IsTextScaleFactorEnabled = false,
                     }
                     : new FontIcon { Glyph = tab.Value.Glyph, FontSize = TypeRamp.Title };
                 icon.Opacity = 0.55;
@@ -475,6 +474,9 @@ namespace Scarlett.Pages
             // A view asked for again before it had gone doesn't report: the one that went out for it does.
             if (!_viewFades.Any(fade => fade.FadingOut)) TabShield.IsHitTestVisible = false;
         }
+
+        // A tab whose icon is its name in two lines (NavTab.Words): the letters' size.
+        private const double TabWordSize = 10;
 
         /// <summary>Where a tab's view rests while another tab is up: a little to its side.</summary>
         private static Vector3 TabAside(bool right) => new(right ? 60 : -60, 0, 0);
