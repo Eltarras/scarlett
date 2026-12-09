@@ -163,7 +163,8 @@
                     </Grid.Clip>
                     <Canvas x:Name="RowCanvas"/>
                     <Canvas x:Name="RowLabels" IsHitTestVisible="False">
-                        <Border x:Name="RowRing" BorderBrush="{StaticResource TokenFocusRingBrush}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" CornerRadius="{x:Bind t:Shape.CornerXL}" Canvas.ZIndex="10"/>
+                        <!-- The ring itself is drawn by the compositor (HomeRowRing), so it can follow a growing tile without a layout pass. -->
+                        <Border x:Name="RowRing" Canvas.ZIndex="10"/>
                     </Canvas>
                 </Grid>
             </StackPanel>

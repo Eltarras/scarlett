@@ -142,7 +142,9 @@ namespace Scarlett.Services.Library
                     if (g.Offers.FirstOrDefault(o => o.Source == GameSource.Steam)?.Item is StoreItem item) item.WideUrl = wide;
                 }
             // DLC, soundtracks and the like are left to search: Steam says what each of its apps is, other deals go by title.
-            await MarkAddOnsAsync(featured.Values.SelectMany(list => list).Concat(dealList));
+            // Off the caller's thread (the UI's): reading Steam's answers and matching titles would otherwise run on it.
+            var marking = featured.Values.SelectMany(list => list).Concat(dealList).ToList();
+            await Task.Run(() => MarkAddOnsAsync(marking));
             Add("Deals", dealList);
             Add("Free games", await Safe(epic, new List<StoreGame>()));
             if (featured.TryGetValue("specials", out var specials)) Add("On sale", specials);

@@ -12,7 +12,7 @@ namespace Scarlett.Services.Library
     /// soundtrack, an artbook or a demo. The Store's and Game Pass's shelves and featured blocks list games only, and
     /// search still finds everything. Each store says what a product is in its own way; a title is the last resort.
     /// </summary>
-    public static class StoreProductKind
+    public static partial class StoreProductKind
     {
         /// <summary>Steam's store item types (IStoreBrowseService): every other type is DLC, music, a demo, a video and the like.</summary>
         public const int SteamGame = 0, SteamSoftware = 6, SteamHardware = 10;
@@ -35,12 +35,12 @@ namespace Scarlett.Services.Library
         public static bool XboxIsAddOn(string? productKind) => productKind is "Durable" or "Consumable" or "UnmanagedConsumable";
 
         // Only words that name an add-on outright: "Edition", "Bundle" and a bare "Pack" are games too.
-        private static readonly Regex AddOnTitle = new(
-            @"\b(DLC|Soundtrack|OST|Season Pass|Expansion Pass|Expansion Pack|Art ?book|Digital Art(work)?s?|Add-?On|(Character|Costume|Skin|Track|Map|Upgrade) Pack)\b",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        // Generated at build time: a pattern compiled the first time it was used held up the first Store or Game Pass load.
+        [GeneratedRegex(@"\b(DLC|Soundtrack|OST|Season Pass|Expansion Pass|Expansion Pack|Art ?book|Digital Art(work)?s?|Add-?On|(Character|Costume|Skin|Track|Map|Upgrade) Pack)\b", RegexOptions.IgnoreCase)]
+        private static partial Regex AddOnTitle();
 
         /// <summary>For a product no store described: its title names it an add-on.</summary>
-        public static bool TitleLooksLikeAddOn(string title) => AddOnTitle.IsMatch(title);
+        public static bool TitleLooksLikeAddOn(string title) => AddOnTitle().IsMatch(title);
 
         /// <summary>
         /// Marks a shelf game that isn't a game of its own. Steam's type decides for a Steam app it describes (hardware

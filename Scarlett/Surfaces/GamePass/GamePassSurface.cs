@@ -284,7 +284,9 @@ namespace Scarlett.Surfaces
             _results.Visibility = Visibility.Visible;
             _host.RefreshPresentation();
             _results.SetColumns(6, 150, 232);
-            _results.SetItems(matches.Select(game => StoreCover(game, Badge(game) ?? "")).ToList(),
+            // One look at what's installed for the whole list, not one per result on every keystroke.
+            var installed = GamePassFeed.InstalledIds();
+            _results.SetItems(matches.Select(game => StoreCover(game, Badge(game, installed) ?? "")).ToList(),
                 _feed.Ready ? L10n.Format("NoMatchesFor0", query) : L10n.Get("LoadingGamePass"), _results.Current?.Tag);
             _count.Text = L10n.Format(matches.Count == 1 ? "OneResult" : "ResultCount", matches.Count);
             _host.UpdateFooter();

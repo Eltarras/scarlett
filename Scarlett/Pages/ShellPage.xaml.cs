@@ -494,18 +494,50 @@ namespace Scarlett.Pages
             else ShowingTab.AddHints(hints);
             hints.Add(("≡", L10n.Get("Options")));
             hints.Add(("⧉", L10n.Get("System")));
-            // Called on every move: rebuild (and re-lay out) the footer only when its hints change.
+            // Called on every move: touch the footer only when its hints change, and then only the hints that did.
+            // Moving between a game that can be closed and one that can't changes one hint and a label; building
+            // every hint again for that cost a frame.
             var key = string.Join("\u0001", hints.Select(h => h.Item1 + "\u0002" + h.Item2));
             if (key == _footerKey) return;
             _footerKey = key;
-            FooterHints.Children.Clear();
-            foreach (var (g, l) in hints)
+            // Hints drawn in a theme's colours don't outlive it.
+            var ink = (Palette.TextSecondary, Palette.LightAt(Theming.Opacity.Glyph));
+            if (ink != _footerInk)
             {
-                var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                sp.Children.Add(PadPanel.Glyph(g));
-                sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
-                FooterHints.Children.Add(sp);
+                _footerInk = ink;
+                FooterHints.Children.Clear();
+                _footerSlots.Clear();
             }
+            for (int i = 0; i < hints.Count; i++)
+            {
+                var (glyph, label) = hints[i];
+                // A hint that went away: what follows it moves up.
+                if (i + 1 < _footerSlots.Count && _footerSlots[i].Glyph != glyph && _footerSlots[i + 1].Glyph == glyph) RemoveFooterSlot(i);
+                if (i < _footerSlots.Count && _footerSlots[i].Glyph == glyph)
+                {
+                    if (_footerSlots[i].Label.Text != label) _footerSlots[i].Label.Text = label;
+                    continue;
+                }
+                var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
+                var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                hint.Children.Add(PadPanel.Glyph(glyph));
+                hint.Children.Add(text);
+                // A new hint goes in before the one that is still there; otherwise it takes the place of the one that isn't.
+                bool insert = i < _footerSlots.Count && i + 1 < hints.Count && hints[i + 1].Item1 == _footerSlots[i].Glyph;
+                if (i < _footerSlots.Count && !insert) RemoveFooterSlot(i);
+                FooterHints.Children.Insert(i, hint);
+                _footerSlots.Insert(i, (glyph, text));
+            }
+            while (_footerSlots.Count > hints.Count) RemoveFooterSlot(_footerSlots.Count - 1);
+        }
+
+        private readonly List<(string Glyph, TextBlock Label)> _footerSlots = new();
+        private (Windows.UI.Color, Windows.UI.Color) _footerInk;
+
+        private void RemoveFooterSlot(int index)
+        {
+            FooterHints.Children.RemoveAt(index);
+            _footerSlots.RemoveAt(index);
         }
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
