@@ -24,6 +24,8 @@ namespace Scarlett.Controls
         private readonly CompositionSpriteShape _line;
         private readonly CompositionColorBrush _brush;
         private float _thickness = float.NaN, _radius = float.NaN, _scale = float.NaN;
+        // How far a finger has dragged the row since the ring was last put somewhere outright (see Carry).
+        private double _carry;
 
         internal HomeRowRing(FrameworkElement host)
         {
@@ -35,6 +37,7 @@ namespace Scarlett.Controls
             _ring.InsertVector4("rect", Vector4.Zero);
             _ring.InsertScalar("line", 1);
             _ring.InsertScalar("scale", 1);
+            _ring.InsertScalar("carry", 0);
 
             _outline = compositor.CreateRoundedRectangleGeometry();
             _brush = compositor.CreateColorBrush();
@@ -52,7 +55,7 @@ namespace Scarlett.Controls
                 return expression;
             }
             string area = (Margin * 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            element.StartAnimation("Translation", Expression("Vector3(ring.rect.X, ring.rect.Y, 0)"));
+            element.StartAnimation("Translation", Expression("Vector3(ring.rect.X - ring.carry, ring.rect.Y, 0)"));
             visual.StartAnimation("Size", Expression("Vector2(" + Width + " + " + area + ", " + Height + " + " + area + ")"));
             // The line runs along the middle of the border, so its outer edge is the bounds and its outer corners have the radius.
             _outline.StartAnimation("Size", Expression("Vector2(Max(0, " + Width + " - ring.line), Max(0, " + Height + " - ring.line))"));
@@ -86,8 +89,20 @@ namespace Scarlett.Controls
         internal void Jump(Rect to)
         {
             _ring.StopAnimation("rect");
+            if (_carry != 0) _ring.InsertScalar("carry", (float)(_carry = 0));
             _ring.InsertVector4("rect", Whole(to));
             Placed = true;
+        }
+
+        /// <summary>
+        /// Moves the ring left by this much at once, with the row a finger is dragging, on top of wherever it is and
+        /// whatever glide it is in the middle of. A glide restarted on every move of the finger never caught up: the
+        /// ring trailed the tile it belongs to for as long as the row kept moving.
+        /// </summary>
+        internal void Carry(double by)
+        {
+            if (by == 0) return;
+            _ring.InsertScalar("carry", (float)(_carry += by));
         }
 
         /// <summary>
@@ -104,6 +119,7 @@ namespace Scarlett.Controls
             Placed = true;
         }
 
-        private static Vector4 Whole(Rect rect) => new((float)rect.X, (float)rect.Y, (float)rect.Width, (float)rect.Height);
+        // The ring is drawn "carry" to the left of its rectangle, so a place on screen is that much further right in it.
+        private Vector4 Whole(Rect rect) => new((float)(rect.X + _carry), (float)rect.Y, (float)rect.Width, (float)rect.Height);
     }
 }
