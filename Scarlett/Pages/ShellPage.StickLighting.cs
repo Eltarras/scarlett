@@ -23,7 +23,7 @@ namespace Scarlett.Pages
         /// </summary>
         private PadRow[] StickLightingRows()
         {
-            if (!AllyLighting.Supported) return Array.Empty<PadRow>();
+            if (Services.Devices.Handheld.Current.Lighting?.Supported != true) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
             // What the rows show before the first change: the defaults, which are what the first change starts from.
             StickLighting Shown() => d.StickLighting ?? new StickLighting();

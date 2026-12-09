@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Collections.Generic;
@@ -73,8 +74,7 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ device and buttons
 
         /// <summary>The device's family as far as its extra buttons go, or null where Scarlett handles none (also a living-room PC).</summary>
-        public static DeviceButtonFamily? DeviceFamily => DeviceButtons.FamilyFor(AllyModel.Current != null,
-            AllyModel.Current?.HasXboxButton == true, LegionModel.Current != null, DeviceProfile.IsLivingRoom);
+        public static DeviceButtonFamily? DeviceFamily => DeviceProfile.IsLivingRoom ? null : Handheld.Current.DeviceButtons?.Family;
 
         /// <summary>The device buttons, the left one first, named as this device names them. Empty where there are none.</summary>
         public static IReadOnlyList<DeviceMapButton> DeviceButtonList() => DeviceFamily is not { } family

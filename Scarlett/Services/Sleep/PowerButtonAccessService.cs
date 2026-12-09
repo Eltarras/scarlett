@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
 using System;
 using System.Threading.Tasks;
@@ -28,8 +29,8 @@ namespace Scarlett.Services.Sleep
             {
                 try
                 {
-                    var known = AllyModel.Current;
-                    return PowerButtonAccess.NeedsTrace(isAlly: (known ?? AllyModel.Unrecognized) != null, known?.HasXboxButton, TraceOverride);
+                    var button = Handheld.Current.PowerButton;
+                    return PowerButtonAccess.NeedsTrace(isAlly: button?.NeedsTraceFamily == true, button?.HasXboxButton, TraceOverride);
                 }
                 catch { return false; }
             }

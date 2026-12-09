@@ -50,8 +50,32 @@ namespace Scarlett.Tests
         public void EveryLimitScarlettOffersIsInsideEachModelsRange()
         {
             foreach (var model in LegionModel.Models)
-                foreach (var (_, watts) in LegionModel.Presets)
+                foreach (var (_, watts) in model.Presets)
                     Assert.InRange(watts, LegionModel.MinWatts, model.MaxWatts);
+        }
+
+        [Theory]
+        [InlineData("83E1", 20)] // Handheld Daemon's performance_tdp for the original Go
+        [InlineData("83N0", 25)]
+        [InlineData("83L3", 25)]
+        public void PerformanceIsTheModelsOwnLimit(string product, int watts) =>
+            Assert.Equal(("Performance", watts), LegionModel.Match("LENOVO", "LENOVO", product)!.Presets[^1]);
+
+        // The firmware's capability table may narrow what Scarlett writes on the current power source, never widen it.
+        [Theory]
+        [InlineData(25, 30, null, null, 25)]      // no firmware range: Scarlett's own
+        [InlineData(35, 30, null, null, 30)]
+        [InlineData(3, 30, null, null, 7)]
+        [InlineData(30, 30, 5u, 25u, 25)]         // a lower ceiling on this source
+        [InlineData(28, 30, 5u, 40u, 28)]         // Go S plugged in states 40 W: Scarlett's 30 W cap stays
+        [InlineData(7, 30, 9u, 30u, 9)]           // a higher floor
+        [InlineData(20, 30, 0u, 0u, 20)]          // an empty row is ignored
+        [InlineData(20, 30, 40u, 10u, 20)]        // so is a range that makes no sense
+        [InlineData(20, 30, 5u, 6u, 20)]          // or a ceiling under Scarlett's floor
+        public void FirmwareRangeOnlyNarrows(int watts, int max, uint? min, uint? fwMax, int expected)
+        {
+            (uint, uint, uint)? range = min is uint lo && fwMax is uint hi ? (lo, hi, 1u) : null;
+            Assert.Equal(expected, LegionModel.Clamp(watts, max, range));
         }
 
         [Theory]
@@ -77,40 +101,63 @@ namespace Scarlett.Tests
         public void OwnControlsAreNotAnExternalController(int vendor, int product, bool builtIn) =>
             Assert.Equal(builtIn, LegionButtons.IsBuiltInGamepad((ushort)vendor, (ushort)product));
 
+        // Report layouts as Windows' Raw Input delivers them (report id first), from InputPlumber's
+        // legion_go/hid_report.rs and legion_go_s/hid_report.rs and Handheld Companion's Controllers/Lenovo.
+        private static byte[] GoReport(byte front, byte id = 0x04, byte kind = 0x74)
+        {
+            var report = new byte[60];
+            report[0] = id;
+            report[1] = 0x3C; // the length the controller states
+            report[2] = kind;
+            report[18] = front;
+            return report;
+        }
+
         [Theory]
         [InlineData(0x00, "None")]
         [InlineData(0x80, "LegionL")]
         [InlineData(0x40, "LegionR")]
         [InlineData(0xC0, "LegionL, LegionR")]
-        [InlineData(0x3F, "None")] // sticks and D-pad share the byte
-        public void ReadsTheDetachableControllersReport(byte front, string expected)
-        {
-            var report = new byte[64];
-            report[0] = 0x74;
-            report[18] = front;
-            Assert.Equal(expected, LegionButtons.Decode(LegionControllerKind.Detachable, report)?.ToString());
-        }
+        [InlineData(0x3F, "None")] // stick clicks and the D-pad share the byte
+        public void ReadsTheDetachableControllersReport(byte front, string expected) =>
+            Assert.Equal(expected, LegionButtons.Decode(LegionControllerKind.Detachable, GoReport(front))?.ToString());
 
         [Fact]
         public void SkipsDetachableReportsOfAnotherKind()
         {
-            var report = new byte[64];
-            report[0] = 0x04; // an answer to a settings command
+            Assert.Null(LegionButtons.Decode(LegionControllerKind.Detachable, GoReport(0xC0, kind: 0x01))); // answer to a settings command
+            Assert.Null(LegionButtons.Decode(LegionControllerKind.Detachable, GoReport(0xC0, id: 0x05)));
+            Assert.Null(LegionButtons.Decode(LegionControllerKind.Detachable, new byte[] { 0x04, 0x3C, 0x74 }));
+        }
+
+        [Fact]
+        public void TheOldReportReadingWithoutTheIdIsNotAButtonReport()
+        {
+            // What the first version expected (0x74 in byte 0): Raw Input never delivers that.
+            var report = new byte[60];
+            report[0] = 0x74;
             report[18] = 0xC0;
             Assert.Null(LegionButtons.Decode(LegionControllerKind.Detachable, report));
-            Assert.Null(LegionButtons.Decode(LegionControllerKind.Detachable, new byte[] { 0x74, 0, 0 }));
         }
 
         [Theory]
         [InlineData(0x00, "None")]
         [InlineData(0x01, "LegionL")]
         [InlineData(0x02, "LegionR")]
-        [InlineData(0xFC, "None")] // sticks and D-pad share the byte
-        public void ReadsTheGoSReportBehindWindowsReportId(byte front, string expected)
+        [InlineData(0x03, "LegionL, LegionR")]
+        [InlineData(0xFC, "None")] // D-pad and stick clicks share the byte
+        public void ReadsTheGoSReportBehindWindowsZeroReportId(byte front, string expected)
         {
-            var report = new byte[65];
+            var report = new byte[33]; // a zero report id, then 32 data bytes
             report[1] = front;
             Assert.Equal(expected, LegionButtons.Decode(LegionControllerKind.BuiltIn, report)?.ToString());
+        }
+
+        [Fact]
+        public void TheGoSReportIdByteIsNeverReadAsButtons()
+        {
+            Assert.Null(LegionButtons.Decode(LegionControllerKind.BuiltIn, new byte[] { 0x01, 0x00 })); // a report with an id isn't this one
+            Assert.Null(LegionButtons.Decode(LegionControllerKind.BuiltIn, new byte[] { 0x00 }));
         }
     }
 }

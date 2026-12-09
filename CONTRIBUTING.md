@@ -128,6 +128,13 @@ answers below and your log is enough.
 Your log is at **Settings → About → Open log folder → `Local\Scarlett\LaunchTrace.log`**. Please attach the
 whole file; the lines that matter start with `[Device]`, `[Power]`, `[Lenovo]` and `[AllyButtons] Legion`.
 
+**The diagnostics script** answers most of the questions below at once. Download
+[`scripts/legion-diagnostics.ps1`](scripts/legion-diagnostics.ps1), open PowerShell as administrator (it works
+without, but answers less) and run `powershell -ExecutionPolicy Bypass -File .\legion-diagnostics.ps1`. It only
+reads: it changes no setting, writes nothing to the firmware or the controller, and starts or stops nothing. It
+asks you to press Legion L, Legion R and the back buttons one at a time, then saves one text file on your desktop.
+Run it once on battery and once plugged in, and attach both files. Add `-NoCapture` to skip the button presses.
+
 **About the device**
 
 - Which model, and its machine type. In PowerShell: `(Get-CimInstance Win32_ComputerSystem).Model` (for
