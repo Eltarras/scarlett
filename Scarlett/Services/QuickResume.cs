@@ -1,4 +1,5 @@
 using Scarlett.Models;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using System;
@@ -129,7 +130,7 @@ namespace Scarlett.Services
             try
             {
                 var raw = RawGameController.FromGameController(gamepad);
-                return raw != null && AllyController.IsBuiltInGamepad(raw.HardwareVendorId, raw.HardwareProductId);
+                return raw != null && Handheld.Current.ControllerConfig?.IsBuiltInGamepad(raw.HardwareVendorId, raw.HardwareProductId) == true;
             }
             catch (Exception ex) { DebugLogger.Log($"[QuickResume] could not identify a changed gamepad: {ex.Message}"); return false; }
         }
@@ -207,7 +208,7 @@ namespace Scarlett.Services
             Gamepad.GamepadAdded += GamepadAdded;
             try
             {
-                if (GamepadRestart.Installed && await Task.Run(GamepadRestart.Start))
+                if (Handheld.Current.ControllerPower is { RestartTasksInstalled: true } restart && await Task.Run(restart.StartRestart))
                 {
                     // Only the arrival is waited for: a removed gamepad can no longer be identified as the built-in one.
                     if (await Within(added.Task, 6000))
@@ -674,7 +675,7 @@ namespace Scarlett.Services
                     // The game took the controller going away while it ran, before sleep; now it gets it back, running.
                     await Settle("switching the controller on");
                     var on = Stopwatch.StartNew();
-                    await Task.Run(() => Sleep.ControlsPower.TurnOn(_ui));
+                    await Task.Run(() => Handheld.Current.ControllerPower?.TurnOn(DispatcherPost.To(_ui)));
                     DebugLogger.Log($"[QuickResume] switched the controller on for {entry.Name} in {on.ElapsedMilliseconds} ms (off since before sleep)");
                 }
                 else if (reconnect && steamApp is { } app && (hwnd != IntPtr.Zero || AnyAlive(entry)))
