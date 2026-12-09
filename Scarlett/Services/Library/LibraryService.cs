@@ -26,8 +26,12 @@ namespace Scarlett.Services.Library
         private static readonly List<FileSystemWatcher> _watchers = new();
         private static Timer? _debounce;
 
-        /// <summary>Raised (on a background thread) after the library changes.</summary>
-        public static event Action? Changed;
+        /// <summary>
+        /// Raised after the library changes, on whichever thread changed it: a pool thread for a rescan after a store's
+        /// folders changed, the UI thread for most of the player's own changes. The host event bus listens from the start
+        /// (library.changed).
+        /// </summary>
+        public static event Action? Changed = HostApi.HostEvents.LibraryChanged;
 
         /// <summary>Every game: scanned from stores, plus ones added by hand and emulated games.</summary>
         public static IReadOnlyList<Game> Games => Named(_games.Where(g => !g.IsApp).Concat(ManualLibrary.Entries.Where(e => !e.IsApp))

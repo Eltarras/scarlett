@@ -306,7 +306,7 @@ namespace Scarlett.Services
         {
             if (DevPreview.FrozenHome) return; // demo recording: the suspended games aren't running on this PC
             int removed;
-            var gone = new List<string>();
+            var gone = new List<SuspendedGame>();
             lock (_gate)
             {
                 var list = SettingsStore.Data.Suspended;
@@ -317,13 +317,14 @@ namespace Scarlett.Services
                 {
                     if (AnyAlive(s)) return false;
                     DebugLogger.Log($"[QuickResume] {s.Name} ended while suspended (not by Scarlett); removed from Quick Resume");
-                    gone.Add(s.Key);
+                    gone.Add(s);
                     return true;
                 });
                 removed = before - list.Count;
             }
-            foreach (var key in gone) OnUi(() => _missedDevices.Remove(key));
+            foreach (var s in gone) OnUi(() => _missedDevices.Remove(s.Key));
             if (removed > 0) { SettingsStore.Save(); Changed?.Invoke(); }
+            foreach (var s in gone) HostApi.HostEvents.GameExited(s.Key, s.Name);
         }
 
         /// <summary>Why this game can't be suspended, or null if it can.</summary>
@@ -467,6 +468,7 @@ namespace Scarlett.Services
             SettingsStore.Save();
             FrozenGameTrace.Started(entry);
             Changed?.Invoke();
+            HostApi.HostEvents.GameSuspended(entry.Key, entry.Name);
         }
 
         /// <summary>Take an entry out of Quick Resume. Returns false if it was no longer there.</summary>
@@ -571,6 +573,7 @@ namespace Scarlett.Services
             if (!AnyAlive(entry))
             {
                 DebugLogger.Log($"[QuickResume] closed {entry.Name} to make room ({asked} windows asked) in {sw.ElapsedMilliseconds} ms");
+                HostApi.HostEvents.GameExited(entry.Key, entry.Name);
                 return true;
             }
             await Task.Run(() => Refreeze(entry));
@@ -617,6 +620,7 @@ namespace Scarlett.Services
             var steamLog = reconnect ? SteamInputLog.Open() : null;
             Unfreeze(entry);
             Remove(entry);
+            HostApi.HostEvents.GameResumed(entry.Key, entry.Name);
 
             var game = LibraryService.Games.FirstOrDefault(x => x.Key == key);
             // Only Steam Input needs the reconnect. Other games (Xbox, Epic…) find the controller through Windows on their
@@ -756,6 +760,7 @@ namespace Scarlett.Services
             _missedDevices.Remove(entry.Key);
             Remove(entry);
             DebugLogger.Log($"[QuickResume] force closed {entry.Name}");
+            HostApi.HostEvents.GameExited(entry.Key, entry.Name);
             return true;
         }
 
