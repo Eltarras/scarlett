@@ -208,7 +208,7 @@ namespace Scarlett.Layout.Rendering
                 }
 
                 if (node.Id != null) c.Ids[node.Id] = element;
-                Place(placed, node.Placement);
+                Place(placed, node.Placement, supplied && ReferenceEquals(placed, element) ? _layout.Undo : null);
                 switch (element)
                 {
                     case Panel panel when node.Type is "layer" or "grid" or "stack":
@@ -479,37 +479,46 @@ namespace Scarlett.Layout.Rendering
             _ => new GridLength(length.Value, GridUnitType.Pixel),
         };
 
-        /// <summary>Sets an element's place in its parent, each property only when the plan gives it.</summary>
-        private static void Place(FrameworkElement element, PlanPlacement p)
+        /// <summary>
+        /// Sets an element's place in its parent, each property only when the plan gives it. For a surface's own element
+        /// (a part, the row) <paramref name="undo"/> gets each property's value from before, so the layout gives the
+        /// element back as its XAML had it when it is disposed, for another layout to place.
+        /// </summary>
+        private static void Place(FrameworkElement element, PlanPlacement p, List<PlacedValue>? undo)
         {
             if (p == PlanPlacement.None) return;
-            if (p.Row is int row) Grid.SetRow(element, row);
-            if (p.Column is int column) Grid.SetColumn(element, column);
-            if (p.RowSpan is int rowSpan) Grid.SetRowSpan(element, rowSpan);
-            if (p.ColumnSpan is int columnSpan) Grid.SetColumnSpan(element, columnSpan);
+            void Set(DependencyProperty property, object value)
+            {
+                undo?.Add(new PlacedValue(element, property, element.ReadLocalValue(property)));
+                element.SetValue(property, value);
+            }
+            if (p.Row is int row) Set(Grid.RowProperty, row);
+            if (p.Column is int column) Set(Grid.ColumnProperty, column);
+            if (p.RowSpan is int rowSpan) Set(Grid.RowSpanProperty, rowSpan);
+            if (p.ColumnSpan is int columnSpan) Set(Grid.ColumnSpanProperty, columnSpan);
             if (p.AlignX is PlanAlignX x)
-                element.HorizontalAlignment = x switch
+                Set(FrameworkElement.HorizontalAlignmentProperty, x switch
                 {
                     PlanAlignX.Left => HorizontalAlignment.Left,
                     PlanAlignX.Center => HorizontalAlignment.Center,
                     PlanAlignX.Right => HorizontalAlignment.Right,
                     _ => HorizontalAlignment.Stretch,
-                };
+                });
             if (p.AlignY is PlanAlignY y)
-                element.VerticalAlignment = y switch
+                Set(FrameworkElement.VerticalAlignmentProperty, y switch
                 {
                     PlanAlignY.Top => VerticalAlignment.Top,
                     PlanAlignY.Center => VerticalAlignment.Center,
                     PlanAlignY.Bottom => VerticalAlignment.Bottom,
                     _ => VerticalAlignment.Stretch,
-                };
-            if (p.Margin is PlanThickness m) element.Margin = new Thickness(m.Left, m.Top, m.Right, m.Bottom);
-            if (p.Width is double width) element.Width = width;
-            if (p.Height is double height) element.Height = height;
-            if (p.MinWidth is double minWidth) element.MinWidth = minWidth;
-            if (p.MaxWidth is double maxWidth) element.MaxWidth = maxWidth;
-            if (p.MinHeight is double minHeight) element.MinHeight = minHeight;
-            if (p.MaxHeight is double maxHeight) element.MaxHeight = maxHeight;
+                });
+            if (p.Margin is PlanThickness m) Set(FrameworkElement.MarginProperty, new Thickness(m.Left, m.Top, m.Right, m.Bottom));
+            if (p.Width is double width) Set(FrameworkElement.WidthProperty, width);
+            if (p.Height is double height) Set(FrameworkElement.HeightProperty, height);
+            if (p.MinWidth is double minWidth) Set(FrameworkElement.MinWidthProperty, minWidth);
+            if (p.MaxWidth is double maxWidth) Set(FrameworkElement.MaxWidthProperty, maxWidth);
+            if (p.MinHeight is double minHeight) Set(FrameworkElement.MinHeightProperty, minHeight);
+            if (p.MaxHeight is double maxHeight) Set(FrameworkElement.MaxHeightProperty, maxHeight);
         }
     }
 }

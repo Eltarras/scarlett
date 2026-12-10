@@ -97,12 +97,14 @@ namespace Scarlett.Pages
             _libraryFeed.OwnedChanged += () => _gamePage.Refresh();
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
             // Home's parts go where Scarlett Default's layout puts them, before Home's code reads any of their sizes.
-            var heroPanel = HomeArrangement.Arrange(HomeView, new Dictionary<string, FrameworkElement>
+            _homeParts = new Dictionary<string, FrameworkElement>
             {
                 [HomeLayout.Dock] = QrDock, [HomeLayout.Source] = HeroSourcePill, [HomeLayout.Title] = HeroLogoBox, [HomeLayout.Meta] = HeroMeta,
                 [HomeLayout.Friends] = HeroFriendActivity, [HomeLayout.Buttons] = HeroButtons, [HomeLayout.Stats] = HeroStats,
                 [HomeLayout.Strip] = QrStripRow, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
-            }, RowHost);
+            };
+            _homeArranged = HomeArrangement.Arrange(HomeView, _homeParts, RowHost);
+            var heroPanel = _homeArranged.Hero;
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, new HomeParts
             {
                 Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
@@ -195,6 +197,8 @@ namespace Scarlett.Pages
 
             _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             KeyDown += OnKeyDown;
+            // Development only: a dev-theme file draws Home from another bundled theme package (ShellPage.DevTheme.cs).
+            StartDevTheme();
             // Placed once the icons have a size (and again when a tab is hidden or shown), without the slide.
             TabStrip.SizeChanged += (_, _) => PlaceTabDot(animate: false);
 
@@ -443,6 +447,12 @@ namespace Scarlett.Pages
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
+            // Development only, with a dev-theme file: holding LT and RT, X on Home switches Home's theme (X alone is unchanged).
+            if (b == PadButton.X && DevPreview.ThemeSwitching && ShowingTab == _homeSurface && _input.IsHeld(PadButton.LT) && _input.IsHeld(PadButton.RT))
+            {
+                ToggleDevTheme();
+                return;
+            }
             if (CatalogSearchInput(b)) return;
             switch (b)
             {
@@ -457,6 +467,13 @@ namespace Scarlett.Pages
 
         private void OnKeyDown(object sender, KeyRoutedEventArgs e)
         {
+            if (e.Key == VirtualKey.F9 && DevPreview.ThemeSwitching)
+            {
+                // Development only, with a dev-theme file: F9 switches Home's theme.
+                ToggleDevTheme();
+                e.Handled = true;
+                return;
+            }
             if (DevPreview.Active && e.Key is VirtualKey.F1 or VirtualKey.F2 or VirtualKey.F3 or VirtualKey.F4)
             {
                 // Device preview: F1 is Legion L (the Library button), F2 is Legion R (the menu button); F3 holds the

@@ -39,9 +39,30 @@ namespace Scarlett.Services
         /// </summary>
         internal static string? UpdateScreenFrom { get; private set; }
 
+        /// <summary>
+        /// Development only, Debug builds: a file named dev-theme in LocalState names a bundled theme package to apply at
+        /// start ("scarlett.dev.list-home"; empty or "scarlett.default" for Scarlett Default). While the file exists F9,
+        /// or holding LT and RT and pressing X on Home, switches between Scarlett Default and that package (or the
+        /// development list Home when the file names Scarlett Default), and writing another name into the file applies
+        /// that one (<see cref="ThemeFileChanged"/>). Only Home is drawn from the package (docs/layout-renderer.md, "The
+        /// proof"). Null when the file isn't there or this isn't a Debug build.
+        /// </summary>
+        internal static string? Theme { get; private set; }
+
+        /// <summary>The dev-theme file exists, so the theme can be switched while Scarlett runs.</summary>
+        internal static bool ThemeSwitching => Theme != null;
+
+        /// <summary>Told when the dev-theme file names another package (on a thread pool thread, once per change of its content).</summary>
+        internal static Action<string>? ThemeFileChanged { get; set; }
+
+#if DEBUG
+        private static FileSystemWatcher? _themeWatcher;
+#endif
+
         /// <summary>Called first thing at startup, before anything asks which device this is.</summary>
         internal static void Load()
         {
+            LoadTheme();
             try
             {
                 string demo = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-demo-home");
@@ -77,5 +98,45 @@ namespace Scarlett.Services
             }
             catch (Exception ex) { DebugLogger.Log($"[Dev] device preview not loaded: {ex.Message}"); }
         }
+
+        /// <summary>Reads dev-theme and watches it for changes, in Debug builds only.</summary>
+        private static void LoadTheme()
+        {
+#if DEBUG
+            try
+            {
+                string folder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+                string file = Path.Combine(folder, "dev-theme");
+                if (!File.Exists(file)) return;
+                Theme = File.ReadAllText(file).Trim();
+                DebugLogger.Log($"[Dev] theme '{(Theme.Length > 0 ? Theme : "scarlett.default")}' at start; F9 or LT + RT + X on Home switches, and the file is watched");
+                // A file written from outside raises several events; only a change of what it names is passed on.
+                _themeWatcher = new FileSystemWatcher(folder, "dev-theme") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName };
+                _themeWatcher.Changed += (_, _) => ReadThemeFile(file);
+                _themeWatcher.Created += (_, _) => ReadThemeFile(file);
+                _themeWatcher.Renamed += (_, _) => ReadThemeFile(file);
+                _themeWatcher.EnableRaisingEvents = true;
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Dev] theme not loaded: {ex.Message}"); }
+#endif
+        }
+
+#if DEBUG
+        private static readonly object ThemeLock = new();
+
+        private static void ReadThemeFile(string file)
+        {
+            string text;
+            try { text = File.ReadAllText(file).Trim(); }
+            catch (IOException) { return; } // still being written: the next event reads it
+            catch (UnauthorizedAccessException) { return; }
+            lock (ThemeLock)
+            {
+                if (text == Theme) return;
+                Theme = text;
+            }
+            ThemeFileChanged?.Invoke(text);
+        }
+#endif
     }
 }

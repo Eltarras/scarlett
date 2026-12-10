@@ -55,6 +55,44 @@ namespace Scarlett.Layout
                     "Home's layout places its row, the \"carousel\", exactly once."));
         }
 
+        /// <summary>
+        /// Loads any theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves Home's
+        /// default variant, with Home's own checks: <see cref="Check"/> when the layout is Scarlett Default's (the theme's
+        /// own or inherited), <see cref="CheckOther"/> otherwise. The plan is null when anything is an error.
+        /// </summary>
+        public static SurfaceLayoutResult BuildTheme(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null)
+        {
+            var built = SurfaceLayout.Build(package, findPackage, Surface, LayoutFile.DefaultVariant, timings);
+            if (built.Plan == null) return built;
+            var problems = new List<LayoutProblem>(built.Problems);
+            if (IsScarlettDefaults(built.Plan, built.Theme!)) Check(built.Plan, problems);
+            else CheckOther(built.Plan, problems);
+            var result = built with { Problems = problems };
+            return result.HasErrors ? result with { Plan = null } : result;
+        }
+
+        /// <summary>Whether a theme's Home layout is Scarlett Default's: the theme is Scarlett Default, or it inherits Home's layout from it.</summary>
+        public static bool IsScarlettDefaults(LayoutPlan plan, LoadedTheme theme) =>
+            theme.Id == ThemeLoader.DefaultId || plan.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal);
+
+        /// <summary>Whether a node is the place Home shows its games in: the carousel (Home's row), or a list on <c>home.games</c>.</summary>
+        public static bool IsGames(PlanNode node) =>
+            node.Type == "carousel" || node.Type == "list" && node.Binds.TryGetValue("items", out var items) && items == GamesFeed;
+
+        public const string GamesFeed = "home.games";
+
+        /// <summary>
+        /// What Home's code needs of a layout other than Scarlett Default's: exactly one place for its games, which is
+        /// the cursor's main region. The hero's stack isn't needed: Home fits only Scarlett Default's to the screen.
+        /// </summary>
+        public static void CheckOther(LayoutPlan plan, List<LayoutProblem> problems)
+        {
+            var places = plan.Root.DescendantsAndSelf().FindAll(IsGames);
+            if (places.Count != 1)
+                problems.Add(LayoutProblem.Error(plan.File, places.Count == 0 ? $"$.variants.{plan.Variant}" : places[1].Path,
+                    $"Home's layout has exactly one place for its games: the \"carousel\" (Home's row) or a \"list\" on \"{GamesFeed}\"."));
+        }
+
         /// <summary>How many times each Home part and the row are placed in a plan, by part name and "carousel".</summary>
         public static Dictionary<string, int> Placed(LayoutPlan plan)
         {

@@ -1,0 +1,8 @@
+{
+  "name": "game-details-pane",
+  "root": { "type": "stack", "spacing": 8, "children": [
+    { "type": "image", "field": "art.wide", "alignX": "left", "width": 352, "height": 198, "radius": "radiusLarge" },
+    { "type": "text", "field": "title", "size": "title", "weight": "bold", "color": "textStrong", "wrap": "none", "margin": [0, 6, 0, 0] },
+    { "type": "text", "field": "subtitle", "size": "body", "color": "textSecondary", "wrap": "none" } ] },
+  "states": {}
+}

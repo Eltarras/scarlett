@@ -1,7 +1,8 @@
 # Phase 4 design: layout renderer and focus manager
 
-Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 and 2 are built (see
-[Progress](#progress)): Home is arranged from Scarlett Default's layout, with nothing on screen changed. It fills in phase 4 of
+Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 to 3 are built (see
+[Progress](#progress)): Home is arranged from Scarlett Default's layout, with nothing on screen changed, and in Debug
+builds a development theme draws Home as a list and switches with Scarlett Default while Scarlett runs. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -142,7 +143,13 @@ showing:
 Up from the row or the strip reaches the hero's buttons only while a game is picked (on the Full library tile it goes
 to the header), and Up from the buttons, or from the panel's first card, goes to the shell's header. The header isn't
 in Home's layout, so those moves aren't written here; they come with the shell's layout and the focus manager. Until
-then the cursor moves by `ShellPage.Focus.cs` and Home's own code, and the moves in the file are validated only.
+then the cursor moves under Scarlett Default by `ShellPage.Focus.cs` and Home's own code. The tests feed these moves to
+`HomeCursor` (section 7) and hold them to today's, in every Quick Resume position, with and without games in Quick
+Resume and on a game or the Full library tile. Two of today's moves can't be written as named moves: while the row's
+pick is the Full library tile, Up from the row (with no strip showing) and Up from the strip go to the header, because
+the hero's buttons then only open the Library; the layout names the buttons, which are showing. Step 4 needs a way to
+say this (a target that counts as absent while no game is picked, or a move by the model's state) before the focus
+manager drives Scarlett Default.
 
 The hero's art sits behind every tab, so it belongs to the shell's layout (`home.hero.art` in the shell's backdrop
 layer), as it does in today's XAML.
@@ -265,6 +272,17 @@ tiles and rows byte-for-byte what they are, and still lets a theme redesign any 
   wherever a theme put it. This replaces the shell's `Zone` cursor.
 - **Restoring.** The cursor is saved as a region ID and the item's focus ID (the IDs the view models already have),
   so it survives a rebuild, a theme change and a resume.
+- **Until the focus manager (step 3, part B).** Under a layout other than Scarlett Default's the shell's zones stay and
+  stand for the layout's regions (`HomeCursor`, free of XAML and tested): the main region (Home's `list` on
+  `home.games`, or the `carousel`) is `Zone.Content`, the `home.hero.buttons` part is `Zone.Hero`, and the strip or
+  dock part is `Zone.Strip`. Inside a region the region handles its own axis: a list running down runs `previous` and
+  `next` on Up and Down, the row and the strip on Left and Right, the panel on Up and Down; A runs `activate`, Y `y`, X
+  `x`. The hero's buttons and both Quick Resume parts keep Home's own handling inside them (Left and Right between Play
+  and Options, along the cards, A, Y, X, B). When a region can't move further (the model answered that the step did
+  nothing, or the direction isn't along its axis), the cursor goes to the first showing target of the layout's named
+  move; Up with none leaves for the header (`LeaveContent(Up)`), any other direction stays. Entering the buttons from
+  their right lands on Options when it shows, otherwise on Play. `HomeSurface` calls this only when another layout is
+  applied; Scarlett Default's cursor still moves by today's code.
 - **Reachability.** Before a layout is used, the validator walks the graph from the layout's start region and checks
   that every action the contract marks Required is on a region the cursor can reach, in each variant. Named moves
   are checked from the file alone (in the tests); spatial moves are checked by laying the screen out off screen at
@@ -417,8 +435,8 @@ projection and its dispatcher. `LayoutRenderer.Render` returns a `RenderedLayout
 regions (`RenderedRegion`: element, named moves, the actions its buttons run, `Run(button)`, whether it is showing),
 where the cursor starts, `Move(from, direction)` (the first showing target of a named move), `ShowCursor(region)`
 (the highlight's ring on a button, the `focused` state on a list's pick; parts and the row draw their own) and
-`Dispose`, which unsubscribes, lets images go and detaches the parts and smart elements so another layout can place
-them.
+`Dispose`, which unsubscribes, lets images go, detaches the parts and smart elements and gives them back the place
+properties their XAML had (alignment, margin, size, grid cell), so another layout can place them from scratch.
 
 `HomeArrangement` does this for Home in the shell's constructor, before Home's code reads any size, and logs how long
 it took and each stage as `[Layout] home: … ms (read …, parse …, validate …, resolve …, draw …)`. Nothing in the
@@ -439,8 +457,26 @@ choices back. The rest are applied from step 4, when the shell is rebuilt from i
 Applying a package rebuilds the shell's views from the new layouts; it doesn't patch them in place. Before the
 rebuild Scarlett saves the tab showing, the overlays open and each one's cursor (by focus ID); after it, it restores
 them. View models, feeds and the registry are untouched, so the game page stays on its game and Quick Resume is
-unaffected. In phase 4 the only way to switch is a development file (`dev-theme` in LocalState, naming a bundled
-package) and a development key that swaps live, for the proof below.
+unaffected. In phase 4 the only way to switch is a development file, for the proof below.
+
+As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
+
+- **`dev-theme`** in LocalState names a bundled package (`scarlett.dev.list-home`) to apply at start; empty or
+  `scarlett.default` means Scarlett Default. A name that isn't a bundled package is logged and ignored. Without the
+  file nothing below exists: no key, no combination, no watcher.
+- **Three ways to switch** while Scarlett runs, all only while the file exists: F9 on a keyboard; on Home, holding LT
+  and RT and pressing X (X alone keeps its meaning: on the Quick Resume cards it closes the game, as Y does; nothing on
+  Home uses the triggers); and writing another name into the file, which is watched. F9 and the combination go back
+  and forth between Scarlett Default and the file's package (the list Home when the file names Scarlett Default).
+- **What a switch does.** While the cursor is on Home it saves the region the cursor is on (its ID) and the game it is
+  on (its focus ID); disposes the drawn layout, which gives Home's parts back the place their XAML gave them; applies
+  the package's token values or gives the player's own colours back; draws the other layout into HomeView; hands Home
+  its new containers (the hero stack is a new element each time, and a layout that has none for Home to fit gets a
+  stack out of the tree); and puts the cursor back on the same game in the region with the same ID, or where the new
+  layout starts when it has no such region showing. It logs `[Layout] theme: <id> applied in X ms`, with each problem.
+  A package whose Home can't be loaded, validated or drawn leaves Home on Scarlett Default, and says so in that line.
+- **What stays Home-only.** Only Home is drawn again; the shell, the other tabs and the overlays aren't rebuilt, and a
+  package's other layouts aren't used. Only the accent family and the highlight of its tokens are applied.
 
 ### 10. The proof
 
@@ -455,6 +491,34 @@ else inherited from Scarlett Default. To pass, both layouts must:
 - reach the header, Settings and every tab.
 
 This is the first point where a reskin can be seen on the Ally.
+
+The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in Debug builds only and never offered to
+players; the tests read it from the repository):
+
+- `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
+  stays the player's), the templates `game-list-row` and `game-details-pane`, and `layouts/home.json`. Everything
+  else is inherited. Its texts are plain English: a development package holds no translated strings.
+- `layouts/home.json`: a `grid` with a 420-pixel column and a star column, inside margins of 48, 96, 48 and 56 (the
+  header above, the footer's hints below, at the Ally's 1280 by 720). On the left, on a sunken panel, the `list`
+  `games` on `home.games` and `home.selected` with `game-list-row`, `previous` / `next` / `activate` / `y` bound to
+  Home's actions, a trailing "Full library" place, and `home.empty` over it. On the right, in rows: the
+  `game-details-pane` template on `home.hero` while it has a game, otherwise a short "All your games" block (two
+  `when`s, one with `not`); `home.hero.buttons` with `home.hero.stats` beside them; `home.quickResume.strip`; and
+  `home.quickResume.dock` in the last row, 420 wide, whose list fits the height that row leaves. Each Quick Resume
+  part still shows only in its own position, so nothing overlaps in any of the three.
+- Its moves, all named: the list Right to `buttons`; the buttons Left to `games` and Down to `strip`, `dock` or
+  `games`, whichever shows first; the strip and the panel Up to `buttons` and Left to `games`. Up with no target
+  (the list's first game, the buttons) leaves for the header. The cursor starts on `games`.
+- `game-list-row`: a small cover, the game's name, its state line (`subtitle`) and its Quick Resume badge, over a
+  rounded shape; `selected` fills the shape and brightens the name, `focused` adds the highlight's stroke.
+- `game-details-pane`: the wide art (352 by 198), the name and the state line.
+
+Under it Home's own code keeps the hero's art (behind everything, as now), the buttons' labels, the stats and Quick
+Resume following the game picked, now also when the list moves the selection. The row's code does nothing while the
+layout leaves the row out: no tiles are built, the dock fits its place in the layout instead of the row's top, the
+hero's logo isn't decoded while the title isn't placed, and the welcome tour points at the list where it points at the
+row. Writing text into the parts the layout leaves out (the hero's source, title, meta and friends, the jump label)
+goes on as before, so they are current again the moment Scarlett Default is back.
 
 ### 11. Performance rules
 
@@ -554,3 +618,16 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   theme's accent family and highlight through `Appearance` and gives the player's back. The validator walks the
   named moves. Startup: the log line has each stage's time; regular expressions in the loader, validator and resolver
   are gone, as are LINQ and repeated tables on the load path. Part B (the development theme and the switch) is next.
+- **Step 3, part B: the proof** (branch `layout-proof`). Nothing a player sees or does changes under Scarlett Default:
+  without a `dev-theme` file Home's path is today's, with a null check per press (`HandleInput`, `RefreshFocus`) and
+  one per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) is embedded in
+  Debug builds only. `HomeArrangement` draws Home from any bundled package (`ArrangeTheme`, `HomeLayout.BuildTheme`,
+  `HomeLayout.CheckOther`: a layout other than Scarlett Default's needs exactly one place for its games, and no hero
+  stack), falling back to Scarlett Default. `HomeCursor` maps a layout's regions onto the shell's zones and decides
+  each press a region can't use; `HomeSurface` uses it only under another layout (`LayoutInput`, `UseLayout`,
+  `SaveCursor`, `RestoreCursor`). `dev-theme`, F9, LT + RT + X on Home and the watched file switch live (section 9).
+  Part A's renderer now gives the surface's own elements back their XAML place on `Dispose`, as a second layout needs.
+  Tests: the package loads, validates, resolves and passes the reachability walk with no problems; every Required
+  action is in reach in each Quick Resume position; the walk through the list, the buttons, Quick Resume and the header
+  gives the moves the layout names; Scarlett Default's moves fed to `HomeCursor` are today's except the two in
+  section 2. Not yet tried on a screen.

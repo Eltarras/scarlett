@@ -26,6 +26,9 @@ namespace Scarlett.Layout.Rendering
         /// <summary>What the layout's tree owns (images, templates, lists), released by <see cref="Dispose"/>.</summary>
         internal readonly Scope Root = new();
 
+        /// <summary>What placing the surface's own elements changed on them, to give back in <see cref="Dispose"/>.</summary>
+        internal readonly List<PlacedValue> Undo = new();
+
         /// <summary>The elements drawn for the layout's nodes, by node ID (a root drawn into the host is the host).</summary>
         internal readonly Dictionary<string, FrameworkElement> ById = new(StringComparer.Ordinal);
 
@@ -141,9 +144,20 @@ namespace Scarlett.Layout.Rendering
             _watches.Clear();
             foreach (var part in _binding.Parts.Values) LayoutRenderer.Detach(part);
             foreach (var element in _binding.Smart.Values) LayoutRenderer.Detach(element);
+            // The parts and the row get back the place their XAML gave them, so the next layout starts from that.
+            for (int i = Undo.Count - 1; i >= 0; i--)
+            {
+                var (element, property, value) = Undo[i];
+                if (value == DependencyProperty.UnsetValue) element.ClearValue(property);
+                else element.SetValue(property, value);
+            }
+            Undo.Clear();
             _host.Children.Clear();
         }
     }
+
+    /// <summary>A property a layout set on one of the surface's own elements, with the value it had before.</summary>
+    internal readonly record struct PlacedValue(FrameworkElement Element, DependencyProperty Property, object Value);
 
     /// <summary>
     /// A region of a drawn layout: the element the cursor can be on, its named moves, and the actions its buttons run on
