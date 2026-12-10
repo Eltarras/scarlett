@@ -40,6 +40,15 @@ namespace Scarlett.Services
         /// <summary>Raised by the "menu" command: acts like a Command Center button press.</summary>
         public static event Action? MenuRequested;
 
+        /// <summary>
+        /// Game Bar came on screen: the widget says hello the moment Game Bar shows it, whichever tab is up. Raised on
+        /// the UI thread. Windows itself gives no sign of it: Game Bar doesn't become the window in front.
+        /// </summary>
+        internal static event Action? GameBarShown;
+
+        private static long _widgetLookedAt = long.MinValue;
+        private static bool _widgetRunning;
+
         public static void Start(DispatcherQueue ui)
         {
             try
@@ -65,6 +74,34 @@ namespace Scarlett.Services
             _timer.Start();
             ProcessCommands();
             DebugLogger.Log($"[Widget] bridge ready at {_dir}");
+        }
+
+        /// <summary>
+        /// Game Bar is on screen, as far as the widget tells: it reports every second while Game Bar is up and stops
+        /// when Game Bar hides, so this stays true for up to <see cref="WidgetPress.ReportFreshMs"/> after it closed.
+        /// </summary>
+        internal static bool GameBarOnScreen => WidgetPress.GameBarShowing((DateTime.UtcNow - LastWidgetHeartbeat).TotalMilliseconds);
+
+        /// <summary>
+        /// The widget's program is running, so Game Bar coming on screen will be heard of (<see cref="GameBarShown"/>).
+        /// Game Bar starts it with itself. Looked up at most every 5 s. UI thread.
+        /// </summary>
+        internal static bool WidgetRunning
+        {
+            get
+            {
+                long now = Environment.TickCount64;
+                if (_widgetLookedAt != long.MinValue && now - _widgetLookedAt < 5000) return _widgetRunning;
+                _widgetLookedAt = now;
+                try
+                {
+                    var found = System.Diagnostics.Process.GetProcessesByName("ScarlettWidget");
+                    _widgetRunning = found.Length > 0;
+                    foreach (var p in found) p.Dispose();
+                }
+                catch { _widgetRunning = false; }
+                return _widgetRunning;
+            }
         }
 
         /// <summary>Whether the widget is open: it touched widget-alive within the last 5 s.</summary>
@@ -119,7 +156,13 @@ namespace Scarlett.Services
             string type = (string?)c["t"] ?? "";
             // The widget says hello as it opens, only to wake this watcher: ProcessCommands then writes the state at once
             // instead of on the next tick. Nothing to do, log or clear.
-            if (type == "hello") return;
+            if (type == "hello")
+            {
+                _widgetRunning = true;
+                _widgetLookedAt = Environment.TickCount64;
+                GameBarShown?.Invoke();
+                return;
+            }
             DebugLogger.Log($"[Widget] {c.ToJsonString()}");
             _lastError = null;
             switch (type)
