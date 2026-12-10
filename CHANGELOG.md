@@ -9,6 +9,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Language, or it is used by itself when Windows is in Portuguese (Brazil).
 - **Steam achievements in your language.** Their names and descriptions follow Scarlett's language when the game
   has them, and stay in English when it doesn't.
+
+## 0.2.4 (2026-12-10)
+
 - **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center
   (or the button you set as the menu button) opens Scarlett's own card beside the game, which keeps running:
   **Game** (resume, suspend, close, and what else is open), **Command Center**, **Controller** and **System**. The
