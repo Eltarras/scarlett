@@ -46,6 +46,9 @@ namespace Scarlett.Pages
         // One per view: where XAML takes the view to be, for touches. A hidden view is far off to the side (TabFar), so
         // nothing in it can be touched. Its IsHitTestVisible would say the same, but changing that made XAML walk the
         // whole view (20 ms of every tab switch at low power), and raising the view over the others cost more still.
+        // A view that hasn't been shown yet is the exception: it is in its place with IsHitTestVisible off, changed
+        // once when it first comes up. Off to the side, a grid that only makes the tiles in view (CoverGrid) made
+        // none when the tab was laid out ahead (WarmTabs), and the Library opened empty.
         private TranslateTransform[] _viewShifts = Array.Empty<TranslateTransform>();
         private const double TabFar = 100000;
 
@@ -151,7 +154,8 @@ namespace Scarlett.Pages
 
             var fade = Motion.Normal;
             for (int i = 1; i < _views.Length; i++) _views[i].Visibility = Visibility.Collapsed;
-            _viewShifts = _views.Select((view, i) => new TranslateTransform { X = i == 0 ? 0 : TabFar }).ToArray();
+            for (int i = 1; i < _views.Length; i++) _views[i].IsHitTestVisible = false;
+            _viewShifts = _views.Select(_ => new TranslateTransform()).ToArray();
             for (int i = 0; i < _views.Length; i++) _views[i].RenderTransform = _viewShifts[i];
             // The views and Home's backdrop fade and slide on the compositor (LayerFade), so they get none of XAML's own
             // transitions: an element with one doesn't give its visual out.
@@ -556,6 +560,7 @@ namespace Scarlett.Pages
                 // The view coming in is back in its place for touches; the one going out leaves when it has faded
                 // (TabFadedOut), and the shield takes the touches until then.
                 if (on && _viewShifts[i].X != 0) _viewShifts[i].X = 0;
+                if (on && !_views[i].IsHitTestVisible) _views[i].IsHitTestVisible = true;
                 if (_viewFades[i].Show(on, fade, TabAside(right: i > to))) TabShield.IsHitTestVisible = true;
             }
             _homeBackdropFade?.Show(tab == _homeSurface, fade);
