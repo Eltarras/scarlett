@@ -740,5 +740,9 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   (`SurfaceLayout.Resolve`, `HomeLayout.Resolve`). The header buttons' moves are named as today's and read by nothing;
   the cursor still moves by `ShellPage.Focus.cs`. Tests: the frame resolves to the XAML's former numbers in its order,
   every piece is placed once, the last resort equals the layout, the moves, a package without `shell.json` (the
-  development theme, a bare package) gets Scarlett Default's with no problems, and the catalog's shell entries. Not
-  tried on a screen or a device; the tests weren't run here (CI runs them).
+  development theme, a bare package) gets Scarlett Default's with no problems, and the catalog's shell entries.
+  Tried in the VM (screenshots of Home, no input): Home is pixel for pixel main's in each Quick Resume position
+  apart from the "suspended ... ago" text, the development list layout draws and switches as in step 3, and the
+  frame and Home together take 26 to 32 ms at start-up in a Debug build (Home alone took 25 to 37 before). The
+  header's right-hand corner was compared by eye only (another preview's overlay covers it in the VM), and the other
+  tabs weren't captured. Not tried on a device; the tests weren't run here (CI runs them).
