@@ -98,6 +98,22 @@ namespace Scarlett.Surfaces
             GpMore.Tapped += GpMore_Tapped;
             GpDlPause.Tapped += GpDlPause_Tapped;
             GpDlCancel.Tapped += GpDlCancel_Tapped;
+            // The page covers the shell's footer and shows its own prompts: they follow the pad last
+            // touched like every other one (Services\PadFace.cs), so redraw them when the face flips.
+            PadFace.Changed += OnPadFaceChanged;
+        }
+
+        /// <summary>The pad's faces flipped: redraw the page's own prompts. The listener thread may have
+        /// raised it; the page is drawn on the UI thread's.</summary>
+        private void OnPadFaceChanged()
+        {
+            if (!_model.IsOpen) return;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_model.IsOpen) return;
+                ApplyPrimaryFace();
+                RebuildHints();
+            });
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -401,9 +417,7 @@ namespace Scarlett.Surfaces
             GpPrimaryText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
             GpPrimaryGlyphText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
             GpPrimaryGlyph.BorderBrush = play ? Ink : new SolidColorBrush(Palette.Text);
-            // The main button's keycap follows the pad like every other prompt: the pad's cross in the
-            // button's own ink — dark on the white Play button, light on green — the letter when not.
-            GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
+            ApplyPrimaryFace();
             GpPrimaryText.Text = _model.MainButton switch
             {
                 GamePageButton.Resume => "Resume",
@@ -446,6 +460,22 @@ namespace Scarlett.Surfaces
             }
 
             // Hints: the page covers the frame's footer, so it shows its own.
+            RebuildHints();
+            UpdatePageFocus();
+        }
+
+        /// <summary>The main button's keycap follows the pad like every other prompt: the pad's cross in the
+        /// button's own ink — dark on the white Play button, light on green — the letter when not.</summary>
+        private void ApplyPrimaryFace()
+        {
+            bool play = CurrentCopy?.State == CopyState.Installed;
+            GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
+        }
+
+        /// <summary>The page's own hint bar, drawn for the pad whose faces are showing; rebuilt as the hints
+        /// change and whenever the pad's faces flip.</summary>
+        private void RebuildHints()
+        {
             var hints = new List<(string Glyph, string Label)>();
             AddHints(hints);
             GpHints.Children.Clear();
@@ -456,7 +486,6 @@ namespace Scarlett.Surfaces
                 sp.Children.Add(new TextBlock { Text = l, FontSize = TypeRamp.Label, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center });
                 GpHints.Children.Add(sp);
             }
-            UpdatePageFocus();
         }
 
         private static string StoreName(GameSource s) => UnifiedStore.StoreName(s);
