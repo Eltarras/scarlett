@@ -59,8 +59,16 @@ namespace Scarlett.Pages
             catch (Exception ex) { DebugLogger.Log($"[Friends] Steam session unavailable: {ex.GetType().Name} {ex.Message}"); }
             finally
             {
-                Root.Children.Remove(web);
-                web.Close();
+                // An awaited browser call continues right where the browser reports its result, so the lines above can
+                // be running inside one of the browser's own callbacks. Closing it from in there leaves the browser's
+                // code to carry on with what was just destroyed, which ended Scarlett now and then (an access violation
+                // in WebView2). So it is closed on a later turn of the UI thread, after that callback has returned.
+                // If the queue no longer takes work, Scarlett is closing and the browser goes with it.
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    Root.Children.Remove(web);
+                    web.Close();
+                });
             }
             return chatToken;
         }
