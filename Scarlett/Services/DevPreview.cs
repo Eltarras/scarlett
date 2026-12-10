@@ -41,10 +41,9 @@ namespace Scarlett.Services
 
         /// <summary>
         /// Development only, Debug builds: a file named dev-theme in LocalState names a bundled theme package to apply at
-        /// start ("scarlett.dev.list-home"; empty or "scarlett.default" for Scarlett Default). While the file exists F9,
-        /// or holding LT and RT and pressing X on Home, switches between Scarlett Default and that package (or the
-        /// development list Home when the file names Scarlett Default), and writing another name into the file applies
-        /// that one (<see cref="ThemeFileChanged"/>). Only Home is drawn from the package (docs/layout-renderer.md, "The
+        /// start ("scarlett.dev.list-home"; empty or "scarlett.default" for Scarlett Default). While the file exists F9
+        /// switches between Scarlett Default and that package (or the development list Home when the file names
+        /// Scarlett Default), and writing another name into the file applies that one (<see cref="ThemeFileChanged"/>). Only Home is drawn from the package (docs/layout-renderer.md, "The
         /// proof"). Null when the file isn't there or this isn't a Debug build.
         /// </summary>
         internal static string? Theme { get; private set; }
@@ -109,7 +108,7 @@ namespace Scarlett.Services
                 string file = Path.Combine(folder, "dev-theme");
                 if (!File.Exists(file)) return;
                 Theme = File.ReadAllText(file).Trim();
-                DebugLogger.Log($"[Dev] theme '{(Theme.Length > 0 ? Theme : "scarlett.default")}' at start; F9 or LT + RT + X on Home switches, and the file is watched");
+                DebugLogger.Log($"[Dev] theme '{(Theme.Length > 0 ? Theme : "scarlett.default")}' at start; F9 switches, and the file is watched");
                 // A file written from outside raises several events; only a change of what it names is passed on.
                 _themeWatcher = new FileSystemWatcher(folder, "dev-theme") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName };
                 _themeWatcher.Changed += (_, _) => ReadThemeFile(file);

@@ -25,5 +25,8 @@ namespace Scarlett.Models
         /// <summary>Genres (e.g. "Shooter", "Role playing"), where the store provides them.</summary>
         public List<string>? Categories { get; set; }
         public DateOnly? ReleaseDate { get; set; }
+        /// <summary>A tile that opens a list rather than a game (a shelf's "View all"): there is no art to look for.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool OpensList { get; set; }
     }
 }
