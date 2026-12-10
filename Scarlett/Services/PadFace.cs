@@ -4,10 +4,10 @@ namespace Scarlett.Services
 {
     /// <summary>
     /// Whose button faces Scarlett's prompts draw. The faces follow the pad last touched — a button
-    /// or trigger down, never a drifting stick — and, until one is touched, the PlayStation face
-    /// while a PlayStation pad is connected (DualSenseInput raises <see cref="Changed"/> as the face
-    /// flips; screens rebuild their prompts as they are shown, and the shell's own keycaps refresh
-    /// on the event). False for the Xbox faces every other pad gets.
+    /// down, or a trigger or stick pushed past its rest, though never a pad's drift — and, until one
+    /// is touched, the PlayStation face while a PlayStation pad is connected (the input poll raises
+    /// <see cref="Changed"/> as the face flips; screens rebuild their prompts as they are shown, and
+    /// the shell's own keycaps refresh on the event). False for the Xbox faces every other pad gets.
     /// </summary>
     public static class PadFace
     {
@@ -21,11 +21,13 @@ namespace Scarlett.Services
         /// <summary>Raised when <see cref="PlayStation"/> flips, from whichever thread noticed the change.</summary>
         public static event Action? Changed;
 
-        /// <summary>The PlayStation spelling of a prompt's button where the label is text: L1 and R1
-        /// stand where the Xbox prompts say LB and RB, L2 and R2 where they say LT and RT. Anything
-        /// else passes through untouched — the face buttons are drawn, not spelled, and the marks
-        /// both pads share (the D-pad's arrows, the sticks) read the same on either.</summary>
-        public static string RemapText(string key) => key switch
+        /// <summary>The PlayStation spelling of a prompt's button where the label is text — L1 and
+        /// R1 stand where the Xbox prompts say LB and RB, L2 and R2 where they say LT and RT — and
+        /// only while the PlayStation faces are the ones showing (see <see cref="PlayStation"/>):
+        /// with the Xbox faces the name passes through as it is. Anything else passes through
+        /// untouched either way — the face buttons are drawn, not spelled, and the marks both pads
+        /// share (the D-pad's arrows, the sticks) read the same on either.</summary>
+        public static string RemapText(string key) => PlayStation ? key switch
         {
             "LB" => "L1",
             "RB" => "R1",
@@ -34,12 +36,12 @@ namespace Scarlett.Services
             "LB / RB" => "L1 / R1",
             "LT / RT" => "L2 / R2",
             _ => key,
-        };
+        } : key;
 
         /// <summary>
-        /// A pad showed a button or trigger down: the faces become that pad's, whichever kind it is.
-        /// Sticks are left out on purpose — a pad at rest can drift, and drift must not take the
-        /// faces from the pad being used.
+        /// A pad showed a button down, or a trigger or stick pushed past its rest: the faces become
+        /// that pad's, whichever kind it is. A pad at rest can drift, but its drift stays under the
+        /// thresholds, so it cannot take the faces from the pad being used.
         /// </summary>
         internal static void Used(bool playStation)
         {

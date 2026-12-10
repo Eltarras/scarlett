@@ -8,12 +8,26 @@ namespace Scarlett.Tests
         [Fact]
         public void ShouldersAreSpelledThePadSpellsThem()
         {
+            PadFace.Reset();
+            PadFace.Set(true); // the PlayStation faces are the ones showing
             Assert.Equal("L1", PadFace.RemapText("LB"));
             Assert.Equal("R1", PadFace.RemapText("RB"));
             Assert.Equal("L2", PadFace.RemapText("LT"));
             Assert.Equal("R2", PadFace.RemapText("RT"));
             Assert.Equal("L1 / R1", PadFace.RemapText("LB / RB"));
             Assert.Equal("L2 / R2", PadFace.RemapText("LT / RT"));
+        }
+
+        [Fact]
+        public void WithTheXboxFacesShowingTheShouldersKeepTheirNames()
+        {
+            PadFace.Reset(); // the Xbox faces, as every other pad gets
+            Assert.Equal("LB", PadFace.RemapText("LB"));
+            Assert.Equal("RB", PadFace.RemapText("RB"));
+            Assert.Equal("LT", PadFace.RemapText("LT"));
+            Assert.Equal("RT", PadFace.RemapText("RT"));
+            Assert.Equal("LB / RB", PadFace.RemapText("LB / RB"));
+            Assert.Equal("LT / RT", PadFace.RemapText("LT / RT"));
         }
 
         [Fact]
