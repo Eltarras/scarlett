@@ -161,7 +161,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not a library game): its tabs,
-        /// on <see cref="QuickMenu.Opening"/>. <paramref name="fullMenu"/>: it offers the full menu over that game.
+        /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume). <paramref name="fullMenu"/>: it offers
+        /// the full menu over that game.
         /// </summary>
         public void OpenQuick(string gameKey, bool fullMenu)
         {
@@ -221,9 +222,17 @@ namespace Scarlett.Surfaces
             OffersFullMenu = false;
             _gameKey = gameKey;
             Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
-            Tab = tab;
+            Tab = TabToOpen(Tabs, tab);
             Cursor = 0;
         }
+
+        /// <summary>
+        /// The tab to open on: <paramref name="asked"/> when it is among <paramref name="tabs"/>, otherwise the first of
+        /// them, so a context that leaves out the tab it would open on (a theme's or a plugin's tabs, later) still opens
+        /// on one it has.
+        /// </summary>
+        public static MenuTab TabToOpen(IReadOnlyList<MenuTab> tabs, MenuTab asked) =>
+            tabs.Count == 0 || tabs.Contains(asked) ? asked : tabs[0];
 
         private bool SetTab(MenuTab tab)
         {

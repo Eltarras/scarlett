@@ -233,7 +233,7 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `gamemenu.context` | Where it's open: `game` (over a game, every tab), `home` (over Home, without the Game tab) or `quick` (Quick access: a sidebar beside a game or app that keeps running, with every tab, opening on Command Center). |
+| `gamemenu.context` | Where it's open: `game` (over a game, every tab), `home` (over Home, without the Game tab) or `quick` (Quick access: a sidebar beside a game or app that keeps running, with every tab, opening on the Game tab with the cursor on Resume). |
 | `gamemenu.tabs` | Its tabs in order: `game`, `performance` (named Command Center in Quick access), `controller`, `system`; over Home without `game`. |
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
@@ -270,7 +270,10 @@ contribution point yet: `gamemenu.tile` is left for later, and would take them o
 Quick access is the `quick` context of this surface, a sidebar in a window of its own. Its parts, each built on its own:
 the tab strip, the Game tab's header (the game's name and status line), its actions (the Resume bar, then a tile for each
 other button), the Switch to list (with the memory the suspended games hold), the tile grid (Command Center), the Full
-menu row and the foot (clock, battery and hints). The Controller and System tabs are the menu's settings rows.
+menu row and the foot (clock, battery and hints). The Controller and System tabs are the menu's settings rows. It opens
+on the Game tab (`QuickMenu.Opening`; a context without the tab it opens on opens on its first tab). Its panel is the
+surface colour, slightly see-through, and it slides in from the left and fades in as the Home sidebar slides in, by the
+same `Motion` tokens; closing, the menu lets go at once and only its picture slides away.
 
 ## Living-room menus (`livingroom`)
 

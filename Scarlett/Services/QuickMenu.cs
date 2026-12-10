@@ -30,10 +30,10 @@ namespace Scarlett.Services
     internal static class QuickMenu
     {
         /// <summary>
-        /// The tab it opens on, every time: Command Center (the Performance tab, named so in Quick access), for tuning
-        /// while the game draws beside it. The one place to change it.
+        /// The tab it opens on, every time: the Game tab, with the cursor on Resume, so A is back in the game and Home,
+        /// Suspend, Close game and Switch to are a press away; Command Center is one tab to the right. The one place to change it (a context without it opens on its first tab: GameMenuViewModel.TabToOpen).
         /// </summary>
-        public const MenuTab Opening = MenuTab.Performance;
+        public const MenuTab Opening = MenuTab.Game;
 
         /// <summary>
         /// The quick menu as a Windows action (a hold, a device button's function, a secondary function, a Desktop map

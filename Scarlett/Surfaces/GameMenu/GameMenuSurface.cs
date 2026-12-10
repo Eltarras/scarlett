@@ -531,7 +531,7 @@ namespace Scarlett.Surfaces
             try
             {
                 visuals.Opacity = 0;
-                if (_menuSidebar != null) _menuSidebar.Translation = new System.Numerics.Vector3(-(float)_menuSidebarWidth, 0, 0);
+                if (_menuSidebar != null) SidebarAway(_menuSidebar, _menuSidebarWidth, fade: false); // the menu's own fade fades it
                 UiSound.Play(ElementSoundKind.Hide);
                 await Task.Delay(SidebarSlide);
                 if (HomeMenuOpen && _menuVisuals == visuals) HideGameMenu();
@@ -694,7 +694,7 @@ namespace Scarlett.Surfaces
             // Over a game the menu comes up quicker than it leaves.
             if (gameWindow != IntPtr.Zero && visuals.OpacityTransition is { } fade) fade.Duration = MenuOpenFade;
             visuals.Opacity = 1;
-            if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // slides in from the left
+            if (_menuSidebar != null) SidebarIn(_menuSidebar); // slides in from the left
             DebugLogger.Log($"[GameMenu] host={MenuHostName}, frozen={_menuFreeze != null}, {MenuElapsed}");
         }
 
@@ -870,7 +870,7 @@ namespace Scarlett.Surfaces
         /// <summary>Scarlett is closing: the menu closes, and its window goes.</summary>
         public void CloseGameMenuWindow()
         {
-            if (_menuOpen) HideGameMenu();
+            if (_menuOpen) HideGameMenu(atOnce: true);
             _menuWindow?.Dispose();
             _menuWindow = null;
             _menuFocusWindow?.Dispose();
@@ -943,7 +943,13 @@ namespace Scarlett.Surfaces
             return t;
         }
 
-        public void HideGameMenu()
+        /// <summary>
+        /// Close the menu, wherever it is. Everything it holds lets go at once. Quick access's sidebar then slides away
+        /// in its window as a still picture (HideQuickMenuWindow); with <paramref name="atOnce"/> its window is hidden
+        /// at once, where a sidebar still on screen would be wrong (a failed opening, a fallback, the full menu, sleep,
+        /// Scarlett closing).
+        /// </summary>
+        public void HideGameMenu(bool atOnce = false)
         {
             bool home = _menuHome, quick = _menuQuick;
             if (!home && !quick)
@@ -953,7 +959,7 @@ namespace Scarlett.Surfaces
             }
             if (quick)
             {
-                HideQuickMenuWindow();
+                ReleaseQuickMenu();
             }
             else if (_menuInShell)
             {
@@ -989,6 +995,8 @@ namespace Scarlett.Surfaces
             _menuTimer?.Stop();
             GameMenuOverlay.Children.Remove(Toast);
             if (!Root.Children.Contains(Toast)) Root.Children.Add(Toast);
+            // Last, once nothing else of the menu is left over it: its window hidden, or the sidebar taken out to leave.
+            if (quick) HideQuickMenuWindow(atOnce);
             GameMenuOverlay.Children.Clear();
             _menuVisuals = null;
             _menuItems.Clear();
@@ -2396,7 +2404,17 @@ namespace Scarlett.Surfaces
         private static double SidebarInset => Metrics.GameMenu.SidebarInset;
         /// <summary>How dark Home gets beside the sidebar: light, so its art stays easy to see.</summary>
         private const byte SidebarHomeDim = 0x4D; // ≈ 30 %
+        /// <summary>The sidebar's panel over Home: a touch translucent over Home's dim.</summary>
+        private const byte SidebarHomeAlpha = 0xF5; // ≈ 96 %
+        /// <summary>
+        /// The sidebar's panel in Quick access: slightly see-through, so the game running beside it still shows a little
+        /// behind it, while its rows read as on a solid panel. Its dialogs and pickers keep their own opaque surfaces.
+        /// </summary>
+        private const byte SidebarQuickAlpha = 0xE6; // ≈ 90 %
+        /// <summary>Both sidebars slide in from the left (and Quick access's fades in) over this, a theme's Motion tokens.</summary>
         private static TimeSpan SidebarSlide => Motion.Normal;
+        /// <summary>Quick access's sidebar leaves quicker than it comes, so the game is back in view at once.</summary>
+        private static TimeSpan SidebarLeave => Motion.Fast;
         private Border? _menuSidebar;
         private double _menuSidebarWidth = SidebarMinWidth;
 
@@ -2429,8 +2447,9 @@ namespace Scarlett.Surfaces
         /// The sidebar itself, over Home or (<paramref name="quick"/>) as the quick menu beside a game: the tab strip, the
         /// tab's rows (<see cref="_menuBody"/>) and the hints, on a panel <see cref="_menuSidebarWidth"/> wide at the left.
         /// Over Home the clock and battery head it and it slides in over Home's dim. The quick menu has its own window,
-        /// just as wide, beside a game that keeps running: opaque, still, its Full menu row
-        /// (<see cref="_quickFullMenuHost"/>) and the clock and battery along the foot, beside the hints.
+        /// just as wide, beside a game that keeps running: slightly see-through, sliding and fading in, its Full menu row
+        /// (<see cref="_quickFullMenuHost"/>) and the clock and battery along the foot, beside the hints. Both move by
+        /// the same Motion tokens (SidebarSlide, SidebarLeave), so a theme changes both.
         /// </summary>
         private void BuildSidebarFrame(Grid visuals, bool quick)
         {
@@ -2471,19 +2490,45 @@ namespace Scarlett.Surfaces
                 layout.Children.Add(hints);
             }
 
-            // Over Home: a touch translucent, sliding in over Home's dim. Beside a game: opaque, and simply there.
+            // A touch translucent over Home's dim; slightly see-through beside a game. Both start away to the left and
+            // slide in once shown (SidebarIn): over Home as the menu fades in over it, in Quick access fading in too,
+            // since nothing else of the menu does there.
             _menuSidebar = new Border
             {
                 Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
-                Background = Paint(quick ? Palette.Surface : Palette.Alpha(Palette.Surface, 0xF5)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)), BorderThickness = new Thickness(0, 0, 1, 0),
+                Background = Paint(Palette.Alpha(Palette.Surface, quick ? SidebarQuickAlpha : SidebarHomeAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)), BorderThickness = new Thickness(0, 0, 1, 0),
                 Child = layout,
             };
-            if (!quick)
-            {
-                _menuSidebar.Translation = new System.Numerics.Vector3(-(float)_menuSidebarWidth, 0, 0);
-                _menuSidebar.TranslationTransition = new Vector3Transition { Duration = SidebarSlide };
-            }
+            SidebarAway(_menuSidebar, _menuSidebarWidth, fade: quick);
+            SidebarMotion(_menuSidebar, SidebarSlide, fade: quick);
             visuals.Children.Add(_menuSidebar);
+        }
+
+        /// <summary>
+        /// How a sidebar panel moves to where <see cref="SidebarAway"/> or <see cref="SidebarIn"/> puts it: slid over
+        /// <paramref name="duration"/> and, with <paramref name="fade"/>, faded too.
+        /// </summary>
+        private static void SidebarMotion(UIElement panel, TimeSpan duration, bool fade)
+        {
+            panel.TranslationTransition = new Vector3Transition { Duration = duration };
+            if (fade) panel.OpacityTransition = new ScalarTransition { Duration = duration };
+        }
+
+        /// <summary>
+        /// A sidebar panel away to the left by its own <paramref name="width"/> (and, with <paramref name="fade"/>,
+        /// transparent): where it waits before it comes in, and where it goes as it leaves.
+        /// </summary>
+        private static void SidebarAway(UIElement panel, double width, bool fade)
+        {
+            panel.Translation = new System.Numerics.Vector3(-(float)width, 0, 0);
+            if (fade) panel.Opacity = 0;
+        }
+
+        /// <summary>A sidebar panel in its place, fully shown.</summary>
+        private static void SidebarIn(UIElement panel)
+        {
+            panel.Translation = System.Numerics.Vector3.Zero;
+            panel.Opacity = 1;
         }
 
         /// <summary>
@@ -4165,11 +4210,12 @@ namespace Scarlett.Surfaces
                     });
                 AddCard(L10n.Get("PowerCard"), body =>
                 {
-                    // The quick menu hands the game its focus back first, so sleep finds it in front and freezes it as usual.
+                    // The quick menu hands the game its focus back first, so sleep finds it in front and freezes it as usual,
+                    // and its window goes at once: no sidebar left on the screen as it goes dark, or there again on waking.
                     Action sleep = _menuHome
                         ? () => { HideGameMenu(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); }
                         : _menuQuick
-                        ? () => { CloseQuickMenu("sleep", giveBack: true); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }
+                        ? () => { CloseQuickMenu("sleep", giveBack: true, atOnce: true); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }
                         : () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); };
                     ActionTiles(body,
                         (L10n.Get("Sleep"), "", sleep, _menuHome || _menuQuick ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),

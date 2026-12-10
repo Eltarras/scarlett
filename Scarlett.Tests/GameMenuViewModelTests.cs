@@ -62,7 +62,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void QuickAccessHasEveryTabAndOpensOnCommandCenter()
+        public void QuickAccessHasEveryTabAndOpensOnTheGameTab()
         {
             var model = new Harness().Model;
             model.OpenQuick("steam:a", fullMenu: true);
@@ -71,8 +71,30 @@ namespace Scarlett.Tests
             Assert.Equal("quick", model.Read(GameMenuViewModel.ContextFeed));
             Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
             Assert.Equal(QuickMenu.Opening, model.Tab);
-            Assert.Equal(MenuTab.Performance, model.Tab);
-            Assert.Equal("gamemenu.performance:0", model.FocusId);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(0, model.TabIndex);
+            // The cursor starts on the tab's first thing, Resume.
+            Assert.Equal("gamemenu.game:0", model.FocusId);
+        }
+
+        [Fact]
+        public void QuickAccessOpensOnTheGameTabOverAnAppToo()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("", fullMenu: false);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(0, model.Cursor);
+        }
+
+        [Fact]
+        public void ATabTheContextLeavesOutOpensOnItsFirstTab()
+        {
+            var home = GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext);
+            Assert.Equal(MenuTab.Performance, GameMenuViewModel.TabToOpen(home, MenuTab.Game));
+            Assert.Equal(MenuTab.System, GameMenuViewModel.TabToOpen(home, MenuTab.System));
+            Assert.Equal(MenuTab.Game, GameMenuViewModel.TabToOpen(GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext), QuickMenu.Opening));
+            // No tabs at all: nothing to pick from, so the asked one stays.
+            Assert.Equal(MenuTab.Controller, GameMenuViewModel.TabToOpen(Array.Empty<MenuTab>(), MenuTab.Controller));
         }
 
         [Fact]
@@ -125,6 +147,9 @@ namespace Scarlett.Tests
         {
             var model = new Harness().Model;
             model.OpenQuick("steam:a", fullMenu: false);
+            // It opens on the Game tab, which has no Power tile in Quick access.
+            Assert.False(model.TriggersStepPower);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance));
             Assert.True(model.TriggersStepPower);
             model.Run(GameMenuViewModel.NextTab);
             Assert.False(model.TriggersStepPower);

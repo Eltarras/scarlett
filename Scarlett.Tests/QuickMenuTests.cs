@@ -7,11 +7,11 @@ namespace Scarlett.Tests
     public class QuickMenuTests
     {
         [Fact]
-        public void ItHasEveryTabAndOpensOnCommandCenter()
+        public void ItHasEveryTabAndOpensOnTheGameTab()
         {
             var tabs = GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext);
             Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, tabs);
-            Assert.Equal(MenuTab.Performance, QuickMenu.Opening);
+            Assert.Equal(MenuTab.Game, QuickMenu.Opening);
             Assert.Contains(QuickMenu.Opening, tabs);
             // Not over a library game too: the Game tab still has Resume, Home and the games to switch to.
             Assert.Equal(tabs, GameMenuEntries.Pick(GameMenuEntries.Tabs, new GameMenuWhere(GameMenuViewModel.QuickContext, HasGame: false)));

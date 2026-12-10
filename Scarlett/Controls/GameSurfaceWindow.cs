@@ -100,6 +100,14 @@ namespace Scarlett.Controls
         /// <summary>Where <see cref="ShowOver"/> (or <see cref="ShowSidebar"/>) last put the window, in physical pixels.</summary>
         public RectInt32 Bounds { get; private set; }
 
+        /// <summary>
+        /// An activating window on its way out: still on screen for a moment while what it shows leaves, but no longer a
+        /// window to use. A click or touch does not activate it, and losing the focus raises no <see cref="Deactivated"/>
+        /// (whoever closed it has nothing left to close). <see cref="Hide"/> ends it; setting it false takes the window
+        /// back into use.
+        /// </summary>
+        public bool Leaving { get; set; }
+
         public UIElement? Content { get => _frame.Child; set => _frame.Child = value; }
         public IntPtr Handle => _hwnd;
         public bool IsOnScreen => !LaunchMonitor.IsCloaked(_hwnd) && LaunchMonitor.IsAlive(_hwnd);
@@ -174,7 +182,12 @@ namespace Scarlett.Controls
             return bounds;
         }
 
-        public void Hide() => ShowWindow(_hwnd, 0 /* SW_HIDE */);
+        /// <summary>Hidden; a window that was <see cref="Leaving"/> has left.</summary>
+        public void Hide()
+        {
+            ShowWindow(_hwnd, 0 /* SW_HIDE */);
+            Leaving = false;
+        }
 
         /// <summary>
         /// Out of the topmost band, just behind <paramref name="window"/> (the window that took the focus from it), as a
@@ -198,10 +211,12 @@ namespace Scarlett.Controls
 
         private static IntPtr OnWindowMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam)
         {
-            // A click or touch activates the in-game menu's activating window (MA_ACTIVATE / PA_ACTIVATE), and no other (…NOACTIVATE).
-            if (message is 0x0021 /* WM_MOUSEACTIVATE */ or 0x024B /* WM_POINTERACTIVATE */) return new IntPtr(Activating.ContainsKey(hwnd) ? 1 : 3);
+            // A click or touch activates an activating window in use (MA_ACTIVATE / PA_ACTIVATE), and no other (…NOACTIVATE):
+            // not one that is leaving.
+            if (message is 0x0021 /* WM_MOUSEACTIVATE */ or 0x024B /* WM_POINTERACTIVATE */)
+                return new IntPtr(Activating.TryGetValue(hwnd, out var clicked) && !clicked.Leaving ? 1 : 3);
             if (message == 0x0014 /* WM_ERASEBKGND */) return new IntPtr(1);
-            if (message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) == 0 /* WA_INACTIVE */ && Activating.TryGetValue(hwnd, out var left))
+            if (message == 0x0006 /* WM_ACTIVATE */ && (wParam.ToInt64() & 0xFFFF) == 0 /* WA_INACTIVE */ && Activating.TryGetValue(hwnd, out var left) && !left.Leaving)
             {
                 try { left.Deactivated?.Invoke(); }
                 catch (Exception ex) { DebugLogger.Log($"[Surface] deactivation handler failed: {ex.Message}"); }

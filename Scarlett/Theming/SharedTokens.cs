@@ -89,6 +89,8 @@ namespace Scarlett.Theming
             public static double SidebarMaxWidth { get; internal set; } = 520;
             public static double SidebarInset { get; internal set; } = 18;
             public static double ResumeHeight { get; internal set; } = 64;
+            /// <summary>The game's art across the top of Quick access's Game tab.</summary>
+            public static double QuickBannerHeight { get; internal set; } = 132;
             public static double ActionTileHeight { get; internal set; } = 104;
             public static double QuickTileGap { get; internal set; } = 10;
             public static double BoardMinColumn { get; internal set; } = 340;

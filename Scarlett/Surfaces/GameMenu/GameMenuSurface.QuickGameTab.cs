@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
@@ -50,19 +51,48 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The header part: the game's name (or that what is in front isn't a library game) and its status line, running
-        /// · playing for · FPS, which ApplyMenuState keeps current.
+        /// The header part: the game's art across the sidebar with its name and status line over the art's darkened foot
+        /// (QuickGameBanner), or just the two lines where there is no art to show (what is in front isn't a library game,
+        /// or its art isn't on disk). The status line, running · playing for · FPS, is kept current by ApplyMenuState.
         /// </summary>
         private FrameworkElement QuickGameHeader()
         {
+            string? art = _menuGame is { } game ? game.LocalHero ?? game.LocalLandscape ?? game.LocalCover : null;
+            bool banner = art != null && ClipSheet.ArtBrush(art, QuickBannerPixels) != null;
             var title = new TextBlock
             {
-                Text = _menuGame?.Name ?? L10n.Get("QuickAccessNoGame"), FontSize = TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
+                Text = _menuGame?.Name ?? L10n.Get("QuickAccessNoGame"), FontSize = banner ? TypeRamp.Title : TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
                 TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2, TextWrapping = TextWrapping.WrapWholeWords,
             };
             var status = new TextBlock { FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextBody), Text = MenuStatusLine(), TextTrimming = TextTrimming.CharacterEllipsis };
             _menuLiveStatus = status;
-            return new StackPanel { Spacing = Shape.RingGap, Margin = new Thickness(Shape.RadiusSmall, 0, Shape.RadiusSmall, 0), Children = { title, status } };
+            var words = new StackPanel { Spacing = Shape.RingGap, Children = { title, status } };
+            if (banner) return QuickGameBanner(art!, words);
+            words.Margin = new Thickness(Shape.RadiusSmall, 0, Shape.RadiusSmall, 0);
+            return words;
+        }
+
+        // The banner's art is decoded for the sidebar at its widest, at twice the units for a sharp picture on a dense screen.
+        private static int QuickBannerPixels => (int)(SidebarMaxWidth * 2);
+
+        /// <summary>
+        /// The banner part: <paramref name="art"/> filling a rounded card, darkened towards its foot so
+        /// <paramref name="words"/> read over any picture, with the tiles' hairline edge.
+        /// </summary>
+        private static Border QuickGameBanner(string art, FrameworkElement words)
+        {
+            var shade = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(0, 1) };
+            shade.GradientStops.Add(new GradientStop { Color = Palette.ShadeAt(0), Offset = 0 });
+            shade.GradientStops.Add(new GradientStop { Color = Palette.ShadeAt(Theming.Opacity.Half), Offset = 0.6 });
+            shade.GradientStops.Add(new GradientStop { Color = Palette.ShadeAt(Theming.Opacity.Badge), Offset = 1 });
+            words.VerticalAlignment = VerticalAlignment.Bottom;
+            return new Border
+            {
+                Height = Metrics.GameMenu.QuickBannerHeight, CornerRadius = Shape.CornerXL, Background = ClipSheet.ArtBrush(art, QuickBannerPixels),
+                BorderBrush = Paint(MenuTileEdge), BorderThickness = new Thickness(1),
+                // The shade is a child with the card's corners, so it stays inside them.
+                Child = new Border { CornerRadius = Shape.CornerXL, Background = shade, Padding = new Thickness(CardPadX, 0, CardPadX, Shape.RadiusMedium), Child = words },
+            };
         }
 
         /// <summary>
@@ -180,7 +210,20 @@ namespace Scarlett.Surfaces
             var thumb = new Border
             {
                 Height = ResumeHeight, Width = Math.Round(ResumeHeight * 16 / 9), CornerRadius = Shape.CornerLarge,
-                Background = (art != null ? ClipSheet.ArtBrush(art) : null) ?? Paint(Palette.Surface),
+                Background = art != null ? ClipSheet.ArtBrush(art) : null,
+            };
+            // Under the picture: a game mark on a faint tile, seen while there is no picture (none yet, or its file is gone).
+            var picture = new Grid
+            {
+                Children =
+                {
+                    new Border
+                    {
+                        CornerRadius = Shape.CornerLarge, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
+                        Child = new FontIcon { Glyph = "\uE7FC" /* Game */, FontSize = TypeRamp.Title, Foreground = Paint(MenuMuted) },
+                    },
+                    thumb,
+                },
             };
             if (art == null && game != null) _ = FillCardArtAsync(thumb, game);
 
@@ -196,7 +239,7 @@ namespace Scarlett.Surfaces
             var g = new Grid { ColumnSpacing = QuickTileGap };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.Children.Add(thumb);
+            g.Children.Add(picture);
             Grid.SetColumn(words, 1);
             g.Children.Add(words);
             return new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusMedium), Background = TileFill, Child = g };
