@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett no longer closes by itself shortly after starting, now and then.** With a Steam account linked,
+  Scarlett reads Steam's sign-in from a hidden browser at start and every six hours. It closed that browser at a
+  moment the browser was still using it, which ended Scarlett about once in twenty times; Windows then started it
+  again. The browser is now closed a moment later.
+
 ## 0.2.3 (2026-12-09)
 
 - **The tabs at the top are icons, and switching between them is much quicker.** Home, Library, Store and Friends are
