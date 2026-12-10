@@ -223,6 +223,7 @@ namespace Scarlett.Layout
                 context.Error(node.When.Path + ".feed", $"\"{node.When.Feed}\" isn't a feed of {context.Surface.Id}.{FeedHint(node.When.Feed, context)}");
 
             CheckPlacement(node, context);
+            if (spec.Availability != null && !context.InTemplate) CheckAvailability(node, spec, context);
 
             foreach (var (name, value) in node.Properties)
             {
@@ -262,11 +263,43 @@ namespace Scarlett.Layout
                 context.Error(node.Path + ".name", $"There's no template named \"{node.Name}\".{Suggest(node.Name, context.Templates)} Define it in theme.json's \"templates\".");
         }
 
+        /// <summary>
+        /// Checks a node type that is only available on some surfaces for now (the carousel, which is Home's row) is
+        /// used where it is, with the only values its properties can have there.
+        /// </summary>
+        private static void CheckAvailability(LayoutNode node, NodeTypeSpec spec, Context context)
+        {
+            if (context.Surface == null) return;
+            if (!spec.Availability!.TryGetValue(context.Surface.Id, out var values))
+            {
+                context.Error(node.Path + ".type",
+                    $"A \"{node.Type}\" isn't available on {context.Surface.Id} yet. For now it is only {List(spec.Availability.Keys)}'s own; using it anywhere comes later.");
+                return;
+            }
+            foreach (var (name, value) in node.Properties)
+            {
+                if (!spec.Properties.ContainsKey(name)) continue;
+                if (!values.TryGetValue(name, out var only))
+                    context.Error(node.Path + "." + name,
+                        $"A \"{node.Type}\" on {context.Surface.Id} can't take \"{name}\" yet. For now it is {context.Surface.Id}'s own and takes only {List(values.Keys)}.");
+                else if (!value.IsString || value.Text != only)
+                    context.Error(node.Path + "." + name,
+                        $"A \"{node.Type}\" on {context.Surface.Id} is {context.Surface.Id}'s own for now, so its \"{name}\" can only be \"{only}\", not {value.Describe()}.");
+            }
+        }
+
         private static void CheckPlacement(LayoutNode node, Context context)
         {
             var placement = node.Placement;
             if (placement.Align != null && !LayoutCatalog.Alignments.Contains(placement.Align, StringComparer.Ordinal))
                 context.Error(node.Path + ".align", $"\"{placement.Align}\" isn't an alignment. Use {List(LayoutCatalog.Alignments)}.");
+            if (placement.AlignX != null && !LayoutCatalog.HorizontalAlignments.Contains(placement.AlignX, StringComparer.Ordinal))
+                context.Error(node.Path + ".alignX", $"\"{placement.AlignX}\" isn't a horizontal alignment. Use {List(LayoutCatalog.HorizontalAlignments)}.");
+            if (placement.AlignY != null && !LayoutCatalog.VerticalAlignments.Contains(placement.AlignY, StringComparer.Ordinal))
+                context.Error(node.Path + ".alignY", $"\"{placement.AlignY}\" isn't a vertical alignment. Use {List(LayoutCatalog.VerticalAlignments)}.");
+            if (placement.Align != null && (placement.AlignX != null || placement.AlignY != null))
+                context.Error(node.Path + ".align",
+                    "\"align\" sets both axes, so it can't be given with \"alignX\" or \"alignY\". Use \"align\" alone, or \"alignX\" and \"alignY\".");
             foreach (var (name, value) in placement.Sizes())
                 CheckValue(value, name == LayoutNode.MarginKey ? PropertyKind.Thickness : PropertyKind.Number, null, node.Path + "." + name, context);
         }
@@ -410,7 +443,7 @@ namespace Scarlett.Layout
             var surface = context.Surface!;
             var regions = nodes.Where(n => TakesCursor(n, surface)).ToList();
             var parts = new HashSet<string>(nodes.Where(n => n.Type == "part" && n.Name != null).Select(n => n.Name!), StringComparer.Ordinal);
-            var required = surface.Actions.Where(a => a.Required && (a.RequiredWith == null || parts.Contains(a.RequiredWith))).ToList();
+            var required = surface.Actions.Where(a => a.Required && (a.RequiredWith == null || a.RequiredWith.Any(parts.Contains))).ToList();
             // Nothing more to say when nothing is required, or when focus.start is already reported as wrong.
             if (required.Count == 0 || (root.FocusStart != null && start == null)) return;
 
@@ -439,7 +472,7 @@ namespace Scarlett.Layout
             foreach (var action in required)
             {
                 if (carried.Contains(action.Id)) continue;
-                string why = action.RequiredWith != null ? $" (it is Required while {action.RequiredWith} is in the layout)" : "";
+                string why = action.RequiredWith != null ? $" (it is Required while {string.Join(" or ", action.RequiredWith)} is in the layout)" : "";
                 context.Error(root.Path,
                     $"The Required action \"{action.Id}\"{why} isn't on any region the cursor can reach from \"{start.Id}\". Bind it on a region the moves lead to.");
             }

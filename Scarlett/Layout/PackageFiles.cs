@@ -33,7 +33,45 @@ namespace Scarlett.Layout
         }
     }
 
-    /// <summary>A package in a folder on disk, as Scarlett's bundled themes are.</summary>
+    /// <summary>
+    /// A package embedded in an assembly, as Scarlett Default is in the app: each file is a resource named by a prefix
+    /// and its path in the package, so it can't be missing or edited on disk and needs no file search. The project may
+    /// write the path with backslashes (MSBuild's folder names on Windows); they are read as forward slashes.
+    /// </summary>
+    internal sealed class EmbeddedPackageFiles : IPackageFiles
+    {
+        private readonly System.Reflection.Assembly _assembly;
+        private readonly System.Collections.Generic.Dictionary<string, string> _resources = new(StringComparer.Ordinal);
+
+        public EmbeddedPackageFiles(System.Reflection.Assembly assembly, string prefix)
+        {
+            _assembly = assembly;
+            foreach (var name in assembly.GetManifestResourceNames())
+                if (name.StartsWith(prefix, StringComparison.Ordinal)) _resources[name[prefix.Length..].Replace('\\', '/')] = name;
+        }
+
+        public PackageRead TryRead(string relativePath, int maxBytes, out byte[] bytes)
+        {
+            bytes = Array.Empty<byte>();
+            if (!PackagePaths.IsSafe(relativePath)) return PackageRead.Refused;
+            if (!_resources.TryGetValue(relativePath, out var name)) return PackageRead.Missing;
+            try
+            {
+                using var stream = _assembly.GetManifestResourceStream(name);
+                if (stream == null) return PackageRead.Missing;
+                if (stream.Length > maxBytes) return PackageRead.TooLarge;
+                bytes = new byte[stream.Length];
+                stream.ReadExactly(bytes);
+                return PackageRead.Ok;
+            }
+            catch (Exception e) when (e is IOException or NotSupportedException)
+            {
+                return PackageRead.Failed;
+            }
+        }
+    }
+
+    /// <summary>A package in a folder on disk, as the tests read Scarlett Default from the repository.</summary>
     internal sealed class FolderPackageFiles : IPackageFiles
     {
         private readonly string _root;

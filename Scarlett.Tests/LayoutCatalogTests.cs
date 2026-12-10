@@ -141,10 +141,14 @@ namespace Scarlett.Tests
             foreach (var id in optional)
                 Assert.Contains(actions, a => a.Id == id && !a.Required);
 
-            // "Yes, with the strip or panel": only while Quick Resume's part is in the layout.
+            // "Yes, with the strip or panel": only while either of Quick Resume's parts is in the layout.
             Assert.Equal(
                 new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous" },
-                Sorted(LayoutCatalog.Surfaces["home"].Actions.Where(a => a.RequiredWith == "home.quickResume").Select(a => a.Id)));
+                Sorted(LayoutCatalog.Surfaces["home"].Actions
+                    .Where(a => a.RequiredWith != null && Sorted(a.RequiredWith).SequenceEqual(new[] { "home.quickResume.dock", "home.quickResume.strip" }))
+                    .Select(a => a.Id)));
+            Assert.All(LayoutCatalog.Surfaces.Values.SelectMany(s => s.Actions).Where(a => a.RequiredWith != null),
+                a => Assert.Equal(2, a.RequiredWith!.Count));
             Assert.Equal(new[] { "gamepage.media.next", "gamepage.media.previous" },
                 Sorted(LayoutCatalog.Surfaces["media-viewer"].Actions.Where(a => a.Required).Select(a => a.Id)));
         }
@@ -158,6 +162,51 @@ namespace Scarlett.Tests
             // A part is one surface's only.
             var names = LayoutCatalog.Surfaces.Values.SelectMany(s => s.Parts.Keys).ToList();
             Assert.Equal(names.Count, names.Distinct().Count());
+        }
+
+        [Fact]
+        public void HomesPartsAreTheOnesItsLayoutPlaces()
+        {
+            var home = LayoutCatalog.Surfaces["home"];
+            Assert.Equal(
+                new[]
+                {
+                    "home.empty", "home.hero.buttons", "home.hero.friends", "home.hero.meta", "home.hero.source", "home.hero.stats", "home.hero.title",
+                    "home.jumpLabel", "home.quickResume.dock", "home.quickResume.strip",
+                },
+                Sorted(home.Parts.Keys));
+            Assert.Equal(Sorted(HomeLayout.Parts), Sorted(home.Parts.Keys));
+            // The hero's buttons and both Quick Resume parts take the cursor; the rest are only shown.
+            Assert.Equal(new[] { "home.hero.buttons", "home.quickResume.dock", "home.quickResume.strip" },
+                Sorted(home.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name)));
+            var quickResume = new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous", "home.quick-resume.select" };
+            Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.strip"].Carries));
+            Assert.Equal(quickResume, Sorted(home.Parts["home.quickResume.dock"].Carries));
+            Assert.Equal(new[] { "home.close", "home.library", "home.open" }, Sorted(home.Parts["home.hero.buttons"].Carries));
+        }
+
+        [Fact]
+        public void TheCarouselIsOnlyAvailableAsHomesOwnRow()
+        {
+            var availability = LayoutCatalog.NodeTypes["carousel"].Availability!;
+            Assert.Equal(new[] { "home" }, availability.Keys);
+            Assert.Equal("home.games", availability["home"]["items"]);
+            Assert.Equal("home-tile", availability["home"]["tile"]);
+            // Every value it allows is one of Home's feeds or actions, or a built-in template.
+            var home = LayoutCatalog.Surfaces["home"];
+            Assert.All(availability["home"], kv => Assert.True(home.HasFeed(kv.Value) || home.HasAction(kv.Value) || LayoutCatalog.BuiltInTemplates.Contains(kv.Value),
+                $"{kv.Key}: {kv.Value}"));
+            // The other node types are available everywhere.
+            Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type != "carousel"), t => Assert.Null(t.Availability));
+        }
+
+        [Fact]
+        public void TheAppEmbedsScarlettDefault()
+        {
+            // HomeArrangement reads the package from the app's resources under this prefix.
+            string project = File.ReadAllText(Path.Combine(RepoRoot(), "Scarlett", "Scarlett.csproj"));
+            Assert.Contains("<EmbeddedResource Include=\"Themes\\scarlett.default\\**\\*.json\" LogicalName=\"Scarlett.Themes.scarlett.default/%(RecursiveDir)%(Filename)%(Extension)\" />",
+                project);
         }
 
         [Fact]

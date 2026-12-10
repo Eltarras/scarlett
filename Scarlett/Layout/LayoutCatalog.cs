@@ -50,13 +50,22 @@ namespace Scarlett.Layout
     /// A node type: its kind, whether it can hold children, whether it takes the cursor (is a focus region) and the
     /// properties it knows besides the ones every node has.
     /// </summary>
-    internal sealed record NodeTypeSpec(string Type, NodeKind Kind, bool HoldsChildren, bool TakesCursor, IReadOnlyDictionary<string, PropertySpec> Properties);
+    internal sealed record NodeTypeSpec(string Type, NodeKind Kind, bool HoldsChildren, bool TakesCursor, IReadOnlyDictionary<string, PropertySpec> Properties)
+    {
+        /// <summary>
+        /// Where a node type can be used for now, when not everywhere: surface → the only value each of its properties
+        /// may have there. A property the surface's entry doesn't list isn't available there yet. Null means the type
+        /// is available on every surface with any of its properties' values.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Availability { get; init; }
+    }
 
     /// <summary>
     /// A surface's action. <see cref="Required"/> actions must be on a region the cursor can reach; one with
-    /// <see cref="RequiredWith"/> only while that part is in the layout (the contract's "with the strip or panel").
+    /// <see cref="RequiredWith"/> only while any of those parts is in the layout (the contract's "with the strip or
+    /// panel").
     /// </summary>
-    internal sealed record ActionSpec(string Id, bool Required = false, string? RequiredWith = null);
+    internal sealed record ActionSpec(string Id, bool Required = false, IReadOnlyList<string>? RequiredWith = null);
 
     /// <summary>
     /// A part of a surface that Scarlett builds itself: whether it takes the cursor, the surface's actions it carries
@@ -84,9 +93,18 @@ namespace Scarlett.Layout
 
         private static readonly string[] Orientations = { "vertical", "horizontal" };
 
-        /// <summary>The alignments a node can take in its parent.</summary>
+        /// <summary>
+        /// The alignments a node can take in its parent with <c>align</c>, which sets both axes: a corner or an edge's
+        /// middle (<c>top</c> is centred horizontally, <c>left</c> vertically), <c>center</c>, or <c>stretch</c> on both.
+        /// </summary>
         public static readonly IReadOnlyList<string> Alignments =
             new[] { "topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight", "stretch" };
+
+        /// <summary>The alignments <c>alignX</c> takes, for the horizontal axis only.</summary>
+        public static readonly IReadOnlyList<string> HorizontalAlignments = new[] { "left", "center", "right", "stretch" };
+
+        /// <summary>The alignments <c>alignY</c> takes, for the vertical axis only.</summary>
+        public static readonly IReadOnlyList<string> VerticalAlignments = new[] { "top", "center", "bottom", "stretch" };
 
         /// <summary>The fields of an item a template is drawn for, the same names plugins get in GameInfo.</summary>
         public static readonly IReadOnlyList<string> ItemFields =
@@ -133,9 +151,21 @@ namespace Scarlett.Layout
             Node("template", NodeKind.Basic, false, false, Props(P("data", PropertyKind.Feed))),
 
             // Smart primitives: each wraps a control Scarlett already has, with its motion and controller input.
+            // For now the carousel is only Home's row, drawn by Home's own code with Home's own feeds and actions and
+            // the built-in tile; binding it to any feed comes later.
             Node("carousel", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number)),
-                Steps, Buttons),
+                Steps, Buttons) with
+            {
+                Availability = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
+                {
+                    ["home"] = new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
+                        ["activate"] = "home.open", ["y"] = "home.close", ["tile"] = "home-tile",
+                    },
+                },
+            },
             Node("coverGrid", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
             Node("shelves", NodeKind.Smart, false, true, Props(P("items", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
@@ -169,7 +199,15 @@ namespace Scarlett.Layout
         private static SurfaceSpec Surface(string id, string[] feeds, ActionSpec[] actions, params PartSpec[] parts) =>
             new(id, feeds, actions, parts.ToDictionary(p => p.Name, StringComparer.Ordinal));
 
-        private const string QuickResumePart = "home.quickResume";
+        /// <summary>Quick Resume's two parts: the strip above the row and the panel beside the hero. Each shows itself only when the player's setting picks it.</summary>
+        public const string QuickResumeStrip = "home.quickResume.strip", QuickResumeDock = "home.quickResume.dock";
+
+        private static readonly string[] QuickResumeParts = { QuickResumeStrip, QuickResumeDock };
+
+        private static readonly string[] QuickResumeActions =
+        {
+            "home.quick-resume.previous", "home.quick-resume.next", "home.quick-resume.select", "home.quick-resume.open", "home.quick-resume.close",
+        };
 
         private static readonly string[] GamePageFeeds =
         {
@@ -221,19 +259,19 @@ namespace Scarlett.Layout
                 {
                     Required("home.previous"), Required("home.next"), Optional("home.select"), Required("home.open"), Required("home.close"),
                     Required("home.library"),
-                    // Required with the strip or the panel, which is the Quick Resume part.
-                    new ActionSpec("home.quick-resume.previous", true, QuickResumePart),
-                    new ActionSpec("home.quick-resume.next", true, QuickResumePart),
+                    // Required with the strip or the panel: while either Quick Resume part is in the layout.
+                    new ActionSpec("home.quick-resume.previous", true, QuickResumeParts),
+                    new ActionSpec("home.quick-resume.next", true, QuickResumeParts),
                     Optional("home.quick-resume.select"),
-                    new ActionSpec("home.quick-resume.open", true, QuickResumePart),
-                    new ActionSpec("home.quick-resume.close", true, QuickResumePart),
+                    new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
+                    new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
                 },
+                Part(QuickResumeDock, true, QuickResumeActions),
                 Part("home.hero.source"), Part("home.hero.title"), Part("home.hero.meta"), Part("home.hero.friends"),
                 // Play (or Resume) and Options: A plays or opens the Library from the Full library tile, Y closes the game.
                 Part("home.hero.buttons", true, "home.open", "home.close", "home.library"),
                 Part("home.hero.stats"),
-                Part(QuickResumePart, true, "home.quick-resume.previous", "home.quick-resume.next", "home.quick-resume.select",
-                    "home.quick-resume.open", "home.quick-resume.close"),
+                Part(QuickResumeStrip, true, QuickResumeActions),
                 Part("home.jumpLabel"), Part("home.empty")),
 
             Surface("library",
