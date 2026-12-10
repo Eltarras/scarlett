@@ -29,7 +29,7 @@ namespace Scarlett.Pages
             if (NotDefault(DevPreview.Theme) is string id) ApplyDevTheme(id, keepCursor: false);
         }
 
-        /// <summary>F9, or LT + RT + X on Home: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
+        /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
         private void ToggleDevTheme() =>
             ApplyDevTheme(_devTheme != null ? ThemeLoader.DefaultId : NotDefault(DevPreview.Theme) ?? HomeArrangement.DevListHome, keepCursor: true);
 
