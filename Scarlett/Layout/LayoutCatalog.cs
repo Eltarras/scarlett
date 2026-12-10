@@ -327,7 +327,7 @@ namespace Scarlett.Layout
                     Required("gamemenu.resume"), Required("gamemenu.home"), Required("gamemenu.suspend"), Required("gamemenu.close-game"),
                     Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
                     Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
-                    Optional("gamemenu.power.next"),
+                    Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
                 }),
 
             // Tokens only in the first theme release, so nothing is required of a layout yet.

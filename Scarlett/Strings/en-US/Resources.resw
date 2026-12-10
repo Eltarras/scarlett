@@ -889,14 +889,6 @@
     <value>Leave games running</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
-  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve">
-    <value>Leave Xbox mode and close Scarlett</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
-    <value>Leave Xbox mode and close Scarlett.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
     <value>Let Armoury Crate control performance</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -1928,10 +1920,6 @@
   <data name="SwitchToDesktopMode2" xml:space="preserve">
     <value>Switch to desktop mode?</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
-    <value>{0} keeps running on the desktop, so nothing is lost. Scarlett closes.</value>
-    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
   <data name="System" xml:space="preserve">
     <value>System</value>
@@ -7562,5 +7550,45 @@
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>The app closes right away. Anything unsaved is lost.</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the question before Quick access force closes a library app</comment>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>Back to Scarlett</value>
+    <comment>Surfaces/GameMenu — Quick access in desktop mode (Scarlett running in the background on the desktop): the Game tab's tile in Home's place, and the System tab's row; goes back to Xbox mode with Scarlett on screen</comment>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>Return to Xbox mode with Scarlett as the home screen</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row in desktop mode</comment>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>Close Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System — closes Scarlett completely (in desktop mode; on a living-room PC, where the desktop mode row only ever closed it)</comment>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>Close Scarlett?</value>
+    <comment>Surfaces/GameMenu, Settings → System — the question before Close Scarlett</comment>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>The controller buttons and Quick access stop working until Scarlett is opened again.</value>
+    <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>Desktop</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>Staying in Xbox mode.</value>
+    <comment>Services/DesktopMode.cs — toast after Switch to desktop mode when Windows' own question was answered with staying</comment>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>Leave Xbox mode; Scarlett keeps running for Quick access</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Switch to desktop mode row</comment>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>Leave Xbox mode. Scarlett keeps running in the background, so Quick access still opens on the desktop.</value>
+    <comment>Surfaces/Settings/Rows/SystemSettingsRows.cs — the description of Settings → System → Switch to desktop mode</comment>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} keeps running on the desktop, so nothing is lost.</value>
+    <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
 </root>

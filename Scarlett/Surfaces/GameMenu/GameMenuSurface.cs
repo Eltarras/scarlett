@@ -168,6 +168,7 @@ namespace Scarlett.Surfaces
             {
                 case GameMenuViewModel.Resume: ResumeFromMenu(); break;
                 case GameMenuViewModel.Home: if (_menuInQuickWindow) QuickMenuGoHome(); else MenuGoHome(); break;
+                case GameMenuViewModel.BackToScarlett: DesktopBackToScarlett(); break;
                 case GameMenuViewModel.Suspend: MenuSuspend(); break;
                 case GameMenuViewModel.CloseGame: MenuAskClose(); break;
                 case GameMenuViewModel.SwitchTo when argument is string key: MenuSwitchTo(key); break;
@@ -1134,6 +1135,14 @@ namespace Scarlett.Surfaces
 
         private void ReturnHomeFromGameMenu()
         {
+            // In desktop mode Scarlett's window stays hidden: what would end at Home (a game closed from the card, a
+            // running row with no window left) just closes the card, on the desktop.
+            if (_menuOnDesktop)
+            {
+                DebugLogger.Log("[DesktopMode] Quick access: done, staying on the desktop");
+                HideGameMenu();
+                return;
+            }
             HandFocusFromMenuWindow(App.MainHwnd);
             HideGameMenu();
             GoTo("home");
@@ -1146,10 +1155,18 @@ namespace Scarlett.Surfaces
         {
             var g = _menuGame;
             if (g == null) return;
+            // Quick Resume lives on Home: in desktop mode, Back to Scarlett first, and the game is suspended there.
+            if (BackToScarlettFirst(DesktopCardAction.Suspend, () => SuspendAfterDesktop(g))) return;
             var error = SuspendMenuGame(g);
             if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), ms: 4500); return; }
-            var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             ReturnHomeFromGameMenu();
+            ShowSuspendedOnHome(g);
+        }
+
+        /// <summary>A game just suspended: Home's Quick Resume shows it, picked, and the toast says how much memory it freed.</summary>
+        private void ShowSuspendedOnHome(Game g)
+        {
+            var freed = QuickResume.Games.FirstOrDefault(x => x.Key == g.Key)?.FreedBytes ?? 0;
             _homeSurface.RefreshQuickResume();
             _homeSurface.FocusLastQuickResume();
             ShowToast(freed > 0
@@ -1182,6 +1199,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private async void MenuSwitchTo(string key)
         {
+            // The resume screen is Scarlett's: in desktop mode, Back to Scarlett first.
+            if (BackToScarlettFirst(DesktopCardAction.ResumeSuspended, () => ResumeAfterDesktop(key))) return;
             if (!SuspendMenuGameForSwitch()) return;
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
             if (_menuHome && next != null) _homeFeed.SuspendRunningOtherThan(next);
@@ -1202,6 +1221,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void OpenFromMenu(Action open)
         {
+            // In desktop mode Scarlett's window comes back first (Back to Scarlett), and the page opens there.
+            if (BackToScarlettFirst(DesktopCardAction.OpenScarlettPage, open)) return;
             if (_menuHome) HideGameMenu();
             else if (_menuInQuickWindow) QuickMenuGoHome(); // the game keeps running: nothing to press Esc for on the way back
             else MenuGoHome();
@@ -1223,14 +1244,14 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Desktop mode, after a question over the menu. Scarlett leaves Xbox mode (Windows may ask to confirm) and closes;
-        /// nothing closes a game, so over a game the menu first hands the game the screen, still paused, and the question
-        /// says the game keeps running.
+        /// Desktop mode, after a question over the menu. Scarlett leaves Xbox mode (Windows may ask to confirm) and stays
+        /// in the background for Quick access (DesktopMode); nothing closes a game, so over a game the menu first hands the
+        /// game the screen, still paused, and the question says the game keeps running.
         /// </summary>
         private void MenuAskDesktopMode()
         {
             bool game = !_menuHome && _menuGame != null;
-            string text = game ? L10n.Format("DesktopModeGameKeepsRunning0", _menuGame!.Name) : "";
+            string text = game ? L10n.Format("DesktopModeKeepsGameRunning0", _menuGame!.Name) : "";
             AskInMenu(L10n.Get("SwitchToDesktopMode2"), text, L10n.Get("SwitchToDesktop"), () =>
             {
                 if (_menuHome) HideGameMenu();
@@ -4293,7 +4314,21 @@ namespace Scarlett.Surfaces
                         (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
                         (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),
                         (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null));
-                    Row(body, RowKind.Button, L10n.Get("SwitchToDesktopMode"), _ => "", MenuAskDesktopMode, null, L10n.Get("LeaveXboxModeAndCloseScarlett"), icon: "");
+                    // Desktop mode's rows (DesktopModeRules.PowerRow): Switch to desktop mode; on the desktop Back to
+                    // Scarlett and Close Scarlett; where Scarlett can't stay in the background, Close Scarlett alone.
+                    switch (_host.DesktopModeRow)
+                    {
+                        case DesktopPowerRow.BackAndClose:
+                            Row(body, RowKind.Button, L10n.Get("BackToScarlett"), _ => "", DesktopBackToScarlett, null, L10n.Get("BackToScarlettDescription"), icon: "\uE80F");
+                            Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: true), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
+                            break;
+                        case DesktopPowerRow.CloseOnly:
+                            Row(body, RowKind.Button, L10n.Get("CloseScarlett"), _ => "", () => MenuAskCloseScarlett(desktopMode: false), null, L10n.Get("CloseScarlettDescription"), icon: "\uE711");
+                            break;
+                        default:
+                            Row(body, RowKind.Button, L10n.Get("SwitchToDesktopMode"), _ => "", MenuAskDesktopMode, null, L10n.Get("DesktopModeKeepsScarlettRunning"), icon: "\uE7F4");
+                            break;
+                    }
                     Row(body, RowKind.Button, L10n.Get("TaskManager"), _ => "", () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "taskmgr" }); }, null, icon: "");
                 });
                 AddCard("Scarlett", body =>

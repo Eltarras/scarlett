@@ -395,6 +395,17 @@ namespace Scarlett.Pages
 
         void IShellHost.ExitToDesktop() => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
 
+        bool IShellHost.InDesktopMode => Services.DesktopMode.Active;
+
+        DesktopPowerRow IShellHost.DesktopModeRow => Services.DesktopMode.PowerRow;
+
+        void IShellHost.BackToScarlett(Action? then) => _ = Services.DesktopMode.ReturnAsync(ShellTabs.Home, then);
+
+        void IShellHost.CloseScarlett() => Services.DesktopMode.Quit();
+
+        /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
+        internal void ShowShellToast(string text) => ShowToast(text);
+
         void IShellHost.OpenSettings() => OpenSettings();
 
         void IShellHost.OpenControllerMap(Game? game) => _controllerPages.OpenControllerMap(game);

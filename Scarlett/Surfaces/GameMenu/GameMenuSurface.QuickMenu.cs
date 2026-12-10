@@ -108,10 +108,15 @@ namespace Scarlett.Surfaces
             // (not suspended); anything else is named by its program.
             _menuApp = game == null ? QuickMenuAppIn(target) : null;
             _menuProgramName = game == null && _menuApp == null ? DesktopControlsService.ProgramName(target) : null;
+            // In desktop mode (Scarlett's window hidden): Back to Scarlett in Home's place, no Full menu row (the full menu
+            // needs Scarlett's window), and the bare desktop named so in the header.
+            bool desktop = _host.InDesktopMode;
+            _menuDesktopHeader = DesktopModeRules.HeaderIsDesktop(game != null || _menuApp != null, DesktopMode.IsBareDesktop(target), desktop, _menuProgramName != null);
             _quickClosed.Clear();
             _menuPaused = false;
             _menuAllowFreeze = false;
-            _model.OpenQuick((game ?? _menuApp)?.Key ?? "", QuickMenu.OffersFullMenu(game != null, SettingsStore.Data.InGameMenu), app: game == null && _menuApp != null);
+            _model.OpenQuick((game ?? _menuApp)?.Key ?? "", QuickMenu.OffersFullMenu(game != null, SettingsStore.Data.InGameMenu) && DesktopModeRules.FullMenuAllowed(desktop),
+                app: game == null && _menuApp != null, desktop: desktop);
             _menuClose = "";
             _menuState = null;
             _homeMenuClosing = null;
@@ -447,6 +452,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void QuickMenuGoHome()
         {
+            // In desktop mode Home is Back to Scarlett.
+            if (BackToScarlettFirst(DesktopCardAction.OpenScarlettPage, null)) return;
             DebugLogger.Log("[QuickMenu] going Home; the game keeps running");
             LaunchMonitor.BringToFront(App.MainHwnd);
             ReturnHomeFromGameMenu();

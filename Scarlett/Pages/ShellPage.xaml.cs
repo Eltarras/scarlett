@@ -393,6 +393,7 @@ namespace Scarlett.Pages
             bool launcher = LauncherIsActive;
             if (launcher && !_clock.IsEnabled) { UpdateStatus(); _clock.Start(); }
             else if (!launcher) _clock.Stop();
+            if (launcher) ResumeWarmingTabs(); // stopped itself while Scarlett wasn't in front
             _tour.Present(launcher);
 
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:

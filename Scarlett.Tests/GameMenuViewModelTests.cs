@@ -49,7 +49,7 @@ namespace Scarlett.Tests
                     "gamemenu.power-mode", "gamemenu.recent", "gamemenu.switch-to", "gamemenu.tab", "gamemenu.tabs", "gamemenu.tiles" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
-                new[] { "gamemenu.close", "gamemenu.close-game", "gamemenu.full-menu", "gamemenu.home", "gamemenu.open-now.running.select",
+                new[] { "gamemenu.back-to-scarlett", "gamemenu.close", "gamemenu.close-game", "gamemenu.full-menu", "gamemenu.home", "gamemenu.open-now.running.select",
                     "gamemenu.power.next", "gamemenu.power.previous", "gamemenu.recent.start", "gamemenu.resume", "gamemenu.select",
                     "gamemenu.suspend", "gamemenu.switch-to.select", "gamemenu.tab.next", "gamemenu.tab.previous", "gamemenu.tab.select" },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
@@ -217,6 +217,56 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void InDesktopModeBackToScarlettTakesHomesPlace()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true);
+            Assert.True(model.Desktop);
+            Assert.True(model.Where.Desktop);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett", "gamemenu.suspend", "gamemenu.close-game" },
+                (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            // Over a library app, and over a program outside the library (the bare desktop), the same place.
+            model.OpenQuick("app:edge", fullMenu: false, app: true, desktop: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett", "gamemenu.close-game" }, model.Actions);
+            model.OpenQuick("", fullMenu: false, desktop: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett" }, model.Actions);
+            // The button does something there, and Home does nothing.
+            Assert.True(model.Run(GameMenuViewModel.BackToScarlett));
+            Assert.False(model.Run(GameMenuViewModel.Home));
+        }
+
+        [Fact]
+        public void OutsideDesktopModeThereIsNoBackToScarlett()
+        {
+            var h = new Harness();
+            var model = h.Model;
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.False(model.Desktop);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" }, model.Actions);
+            Assert.False(model.Run(GameMenuViewModel.BackToScarlett));
+            model.OpenOverGame("steam:a");
+            Assert.DoesNotContain(GameMenuViewModel.BackToScarlett, model.Actions);
+            model.OpenOverHome(null);
+            Assert.Empty(model.Actions);
+            Assert.DoesNotContain(h.Pressed, p => p.Id == GameMenuViewModel.BackToScarlett);
+        }
+
+        [Fact]
+        public void DesktopModeIsForgottenWhenTheCardClosesOrOpensElsewhere()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true);
+            model.Closed();
+            Assert.False(model.Desktop);
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.Desktop);
+            Assert.Contains(GameMenuViewModel.Home, model.Actions);
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.Desktop);
+        }
+
+        [Fact]
         public void EntriesGoByTheirOrderHintsThenAsListed()
         {
             var entries = new[]
@@ -228,8 +278,9 @@ namespace Scarlett.Tests
             };
             Assert.Equal(new[] { "a", "between", "b", "c" }, GameMenuEntries.Pick(entries, true));
             Assert.Equal(new[] { "between", "b", "c" }, GameMenuEntries.Pick(entries, false));
-            // The built-ins are a hundred apart, so something can go between any two.
-            foreach (var hints in new[] { GameMenuEntries.Tabs.Select(e => e.Order), GameMenuEntries.Actions.Select(e => e.Order), GameMenuEntries.Tiles.Select(e => e.Order) })
+            // The built-ins are a hundred apart, so something can go between any two. Entries that stand in for each other
+            // (Home and, in desktop mode, Back to Scarlett) share a place, and so its hint.
+            foreach (var hints in new[] { GameMenuEntries.Tabs.Select(e => e.Order), GameMenuEntries.Actions.Select(e => e.Order).Distinct(), GameMenuEntries.Tiles.Select(e => e.Order) })
                 Assert.All(hints.Zip(hints.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 100));
         }
 

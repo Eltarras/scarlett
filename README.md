@@ -254,7 +254,10 @@ import the release certificate first if you have it).
 - Use **Settings → About → Recent log** to read or copy the latest log entries. **Settings → Updates → Repair Scarlett** downloads the latest verified installer when a compatible release is available.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
-- To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett.
+- To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick
+  access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
+  on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
+  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
 
 Found a bug? Please open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

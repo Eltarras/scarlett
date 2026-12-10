@@ -237,7 +237,7 @@ Feeds:
 | `gamemenu.tabs` | Its tabs in order, in every context: `game`, `performance` (named Command Center on the card, `quick` and `home`), `controller`, `system`. |
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
-| `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home`, and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
+| `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
 | `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; the card's Command Center tab adds `fps` (frame rate limit) and `hz` (refresh rate), and beside a game or app (`quick`) `profile` (Game profile) and `desk` (desktop controls). Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
 | `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Open now lists them there). |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). |
@@ -251,6 +251,7 @@ Actions:
 | --- | --- | --- | --- |
 | `gamemenu.resume` | | Back to the game (from Quick access: the sidebar closes). | Yes, over a game |
 | `gamemenu.home` | | Go Home (from Quick access, the game keeps running). | Yes, over a game |
+| `gamemenu.back-to-scarlett` | | Quick access in desktop mode only, in Home's place: the card closes and Scarlett asks Windows to enter Xbox mode again, then shows at Home (nothing happens if the user stays on the desktop). | No |
 | `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
 | `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |
 | `gamemenu.close` | | Close the menu. | Yes |
@@ -267,12 +268,31 @@ Focus ID: `gamemenu.` and the tab's ID, then `:` and the cursor's place (`gameme
 
 The tabs, the Game tab's buttons and the quick tiles are the menu's built-in entries (`GameMenuEntries`, in
 `GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
-`controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100, `gamemenu.suspend` 200,
-`gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
+`controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
+100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
 700, `profile` 800, `desk` 900, `hz` 1000) and a visibility predicate, shaped as registry contributions are. They aren't a
 contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
 sections are entries in the same shape (`GameMenuEntries.Sections`: `header` 0 and `actions` 100 in the `quick` context,
 `open` 200 and `recent` 300 in `quick` and `home`, `empty` 400 in `home`), drawn by ID; they are not a contribution point.
+
+What the entries' visibility is asked about (`GameMenuWhere`) is the context and three facts: whether a library game is
+in front (`HasGame`), whether a library app is (`HasApp`, Quick access only), and whether Scarlett is in desktop mode
+(`Desktop`, Quick access only; the surface reads it from the shell, `IShellHost.InDesktopMode`). There is no fourth
+context: desktop mode is the `quick` context with `Desktop` set.
+
+Desktop mode: "Switch to desktop mode" leaves Xbox mode (Windows asks first) and Scarlett keeps running with no window
+(`Services/DesktopMode.cs`; its decisions, free of Windows calls and tested, are `DesktopModeRules`), so the device
+buttons, the Xbox button and Quick access still work on the desktop. Xbox mode turned off by any other route while
+Scarlett is up does the same; turned back on, Scarlett shows again. Quick access opens over the window in front, or
+over the desktop itself when nothing is (its header then says "Desktop"). On the card, `gamemenu.back-to-scarlett`
+takes `gamemenu.home`'s place, there is no Full menu row, and the System tab's Power card has Back to Scarlett and Close
+Scarlett (after a question) in place of Switch to desktop mode. Switching to a running game or app, or closing one,
+stays on the desktop; anything that needs Scarlett's window (resuming a suspended game, starting a Recent one,
+Suspend, Settings, a controller map) goes Back to Scarlett first with that action waiting, and does nothing if the
+user stays on the desktop. Menu requests open the card rather than the full in-game menu. Starting Scarlett again
+(Start, a link, the Library button) goes Back to Scarlett. Never on a living-room PC (where the row says Close
+Scarlett, which is all it ever did), before first-run setup is done, on the update or Xbox mode setup screens, or in
+the development modes that skip Xbox mode: there it closes Scarlett, as before.
 
 Quick access is the card, and two contexts of this surface draw it the same: `quick`, in a window of its own beside a
 game or app, and `home`, in Scarlett's own window over Home's light dim (a tap on the dim closes it). What is true of the

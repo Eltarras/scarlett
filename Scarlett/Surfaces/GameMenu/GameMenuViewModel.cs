@@ -25,8 +25,10 @@ namespace Scarlett.Surfaces
             SwitchToFeed = "gamemenu.switch-to", PowerModeFeed = "gamemenu.power-mode",
             SectionsFeed = "gamemenu.game.sections", OpenNowFeed = "gamemenu.open-now", RecentFeed = "gamemenu.recent";
 
-        // The Game tab's buttons, as ActionsFeed lists them: each is also an action.
-        public const string Resume = "gamemenu.resume", Home = "gamemenu.home", Suspend = "gamemenu.suspend", CloseGame = "gamemenu.close-game";
+        // The Game tab's buttons, as ActionsFeed lists them: each is also an action. BackToScarlett is Home's in desktop
+        // mode (Quick access on the desktop, Scarlett's window hidden).
+        public const string Resume = "gamemenu.resume", Home = "gamemenu.home", Suspend = "gamemenu.suspend", CloseGame = "gamemenu.close-game",
+            BackToScarlett = "gamemenu.back-to-scarlett";
 
         // Actions
         public const string PreviousTab = "gamemenu.tab.previous", NextTab = "gamemenu.tab.next", SelectTab = "gamemenu.tab.select",
@@ -62,7 +64,7 @@ namespace Scarlett.Surfaces
         private readonly Func<IEnumerable<QuickRow>> _running, _played;
         private readonly Func<string, bool> _hidden;
         private string _gameKey = "";
-        private bool _frontIsApp;
+        private bool _frontIsApp, _desktop;
 
         /// <param name="suspended">The games in Quick Resume.</param>
         /// <param name="state">Command Center's state as the menu last read it (null until it has).</param>
@@ -147,8 +149,17 @@ namespace Scarlett.Surfaces
         /// <summary>Where it is open, as <see cref="ContextFeed"/> says it.</summary>
         public string Context => OverHome ? OverHomeContext : Quick ? QuickContext : OverGameContext;
 
-        /// <summary>Where it is open and whether over a library game or (beside one only) a library app: what its entries' visibility is asked about.</summary>
-        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp);
+        /// <summary>
+        /// Open as Quick access in desktop mode: Scarlett runs in the background with its window hidden, so Back to
+        /// Scarlett stands where Home does.
+        /// </summary>
+        public bool Desktop => Quick && _desktop;
+
+        /// <summary>
+        /// Where it is open, whether over a library game or (beside one only) a library app, and whether in desktop mode:
+        /// what its entries' visibility is asked about.
+        /// </summary>
+        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop);
 
         /// <summary>The tabs in order, left to right.</summary>
         public IReadOnlyList<MenuTab> Tabs { get; private set; } = GameMenuEntries.TabsIn(OverGameContext);
@@ -172,8 +183,9 @@ namespace Scarlett.Surfaces
         public int ItemCount { get; private set; }
 
         /// <summary>
-        /// The Game tab's buttons, in order: over a game all four; beside a game or app Resume and Home, and Suspend and
-        /// Close game over a library game (Close only over a library app: Quick Resume holds games only); none over Home.
+        /// The Game tab's buttons, in order: over a game all four; beside a game or app Resume and Home (Back to Scarlett in
+        /// its place in desktop mode), and Suspend and Close game over a library game (Close only over a library app:
+        /// Quick Resume holds games only); none over Home.
         /// </summary>
         public IReadOnlyList<string> Actions => GameMenuEntries.Pick(GameMenuEntries.Actions, Where);
 
@@ -222,11 +234,13 @@ namespace Scarlett.Surfaces
         /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not in the library): its tabs,
         /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume). <paramref name="fullMenu"/>: it offers
         /// the full menu over that game. <paramref name="app"/>: the key is a library app's, not a game's.
+        /// <paramref name="desktop"/>: in desktop mode (<see cref="Desktop"/>).
         /// </summary>
-        public void OpenQuick(string gameKey, bool fullMenu, bool app = false)
+        public void OpenQuick(string gameKey, bool fullMenu, bool app = false, bool desktop = false)
         {
             Open(QuickContext, QuickMenu.Opening, gameKey);
             _frontIsApp = app && gameKey.Length > 0; // after Open, which starts over a game
+            _desktop = desktop;
             OffersFullMenu = fullMenu;
         }
 
@@ -241,6 +255,7 @@ namespace Scarlett.Surfaces
             OffersFullMenu = false;
             _gameKey = "";
             _frontIsApp = false;
+            _desktop = false;
         }
 
         /// <summary>The tab's rows were built with <paramref name="count"/> things that take the cursor: it stays where it was, within them.</summary>
@@ -330,6 +345,7 @@ namespace Scarlett.Surfaces
             OffersFullMenu = false;
             _gameKey = gameKey;
             _frontIsApp = false;
+            _desktop = false;
             Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
             Tab = TabToOpen(Tabs, tab);
             Cursor = 0;
@@ -371,10 +387,10 @@ namespace Scarlett.Surfaces
         bool FrameLimit = false, bool GameProfile = false, bool DesktopControls = false);
 
     /// <summary>
-    /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, and whether over a
-    /// library app (Quick access only).
+    /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
+    /// library app (Quick access only), and whether in desktop mode (Quick access only: <see cref="GameMenuViewModel.Desktop"/>).
     /// </summary>
-    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false);
+    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false);
 
     /// <summary>A row of the card's Open now and Recent lists: a game or an app.</summary>
     internal enum QuickRowKind { Game, App }
@@ -441,12 +457,14 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// The Game tab's buttons: none over Home, where no game is in front; elsewhere Resume and Home, and Suspend and Close game only over a library
         /// game (Quick access can be over any app); Close also over a library app (Quick access), which Quick Resume
-        /// doesn't hold, so it has no Suspend.
+        /// doesn't hold, so it has no Suspend. In desktop mode Back to Scarlett takes Home's place (and order hint):
+        /// Scarlett's window is hidden, and going back to it means entering Xbox mode again.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Actions = new GameMenuEntry<string, GameMenuWhere>[]
         {
             new(GameMenuViewModel.Resume, GameMenuViewModel.Resume, 0, NotOverHome),
-            new(GameMenuViewModel.Home, GameMenuViewModel.Home, 100, NotOverHome),
+            new(GameMenuViewModel.Home, GameMenuViewModel.Home, 100, w => NotOverHome(w) && !w.Desktop),
+            new(GameMenuViewModel.BackToScarlett, GameMenuViewModel.BackToScarlett, 100, w => NotOverHome(w) && w.Desktop),
             new(GameMenuViewModel.Suspend, GameMenuViewModel.Suspend, 200, w => NotOverHome(w) && w.HasGame),
             new(GameMenuViewModel.CloseGame, GameMenuViewModel.CloseGame, 300, w => NotOverHome(w) && (w.HasGame || w.HasApp)),
         };

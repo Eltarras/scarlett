@@ -680,10 +680,7 @@
   </data>  <data name="LastPlayed2" xml:space="preserve">
     <value>Ultima partita </value>
     <comment>ShellPage.xaml.cs</comment>
-  </data>  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
-    <value>Esci dalla modalità Xbox e chiudi Scarlett.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>  <data name="Library" xml:space="preserve">
+  </data><data name="Library" xml:space="preserve">
     <value>Raccolta</value>
     <comment>ShellPage.Library.cs</comment>
   </data>  <data name="License" xml:space="preserve">
@@ -2570,10 +2567,7 @@ Menu · M    View · V</value>
   </data>  <data name="SteamStyleWideTilesGrowWhenSelected" xml:space="preserve">
     <value>Tile orizzontali in stile Steam che si ingrandiscono quando selezionate</value>
     <comment>HomeTheme.cs</comment>
-  </data>  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
-    <value>{0} rimane in esecuzione sul desktop, così non perdi nulla. Scarlett verrà chiuso.</value>
-    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
-  </data>  <data name="Text000GBHeldBySuspendedGames" xml:space="preserve">
+  </data><data name="Text000GBHeldBySuspendedGames" xml:space="preserve">
     <value>{0:0.0} GB occupati da giochi sospesi</value>
     <comment>Keep the numbered placeholders when translating.  ShellPage.GameMenu.cs</comment>
   </data>  <data name="TheSelectedTileGrowsAndStaysSquare" xml:space="preserve">
@@ -3220,5 +3214,35 @@ Menu · M    View · V</value>
   </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>L'app si chiude subito. Tutto ciò che non è salvato va perso.</value>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>Torna a Scarlett</value>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>Torna alla modalità Xbox con Scarlett come schermata home</value>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>Chiudi Scarlett</value>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>Chiudere Scarlett?</value>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>I pulsanti del controller e Quick access smettono di funzionare finché Scarlett non viene riaperto.</value>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>Resti in modalità Xbox.</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>Esci dalla modalità Xbox; Scarlett resta in esecuzione per Quick access</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>Esci dalla modalità Xbox. Scarlett resta in esecuzione in background, così Quick access si apre anche sul desktop.</value>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} rimane in esecuzione sul desktop, così non perdi nulla.</value>
   </data>
 </root>

@@ -17,7 +17,7 @@ namespace Scarlett
     /// Scarlett's one window: full screen, borderless. Shows the launcher (ShellPage), or the setup screen
     /// (SetupPage) when Xbox mode isn't ready for Scarlett yet.
     /// </summary>
-    public sealed partial class MainWindow : Window
+    public sealed partial class MainWindow : Window, IDesktopModeHost
     {
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -139,6 +139,7 @@ namespace Scarlett
             SetupPageControl.ReturnToDesktopRequested += (_, _) => LeaveToDesktop();
             SetupPageControl.LivingRoomRequested += (_, _) => { ShowShell(); ShellPageControl.HandPowerBackForLivingRoom(); };
             ShellPageControl.ExitToDesktopRequested += (_, _) => LeaveToDesktop();
+            DesktopMode.Init(DispatcherQueue, this);
             OnboardingPageControl.Completed += FinishOnboarding;
             UpdatePageControl.Completed += FinishUpdate;
             AppWindow.Closing += (_, _) => ShutDown();
@@ -376,7 +377,8 @@ namespace Scarlett
 
         /// <summary>Every state in which <see cref="PrepareFullScreen"/> uses the full-screen presenter, outside Scarlett's own presenter switches.</summary>
         private bool FullScreenWanted =>
-            _fullScreenShown && !_shuttingDown && Services.DevPreview.DemoBounds == null && _ownPresenterSwitch == 0;
+            _fullScreenShown && !_shuttingDown && Services.DevPreview.DemoBounds == null && _ownPresenterSwitch == 0
+            && !DesktopMode.Active; // hidden in desktop mode: a repair would show it again (ShowShell brings it back)
 
         /// <summary>
         /// After the desktop went to the virtual display and back (download mode's panel switch), Windows moves this window
@@ -399,7 +401,7 @@ namespace Scarlett
         {
             try
             {
-                if (_shuttingDown) return;
+                if (_shuttingDown || DesktopMode.Active) return;
                 _fullScreenWhy = why;
                 if (_fullScreenCheck == null)
                 {
@@ -681,20 +683,53 @@ namespace Scarlett
             FpsService.Shutdown();
         }
 
-        /// <summary>Leave Xbox mode if it's on (Windows asks the user to confirm), then quit.</summary>
+        /// <summary>
+        /// Desktop mode: where Scarlett may stay in the background it does (DesktopMode); otherwise, as before, leave Xbox
+        /// mode if it's on (Windows asks the user to confirm), then quit.
+        /// </summary>
         private async void LeaveToDesktop()
         {
             if (_leaving) return;
             _leaving = true;
             try
             {
+                if (await DesktopMode.TrySwitchToBackgroundAsync()) return;
                 if (XboxMode.IsOn && !await LeaveXboxModeAsync()) return; // the user chose to stay
-                ShutDown();
-                ShowWindow(_hwnd, 0 /* SW_HIDE */);
-                App.ExitApp();
+                Quit();
             }
             finally { _leaving = false; }
         }
+
+        private void Quit()
+        {
+            ShutDown();
+            ShowWindow(_hwnd, 0 /* SW_HIDE */);
+            App.ExitApp();
+        }
+
+        // ── Desktop mode's window (DesktopMode decides) ──
+
+        bool IDesktopModeHost.UpdateShowing => UpdatePageControl.IsShowing;
+
+        bool IDesktopModeHost.SetupShowing => SetupPageControl.Visibility == Visibility.Visible;
+
+        void IDesktopModeHost.HideForDesktop()
+        {
+            // A menu closes as it does for an action (a game under it keeps the screen, still paused); everything else runs on.
+            if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
+            ShowWindow(_hwnd, 0 /* SW_HIDE */);
+            UpdateLauncherForeground(); // Home idles: nothing of it is on screen
+        }
+
+        void IDesktopModeHost.ShowShellOn(string? tab)
+        {
+            ShowShell(tab);
+            App.ForceForeground();
+        }
+
+        void IDesktopModeHost.Say(string text) => ShellPageControl.ShowShellToast(text);
+
+        void IDesktopModeHost.Quit() => Quit();
 
         private static async Task<bool> LeaveXboxModeAsync()
         {
@@ -1023,16 +1058,24 @@ namespace Scarlett
                 DebugLogger.Log($"[QuickMenu] {why}: not now (setup, the update page, shutting down or sleep)");
                 return;
             }
-            var target = LaunchMonitor.Foreground;
+            var front = LaunchMonitor.Foreground;
             int pid = GameSession.ActualForegroundProcessId;
-            if (target == IntPtr.Zero || pid == Environment.ProcessId)
+            // In desktop mode the desktop stands in for nothing in front (DesktopModeRules.QuickMenuTarget).
+            var target = DesktopMode.QuickMenuTarget(front, pid);
+            if (target == IntPtr.Zero)
             {
-                DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{target.ToInt64():X}, pid {pid}); the widget instead");
+                DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{front.ToInt64():X}, pid {pid}); the widget instead");
                 OpenWidget();
                 return;
             }
+            if (target != front)
+            {
+                DebugLogger.Log($"[DesktopMode] Quick access: nothing in front (foreground 0x{front.ToInt64():X}, pid {pid}), opening over the desktop (0x{target.ToInt64():X})");
+                if (!ShellPageControl.OpenQuickMenu(target, null)) OnQuickMenuFailed(null, target);
+                return;
+            }
             var game = PowerService.GameForForegroundProcess(pid);
-            bool inGameMenu = SettingsStore.Data.InGameMenu;
+            bool inGameMenu = InGameMenuNow;
             bool exclusive = game != null && GameSession.ExclusiveFullScreen();
             if (QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
             {
@@ -1048,15 +1091,29 @@ namespace Scarlett
         private void OnQuickMenuFailed(Game? game, IntPtr window)
         {
             if (_shuttingDown) return;
-            var step = QuickMenu.Fallback(game != null, SettingsStore.Data.InGameMenu);
+            var step = QuickMenu.Fallback(game != null, InGameMenuNow);
             DebugLogger.Log($"[QuickMenu] fallback: {step}");
             if (step == QuickMenuStep.FullMenu && game != null && LaunchMonitor.IsAlive(window))
             {
                 LaunchMonitor.BringToFront(window);
                 OpenGameMenu(game, window, preferKeyboard: false);
+                return;
             }
-            else OpenWidget();
+            // In desktop mode the card tries once more over the desktop before the widget (DesktopModeRules.FallbackTarget).
+            var desktop = DesktopMode.FallbackTarget(window);
+            if (desktop != IntPtr.Zero)
+            {
+                DebugLogger.Log($"[DesktopMode] Quick access: trying again over the desktop (0x{desktop.ToInt64():X})");
+                if (ShellPageControl.OpenQuickMenu(desktop, null)) return;
+            }
+            OpenWidget();
         }
+
+        /// <summary>
+        /// The in-game menu setting as menu requests use it: off in desktop mode, where the full menu would need Scarlett's
+        /// hidden window, so Quick access opens instead (DesktopModeRules.FullMenuAllowed).
+        /// </summary>
+        private static bool InGameMenuNow => SettingsStore.Data.InGameMenu && DesktopModeRules.FullMenuAllowed(DesktopMode.Active);
 
         private void OnWidgetMenuRequested()
         {
@@ -1076,7 +1133,7 @@ namespace Scarlett
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
             bool scarlettInFront = GameSession.IsForeground(_hwnd);
             if (scarlettInFront && ShellPageControl.TryOpenTourMenu()) return;
-            bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = SettingsStore.Data.InGameMenu;
+            bool menuOpen = ShellPageControl.GameMenuOpen, starting = ShellPageControl.GameStarting, inGameMenu = InGameMenuNow;
             Game? game = null;
             IntPtr target = IntPtr.Zero;
             if (!menuOpen && !starting && inGameMenu)

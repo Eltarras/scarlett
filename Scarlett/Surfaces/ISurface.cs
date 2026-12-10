@@ -239,8 +239,26 @@ namespace Scarlett.Surfaces
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
         TimeSpan ResumeTransitionTime { get; }
 
-        /// <summary>Desktop mode: Scarlett leaves Xbox mode and closes.</summary>
+        /// <summary>
+        /// "Switch to desktop mode": Scarlett leaves Xbox mode and stays in the background for Quick access where it may
+        /// (DesktopMode); elsewhere (a living-room PC, the dev modes) it closes, as it always did.
+        /// </summary>
         void ExitToDesktop();
+
+        /// <summary>Scarlett runs in the background on the desktop, its window hidden (DesktopMode.Active).</summary>
+        bool InDesktopMode { get; }
+
+        /// <summary>What the menu's Power card offers for desktop mode (DesktopModeRules.PowerRow).</summary>
+        DesktopPowerRow DesktopModeRow { get; }
+
+        /// <summary>
+        /// Back to Scarlett from desktop mode: Windows is asked to enter Xbox mode, then Scarlett shows at Home and
+        /// <paramref name="then"/> runs. Nothing happens if the user stays on the desktop.
+        /// </summary>
+        void BackToScarlett(Action? then);
+
+        /// <summary>Scarlett closes (MainWindow.ShutDown, then the process exits).</summary>
+        void CloseScarlett();
 
         void OpenSettings();
 

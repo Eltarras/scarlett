@@ -5,6 +5,7 @@ using Scarlett.Services;
 using Scarlett.Services.Power;
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
@@ -68,6 +69,9 @@ namespace Scarlett
         /// <summary>Set while the game loading screen is up: taking the foreground must not drop always-on-top.</summary>
         public static bool KeepOnTop { get; set; }
 
+        /// <summary>This run skipped Xbox mode for development (dev-skip-fse, or a dev preview started on the desktop).</summary>
+        internal static bool SkippedXboxMode { get; private set; }
+
         protected override async void OnLaunched(LaunchActivatedEventArgs args)
         {
             // Before any window is built: pages look these keys up while they load. (Here and not in the
@@ -81,6 +85,7 @@ namespace Scarlett
             UpdateCheck.CleanUpInstallers();
 
             bool devSkip = !inXboxMode && !_openedFromLink && (DevLoopSkipsXboxMode() || DevPreview.Active);
+            SkippedXboxMode = devSkip;
             if (!SettingsStore.Data.OnboardingCompleted)
             {
                 // First run, usually opened from Scarlett Setup: come to the front, then let setup close.
@@ -159,14 +164,34 @@ namespace Scarlett
             catch { return false; }
         }
 
-        /// <summary>A scarlett:// link while running: show the launcher and come to the front.</summary>
-        public static void ShowFromLink() => OnUi(w => { w.ShowShell(); TakeForeground(w); });
+        /// <summary>A scarlett:// link while running: show the launcher and come to the front (in desktop mode, Back to Scarlett first).</summary>
+        public static void ShowFromLink() => OnUi(w =>
+        {
+            switch (DesktopMode.ForRedirect(null))
+            {
+                case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(null); break;
+                case DesktopRedirect.Ignore: break;
+                default: w.ShowShell(); TakeForeground(w); break;
+            }
+        });
 
-        /// <summary>Game Bar Home / Library (or Windows relaunching the home app) while running: show that tab.</summary>
+        /// <summary>
+        /// Game Bar Home / Library (or Windows relaunching the home app) while running: show that tab. In desktop mode,
+        /// Back to Scarlett first (DesktopMode.ForRedirect).
+        /// </summary>
         public static void ShowTabFromRedirect(string tab)
         {
             DebugLogger.Log($"[App] show tab {tab}");
-            OnUi(w => { w.Reactivate(tab); TakeForeground(w); });
+            OnUi(w =>
+            {
+                switch (DesktopMode.ForRedirect(tab))
+                {
+                    case DesktopRedirect.Return: _ = DesktopMode.ReturnAsync(tab); break;
+                    case DesktopRedirect.Ignore: break;
+                    case DesktopRedirect.FrontOnly: TakeForeground(w); break;
+                    default: w.Reactivate(tab); TakeForeground(w); break;
+                }
+            });
         }
 
         /// <summary>The display layout changed under Scarlett (download mode's panel switch): fit the window to its display again.</summary>
@@ -178,6 +203,18 @@ namespace Scarlett
         public static void ForceForeground()
         {
             if (_window != null) TakeForeground(_window);
+        }
+
+        /// <summary>
+        /// In desktop mode Scarlett's window stays hidden: nothing but Back to Scarlett brings it up (DesktopMode). Taking
+        /// the foreground for it is refused then (a game launched earlier closing, the loading screen's recoveries).
+        /// </summary>
+        private static bool KeepHidden(IntPtr hwnd)
+        {
+            if (hwnd != MainHwnd || !DesktopMode.Active) return false;
+            var callers = new System.Diagnostics.StackTrace(2, false).GetFrames().Take(3).Select(f => f.GetMethod()?.Name);
+            DebugLogger.Log($"[DesktopMode] not bringing Scarlett's window to the front: in desktop mode (from {string.Join(" ← ", callers)})");
+            return true;
         }
 
         public static void ExitApp()
@@ -245,7 +282,7 @@ namespace Scarlett
         {
             try
             {
-                if (hwnd == IntPtr.Zero) return false;
+                if (hwnd == IntPtr.Zero || KeepHidden(hwnd)) return false;
                 if (!IsWindowVisible(hwnd)) ShowWindow(hwnd, 5 /* SW_SHOW */);
                 if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
 

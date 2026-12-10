@@ -31,6 +31,7 @@ namespace Scarlett.Surfaces
         private static (string Glyph, string Label) GameActionLook(string id) => id switch
         {
             GameMenuViewModel.Home => ("", L10n.Get("Home")),
+            GameMenuViewModel.BackToScarlett => ("", L10n.Get("BackToScarlett")), // Home's icon: it stands where Home does
             GameMenuViewModel.Suspend => ("", L10n.Get("Suspend")),
             GameMenuViewModel.CloseGame => ("", L10n.Get("CloseGame")),
             _ => ("", L10n.Get("Resume")),
@@ -114,7 +115,7 @@ namespace Scarlett.Surfaces
         /// The header part: the art of the game or library app in front across the sidebar with its name and status line
         /// over the art's darkened foot (QuickGameBanner), or just the two lines where there is no art to show (what is
         /// in front isn't in the library, or its art isn't on disk); outside the library the title is the program's name
-        /// ("Not a game in your library" when it has none). The status line, running · playing for · FPS, is kept current
+        /// ("Not a game in your library" when it has none), and "Desktop" over the bare desktop (GameMenuSurface.DesktopMode.cs). The status line, running · playing for · FPS, is kept current
         /// by ApplyMenuState.
         /// </summary>
         private FrameworkElement QuickGameHeader()
@@ -124,7 +125,7 @@ namespace Scarlett.Surfaces
             bool banner = art != null && ClipSheet.ArtBrush(art, QuickBannerPixels) != null;
             var title = new TextBlock
             {
-                Text = front?.Name ?? _menuProgramName ?? L10n.Get("QuickAccessNoGame"), FontSize = banner ? TypeRamp.Title : TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
+                Text = front?.Name ?? (_menuDesktopHeader ? L10n.Get("QuickAccessDesktop") : _menuProgramName ?? L10n.Get("QuickAccessNoGame")), FontSize = banner ? TypeRamp.Title : TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
                 TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2, TextWrapping = TextWrapping.WrapWholeWords,
             };
             var status = new TextBlock { FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextBody), Text = MenuStatusLine(), TextTrimming = TextTrimming.CharacterEllipsis };
@@ -440,6 +441,8 @@ namespace Scarlett.Surfaces
         private void QuickStartRecent(string key)
         {
             if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            // The loading screen is Scarlett's: in desktop mode, Back to Scarlett first, and the game starts there.
+            if (BackToScarlettFirst(DesktopCardAction.StartRecent, () => _host.StartGame(next))) return;
             if (!SuspendMenuGameForSwitch()) return;
             DebugLogger.Log($"[QuickMenu] starting {next.Name} from Recent (over Home={_menuHome})");
             LeaveCardForScarlett();

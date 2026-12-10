@@ -871,14 +871,6 @@
     <value>Biarkan game tetap berjalan</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
-  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve">
-    <value>Keluar dari Mode Xbox dan tutup Scarlett</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
-    <value>Keluar dari Mode Xbox dan tutup Scarlett.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
     <value>Biarkan Armoury Crate mengontrol performa</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -1878,10 +1870,6 @@
   <data name="SwitchToDesktopMode2" xml:space="preserve">
     <value>Beralih ke Mode Desktop?</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
-    <value>{0} tetap berjalan di desktop, jadi tidak ada yang hilang. Scarlett akan ditutup.</value>
-    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
   <data name="System" xml:space="preserve">
     <value>Sistem</value>
@@ -6054,5 +6042,35 @@
   </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>Aplikasi langsung ditutup. Semua yang belum disimpan akan hilang.</value>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>Kembali ke Scarlett</value>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>Kembali ke Mode Xbox dengan Scarlett sebagai layar beranda</value>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>Tutup Scarlett</value>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>Tutup Scarlett?</value>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>Tombol controller dan Quick access berhenti berfungsi sampai Scarlett dibuka lagi.</value>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>Tetap di Mode Xbox.</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>Keluar dari Mode Xbox; Scarlett tetap berjalan untuk Quick access</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>Keluar dari Mode Xbox. Scarlett tetap berjalan di latar belakang, jadi Quick access tetap bisa dibuka di desktop.</value>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} tetap berjalan di desktop, jadi tidak ada yang hilang.</value>
   </data>
 </root>

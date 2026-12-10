@@ -119,8 +119,7 @@ namespace Scarlett.Surfaces
                         IsOn = () => StartupToXboxMode, Adjust = _ => StartupToXboxMode = !StartupToXboxMode },
                 new() { Label = L10n.Get("ScarlettIsTheHomeApp"), Glyph = "", Fact = true, Detail = L10n.Get("ScarlettIsTheHomeAppDescription"),
                     Value = () => XboxMode.IsScarlettHomeApp ? L10n.Get("Yes") : L10n.Get("No") },
-                new() { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "", OpensPage = true, Detail = L10n.Get("LeaveXboxModeAndCloseScarlett2"),
-                    Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), Host.ExitToDesktop) },
+                DesktopModeRow(),
             };
             // The living-room Quick Settings page, opened from here too.
             if (DeviceProfile.IsLivingRoom)
@@ -129,6 +128,17 @@ namespace Scarlett.Surfaces
                     Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
             return rows.ToArray();
         }
+
+        /// <summary>
+        /// Switch to desktop mode: Scarlett leaves Xbox mode and stays in the background for Quick access (DesktopMode).
+        /// Where it can't (a living-room PC, the dev modes: DesktopModeRules.PowerRow) the row only ever closed Scarlett,
+        /// and is named Close Scarlett. Settings is in Scarlett's window, so it is never seen in desktop mode itself.
+        /// </summary>
+        private PadRow DesktopModeRow() => Host.DesktopModeRow == DesktopPowerRow.CloseOnly
+            ? new PadRow { Label = L10n.Get("CloseScarlett"), Glyph = "\uE711", OpensPage = true, Detail = L10n.Get("CloseScarlettDescription"),
+                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("CloseScarlettQuestion"), L10n.Get("CloseScarlett"), Host.ExitToDesktop) }
+            : new PadRow { Label = L10n.Get("SwitchToDesktopMode"), Glyph = "\uE7F4", OpensPage = true, Detail = L10n.Get("DesktopModeKeepsScarlettRunning2"),
+                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("SwitchToDesktopMode2"), L10n.Get("SwitchToDesktop"), Host.ExitToDesktop) };
 
         /// <summary>"ROG Ally X · 100%".</summary>
         private static string SystemSummary()
