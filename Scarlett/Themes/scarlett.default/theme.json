@@ -9,6 +9,7 @@
     "empty-state": "builtIn"
   },
   "layouts": {
+    "shell": "layouts/shell.json",
     "home": "layouts/home.json"
   }
 }

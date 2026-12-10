@@ -58,9 +58,17 @@ namespace Scarlett.Layout
         /// when anything is an error; warnings alone don't stop it.
         /// </summary>
         public static SurfaceLayoutResult Build(IPackageFiles package, Func<string, IPackageFiles?> findPackage, string surface,
-            string variant = LayoutFile.DefaultVariant, LayoutTimings? timings = null)
+            string variant = LayoutFile.DefaultVariant, LayoutTimings? timings = null) =>
+            Resolve(ThemeLoader.LoadAndValidate(package, findPackage, timings), surface, variant, timings);
+
+        /// <summary>
+        /// As <see cref="Build"/>, from a theme already loaded and validated, so a package whose layouts draw several
+        /// surfaces is read once: the shell's and Home's come from one load at start-up. The result's problems start with
+        /// the load's.
+        /// </summary>
+        public static SurfaceLayoutResult Resolve(ThemeLoadResult loaded, string surface, string variant = LayoutFile.DefaultVariant,
+            LayoutTimings? timings = null)
         {
-            var loaded = ThemeLoader.LoadAndValidate(package, findPackage, timings);
             var problems = new List<LayoutProblem>(loaded.Problems);
             if (loaded.Theme == null || loaded.HasErrors) return new SurfaceLayoutResult(null, loaded.Theme, problems);
             if (!loaded.Theme.Layouts.TryGetValue(surface, out var layout))

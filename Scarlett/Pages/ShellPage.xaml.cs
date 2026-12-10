@@ -61,6 +61,17 @@ namespace Scarlett.Pages
         public ShellPage()
         {
             InitializeComponent();
+            // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
+            var shell = ShellArrangement.Arrange(ShellFrame,
+                new Dictionary<string, FrameworkElement>
+                {
+                    [ShellLayout.Backdrop] = ShellBackdrop, [ShellLayout.Content] = ShellContent, [ShellLayout.Profile] = HeaderProfile,
+                    [ShellLayout.Downloads] = DownloadIndicator, [ShellLayout.Settings] = HeaderSettings, [ShellLayout.Power] = HeaderPower,
+                },
+                new Dictionary<string, FrameworkElement>
+                {
+                    [ShellLayout.Tabs] = HeaderTabs, [ShellLayout.Status] = BatteryPanel, [ShellLayout.Clock] = ClockText, [ShellLayout.Hints] = FooterHints,
+                });
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
             _settings = new SettingsSurface(this, _panels, _contributions);
             _textEntry = new TextEntry(this, _settings);
@@ -106,7 +117,7 @@ namespace Scarlett.Pages
                 [HomeLayout.Friends] = HeroFriendActivity, [HomeLayout.Buttons] = HeroButtons, [HomeLayout.Stats] = HeroStats,
                 [HomeLayout.Strip] = QrStripRow, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
             };
-            _homeArranged = HomeArrangement.Arrange(HomeView, _homeParts, RowHost);
+            _homeArranged = HomeArrangement.Arrange(HomeView, _homeParts, RowHost, shell.ScarlettDefault);
             var heroPanel = _homeArranged.Hero;
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, new HomeParts
             {

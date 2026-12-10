@@ -400,7 +400,13 @@ namespace Scarlett.Layout
                 return none;
             }
             if (context.Surface == null) return none;
-            if (context.Surface.Parts.TryGetValue(node.Name, out var part)) return part.Parameters;
+            if (context.Surface.Parts.TryGetValue(node.Name, out var part))
+            {
+                if (part.Later)
+                    context.Error(node.Path + ".name",
+                        $"\"{node.Name}\" isn't placed by a layout yet: it comes with a step of its own, and Scarlett keeps it where it is until then. Leave it out.");
+                return part.Parameters;
+            }
             var owner = LayoutCatalog.SurfaceOfPart(node.Name);
             context.Error(node.Path + ".name", owner != null
                 ? $"\"{node.Name}\" is a part of {owner.Id}, and a part only works on its own surface. Build this region from primitives instead."
@@ -417,8 +423,9 @@ namespace Scarlett.Layout
         }
 
         /// <summary>
-        /// Checks a node type that is only available on some surfaces for now (the carousel, which is Home's row) is
-        /// used where it is, with the only values its properties can have there.
+        /// Checks a node type that is only available on some surfaces for now (the carousel, which is Home's row; the
+        /// tab strip, clock, status area and hints, which are the shell's) is used where it is, with the only values its
+        /// properties can have there.
         /// </summary>
         private static void CheckAvailability(LayoutNode node, NodeTypeSpec spec, Context context)
         {
@@ -434,8 +441,9 @@ namespace Scarlett.Layout
                 if (!spec.Properties.ContainsKey(name)) continue;
                 if (!values.TryGetValue(name, out var only))
                     context.Error(node.Path + "." + name,
-                        $"A \"{node.Type}\" on {context.Surface.Id} can't take \"{name}\" yet. For now it is {context.Surface.Id}'s own and takes only {List(values.Keys)}.");
-                else if (!value.IsString || value.Text != only)
+                        $"A \"{node.Type}\" on {context.Surface.Id} can't take \"{name}\" yet. For now it is {context.Surface.Id}'s own and takes " +
+                        (values.Count == 0 ? "none of its properties: it is only placed." : $"only {List(values.Keys)}."));
+                else if (only != null && (!value.IsString || value.Text != only))
                     context.Error(node.Path + "." + name,
                         $"A \"{node.Type}\" on {context.Surface.Id} is {context.Surface.Id}'s own for now, so its \"{name}\" can only be \"{only}\", not {value.Describe()}.");
             }

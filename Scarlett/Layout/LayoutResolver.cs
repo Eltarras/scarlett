@@ -85,6 +85,9 @@ namespace Scarlett.Layout
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
         public double? ColumnSpacing { get; init; }
+
+        /// <summary>The room a container (or the shell's hints) keeps inside its own edges; null leaves the element's own.</summary>
+        public PlanThickness? Padding { get; init; }
         public IReadOnlyList<PlanNode> Children { get; init; } = Array.Empty<PlanNode>();
 
         /// <summary>Shows the node only while this holds; null when it always shows.</summary>
@@ -175,8 +178,17 @@ namespace Scarlett.Layout
     internal static class LayoutResolver
     {
         /// <summary>The node types the renderer draws so far.</summary>
-        public static readonly IReadOnlyList<string> Drawn =
-            new[] { "layer", "stack", "grid", "spacer", "part", "carousel", "text", "image", "shape", "scroll", "button", "template", "list" };
+        public static readonly IReadOnlyList<string> Drawn = new[]
+        {
+            "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "text", "image", "shape", "scroll",
+            "button", "template", "list",
+        };
+
+        /// <summary>
+        /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
+        /// and the shell's tab strip, status area, clock and hints.
+        /// </summary>
+        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints" };
 
         private static readonly HashSet<string> DrawnTypes = new(Drawn, StringComparer.Ordinal);
 
@@ -305,6 +317,10 @@ namespace Scarlett.Layout
                         };
                         break;
                 }
+
+                // A container's padding (and the shell's hints'), in pixels like a margin.
+                if (spec != null && spec.Properties.ContainsKey("padding") && node.Properties.TryGetValue("padding", out var padding))
+                    result = result with { Padding = Thickness(padding, node.Path + ".padding", Error) };
 
                 if (node.Children.Count > 0)
                 {
