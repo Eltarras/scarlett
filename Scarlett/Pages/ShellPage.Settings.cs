@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -29,24 +28,6 @@ namespace Scarlett.Pages
         private StorageSettingsRows? _storageSettings;
         /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SystemSettingsRows? _systemSettings;
-        private DispatcherQueueTimer? _powerHandBack;
-
-        /// <summary>
-        /// Wait until the device profile stops changing before handing power back, so stepping past
-        /// Living-room PC in the profile list doesn't raise an admin prompt.
-        /// </summary>
-        private void ScheduleLivingRoomPowerHandBack()
-        {
-            if (_powerHandBack == null)
-            {
-                _powerHandBack = DispatcherQueue.CreateTimer();
-                _powerHandBack.Interval = TimeSpan.FromSeconds(1.5);
-                _powerHandBack.IsRepeating = false;
-                _powerHandBack.Tick += (_, _) => HandPowerBackForLivingRoom();
-            }
-            _powerHandBack.Stop();
-            if (DeviceProfile.IsLivingRoom && PowerService.ScarlettControl) _powerHandBack.Start();
-        }
 
         private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false) =>
             _settings.OpenPage(panel, name, detail, wide);
@@ -112,7 +93,7 @@ namespace Scarlett.Pages
             new QuickResumeSettingsRows(context).Register();
             _sleepSettings = new SleepSettingsRows(context);
             _sleepSettings.Register();
-            _performanceSettings = new PerformanceSettingsRows(context);
+            _performanceSettings = new PerformanceSettingsRows(context, _controlSwitchFlow);
             _performanceSettings.Register();
             new OverlaySettingsRows(context).Register();
             new LibrarySettingsRows(context).Register();
@@ -181,7 +162,7 @@ namespace Scarlett.Pages
                     if (SettingsStore.Data.AutoUpdate) _ = AnnounceUpdateAsync();
                     break;
                 case nameof(ScarlettSettingsData.DeviceProfile):
-                    ScheduleLivingRoomPowerHandBack();
+                    _controlSwitchFlow.ScheduleLivingRoomPowerHandBack();
                     break;
             }
         }
@@ -190,10 +171,6 @@ namespace Scarlett.Pages
 
         /// <summary>Fill the in-game menu's Performance tab again, after a setup changed what it offers.</summary>
         private void RefreshGameMenuPerformance() => _gameMenu.RefillTab(MenuTab.Performance);
-
-        void ISettingsHost.SwitchControl(string? target) => SwitchControl(target);
-
-        bool ISettingsHost.ControlSwitchRunning => _controlSwitch.Window != null || _switchingControl;
 
         void ISettingsHost.RefreshStoreLists() => RefreshStoreLists();
 

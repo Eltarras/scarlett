@@ -386,7 +386,7 @@ Progress (one PR per screen, each tested on the Ally before the next):
   its own, so it stays off the stack (presses go where they did while it shows) and has no model. The control switch's
   progress window is `ControlSwitchSurface`, the stack's modal layer: above the guide, so it has each press after the sleep
   screen and the idle-sleep notice and before the tour, and keeps every one while it is up; like the guide it covers
-  nothing. What a switch does and the prompts that start one stay in ShellPage.Panels.cs for phase 3.
+  nothing. What a switch does and the prompts that start one are `ControlSwitchFlow`'s (phase 3, below).
 
 Phase 2 is done. Every screen and flow is its own class on or behind the surface stack: the five tabs, the game page and
 its media viewer, the loading screen, the game menu, the panels and Settings, the living room's menus, the welcome tour,
@@ -456,8 +456,8 @@ Progress:
   (`SystemSettingsRows`, the colours and the device, with the Language page and the living-room startup task, which it
   looks up when Settings opens; `StickLightingSettingsRows`, its group after them; `UpdatesSettingsRows`, the updates
   and about, with the recent log page), the update check, repair and the tour staying the shell's. What their rows still reach in the shell beyond
-  `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
-  move out. Controller and Desktop controls (`ControllerSettingsRows`, the category with the picture page as its own;
+  `IShellHost` goes through `ISettingsHost` (the in-game menu's Performance tab, the store lists, the update check, repair
+  and the tour), which shrinks as the shell's remaining panels move out. Controller and Desktop controls (`ControllerSettingsRows`, the category with the picture page as its own;
   `DesktopControlsSettingsRows`, its one group and the rebuild when its rows come or go) are given the controller map
   editor, whose pages share their rows, so no Settings category is registered in ShellPage any more.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
@@ -482,8 +482,8 @@ Progress:
   It is given the registry, `SettingsSurface`, the game page, Home, the library feed, the loading screen and the tour, and
   reaches the shell through `IShellHost`, which gained whether a panel is on the stack, the tab showing and the control
   switch's toggle (text entry and Change program's picker it is given, below); Settings → Storage is given it and
-  uninstalls through it, so `ISettingsHost.UninstallGame` is gone. The panel stack, launching, getting a store game,
-  the achievement toast and the control switch stay the shell's.
+  uninstalls through it, so `ISettingsHost.UninstallGame` is gone. The panel stack, launching, getting a store game and
+  the achievement toast stay the shell's; the control switch is a class of its own (below).
 - **Adding games and the sign-ins** (branch `add-and-sign-in`). Adding games and apps by hand (the installed programs,
   File Explorer's picker and the folder browser, which ≡ Options' Change program uses too) and emulated games moved out
   of ShellPage into `AddGamePanels` (`Scarlett/Surfaces/AddGame/`), and the Epic, Steam and Xbox sign-ins with Store
@@ -496,6 +496,16 @@ Progress:
   recent log, as Settings → Accounts is given the classes instead. The Library and Settings → Library still add games
   through `IShellHost` and MainWindow through ShellPage; Repair Scarlett stays the shell's, with the update check and
   install it shares.
+- **The control switch** (branch `control-switch-flow`). Handing the device's power and buttons to Scarlett or a control
+  app, with its admin prompt and steps behind the progress window, and the prompts that start one (other control apps
+  back on beside Scarlett, G-Helper's Auto controller mode, a switch that didn't finish, handing power back on a
+  living-room PC after the device profile settles) moved out of ShellPage into `ControlSwitchFlow`
+  (`Scarlett/Surfaces/ControlSwitch/`, beside the window's `ControlSwitchSurface`), with the text helpers Settings →
+  Performance words its notes with. It is given `SettingsSurface`, the window, the game menu, the game page and the tour,
+  and reaches the panel stack, the toast and the focus through `IShellHost`; ≡ Options' panels and Settings →
+  Performance are given it, so `IShellHost` lost the toggle and `ISettingsHost` the switch and whether one runs. The
+  shell still calls its checks when Scarlett comes to the front and its hand-back when the device profile changes, and
+  MainWindow reaches it through ShellPage.
 
 Progress:
 - **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or

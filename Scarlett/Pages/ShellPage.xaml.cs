@@ -28,7 +28,7 @@ namespace Scarlett.Pages
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
     /// page, the loading screen, the Quick Resume screen, the game menu, the living room's menus, the panel stack, the
     /// Settings root, the welcome tour, ≡ Options with what its rows open, adding games, the sign-ins, the text entry page
-    /// and the control switch's window moved out.
+    /// and the control switch with its window moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -123,9 +123,11 @@ namespace Scarlett.Pages
             _addGame = new AddGamePanels(this, _settings, _librarySurface, _tour, _textEntry);
             _tour.Finished += _addGame.OnWelcomeTourFinished;
             _signIn = new SignInPanels(this, _settings, _libraryFeed, _friendsFeed, Root);
+            // The control switch: ≡ Options' power limits, Settings → Performance and the checks below start it.
+            _controlSwitchFlow = new ControlSwitchFlow(this, _settings, _controlSwitch, _gameMenu, _gamePage, _tour);
             // ≡ Options and what its rows open; Settings → Storage uninstalls through it. Its rows are registered below.
             _gameOptions = new GameOptionsPanels(this, _contributions, _settings, _gamePage, _homeSurface, _libraryFeed, _launch, _tour,
-                _textEntry, _addGame);
+                _textEntry, _addGame, _controlSwitchFlow);
             // After the screens are made, so what the shell lays out again comes after what they did themselves.
             FollowChangedSettings();
             RegisterTabs();
@@ -242,9 +244,9 @@ namespace Scarlett.Pages
             ShowWelcomeTourIfNeeded();
             DispatcherQueue.TryEnqueue(_gameOptions.OfferArtworkRefresh);
             // The checks need different states, and share one ask per session: never two panels at once.
-            _ = CheckArmouryCrateAsync();
-            _ = CheckGHelperControllerModeAsync();
-            _ = CheckUnfinishedSwitchAsync();
+            _ = _controlSwitchFlow.CheckArmouryCrateAsync();
+            _ = _controlSwitchFlow.CheckGHelperControllerModeAsync();
+            _ = _controlSwitchFlow.CheckUnfinishedSwitchAsync();
         }
 
         private Version? _updateAnnounced;
