@@ -19,8 +19,8 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The Library tab: a rail of sections (games, emulated games, achievements, apps, downloads, hidden) beside a grid of
-    /// tiles with a search bar and Sort and filter above it, or Downloads' list of downloads. The view for
+    /// The Library tab: a rail of collections (games, emulated games, apps, hidden) with Achievements and Downloads among
+    /// them, beside a grid of tiles with a search bar and Sort and filter above it, or Downloads' list of downloads. The view for
     /// <see cref="LibraryViewModel"/>; the titles come from <see cref="LibraryFeed"/>. The game page, panels and the
     /// achievements a tile opens are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
@@ -50,12 +50,13 @@ namespace Scarlett.Surfaces
         private bool _dirty = true;
         private bool _squareCells;
 
+        /// <param name="registry">Where the built-in collections are registered (library.collection) and the rail is read from.</param>
         /// <param name="view">The tab's page (ShellPage.xaml), with the rail on the left and the grid or Downloads on the right.</param>
         /// <param name="rail">The rail's rows; <paramref name="railIndicator"/> glides to the picked one.</param>
         /// <param name="count">The line above the grid: how many games, and the store they're narrowed to.</param>
         /// <param name="sortHint">X Sort and filter, with <paramref name="sortText"/> saying how the games are sorted.</param>
         /// <param name="downloadsScroll">Downloads' list, shown in the grid's place, with its rows in <paramref name="downloadsList"/>.</param>
-        public LibrarySurface(IShellHost host, LibraryFeed feed, Grid view, StackPanel rail, Border railIndicator, TextBlock count,
+        public LibrarySurface(IShellHost host, LibraryFeed feed, ContributionRegistry registry, Grid view, StackPanel rail, Border railIndicator, TextBlock count,
             CatalogSearchBar search, FrameworkElement sortHint, TextBlock sortText, CoverGrid grid, FrameworkElement downloadsScroll,
             StackPanel downloadsList)
         {
@@ -71,10 +72,12 @@ namespace Scarlett.Surfaces
             _grid = grid;
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
-            _model = new LibraryViewModel(() => feed.Entries, () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)),
-                () => LibraryService.Hidden, () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(),
-                () => DownloadManager.Jobs.Count, PlayStats.SecondsPlayed, host.OpenEntry, host.OpenGame, host.OpenAchievements,
-                host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated);
+            LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,
+                () => LibraryService.Apps.Where(a => !LibraryService.IsHidden(a)), () => LibraryService.Hidden, PlayStats.SecondsPlayed,
+                L10n.Get);
+            _model = new LibraryViewModel(registry, ShellContributions.LibraryCollections, () => feed.Entries, () => LibraryService.Hidden,
+                () => SettingsStore.Data.HidePlayStats ? null : AchievementGamesInLibrary(), () => DownloadManager.Jobs.Count,
+                host.OpenEntry, host.OpenGame, host.OpenAchievements, host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated);
             feed.OwnedChanged += Build;
             // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
             HostEvents.Bus.Subscribe<SettingChanged>(e => { if (e.Setting == nameof(ScarlettSettingsData.HidePlayStats)) Build(); });
@@ -101,10 +104,10 @@ namespace Scarlett.Surfaces
         public object? OptionsItem => InDownloads ? FocusedJob?.Item : _grid.Current?.Tag is LibraryEntry le ? (object?)le.Primary ?? le.Owned.FirstOrDefault()
             : _grid.Current?.Tag is AchievementTile tile ? tile.Game : _grid.Current?.Tag;
 
-        private bool InDownloads => _host.IsShowing(this) && _model.Section == LibrarySection.Downloads;
+        private bool InDownloads => _host.IsShowing(this) && _model.Section == LibraryViewModel.Downloads;
 
         /// <summary>Library → Achievements is in view (its tiles open a game's achievements rather than the game).</summary>
-        private bool InAchievements => _host.IsShowing(this) && _model.Section == LibrarySection.Achievements;
+        private bool InAchievements => _host.IsShowing(this) && _model.Section == LibraryViewModel.Achievements;
 
         public void Activate() { }
 
@@ -198,10 +201,10 @@ namespace Scarlett.Surfaces
             if (InAchievements) Build();
         }
 
-        /// <summary>The next time the page is laid out it shows this section (where something just added landed).</summary>
-        public void ShowNext(LibrarySection section)
+        /// <summary>The next time the page is laid out it shows this rail entry, by its ID (where something just added landed).</summary>
+        public void ShowNext(string id)
         {
-            _model.ShowNext(section);
+            _model.ShowNext(id);
             _dirty = true;
         }
 
@@ -244,26 +247,31 @@ namespace Scarlett.Surfaces
             UiSound.Play(ElementSoundKind.MoveNext);
         }
 
-        private static string Label(LibrarySection section) => section switch
+        /// <summary>The rail's name for an entry: a collection's own label, the fixed pages' names.</summary>
+        private string Label(string id)
         {
-            LibrarySection.Installed => L10n.Get("Installed"),
-            LibrarySection.AllGames => L10n.Get("AllGames"),
-            LibrarySection.Emulated => L10n.Get("Emulated"),
-            LibrarySection.Achievements => L10n.Get("Achievements"),
-            LibrarySection.Apps => L10n.Get("AllApps"),
-            LibrarySection.Downloads => L10n.Get("Downloads"),
-            _ => L10n.Get("Hidden"),
-        };
+            switch (id)
+            {
+                case LibraryViewModel.Achievements: return L10n.Get("Achievements");
+                case LibraryViewModel.Downloads: return L10n.Get("Downloads");
+            }
+            try { return _model.Collection(id)?.Label() ?? id; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] collection {id}'s label failed: {ex.Message}");
+                return id;
+            }
+        }
 
         private void BuildRail()
         {
             var rows = new List<(string, string?, bool)> { (L10n.Get("Games"), null, true) };
-            foreach (var section in _model.Sections)
+            foreach (var id in _model.Sections)
             {
-                if (section == LibrarySection.Apps) rows.Add((L10n.Get("Apps"), null, true));
-                if (section == LibrarySection.Downloads) rows.Add((L10n.Get("Manage"), null, true));
-                int count = _model.Count(section);
-                rows.Add((Label(section), section == LibrarySection.Downloads && count == 0 ? null : count.ToString(), false));
+                if (id == LibraryViewModel.Apps) rows.Add((L10n.Get("Apps"), null, true));
+                if (id == LibraryViewModel.Downloads) rows.Add((L10n.Get("Manage"), null, true));
+                int count = _model.Count(id);
+                rows.Add((Label(id), id == LibraryViewModel.Downloads && count == 0 ? null : count.ToString(), false));
             }
             _railRows = BuildRail(_rail, _railIndicator, rows, _model.Index, i => { _model.Run(LibraryViewModel.SelectSection, i); Build(); });
             _host.RefreshFocus();
@@ -316,10 +324,11 @@ namespace Scarlett.Surfaces
         private void BuildCore()
         {
             _model.LayOut();
-            var section = _model.Section ?? LibrarySection.Installed;
+            // What the view does specially goes by the entry's ID; a collection it doesn't know is drawn as Installed is.
+            var section = _model.Section ?? LibraryViewModel.Installed;
             BuildRail();
 
-            bool downloads = section == LibrarySection.Downloads;
+            bool downloads = section == LibraryViewModel.Downloads;
             _grid.SetActive(!downloads);
             _grid.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
             _downloadsScroll.Visibility = downloads ? Visibility.Visible : Visibility.Collapsed;
@@ -331,7 +340,7 @@ namespace Scarlett.Surfaces
             string? focusKey = LibraryViewModel.TileKey(_grid.Current?.Tag);
             string query = _model.Query;
             // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
-            bool squareCells = section == LibrarySection.Emulated && !SettingsStore.Data.HideEmulatedCartridges;
+            bool squareCells = section == LibraryViewModel.Emulated && !SettingsStore.Data.HideEmulatedCartridges;
             if (squareCells != _squareCells)
             {
                 _squareCells = squareCells;
@@ -345,23 +354,23 @@ namespace Scarlett.Surfaces
             int count = listing.Count;
             _count.Text = section switch
             {
-                LibrarySection.Hidden => (count == 1 ? L10n.Format("OneHidden", count) : L10n.Format("HiddenCount", count)) + L10n.Get("ShowInLibraryHint"),
-                LibrarySection.Apps => L10n.Format(count == 1 ? "OneApp" : "AppCount", count),
-                LibrarySection.Achievements => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements"),
-                LibrarySection.Emulated => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Emulated"),
+                LibraryViewModel.Hidden => (count == 1 ? L10n.Format("OneHidden", count) : L10n.Format("HiddenCount", count)) + L10n.Get("ShowInLibraryHint"),
+                LibraryViewModel.Apps => L10n.Format(count == 1 ? "OneApp" : "AppCount", count),
+                LibraryViewModel.Achievements => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Achievements"),
+                LibraryViewModel.Emulated => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + L10n.Get("Emulated"),
                 _ => L10n.Format(count == 1 ? "OneGame" : "GameCount", count) + "  ·  " + (_model.StoreFilter is GameSource sf ? StoreName(sf) : L10n.Get("AllStores")),
             };
             _grid.SetItems(items, query.Length > 0 ? L10n.Format("NoMatchesFor0", query) :
-                section == LibrarySection.Apps ? L10n.Get("NoAppsYet") : section == LibrarySection.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
-            bool games = section is not (LibrarySection.Apps or LibrarySection.Hidden or LibrarySection.Achievements);
-            _sortHint.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
-            _sortText.Text = SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibrarySection.Emulated ? "  ·  " + StoreName(sfx) : "");
+                section == LibraryViewModel.Apps ? L10n.Get("NoAppsYet") : section == LibraryViewModel.Hidden ? L10n.Get("NothingHidden") : L10n.Get("NoGamesHereYet"), focusTag);
+            // X Sort and filter shows where X opens it.
+            _sortHint.Visibility = _model.HasSort ? Visibility.Visible : Visibility.Collapsed;
+            _sortText.Text = SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : "");
         }
 
         /// <summary>A tile of the grid: a game or app (hidden ones dimmed), a title with its stores, a game's achievements, or an extra.</summary>
-        private CoverItem Cover(LibrarySection section, LibraryTile tile) => tile.Tag switch
+        private CoverItem Cover(string section, LibraryTile tile) => tile.Tag switch
         {
-            Game g when section == LibrarySection.Hidden => new CoverItem
+            Game g when section == LibraryViewModel.Hidden => new CoverItem
             {
                 Title = g.Name, Tag = g, Badge = L10n.Get("Hidden"), Opacity = 0.7, Cartridge = LibraryFeed.CartridgeFor(g), Artwork = () => LibraryFeed.TileArtAsync(g),
             },
@@ -372,7 +381,7 @@ namespace Scarlett.Surfaces
                 Badge = tile.Achievements is not { } s ? "" : s.Total > 0 ? L10n.Format("AchievementsCount", s.Unlocked, s.Total) : L10n.Format("Unlocked0", s.Unlocked),
                 Artwork = () => LibraryFeed.CoverArtAsync(a.Game),
             },
-            LibraryEntry e when section == LibrarySection.Emulated => new CoverItem
+            LibraryEntry e when section == LibraryViewModel.Emulated => new CoverItem
             {
                 Title = e.Name, Tag = e, Cartridge = LibraryFeed.CartridgeFor(e.Primary), DecodeWidth = 360, Artwork = () => LibraryFeed.TileArtAsync(e.Primary!),
             },
@@ -456,7 +465,7 @@ namespace Scarlett.Surfaces
             _host.OpenPanel(panel);
         }
 
-        // ── Search: the bar filters the section as you type ─────────────
+        // ── Search: the bar filters the list as you type ────────────────
 
         public bool SearchEditing => _search.IsEditing;
 

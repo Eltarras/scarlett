@@ -72,7 +72,7 @@ namespace Scarlett.Pages
                 GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner);
             _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
             _libraryFeed = new LibraryFeed();
-            _librarySurface = new LibrarySurface(this, _libraryFeed, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
+            _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
                 SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList);
             _gamePage = new GamePageSurface(this, _libraryFeed, _storeFeed, new GamePageParts
             {

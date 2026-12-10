@@ -101,7 +101,7 @@ an ID, an owner (`scarlett` or a plugin ID), an order hint and a visibility pred
 | --- | --- | --- | --- |
 | `nav.tab` | Home, Library, Game Pass, Store, Friends. The `Hide*` settings become tab visibility. | Later, as declarative pages | `ui.page` |
 | `home.shelf` | Recent games row, Quick Resume, living-room rows | v1 | `library.read` |
-| `library.collection` | Existing filters (Installed, store filters) | v1 | `library.read` |
+| `library.collection` | The Library rail's game lists (Installed, All games, Emulated, Apps, Hidden); the store filter stays a filter inside them | v1 | `library.read` |
 | `game.action` | Options menu (≡) and game page buttons | v1 | `library.read`, plus `game.launch` if it launches |
 | `settings.category` / `settings.rows` | Every Settings category | v1, a plugin's own settings page | none |
 | `gamemenu.tile` | In-game menu entries (More, Game Bar, Task View, …) | v1.1 | `ingame.menu` |
@@ -431,7 +431,7 @@ Progress:
   ≡ Options row is one registration call, with no switch to edit; a new tab's view still needs its place in the frame's
   XAML. The surface contracts and the built-in contributions' IDs are written down in
   [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
-  page's buttons as game actions, `library.collection`, and a notice from the registry so the shell
+  page's buttons as game actions, and a notice from the registry so the shell
   rebuilds what's showing when a plugin's contributions come or go (phase 6).
 - **Settings rows** (branch `settings-rows`). `settings.rows` is a group of rows of one Settings category, by the
   category's ID: an order hint among the category's groups, visible for the layout, built afresh on every build of
@@ -460,6 +460,17 @@ Progress:
   and the tour), which shrinks as the shell's remaining panels move out. Controller and Desktop controls (`ControllerSettingsRows`, the category with the picture page as its own;
   `DesktopControlsSettingsRows`, its one group and the rebuild when its rows come or go) are given the controller map
   editor, whose pages share their rows, so no Settings category is registered in ShellPage any more.
+- **Library collections** (branch `library-collections`). `library.collection` is a list of games or apps in the
+  Library's rail (`LibraryCollection`: its name, what it lists for a `LibraryQuery` of the search, the sort and the
+  store filter, the count the rail shows, and whether Sort and filter applies to it), visible for the rail
+  (`LibraryRailContext`: how many games and apps are hidden). The section enum is gone: a rail entry is its ID. The
+  built-ins, Installed, All games, Emulated, Apps and Hidden (only while something is hidden), are registered by
+  `LibraryCollections` (linked into the tests, as is the point), with the lists, searches, sorts and Add tiles they had.
+  Achievements and Downloads aren't lists of games and stay the model's own fixed pages, put in among the collections
+  by their order hints (a collection with the same hint comes first). `LibraryViewModel` lays the rail out from the
+  registry; `LibrarySurface` registers the built-ins, takes a collection's name from it, and keeps what it draws
+  specially for a built-in (the headings, Emulated's square cells, the status line, the empty text, how hidden and
+  emulated tiles look) by its ID, drawing a collection it doesn't know as Installed. The Library's feeds give IDs.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
   and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
   for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the
