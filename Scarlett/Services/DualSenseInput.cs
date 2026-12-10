@@ -73,15 +73,16 @@ namespace Scarlett.Services
             }
         }
 
-        /// <summary>Any button of any pad is down, as ControllerInput.IsAnyButtonDown asks of an Xbox pad (the
-        /// decoded triggers are the L2 / R2 pressed-all-the-way bits, which XInput counts too).</summary>
+        /// <summary>Any button of any pad is down, as ControllerInput.IsAnyButtonDown asks of an Xbox pad. A trigger
+        /// pulled all the way counts too: its HID pressed-all-the-way bits (usages 7 / 8) arrive as a trigger reading
+        /// of exactly 1.0, the only value the pad reports when pulled.</summary>
         internal static bool AnyButtonDown
         {
             get
             {
                 lock (Lock)
                     foreach (var reading in Readings.Values)
-                        if (reading.Buttons != 0) return true;
+                        if (reading.Buttons != 0 || reading.LeftTrigger >= 1.0 || reading.RightTrigger >= 1.0) return true;
                 return false;
             }
         }
@@ -326,8 +327,9 @@ namespace Scarlett.Services
                             case 4: buttons |= GamepadButtons.Y; break;               // Triangle
                             case 5: buttons |= GamepadButtons.LeftShoulder; break;    // L1
                             case 6: buttons |= GamepadButtons.RightShoulder; break;   // R1
-                            case 7: buttons |= GamepadButtons.LeftTrigger; break;     // L2, pulled all the way
-                            case 8: buttons |= GamepadButtons.RightTrigger; break;    // R2, pulled all the way
+                            // L2 and R2 pulled all the way (usages 7 / 8) have no Xbox button opposite: GamepadButtons
+                            // carries no trigger bits. They arrive as the analog trigger readings below (1.0 pulled),
+                            // and AnyButtonDown counts those.
                             case 9: buttons |= GamepadButtons.View; break;            // Create
                             case 10: buttons |= GamepadButtons.Menu; break;           // Options
                             case 11: buttons |= GamepadButtons.LeftThumbstick; break;   // L3
