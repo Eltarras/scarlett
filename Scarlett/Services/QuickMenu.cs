@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Scarlett.Services
 {
@@ -21,20 +20,19 @@ namespace Scarlett.Services
     }
 
     /// <summary>
-    /// The quick menu: a sidebar over a running game or app, which keeps running and drawing beside it, unlike the full
-    /// in-game menu. It replaces Game Bar's widget where Scarlett opened that before. Its own window takes the focus (as
-    /// Game Bar does) so the game stops reading the controller while it is open. These are its decisions, free of
-    /// Windows calls so they can be tested; ShellPage.QuickMenu.cs draws it and MainWindow opens it.
+    /// The quick menu, shown as "Quick access": a sidebar over a running game or app, which keeps running and drawing
+    /// beside it, unlike the full in-game menu. It replaces Game Bar and its Command Center widget where Scarlett opened
+    /// those before. Its own window takes the focus (as Game Bar does) so the game stops reading the controller while it
+    /// is open. These are its decisions, free of Windows calls so they can be tested; its tabs, the Game tab's buttons
+    /// and the Command Center tiles are the menu's entries (Surfaces.GameMenuEntries). GameMenuSurface.QuickMenu.cs draws
+    /// it and MainWindow opens it.
     /// </summary>
     internal static class QuickMenu
     {
-        // Performance first: it opens there, for tuning while the game draws beside it. No Game tab: the game keeps going.
-        private static readonly MenuTab[] TabList = { MenuTab.Performance, MenuTab.Controller, MenuTab.System };
-
-        /// <summary>The tabs in order, left to right.</summary>
-        public static IReadOnlyList<MenuTab> Tabs => TabList;
-
-        /// <summary>The tab it opens on.</summary>
+        /// <summary>
+        /// The tab it opens on, every time: Command Center (the Performance tab, named so in Quick access), for tuning
+        /// while the game draws beside it. The one place to change it.
+        /// </summary>
         public const MenuTab Opening = MenuTab.Performance;
 
         /// <summary>

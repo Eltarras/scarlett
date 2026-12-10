@@ -702,8 +702,8 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="HoldActionQuickMenu" xml:space="preserve">
-    <value>Quick menu</value>
-    <comment>ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's quick menu, a sidebar over the running game or app</comment>
+    <value>Quick access</value>
+    <comment>ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's Quick access, a sidebar over the running game or app (it replaces Game Bar)</comment>
   </data>
   <data name="HoldActionRecord" xml:space="preserve">
     <value>Record what happened</value>
@@ -802,7 +802,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use the quick menu over games instead. Scarlett’s menu stays available from Home.</value>
+    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use Quick access over games instead. Scarlett’s menu stays available from Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -7541,6 +7541,14 @@
   </data>
   <data name="QuickMenuFullMenu" xml:space="preserve">
     <value>Full menu</value>
-    <comment>Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — the quick menu's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — Quick access's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
+  </data>
+  <data name="CommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.cs — the name of Quick access's tab with the Power tile and the quick tiles, after the Command Center widget in Game Bar that the sidebar replaces (a product name: keep it in English unless the device's own name for the button differs)</comment>
+  </data>
+  <data name="QuickAccessNoGame" xml:space="preserve">
+    <value>Not a game in your library</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab when what is in front (an app, or a game Scarlett doesn't know) isn't in the library</comment>
   </data>
 </root>
