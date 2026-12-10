@@ -22,6 +22,22 @@ Five choices shape the rest. All five were agreed as recommended on 2026-12-10; 
 | 4 | The second layout that proves the renderer | A small development-only theme: Home as a vertical list with a details pane, built from generic primitives and two templates. Not shipped to players. | Start designing the second official theme now. That is phase 5 work and needs a visual design of its own. |
 | 5 | When to start | Step 1 (the file format, loader and validator, which touch no existing file) can start now. Step 2 onward waits until the open stack (#107 to #119) is tested and merged, because it rebuilds Home's view on top of it. | Stack everything on the untested PRs. Faster, but a problem found later in the stack would have to be fixed under a rebuilt Home. |
 
+### Step 4: the shell and the focus manager
+
+Six more choices, agreed as recommended on 2026-12-10. Step 4 is built in three parts, one pull request each: the
+frame from `shell.json`, the focus manager, and the rest of a theme's token values.
+
+| # | Choice | Agreed | The other way |
+| --- | --- | --- | --- |
+| 6 | Scarlett Default's Home cursor | It moves to the focus manager in step 4 and today's hand-written Home cursor code is deleted. The tests replay today's whole move table against it, and it is tried on the Ally before the next step. | Keep today's code for the default until later: two cursor systems side by side, and the default never proves the manager. |
+| 7 | Moves that depend on what is picked | A region can say when it takes the cursor. Home's buttons take it only while a game is picked, so Up from the row or the strip falls through to the header while the Full library tile is picked. | A rule in code for Home, which a theme author couldn't use. |
+| 8 | How the cursor travels inside a list | A setting on a `list`: `glide` (one ring that slides between items) or `snap` (each item lights up), with a theme-wide default in `theme.json`. The default is `glide`. Between regions it snaps, as it does today. | Snap only, as the development theme did in step 3. |
+| 9 | When the other token values apply | At start-up only. They are read once when the shell is built, so changing them while Scarlett runs means rebuilding the whole shell, which waits for the theme picker in phase 5. Until then a development switch changes the layout and the accent at once and the rest on the next start. | Build the live shell rebuild now, with nothing player-facing that needs it yet. |
+| 10 | How the development theme proves the frame | It gets a `shell.json` with the header at the bottom of the screen, so reaching the header from the content is Down instead of Up purely from the layout. | No second shell layout. |
+| 11 | How fine the header's parts are | The tab strip is one part (LB, the icons and RB together). Profile, downloads, battery, clock, settings and power are one part each. | One part per tab icon, which would freeze today's tab internals as a contract. |
+
+Also agreed: nothing on the controller reaches a development layout (the combination tried in step 3 was taken out).
+
 ## Where the code is today
 
 | Area | State | What it means for phase 4 |
