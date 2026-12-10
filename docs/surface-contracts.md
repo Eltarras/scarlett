@@ -296,7 +296,14 @@ Scarlett, which is all it ever did), before first-run setup is done, on the upda
 the development modes that skip Xbox mode: there it closes Scarlett, as before.
 
 Quick access is the card, and two contexts of this surface draw it the same: `quick`, in a window of its own beside a
-game or app, and `home`, in Scarlett's own window over Home's light dim (a tap on the dim closes it). What is true of the
+game or app, and `home`, in Scarlett's own window over Home's light dim (a tap on the dim closes it). Either way it opens
+over whatever Scarlett shows (Settings or another panel, a page, any tab) and leaves it as it is: it is opened over the
+panels (`IShellHost.OpenOverPanels`), has the presses ahead of them while it is open, closes only the panels opened from
+it, and gives the focus back to what is under it. A page of Scarlett's opened from it beside a game or app (Settings, a
+controller map, the living room's quick settings) brings Scarlett to the front with that page open, and backing out of
+the page puts the game or app back in front while it is still there (otherwise Scarlett stays at Home). What it lists as
+open is checked as the Game tab is built and as a row is pressed, not on a timer: a game or app that has closed since is
+left out, and pressed, starts as a Recent row does. What is true of the
 card (its frame and foot, the tab names, the Game tab's lists, the Command Center tiles, what a list row's press does) is
 shared; only the `quick` window takes the foreground, closes when the focus goes elsewhere, slides its picture away as it
 closes, moves the performance overlay clear of it and offers the Full menu row. Its parts, each built on its own: the

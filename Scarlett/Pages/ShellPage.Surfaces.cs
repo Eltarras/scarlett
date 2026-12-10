@@ -352,6 +352,15 @@ namespace Scarlett.Pages
 
         void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
 
+        void IShellHost.OpenOverPanels(ISurface overlay) => _surfaces.PushOverPanels(overlay);
+
+        // Only for an overlay that is open: asked for one that has closed already (the card, hidden again by a late
+        // message after it opened a page), there is nothing over it, and the panels open now are not its to close.
+        void IShellHost.ClosePanelsOver(ISurface overlay)
+        {
+            if (_surfaces.Contains(overlay)) _panels.CloseAbove(_surfaces.PanelsUnder(overlay));
+        }
+
         // The tab names are the same strings the page's Back button names its tab by.
         string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : _tabs[TabPlace(ShowingTab)].Value.Label;
 
@@ -416,7 +425,7 @@ namespace Scarlett.Pages
 
         /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
         bool IShellHost.TakesController(PadPanel panel) =>
-            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null
+            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null && !_surfaces.PanelsCovered
             && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         void IShellHost.RunFpsSetup() => RunFpsSetup();

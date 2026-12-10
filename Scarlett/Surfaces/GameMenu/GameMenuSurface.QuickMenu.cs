@@ -83,7 +83,9 @@ namespace Scarlett.Surfaces
         public bool OpenQuickMenu(IntPtr target, Game? game)
         {
             if (_menuOpen || _tourMenuShowing) return false;
-            CloseAllPanels(); // panels take presses before the menu
+            // A panel left open in Scarlett's window (Settings) stays as it is: the card is opened over it
+            // (OpenOverPanels), so it has the presses ahead of it until it closes.
+            string under = UnderCardName();
             try
             {
                 var (display, pixelsPerUnit, _) = GameSurfaceWindow.Measure(target);
@@ -127,7 +129,8 @@ namespace Scarlett.Surfaces
             _quickFocused = false;
             int generation = ++_quickGeneration;
             _menuOpen = true;
-            _host.OpenOverlay(this);
+            _host.OpenOverPanels(this);
+            if (under.Length > 0) DebugLogger.Log($"[QuickMenu] Scarlett has {under} open; it stays open under the card");
             // The game beside the card keeps every core busy: the card's drawing goes ahead of it while it is on screen.
             UiPriority.BesideGame(true);
             var window = _quickWindow;
@@ -463,6 +466,71 @@ namespace Scarlett.Surfaces
             LaunchMonitor.BringToFront(App.MainHwnd);
             ReturnHomeFromGameMenu();
         }
+
+        /// <summary>
+        /// One of Scarlett's pages from the card beside a game or app (Settings, a controller map, the living room's quick
+        /// settings; OpenFromMenu): Scarlett comes to the front first, while the card still has the focus to hand on, at
+        /// Home with the page opened on top, and the game or app keeps running. Once the page closes (B at its top level,
+        /// or closed), the game or app is put back in front if it is still there (ReturnAfterCardPage); if it is gone,
+        /// Scarlett stays at Home as before.
+        /// </summary>
+        private void QuickMenuOpenPage(Action open)
+        {
+            var over = _menuHwnd;
+            var front = _menuGame ?? _menuApp;
+            string name = front?.Name ?? _menuProgramName ?? "the window in front";
+            DebugLogger.Log($"[QuickMenu] opening one of Scarlett's pages; {name} keeps running");
+            LaunchMonitor.BringToFront(App.MainHwnd);
+            ReturnHomeFromGameMenu();
+            open();
+            if (_host.TopPanel is not PadPanel page)
+            {
+                DebugLogger.Log("[QuickMenu] the page did not open: Scarlett is at Home");
+                return;
+            }
+            DebugLogger.Log($"[QuickMenu] {PanelName(page)} open in Scarlett (in front={GameSession.IsForeground(App.MainHwnd)}); closing it goes back to {name}");
+            void Closed()
+            {
+                page.Closed -= Closed;
+                // Once the press that closed it is done: whatever it opened in its place (the game page, another panel) counts.
+                DispatcherQueue.TryEnqueue(() => ReturnAfterCardPage(PanelName(page), over, front, name));
+            }
+            page.Closed += Closed;
+        }
+
+        /// <summary>
+        /// A page opened from the card beside a game or app has closed (OpenNowRules.AfterCardPage): with Scarlett still in
+        /// front and nothing else of it open, the window the card was beside comes back to the front (or, for a library
+        /// game or app whose window has changed, its window now), as Home's Return to game brings it; if it is gone,
+        /// Scarlett stays at Home. No timer: the page's own closing asks once.
+        /// </summary>
+        private void ReturnAfterCardPage(string page, IntPtr over, Game? front, string name)
+        {
+            bool inFront = GameSession.IsForeground(App.MainHwnd);
+            bool busy = _menuOpen || _host.TopPanel != null || _host.PageOrMenuOpen || _host.Launching;
+            var window = IntPtr.Zero;
+            if (inFront && !busy)
+                window = LaunchMonitor.IsAlive(over) ? over : front != null ? GameSession.MainWindow(front) : IntPtr.Zero;
+            switch (OpenNowRules.AfterCardPage(inFront, busy, window != IntPtr.Zero))
+            {
+                case CardPageReturn.BackToWindow:
+                    DebugLogger.Log($"[QuickMenu] {page} closed: back to {name} (0x{window.ToInt64():X})");
+                    LaunchMonitor.BringToFront(window);
+                    break;
+                case CardPageReturn.Home:
+                    DebugLogger.Log($"[QuickMenu] {page} closed: {name} is gone, staying at Home");
+                    break;
+                default:
+                    DebugLogger.Log($"[QuickMenu] {page} closed: staying in Scarlett (in front={inFront}, something else open={busy})");
+                    break;
+            }
+        }
+
+        /// <summary>A panel's name for the log: its title.</summary>
+        private static string PanelName(PadPanel panel) => panel.Title is { Length: > 0 } title ? title : "a panel";
+
+        /// <summary>What of Scarlett's is open under the card (the top panel's name), for the log; empty when no panel is.</summary>
+        private string UnderCardName() => _host.TopPanel is PadPanel panel ? PanelName(panel) : "";
 
         /// <summary>A controller map from the menu: over Home and the full menu it opens on top; the quick menu goes Home first (it is too narrow).</summary>
         private void MenuOpenControllerMap(Game? game)

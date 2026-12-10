@@ -325,6 +325,8 @@ namespace Scarlett.Surfaces
             _rowSnap = true;
             if (home)
             {
+                // Play, Resume or Return to game: what ended outside Scarlett since is dropped before Home shows it.
+                HomeFeed.ConfirmOpen();
                 RefreshQuickResumeUi();
                 if (_homeDirty) RebuildHome();
                 UpdateHero();
@@ -1635,10 +1637,13 @@ namespace Scarlett.Surfaces
         /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
         private async Task PlayByStateAsync(Game g)
         {
+            HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
             switch (HomeFeed.RunState(g))
             {
                 case GameRunState.Running:
-                    _feed.ReturnToRunning(g);
+                    if (_feed.TryReturnToRunning(g)) break;
+                    DebugLogger.Log($"[Home] {g.Name} has no window left: opening its page to start it");
+                    _host.OpenGame(g);
                     break;
                 case GameRunState.Suspended:
                     _feed.SuspendRunningOtherThan(g);

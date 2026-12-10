@@ -36,6 +36,18 @@ namespace Scarlett.Surfaces
             _ => QuickResumePlacement.Strip,
         };
 
+        /// <summary>
+        /// Drops what is listed as open but has gone: running games whose processes have ended (through the handles
+        /// Scarlett holds, PowerService.DropGone) and suspended games whose processes have (QuickResume.Prune). Called where
+        /// that state is read for display or acted on (Home coming up, Play / Resume / Return to game, the game page,
+        /// Quick access's lists and its presses), never on a timer; a few process queries, nothing scanned. UI thread.
+        /// </summary>
+        public static void ConfirmOpen()
+        {
+            QuickResume.Prune();
+            PowerService.DropGone();
+        }
+
         public static GameRunState RunState(Game g) =>
             QuickResume.IsSuspended(g.Key) ? GameRunState.Suspended
             : PowerService.ForegroundGame?.Key == g.Key ? GameRunState.Running
@@ -53,13 +65,27 @@ namespace Scarlett.Surfaces
 
         public void ReturnToRunning(Game g)
         {
+            if (!TryReturnToRunning(g)) _showToast(L10n.Format("CouldnTFind0SWindow", g.Name));
+        }
+
+        /// <summary>
+        /// Return to game: its window to the front (Esc pressed again when Scarlett paused it). False when it has no window
+        /// to bring up (it closed since it was listed): the caller starts it instead (OpenNowRules.SwitchTo).
+        /// </summary>
+        public bool TryReturnToRunning(Game g)
+        {
             var hwnd = GameSession.MainWindow(g);
-            if (hwnd == IntPtr.Zero) { _showToast(L10n.Format("CouldnTFind0SWindow", g.Name)); return; }
+            if (!OpenNowRules.SwitchTo(hwnd != IntPtr.Zero))
+            {
+                DebugLogger.Log($"[Running] {g.Name} is listed as running but has no window");
+                return false;
+            }
             bool unpause = PausedKey == g.Key;
             PausedKey = null;
             LaunchMonitor.BringToFront(hwnd);
             if (unpause)
                 _ = Task.Delay(250).ContinueWith(_ => { if (GameSession.IsForeground(hwnd)) GameSession.TapKey(GameSession.VkEscape); });
+            return true;
         }
 
         /// <summary>Starting or resuming another game: suspend the one running in the background first.</summary>

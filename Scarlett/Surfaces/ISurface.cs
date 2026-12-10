@@ -176,6 +176,19 @@ namespace Scarlett.Surfaces
         /// <summary>The screen over the others closed: the one below gets the cursor back.</summary>
         void CloseOverlay(ISurface overlay);
 
+        /// <summary>
+        /// A screen opens over everything Scarlett shows, open panels included (Quick access's card over Settings): it has
+        /// the controller ahead of them until it closes, and they stay as they are under it. A panel it opens goes over it.
+        /// </summary>
+        void OpenOverPanels(ISurface overlay);
+
+        /// <summary>
+        /// Closes the panels opened over <paramref name="overlay"/> (from it), leaving those it was opened over as they are;
+        /// for a screen opened the usual way (<see cref="OpenOverlay"/>), every panel. Before <see cref="CloseOverlay"/>:
+        /// for one that isn't open (closed already), nothing closes.
+        /// </summary>
+        void ClosePanelsOver(ISurface overlay);
+
         /// <summary>What the game page's Back button names: the View all grid it was opened from, otherwise the tab.</summary>
         string BackLabel { get; }
 
@@ -271,7 +284,10 @@ namespace Scarlett.Surfaces
         /// <summary>A panel on Scarlett's menu while it is open (B goes back to the page before).</summary>
         void OpenOnGameMenu(PadPanel panel);
 
-        /// <summary>The panel is the page the controller drives now: Settings' page on top, or the top panel on Scarlett's menu.</summary>
+        /// <summary>
+        /// The panel is the page the controller drives now: Settings' page on top, or the top panel on Scarlett's menu. Not
+        /// while a screen opened over the panels has the controller (<see cref="OpenOverPanels"/>).
+        /// </summary>
         bool TakesController(PadPanel panel);
 
         /// <summary>The frame counter's one-time setup.</summary>

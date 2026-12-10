@@ -502,7 +502,9 @@ namespace Scarlett.Surfaces
                 if (_menuHome && tab is MenuTab open && _model.Tabs.Contains(open) && open != _model.Tab) SetMenuTab(open);
                 return;
             }
-            CloseAllPanels(); // panels take presses before the menu
+            // Whatever Scarlett shows (Settings, another panel, a page, any tab) stays as it is under the card, which is
+            // opened over it (OpenOverPanels) and so has the presses ahead of it until it closes.
+            string under = UnderCardName();
             _menuGame = null;
             _menuHwnd = IntPtr.Zero;
             _menuApp = null;
@@ -517,8 +519,9 @@ namespace Scarlett.Surfaces
             _menuSeeThrough = false;
             _menuPressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             _menuOpen = true;
-            _host.OpenOverlay(this);
+            _host.OpenOverPanels(this);
             GameControllerMapping.MenuContextChanged();
+            if (under.Length > 0) DebugLogger.Log($"[QuickMenu] opened over {under}; it stays open under the card");
             try
             {
                 BuildGameMenu();
@@ -1036,8 +1039,9 @@ namespace Scarlett.Surfaces
             StopMenuFocusWatch();
             ThawMenuGame();
             StopClip();
-            CloseAllPanels();
             ClosePicker();
+            // The panels opened from the menu close with it; those the card was opened over stay (ClosePanelsOver).
+            _host.ClosePanelsOver(this);
             _menuOpen = false;
             _model.Closed();
             _host.CloseOverlay(this);
@@ -1236,8 +1240,21 @@ namespace Scarlett.Surfaces
         {
             // The resume screen is Scarlett's: in desktop mode, Back to Scarlett first.
             if (BackToScarlettFirst(DesktopCardAction.ResumeSuspended, () => ResumeAfterDesktop(key))) return;
-            if (!SuspendMenuGameForSwitch()) return;
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
+            // Ended while suspended (not by Scarlett) since the list was drawn: it starts as usual, nothing to wake.
+            HomeFeed.ConfirmOpen();
+            if (!QuickResume.IsSuspended(key) && next != null)
+            {
+                DebugLogger.Log($"[GameMenu] {next.Name} is no longer suspended: starting it");
+                if (_menuCard) QuickStartRecent(key);
+                else if (SuspendMenuGameForSwitch())
+                {
+                    ReturnHomeFromGameMenu();
+                    _host.StartGame(next);
+                }
+                return;
+            }
+            if (!SuspendMenuGameForSwitch()) return;
             if (_menuHome && next != null) _homeFeed.SuspendRunningOtherThan(next);
             HandFocusFromMenuWindow(App.MainHwnd); // the resume screen is Scarlett's
             HideGameMenu();
@@ -1251,15 +1268,21 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// One of Scarlett's own pages from the menu (Settings, Quick Settings…): over Home the menu closes; over a game
-        /// Scarlett goes Home first, as the Home button does, and the game stays as it is.
+        /// One of Scarlett's own pages from the menu (Settings, Quick Settings…): over Home the card closes and the page
+        /// opens over what Scarlett shows (Settings already open under the card stays as it is); beside a game or app
+        /// Scarlett comes to the front with the page open, and backing out of it puts the game or app back in front
+        /// (QuickMenuOpenPage); over a game the full menu goes Home first, as its Home button does, and the game stays as it is.
         /// </summary>
         private void OpenFromMenu(Action open)
         {
             // In desktop mode Scarlett's window comes back first (Back to Scarlett), and the page opens there.
             if (BackToScarlettFirst(DesktopCardAction.OpenScarlettPage, open)) return;
+            if (_menuInQuickWindow)
+            {
+                QuickMenuOpenPage(open); // the game keeps running: nothing to press Esc for on the way back
+                return;
+            }
             if (_menuHome) HideGameMenu();
-            else if (_menuInQuickWindow) QuickMenuGoHome(); // the game keeps running: nothing to press Esc for on the way back
             else MenuGoHome();
             open();
         }

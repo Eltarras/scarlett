@@ -105,8 +105,14 @@ namespace Scarlett.Surfaces
         {
             var g = _gamePage.LaunchGame;
             if (g == null || _launching) return;
+            // What is listed as running or suspended but has ended since is dropped first: it starts as usual then.
+            HomeFeed.ConfirmOpen();
             if (QuickResume.IsSuspended(g.Key)) { await _host.ResumeSuspendedAsync(g); return; }
-            if (HomeFeed.RunState(g) == GameRunState.Running) { _gamePage.Close(); _homeFeed.ReturnToRunning(g); return; }
+            if (HomeFeed.RunState(g) == GameRunState.Running)
+            {
+                if (_homeFeed.TryReturnToRunning(g)) { _gamePage.Close(); return; }
+                DebugLogger.Log($"[Launch] {g.Name} has no window left: starting it");
+            }
             _homeFeed.SuspendRunningOtherThan(g); // another game in the background is suspended first
             _launching = true;
             _relayed = null;

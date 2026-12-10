@@ -86,7 +86,9 @@ namespace Scarlett.Surfaces
             // Each row's game or app, by key, looked up once for the tab.
             var library = new Dictionary<string, Game>();
             foreach (var g in LibraryService.Games.Concat(LibraryService.Apps)) library.TryAdd(g.Key, g);
-            // The lists, read once for the tab (each asks which library games and apps run).
+            // The lists, read once for the tab (each asks which library games and apps run), after what ended outside
+            // Scarlett since it last looked is dropped (no timer: checked here, as the tab is built).
+            HomeFeed.ConfirmOpen();
             var lists = new QuickLists(_model.OpenNowRows());
             lists = lists with { Recent = _model.RecentRows(lists.Open), Apps = _model.AppRows(lists.Open) };
             foreach (var section in _model.SectionsWith(lists.Empty))
@@ -521,20 +523,21 @@ namespace Scarlett.Surfaces
         /// does), the focus is handed from the card's window to the other game's window while that still has it, the
         /// card closes, and the other game or app is brought to the front as Home's Return to game does
         /// (HomeFeed.ReturnToRunning). Over Home the menu closes and Home's Return to game does the rest. With no window to
-        /// bring up, Scarlett is (or stays) at Home and says so.
+        /// bring up (it closed since the list was drawn), it starts as a Recent row does (OpenNowRules.SwitchTo).
         /// </summary>
         private void QuickSwitchToRunning(string key)
         {
             if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
             if (!SuspendMenuGameForSwitch()) return;
             var window = GameSession.MainWindow(next);
-            DebugLogger.Log($"[QuickMenu] switching to {next.Name}, running (window 0x{window.ToInt64():X}, over Home={_menuHome})");
-            if (window == IntPtr.Zero)
+            if (!OpenNowRules.SwitchTo(window != IntPtr.Zero))
             {
-                LeaveCardForScarlett();
-                _homeFeed.ReturnToRunning(next); // says it couldn't find the window
+                // The game in front is suspended already (when Settings say so): starting it asks nothing more of it.
+                DebugLogger.Log($"[QuickMenu] {next.Name} has no window any more: starting it");
+                QuickStartRecent(key);
                 return;
             }
+            DebugLogger.Log($"[QuickMenu] switching to {next.Name}, running (window 0x{window.ToInt64():X}, over Home={_menuHome})");
             HandFocusFromMenuWindow(window);
             HideGameMenu();
             _homeFeed.ReturnToRunning(next);

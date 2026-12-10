@@ -351,7 +351,10 @@ Progress (one PR per screen, each tested on the Ally before the next):
 - **Panels and Settings** (branch `surface-panels`). The shell's panels (Settings and its pages, ≡ Options, Sort and filter,
   confirmations, pickers, the controller map, the living room's menus) are `PanelStack`, the surface stack's panel layer
   while one is open: above every screen whatever opens after them, so OnPad routes to them through the stack in place of
-  its panel check, one opened from the game menu sits over the menu, and B goes back to it. Closing the last gives the
+  its panel check, one opened from the game menu sits over the menu, and B goes back to it. The one exception is a screen
+  opened over the panels (`SurfaceStack.PushOverPanels`, `IShellHost.OpenOverPanels`: Quick access's card over Settings):
+  it has the presses ahead of the panels open under it, a panel opened after it goes over it again, and closing it closes
+  only those (`IShellHost.ClosePanelsOver`), leaving the ones it was opened over as they were. Closing the last gives the
   keyboard focus back to the screen on top (the menu's own overlay, or the page) without redrawing it: a panel never moves
   a screen's cursor. ShellPage keeps `_panels` (the stack, read as a list) and its Push / Pop, so the code that builds
   panels is unchanged. `SettingsViewModel` (no XAML; linked into the tests) has the categories by stable ID in each

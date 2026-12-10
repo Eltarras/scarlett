@@ -676,6 +676,7 @@ namespace Scarlett.Pages
         public void GoTo(string? where)
         {
             if (_gameMenu.IsOpen) _gameMenu.CloseForShell();
+            if (_panels.Count > 0) DebugLogger.Log($"[Shell] going to {where ?? "the front"}: closing {_panels.Count} open panels ({_panels[^1].Title})");
             CloseAllPanels();
             _gamePage.Close();
             if (where == ShellTabs.Library) { _librarySurface.LeaveDownloads(); ShowTab(_librarySurface); }

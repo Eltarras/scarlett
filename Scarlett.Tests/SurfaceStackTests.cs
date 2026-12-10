@@ -435,5 +435,145 @@ namespace Scarlett.Tests
             Assert.False(stack.Intercept(PadButton.A));
             Assert.Equal(new[] { "switch up", "switch down" }, log);
         }
+
+        [Fact]
+        public void AScreenOpenedOverThePanelsGetsThePressesAheadOfThem()
+        {
+            // Quick access's card opened while Settings is open: the card has the presses, Settings stays as it is.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var home = new Screen("home", log);
+            var settings = new Screen("panels", log);
+            var card = new Screen("card", log);
+            stack.SetBase(home);
+            stack.OpenPanels(settings, 1);
+            stack.PushOverPanels(card);
+
+            Assert.Same(card, stack.Top);
+            Assert.True(stack.PanelsCovered);
+            Assert.Same(settings, stack.Panels);
+            Assert.Equal(1, stack.PanelsUnder(card));
+            log.Clear();
+            Assert.True(stack.Route(PadButton.A));
+            Assert.Equal(new[] { "card A" }, log);
+
+            // A press the card doesn't use falls through to the panels under it, then the tab.
+            log.Clear();
+            card.Uses = false;
+            settings.Uses = false;
+            stack.Route(PadButton.LB);
+            Assert.Equal(new[] { "card LB", "panels LB", "home LB" }, log);
+        }
+
+        [Fact]
+        public void APanelOpenedFromTheScreenOverThePanelsGoesOverItUntilItCloses()
+        {
+            // The card over Settings opens a controller map: the map has the presses, then the card again once it closes.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var settings = new Screen("panels", log);
+            var card = new Screen("card", log);
+            stack.SetBase(new Screen("home", log));
+            stack.OpenPanels(settings, 1);
+            stack.PushOverPanels(card);
+            stack.OpenPanels(settings, 2);
+
+            Assert.False(stack.PanelsCovered);
+            Assert.Same(settings, stack.Top);
+            log.Clear();
+            stack.Route(PadButton.B);
+            Assert.Equal(new[] { "panels B" }, log);
+
+            stack.PanelClosed(1);
+            Assert.True(stack.PanelsCovered);
+            Assert.Same(card, stack.Top);
+            log.Clear();
+            stack.Route(PadButton.B);
+            Assert.Equal(new[] { "card B" }, log);
+        }
+
+        [Fact]
+        public void ClosingTheScreenOverThePanelsGivesThemThePressesAgain()
+        {
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var settings = new Screen("panels", log);
+            var card = new Screen("card", log);
+            stack.SetBase(new Screen("home", log));
+            stack.OpenPanels(settings, 1);
+            stack.PushOverPanels(card);
+            stack.Remove(card);
+
+            Assert.False(stack.PanelsCovered);
+            Assert.Same(settings, stack.Top);
+            Assert.Equal(0, stack.PanelsUnder(card));
+            log.Clear();
+            stack.Route(PadButton.A);
+            Assert.Equal(new[] { "panels A" }, log);
+        }
+
+        [Fact]
+        public void PanelsClosedUnderTheScreenAndOpenedAgainGoOverIt()
+        {
+            // Settings closes under the card (something closed every panel), then the card opens a panel: that one is over it.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var panels = new Screen("panels", log);
+            var card = new Screen("card", log);
+            stack.SetBase(new Screen("home", log));
+            stack.OpenPanels(panels, 1);
+            stack.PushOverPanels(card);
+            stack.ClosePanels(panels);
+
+            Assert.Equal(0, stack.PanelsUnder(card));
+            Assert.Same(card, stack.Top);
+            Assert.False(stack.PanelsCovered);
+
+            stack.OpenPanels(panels, 1);
+            Assert.Same(panels, stack.Top);
+            log.Clear();
+            stack.Route(PadButton.A);
+            Assert.Equal(new[] { "panels A" }, log);
+        }
+
+        [Fact]
+        public void WithNoPanelOpenAScreenOverThePanelsIsAnyScreen()
+        {
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var card = new Screen("card", log);
+            var panels = new Screen("panels", log);
+            stack.SetBase(new Screen("home", log));
+            stack.PushOverPanels(card);
+
+            Assert.Equal(0, stack.PanelsUnder(card));
+            Assert.Same(card, stack.Top);
+            // A panel opened from it goes over it, as over any screen.
+            stack.OpenPanels(panels, 1);
+            Assert.Same(panels, stack.Top);
+            log.Clear();
+            stack.Route(PadButton.B);
+            Assert.Equal(new[] { "panels B" }, log);
+        }
+
+        [Fact]
+        public void AScreenOpenedTheUsualWayStillGoesUnderThePanels()
+        {
+            // The full in-game menu's rule is unchanged: the panels open when it opened keep the presses.
+            var log = new List<string>();
+            var stack = new SurfaceStack();
+            var panels = new Screen("panels", log);
+            var menu = new Screen("menu", log);
+            stack.SetBase(new Screen("home", log));
+            stack.OpenPanels(panels, 2);
+            stack.Push(menu);
+
+            Assert.Equal(0, stack.PanelsUnder(menu));
+            Assert.False(stack.PanelsCovered);
+            Assert.Same(panels, stack.Top);
+            log.Clear();
+            stack.Route(PadButton.A);
+            Assert.Equal(new[] { "panels A" }, log);
+        }
     }
 }
