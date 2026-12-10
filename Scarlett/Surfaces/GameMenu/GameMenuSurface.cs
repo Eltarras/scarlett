@@ -37,11 +37,12 @@ namespace Scarlett.Surfaces
 
     /// <summary>
     /// Scarlett's menu: the Command Center button opens it full screen over a running game (its tabs along a top bar or
-    /// down a side rail, Settings → System → Menu layout), and as a sidebar over Home when Scarlett itself is in front
-    /// (as View does there). Games are held in place while the overlay is open. Games that cannot be frozen use Escape to
-    /// pause. Tabs: Game (resume, home, suspend, close, quick tiles; only over a game), Performance (power, the screen,
-    /// graphics, the overlay), Controller, System (power at the far end). Settings go through the same commands as the
-    /// Game Bar widget (CommandCenterBridge).
+    /// down a side rail, Settings → System → Menu layout), and as Quick access's card over Home when Scarlett itself is in
+    /// front (as View does there). Games are held in place while the overlay is open. Games that cannot be frozen use
+    /// Escape to pause. Tabs: Game (over a game resume, home, suspend, close, quick tiles; on the card what is open and
+    /// what was played lately), Performance (power, the screen, graphics, the overlay; Command Center's tiles on the card),
+    /// Controller, System (power at the far end). Settings go through the same commands as the Game Bar widget
+    /// (CommandCenterBridge).
     ///
     /// The view for <see cref="GameMenuViewModel"/>, on the surface stack over everything else while it is open. Over a game
     /// it shows in a window of its own over the game, which shows through it, darkened: frozen under a window that leaves
@@ -50,10 +51,10 @@ namespace Scarlett.Surfaces
     /// window can't have the focus. The panels it opens (Settings, the controller maps, the living room's Quick
     /// settings), the resume screen and the tour are the shell's, reached through <see cref="IShellHost"/>.
     ///
-    /// The same menu is also the quick menu, shown as "Quick access" (GameMenuSurface.QuickMenu.cs and .QuickGameTab.cs):
-    /// the Home sidebar's frame in a window of its own beside a game or app that keeps running, with every tab. One of the
-    /// three is open at a time. Which tabs, Game tab buttons and quick tiles show, in what order, is the model's
-    /// (GameMenuEntries); the view draws each by its ID.
+    /// The card, "Quick access" (GameMenuSurface.QuickMenu.cs and .QuickGameTab.cs), is drawn the same over Home (in
+    /// Scarlett's window) and as the quick menu (in a window of its own beside a game or app that keeps running), with
+    /// every tab. One of the three presentations is open at a time. Which tabs, Game tab buttons, sections and quick tiles
+    /// show, in what order, is the model's (GameMenuEntries); the view draws each by its ID.
     /// </summary>
     internal sealed partial class GameMenuSurface : ISurface
     {
@@ -166,14 +167,14 @@ namespace Scarlett.Surfaces
             switch (id)
             {
                 case GameMenuViewModel.Resume: ResumeFromMenu(); break;
-                case GameMenuViewModel.Home: if (_menuQuick) QuickMenuGoHome(); else MenuGoHome(); break;
+                case GameMenuViewModel.Home: if (_menuInQuickWindow) QuickMenuGoHome(); else MenuGoHome(); break;
                 case GameMenuViewModel.Suspend: MenuSuspend(); break;
                 case GameMenuViewModel.CloseGame: MenuAskClose(); break;
                 case GameMenuViewModel.SwitchTo when argument is string key: MenuSwitchTo(key); break;
                 case GameMenuViewModel.SwitchToRunning when argument is string key: QuickSwitchToRunning(key); break;
                 case GameMenuViewModel.StartRecent when argument is string key: QuickStartRecent(key); break;
                 case GameMenuViewModel.Close:
-                    if (_menuQuick) CloseQuickMenu("B", giveBack: true);
+                    if (_menuInQuickWindow) CloseQuickMenu("B", giveBack: true);
                     else if (_menuHome) CloseHomeMenu();
                     else ResumeFromMenu();
                     break;
@@ -196,8 +197,8 @@ namespace Scarlett.Surfaces
             _ => L10n.Get("Controller"),
         };
 
-        /// <summary>A tab's name in the menu open now: Quick access names its Performance tab Command Center, after the widget it replaces.</summary>
-        private string TabName(MenuTab tab) => _menuQuick && tab == MenuTab.Performance ? L10n.Get("CommandCenter") : MenuTabName(tab);
+        /// <summary>A tab's name in the menu open now: the card (Quick access) names its Performance tab Command Center, after the widget it replaces.</summary>
+        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? L10n.Get("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
@@ -239,7 +240,8 @@ namespace Scarlett.Surfaces
         private TextBlock? _menuHeading;            // the side rail: the settings tab's name in the top line
         private FrameworkElement? _menuTopStatus;   // the side rail: the status in the top line, on the Game tab
         private DateTime? _menuStartedAt;           // when the game started, for "playing for"
-        private IReadOnlyList<string>? _menuTileIds; // the quick tiles the Game tab was built with (GameMenuViewModel.PickTiles)
+        private IReadOnlyList<string>? _menuTileIds; // the quick tiles the tab was built with (GameMenuViewModel.PickTiles)
+        private string _menuTileContext = GameMenuViewModel.OverGameContext; // and for which context they were picked
         private ImageSource? _menuBackdropReuse;    // the blurred game, kept when the menu is rebuilt in place
         // The settings tabs' description (full screen), along the foot of the tab: the focused control's title, its
         // description and a live line.
@@ -271,9 +273,10 @@ namespace Scarlett.Surfaces
         public bool OwnsFocus => MenuOwnsFocus;
         /// <summary>What the menu is drawn in: panels opened from it go over it here.</summary>
         public Grid Overlay => GameMenuOverlay;
-        /// <summary>The sidebar over Home (null otherwise), which the tour points at.</summary>
+        /// <summary>The card over Home (null otherwise), which the tour points at.</summary>
         public FrameworkElement? Sidebar => _menuSidebar;
-        public double SidebarWidth => _menuSidebarWidth;
+        /// <summary>How far the card reaches in from the window's left edge: its width and its margin.</summary>
+        public double SidebarWidth => _menuSidebarWidth + SidebarLeft;
         /// <summary>The tour shows its preview of the menu.</summary>
         public bool TourPreviewShowing => _tourMenuShowing;
 
@@ -486,8 +489,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The menu over Home, with no game: View or the header's power button, and the Command Center button while
-        /// Scarlett is in front. Home stays visible, dimmed, behind it; nothing is paused or frozen. Opens on System
-        /// unless a tab is asked for. (The shell checks first that Scarlett is up and the tour lets it open.)
+        /// Scarlett is in front. It is Quick access's card, in Scarlett's own window: Home stays visible, dimmed, behind
+        /// and around it; nothing is paused or frozen. Opens on the Game tab's lists (ScarlettMenu.Opening) unless a tab is
+        /// asked for (the header's power button and the tour ask for System). (The shell checks first that Scarlett is up
+        /// and the tour lets it open.)
         /// </summary>
         public void OpenHomeMenu(MenuTab? tab = null)
         {
@@ -499,6 +504,9 @@ namespace Scarlett.Surfaces
             CloseAllPanels(); // panels take presses before the menu
             _menuGame = null;
             _menuHwnd = IntPtr.Zero;
+            _menuApp = null;
+            _menuProgramName = null;
+            _quickClosed.Clear();
             _menuPaused = false;
             _menuAllowFreeze = false;
             _model.OpenOverHome(tab);
@@ -550,8 +558,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Over Home the menu is a sidebar in Scarlett's window, below the tour so the tour can talk about it. Its light dim
-        /// over the rest of Home is part of the menu's visuals (BuildHomeSidebar), so it fades in with the sidebar.
+        /// Over Home the menu is the card in Scarlett's window, below the tour so the tour can talk about it. Its light dim
+        /// over Home is part of the menu's visuals (BuildHomeSidebar), so it fades in with the card.
         /// </summary>
         private void ShowHomeMenuInShell()
         {
@@ -567,7 +575,7 @@ namespace Scarlett.Surfaces
             GameMenuOverlay.Focus(FocusState.Programmatic);
         }
 
-        /// <summary>Toasts from the sidebar's rows show over the sidebar, not in the middle of Home; elsewhere they are centred.</summary>
+        /// <summary>Toasts from the card's rows show over the card, not in the middle of Home; elsewhere they are centred.</summary>
         private void PlaceToast(bool overSidebar)
         {
             // The toast's row of spinner and text, through the toast itself: ToastText.Parent is null while the toast is
@@ -846,7 +854,7 @@ namespace Scarlett.Surfaces
 
         // In Scarlett's window: that window is in front. Over a running game: the menu's window is. Over a frozen game:
         // the menu's window is up and the game keeps the focus. The quick menu: its own window is in front.
-        private bool MenuOwnsFocus => _menuQuick
+        private bool MenuOwnsFocus => _menuInQuickWindow
             ? _quickWindow?.IsOnScreen == true && GameSession.IsForeground(_quickWindow.Handle)
             : _menuInShell
             ? GameSession.IsForeground(App.MainHwnd)
@@ -897,7 +905,7 @@ namespace Scarlett.Surfaces
         public void CloseForShell()
         {
             // Over Home there is no game, and the quick menu pauses none: a game paused earlier keeps its mark.
-            if (!_menuHome && !_menuQuick) _homeFeed.PausedKey = _menuPaused ? _menuGame?.Key : null;
+            if (!_menuHome && !_menuInQuickWindow) _homeFeed.PausedKey = _menuPaused ? _menuGame?.Key : null;
             HideGameMenu();
         }
 
@@ -939,7 +947,7 @@ namespace Scarlett.Surfaces
             t.Interval = TimeSpan.FromSeconds(1);
             t.Tick += (_, _) =>
             {
-                if (_menuQuick && QuickMenuLostFocus("timer")) return;
+                if (_menuInQuickWindow && QuickMenuLostFocus("timer")) return;
                 if (_menuFreeze != null && !MenuOwnsFocus && !_menuResuming)
                 {
                     _homeFeed.PausedKey = _menuPaused ? _menuGame?.Key : null;
@@ -960,7 +968,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void HideGameMenu(bool atOnce = false)
         {
-            bool home = _menuHome, quick = _menuQuick;
+            bool home = _menuHome, quick = _menuInQuickWindow;
             if (!home && !quick)
             {
                 ClipRecorder.MenuOver = false;
@@ -1168,13 +1176,17 @@ namespace Scarlett.Surfaces
             return true;
         }
 
-        /// <summary>Resume another game, following the user's automatic suspension preference.</summary>
+        /// <summary>
+        /// Resume another game, following the user's automatic suspension preference. Over Home (the card's Open now) no
+        /// game is under the menu: a game running behind Home is suspended first, as Home's own Resume does.
+        /// </summary>
         private async void MenuSwitchTo(string key)
         {
             if (!SuspendMenuGameForSwitch()) return;
+            var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
+            if (_menuHome && next != null) _homeFeed.SuspendRunningOtherThan(next);
             HandFocusFromMenuWindow(App.MainHwnd); // the resume screen is Scarlett's
             HideGameMenu();
-            var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
             if (next != null)
             {
                 ShowResumeTransition(next);
@@ -1191,7 +1203,7 @@ namespace Scarlett.Surfaces
         private void OpenFromMenu(Action open)
         {
             if (_menuHome) HideGameMenu();
-            else if (_menuQuick) QuickMenuGoHome(); // the game keeps running: nothing to press Esc for on the way back
+            else if (_menuInQuickWindow) QuickMenuGoHome(); // the game keeps running: nothing to press Esc for on the way back
             else MenuGoHome();
             open();
         }
@@ -1236,7 +1248,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>What Close game closes: the game under the menu, or in Quick access the library app it is over.</summary>
-        private Game? MenuCloseTarget => _menuGame ?? (_menuQuick ? _menuApp : null);
+        private Game? MenuCloseTarget => _menuGame ?? (_menuInQuickWindow ? _menuApp : null);
 
         private void MenuStartClose()
         {
@@ -1438,7 +1450,7 @@ namespace Scarlett.Surfaces
                 // View closes the menu over Home, where it opened it; over a game it stays ignored.
                 case PadButton.View: if (_menuHome) CloseHomeMenu(); return;
                 // Y anywhere in the quick menu: the full menu over the game (when it offers that).
-                case PadButton.Y when _menuQuick: _model.Run(GameMenuViewModel.FullMenu); return;
+                case PadButton.Y when _menuInQuickWindow: _model.Run(GameMenuViewModel.FullMenu); return;
                 case PadButton.LB: if (_model.Run(GameMenuViewModel.PreviousTab)) ShowMenuTab(); return;
                 case PadButton.RB: if (_model.Run(GameMenuViewModel.NextTab)) ShowMenuTab(); return;
             }
@@ -1709,10 +1721,10 @@ namespace Scarlett.Surfaces
                     if (!_menuOpen || _menuVisuals != visuals) return;
                     if (started < _menuLocalAt.AddMilliseconds(300)) return; // older than a change just made here
                     _menuState = st;
-                    // The tiles were built before the state said which of them apply (brightness, and in Quick access the
+                    // The tiles were built before the state said which of them apply (brightness, and on the card the
                     // frame rate limit, the game profile and desktop controls), or that has changed since: again.
-                    if ((_model.Tab == MenuTab.Game || QuickMenuTilesShown) && _menuTileIds != null && _menuTileDevice != null && _menuGrabbed == null
-                        && !_menuTileIds.SequenceEqual(GameMenuViewModel.TilesFor(StateTileDevice(_menuTileDevice, st), QuickMenuTilesShown)))
+                    if (_menuTileIds != null && _menuTileDevice != null && _menuGrabbed == null
+                        && !_menuTileIds.SequenceEqual(GameMenuViewModel.TilesFor(StateTileDevice(_menuTileDevice, st), _menuTileContext)))
                     {
                         FillMenuRows();
                         return;
@@ -1786,7 +1798,7 @@ namespace Scarlett.Surfaces
 
         private void ResizeMenuAfterDisplayChange()
         {
-            if (_menuQuick) { PlaceQuickMenu(); return; }
+            if (_menuInQuickWindow) { PlaceQuickMenu(); return; }
             if (MenuOwnWindow is not { } window || !MenuOwnsFocus) return;
             try { window.ShowOver(_menuHwnd); }
             catch (Exception ex) { DebugLogger.Log($"[GameMenu] could not resize for display mode: {ex.Message}"); }
@@ -2088,7 +2100,7 @@ namespace Scarlett.Surfaces
             // Rebuilt in place (another layout chosen from the menu), it shows at once: the old one is gone already.
             var visuals = new Grid { Opacity = shown ? 1 : 0, OpacityTransition = new ScalarTransition { Duration = MenuFade } };
             _menuVisuals = visuals;
-            if (_menuQuick && previewHost == null) BuildQuickSidebar(visuals);
+            if (_menuInQuickWindow && previewHost == null) BuildQuickSidebar(visuals);
             else if (_menuHome && previewHost == null) BuildHomeSidebar(visuals);
             else BuildFullScreenMenu(visuals, previewHost);
 
@@ -2190,7 +2202,7 @@ namespace Scarlett.Surfaces
                 },
             });
 
-            // LB, the tabs (icons, as in the sidebar over Home) and RB on one line, the dot on a line of its own under them.
+            // LB, the tabs (icons, as on the card) and RB on one line, the dot on a line of its own under them.
             var strip = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 18, RowSpacing = 2 };
             for (int c = 0; c < 3; c++) strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             strip.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -2434,28 +2446,27 @@ namespace Scarlett.Surfaces
         private static double SidebarMaxWidth => Metrics.GameMenu.SidebarMaxWidth;
         /// <summary>The sidebar's inner margin; the list, the dialogs and the toast keep to it.</summary>
         private static double SidebarInset => Metrics.GameMenu.SidebarInset;
-        /// <summary>How dark Home gets beside the sidebar: light, so its art stays easy to see.</summary>
+        /// <summary>How dark Home gets beside the card: light, so its art stays easy to see.</summary>
         private const byte SidebarHomeDim = 0x4D; // ≈ 30 %
-        /// <summary>The sidebar's panel over Home: a touch translucent over Home's dim.</summary>
-        private const byte SidebarHomeAlpha = 0xF5; // ≈ 96 %
         /// <summary>
-        /// The sidebar's panel in Quick access: slightly see-through, so the game running beside it still shows a little
-        /// behind it, while its rows read as on a solid panel. Its dialogs and pickers keep their own opaque surfaces.
+        /// The card's panel (Quick access, beside a game or app and over Home): slightly see-through, so what is beside it
+        /// still shows a little behind it, while its rows read as on a solid panel. Its dialogs and pickers keep their own
+        /// opaque surfaces.
         /// </summary>
         private const byte SidebarQuickAlpha = 0xE6; // ≈ 90 %
-        /// <summary>Both sidebars slide in from the left (and Quick access's fades in) over this, a theme's Motion tokens.</summary>
+        /// <summary>The card slides in from the left (and in its own window fades in) over this, a theme's Motion tokens.</summary>
         private static TimeSpan SidebarSlide => Motion.Normal;
-        /// <summary>Quick access's sidebar leaves quicker than it comes, so the game is back in view at once.</summary>
+        /// <summary>The card leaves its own window quicker than it comes, so the game is back in view at once.</summary>
         private static TimeSpan SidebarLeave => Motion.Fast;
         private Border? _menuSidebar;
         private double _menuSidebarWidth = SidebarMinWidth;
         /// <summary>
-        /// Quick access's panel is a card floating over the game: set in from the screen's edges by this much all round,
-        /// with rounded corners and a hairline edge. The Home sidebar stays flush with the window's edge.
+        /// The card floats: set in from the screen's edges by this much all round, with rounded corners and a hairline
+        /// edge, beside a game and over Home alike.
         /// </summary>
         private static double QuickCardMargin => Metrics.GameMenu.QuickCardMargin;
-        /// <summary>Where the sidebar's panel starts from the left: at the edge over Home, the card's margin in Quick access.</summary>
-        private double SidebarLeft => _menuQuick ? QuickCardMargin : 0;
+        /// <summary>Where the menu's panel starts from the left: the card's margin.</summary>
+        private double SidebarLeft => _menuCard ? QuickCardMargin : 0;
         /// <summary>How far left the panel goes to be out of sight: its width and what it sits in from the edge.</summary>
         private double SidebarTravel => _menuSidebarWidth + SidebarLeft;
         /// <summary>The width of Quick access's window, in design units: the card and its margin on both sides.</summary>
@@ -2470,83 +2481,73 @@ namespace Scarlett.Surfaces
         };
 
         /// <summary>
-        /// The menu over Home: a sidebar on the left (as the app's side panels look and move), Home lightly dimmed to its
-        /// right. A tap on Home closes it. Its tabs are icons, the current one with its name; the rows are the same as the
-        /// full-screen menu's (BuildMenuSettings draws them narrower here).
+        /// The menu over Home: Quick access's card (BuildSidebarFrame) in Scarlett's own window, Home lightly dimmed behind
+        /// it and around it. A tap on Home closes it. About a third of the window wide, set in by the card's margin.
         /// </summary>
         private void BuildHomeSidebar(Grid visuals)
         {
-            double room = Root.ActualWidth > 0 ? Root.ActualWidth : 1280;
-            _menuSidebarWidth = Math.Clamp(room / 3, SidebarMinWidth, SidebarMaxWidth);
+            // The same rule as beside a game (no width yet: the design width's third).
+            _menuSidebarWidth = QuickMenu.SidebarWidth(Root.ActualWidth, SidebarMinWidth, SidebarMaxWidth);
 
+            visuals.Children.Add(HomeDim());
+            BuildSidebarFrame(visuals);
+        }
+
+        /// <summary>The dim part over Home under the card: Home stays easy to see, and a tap on it closes the menu.</summary>
+        private FrameworkElement HomeDim()
+        {
             var dim = new Border { Background = Paint(Palette.ShadeAt(SidebarHomeDim)) };
             dim.Tapped += (_, e) => { e.Handled = true; CloseHomeMenu(); };
-            visuals.Children.Add(dim);
-
-            BuildSidebarFrame(visuals, quick: false);
+            return dim;
         }
 
         /// <summary>
-        /// The sidebar itself, over Home or (<paramref name="quick"/>) as the quick menu beside a game: the tab strip, the
-        /// tab's rows (<see cref="_menuBody"/>) and the hints, on a panel <see cref="_menuSidebarWidth"/> wide at the left.
-        /// Over Home the clock and battery head it and it slides in over Home's dim. The quick menu has its own window,
-        /// just as wide, beside a game that keeps running: slightly see-through, sliding and fading in, its Full menu row
-        /// (<see cref="_quickFullMenuHost"/>) and the clock and battery along the foot, beside the hints. Both move by
-        /// the same Motion tokens (SidebarSlide, SidebarLeave), so a theme changes both.
+        /// The card itself, Quick access, beside a game or app (in its own window) or over Home (in Scarlett's): the tab
+        /// strip, the tab's rows (<see cref="_menuBody"/>), and along the foot the clock and battery beside the hints, on a
+        /// slightly see-through panel <see cref="_menuSidebarWidth"/> wide, set in from the edges with rounded corners and
+        /// an edge all round. In its own window the Full menu row (<see cref="_quickFullMenuHost"/>) sits above the foot.
+        /// It starts away to the left and slides in once shown (SidebarIn): over Home as the menu fades in over it; in its
+        /// own window fading in too, since nothing else of the menu does there. Both move by the same Motion tokens
+        /// (SidebarSlide, SidebarLeave), so a theme changes both.
         /// </summary>
-        private void BuildSidebarFrame(Grid visuals, bool quick)
+        private void BuildSidebarFrame(Grid visuals)
         {
-            var layout = new Grid { Padding = new Thickness(SidebarInset, quick ? 22 : 30, SidebarInset, 18) };
-            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            bool window = _menuInQuickWindow;
+            var layout = new Grid { Padding = new Thickness(SidebarInset, 22, SidebarInset, 18) };
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layout.RowDefinitions.Add(new RowDefinition());
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            if (quick) layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            // Clock and battery (ApplyMenuState fills them in), then the tabs. The quick menu has them along its foot.
-            _menuStatus = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Medium, Margin = new Thickness(6, 0, 6, 16) };
-            if (!quick) layout.Children.Add(_menuStatus);
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             var strip = SidebarTabStrip();
-            Grid.SetRow(strip, 1);
             layout.Children.Add(strip);
 
             _menuBody = new Grid();
-            Grid.SetRow(_menuBody, 2);
+            Grid.SetRow(_menuBody, 1);
             layout.Children.Add(_menuBody);
-            if (quick) layout.RowDefinitions[0].Height = new GridLength(0); // no clock at the top: it is along the foot
 
-            var hints = SidebarHints();
-            if (quick)
+            // The Full menu row in its own window (FillMenuRows puts it in, when it is offered), then the foot: clock and
+            // battery (ApplyMenuState fills them in) beside the hints.
+            if (window)
             {
-                // The Full menu row (FillMenuRows puts it in, when it is offered), then the foot.
                 _quickFullMenuHost = new Grid();
-                Grid.SetRow(_quickFullMenuHost, 3);
+                Grid.SetRow(_quickFullMenuHost, 2);
                 layout.Children.Add(_quickFullMenuHost);
-                var foot = QuickSidebarFoot(_menuStatus, hints);
-                Grid.SetRow(foot, 4);
-                layout.Children.Add(foot);
             }
-            else
-            {
-                Grid.SetRow(hints, 3);
-                layout.Children.Add(hints);
-            }
+            _menuStatus = new TextBlock { FontWeight = TypeRamp.Medium };
+            var foot = QuickSidebarFoot(_menuStatus, SidebarHints());
+            Grid.SetRow(foot, 3);
+            layout.Children.Add(foot);
 
-            // A touch translucent over Home's dim, flush with the edge; slightly see-through beside a game, a card set in
-            // from the edges with rounded corners and an edge all round. Both start away to the left and
-            // slide in once shown (SidebarIn): over Home as the menu fades in over it, in Quick access fading in too,
-            // since nothing else of the menu does there.
             _menuSidebar = new Border
             {
                 Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
-                Background = Paint(Palette.Alpha(Palette.Surface, quick ? SidebarQuickAlpha : SidebarHomeAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
-                BorderThickness = quick ? new Thickness(1) : new Thickness(0, 0, 1, 0),
-                Margin = new Thickness(quick ? QuickCardMargin : 0), CornerRadius = quick ? Shape.CornerXXL : new CornerRadius(0),
+                Background = Paint(Palette.Alpha(Palette.Surface, SidebarQuickAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
+                BorderThickness = new Thickness(1), Margin = new Thickness(QuickCardMargin), CornerRadius = Shape.CornerXXL,
                 Child = layout,
             };
-            SidebarAway(_menuSidebar, SidebarTravel, fade: quick);
-            SidebarMotion(_menuSidebar, SidebarSlide, fade: quick);
+            SidebarAway(_menuSidebar, SidebarTravel, fade: window);
+            SidebarMotion(_menuSidebar, SidebarSlide, fade: window);
             visuals.Children.Add(_menuSidebar);
         }
 
@@ -2722,8 +2723,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The dark layer under a dialog or dropdown: the whole screen over a game; over Home, only the sidebar; in Quick
-        /// access, only its card, with the card's corners.
+        /// The dark layer under a dialog or dropdown: the whole screen over a game; on the card (beside a game or app, and
+        /// over Home), only the card, with its corners.
         /// </summary>
         private Grid MenuScrim() => _menuSidebar != null
             ? new Grid
@@ -2733,7 +2734,7 @@ namespace Scarlett.Surfaces
             }
             : new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
 
-        /// <summary>Dialogs and dropdowns over the menu: centred over a game; over Home, inside the sidebar.</summary>
+        /// <summary>Dialogs and dropdowns over the menu: centred over a game; on the card, inside it.</summary>
         private void PlaceOverMenu(FrameworkElement box, double width)
         {
             if (_menuSidebar != null)
@@ -2826,12 +2827,12 @@ namespace Scarlett.Surfaces
             if (!_menuRail) _menuLiveStatus = null; // the top bar's is in the Game tab's hero
             // The performance overlay would sit on the menu's top bar; it stays only where its own settings are. Over
             // Home it is left alone: the menu isn't over a game there. Beside the quick menu it stays up, moved clear of it.
-            if (!_menuHome && !_menuQuick) OverlayService.HideForMenu(_menuOpen && _model.Tab != MenuTab.Performance);
-            if (_model.Tab == MenuTab.Game && _menuQuick) BuildQuickGameTab();
+            if (!_menuHome && !_menuInQuickWindow) OverlayService.HideForMenu(_menuOpen && _model.Tab != MenuTab.Performance);
+            if (_model.Tab == MenuTab.Game && _menuCard) BuildQuickGameTab();
             else if (_model.Tab == MenuTab.Game) BuildMenuGameTab();
-            else if (QuickMenuTilesShown) BuildQuickPerformanceTab();
+            else if (CardTilesShown) BuildQuickPerformanceTab();
             else BuildMenuSettings(_model.Tab);
-            if (_menuQuick) AddQuickFullMenuRow();
+            if (_menuInQuickWindow) AddQuickFullMenuRow();
             _model.ItemsBuilt(_menuItems.Count);
             UpdateMenuFocus();
             ApplyMenuState();
@@ -3161,24 +3162,25 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void BuildQuickTiles(Grid main)
         {
-            var tiles = BuildQuickTileGrid(QuickTileColumns, quick: false);
+            var tiles = BuildQuickTileGrid(QuickTileColumns, GameMenuViewModel.OverGameContext);
             Grid.SetRow(tiles, 1);
             Grid.SetColumn(tiles, 1);
             main.Children.Add(tiles);
         }
 
         /// <summary>
-        /// The quick tiles in a grid <paramref name="columns"/> across, the Power tile two columns wide: the Game tab's
-        /// (four across), or Quick access's Command Center tab (<paramref name="quick"/>: two across, so Power takes the
-        /// whole width), which has the widget's tiles too (GameMenuViewModel.TilesFor). Which tiles, and in what order, is
-        /// the model's; this draws each by its ID. The tile grid part.
+        /// The quick tiles in a grid <paramref name="columns"/> across, the Power tile two columns wide: the full menu's Game
+        /// tab's (four across, <paramref name="context"/> over a game), or the card's Command Center tab (two across, so
+        /// Power takes the whole width; quick or home), which has the widget's tiles too (GameMenuViewModel.TilesFor).
+        /// Which tiles, and in what order, is the model's; this draws each by its ID. The tile grid part.
         /// </summary>
-        private Grid BuildQuickTileGrid(int columns, bool quick)
+        private Grid BuildQuickTileGrid(int columns, string context)
         {
             var device = MenuTileDevice(_menuState);
-            var ids = _model.PickTiles(device, quick);
+            var ids = _model.PickTiles(device, context);
             _menuTileIds = ids;
             _menuTileDevice = device;
+            _menuTileContext = context;
 
             int cells = ids.Count + (ids.Contains("power") ? 1 : 0);
             var tiles = new Grid { RowSpacing = QuickTileGap, ColumnSpacing = QuickTileGap, VerticalAlignment = VerticalAlignment.Top };
@@ -3427,7 +3429,7 @@ namespace Scarlett.Surfaces
         private static SolidColorBrush ControlFill => Paint(MenuControl);
         private static TimeSpan ControlMotion => Motion.Fast;
 
-        /// <summary>The kind of control a settings row is, full screen (in the Home sidebar every row is a list row).</summary>
+        /// <summary>The kind of control a settings row is, full screen (on the card every row is a list row).</summary>
         private enum RowKind
         {
             /// <summary>On / off: a switch at the row's end; A flips it (the row's adjust).</summary>
@@ -3472,20 +3474,32 @@ namespace Scarlett.Surfaces
             });
         }
 
-        // Settings tabs. In the Home sidebar: one list with section headings; Up / Down move, Left / Right change the
+        // Settings tabs. On the card: one list with section headings; Up / Down move, Left / Right change the
         // value, A changes it too or runs the action; dense, with no descriptions. Full screen: each section a card in up
         // to three columns (the board pages sideways when they don't fit), with its own kinds of controls: switches,
         // choice buttons side by side, sliders held with A, dropdowns, action buttons and tiles, and live figures. The
         // focused control's description shows along the foot.
-        private void BuildMenuSettings(MenuTab tab)
+        // Under the card's tiles (<paramref name="tiles"/>: the Command Center tab over Home), the sidebar's list is
+        // returned for the tab to put under them, without the rows a tile there already stands for (TiledRow).
+        private StackPanel? BuildMenuSettings(MenuTab tab, IReadOnlyList<string>? tiles = null)
         {
             bool narrow = _menuSidebar != null;
+            bool underTiles = narrow && tiles != null;
             double listWidth = narrow ? MenuListWidth : 0;
             var cols = new StackPanel
             {
                 Spacing = 5, Width = listWidth, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0, 6, 0, 24),
             };
-            if (narrow) _menuList = cols;
+            if (underTiles)
+            {
+                // In the tab's own column, which follows the card's width (FitMenuList), below the tiles.
+                cols.Width = double.NaN;
+                cols.HorizontalAlignment = HorizontalAlignment.Stretch;
+                cols.Padding = new Thickness(0, SettingsTopPad, 0, 0);
+            }
+            else if (narrow) _menuList = cols;
+            // A row a tile above already stands for is left out (the tile does what it does).
+            bool Tiled(string tile) => underTiles && TiledRow(tiles!, tile);
             var shape = narrow ? default : MenuBoardShape();
             double cardWidth = shape.Width;
             double inner = cardWidth - 2 * CardPadX;   // a control's width inside its card
@@ -4010,10 +4024,12 @@ namespace Scarlett.Surfaces
                         }
                     }
                     // The frame rate limit, in the card of the power limits because it follows the game the same way: with Game
-                    // profile on it is the game's own, otherwise (and over Home) the default (FrameLimit). Hidden where the
-                    // graphics driver doesn't have one. Full screen it is a dropdown; in the sidebar Left / Right step it.
+                    // profile on it is the game's own, otherwise the default (FrameLimit). Hidden where the graphics driver
+                    // doesn't have one. Full screen it is a dropdown; in a sidebar Left / Right step it. Under the card's
+                    // tiles (over Home) the frame rate limit tile stands for it, and changes the default.
                     void FrameLimitRow(StackPanel body)
                     {
+                        if (Tiled(GameMenuViewModel.FrameLimitTile)) return;
                         if (st0 == null || MenuFrameLimitSupported(st0))
                             Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), narrow ? null : MenuPickFrameLimit, !narrow ? null : dir =>
                             {
@@ -4021,7 +4037,7 @@ namespace Scarlett.Surfaces
                                 int cur = MenuFrameLimit(st);
                                 int next = Step(MenuFrameLimitSteps(st, cur), cur, dir);
                                 if (next != cur) MenuSetFrameLimit(next);
-                            }, L10n.Get(_menuHome ? "FrameRateLimitDefaultDescription" : "FrameRateLimitDescription"), MenuFrameLimitSupported);
+                            }, L10n.Get("FrameRateLimitDescription"), MenuFrameLimitSupported);
                     }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
@@ -4072,7 +4088,7 @@ namespace Scarlett.Surfaces
                                 L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
                                 fraction: st => MenuMode(st) == "manual" ? (MenuWatts(st) - 7) / 28.0 : 0, extra: MenuDrawLine);
                             FrameLimitRow(body);
-                            // What the device draws now, while there is a reading (full screen; the sidebar is never over a game).
+                            // What the device draws now, while there is a reading (full screen; over a game the card has tiles on this tab instead).
                             if (!narrow)
                                 Readout(body, L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : null, hideEmpty: true);
                         }
@@ -4096,16 +4112,17 @@ namespace Scarlett.Surfaces
                             ChangeMenuDisplay(int.Parse(p[0]), int.Parse(p[1]), (int)(Num(Obj(st, "disp"), "hz") ?? 0));
                         }))).ToList());
                     }, null, L10n.Get("LowerResolutionsRunFasterAndUseLessPower"));
-                    Row(body, RowKind.Dropdown, L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
-                    {
-                        var st = St(); if (st == null) return;
-                        int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
-                        OpenPicker(L10n.Get("RefreshRate"), Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
+                    if (!Tiled(GameMenuViewModel.RefreshRateTile))
+                        Row(body, RowKind.Dropdown, L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", () =>
                         {
-                            ChangeMenuDisplay(0, 0, r);
-                        }))).ToList());
-                    }, null);
-                    if (!DeviceProfile.IsLivingRoom)
+                            var st = St(); if (st == null) return;
+                            int cur = (int)(Num(Obj(st, "disp"), "hz") ?? 0);
+                            OpenPicker(L10n.Get("RefreshRate"), Rates(st).Select(r => ($"{r} Hz", r == cur, (Action)(() =>
+                            {
+                                ChangeMenuDisplay(0, 0, r);
+                            }))).ToList());
+                        }, null);
+                    if (!DeviceProfile.IsLivingRoom && !Tiled(GameMenuViewModel.BrightnessTile))
                         Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
                             enabled: st => MenuBrightness(st) != null, fraction: st => MenuBrightness(st) / 100);
                 });
@@ -4116,13 +4133,14 @@ namespace Scarlett.Surfaces
                         // The driver's upscaling and frame generation, as Settings → Graphics and the Command Center widget set
                         // them (AmdGraphics). What the driver doesn't offer is left out; with neither, so is the card.
                         var amd = AmdGraphics.Read();
-                        if (amd.Fsr4.Supported)
+                        if (amd.Fsr4.Supported && !Tiled(GameMenuViewModel.Fsr4Tile))
                             Row(body, RowKind.Switch, L10n.Get("Fsr4Upscaling"), _ => OnOff(AmdGraphics.Read().Fsr4.On), null,
                                 _ => MenuToggleFsr4(), L10n.Get("Fsr4UpscalingDescription"), on: _ => AmdGraphics.Read().Fsr4.On);
                         if (amd.Rsr.Supported)
                         {
-                            Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Read().Rsr.On), null,
-                                _ => MenuToggleRsr(), L10n.Get("RSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Read().Rsr.On);
+                            if (!Tiled(GameMenuViewModel.RsrTile))
+                                Row(body, RowKind.Switch, L10n.Get("RSRRadeonSuperResolution"), _ => OnOff(AmdGraphics.Read().Rsr.On), null,
+                                    _ => MenuToggleRsr(), L10n.Get("RSRRadeonSuperResolutionDescription"), on: _ => AmdGraphics.Read().Rsr.On);
                             static double? Share(AmdGraphics.Feature f) => f.On && f.Max > f.Min ? (double)(f.Sharpness - f.Min) / (f.Max - f.Min) : null;
                             Row(body, RowKind.Slider, L10n.Get("RSRSharpness"), _ => Share(AmdGraphics.Read().Rsr) is double v ? $"{Math.Round(100 * v):0}%" : "—", null, dir =>
                             {
@@ -4130,7 +4148,7 @@ namespace Scarlett.Surfaces
                                 if (f.On) MenuGfxResult(AmdGraphics.SetRsr(null, Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max)));
                             }, enabled: _ => AmdGraphics.Read().Rsr.On, fraction: _ => Share(AmdGraphics.Read().Rsr) ?? 0);
                         }
-                        if (amd.FrameGen.Supported)
+                        if (amd.FrameGen.Supported && !Tiled(GameMenuViewModel.FrameGenTile))
                             Row(body, RowKind.Switch, L10n.Get("FrameGenerationAFMF"), _ => OnOff(AmdGraphics.Read().FrameGen.On), null,
                                 _ => MenuToggleFrameGen(), L10n.Get("FrameGenerationAFMFDescription"), on: _ => AmdGraphics.Read().FrameGen.On);
                     });
@@ -4146,10 +4164,11 @@ namespace Scarlett.Surfaces
                     string Ov(JsonObject st, string k) => Str(Obj(st, "ov"), k) ?? "";
                     void SetOv(string k, string v) => MenuSetOverlay(k, v);
                     bool Showing(JsonObject st) => Ov(st, "style") is not ("" or "off");
-                    Segments(body, L10n.Get("Style"), MenuOverlayStyles.Select(x => L10n.Get(x.Key)).ToArray(),
-                        st => Array.FindIndex(MenuOverlayStyles, x => x.Id == MenuOverlayStyle(st)),
-                        i => SetOv("style", MenuOverlayStyles[i].Id),
-                        MenuOverlayStyleName, string.Join(" · ", MenuOverlayStyles.Select(x => L10n.Get(x.Key))));
+                    if (!Tiled(GameMenuViewModel.OverlayTile))
+                        Segments(body, L10n.Get("Style"), MenuOverlayStyles.Select(x => L10n.Get(x.Key)).ToArray(),
+                            st => Array.FindIndex(MenuOverlayStyles, x => x.Id == MenuOverlayStyle(st)),
+                            i => SetOv("style", MenuOverlayStyles[i].Id),
+                            MenuOverlayStyleName, string.Join(" · ", MenuOverlayStyles.Select(x => L10n.Get(x.Key))));
                     Row(body, RowKind.Dropdown, L10n.Get("Position"), st => L10n.Get(MenuOverlayPos.FirstOrDefault(x => x.Id == Ov(st, "pos")).Key ?? "TopRight"), null, null,
                         enabled: Showing);
                     _menuItems[^1].Activate = () =>
@@ -4195,7 +4214,7 @@ namespace Scarlett.Surfaces
                         estimate += meterHeight + 93;
                         // With the game in front, Windows only shares one combined trigger reading with Scarlett. Over Home
                         // Scarlett is in front and reads both, and in the quick menu, whose own window has the focus.
-                        if (!_menuHome && !_menuQuick)
+                        if (!_menuHome && !_menuInQuickWindow)
                         {
                             body.Children.Add(new TextBlock
                             {
@@ -4230,8 +4249,8 @@ namespace Scarlett.Surfaces
                 if (DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("QuickSettings"), body => Row(body, RowKind.Button, L10n.Get("AudioDisplayAndConnections"),
                         _ => "", () => OpenFromMenu(_livingRoom.OpenQuickSettings), null, icon: ""));
-                // Over Home the menu opens on this tab, so brightness, changed often, is its first row (over a game it is a
-                // quick tile on the Game tab). The Performance tab's Screen card keeps its own with the display modes.
+                // Over Home brightness, changed often, heads this tab, where the header's power button opens the menu (it is
+                // a quick tile too, on the card's Command Center tab and the full menu's Game tab).
                 if (_menuHome && !DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("Screen"), body =>
                         Row(body, RowKind.Slider, L10n.Get("Brightness"), st => MenuBrightness(st) is double b ? $"{b:0}%" : "—", null, MenuStepBrightness,
@@ -4267,11 +4286,11 @@ namespace Scarlett.Surfaces
                     // and its window goes at once: no sidebar left on the screen as it goes dark, or there again on waking.
                     Action sleep = _menuHome
                         ? () => { HideGameMenu(); if (!Services.Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); }
-                        : _menuQuick
+                        : _menuInQuickWindow
                         ? () => { CloseQuickMenu("sleep", giveBack: true, atOnce: true); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); }
                         : () => { HideGameMenu(); CommandCenterBridge.Run(new JsonObject { ["t"] = "action", ["name"] = "sleep" }); };
                     ActionTiles(body,
-                        (L10n.Get("Sleep"), "", sleep, _menuHome || _menuQuick ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
+                        (L10n.Get("Sleep"), "", sleep, _menuHome || _menuInQuickWindow ? null : L10n.Get("TheGameStaysPausedWhileThePcSleeps")),
                         (L10n.Get("Restart"), "", () => MenuAskPower(L10n.Get("RestartTheDevice"), L10n.Get("Restart"), PowerActions.Restart), null),
                         (L10n.Get("ShutDown"), "", () => MenuAskPower(L10n.Get("ShutDownTheDevice"), L10n.Get("ShutDown"), PowerActions.ShutDown), null));
                     Row(body, RowKind.Button, L10n.Get("SwitchToDesktopMode"), _ => "", MenuAskDesktopMode, null, L10n.Get("LeaveXboxModeAndCloseScarlett"), icon: "");
@@ -4282,17 +4301,18 @@ namespace Scarlett.Surfaces
                     if (_menuHome && DeviceProfile.IsLivingRoom)
                         Row(body, RowKind.Button, L10n.Get("RunningGames"), _ => "", () => OpenFromMenu(_livingRoom.OpenRunningGames), null, icon: "");
                     // Over a game: the menu's own layout, changed in place (SetGameMenuLayout). Not the quick menu's.
-                    if (!_menuHome && !_menuQuick)
+                    if (!_menuHome && !_menuInQuickWindow)
                         Segments(body, L10n.Get("MenuLayout"), new[] { L10n.Get("TopBar"), L10n.Get("SideRail") },
                             _ => _menuRail ? 1 : 0, i => SetGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar),
                             _ => L10n.Get(_menuRail ? "SideRail" : "TopBar"), L10n.Get("MenuLayoutDescription"));
                     Row(body, RowKind.Button, L10n.Get("Settings"), _ => "", () => OpenFromMenu(OpenSettings), null, icon: "");
                 });
             }
+            if (underTiles) return cols;
             if (narrow)
             {
                 _menuBody!.Children.Add(new ScrollViewer { Content = cols, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
-                return;
+                return null;
             }
             // Full screen: the cards in columns, each next one under the shortest so far, and past the screen's edge when
             // they don't fit (the board pages sideways: MoveMenuFocus brings a control off the edge in). The focused
@@ -4348,6 +4368,15 @@ namespace Scarlett.Surfaces
             Grid.SetRow(_menuDetailPanel, 1);
             page.Children.Add(_menuDetailPanel);
             _menuBody!.Children.Add(page);
+            return null;
         }
+
+        /// <summary>
+        /// A settings row the card's tile <paramref name="tile"/> stands for, among the <paramref name="tiles"/> above it:
+        /// the frame rate limit, the refresh rate, brightness, the driver's switches and the overlay's style. Their rows
+        /// are left out under the tiles; what no tile does (both default power limits, the power draw, CPU boost, fan
+        /// mode, resolution, RSR's sharpness, the overlay's position and size, the frame counter's setup) stays a row.
+        /// </summary>
+        private static bool TiledRow(IReadOnlyList<string> tiles, string tile) => tiles.Contains(tile);
     }
 }

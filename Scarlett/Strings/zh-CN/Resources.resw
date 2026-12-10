@@ -3129,10 +3129,6 @@
     <value>开启游戏配置时，此游戏使用自己的上限；关闭时使用默认上限。上限越低越省电、越凉爽。</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
-  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
-    <value>用于游戏之外，以及没有单独设置上限的游戏。上限越低越省电、越凉爽。</value>
-    <comment>GameMenuSurface.cs</comment>
-  </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>缩放此游戏</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
@@ -6243,6 +6239,9 @@
   </data>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>最近</value>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>你打开的游戏和应用会显示在这里。</value>
   </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>应用会立即关闭，所有未保存的内容都会丢失。</value>

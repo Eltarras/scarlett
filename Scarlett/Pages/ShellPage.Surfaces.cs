@@ -157,6 +157,8 @@ namespace Scarlett.Pages
             if (!_shellActive || _gameMenu.TourPreviewShowing) return;
             // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
             if (TourActive && _tour.Stop != TourStop.System) return;
+            // That stop teaches the System tab: the menu opens there (elsewhere it opens on its Game tab).
+            if (TourActive) tab ??= MenuTab.System;
             _gameMenu.OpenHomeMenu(tab);
         }
 

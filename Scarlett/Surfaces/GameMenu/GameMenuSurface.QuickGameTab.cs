@@ -14,15 +14,16 @@ using System.Linq;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Quick access's Game tab: the full menu's Game tab laid out for a narrow column, doing what it does with the same
-    /// commands, questions and messages (MenuGoHome's Quick access form, MenuSuspend, MenuAskClose, MenuSwitchTo,
-    /// AskKillSuspended), plus what else is open and what was played lately. Its sections are the model's
-    /// (GameMenuEntries.Sections), each drawn by a part built on its own and knowing nothing of the others' insides (as
-    /// docs/layout-renderer.md cuts a screen into parts): the header (what it is over), the actions (the Resume bar,
-    /// then a tile for each other button the model offers), Open now (running and suspended games and apps, with the
-    /// memory the suspended ones hold) and Recent; the two lists share a heading part and a row part. Built only while
-    /// the tab shows, with no timer of its own: the header's status line is the menu's, kept current by its state, and
-    /// the lists are read from what Scarlett already knows (PowerService's scan, Quick Resume, the library).
+    /// The card's Game tab (Quick access, beside a game or app and over Home): beside a game, the full menu's Game tab laid
+    /// out for a narrow column, doing what it does with the same commands, questions and messages (MenuGoHome's Quick
+    /// access form, MenuSuspend, MenuAskClose, MenuSwitchTo, AskKillSuspended); everywhere, what is open and what was
+    /// played lately. Its sections are the model's (GameMenuEntries.Sections), each drawn by a part built on its own and
+    /// knowing nothing of the others' insides (as docs/layout-renderer.md cuts a screen into parts): the header (what it
+    /// is over), the actions (the Resume bar, then a tile for each other button the model offers), Open now (running and
+    /// suspended games and apps, with the memory the suspended ones hold), Recent, and over Home a line while both lists
+    /// are empty; the two lists share a heading part and a row part. Built only while the tab shows, with no timer of its
+    /// own: the header's status line is the menu's, kept current by its state, and the lists are read from what Scarlett
+    /// already knows (PowerService's scan, Quick Resume, the library).
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
@@ -39,7 +40,7 @@ namespace Scarlett.Surfaces
         private Game? _menuApp;
         /// <summary>The name of the program Quick access is over when it is in neither list (null: not known).</summary>
         private string? _menuProgramName;
-        /// <summary>Games and apps closed from Open now while Quick access is open: left out until their processes are seen gone.</summary>
+        /// <summary>Games and apps closed from Open now while the card is open: left out until their processes are seen gone.</summary>
         private readonly HashSet<string> _quickClosed = new();
         /// <summary>The words of the Open now heading's "X  …" hint, which say what X does on the row with the cursor.</summary>
         private TextBlock? _menuCloseHintLabel;
@@ -65,10 +66,11 @@ namespace Scarlett.Surfaces
             PowerService.GameOrAppForForegroundProcess(DesktopControlsService.WindowProcessId(window)) is { IsApp: true } app ? app : null;
 
         /// <summary>
-        /// The Game tab in Quick access: the sections the model lists (GameMenuEntries.Sections: header, actions, Open
-        /// now, Recent), one under the other across the sidebar's list width, each drawn by its part, scrolling when they
-        /// don't fit. The cursor starts on Resume; Down goes through the action tiles, Open now's rows, Recent's rows,
-        /// then the Full menu row.
+        /// The Game tab on the card: the sections the model lists (GameMenuEntries.Sections: header, actions, Open now,
+        /// Recent; over Home the lists alone, or the empty line), one under the other across the card's list width, each
+        /// drawn by its part, scrolling when they don't fit. The cursor starts on the first thing: Resume beside a game,
+        /// the first row of the first list with one over Home. Down goes through the action tiles, Open now's rows,
+        /// Recent's rows, then the Full menu row.
         /// </summary>
         private void BuildQuickGameTab()
         {
@@ -94,7 +96,18 @@ namespace Scarlett.Surfaces
             GameMenuViewModel.ActionsSection => QuickGameActions(),
             GameMenuViewModel.OpenNowSection => QuickOpenNowList(_model.OpenNowRows(), library),
             GameMenuViewModel.RecentSection => QuickRecentList(_model.RecentRows(), library),
+            GameMenuViewModel.EmptySection => QuickListsEmpty(),
             _ => null,
+        };
+
+        /// <summary>
+        /// The empty part over Home, while nothing is open and nothing was played lately: one muted line saying the lists
+        /// fill up. It takes no cursor.
+        /// </summary>
+        private static FrameworkElement QuickListsEmpty() => new TextBlock
+        {
+            Text = L10n.Get("QuickAccessListsEmpty"), FontSize = TypeRamp.Body, Foreground = Paint(MenuMuted), TextWrapping = TextWrapping.WrapWholeWords,
+            Margin = new Thickness(Shape.RadiusSmall, 0, Shape.RadiusSmall, 0),
         };
 
         /// <summary>
@@ -235,12 +248,13 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Open now part: its heading, a row for each library game or app open now besides the one in front (the
-        /// model's order: running ones by name, then suspended ones, latest first), and the memory the suspended games
-        /// hold. A on a running row brings it to the front (QuickSwitchToRunning); on a suspended one it is resumed as the
-        /// full menu's Switch to does (MenuSwitchTo); either way the game in front is suspended first when the setting
-        /// says so. X closes it after a question: a suspended game with the full menu's (AskKillSuspended), a running
-        /// one with Close game's (AskCloseRunning). Y is Full menu here. Nothing when nothing else is open.
+        /// The Open now part: its heading, a row for each library game or app open now besides the one in front (every one
+        /// over Home; the model's order: running ones by name, then suspended ones, latest first), and the memory the
+        /// suspended games hold. A on a running row brings it to the front (QuickSwitchToRunning); on a suspended one it is
+        /// resumed as the full menu's Switch to does, behind the resume screen (MenuSwitchTo); either way the game in front
+        /// (over Home: the one running behind Home) is suspended first when the setting says so. X closes it after a
+        /// question: a suspended game with the full menu's (AskKillSuspended), a running one with Close game's
+        /// (AskCloseRunning). Y is Full menu beside a game. Nothing when nothing else is open.
         /// </summary>
         private FrameworkElement? QuickOpenNowList(List<QuickRow> rows, IReadOnlyDictionary<string, Game> library)
         {
@@ -381,7 +395,7 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// X on a running row of Open now: Close game's question (Close &lt;name&gt;?, it closes at once and unsaved work is
         /// lost), then the game or app is force closed as Close game closes the one in front (GameSession.ForceClose,
-        /// every process of it), the list is drawn again without it, and Quick access stays open.
+        /// every process of it), the list is drawn again without it, and the card stays open.
         /// </summary>
         private void AskCloseRunning(Game g) =>
             AskInMenu(L10n.Format("Close0", g.Name), L10n.Get(g.IsApp ? "QuickAccessAppClosesRightAway" : "TheGameClosesRightAwayAnythingSince"),
@@ -390,24 +404,25 @@ namespace Scarlett.Surfaces
                     GameSession.ForceClose(g);
                     _quickClosed.Add(g.Key); // the scan sees it gone only later
                     ShowToast(L10n.Format("0Closed", g.Name));
-                    if (QuickOpen) FillMenuBody();
+                    if (_menuOpen && _menuCard) FillMenuBody();
                 }, Palette.Danger);
 
         /// <summary>
         /// A on a running row of Open now: the game in front is suspended first when Settings say so (as Switch to
-        /// does), the focus is handed from the sidebar to the other game's window while the sidebar still has it, the
-        /// sidebar closes, and the other game or app is brought to the front as Home's Return to game does
-        /// (HomeFeed.ReturnToRunning). With no window to bring up, Scarlett goes Home and says so.
+        /// does), the focus is handed from the card's window to the other game's window while that still has it, the
+        /// card closes, and the other game or app is brought to the front as Home's Return to game does
+        /// (HomeFeed.ReturnToRunning). Over Home the menu closes and Home's Return to game does the rest. With no window to
+        /// bring up, Scarlett is (or stays) at Home and says so.
         /// </summary>
         private void QuickSwitchToRunning(string key)
         {
-            if (!QuickOpen || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
             if (!SuspendMenuGameForSwitch()) return;
             var window = GameSession.MainWindow(next);
-            DebugLogger.Log($"[QuickMenu] switching to {next.Name}, running (window 0x{window.ToInt64():X})");
+            DebugLogger.Log($"[QuickMenu] switching to {next.Name}, running (window 0x{window.ToInt64():X}, over Home={_menuHome})");
             if (window == IntPtr.Zero)
             {
-                ReturnHomeFromGameMenu();
+                LeaveCardForScarlett();
                 _homeFeed.ReturnToRunning(next); // says it couldn't find the window
                 return;
             }
@@ -418,16 +433,28 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// A on a Recent row: the game in front is suspended first when Settings say so (otherwise it keeps running), the
-        /// sidebar hands the focus to Scarlett and closes, Scarlett comes to the front at Home, and the game or app starts
-        /// at once with the normal launch flow, its page as the loading screen (IShellHost.StartGame, LaunchSurface.Launch).
+        /// card closes at once (beside a game it hands the focus to Scarlett first, which comes to the front at Home), and
+        /// the game or app starts with the normal launch flow, its page as the loading screen (IShellHost.StartGame,
+        /// LaunchSurface.Launch, which suspends a game running behind Home first when the setting says so).
         /// </summary>
         private void QuickStartRecent(string key)
         {
-            if (!QuickOpen || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            if (!_menuOpen || !_menuCard || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
             if (!SuspendMenuGameForSwitch()) return;
-            DebugLogger.Log($"[QuickMenu] starting {next.Name} from Recent");
-            ReturnHomeFromGameMenu(); // hands the focus to Scarlett while the sidebar has it, closes it, Home in front
+            DebugLogger.Log($"[QuickMenu] starting {next.Name} from Recent (over Home={_menuHome})");
+            LeaveCardForScarlett();
             _host.StartGame(next);
+        }
+
+        /// <summary>
+        /// The card closes for one of Scarlett's own screens: over Home at once, where Scarlett is in front already (and
+        /// nothing of the menu is left under a loading screen); beside a game or app as Home does from the menu (the focus
+        /// handed to Scarlett while the card's window has it, Scarlett at Home in front).
+        /// </summary>
+        private void LeaveCardForScarlett()
+        {
+            if (_menuHome) HideGameMenu();
+            else ReturnHomeFromGameMenu();
         }
     }
 }

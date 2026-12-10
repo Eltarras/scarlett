@@ -3215,6 +3215,9 @@ Menu · M    View · V</value>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Recenti</value>
   </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>I giochi e le app che apri compaiono qui.</value>
+  </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>L'app si chiude subito. Tutto ciò che non è salvato va perso.</value>
   </data>

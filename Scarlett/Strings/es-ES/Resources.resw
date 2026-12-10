@@ -1902,6 +1902,9 @@
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Recientes</value>
   </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>Los juegos y apps que abras aparecen aquí.</value>
+  </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>La aplicación se cierra de inmediato. Se pierde todo lo que no esté guardado.</value>
   </data>

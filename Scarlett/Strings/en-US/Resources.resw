@@ -3446,10 +3446,6 @@
     <value>With Game profile on, this game keeps its own limit. Off, it uses your default. A lower limit saves battery and heat.</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
-  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
-    <value>Outside games, and for games without their own limit. A lower limit saves battery and heat.</value>
-    <comment>GameMenuSurface.cs</comment>
-  </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Scale this game</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
@@ -7558,6 +7554,10 @@
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Recent</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — Quick access's Game tab: the heading of the list of games and apps played recently that are not open, shown in capitals</comment>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>Games and apps you open show up here.</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the Game tab of Scarlett's menu over Home (Quick access): the one muted line shown while nothing is open and nothing was played recently</comment>
   </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>The app closes right away. Anything unsaved is lost.</value>

@@ -64,7 +64,7 @@ namespace Scarlett.Pages
                             SetZone(Zone.Content);
                             if (target == DownloadIndicator) ShowDownloads();
                             else if (target == HeaderSettings) OpenSettings();
-                            else OpenHomeMenu();
+                            else OpenHomeMenu(MenuTab.System); // the header's power button
                             break;
                     }
                     return true;

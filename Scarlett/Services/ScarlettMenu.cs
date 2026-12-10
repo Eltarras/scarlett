@@ -50,9 +50,9 @@ namespace Scarlett.Services
     }
 
     /// <summary>
-    /// One menu, in two contexts. Over a game it has every tab and opens on the game. Over Home (Scarlett in front, no
-    /// game) there is no game to show, so it opens on System, which holds what the View button's panel used to. The tabs
-    /// themselves, in each context, are the menu's entries (Surfaces.GameMenuEntries).
+    /// One menu, in its contexts. Over a game it has every tab and opens on the game. Over Home (Scarlett in front, no
+    /// game) it is Quick access's card in Scarlett's window: every tab too, opening on the Game tab's lists of what is open
+    /// and what was played lately. The tabs themselves, in each context, are the menu's entries (Surfaces.GameMenuEntries).
     /// </summary>
     internal static class ScarlettMenu
     {
@@ -132,8 +132,12 @@ namespace Scarlett.Services
             return place;
         }
 
-        /// <summary>The tab the menu opens on.</summary>
-        public static MenuTab Opening(bool home) => home ? MenuTab.System : MenuTab.Game;
+        /// <summary>
+        /// The tab the menu opens on: the Game tab, over a game and over Home alike (over Home it holds the card's lists of
+        /// what is open and what was played lately). A caller that asks for a tab (the header's power button, the tour's
+        /// System stop) gets that one instead.
+        /// </summary>
+        public static MenuTab Opening(bool home) => MenuTab.Game;
 
         /// <summary>The tab LB (-1) or RB (+1) moves to: round the ends, as on Home. An unknown tab starts from the first.</summary>
         public static MenuTab Next(IReadOnlyList<MenuTab> tabs, MenuTab current, int dir)

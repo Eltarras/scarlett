@@ -3126,10 +3126,6 @@
     <value>Jika Profil Game menyala, game ini menggunakan batasnya sendiri. Jika mati, batas default Anda yang digunakan. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
-  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
-    <value>Berlaku di luar game, serta untuk game tanpa batas khusus. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
-    <comment>GameMenuSurface.cs</comment>
-  </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Skalakan Game Ini</value>
     <comment>ShellPage.LosslessScaling.cs</comment>
@@ -6052,6 +6048,9 @@
   </data>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Terbaru</value>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>Game dan aplikasi yang Anda buka muncul di sini.</value>
   </data>
   <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
     <value>Aplikasi langsung ditutup. Semua yang belum disimpan akan hilang.</value>

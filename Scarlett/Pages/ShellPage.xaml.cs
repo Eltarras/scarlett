@@ -650,7 +650,7 @@ namespace Scarlett.Pages
         private void NextTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(+1);
         private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => _gameOptions.OpenOptions();
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
-        private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu();
+        private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu(MenuTab.System);
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
         private void DownloadIndicator_Tapped(object sender, TappedRoutedEventArgs e) { CloseAllPanels(); _gamePage.Close(); ShowDownloads(); }
 
