@@ -17,7 +17,8 @@ namespace Scarlett.Surfaces
     /// it. The view for <see cref="SettingsViewModel"/>. Settings is a panel, so it is on the surface stack's panel layer
     /// (<see cref="PanelStack"/>) rather than a screen of its own there: its pages open inside it, and other panels opened
     /// while it shows go over it. The categories are the registry's (settings.category, which the shell fills), in the
-    /// model's order, each built afresh on every build.
+    /// model's order, and so are their rows (settings.rows, a category's groups one after the other), each built afresh on
+    /// every build.
     /// </summary>
     internal sealed class SettingsSurface
     {
@@ -28,7 +29,7 @@ namespace Scarlett.Surfaces
 
         /// <param name="host">The shell, which gets the keyboard focus back when a page closes.</param>
         /// <param name="panels">The panels Settings opens on.</param>
-        /// <param name="contributions">The registry the Settings categories are on.</param>
+        /// <param name="contributions">The registry the Settings categories and their rows are on.</param>
         public SettingsSurface(IShellHost host, PanelStack panels, ContributionRegistry contributions)
         {
             _host = host;
@@ -118,9 +119,17 @@ namespace Scarlett.Surfaces
             panel.ExtraInput = view.Handle;
         }
 
-        /// <summary>Every category of the layout, in the model's order; SettingsView leaves out those with nothing to show.</summary>
+        /// <summary>
+        /// Every category of the layout, in the model's order, each with the rows of its groups (settings.rows); SettingsView
+        /// leaves out those with nothing to show.
+        /// </summary>
         private IReadOnlyList<SettingsView.Category> Build(bool hub) =>
-            SettingsViewModel.Order(_contributions, ShellContributions.SettingsCategories, hub).Select(c => c.Value.Build(hub)).ToArray();
+            SettingsViewModel.Order(_contributions, ShellContributions.SettingsCategories, hub).Select(c =>
+            {
+                var rows = SettingsViewModel.Rows(_contributions, ShellContributions.SettingsRows, c.Id, hub);
+                var head = c.Value.Build(hub);
+                return new SettingsView.Category(c.Id, head.Name, head.Glyph, rows, head.Summary, head.CustomPage, head.Opened);
+            }).ToArray();
 
         /// <summary>The hub header's device: the detected hardware, and the chosen Device profile when it is another one.</summary>
         private static (string Glyph, string Name, string? Profile) Device()

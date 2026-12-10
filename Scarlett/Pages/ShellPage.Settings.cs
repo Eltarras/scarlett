@@ -170,47 +170,77 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// The built-in Settings categories (settings.category), with their places in the rail and among the hub's tiles, a
-        /// hundred apart so a plugin's can go between two: the row groups in ShellPage.SettingsRows.cs. Sleep is a tile of its
-        /// own on the hub (only where the Sleep rows apply) and a section of Quick Resume in the rail. Each is built again on
-        /// every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are left out by SettingsView.
-        /// Called by the constructor.
+        /// hundred apart so a plugin's can go between two, and the groups of rows of each (settings.rows), a hundred apart
+        /// within their category: the builders in ShellPage.SettingsRows.cs and the other Settings partials. Sleep is a tile
+        /// of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail. Each is built
+        /// again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are left out by
+        /// SettingsView. Called by the constructor.
         /// </summary>
         private void RegisterSettingsCategories()
         {
-            AddSettingsCategory(SettingsViewModel.HomeId, rail: 0, hub: 0,
-                (id, _) => new(id, L10n.Get("Home"), "\uE80F", HomeRows(), HomeSummary));
+            AddSettingsCategory(SettingsViewModel.HomeId, rail: 0, hub: 0, () => new(L10n.Get("Home"), "\uE80F", HomeSummary));
+            AddSettingsRows("home", SettingsViewModel.HomeId, 0, HomeRows);
+
             AddSettingsCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
-                (id, _) => new(id, L10n.Get("Performance"), "\uE945", PerformanceRows(), PerformanceSummary));
-            AddSettingsCategory(SettingsViewModel.InGameId, rail: 200, hub: 300,
-                (id, _) => new(id, L10n.Get("InGame"), "\uE7FC", InGameRows(), InGameSummary));
-            AddSettingsCategory(SettingsViewModel.OverlayId, rail: 300, hub: 400,
-                (id, _) => new(id, L10n.Get("Overlay"), "\uE9D9", OverlaySettingsRows(), OverlaySummary));
-            AddSettingsCategory(SettingsViewModel.QuickResumeId, rail: 400, hub: 100, (id, hub) => hub
-                ? new(id, L10n.Get("QuickResume"), "\uE768", QuickResumeRows(), QuickResumeSummary)
-                : new(id, L10n.Get("QuickResume"), "\uE768", [.. QuickResumeRows(), .. SleepSettingsRows()], QuickResumeSummary));
-            AddSettingsCategory(SettingsViewModel.SleepId, rail: 450, hub: 200,
-                (id, _) => new(id, L10n.Get("Sleep"), "\uE708", SleepSettingsRows(header: false), SleepSummary),
+                () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
+            AddSettingsRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
+            AddSettingsRows("performance.graphics", SettingsViewModel.PerformanceId, 100, GraphicsSettingsRows);
+            AddSettingsRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 200, LosslessScalingSettingsRows);
+            AddSettingsRows("performance.power", SettingsViewModel.PerformanceId, 300, PerformancePowerRows);
+
+            AddSettingsCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
+            AddSettingsRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
+
+            AddSettingsCategory(SettingsViewModel.OverlayId, rail: 300, hub: 400, () => new(L10n.Get("Overlay"), "\uE9D9", OverlaySummary));
+            AddSettingsRows("overlay", SettingsViewModel.OverlayId, 0, OverlaySettingsRows);
+
+            AddSettingsCategory(SettingsViewModel.QuickResumeId, rail: 400, hub: 100,
+                () => new(L10n.Get("QuickResume"), "\uE768", QuickResumeSummary));
+            AddSettingsRows("quickResume", SettingsViewModel.QuickResumeId, 0, QuickResumeRows);
+            AddSettingsRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 100, () => SleepSettingsRows(), visible: hub => !hub);
+
+            AddSettingsCategory(SettingsViewModel.SleepId, rail: 450, hub: 200, () => new(L10n.Get("Sleep"), "\uE708", SleepSummary),
                 visible: hub => hub);
-            AddSettingsCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800,
-                (id, _) => new(id, L10n.Get("Library"), "\uE8F1", LibraryRows(), LibrarySummary));
-            AddSettingsCategory(SettingsViewModel.StorageId, rail: 600, hub: 900, (_, _) => StorageCategory());
-            AddSettingsCategory(SettingsViewModel.AccountsId, rail: 700, hub: 1000,
-                (id, _) => new(id, L10n.Get("Accounts"), "\uE77B", AccountsRows(), AccountsSummary));
+            AddSettingsRows("sleep", SettingsViewModel.SleepId, 0, () => SleepSettingsRows(header: false));
+
+            AddSettingsCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
+            AddSettingsRows("library", SettingsViewModel.LibraryId, 0, LibraryRows);
+
+            AddSettingsCategory(SettingsViewModel.StorageId, rail: 600, hub: 900,
+                () => new(L10n.Get("Storage"), "\uEDA2", StorageSummary, Opened: MeasureStorage));
+            AddSettingsRows("storage", SettingsViewModel.StorageId, 0, StorageRows);
+
+            AddSettingsCategory(SettingsViewModel.AccountsId, rail: 700, hub: 1000, () => new(L10n.Get("Accounts"), "\uE77B", AccountsSummary));
+            AddSettingsRows("accounts", SettingsViewModel.AccountsId, 0, AccountsRows);
+
+            // No rows: its page is the picture of the controller.
             AddSettingsCategory(SettingsViewModel.ControllerId, rail: 800, hub: 600,
-                (id, _) => new(id, L10n.Get("Controller"), "\uE7FC", Array.Empty<PadRow>(), ControllerSummary, ControllerCategoryPage));
+                () => new(L10n.Get("Controller"), "\uE7FC", ControllerSummary, ControllerCategoryPage));
+
             AddSettingsCategory(SettingsViewModel.DesktopControlsId, rail: 900, hub: 700,
-                (id, _) => new(id, L10n.Get("DesktopControls"), "\uE962", DesktopControlsSettingsRows(), DesktopControlsSummary));
-            AddSettingsCategory(SettingsViewModel.SystemId, rail: 1000, hub: 1100,
-                (id, _) => new(id, L10n.Get("System"), "\uE713", SystemRows(), SystemSummary));
+                () => new(L10n.Get("DesktopControls"), "\uE962", DesktopControlsSummary));
+            AddSettingsRows("desktopControls", SettingsViewModel.DesktopControlsId, 0, DesktopControlsSettingsRows);
+
+            AddSettingsCategory(SettingsViewModel.SystemId, rail: 1000, hub: 1100, () => new(L10n.Get("System"), "\uE713", SystemSummary));
+            AddSettingsRows("system", SettingsViewModel.SystemId, 0, SystemRows);
+            AddSettingsRows("system.stickLighting", SettingsViewModel.SystemId, 100, StickLightingRows);
+
             AddSettingsCategory(SettingsViewModel.UpdatesId, rail: 1100, hub: 1200,
-                (id, _) => new(id, L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesAndAboutRows(), UpdatesSummary));
+                () => new(L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesSummary));
+            AddSettingsRows("updates", SettingsViewModel.UpdatesId, 0, UpdatesAndAboutRows);
         }
 
-        /// <summary>A Settings category, built by its ID for the layout (true: the hub), in the rail and on the hub unless <paramref name="visible"/> says otherwise.</summary>
-        private void AddSettingsCategory(string id, int rail, int hub, Func<string, bool, SettingsView.Category> build,
-            Func<bool, bool>? visible = null) =>
+        /// <summary>A Settings category, in the rail and on the hub unless <paramref name="visible"/> says otherwise (for the layout; true: the hub).</summary>
+        private void AddSettingsCategory(string id, int rail, int hub, Func<SettingsCategoryHead> head, Func<bool, bool>? visible = null) =>
             _contributions.Add(ShellContributions.SettingsCategories, id,
-                new SettingsCategoryContribution<SettingsView.Category>(layout => build(id, layout)) { HubOrder = hub }, rail, visible);
+                new SettingsCategoryContribution<SettingsCategoryHead>(_ => head()) { HubOrder = hub }, rail, visible);
+
+        /// <summary>
+        /// A group of rows of a Settings category, at <paramref name="order"/> among the category's groups, in both layouts
+        /// unless <paramref name="visible"/> says otherwise (for the layout; true: the hub).
+        /// </summary>
+        private void AddSettingsRows(string id, string category, int order, Func<IReadOnlyList<PadRow>> rows, Func<bool, bool>? visible = null) =>
+            _contributions.Add(ShellContributions.SettingsRows, id, new SettingsRowGroup<PadRow>(category, _ => rows()), order, visible);
 
         private void OpenSettings() => OpenSettingsAt(null);
 

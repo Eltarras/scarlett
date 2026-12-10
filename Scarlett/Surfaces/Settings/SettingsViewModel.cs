@@ -8,8 +8,9 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// settings.category: a Settings category, built afresh by <paramref name="Build"/> on every build of Settings, for the
-    /// layout (true: the hub). Its order hint places it in the rail; <see cref="HubOrder"/> places it among the hub's tiles
-    /// when that differs. Visible for the layout.
+    /// layout (true: the hub): its name, its icon, its summary line and, for one without rows, its own page. Its rows are
+    /// the settings.rows groups registered for its ID (<see cref="SettingsRowGroup{TRow}"/>). Its order hint places it in
+    /// the rail; <see cref="HubOrder"/> places it among the hub's tiles when that differs. Visible for the layout.
     /// </summary>
     internal sealed record SettingsCategoryContribution<TCategory>(Func<bool, TCategory> Build)
     {
@@ -18,15 +19,25 @@ namespace Scarlett.Surfaces
     }
 
     /// <summary>
+    /// settings.rows: a group of rows of one Settings category (<paramref name="Category"/>, a settings.category ID), built
+    /// afresh by <paramref name="Build"/> on every build of Settings, for the layout (true: the hub). Its order hint places
+    /// it among the category's groups. Visible for the layout: Sleep's rows are a group of Quick Resume in the rail only.
+    /// </summary>
+    internal sealed record SettingsRowGroup<TRow>(string Category, Func<bool, IReadOnlyList<TRow>> Build);
+
+    /// <summary>
     /// The Settings root's model: its categories in each layout's order (the sidebar, "rail", and the tiles, "hub"), as the
     /// registry has them (settings.category), the ones shown, and the category open, which a rebuild, a layout switch and
-    /// LB / RB keep or move by ID. The categories' rows, the pages opened from them and how the cursor moves on screen are
-    /// the view's (SettingsView), and the rows are built by the shell (ShellPage.SettingsRows.cs and the other row builders).
+    /// LB / RB keep or move by ID, and a category's rows as the registry has them (settings.rows), group by group. The pages
+    /// opened from the rows and how the cursor moves on screen are the view's (SettingsView).
     /// </summary>
     internal sealed class SettingsViewModel : SurfaceModel
     {
         /// <summary>The contribution point's ID.</summary>
         public const string PointId = "settings.category";
+
+        /// <summary>The contribution point of the categories' rows.</summary>
+        public const string RowsPointId = "settings.rows";
 
         // Data feeds
         public const string LayoutFeed = "settings.layout", CategoriesFeed = "settings.categories", CategoryFeed = "settings.category";
@@ -78,6 +89,24 @@ namespace Scarlett.Surfaces
         {
             var shown = registry.Visible(point, hub);
             return hub ? shown.OrderBy(c => c.Value.HubOrder ?? c.Order).ToArray() : shown;
+        }
+
+        /// <summary>
+        /// A category's rows for a layout: those of every group registered for it that shows in the layout, one group after
+        /// the other by their order hints (equal hints keep the registry's order). A group that can't be built is logged and
+        /// left out, so one group can't take Settings down with it.
+        /// </summary>
+        public static IReadOnlyList<TRow> Rows<TRow>(ContributionRegistry registry,
+            ContributionPoint<SettingsRowGroup<TRow>, bool> point, string category, bool hub)
+        {
+            var rows = new List<TRow>();
+            foreach (var group in registry.Visible(point, hub))
+            {
+                if (group.Value.Category != category) continue;
+                try { rows.AddRange(group.Value.Build(hub)); }
+                catch (Exception ex) { DebugLogger.Log($"[Settings] {group.Owner}'s rows {group.Id} failed: {ex}"); }
+            }
+            return rows;
         }
 
         /// <summary>Where a category of the other layout is in this one: Sleep is a section of Quick Resume in the rail.</summary>
