@@ -179,7 +179,7 @@ namespace Scarlett.Surfaces
         }
 
         private static StoreItem ViewAllTile(int index, int count) =>
-            new() { Id = GamePassViewModel.ViewAllId(index), Title = L10n.Format("ViewAll0", count) };
+            new() { Id = GamePassViewModel.ViewAllId(index), Title = L10n.Format("ViewAll0", count), OpensList = true };
 
         private void RefreshFront(HashSet<string>? installed = null)
         {

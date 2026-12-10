@@ -239,17 +239,11 @@ namespace Scarlett.Services.Downloads
         }
 
         /// <summary>Owned Epic games (more accurate than the launcher's cache) when signed in.</summary>
-        public static async Task<List<(string AppName, string Title)>> OwnedAsync()
+        internal static async Task<List<LegendaryOwned.Entry>> OwnedAsync()
         {
-            var list = new List<(string, string)>();
             var (code, output) = await RunAsync("list-games --json");
             if (code != 0) throw new InvalidOperationException(L10n.Get("EpicLibraryCouldNotBeLoaded"));
-            using var doc = JsonDocument.Parse(output);
-            foreach (var g in doc.RootElement.EnumerateArray())
-                if (g.GetProperty("app_name").GetString() is { Length: > 0 } appName &&
-                    g.GetProperty("app_title").GetString() is { Length: > 0 } title)
-                    list.Add((appName, title));
-            return list;
+            return LegendaryOwned.Parse(output);
         }
 
         /// <summary>Legendary's settings folder (installed.json, user.json).</summary>
@@ -303,7 +297,7 @@ namespace Scarlett.Services.Downloads
             job.Message = L10n.Get("PreparingTheEpicDownloader");
             report();
             await Legendary.EnsureInstalledAsync();
-            if (!await Legendary.IsSignedInAsync() && !await Legendary.TryImportLauncherLoginAsync())
+            if (!await Legendary.IsSignedInAsync() && !(Legendary.LauncherSignInFound && await Legendary.TryImportLauncherLoginAsync()))
                 throw new InvalidOperationException(L10n.Get("SignInToEpicGamesInScarlettSettings"));
 
             while (true)

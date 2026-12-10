@@ -267,7 +267,8 @@ namespace Scarlett.Services.Library
 
         // ── Epic (owned) ────────────────────────────────────────────────
 
-        public static Task<List<StoreItem>> EpicOwnedAsync(bool force = false) => Cached("epic-library", force, async () =>
+        // "epic-library2": the list kept before had no art addresses for a signed-in account, so it is read again.
+        public static Task<List<StoreItem>> EpicOwnedAsync(bool force = false) => Cached("epic-library2", force, async () =>
         {
             if (await Legendary.IsSignedInAsync())
                 return (await Legendary.OwnedAsync()).Select(game => new StoreItem
@@ -275,6 +276,9 @@ namespace Scarlett.Services.Library
                     Id = game.AppName,
                     Title = Clean(game.Title),
                     Source = GameSource.Epic,
+                    // Epic's own art, as the launcher's list below has it. Without it every cover is searched for by name.
+                    CoverUrl = game.CoverUrl is string tall ? tall + "?w=300" : null,
+                    HeroUrl = game.HeroUrl,
                 }).OrderBy(game => game.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
 
             var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),

@@ -325,7 +325,7 @@ namespace Scarlett.Controls
             string cacheKey = ranked ? $"store_{item.Source}_{item.Id}_cover" : $"store_{item.Source}_{item.Id}_wide";
             bool useFallback = false;
             var artwork = new CardArtwork(
-                () => ranked && rank == null ? System.Threading.Tasks.Task.FromResult<string?>(null)
+                () => item.OpensList || (ranked && rank == null) ? System.Threading.Tasks.Task.FromResult<string?>(null)
                     : ArtworkService.StoreArtAsync(url, item.Title, ranked ? ArtKind.Cover : ArtKind.Landscape, cacheKey, useFallback),
                 (int)width * 2, image => art.Source = image);
             // Some store files download successfully but WinUI cannot decode them.

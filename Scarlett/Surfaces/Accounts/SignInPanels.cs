@@ -88,23 +88,24 @@ namespace Scarlett.Surfaces
             bool launcher = Legendary.LauncherSignInFound;
             var panel = new PadPanel(PanelSide.Full, "Epic Games", L10n.Get("SignIn"), settingsRows: settings != null);
             var pages = new List<PadPanel> { panel };
-            panel.List.SetRows(new[]
-            {
-                new PadRow { Label = L10n.Get("UseTheEpicGamesLauncherRecommended"), Glyph = "\uE8AB",
-                    Detail = launcher
-                        ? L10n.Get("EasiestTakesOverTheLaunchersSignIn")
-                        : L10n.Get("EasiestSignInToTheLauncherFirst"),
+            var rows = new List<PadRow>();
+            // Only the old launcher has a sign-in to take over. Without one (the new launcher, or no launcher) the
+            // row could only fail, so it is left out and Epic's website leads.
+            if (launcher)
+                rows.Add(new PadRow { Label = L10n.Get("UseTheEpicGamesLauncherRecommended"), Glyph = "\uE8AB",
+                    Detail = L10n.Get("EasiestTakesOverTheLaunchersSignIn"),
                     Invoke = () => SignInEpicAsync(pages, settings, after, Legendary.TryImportLauncherLoginAsync,
-                        L10n.Get("NoEpicGamesLauncherSignInFound")) },
-                new PadRow { Label = L10n.Get("SignInOnEpicsWebsite"), Glyph = "\uE774", OpensPage = true,
-                    Detail = L10n.Get("SignInOnEpicsWebsiteDescription"),
-                    Invoke = () => OpenEpicWebSignIn(pages, settings, after) },
-                new PadRow { Label = L10n.Get("SignInWithABrowserCode"), Glyph = "\uE8A7", OpensPage = true,
-                    Detail = L10n.Get("SignInWithABrowserCodeDescription"),
-                    Invoke = () => OpenEpicCodeSignIn(pages, settings, after) },
-                new PadRow { Label = L10n.Get("Cancel"), Glyph = "\uE711", Invoke = () => panel.Back?.Invoke() },
-            });
-            _settings.OpenPage(panel, L10n.Get("EpicGamesSignIn"), L10n.Get("UseTheEpicLauncherSignInOrTheWebsite"));
+                        L10n.Get("NoEpicGamesLauncherSignInFound")) });
+            rows.Add(new PadRow { Label = L10n.Get("SignInOnEpicsWebsite"), Glyph = "\uE774", OpensPage = true,
+                Detail = L10n.Get("SignInOnEpicsWebsiteDescription"),
+                Invoke = () => OpenEpicWebSignIn(pages, settings, after) });
+            rows.Add(new PadRow { Label = L10n.Get("SignInWithABrowserCode"), Glyph = "\uE8A7", OpensPage = true,
+                Detail = L10n.Get("SignInWithABrowserCodeDescription"),
+                Invoke = () => OpenEpicCodeSignIn(pages, settings, after) });
+            rows.Add(new PadRow { Label = L10n.Get("Cancel"), Glyph = "\uE711", Invoke = () => panel.Back?.Invoke() });
+            panel.List.SetRows(rows);
+            _settings.OpenPage(panel, L10n.Get("EpicGamesSignIn"),
+                launcher ? L10n.Get("UseTheEpicLauncherSignInOrTheWebsite") : L10n.Get("ChooseHowToConnectYourEpicAccount"));
         }
 
         private bool _epicSigningIn;

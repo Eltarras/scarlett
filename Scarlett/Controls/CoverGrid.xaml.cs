@@ -90,6 +90,8 @@ namespace Scarlett.Controls
 
         /// <summary>The local art file once its lookup has finished; null before that or when there is none.</summary>
         internal string? ArtPath => _artwork?.Path;
+        /// <summary>Nothing more to wait for: the tile has no art to look up, or its lookup has finished.</summary>
+        internal bool ArtSettled => Artwork == null || _artwork?.IsResolved == true;
         /// <summary>Raised on the UI thread each time the art lookup finishes.</summary>
         internal event Action<CoverItem>? ArtResolved;
 
@@ -134,6 +136,15 @@ namespace Scarlett.Controls
         private readonly Stack<CardGlow> _glowPool = new();
         private CardGlow? _focusedGlow;
         private bool _placeQueued;
+
+        /// <summary>
+        /// Set to have the log say how long the covers took: one line each time the grid is filled or shown again, once
+        /// every tile on screen has its cover or is known to have none ("[Art] library: 18 covers on screen after 240 ms"),
+        /// and one before it when some are still being looked up ("12 of 18 covers on screen after 40 ms").
+        /// </summary>
+        internal string? LogName { get; set; }
+        private long _coversAsked;
+        private bool _coversTimed, _coversCheckQueued, _coversPartLogged;
         private int _placeRetries;
 
         public int Columns { get; set; } = 6;
@@ -225,11 +236,44 @@ namespace Scarlett.Controls
         private void Resume()
         {
             if (!_active) return;
+            AskForTiles();
+            TimeCovers();
             foreach (var item in _realized.Values) item.ShowArtwork();
             if (_bringPending) QueueBringIntoView();
             Kick();
             UpdateGlowFocus();
             QueuePlaceGlows();
+        }
+
+        // Which tiles exist goes by what XAML last took to be in view, and that goes by where the grid was when it was
+        // last drawn. A grid whose list was set while its tab was off to the side (ShellPage.TabFar) has no tiles, and
+        // isn't told when the tab comes back: it stayed empty until its list changed. So a grid that comes back with
+        // less than a row measures again on the frames that follow, until XAML has drawn it in its place (the frame
+        // the tab comes back in is too early) and the tiles are there.
+        private int _tileFrames;
+        private const int TileFrames = 30;
+
+        private bool MissingTiles => _realized.Count < Math.Min(_items.Count, Math.Max(1, Columns));
+
+        private void AskForTiles()
+        {
+            if (_tileFrames > 0 || !MissingTiles) return;
+            _tileFrames = TileFrames;
+            CompositionTarget.Rendering += OnTileFrame;
+        }
+
+        private void OnTileFrame(object? sender, object e)
+        {
+            if (_active && IsLoaded && MissingTiles && --_tileFrames > 0)
+            {
+                Repeater.InvalidateMeasure();
+                return;
+            }
+            int asked = TileFrames - _tileFrames;
+            if (LogName != null && _active && asked > 0)
+                DebugLogger.Log($"[Art] {LogName}: {_realized.Count} of {_items.Count} tiles after asking again for {asked} frames");
+            _tileFrames = 0;
+            CompositionTarget.Rendering -= OnTileFrame;
         }
 
         private void Suspend(bool keepArtwork = false)
@@ -311,6 +355,7 @@ namespace Scarlett.Controls
             EmptyText.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             HideRing();
             _snap = true;
+            TimeCovers();
             Repeater.ItemsSource = _items;
             _bringPending = true;
             if (_active && IsLoaded) QueueBringIntoView();
@@ -406,7 +451,37 @@ namespace Scarlett.Controls
             FocusGlow(glow);
         }
 
-        private void OnArtResolved(CoverItem item) => QueuePlaceGlows();
+        private void OnArtResolved(CoverItem item)
+        {
+            QueuePlaceGlows();
+            if (LogName == null || _coversTimed || _coversCheckQueued) return;
+            // Looked at once the tiles being laid out now are all there: a cover on disk resolves while its tile is prepared.
+            _coversCheckQueued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                _coversCheckQueued = false;
+                if (_coversTimed || !_active || _realized.Count == 0) return;
+                double ms = Stopwatch.GetElapsedTime(_coversAsked).TotalMilliseconds;
+                int settled = _realized.Values.Count(tile => tile.ArtSettled);
+                if (settled < _realized.Count)
+                {
+                    // The first look says how many came straight from disk; the rest are being found or downloaded.
+                    if (!_coversPartLogged) DebugLogger.Log(FormattableString.Invariant($"[Art] {LogName}: {settled} of {_realized.Count} covers on screen after {ms:F0} ms"));
+                    _coversPartLogged = true;
+                    return;
+                }
+                _coversTimed = true;
+                int without = _realized.Values.Count(tile => tile.Artwork != null && tile.ArtPath == null);
+                DebugLogger.Log(FormattableString.Invariant(
+                    $"[Art] {LogName}: {_realized.Count} covers on screen after {ms:F0} ms{(without > 0 ? $" ({without} without art)" : "")}"));
+            });
+        }
+
+        /// <summary>Starts the clock for <see cref="LogName"/>'s line: the covers on screen are being asked for again.</summary>
+        private void TimeCovers()
+        {
+            _coversAsked = Stopwatch.GetTimestamp();
+            _coversTimed = _coversPartLogged = false;
+        }
 
         private void OnCoverSizeChanged(object sender, SizeChangedEventArgs e) => QueuePlaceGlows();
 

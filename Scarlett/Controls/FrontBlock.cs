@@ -476,6 +476,7 @@ namespace Scarlett.Controls
             bool fallback = false;
             async System.Threading.Tasks.Task<string?> Lookup()
             {
+                if (item.OpensList) return null; // "View all" has no art, and its words aren't a game's name to search for
                 var path = await ArtworkService.StoreArtAsync(url, item.Title, hero ? ArtKind.Hero : ArtKind.Landscape, key, fallback);
                 // Steam's legacy hero path 404s for newer games and SteamGridDB can come back empty: wide art beats a blank tile.
                 if (path == null && hero && item.WideUrl is string wide && wide != url)
