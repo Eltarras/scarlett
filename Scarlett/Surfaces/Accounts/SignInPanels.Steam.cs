@@ -8,22 +8,23 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
-    public sealed partial class ShellPage
+    internal sealed partial class SignInPanels
     {
-        private void OpenSteamSignIn()
+        /// <summary>Linking a Steam account, from Settings: Steam's sign-in page in Scarlett's browser.</summary>
+        internal void OpenSteamSignIn()
         {
-            if (ActiveSettings is not { } settings) return;
+            if (_settings.Active is not { } settings) return;
             var panel = new PadPanel(PanelSide.Full, "Steam", L10n.Get("LinkSteamAccount"));
             panel.List.Visibility = Visibility.Collapsed;
             panel.Extra = AccountSignIn.SteamBrowser(steamId =>
             {
-                if (ActiveSettings != settings || settings.ActivePage != panel) return;
+                if (_settings.Active != settings || settings.ActivePage != panel) return;
                 panel.Back?.Invoke();
                 if (steamId == null)
                 {
-                    ShowToast(L10n.Get("SteamAccountWasntLinkedTrySigningInAgain"));
+                    _host.ShowToast(L10n.Get("SteamAccountWasntLinkedTrySigningInAgain"));
                     return;
                 }
 
@@ -32,22 +33,22 @@ namespace Scarlett.Pages
                 settings.Refresh();
                 _friendsFeed.RefreshSoon();
                 _ = _friendsFeed.RefreshAsync();
-                ShowToast(L10n.Get("SteamAccountLinked"));
+                _host.ShowToast(L10n.Get("SteamAccountLinked"));
             });
-            PushSettingsPage(panel, L10n.Get("LinkSteamAccount"), wide: true);
+            _settings.OpenPage(panel, L10n.Get("LinkSteamAccount"), wide: true);
         }
 
         /// <summary>
         /// Reads Steam's sign-in from Scarlett's browser. With renew, first loads steamcommunity.com pages in it, so Steam
         /// renews an expired sign-in (its renewal cookie lives in that browser), and returns /chat/clientjstoken's token.
         /// </summary>
-        private async Task<string?> LoadSteamSessionAsync(bool renew = false)
+        internal async Task<string?> LoadSteamSessionAsync(bool renew = false)
         {
             string? chatToken = null;
             var web = new WebView2 { Width = 1, Height = 1, Opacity = 0, IsHitTestVisible = false };
             try
             {
-                Root.Children.Add(web);
+                _root.Children.Add(web);
                 await web.EnsureCoreWebView2Async();
                 if (renew) chatToken = await RenewSteamSignInAsync(web.CoreWebView2);
                 var cookies = await web.CoreWebView2.CookieManager.GetCookiesAsync("https://steamcommunity.com");
@@ -64,9 +65,9 @@ namespace Scarlett.Pages
                 // code to carry on with what was just destroyed, which ended Scarlett now and then (an access violation
                 // in WebView2). So it is closed on a later turn of the UI thread, after that callback has returned.
                 // If the queue no longer takes work, Scarlett is closing and the browser goes with it.
-                DispatcherQueue.TryEnqueue(() =>
+                _dispatcher.TryEnqueue(() =>
                 {
-                    Root.Children.Remove(web);
+                    _root.Children.Remove(web);
                     web.Close();
                 });
             }
@@ -74,11 +75,11 @@ namespace Scarlett.Pages
         }
 
         /// <summary>For SteamCommunity.RenewSession: renew Steam's sign-in in Scarlett's browser, on the UI thread.</summary>
-        private Task<string?> RenewSteamSessionAsync()
+        internal Task<string?> RenewSteamSessionAsync()
         {
             if (SettingsStore.Data.LinkedSteamId == null) return Task.FromResult<string?>(null);
             var done = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-            if (!DispatcherQueue.TryEnqueue(async () =>
+            if (!_dispatcher.TryEnqueue(async () =>
                 {
                     try { done.TrySetResult(await LoadSteamSessionAsync(renew: true)); }
                     catch (Exception ex) { done.TrySetException(ex); }

@@ -163,7 +163,7 @@ namespace Scarlett.Surfaces
         private void EditLaunchOptions(Game game)
         {
             var panel = (PadPanel)_host.TopPanel!;
-            _host.EditText(L10n.Get("LaunchOptions"), L10n.Get("LaunchOptionsHint"), GameLaunchOptions.Get(game), value =>
+            _textEntry.Edit(L10n.Get("LaunchOptions"), L10n.Get("LaunchOptionsHint"), GameLaunchOptions.Get(game), value =>
             {
                 GameLaunchOptions.Set(game, value);
                 panel.List.RefreshValues();

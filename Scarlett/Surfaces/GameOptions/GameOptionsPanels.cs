@@ -18,7 +18,8 @@ namespace Scarlett.Surfaces
     /// its achievements and uninstalling it; with the newest unlocks across every game, refreshing a game's art and the
     /// offer to fix Xbox tile art. Its rows are the built-in <c>game.action</c> contributions, which it registers. They are
     /// panels on the shell's panel stack, reached through <see cref="IShellHost"/> with the rest of the shell (launching,
-    /// text entry, the Change program picker, the control switch); Settings → Storage uninstalls through it too.
+    /// the control switch); text is typed on <see cref="TextEntry"/>, and Change program picks with
+    /// <see cref="AddGamePanels"/>. Settings → Storage uninstalls through it too.
     /// </summary>
     internal sealed partial class GameOptionsPanels
     {
@@ -45,8 +46,15 @@ namespace Scarlett.Surfaces
         /// <summary>The welcome tour: the Xbox art offer waits while it runs.</summary>
         private readonly WelcomeTourSurface _tour;
 
+        /// <summary>The page launch options and a game's own description are typed on.</summary>
+        private readonly TextEntry _textEntry;
+
+        /// <summary>Adding games: Change program picks the program the same way.</summary>
+        private readonly AddGamePanels _addGame;
+
         public GameOptionsPanels(IShellHost host, ContributionRegistry contributions, SettingsSurface settings, GamePageSurface gamePage,
-            HomeSurface homeSurface, LibraryFeed libraryFeed, LaunchSurface launch, WelcomeTourSurface tour)
+            HomeSurface homeSurface, LibraryFeed libraryFeed, LaunchSurface launch, WelcomeTourSurface tour, TextEntry textEntry,
+            AddGamePanels addGame)
         {
             _host = host;
             _contributions = contributions;
@@ -56,6 +64,8 @@ namespace Scarlett.Surfaces
             _libraryFeed = libraryFeed;
             _launch = launch;
             _tour = tour;
+            _textEntry = textEntry;
+            _addGame = addGame;
         }
 
         /// <summary>
@@ -137,7 +147,7 @@ namespace Scarlett.Surfaces
                 Label = L10n.Get("ChangeProgram"),
                 Detail = g.LaunchKind == LaunchKind.Exe ? g.LaunchTarget : L10n.Get("ChangeProgramDescription"),
                 Glyph = "\uE8E5",
-                Invoke = () => { _host.CloseAllPanels(); _host.ChangeProgram(g); },
+                Invoke = () => { _host.CloseAllPanels(); _addGame.OpenAddPicker(g.IsApp, g); },
             });
             AddGameAction("hide", 600, null, g =>
             {

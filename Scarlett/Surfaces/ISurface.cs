@@ -134,6 +134,9 @@ namespace Scarlett.Surfaces
 
         void ShowToast(string text, int ms = 3000, bool spinner = false);
 
+        /// <summary>The toast goes at once (a check that showed one is over and a page follows).</summary>
+        void HideToast();
+
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
 
@@ -261,13 +264,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>The tab showing, under whatever is open over it.</summary>
         ISurface ShowingTab { get; }
-
-        /// <summary>A page for entering text, saved with <paramref name="save"/> (null when left empty).</summary>
-        /// <param name="multiline">A box for a paragraph or more: Enter starts a new line.</param>
-        void EditText(string title, string hint, string? current, Action<string?> save, bool multiline = false);
-
-        /// <summary>The programs to pick from for a game or app added by hand, which then starts the one picked (≡ Options → Change program).</summary>
-        void ChangeProgram(Game game);
 
         /// <summary>Performance control to Scarlett, or back to the control app (the control switch, with its prompts and progress window).</summary>
         void TogglePowerControl();

@@ -74,6 +74,15 @@ namespace Scarlett.Pages
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 
+        /// <summary>The text entry page, which ≡ Options, adding games and Settings → Accounts open.</summary>
+        private readonly TextEntry _textEntry;
+
+        /// <summary>Adding games, apps and emulated games, which the Library, Settings, ≡ Options and MainWindow reach.</summary>
+        private readonly AddGamePanels _addGame;
+
+        /// <summary>The store sign-ins and Store setup, which Settings → Accounts and getting a store game reach.</summary>
+        private readonly SignInPanels _signIn;
+
         /// <summary>
         /// What Scarlett's screens and (from phase 6) plugins contribute: the tabs, the Settings categories, the rows of
         /// ≡ Options. Scarlett's own are registered by the constructor.
@@ -187,6 +196,20 @@ namespace Scarlett.Pages
         /// <summary>The Command Center button while the tour asks for it: the tour shows its preview of the menu.</summary>
         internal bool TryOpenTourMenu() => _tour.TryOpenTourMenu();
 
+        // ── Adding emulated games, as MainWindow asks for it ──
+
+        /// <summary>The update screen's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGames"/>).</summary>
+        internal void OpenAddEmulatedGames() => _addGame.OpenAddEmulatedGames();
+
+        /// <summary>First-run setup's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGamesAfterTour"/>).</summary>
+        internal void OpenAddEmulatedGamesAfterTour() => _addGame.OpenAddEmulatedGamesAfterTour();
+
+        /// <summary>
+        /// Steam's sign-in read from Scarlett's browser, for the friends feed (<see cref="SignInPanels.LoadSteamSessionAsync"/>).
+        /// The feed is made before the sign-ins, which refresh it; it reads the sign-in only when it refreshes, after start.
+        /// </summary>
+        private Task LoadSteamSessionAsync() => _signIn.LoadSteamSessionAsync();
+
         // ── What the shell offers its screens ──
 
         bool IShellHost.IsShowing(ISurface surface) => ShowingTab == surface;
@@ -248,15 +271,17 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenRecentUnlocks() => _gameOptions.OpenRecentUnlocks();
 
-        void IShellHost.OpenAddProgram(bool isApp) => OpenAddPicker(isApp);
+        void IShellHost.OpenAddProgram(bool isApp) => _addGame.OpenAddPicker(isApp);
 
-        void IShellHost.OpenAddEmulated() => OpenAddEmulated();
+        void IShellHost.OpenAddEmulated() => _addGame.OpenAddEmulated();
 
         void IShellHost.OpenPanel(PadPanel panel) => Push(panel);
 
         void IShellHost.Confirm(PanelSide side, string question, string yes, Action action) => Confirm(side, question, yes, action);
 
         void IShellHost.ShowToast(string text, int ms, bool spinner) => ShowToast(text, spinner, ms);
+
+        void IShellHost.HideToast() => Toast.Opacity = 0;
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
 
@@ -341,11 +366,6 @@ namespace Scarlett.Pages
         bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel);
 
         ISurface IShellHost.ShowingTab => ShowingTab;
-
-        void IShellHost.EditText(string title, string hint, string? current, Action<string?> save, bool multiline) =>
-            EditText(title, hint, current, save, multiline);
-
-        void IShellHost.ChangeProgram(Game game) => OpenAddPicker(game.IsApp, game);
 
         void IShellHost.TogglePowerControl() => TogglePowerControl();
 

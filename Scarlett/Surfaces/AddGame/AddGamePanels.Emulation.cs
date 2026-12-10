@@ -2,34 +2,33 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
-using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
     // Emulated games: the panel that lists what was found on this device, by platform, and adds it to the library.
-    public sealed partial class ShellPage
+    internal sealed partial class AddGamePanels
     {
         /// <summary>
         /// "Add emulated games": the platforms that have games on this device. A on a platform lists its games;
         /// "Add all" takes everything that has an emulator.
         /// </summary>
-        private void OpenAddEmulated()
+        internal void OpenAddEmulated()
         {
-            bool inSettings = ActiveSettings != null;
+            bool inSettings = _settings.Active != null;
             string title = L10n.Get("AddEmulatedGames");
             var p = new PadPanel(PanelSide.Full, title, L10n.Get("ChooseAPlatform"), settingsRows: inSettings);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
-            PushSettingsPage(p, title);
+            _settings.OpenPage(p, title);
 
             void Search(bool again)
             {
                 p.List.SetRows(new[] { new PadRow { Label = L10n.Get("LookingForEmulatedGames"), Enabled = false } });
-                _ = EmulatedLibrary.ScanAsync(again).ContinueWith(t => DispatcherQueue.TryEnqueue(() =>
+                _ = EmulatedLibrary.ScanAsync(again).ContinueWith(t => _dispatcher.TryEnqueue(() =>
                 {
                     if (t.IsFaulted)
                     {
@@ -131,7 +130,7 @@ namespace Scarlett.Pages
         /// </summary>
         internal void OpenAddEmulatedGames()
         {
-            if (TourActive)
+            if (_tour.TourActive)
             {
                 DebugLogger.Log("[Update] not opening Add emulated games over the welcome tour");
                 return;
@@ -159,7 +158,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>The welcome tour was finished or skipped: the panel setup asked for opens now.</summary>
-        private void OnWelcomeTourFinished()
+        internal void OnWelcomeTourFinished()
         {
             if (_addEmulatedAfterTour)
             {
@@ -171,7 +170,7 @@ namespace Scarlett.Pages
         /// <summary>One platform's games. A adds a game and stays in the list, so several can be added in a row.</summary>
         private void OpenAddEmulatedPlatform(EmuPlatform platform, List<FoundRom> games, Action changed)
         {
-            bool inSettings = ActiveSettings != null;
+            bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, L10n.Get("AddEmulatedGames"), platform.Name, settingsRows: inSettings);
             p.SetHints(("A", L10n.Get("AddToLibrary")), ("B", L10n.Get("Back")));
 
@@ -205,7 +204,7 @@ namespace Scarlett.Pages
             }
 
             Fill(-1);
-            PushSettingsPage(p, platform.Name);
+            _settings.OpenPage(p, platform.Name);
         }
 
         // ── Games and emulators you add yourself ────────────────────────
@@ -216,7 +215,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void OpenEmulator(InstalledEmulator emulator, CustomEmulator? custom, EmulationScanResult found, Action changed)
         {
-            bool inSettings = ActiveSettings != null;
+            bool inSettings = _settings.Active != null;
             string name = emulator.Def.Name;
             var p = new PadPanel(PanelSide.Full, name, emulator.Exe, settingsRows: inSettings);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
@@ -237,7 +236,7 @@ namespace Scarlett.Pages
                     Label = L10n.Get("LaunchOptions"), Glyph = "\uE756", OpensPage = inSettings,
                     Value = () => custom.Arguments,
                     Detail = L10n.Get("EmulatorLaunchOptionsDescription"),
-                    Invoke = () => EditText(L10n.Get("LaunchOptions"), HandAdded.DefaultArguments, custom.Arguments, value =>
+                    Invoke = () => _textEntry.Edit(L10n.Get("LaunchOptions"), HandAdded.DefaultArguments, custom.Arguments, value =>
                     {
                         EmulatedLibrary.SetArguments(custom, value);
                         p.List.RefreshValues();
@@ -247,7 +246,7 @@ namespace Scarlett.Pages
                 {
                     Label = L10n.Get("RemoveEmulator"), Glyph = "\uE74D",
                     Detail = L10n.Get("RemoveEmulatorDescription"),
-                    Invoke = () => Confirm(PanelSide.Right, L10n.Format("Remove0", name), L10n.Get("Remove"), () =>
+                    Invoke = () => _host.Confirm(PanelSide.Right, L10n.Format("Remove0", name), L10n.Get("Remove"), () =>
                     {
                         EmulatedLibrary.RemoveCustomEmulator(custom);
                         // In Settings the confirmation went back to this page; from the Library every panel is closed already.
@@ -257,7 +256,7 @@ namespace Scarlett.Pages
                 });
             }
             p.List.SetRows(rows);
-            PushSettingsPage(p, name, emulator.Exe);
+            _settings.OpenPage(p, name, emulator.Exe);
         }
 
         /// <summary>Anything can be a game file except programs and what sits beside games (saves, settings, text).</summary>
@@ -271,7 +270,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void OpenAddByHand(InstalledEmulator emulator, bool isCustom, EmulationScanResult found, string rom, PadPanel browser)
         {
-            bool inSettings = ActiveSettings != null;
+            bool inSettings = _settings.Active != null;
             bool retroArch = !isCustom && emulator.Def.Id == Emulators.RetroArch;
             string name = RomNames.Clean(rom);
             FoundCore? core = retroArch && HandAdded.GuessCore(rom, found.Cores.Select(c => c.Name).ToList()) is string guess
@@ -287,7 +286,7 @@ namespace Scarlett.Pages
                 new()
                 {
                     Label = L10n.Get("GameName"), Glyph = "\uE8AC", Value = () => name, OpensPage = inSettings,
-                    Invoke = () => EditText(L10n.Get("GameName"), RomNames.Clean(rom), name, value =>
+                    Invoke = () => _textEntry.Edit(L10n.Get("GameName"), RomNames.Clean(rom), name, value =>
                     {
                         name = string.IsNullOrWhiteSpace(value) ? RomNames.Clean(rom) : value.Trim();
                         p.List.RefreshValues();
@@ -327,17 +326,17 @@ namespace Scarlett.Pages
                     // Back to the emulator's page, past the file browser, ready for the next game.
                     p.Back?.Invoke();
                     browser.Back?.Invoke();
-                    ShowToast(L10n.Format("AddedToEmulated", game.Name));
+                    _host.ShowToast(L10n.Format("AddedToEmulated", game.Name));
                 },
             });
             p.List.SetRows(rows, rows.Count - 1);
-            PushSettingsPage(p, L10n.Get("AddAGame"), rom);
+            _settings.OpenPage(p, L10n.Get("AddAGame"), rom);
         }
 
         /// <summary>A short list to pick one thing from; the current one is ticked. Picking goes back.</summary>
         private void PickFromList<T>(string title, IReadOnlyList<T> items, Func<T, string> label, Func<T, bool> current, Action<T> picked)
         {
-            bool inSettings = ActiveSettings != null;
+            bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, "", settingsRows: inSettings);
             p.SetHints(("A", L10n.Get("Select")), ("B", L10n.Get("Back")));
             var rows = items.Select(item => new PadRow
@@ -348,7 +347,7 @@ namespace Scarlett.Pages
             int focus = 0;
             for (int i = 0; i < items.Count; i++) if (current(items[i])) focus = i;
             p.List.SetRows(rows, focus);
-            PushSettingsPage(p, title);
+            _settings.OpenPage(p, title);
         }
 
         /// <summary>
@@ -358,7 +357,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void BrowseForFile(string title, string subtitle, Func<string, bool> accepts, Action<string, PadPanel> picked)
         {
-            bool inSettings = ActiveSettings != null;
+            bool inSettings = _settings.Active != null;
             var p = new PadPanel(PanelSide.Full, title, subtitle, settingsRows: inSettings);
             p.SetHints(("A", L10n.Get("OpenAdd")), ("B", L10n.Get("Back")));
 
@@ -405,7 +404,7 @@ namespace Scarlett.Pages
             }
 
             Show(null);
-            PushSettingsPage(p, title, subtitle);
+            _settings.OpenPage(p, title, subtitle);
         }
 
         private void AddEmulated(IReadOnlyCollection<FoundRom> games)
@@ -414,7 +413,7 @@ namespace Scarlett.Pages
             if (added == 0) return;
             // Show them where they landed the next time the Library is in view.
             _librarySurface.ShowNext(LibrarySection.Emulated);
-            ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
+            _host.ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
         }
     }
 }

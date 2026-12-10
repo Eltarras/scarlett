@@ -99,11 +99,11 @@ namespace Scarlett.Pages
             if (DownloadManager.Find(s) is DownloadJob job && job.Active) { _gameOptions.OpenOptions(); return; }
             if (s.Source == GameSource.Epic)
             {
-                try { _epicSignedIn = await Legendary.IsSignedInAsync(); }
-                catch { _epicSignedIn = false; }
-                if (!_epicSignedIn)
+                try { _signIn.EpicSignedIn = await Legendary.IsSignedInAsync(); }
+                catch { _signIn.EpicSignedIn = false; }
+                if (!_signIn.EpicSignedIn)
                 {
-                    OpenEpicSignIn(() => StartStoreDownload(s));
+                    _signIn.OpenEpicSignIn(() => StartStoreDownload(s));
                     return;
                 }
             }

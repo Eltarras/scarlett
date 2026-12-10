@@ -57,7 +57,7 @@ namespace Scarlett.Surfaces
         private void EditOwnDescription(Game g)
         {
             var panel = (PadPanel)_host.TopPanel!;
-            _host.EditText(L10n.Get("WriteYourOwnDescription"), L10n.Get("OwnDescriptionHint"), GameMetadataService.Choices.Description(new[] { g.Key }), value =>
+            _textEntry.Edit(L10n.Get("WriteYourOwnDescription"), L10n.Get("OwnDescriptionHint"), GameMetadataService.Choices.Description(new[] { g.Key }), value =>
             {
                 GameMetadataService.Choices.SetDescription(g.Key, value);
                 _gamePage.OwnDescriptionChanged(g);

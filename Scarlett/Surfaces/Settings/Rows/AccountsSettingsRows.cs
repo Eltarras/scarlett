@@ -7,11 +7,21 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → Accounts: your name, the store accounts and Store setup, then the API keys, a group of rows each. The
-    /// sign-ins, Store setup and text entry are the shell's panels.
+    /// sign-ins and Store setup are <see cref="SignInPanels"/>; names and keys are typed on <see cref="TextEntry"/>.
     /// </summary>
     internal sealed class AccountsSettingsRows : SettingsRowsBase
     {
-        public AccountsSettingsRows(SettingsRowsContext context) : base(context) { }
+        /// <summary>The page your name and the API keys are typed on.</summary>
+        private readonly TextEntry _textEntry;
+
+        /// <summary>The store sign-ins and Store setup, and whether an Epic account is signed in.</summary>
+        private readonly SignInPanels _signIn;
+
+        public AccountsSettingsRows(SettingsRowsContext context, TextEntry textEntry, SignInPanels signIn) : base(context)
+        {
+            _textEntry = textEntry;
+            _signIn = signIn;
+        }
 
         public override void Register()
         {
@@ -29,22 +39,22 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("YourName"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("YourNameDescription"),
                     Value = () => d.ProfileName ?? Environment.UserName,
-                    Invoke = () => Shell.EditText(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Saved(nameof(d.ProfileName)); }) },
+                    Invoke = () => _textEntry.Edit(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Saved(nameof(d.ProfileName)); }) },
                 new() { Label = L10n.Get("EpicGamesAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("EpicGamesAccountDescription"),
-                    Value = () => Shell.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = Shell.OpenEpicSignIn },
+                    Value = () => _signIn.EpicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => _signIn.OpenEpicSignIn(null) },
                 new() { Label = L10n.Get("SteamAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamAccountDescription"),
-                    Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = Shell.OpenSteamSignIn },
+                    Value = () => d.LinkedSteamId == null ? L10n.Get("NotLinked") : L10n.Get("Linked"), Invoke = _signIn.OpenSteamSignIn },
                 new() { Label = L10n.Get("XboxFriends"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("XboxFriendsDescription"),
                     Value = () => !XboxFriends.Available ? L10n.Get("ComingSoon") : XboxFriends.SignedIn ? XboxFriends.Gamertag ?? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"),
-                    Invoke = () => { if (XboxFriends.Available) Shell.OpenXboxSignIn(); } },
+                    Invoke = () => { if (XboxFriends.Available) _signIn.OpenXboxSignIn(); } },
                 new() { Label = L10n.Get("OpenXboxApp"), Glyph = "",
                     Detail = L10n.Get("OpenXboxAppDescription"),
                     Invoke = OpenXboxApp },
                 new() { Label = L10n.Get("StoreSetup"), Glyph = "", OpensPage = true,
-                    Detail = L10n.Get("StoreSetupDescription"), Invoke = Shell.OpenStoreSetup },
+                    Detail = L10n.Get("StoreSetupDescription"), Invoke = _signIn.OpenStoreSetup },
             ];
         }
 
@@ -58,11 +68,11 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
                     Value = () => KeyState(d.SteamGridDbApiKey),
-                    Invoke = () => Shell.EditText(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Saved(nameof(d.SteamGridDbApiKey)); }) },
+                    Invoke = () => _textEntry.Edit(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Saved(nameof(d.SteamGridDbApiKey)); }) },
                 new() { Label = L10n.Get("IsThereAnyDealAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("LookUpEpicAndGOGPricesInYourCurrency"),
                     Value = () => KeyState(d.IsThereAnyDealKey),
-                    Invoke = () => Shell.EditText(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Saved(nameof(d.IsThereAnyDealKey)); }) },
+                    Invoke = () => _textEntry.Edit(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Saved(nameof(d.IsThereAnyDealKey)); }) },
             ];
         }
 
@@ -70,7 +80,7 @@ namespace Scarlett.Surfaces
         private string AccountsSummary()
         {
             var d = SettingsStore.Data;
-            int stores = (Shell.EpicSignedIn ? 1 : 0) + (d.LinkedSteamId != null ? 1 : 0) + (XboxFriends.Available && XboxFriends.SignedIn ? 1 : 0);
+            int stores = (_signIn.EpicSignedIn ? 1 : 0) + (d.LinkedSteamId != null ? 1 : 0) + (XboxFriends.Available && XboxFriends.SignedIn ? 1 : 0);
             string connected = stores switch
             {
                 0 => L10n.Get("NoStoresConnected"),

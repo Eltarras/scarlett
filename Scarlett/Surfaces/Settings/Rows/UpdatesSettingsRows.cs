@@ -6,13 +6,17 @@ using Scarlett.Services;
 using Scarlett.Services.Power;
 using Scarlett.Theming;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Settings → Updates and about: the version and updates, then about Scarlett, a group of rows each. The update check,
-    /// repair, the tour and the log page are the shell's.
+    /// repair and the tour are the shell's; the recent log is a page of its own here.
     /// </summary>
     internal sealed class UpdatesSettingsRows : SettingsRowsBase
     {
@@ -61,8 +65,31 @@ namespace Scarlett.Surfaces
                 Preview = DiscordPreview },
             new() { Label = L10n.Get("License"), Glyph = "", Fact = true, Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
             new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "", Fact = true, Detail = L10n.Get("ThanksToOmniConsoleDescription") },
-            new() { Label = L10n.Get("RecentLog"), Glyph = "", OpensPage = true, Invoke = Shell.OpenDiagnosticLog },
+            new() { Label = L10n.Get("RecentLog"), Glyph = "", OpensPage = true, Invoke = OpenDiagnosticLog },
         ];
+
+        /// <summary>The recent log page, latest entries first, with a way to copy it.</summary>
+        private void OpenDiagnosticLog()
+        {
+            string[] lines;
+            try { lines = DebugLogger.RecentLines(); }
+            catch (IOException) { Host.ShowToast(L10n.Get("CouldnTReadTheLatestLog")); return; }
+            var panel = new PadPanel(PanelSide.Full, L10n.Get("RecentLog"), L10n.Get("LatestEntriesFirst"), settingsRows: true);
+            var rows = new List<PadRow>
+            {
+                new() { Label = L10n.Get("CopyRecentLog"), Enabled = lines.Length > 0, Invoke = () =>
+                    {
+                        var data = new DataPackage();
+                        data.SetText(string.Join(Environment.NewLine, lines));
+                        Clipboard.SetContent(data);
+                        Host.ShowToast(L10n.Get("LogCopied"));
+                    } }
+            };
+            if (lines.Length == 0) rows.Add(PadRow.Section(L10n.Get("NoLogEntriesYet")));
+            rows.AddRange(lines.Reverse().Select(line => new PadRow { Label = line, PreviewDetail = line }));
+            panel.List.SetRows(rows);
+            Settings.OpenPage(panel, L10n.Get("RecentLog"), wide: true);
+        }
 
         /// <summary>
         /// Announced, not built yet: Windows updates and ASUS's drivers and firmware from Scarlett, which today need
