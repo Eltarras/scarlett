@@ -11,8 +11,9 @@ namespace Scarlett.Tests
 {
     /// <summary>
     /// The proof of docs/layout-renderer.md: the development package (Home as a list with a details pane) loads, validates
-    /// and resolves cleanly, every Required action is in the cursor's reach in each Quick Resume position, the cursor walks
-    /// it as its named moves say, and the same cursor fed Scarlett Default's layout makes today's moves.
+    /// and resolves cleanly, every Required action and the header are in the one cursor's reach in each Quick Resume
+    /// position (Scarlett Default's too), and the cursor walks it as its named moves say. FocusManagerTests holds Scarlett
+    /// Default's moves to the ones the shell made before.
     /// </summary>
     public sealed class LayoutProofTests
     {
@@ -116,49 +117,72 @@ namespace Scarlett.Tests
 
         // ── Reach ────────────────────────────────────────────────────────────
 
-        /// <summary>Which regions show: the strip or the panel only in their own position and with games in Quick Resume.</summary>
-        private static Func<string, bool> Showing(QuickResumePlacement placement, bool cards = true) => id => id switch
+        /// <summary>
+        /// Every place the cursor reaches from where Home starts, through the frame too: each named move from each place
+        /// reached, and the other places of a region with more than one (Home moves between Play and Options itself).
+        /// </summary>
+        internal static HashSet<FocusSpot> Walk(FocusManager focus)
         {
-            "strip" => placement == QuickResumePlacement.Strip && cards,
-            "dock" => placement == QuickResumePlacement.Dock && cards,
-            _ => true,
-        };
-
-        private static readonly PadButton[] Directions = { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right };
-
-        [Theory]
-        [InlineData("Row")]
-        [InlineData("Strip")]
-        [InlineData("Dock")]
-        public void EveryRequiredActionIsOnARegionTheCursorReachesInEachQuickResumePosition(string position)
-        {
-            var placement = Enum.Parse<QuickResumePlacement>(position);
-            var cursor = new HomeCursor(DevHome().Plan!);
-            var showing = Showing(placement);
-            var reached = new HashSet<PlanRegion>(ReferenceEqualityComparer.Instance) { cursor.Start! };
-            var queue = new Queue<PlanRegion>(reached);
-            bool header = false;
+            var reached = new HashSet<FocusSpot> { focus.Start!.Value };
+            var queue = new Queue<FocusSpot>(reached);
             while (queue.Count > 0)
             {
-                var region = queue.Dequeue();
-                foreach (var button in Directions)
-                {
-                    var step = HomeCursor.Step(region, button, moved: false, showing);
-                    header |= step.Kind == CursorStepKind.Header;
-                    if (step.Kind == CursorStepKind.Region && cursor.Region(step.Region!) is { } next && reached.Add(next)) queue.Enqueue(next);
-                }
+                var at = queue.Dequeue();
+                var next = new List<FocusSpot>();
+                foreach (var move in LayoutNode.MoveNames)
+                    if (focus.Find(at, move) is { } to) next.Add(to);
+                var graph = at.InFrame ? focus.Frame : focus.Screen!;
+                for (int place = 0; place < graph.Places(at.Region); place++) next.Add(at with { Place = place });
+                foreach (var to in next)
+                    if (reached.Add(to)) queue.Enqueue(to);
             }
+            return reached;
+        }
 
-            Assert.True(header, "The header is out of reach.");
-            var carried = reached.SelectMany(r => r.Carries).ToHashSet(StringComparer.Ordinal);
-            // Quick Resume's actions are needed where Quick Resume has a part of its own; in the row position its games are in the list.
-            var required = LayoutCatalog.Surfaces["home"].Actions
-                .Where(a => a.Required && (a.RequiredWith == null || placement != QuickResumePlacement.Row))
-                .Select(a => a.Id).ToList();
-            Assert.NotEmpty(required);
-            Assert.All(required, action => Assert.True(carried.Contains(action), $"{action} is out of reach with Quick Resume in the {placement} position."));
-            // Each region the cursor reaches stands for one of the shell's zones.
-            Assert.All(reached, region => Assert.NotNull(cursor.ZoneOf(region)));
+        public static IEnumerable<object[]> Packages() =>
+            from package in new[] { ThemeLoader.DefaultId, DevId }
+            from placement in new[] { "Row", "Strip", "Dock" }
+            select new object[] { package, placement };
+
+        [Theory]
+        [MemberData(nameof(Packages))]
+        public void EveryRequiredActionAndEveryHeaderButtonIsInTheCursorsReachInEachQuickResumePosition(string package, string position)
+        {
+            // With a game picked: the walk doesn't step along the row, so the row's pick stays where it is.
+            var plan = package == DevId ? DevHome().Plan! : DefaultHome();
+            var state = FocusManagerTests.State(position, cards: true, onGame: true, fromQuickResume: false);
+            foreach (bool downloads in new[] { true, false })
+            {
+                var focus = FocusManagerTests.Cursor(FocusManagerTests.HomeGraph(plan, state), downloads);
+                var reached = Walk(focus);
+
+                // The header's buttons that show, all of them.
+                var header = reached.Where(s => s.InFrame).Select(s => s.Region).OrderBy(r => r, StringComparer.Ordinal);
+                Assert.Equal(downloads ? new[] { "downloads", "power", "settings" } : new[] { "power", "settings" }, header);
+
+                // Quick Resume's actions are needed where Quick Resume has a part of its own; in the row position its games are in the row.
+                var regions = plan.Regions.Where(r => r.Id != null).ToDictionary(r => r.Id!);
+                var carried = reached.Where(s => !s.InFrame).SelectMany(s => regions[s.Region].Carries).ToHashSet(StringComparer.Ordinal);
+                var required = LayoutCatalog.Surfaces["home"].Actions
+                    .Where(a => a.Required && (a.RequiredWith == null || state.Placement != QuickResumePlacement.Row))
+                    .Select(a => a.Id).ToList();
+                Assert.NotEmpty(required);
+                Assert.All(required, action => Assert.True(carried.Contains(action), $"{action} is out of reach ({package}, {state})."));
+                // Both of the hero's buttons, while Options shows.
+                Assert.Contains(new FocusSpot(false, "buttons", 1), reached);
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TheLibrarysRegionsAndTheHeaderAreInTheCursorsReach(bool downloads)
+        {
+            var reached = Walk(FocusManagerTests.Cursor(ScreenRegions.Library(() => true), downloads));
+            Assert.Equal(
+                (downloads ? new[] { "downloads", "power", "settings" } : new[] { "power", "settings" })
+                    .Concat(new[] { ScreenRegions.Main, ScreenRegions.Rail, ScreenRegions.Search }),
+                reached.OrderBy(s => !s.InFrame).ThenBy(s => s.Region, StringComparer.Ordinal).Select(s => s.Region));
         }
 
         // ── The walk ─────────────────────────────────────────────────────────
@@ -169,154 +193,63 @@ namespace Scarlett.Tests
         [InlineData("Dock")]
         public void TheCursorWalksTheDevelopmentLayoutAsItsMovesSay(string position)
         {
-            var placement = Enum.Parse<QuickResumePlacement>(position);
-            var cursor = new HomeCursor(DevHome().Plan!);
-            var showing = Showing(placement);
-            var games = cursor.Main!;
-            Assert.Same(games, cursor.Start);
-            Assert.Equal("games", games.Id);
-            Assert.Equal(HomeZone.Content, cursor.ZoneOf(games));
-            string Step(PlanRegion from, PadButton button, bool moved = false) => HomeCursor.Step(from, button, moved, showing).ToString();
+            var plan = DevHome().Plan!;
+            var regions = new HomeRegions(plan);
+            var state = FocusManagerTests.State(position, cards: true, onGame: true, fromQuickResume: false);
+            var focus = FocusManagerTests.Cursor(FocusManagerTests.HomeGraph(plan, state));
+            Assert.Equal("games", regions.Main);
+            Assert.Equal(new FocusSpot(false, "games"), focus.Start);
+            string Go(string from, PadButton button, int place = 0) =>
+                focus.Find(new FocusSpot(false, from, place), FocusManager.MoveOf(button)!) is { } to ? to.ToString() : "stay";
 
-            // Down the list to the Full library place: the list steps itself while the model moves; at the end it stays.
-            Assert.Equal("next", cursor.Inside(games, PadButton.Down));
-            Assert.Equal("stay", Step(games, PadButton.Down, moved: true));
-            Assert.Equal("stay", Step(games, PadButton.Down));
-            // And back up: at the first game Up leaves for the header.
-            Assert.Equal("previous", cursor.Inside(games, PadButton.Up));
-            Assert.Equal("stay", Step(games, PadButton.Up, moved: true));
-            Assert.Equal("header", Step(games, PadButton.Up));
-            Assert.Null(cursor.Inside(games, PadButton.Right));
-            Assert.Equal("stay", Step(games, PadButton.Left));
+            // The list steps itself along its axis; past its first game Up goes on to the header, B goes nowhere.
+            Assert.Equal(("previous", "next"), (regions.Inside("games", PadButton.Up), regions.Inside("games", PadButton.Down)));
+            Assert.Null(regions.Inside("games", PadButton.Right));
+            Assert.Equal("power", Go("games", PadButton.Up));
+            Assert.Equal("stay", Go("games", PadButton.Down));
+            Assert.Equal("stay", Go("games", PadButton.Left));
+            Assert.Equal("stay", Go("games", PadButton.B));
 
-            // Right to the buttons; Home moves between Play and Options itself.
-            Assert.Equal("buttons", Step(games, PadButton.Right));
-            var buttons = cursor.Region("buttons")!;
-            Assert.Equal(HomeZone.Hero, cursor.ZoneOf(buttons));
-            Assert.Null(cursor.Inside(buttons, PadButton.Right));
-            Assert.Equal("games", Step(buttons, PadButton.Left));
-            Assert.Equal("header", Step(buttons, PadButton.Up));
-            Assert.Equal("stay", Step(buttons, PadButton.Right));
+            // Right to the buttons; Home moves between Play and Options itself. Left from Play back to the list, Up on to
+            // the header, B back to the list.
+            Assert.Equal("buttons", Go("games", PadButton.Right));
+            Assert.Null(regions.Inside("buttons", PadButton.Right));
+            Assert.Equal("games", Go("buttons", PadButton.Left));
+            Assert.Equal("power", Go("buttons", PadButton.Up));
+            Assert.Equal("stay", Go("buttons", PadButton.Right, place: 1));
+            Assert.Equal("games", Go("buttons", PadButton.B));
 
             // Down to Quick Resume (or back to the list when it is in the list) and back.
-            switch (placement)
+            switch (state.Placement)
             {
                 case QuickResumePlacement.Row:
-                    Assert.Equal("games", Step(buttons, PadButton.Down));
+                    Assert.Equal("games", Go("buttons", PadButton.Down));
                     break;
                 case QuickResumePlacement.Strip:
-                    Assert.Equal("strip", Step(buttons, PadButton.Down));
-                    var strip = cursor.Region("strip")!;
-                    Assert.Same(strip, cursor.For(HomeZone.Strip, dock: false));
-                    Assert.Equal(("previous", "next"), (cursor.Inside(strip, PadButton.Left), cursor.Inside(strip, PadButton.Right)));
-                    Assert.Equal("stay", Step(strip, PadButton.Right, moved: true));
-                    Assert.Equal("stay", Step(strip, PadButton.Right));
-                    Assert.Equal("games", Step(strip, PadButton.Left));
-                    Assert.Equal("buttons", Step(strip, PadButton.Up));
-                    Assert.Equal("stay", Step(strip, PadButton.Down));
+                    Assert.Equal("strip", Go("buttons", PadButton.Down));
+                    Assert.Equal(("previous", "next"), (regions.Inside("strip", PadButton.Left), regions.Inside("strip", PadButton.Right)));
+                    Assert.Equal("stay", Go("strip", PadButton.Right));
+                    Assert.Equal("games", Go("strip", PadButton.Left));
+                    Assert.Equal("buttons", Go("strip", PadButton.Up));
+                    Assert.Equal("stay", Go("strip", PadButton.Down));
+                    Assert.Equal("games", Go("strip", PadButton.B));
                     break;
                 case QuickResumePlacement.Dock:
-                    Assert.Equal("dock", Step(buttons, PadButton.Down));
-                    var dock = cursor.Region("dock")!;
-                    Assert.Same(dock, cursor.For(HomeZone.Strip, dock: true));
-                    Assert.Equal(("previous", "next"), (cursor.Inside(dock, PadButton.Up), cursor.Inside(dock, PadButton.Down)));
-                    Assert.Equal("stay", Step(dock, PadButton.Down, moved: true));
-                    Assert.Equal("stay", Step(dock, PadButton.Down));
-                    Assert.Equal("buttons", Step(dock, PadButton.Up));
-                    Assert.Equal("games", Step(dock, PadButton.Left));
+                    Assert.Equal("dock", Go("buttons", PadButton.Down));
+                    Assert.Equal(("previous", "next"), (regions.Inside("dock", PadButton.Up), regions.Inside("dock", PadButton.Down)));
+                    Assert.Equal("stay", Go("dock", PadButton.Down));
+                    Assert.Equal("buttons", Go("dock", PadButton.Up));
+                    Assert.Equal("games", Go("dock", PadButton.Left));
+                    Assert.Equal("games", Go("dock", PadButton.B));
                     break;
             }
+
+            // From the header, Down and B land on the buttons while the hero shows a game, otherwise on the list.
+            Assert.Equal("buttons", focus.Find(new FocusSpot(true, "settings"), FocusManager.Down).ToString());
+            var empty = FocusManagerTests.Cursor(FocusManagerTests.HomeGraph(plan, FocusManagerTests.State(position, cards: false, onGame: false, fromQuickResume: false)));
+            Assert.Equal("games", empty.Find(new FocusSpot(true, "settings"), FocusManager.Back).ToString());
             // With Quick Resume empty, Down from the buttons goes back to the list.
-            Assert.Equal("games", HomeCursor.Step(buttons, PadButton.Down, false, Showing(placement, cards: false)).ToString());
-        }
-
-        // ── Scarlett Default's moves are today's ─────────────────────────────
-
-        /// <summary>
-        /// Today's moves, written by hand from HomeSurface's HomeInput (the row), HeroInput (the buttons) and StripInput
-        /// (the strip and the panel), for a press the region can't use itself: the region it goes to, "header", or "stay".
-        /// </summary>
-        private static string Today(string from, PadButton button, QuickResumePlacement placement, bool cards, bool onGame)
-        {
-            bool strip = placement == QuickResumePlacement.Strip && cards, dock = placement == QuickResumePlacement.Dock && cards;
-            return (from, button) switch
-            {
-                // HomeInput: Up goes to the strip when it shows, otherwise (SelectAboveRow) to the buttons, or to the
-                // header on the Full library tile. Left and Right step along the row; Down does nothing.
-                ("row", PadButton.Up) => strip ? "strip" : onGame ? "buttons" : "header",
-                ("row", _) => "stay",
-                // HeroInput: Up to the header; Down to the strip when it shows, otherwise the row; Right from the last
-                // button to the panel when it shows; Left from Play does nothing.
-                ("buttons", PadButton.Up) => "header",
-                ("buttons", PadButton.Down) => strip ? "strip" : "row",
-                ("buttons", PadButton.Right) => dock ? "dock" : "stay",
-                ("buttons", _) => "stay",
-                // StripInput, strip: Up as from the row (SelectAboveRow), Down to the row; Left and Right step along it.
-                ("strip", PadButton.Up) => onGame ? "buttons" : "header",
-                ("strip", PadButton.Down) => "row",
-                ("strip", _) => "stay",
-                // StripInput, panel: Up past the first card to the header, Down past the last to the row, Left to the buttons.
-                ("dock", PadButton.Up) => "header",
-                ("dock", PadButton.Down) => "row",
-                ("dock", PadButton.Left) => "buttons",
-                _ => "stay",
-            };
-        }
-
-        /// <summary>
-        /// The moves Scarlett Default's named moves can't express: while the row's pick is the Full library tile, Up from
-        /// the row (with no strip) and from the strip goes to the header today, as the hero's buttons only open the
-        /// Library then; the layout names the buttons, which are showing. Listed in docs/layout-renderer.md for step 4.
-        /// </summary>
-        private static bool Unexpressed(string from, PadButton button, QuickResumePlacement placement, bool cards, bool onGame) =>
-            !onGame && button == PadButton.Up && (from == "strip" || from == "row" && !(placement == QuickResumePlacement.Strip && cards));
-
-        public static IEnumerable<object[]> States() =>
-            from placement in new[] { "Row", "Strip", "Dock" }
-            from cards in new[] { true, false }
-            from onGame in new[] { true, false }
-            select new object[] { placement, cards, onGame };
-
-        [Theory]
-        [MemberData(nameof(States))]
-        public void FedScarlettDefaultsLayoutTheCursorMakesTodaysMoves(string position, bool cards, bool onGame)
-        {
-            var placement = Enum.Parse<QuickResumePlacement>(position);
-            var cursor = new HomeCursor(DefaultHome());
-            Assert.Equal("row", cursor.Main!.Id);
-            Assert.Equal(HomeZone.Content, cursor.ZoneOf(cursor.Main));
-            Assert.Equal(("buttons", "strip", "dock"), (cursor.Buttons!.Id, cursor.Strip!.Id, cursor.Dock!.Id));
-            Assert.Same(cursor.Main, cursor.Start);
-            // Along each region's own axis, as Home steps today: the row and the strip across, the panel down.
-            Assert.Equal(("previous", "next"), (cursor.Inside(cursor.Main, PadButton.Left), cursor.Inside(cursor.Main, PadButton.Right)));
-            Assert.Equal(("previous", "next"), (cursor.Inside(cursor.Strip, PadButton.Left), cursor.Inside(cursor.Strip, PadButton.Right)));
-            Assert.Equal(("previous", "next"), (cursor.Inside(cursor.Dock, PadButton.Up), cursor.Inside(cursor.Dock, PadButton.Down)));
-
-            var showing = Showing(placement, cards);
-            var regions = new List<PlanRegion> { cursor.Main, cursor.Buttons };
-            // The cursor is on the strip or the panel only while it shows.
-            if (placement == QuickResumePlacement.Strip && cards) regions.Add(cursor.Strip);
-            if (placement == QuickResumePlacement.Dock && cards) regions.Add(cursor.Dock);
-            var differ = new List<string>();
-            foreach (var region in regions)
-                foreach (var button in Directions)
-                {
-                    // A step the region takes itself keeps the cursor there, as today.
-                    if (cursor.Inside(region, button) != null) Assert.Equal("stay", HomeCursor.Step(region, button, true, showing).ToString());
-                    string today = Today(region.Id!, button, placement, cards, onGame);
-                    string layout = HomeCursor.Step(region, button, false, showing).ToString();
-                    if (Unexpressed(region.Id!, button, placement, cards, onGame))
-                    {
-                        Assert.Equal(("header", "buttons"), (today, layout));
-                        differ.Add($"{region.Id} {button}");
-                    }
-                    else
-                    {
-                        Assert.True(today == layout, $"{region.Id} {button} ({placement}, cards {cards}, on a game {onGame}): today {today}, the layout {layout}");
-                    }
-                }
-            // Only those moves differ, and only on the Full library tile.
-            Assert.Equal(onGame, differ.Count == 0);
+            Assert.Equal("games", empty.Find(new FocusSpot(false, "buttons"), FocusManager.Down).ToString());
         }
     }
 }

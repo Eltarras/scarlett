@@ -67,18 +67,6 @@ namespace Scarlett.Layout.Rendering
         public RenderedRegion? Region(string id) => _regionsById.TryGetValue(id, out var region) ? region : null;
 
         /// <summary>
-        /// Where a named move from <paramref name="from"/> goes: the first of its targets that is showing, or null when
-        /// the move isn't named or none of its targets shows. Spatial moves (where none is named) come later.
-        /// </summary>
-        public RenderedRegion? Move(RenderedRegion from, string direction)
-        {
-            if (!from.Moves.TryGetValue(direction, out var targets)) return null;
-            foreach (var id in targets)
-                if (Region(id) is { IsShowing: true } target) return target;
-            return null;
-        }
-
-        /// <summary>
         /// Shows the cursor on <paramref name="region"/> (null: on none of this layout's regions): a button's ring, and a
         /// list's picked item in its template's <c>focused</c> state. Parts and smart primitives draw their own focus.
         /// </summary>
@@ -191,8 +179,8 @@ namespace Scarlett.Layout.Rendering
         public string Type => Plan.Type;
         public FrameworkElement Element { get; }
 
-        /// <summary>The named moves by direction (<c>up</c>, <c>down</c>, <c>left</c>, <c>right</c>), each a list tried in order.</summary>
-        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves => Plan.Moves;
+        /// <summary>The named moves by name (<c>up</c>, <c>down</c>, <c>left</c>, <c>right</c>, <c>back</c>), each a list tried in order.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves => Plan.Moves;
 
         /// <summary>The actions its buttons run: <c>activate</c> (A), <c>x</c>, <c>y</c>, <c>menu</c>, and a list's <c>previous</c> and <c>next</c>.</summary>
         public IReadOnlyDictionary<string, string> Buttons => Plan.Buttons;

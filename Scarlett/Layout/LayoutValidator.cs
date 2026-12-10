@@ -240,8 +240,8 @@ namespace Scarlett.Layout
                 context.Error(node.Path + ".children",
                     $"A \"{node.Type}\" can't hold children. Put them in a \"grid\", \"stack\" or \"layer\" beside it, or in a template it draws.");
 
-            if (node.FocusStart != null && !isRoot)
-                context.Warning(node.Path + ".focus", "Only a variant's root says where the cursor starts, so this \"focus\" is ignored.");
+            if ((node.FocusStart != null || node.FocusEnter.Count > 0) && !isRoot)
+                context.Warning(node.Path + ".focus", "Only a variant's root says where the cursor starts and lands, so this \"focus\" is ignored.");
 
             if (node.When != null) CheckWhen(node.When, context);
             if (node.Trailing != null && node.Type != "list")
@@ -400,7 +400,13 @@ namespace Scarlett.Layout
                 return none;
             }
             if (context.Surface == null) return none;
-            if (context.Surface.Parts.TryGetValue(node.Name, out var part)) return part.Parameters;
+            if (context.Surface.Parts.TryGetValue(node.Name, out var part))
+            {
+                if (part.Later)
+                    context.Error(node.Path + ".name",
+                        $"\"{node.Name}\" isn't placed by a layout yet: it comes with a step of its own, and Scarlett keeps it where it is until then. Leave it out.");
+                return part.Parameters;
+            }
             var owner = LayoutCatalog.SurfaceOfPart(node.Name);
             context.Error(node.Path + ".name", owner != null
                 ? $"\"{node.Name}\" is a part of {owner.Id}, and a part only works on its own surface. Build this region from primitives instead."
@@ -417,8 +423,9 @@ namespace Scarlett.Layout
         }
 
         /// <summary>
-        /// Checks a node type that is only available on some surfaces for now (the carousel, which is Home's row) is
-        /// used where it is, with the only values its properties can have there.
+        /// Checks a node type that is only available on some surfaces for now (the carousel, which is Home's row; the
+        /// tab strip, clock, status area and hints, which are the shell's) is used where it is, with the only values its
+        /// properties can have there.
         /// </summary>
         private static void CheckAvailability(LayoutNode node, NodeTypeSpec spec, Context context)
         {
@@ -434,8 +441,9 @@ namespace Scarlett.Layout
                 if (!spec.Properties.ContainsKey(name)) continue;
                 if (!values.TryGetValue(name, out var only))
                     context.Error(node.Path + "." + name,
-                        $"A \"{node.Type}\" on {context.Surface.Id} can't take \"{name}\" yet. For now it is {context.Surface.Id}'s own and takes only {List(values.Keys)}.");
-                else if (!value.IsString || value.Text != only)
+                        $"A \"{node.Type}\" on {context.Surface.Id} can't take \"{name}\" yet. For now it is {context.Surface.Id}'s own and takes " +
+                        (values.Count == 0 ? "none of its properties: it is only placed." : $"only {List(values.Keys)}."));
+                else if (only != null && (!value.IsString || value.Text != only))
                     context.Error(node.Path + "." + name,
                         $"A \"{node.Type}\" on {context.Surface.Id} is {context.Surface.Id}'s own for now, so its \"{name}\" can only be \"{only}\", not {value.Describe()}.");
             }
@@ -567,9 +575,12 @@ namespace Scarlett.Layout
         // ── Focus and reachability ───────────────────────────────────────────
 
         /// <summary>
-        /// Checks the named moves and <c>focus.start</c> point at regions, then walks the moves from the start (a list of
-        /// targets counts every target, as any of them may be the one showing) and reports a Required action that no
-        /// region the cursor reaches carries, and a region no move leads to.
+        /// Checks the named moves, <c>focus.start</c> and <c>focus.enter</c> point at regions (and that a move's own
+        /// <c>when</c> compares one of the surface's feeds), then walks the moves from the start and from every place the
+        /// cursor can land coming in from the frame (a list of targets counts every target, as any of them may be the one
+        /// taken) and reports a Required action that no region the cursor reaches carries, and a region no move leads to.
+        /// A move the surface doesn't name goes on from the frame's content (the shell's header), which isn't in this
+        /// file: the walk of the shell's own layout covers that.
         /// </summary>
         private static void CheckFocus(LayoutNode root, Context context)
         {
@@ -580,16 +591,25 @@ namespace Scarlett.Layout
 
             bool anyMoves = false;
             foreach (var node in nodes)
-                foreach (var direction in LayoutNode.Directions)
+                foreach (var move in LayoutNode.MoveNames)
                 {
-                    if (!node.Moves.TryGetValue(direction, out var targets)) continue;
+                    if (!node.Moves.TryGetValue(move, out var targets)) continue;
                     anyMoves = true;
-                    for (int i = 0; i < targets.Count; i++)
-                    {
-                        string path = targets.Count == 1 ? $"{node.Path}.{direction}" : $"{node.Path}.{direction}[{i}]";
-                        CheckRegion(targets[i], byId, path, context, $"The move {direction}");
-                    }
+                    CheckTargets(targets, $"{node.Path}.{move}", byId, context, $"The move {move}");
                 }
+
+            var entries = new List<LayoutNode>();
+            foreach (var (move, targets) in root.FocusEnter)
+            {
+                string path = $"{root.Path}.focus.enter.{move}";
+                if (!Contains(LayoutNode.MoveNames, move))
+                {
+                    context.Warning(path, $"\"{move}\" isn't a move, so where the cursor lands with it is never used. The moves are {List(LayoutNode.MoveNames)}.");
+                    continue;
+                }
+                anyMoves = true;
+                entries.AddRange(CheckTargets(targets, path, byId, context, $"focus.enter.{move}"));
+            }
 
             LayoutNode? start = null;
             if (root.FocusStart != null) start = CheckRegion(root.FocusStart, byId, root.Path + ".focus.start", context, "focus.start");
@@ -621,12 +641,14 @@ namespace Scarlett.Layout
             var reached = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance) { start };
             var queue = new Queue<LayoutNode>();
             queue.Enqueue(start);
+            foreach (var entry in entries)
+                if (reached.Add(entry)) queue.Enqueue(entry);
             while (queue.Count > 0)
             {
                 var node = queue.Dequeue();
                 foreach (var targets in node.Moves.Values)
-                    foreach (var id in targets)
-                        if (byId.TryGetValue(id, out var next) && TakesCursor(next, surface) && reached.Add(next)) queue.Enqueue(next);
+                    foreach (var target in targets)
+                        if (byId.TryGetValue(target.Id, out var next) && TakesCursor(next, surface) && reached.Add(next)) queue.Enqueue(next);
             }
 
             var carried = new HashSet<string>(StringComparer.Ordinal);
@@ -648,6 +670,19 @@ namespace Scarlett.Layout
                 if (!reached.Contains(region) && !named.Contains(region))
                     context.Warning(region.Path,
                         $"No named move leads to {Describe(region)} from \"{start.Id}\", so the cursor can't reach it until spatial moves come. Name a move to it from a region the cursor reaches.");
+        }
+
+        /// <summary>Checks a move's (or an entry's) targets: each a region, each <c>when</c> on a feed of the surface. Returns the regions.</summary>
+        private static List<LayoutNode> CheckTargets(IReadOnlyList<MoveTarget> targets, string path, Dictionary<string, LayoutNode> byId, Context context, string what)
+        {
+            var found = new List<LayoutNode>();
+            for (int i = 0; i < targets.Count; i++)
+            {
+                string at = targets.Count == 1 ? path : $"{path}[{i}]";
+                if (CheckRegion(targets[i].Id, byId, at, context, what) is { } region) found.Add(region);
+                if (targets[i].When is { } when) CheckWhen(when, context);
+            }
+            return found;
         }
 
         private static string Describe(LayoutNode region) =>

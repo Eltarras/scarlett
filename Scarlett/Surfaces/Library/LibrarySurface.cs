@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
 using Scarlett.HostApi;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -24,8 +25,11 @@ namespace Scarlett.Surfaces
     /// <see cref="LibraryViewModel"/>; the titles come from <see cref="LibraryFeed"/>. The game page, panels and the
     /// achievements a tile opens are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface, IWarmSurface
+    internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface, IWarmSurface, IFocusSurface
     {
+        /// <summary>Its grid, the search bar above it (hidden in Downloads) and the rail of sections on its left.</summary>
+        public FocusGraph Focus { get; }
+
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
         private static double RailRow => Metrics.LibraryRail.Row;
@@ -71,9 +75,11 @@ namespace Scarlett.Surfaces
             _railIndicator = railIndicator;
             _count = count;
             _search = search;
+            Focus = ScreenRegions.Library(() => _search.Visibility == Visibility.Visible);
             _sortHint = sortHint;
             _sortText = sortText;
             _grid = grid;
+            _grid.LogName = "library";
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,
@@ -138,12 +144,9 @@ namespace Scarlett.Surfaces
                 case PadButton.B when !InDownloads && _search.Query.Length > 0: _search.Clear(); break;
                 case PadButton.B: _host.GoHome(); break;
                 default:
-                    if (InDownloads) { if (!DownloadInput(b)) _host.LeaveContent(b); }
-                    else if (!_grid.Handle(b))
-                    {
-                        if (b == PadButton.Up) _host.SelectSearch();
-                        else _host.LeaveContent(b);
-                    }
+                    // Up from the top reaches the search bar (the header in Downloads, where it hides); Left reaches the rail.
+                    if (InDownloads) { if (!DownloadInput(b)) _host.Leave(b); }
+                    else if (!_grid.Handle(b)) _host.Leave(b);
                     break;
             }
             return true;

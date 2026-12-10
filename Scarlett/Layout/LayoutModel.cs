@@ -135,17 +135,29 @@ namespace Scarlett.Layout
     }
 
     /// <summary>
+    /// One place a named move can lead: a node by its ID, and optionally a <c>when</c> that must hold for the move to
+    /// go there (<c>{ "id": "buttons", "when": { "feed": "home.on-game" } }</c>). Without one it goes there whenever
+    /// the node is showing. The condition is the move's, not the node's: two moves to the same node can ask different
+    /// things of the surface's feeds.
+    /// </summary>
+    internal sealed record MoveTarget(string Id, LayoutWhen? When = null)
+    {
+        public override string ToString() => Id;
+    }
+
+    /// <summary>
     /// One node of a layout or template tree. Besides its type it has the fields every node can have (an ID, a name for
-    /// a part or a template, its place, a <c>when</c>, named moves and, on a variant's root, where the cursor starts),
-    /// its other properties as written, and its children. It remembers the file and the JSON path it came from.
+    /// a part or a template, its place, a <c>when</c>, named moves and, on a variant's root, where the cursor starts and
+    /// where it lands coming in from the frame), its other properties as written, and its children. It remembers the
+    /// file and the JSON path it came from.
     /// </summary>
     internal sealed record LayoutNode(string Type, string File, string Path)
     {
         public const string TypeKey = "type", IdKey = "id", NameKey = "name", WhenKey = "when", FocusKey = "focus",
             ChildrenKey = "children", MarginKey = "margin", TrailingKey = "trailing";
 
-        /// <summary>The four named moves, in the order they are checked.</summary>
-        public static readonly IReadOnlyList<string> Directions = new[] { "up", "down", "left", "right" };
+        /// <summary>The named moves: the four directions, then <c>back</c> (the B button), in the order they are checked.</summary>
+        public static readonly IReadOnlyList<string> MoveNames = new[] { "up", "down", "left", "right", "back" };
 
         public string? Id { get; init; }
 
@@ -157,13 +169,23 @@ namespace Scarlett.Layout
         public LayoutWhen? When { get; init; }
 
         /// <summary>
-        /// The named moves by direction. Each is a list of node IDs in order: the cursor goes to the first one that is
-        /// showing, so a move can pass over a node hidden by its <c>when</c>.
+        /// The named moves by name (<see cref="MoveNames"/>). Each is a list of targets in order: the cursor goes to the
+        /// first one that is showing and whose own <c>when</c> holds, so a move can pass over a node hidden by its
+        /// <c>when</c> or one the move only takes in some states.
         /// </summary>
-        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves { get; init; } = NoMoves;
 
         /// <summary>The node the cursor starts on, by ID; only a variant's root has one.</summary>
         public string? FocusStart { get; init; }
+
+        /// <summary>
+        /// Where the cursor lands when a move from the frame (the shell's header) comes into the surface, by the move's
+        /// name, each a list of targets as a move's is; a move it doesn't name lands on <see cref="FocusStart"/>. Only a
+        /// variant's root has it.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> FocusEnter { get; init; } = NoMoves;
+
+        internal static readonly IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> NoMoves = new Dictionary<string, IReadOnlyList<MoveTarget>>();
 
         /// <summary>The other properties as written, by name.</summary>
         public IReadOnlyDictionary<string, LayoutValue> Properties { get; init; } = new Dictionary<string, LayoutValue>();

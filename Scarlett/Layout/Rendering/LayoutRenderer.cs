@@ -11,9 +11,10 @@ namespace Scarlett.Layout.Rendering
     /// <summary>
     /// Builds a resolved layout (<see cref="LayoutPlan"/>) out of XAML elements, once, when a surface is built. Layers
     /// and grids become <see cref="Grid"/>s, stacks <see cref="StackPanel"/>s and spacers empty <see cref="Border"/>s;
-    /// a part is the surface's own element, moved out of wherever the XAML declared it; a carousel is the element the
-    /// surface supplies for it. The generic nodes (text, image, shape, scroll, button, template, list) are built here,
-    /// read their token values as they are built, and bind their feeds and actions once: afterwards they redraw only
+    /// a part is the surface's own element, moved out of wherever the XAML declared it; a carousel (Home's row) and the
+    /// shell's tab strip, status area, clock and hints are the elements the surface supplies for them, placed the same
+    /// way. The generic nodes (text, image, shape, scroll, button, template, list) are built here, read their token
+    /// values as they are built, and bind their feeds and actions once: afterwards they redraw only
     /// when the model announces a feed they show changed. Only the properties a node names are set, so everything else
     /// keeps WinUI's defaults (or the part's own XAML). Nothing here runs per frame.
     /// </summary>
@@ -36,7 +37,7 @@ namespace Scarlett.Layout.Rendering
             var drawing = new Drawing(plan, binding, layout, problems);
             var root = plan.Root;
             var context = new Context(layout.Root, layout.ById, null, false, plan.File, null);
-            bool intoHost = root.Type is "layer" or "grid" && root.Placement == PlanPlacement.None && root.When == null;
+            bool intoHost = root.Type is "layer" or "grid" && root.Placement == PlanPlacement.None && root.When == null && root.Padding == null;
             host.Children.Clear();
             try
             {
@@ -70,6 +71,25 @@ namespace Scarlett.Layout.Rendering
             }
             layout.Begin();
             return layout;
+        }
+
+        /// <summary>
+        /// As <see cref="Render"/>, but a failure while drawing is added to <paramref name="problems"/> (and where it
+        /// happened logged) instead of thrown, so the surface can fall back to another arrangement.
+        /// </summary>
+        public static RenderedLayout? TryRender(LayoutPlan plan, Grid host, SurfaceBinding binding, List<LayoutProblem> problems)
+        {
+            try
+            {
+                return Render(plan, host, binding, problems);
+            }
+            catch (Exception e)
+            {
+                problems.Add(LayoutProblem.Error(plan.File, "$", $"Drawing the layout failed: {e.GetType().Name}: {e.Message}"));
+                // Where it failed, for whoever reads the log: the message alone rarely says which element it was.
+                DebugLogger.Log("[Layout] drawing failed at:\n" + e.StackTrace);
+                return null;
+            }
         }
 
         /// <summary>
@@ -182,10 +202,13 @@ namespace Scarlett.Layout.Rendering
                         element = node.Name != null && _binding.Parts.TryGetValue(node.Name, out var part) ? part : null;
                         if (element == null) Report(c.File, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\".");
                         break;
-                    case "carousel":
+                    case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints":
                         supplied = true;
                         element = _binding.SmartFor(node.Type);
-                        if (element == null) Report(c.File, node.Path + ".type", "This surface has no row to draw the carousel with.");
+                        if (element == null)
+                            Report(c.File, node.Path + ".type", node.Type == "carousel"
+                                ? "This surface has no row to draw the carousel with."
+                                : $"This surface has no element of its own to place as the \"{node.Type}\".");
                         else Detach(element);
                         break;
                     case "text":
@@ -241,6 +264,7 @@ namespace Scarlett.Layout.Rendering
 
                 if (node.Id != null) c.Ids[node.Id] = element;
                 Place(placed, node.Placement, supplied && ReferenceEquals(placed, element) ? _layout.Undo : null);
+                if (node.Padding is PlanThickness padding) Pad(element, padding, supplied ? _layout.Undo : null);
                 switch (element)
                 {
                     case Panel panel when node.Type is "layer" or "grid" or "stack":
@@ -503,6 +527,25 @@ namespace Scarlett.Layout.Rendering
                 foreach (var length in node.Columns) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = Length(length) });
             if (node.RowSpacing is double rowSpacing) grid.RowSpacing = rowSpacing;
             if (node.ColumnSpacing is double columnSpacing) grid.ColumnSpacing = columnSpacing;
+        }
+
+        /// <summary>
+        /// Sets the room an element keeps inside its edges: a container's, or the hints' the shell supplies. For a
+        /// surface's own element <paramref name="undo"/> gets the value from before, as <see cref="Place"/> does.
+        /// </summary>
+        private static void Pad(FrameworkElement element, PlanThickness p, List<PlacedValue>? undo)
+        {
+            DependencyProperty? property = element switch
+            {
+                Grid => Grid.PaddingProperty,
+                StackPanel => StackPanel.PaddingProperty,
+                Border => Border.PaddingProperty,
+                Control => Control.PaddingProperty,
+                _ => null,
+            };
+            if (property == null) return;
+            undo?.Add(new PlacedValue(element, property, element.ReadLocalValue(property)));
+            element.SetValue(property, new Thickness(p.Left, p.Top, p.Right, p.Bottom));
         }
 
         private static GridLength Length(PlanLength length) => length.Kind switch

@@ -74,7 +74,6 @@ namespace Scarlett.Layout
     {
         private static readonly IReadOnlyDictionary<string, string> NoBinds = new Dictionary<string, string>();
         private static readonly IReadOnlyDictionary<string, PlanValue> NoStyle = new Dictionary<string, PlanValue>();
-        private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> NoMoves = new Dictionary<string, IReadOnlyList<string>>();
 
         public string? Id { get; init; }
         public string? Name { get; init; }
@@ -85,6 +84,9 @@ namespace Scarlett.Layout
         public IReadOnlyList<PlanLength>? Columns { get; init; }
         public double? RowSpacing { get; init; }
         public double? ColumnSpacing { get; init; }
+
+        /// <summary>The room a container (or the shell's hints) keeps inside its own edges; null leaves the element's own.</summary>
+        public PlanThickness? Padding { get; init; }
         public IReadOnlyList<PlanNode> Children { get; init; } = Array.Empty<PlanNode>();
 
         /// <summary>Shows the node only while this holds; null when it always shows.</summary>
@@ -99,8 +101,8 @@ namespace Scarlett.Layout
         /// <summary>A generic node's own values by property name (<c>size</c>, <c>color</c>, <c>text</c>, <c>radius</c>…).</summary>
         public IReadOnlyDictionary<string, PlanValue> Style { get; init; } = NoStyle;
 
-        /// <summary>The named moves by direction, as written.</summary>
-        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves { get; init; } = NoMoves;
+        /// <summary>The named moves by name (<c>up</c>, <c>down</c>, <c>left</c>, <c>right</c>, <c>back</c>), as written.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves { get; init; } = LayoutNode.NoMoves;
 
         /// <summary>The template a <c>template</c> node places or a <c>list</c> draws each item with.</summary>
         public string? Template { get; init; }
@@ -141,7 +143,7 @@ namespace Scarlett.Layout
     /// → action: <c>activate</c>, <c>x</c>, <c>y</c>, <c>menu</c>, and a list's <c>previous</c> and <c>next</c>) and every
     /// action it carries (a part's own too).
     /// </summary>
-    internal sealed record PlanRegion(string? Id, string Type, string? Name, string Path, IReadOnlyDictionary<string, IReadOnlyList<string>> Moves,
+    internal sealed record PlanRegion(string? Id, string Type, string? Name, string Path, IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves,
         IReadOnlyDictionary<string, string> Buttons, IReadOnlyList<string> Carries);
 
     /// <summary>A variant of a surface's layout resolved for drawing: the file it came from, its tree, the templates it draws and its regions.</summary>
@@ -152,6 +154,9 @@ namespace Scarlett.Layout
 
         /// <summary>The region the cursor starts on, by ID.</summary>
         public string? FocusStart { get; init; }
+
+        /// <summary>Where the cursor lands coming in from the frame, by the move's name (<c>focus.enter</c>); a move not named lands on the start.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> FocusEnter { get; init; } = LayoutNode.NoMoves;
 
         /// <summary>The regions in the layout, in the tree's order.</summary>
         public IReadOnlyList<PlanRegion> Regions { get; init; } = Array.Empty<PlanRegion>();
@@ -175,8 +180,17 @@ namespace Scarlett.Layout
     internal static class LayoutResolver
     {
         /// <summary>The node types the renderer draws so far.</summary>
-        public static readonly IReadOnlyList<string> Drawn =
-            new[] { "layer", "stack", "grid", "spacer", "part", "carousel", "text", "image", "shape", "scroll", "button", "template", "list" };
+        public static readonly IReadOnlyList<string> Drawn = new[]
+        {
+            "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "text", "image", "shape", "scroll",
+            "button", "template", "list",
+        };
+
+        /// <summary>
+        /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
+        /// and the shell's tab strip, status area, clock and hints.
+        /// </summary>
+        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints" };
 
         private static readonly HashSet<string> DrawnTypes = new(Drawn, StringComparer.Ordinal);
 
@@ -198,13 +212,12 @@ namespace Scarlett.Layout
             LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface);
             var resolution = new Resolution(surface, templates, problems);
             var tree = resolution.Node(root, null, inTemplate: false);
-            var regions = new List<PlanRegion>();
-            Regions(tree, surface, regions);
             return new LayoutPlan(layout.File, layout.Surface, variant, tree)
             {
                 Templates = resolution.Plans,
                 FocusStart = root.FocusStart,
-                Regions = regions,
+                FocusEnter = root.FocusEnter,
+                Regions = RegionsOf(tree, surface),
             };
         }
 
@@ -306,6 +319,10 @@ namespace Scarlett.Layout
                         break;
                 }
 
+                // A container's padding (and the shell's hints'), in pixels like a margin.
+                if (spec != null && spec.Properties.ContainsKey("padding") && node.Properties.TryGetValue("padding", out var padding))
+                    result = result with { Padding = Thickness(padding, node.Path + ".padding", Error) };
+
                 if (node.Children.Count > 0)
                 {
                     var children = new PlanNode[node.Children.Count];
@@ -377,6 +394,17 @@ namespace Scarlett.Layout
                 default:
                     return null;
             }
+        }
+
+        /// <summary>
+        /// The regions in a resolved tree, in order: the nodes marked as taking the cursor, with their moves and the
+        /// actions they carry. The last-resort plans written in code get theirs here too.
+        /// </summary>
+        public static List<PlanRegion> RegionsOf(PlanNode root, SurfaceSpec? surface)
+        {
+            var regions = new List<PlanRegion>();
+            Regions(root, surface, regions);
+            return regions;
         }
 
         /// <summary>The regions in a tree, in order. A template's or a list's trailing nodes aren't regions of their own.</summary>

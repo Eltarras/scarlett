@@ -42,6 +42,7 @@ Feeds:
 | `home.games` | The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile follows them. |
 | `home.selected` | The tile picked: its place in the row (the Full library tile is the place after the last game). |
 | `home.hero` | The game the hero shows, or none on the Full library tile. |
+| `home.on-game` | Whether the tile picked is a game (not the Full library tile). Scarlett Default's Home reads it in its moves: Up from the row and the strip reaches the hero's buttons only on a game. |
 | `home.quick-resume.in-row` | Whether Quick Resume shares the row. |
 | `home.quick-resume.placement` | Where Quick Resume goes: `Row`, `Strip` (small cards above the row) or `Dock` (a panel beside the hero). |
 | `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. |

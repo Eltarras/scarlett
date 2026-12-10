@@ -95,26 +95,32 @@ namespace Scarlett.Pages
 
         // Epic: the launcher's sign-in is the easy path (nothing to type); Epic's own page inside Scarlett is the backup,
         // and a browser plus a pasted code is the last resort (for sign-in methods that refuse embedded pages, like Google).
+        // Only the old launcher has a sign-in to take over. Without one (the new launcher, or no launcher) that choice
+        // could only fail, so it is left out and Epic's page is the recommended one.
         private UIElement RenderEpicAccount()
         {
             var page = Heading(L10n.Get("SignInToEpicGames"), L10n.Get("ChooseHowToConnectYourEpicAccount"));
             bool launcher = Legendary.LauncherSignInFound;
             var options = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
 
-            var recommended = Choice(L10n.Get("UseTheEpicGamesLauncher"),
-                launcher
-                    ? L10n.Get("EpicLauncherSignedInDescription")
-                    : L10n.Get("EpicLauncherNotSignedInDescription"),
-                false,
-                () => LinkEpicAsync(Legendary.TryImportLauncherLoginAsync,
-                    L10n.Get("EpicLauncherSignInNotFoundUseWebsite")),
-                badge: L10n.Get("Recommended"));
-            options.Children.Add(recommended);
-            options.Children.Add(Choice(L10n.Get("SignInOnEpicsWebsite"),
+            Button? takeOver = null;
+            if (launcher)
+            {
+                takeOver = Choice(L10n.Get("UseTheEpicGamesLauncher"),
+                    L10n.Get("EpicLauncherSignedInDescription"),
+                    false,
+                    () => LinkEpicAsync(Legendary.TryImportLauncherLoginAsync,
+                        L10n.Get("EpicLauncherSignInNotFoundUseWebsite")),
+                    badge: L10n.Get("Recommended"));
+                options.Children.Add(takeOver);
+            }
+            var website = Choice(L10n.Get("SignInOnEpicsWebsite"),
                 L10n.Get("SignWithEpicEmailPasswordOn"),
-                false, () => ShowAccount(AccountPage.EpicWeb)));
+                false, () => ShowAccount(AccountPage.EpicWeb),
+                badge: launcher ? null : L10n.Get("Recommended"));
+            options.Children.Add(website);
             page.Children.Add(options);
-            _initialFocus = recommended;
+            _initialFocus = takeOver ?? website;
 
             AddAction(L10n.Get("BackToAccounts"), Back);
             Hint.Text = launcher ? L10n.Get("EpicLauncherSignInFound") : "";

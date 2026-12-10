@@ -53,8 +53,24 @@ namespace Scarlett.Surfaces
         /// <summary>Back to Home.</summary>
         void GoHome();
 
-        /// <summary>The content can't move further that way: the cursor goes to the header (Up), or to the rail (Left) on a screen with one.</summary>
-        void LeaveContent(PadButton button);
+        /// <summary>
+        /// The region the cursor is on can't use <paramref name="button"/> itself (the top of the grid, the end of the
+        /// cards): the cursor goes where the named moves send it from there (docs/layout-renderer.md, section 7), and
+        /// stays when they name nowhere. A press that isn't a direction or B does nothing.
+        /// </summary>
+        void Leave(PadButton button);
+
+        /// <summary>
+        /// The region of <paramref name="surface"/> the cursor is on, by its ID, and its place there (the hero's buttons:
+        /// Play 0, Options 1); a null region when the screen isn't showing or the cursor is on the header.
+        /// </summary>
+        (string? Region, int Place) Cursor(ISurface surface);
+
+        /// <summary>
+        /// The cursor moves onto a region of the showing screen (null: where the screen starts), at a place in it, with
+        /// the ring, the footer and the sound a move has. A region moving its own pick (the next card) calls it too.
+        /// </summary>
+        void MoveCursor(string? region = null, int place = 0);
 
         /// <summary>A game by its name: its page when it's in the library, its store page otherwise.</summary>
         void OpenTitle(string title);
@@ -80,9 +96,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>The cursor is on the screen's search bar, typing or not.</summary>
         bool SearchHasCursor(ISurface surface);
-
-        /// <summary>The cursor moves onto the showing screen's search bar (Up from the top of its content).</summary>
-        void SelectSearch();
 
         /// <summary>The cursor moves onto the search bar and typing starts (Y).</summary>
         void BeginSearch();
@@ -139,24 +152,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
-
-        /// <summary>
-        /// Which of the buttons above the screen's content has the cursor (Home's hero: its main button 0, Options 1), or -1
-        /// when the cursor isn't on them or the screen isn't showing.
-        /// </summary>
-        int HeroCursor(ISurface surface);
-
-        /// <summary>The screen is showing and the cursor is on its Quick Resume cards (Home's strip or panel).</summary>
-        bool StripHasCursor(ISurface surface);
-
-        /// <summary>The cursor moves onto the button above the content at that place (Home's hero).</summary>
-        void SelectHero(int index);
-
-        /// <summary>The cursor moves onto the Quick Resume card at that place.</summary>
-        void SelectStrip(int index);
-
-        /// <summary>The cursor moves back into the showing screen's content (Home's row).</summary>
-        void SelectContent();
 
         /// <summary>Shows the Library tab.</summary>
         void OpenLibrary();
@@ -363,6 +358,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>Shows the section at that place (the cursor moved onto it).</summary>
         void SelectRail(int index);
+    }
+
+    /// <summary>
+    /// A screen whose regions aren't just its content: Home's from its layout, the Library's, Game Pass's and the
+    /// Store's written in code for now (<see cref="Scarlett.Layout.ScreenRegions"/>). A screen without it is one region.
+    /// </summary>
+    internal interface IFocusSurface
+    {
+        /// <summary>The screen's regions and their moves, for the shell's one cursor.</summary>
+        Scarlett.Layout.FocusGraph Focus { get; }
     }
 
     /// <summary>A screen whose picked game ≡ Options is for (Home's hero, the tile under the cursor on the Library, Game Pass and the Store).</summary>

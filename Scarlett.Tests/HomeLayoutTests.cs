@@ -1,4 +1,5 @@
 using Scarlett.Layout;
+using System.Collections.Generic;
 using System.Linq;
 using Xunit;
 
@@ -102,28 +103,59 @@ namespace Scarlett.Tests
             Assert.All(root.DescendantsAndSelf(), n => Assert.True(n.Rows == null && n.Columns == null && n.RowSpacing == null && n.ColumnSpacing == null));
         }
 
+        /// <summary>A move's targets as the tests write them: "buttons", or "buttons?home.on-game" for one with a <c>when</c>.</summary>
+        internal static string[] Targets(IReadOnlyList<MoveTarget> targets) =>
+            targets.Select(t => t.When is { } when ? $"{t.Id}?{(when.Not ? "!" : "")}{when.Feed}{(when.Is != null ? "=" + when.Is.Text : "")}" : t.Id).ToArray();
+
         [Fact]
-        public void TheNamedMovesAreTodaysForBothQuickResumePlacements()
+        public void TheNamedMovesAreAsWritten()
         {
             var package = new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder());
             var theme = ThemeLoader.Load(package, _ => package).Theme!;
-            var nodes = theme.Layouts["home"].Variants["default"].DescendantsAndSelf().Where(n => n.Id != null).ToDictionary(n => n.Id!);
+            var root = theme.Layouts["home"].Variants["default"];
+            var nodes = root.DescendantsAndSelf().Where(n => n.Id != null).ToDictionary(n => n.Id!);
 
-            Assert.Equal("row", theme.Layouts["home"].Variants["default"].FocusStart);
-            // Up from the row: the strip when it shows, otherwise the hero's buttons (when a game is picked).
-            Assert.Equal(new[] { "strip", "buttons" }, nodes["row"].Moves["up"]);
-            // Down from the buttons: the strip when it shows, otherwise the row; Right: the panel, when it shows.
-            Assert.Equal(new[] { "strip", "row" }, nodes["buttons"].Moves["down"]);
-            Assert.Equal(new[] { "dock" }, nodes["buttons"].Moves["right"]);
-            // The strip: Up to the buttons, Down to the row.
-            Assert.Equal(new[] { "buttons" }, nodes["strip"].Moves["up"]);
-            Assert.Equal(new[] { "row" }, nodes["strip"].Moves["down"]);
-            // The panel: Left to the buttons, Down past its last card to the row.
-            Assert.Equal(new[] { "buttons" }, nodes["dock"].Moves["left"]);
-            Assert.Equal(new[] { "row" }, nodes["dock"].Moves["down"]);
-            // Up from the top goes to the shell's header, which isn't in Home's layout: no move is named for it.
+            Assert.Equal("row", root.FocusStart);
+            // Coming down (or back with B) from the header: the hero's buttons while the hero shows a game, otherwise the row.
+            Assert.Equal(new[] { "down", "back" }, root.FocusEnter.Keys);
+            Assert.Equal(new[] { "buttons?home.hero", "row" }, Targets(root.FocusEnter["down"]));
+            Assert.Equal(new[] { "buttons?home.hero", "row" }, Targets(root.FocusEnter["back"]));
+            // Up from the row: the strip when it shows, otherwise the hero's buttons while the row's pick is a game.
+            Assert.Equal(new[] { "strip", "buttons?home.on-game" }, Targets(nodes["row"].Moves["up"]));
+            // Down from the buttons: the strip when it shows, otherwise the row; Right: the panel, when it shows; B: the row.
+            Assert.Equal(new[] { "strip", "row" }, Targets(nodes["buttons"].Moves["down"]));
+            Assert.Equal(new[] { "dock" }, Targets(nodes["buttons"].Moves["right"]));
+            Assert.Equal(new[] { "row" }, Targets(nodes["buttons"].Moves["back"]));
+            // The strip: Up to the buttons while the row's pick is a game, Down and B to the row.
+            Assert.Equal(new[] { "buttons?home.on-game" }, Targets(nodes["strip"].Moves["up"]));
+            Assert.Equal(new[] { "row" }, Targets(nodes["strip"].Moves["down"]));
+            Assert.Equal(new[] { "row" }, Targets(nodes["strip"].Moves["back"]));
+            // The panel: Left to the buttons, Down past its last card and B to the row.
+            Assert.Equal(new[] { "buttons" }, Targets(nodes["dock"].Moves["left"]));
+            Assert.Equal(new[] { "row" }, Targets(nodes["dock"].Moves["down"]));
+            Assert.Equal(new[] { "row" }, Targets(nodes["dock"].Moves["back"]));
+            // Up from the top goes on from the frame's content to the header, which isn't in Home's layout.
             Assert.False(nodes["buttons"].Moves.ContainsKey("up"));
             Assert.False(nodes["dock"].Moves.ContainsKey("up"));
+        }
+
+        [Fact]
+        public void TheLastResortHasTheLayoutsRegionsMovesStartAndEntries()
+        {
+            var layout = DefaultHome();
+            var lastResort = HomeLayout.LastResort();
+            Assert.Equal(layout.FocusStart, lastResort.FocusStart);
+            Assert.Equal(layout.FocusEnter.Keys, lastResort.FocusEnter.Keys);
+            foreach (var (move, targets) in layout.FocusEnter) Assert.Equal(Targets(targets), Targets(lastResort.FocusEnter[move]));
+            Assert.Equal(layout.Regions.Select(r => (r.Id, r.Type, r.Name)), lastResort.Regions.Select(r => (r.Id, r.Type, r.Name)));
+            // The renderer finds a node's region by its path, so each has its own.
+            Assert.Equal(lastResort.Regions.Count, lastResort.Regions.Select(r => r.Path).Distinct().Count());
+            for (int i = 0; i < layout.Regions.Count; i++)
+            {
+                var (expected, actual) = (layout.Regions[i].Moves, lastResort.Regions[i].Moves);
+                Assert.Equal(expected.Keys.OrderBy(k => k), actual.Keys.OrderBy(k => k));
+                foreach (var (move, targets) in expected) Assert.Equal(Targets(targets), Targets(actual[move]));
+            }
         }
 
         [Fact]

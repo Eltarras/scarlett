@@ -64,10 +64,10 @@ namespace Scarlett.Layout
     {
         /// <summary>
         /// Where a node type can be used for now, when not everywhere: surface → the only value each of its properties
-        /// may have there. A property the surface's entry doesn't list isn't available there yet. Null means the type
-        /// is available on every surface with any of its properties' values.
+        /// may have there (null: any value). A property the surface's entry doesn't list isn't available there yet. Null
+        /// means the type is available on every surface with any of its properties' values.
         /// </summary>
-        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Availability { get; init; }
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>>? Availability { get; init; }
     }
 
     /// <summary>
@@ -81,7 +81,14 @@ namespace Scarlett.Layout
     /// A part of a surface that Scarlett builds itself: whether it takes the cursor, the surface's actions it carries
     /// itself (its own buttons run them) and the parameters a layout can set on it.
     /// </summary>
-    internal sealed record PartSpec(string Name, bool TakesCursor, IReadOnlyList<string> Carries, IReadOnlyDictionary<string, PropertySpec> Parameters);
+    internal sealed record PartSpec(string Name, bool TakesCursor, IReadOnlyList<string> Carries, IReadOnlyDictionary<string, PropertySpec> Parameters)
+    {
+        /// <summary>
+        /// Named in the design, but not placed by a layout yet: it comes with a step of its own and stays where Scarlett
+        /// puts it until then. A layout that places it is told so, and nothing demands it.
+        /// </summary>
+        public bool Later { get; init; }
+    }
 
     /// <summary>What a layout for one surface may refer to: its feeds, its actions and its parts.</summary>
     internal sealed record SurfaceSpec(string Id, IReadOnlyList<string> Feeds, IReadOnlyList<ActionSpec> Actions, IReadOnlyDictionary<string, PartSpec> Parts)
@@ -189,14 +196,29 @@ namespace Scarlett.Layout
 
         private static PropertySpec[] Props(params PropertySpec[] specs) => specs;
 
+        /// <summary>A container's room inside its own edges, as a margin is written: one number, two or four.</summary>
+        private static readonly PropertySpec Padding = P("padding", PropertyKind.Thickness);
+
+        /// <summary>
+        /// For a smart primitive that is for now only the shell's own element, placed where the layout puts it with none
+        /// of its properties available (or only the ones listed, with any value).
+        /// </summary>
+        private static Dictionary<string, IReadOnlyDictionary<string, string?>> ShellOnly(params string[] anyValue)
+        {
+            var values = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var name in anyValue) values[name] = null;
+            return new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal) { ["shell"] = values };
+        }
+
         /// <summary>Every node type by its name.</summary>
         public static readonly IReadOnlyDictionary<string, NodeTypeSpec> NodeTypes = new[]
         {
             // Basic primitives.
             Node("grid", NodeKind.Basic, true, false,
-                Props(P("rows", PropertyKind.Lengths), P("columns", PropertyKind.Lengths), P("rowSpacing", PropertyKind.Number), P("columnSpacing", PropertyKind.Number))),
-            Node("stack", NodeKind.Basic, true, false, Props(W("orientation", Orientations), P("spacing", PropertyKind.Number))),
-            Node("layer", NodeKind.Basic, true, false),
+                Props(P("rows", PropertyKind.Lengths), P("columns", PropertyKind.Lengths), P("rowSpacing", PropertyKind.Number), P("columnSpacing", PropertyKind.Number),
+                    Padding)),
+            Node("stack", NodeKind.Basic, true, false, Props(W("orientation", Orientations), P("spacing", PropertyKind.Number), Padding)),
+            Node("layer", NodeKind.Basic, true, false, Props(Padding)),
             // Scrolls its one child in one direction.
             Node("scroll", NodeKind.Basic, true, false, Props(W("orientation", Orientations))),
             // Shows a literal ("text"), a feed's value ("feed"), or a text field of an item ("field": the template's item,
@@ -229,9 +251,9 @@ namespace Scarlett.Layout
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number)),
                 Steps, Buttons) with
             {
-                Availability = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
+                Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
                 {
-                    ["home"] = new Dictionary<string, string>(StringComparer.Ordinal)
+                    ["home"] = new Dictionary<string, string?>(StringComparer.Ordinal)
                     {
                         ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
                         ["activate"] = "home.open", ["y"] = "home.close", ["tile"] = "home-tile",
@@ -252,11 +274,16 @@ namespace Scarlett.Layout
             Node("rail", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("activate", PropertyKind.Action)), Steps),
             Node("searchBar", NodeKind.Smart, false, true, Props(P("search", PropertyKind.Action), P("typed", PropertyKind.Action), P("placeholder", PropertyKind.Text))),
-            // The tabs: LB / RB switch them wherever the cursor is, so the strip isn't a region of its own.
-            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed))),
-            Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))),
-            Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))),
-            Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))),
+            // The tabs: LB / RB switch them wherever the cursor is, so the strip isn't a region of its own. For now the
+            // tab strip, the clock, the status area and the hints are only the shell's own elements (LB, the tabs' icons
+            // with their dot and RB; the clock; the battery; the footer's hints), drawn by the shell's code and placed by
+            // its layout like a part: binding them to a feed or styling them comes later. The hints take a padding, the
+            // room they keep inside their own edges.
+            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed))) with { Availability = ShellOnly() },
+            Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
+            Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
+            Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color), Padding))
+                with { Availability = ShellOnly("padding") },
 
             // A part of a surface, by its "name"; its parameters are the part's own (PartSpec.Parameters).
             Node("part", NodeKind.Part, false, false),
@@ -270,6 +297,8 @@ namespace Scarlett.Layout
 
         private static PartSpec Part(string name, bool cursor = false, params string[] carries) =>
             new(name, cursor, carries, new Dictionary<string, PropertySpec>(StringComparer.Ordinal));
+
+        private static PartSpec Later(string name) => Part(name) with { Later = true };
 
         private static SurfaceSpec Surface(string id, string[] feeds, ActionSpec[] actions, params PartSpec[] parts) =>
             new(id, feeds, actions, parts.ToDictionary(p => p.Name, StringComparer.Ordinal));
@@ -319,16 +348,20 @@ namespace Scarlett.Layout
         public static readonly IReadOnlyDictionary<string, SurfaceSpec> Surfaces = new[]
         {
             // The frame around every tab. It has no view model yet, so no feeds or actions; its header buttons are its
-            // regions. The hero's art sits behind every tab, so its part belongs to the shell's backdrop layer.
+            // regions, and so is the content, where the showing tab's own regions are (a move into it lands in the tab,
+            // and a move a tab doesn't name goes on from it). The backdrop holds the plain backdrop, the ambient wash and
+            // Home's hero art, which sits behind every tab; the content holds the tabs' views. The tab strip, the battery, the clock and the hints are the smart
+            // primitives "tabStrip", "statusArea", "clock" and "hints", which are the shell's own for now. The overlays
+            // and the toast stay where Scarlett puts them until their own steps.
             Surface("shell", Array.Empty<string>(), Array.Empty<ActionSpec>(),
-                Part("shell.backdrop"), Part("shell.profile"), Part("shell.downloads", cursor: true), Part("shell.settings", cursor: true),
-                Part("shell.power", cursor: true), Part("shell.content"), Part("shell.overlays"), Part("shell.toast"), Part("home.hero.art")),
+                Part("shell.backdrop"), Part("shell.content", cursor: true), Part("shell.profile"), Part("shell.downloads", cursor: true),
+                Part("shell.settings", cursor: true), Part("shell.power", cursor: true), Later("shell.overlays"), Later("shell.toast")),
 
             Surface("home",
                 new[]
                 {
-                    "home.games", "home.selected", "home.hero", "home.quick-resume.in-row", "home.quick-resume.placement", "home.quick-resume",
-                    "home.quick-resume.selected",
+                    "home.games", "home.selected", "home.on-game", "home.hero", "home.quick-resume.in-row", "home.quick-resume.placement",
+                    "home.quick-resume", "home.quick-resume.selected",
                 },
                 new[]
                 {

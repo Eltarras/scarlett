@@ -29,7 +29,7 @@ namespace Scarlett.Pages
             if (NotDefault(DevPreview.Theme) is string id) ApplyDevTheme(id, keepCursor: false);
         }
 
-        /// <summary>F9, or LT + RT + X on Home: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
+        /// <summary>F9: Scarlett Default and the dev-theme file's package (the list Home when it names none) in turn.</summary>
         private void ToggleDevTheme() =>
             ApplyDevTheme(_devTheme != null ? ThemeLoader.DefaultId : NotDefault(DevPreview.Theme) ?? HomeArrangement.DevListHome, keepCursor: true);
 
@@ -52,8 +52,8 @@ namespace Scarlett.Pages
                 return;
             }
             long started = Stopwatch.GetTimestamp();
-            bool onHome = keepCursor && ShowingTab == _homeSurface && _zone is Zone.Content or Zone.Hero or Zone.Strip;
-            var saved = _homeSurface.SaveCursor(_homeArranged.Layout);
+            bool onHome = keepCursor && ShowingTab == _homeSurface && !_focus.Cursor.InFrame;
+            var saved = _homeSurface.SaveCursor();
 
             _homeArranged.Layout?.Dispose();
             var problems = new List<LayoutProblem>();
@@ -64,12 +64,15 @@ namespace Scarlett.Pages
             else PackageTokens.RestoreDefault();
             _devTheme = _homeArranged.Theme is { } theme && theme.Id != ThemeLoader.DefaultId ? theme.Id : null;
             _homeSurface.UseLayout(_homeArranged);
+            // Home's regions are the new layout's now; the cursor is put back on them below, or where Home starts.
+            if (ShowingTab == _homeSurface)
+            {
+                _focus.Redraw(_homeSurface.Focus);
+                if (!onHome && !_focus.Cursor.InFrame && _focus.Start is { } start) _focus.Put(start);
+            }
 
             if (onHome)
-            {
-                var (zone, index) = _homeSurface.RestoreCursor(_homeArranged.Layout, saved.Region, saved.Index, saved.Item);
-                SetZone(zone switch { HomeZone.Hero => Zone.Hero, HomeZone.Strip => Zone.Strip, _ => Zone.Content }, index);
-            }
+                CursorTo(_homeSurface.RestoreCursor(saved.Region, saved.Place, saved.Item));
             else if (keepCursor)
             {
                 // At start the shell shows its first tab later, which draws the cursor then.

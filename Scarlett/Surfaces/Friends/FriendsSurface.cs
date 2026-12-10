@@ -75,7 +75,7 @@ namespace Scarlett.Surfaces
                 case PadButton.RT: if (_model.Run(FriendsViewModel.FilterNext)) Filtered(); return true;
                 case PadButton.B: _host.GoHome(); return true;
                 case PadButton.Up when _model.Run(FriendsViewModel.SelectPrevious): break;
-                case PadButton.Up: _host.LeaveContent(button); return true;
+                case PadButton.Up: _host.Leave(button); return true;
                 case PadButton.Down when _model.Run(FriendsViewModel.SelectNext): break;
                 case PadButton.Down: return true;
                 case PadButton.A: _model.Run(FriendsViewModel.Play); return true;

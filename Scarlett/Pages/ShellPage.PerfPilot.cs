@@ -29,10 +29,10 @@ namespace Scarlett.Pages
                 var flag = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-perf-run");
                 if (!File.Exists(flag)) return;
                 // "tabs" in the file: only the tabs, each switch measured on its own. "card": only the menu over Home (the
-                // Quick access card), each of its moves measured on its own.
+                // Quick access card), each of its moves measured on its own. "cursor": the cursor's walk.
                 string mode;
                 try { mode = File.ReadAllText(flag).Trim().ToLowerInvariant(); File.Delete(flag); } catch { return; }
-                _ = mode == "tabs" ? RunTabWalkAsync() : mode == "card" ? RunCardWalkAsync() : RunPerfWalkAsync();
+                _ = mode switch { "tabs" => RunTabWalkAsync(), "card" => RunCardWalkAsync(), "cursor" => RunCursorWalkAsync(), _ => RunPerfWalkAsync() };
             };
             _perfWatch.Start();
         }
@@ -184,6 +184,85 @@ namespace Scarlett.Pages
                 _perfRunning = false;
                 DebugLogger.Log("[Frame] card walk end");
             }
+        }
+
+        /// <summary>
+        /// A fixed walk of the cursor, to compare two builds move for move: on Home, the Library, Game Pass and the
+        /// Store it presses the directions and B in an order that is the same every run (a fixed seed), with the row on a
+        /// game and on the Full library tile, and logs where the cursor is after each press as "[Cursor] n tab press ->
+        /// where". It never presses A, X, Y, ≡ or View, so nothing opens, launches or closes.
+        /// </summary>
+        private async Task RunCursorWalkAsync()
+        {
+            _perfRunning = true;
+            DebugLogger.Log("[Cursor] walk start");
+            try
+            {
+                CloseAllPanels();
+                _gamePage.Close();
+                uint seed = 20261210;
+                int n = 0;
+                var buttons = new[] { PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.Up, PadButton.Down, PadButton.Left, PadButton.Right, PadButton.B };
+                async Task Step(PadButton b)
+                {
+                    OnPad(b);
+                    await Task.Delay(140);
+                    DebugLogger.Log($"[Cursor] {++n} {ShowingTab.Id} {b} -> {CursorForLog()}");
+                }
+                async Task Wander(int presses)
+                {
+                    for (int i = 0; i < presses; i++)
+                    {
+                        seed = seed * 1664525 + 1013904223;
+                        await Step(buttons[(int)((seed >> 16) % (uint)buttons.Length)]);
+                    }
+                }
+                async Task Line(PadButton b, int times) { for (int i = 0; i < times; i++) await Step(b); }
+
+                ShowTab(_homeSurface);
+                await Wait(1500);
+                DebugLogger.Log($"[Cursor] home at {CursorForLog()}");
+                // Straight up to the header and along it, then back down, before wandering.
+                await Line(PadButton.Up, 4); await Line(PadButton.Left, 3); await Line(PadButton.Right, 3); await Line(PadButton.Down, 4);
+                await Wander(90);
+                // The same with the row on the Full library tile, its last.
+                ShowTab(_homeSurface);
+                await Wait(600);
+                await Line(PadButton.Down, 3); await Line(PadButton.Right, 30);
+                await Line(PadButton.Up, 3); await Line(PadButton.Down, 3);
+                await Wander(60);
+                ShowTab(_homeSurface);
+                await Wait(600);
+                await Line(PadButton.Down, 3); await Line(PadButton.Left, 30);
+
+                foreach (var tab in _tabs.Select(entry => entry.Value.Surface).Where(surface => surface != _homeSurface).ToList())
+                {
+                    if (!IsTabVisible(tab)) continue;
+                    for (int round = 0; round < 2; round++)
+                    {
+                        ShowTab(tab);
+                        await Wait(1500);
+                        DebugLogger.Log($"[Cursor] {tab.Id} at {CursorForLog()}");
+                        await Line(PadButton.Up, 3); await Line(PadButton.Down, 2); await Line(PadButton.Left, 3); await Line(PadButton.Up, 12);
+                        await Line(PadButton.Down, 2); await Line(PadButton.Right, 2);
+                        await Wander(50);
+                    }
+                }
+                ShowTab(_homeSurface);
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Cursor] walk failed: {ex}"); }
+            finally
+            {
+                _perfRunning = false;
+                DebugLogger.Log("[Cursor] walk end");
+            }
+        }
+
+        /// <summary>Where the cursor is, for the walk's log: the frame's region or the tab's, its place, and what the tab has picked.</summary>
+        private string CursorForLog()
+        {
+            var at = _focus.Cursor;
+            return $"{(at.InFrame ? "frame:" : "")}{at} pick={ShowingTab.FocusId}";
         }
 
         private static async Task Seg(string name, Func<Task> body)

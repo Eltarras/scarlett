@@ -26,7 +26,7 @@ namespace Scarlett.Layout.Rendering
     /// </summary>
     internal static class HomeArrangement
     {
-        /// <summary>How Scarlett Default's files are named in the app's resources (Scarlett.csproj).</summary>
+        /// <summary>How Scarlett Default's files are named in the app's resources (Scarlett.csproj). The shell reads them too.</summary>
         public const string ResourcePrefix = "Scarlett.Themes.scarlett.default/";
 
         /// <summary>The development theme: Home as a list of games with a details pane (Debug builds only).</summary>
@@ -35,13 +35,20 @@ namespace Scarlett.Layout.Rendering
         /// <summary>
         /// Moves Home's parts out of <paramref name="homeView"/> into the layout's tree, which then fills it, with
         /// <paramref name="row"/> as the carousel. The result holds the stack with the hero's lines, for Home's code.
+        /// <paramref name="scarlettDefault"/> is the package as the shell loaded it at start-up, whose own problems the
+        /// shell has logged already; without it the package is read again.
         /// </summary>
-        public static ArrangedHome Arrange(Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row)
+        public static ArrangedHome Arrange(Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
+            ThemeLoadResult? scarlettDefault = null)
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
-            var result = HomeLayout.Build(new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix), timings);
+            var result = scarlettDefault != null
+                ? HomeLayout.Resolve(scarlettDefault, timings)
+                : HomeLayout.Build(new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix), timings);
             var problems = new List<LayoutProblem>(result.Problems);
+            // The load's problems come first; the shell logged them when it loaded the package.
+            if (scarlettDefault != null) problems.RemoveRange(0, scarlettDefault.Problems.Count);
             var drawn = DrawDefault(result.Plan, homeView, parts, row, problems, timings, out bool lastResort);
             foreach (var problem in problems) DebugLogger.Log("[Layout] " + problem);
             DebugLogger.Log($"[Layout] home: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(lastResort ? " (layout not used: last-resort arrangement)" : "")}");
@@ -85,7 +92,7 @@ namespace Scarlett.Layout.Rendering
                 Dispatcher = homeView.DispatcherQueue,
             };
             long drawing = Stopwatch.GetTimestamp();
-            var drawn = TryRender(result.Plan, homeView, binding, problems);
+            var drawn = LayoutRenderer.TryRender(result.Plan, homeView, binding, problems);
             timings.AddDraw(drawing);
             if (drawn == null) return Fallback(homeView, parts, row, problems, timings);
             DebugLogger.Log($"[Layout] home ({themeId}): {timings}");
@@ -124,7 +131,7 @@ namespace Scarlett.Layout.Rendering
             };
             long drawing = Stopwatch.GetTimestamp();
             RenderedLayout? drawn = null;
-            if (plan != null) drawn = TryRender(plan, homeView, binding, problems);
+            if (plan != null) drawn = LayoutRenderer.TryRender(plan, homeView, binding, problems);
 
             lastResort = drawn?.Elements.GetValueOrDefault(HomeLayout.HeroStack) is not StackPanel;
             if (lastResort)
@@ -134,25 +141,10 @@ namespace Scarlett.Layout.Rendering
                     problems.Add(LayoutProblem.Error(plan!.File, "$", $"The element drawn for \"{HomeLayout.HeroStack}\" isn't a stack."));
                     drawn.Dispose();
                 }
-                drawn = TryRender(HomeLayout.LastResort(), homeView, binding, problems);
+                drawn = LayoutRenderer.TryRender(HomeLayout.LastResort(), homeView, binding, problems);
             }
             timings.AddDraw(drawing);
             return drawn;
-        }
-
-        private static RenderedLayout? TryRender(LayoutPlan plan, Grid homeView, SurfaceBinding binding, List<LayoutProblem> problems)
-        {
-            try
-            {
-                return LayoutRenderer.Render(plan, homeView, binding, problems);
-            }
-            catch (Exception e)
-            {
-                problems.Add(LayoutProblem.Error(plan.File, "$", $"Drawing the layout failed: {e.GetType().Name}: {e.Message}"));
-                // Where it failed, for whoever reads the log: the message alone rarely says which element it was.
-                DebugLogger.Log("[Layout] drawing failed at:\n" + e.StackTrace);
-                return null;
-            }
         }
     }
 }

@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "home" }, theme.Layouts.Keys);
+            Assert.Equal(new[] { "home", "shell" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // No token values yet: the compiled tokens stay until the package's are applied.
@@ -194,10 +194,55 @@ namespace Scarlett.Tests
             Assert.Equal("home-tile", availability["home"]["tile"]);
             // Every value it allows is one of Home's feeds or actions, or a built-in template.
             var home = LayoutCatalog.Surfaces["home"];
-            Assert.All(availability["home"], kv => Assert.True(home.HasFeed(kv.Value) || home.HasAction(kv.Value) || LayoutCatalog.BuiltInTemplates.Contains(kv.Value),
+            Assert.All(availability["home"], kv => Assert.True(kv.Value is { } only && (home.HasFeed(only) || home.HasAction(only) || LayoutCatalog.BuiltInTemplates.Contains(only)),
                 $"{kv.Key}: {kv.Value}"));
-            // The other node types are available everywhere.
-            Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type != "carousel"), t => Assert.Null(t.Availability));
+            // The other node types are available everywhere, except the shell's own (below).
+            Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type is not ("carousel" or "tabStrip" or "statusArea" or "clock" or "hints")),
+                t => Assert.Null(t.Availability));
+        }
+
+        [Fact]
+        public void TheTabStripStatusAreaClockAndHintsAreOnlyTheShellsOwnForNow()
+        {
+            // Each is the shell's own element, placed like a part: none of its properties is available, but for the
+            // hints' padding, which takes any value.
+            foreach (var type in new[] { "tabStrip", "statusArea", "clock" })
+            {
+                var availability = LayoutCatalog.NodeTypes[type].Availability!;
+                Assert.Equal(new[] { "shell" }, availability.Keys);
+                Assert.Empty(availability["shell"]);
+                Assert.False(LayoutCatalog.NodeTypes[type].TakesCursor);
+            }
+            var hints = LayoutCatalog.NodeTypes["hints"].Availability!;
+            Assert.Equal(new[] { "shell" }, hints.Keys);
+            Assert.Equal(new[] { "padding" }, hints["shell"].Keys);
+            Assert.Null(hints["shell"]["padding"]);
+            // The renderer places each as the element the surface supplies, as it places Home's row.
+            Assert.Equal(new[] { "carousel", "clock", "hints", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
+            Assert.All(LayoutResolver.Supplied, type => Assert.Contains(type, LayoutResolver.Drawn));
+            // Padding: the containers' and the hints'.
+            Assert.Equal(new[] { "grid", "hints", "layer", "stack" },
+                Sorted(LayoutCatalog.NodeTypes.Values.Where(t => t.Properties.ContainsKey("padding")).Select(t => t.Type)));
+        }
+
+        [Fact]
+        public void TheShellsPartsAreTheOnesItsLayoutPlaces()
+        {
+            var shell = LayoutCatalog.Surfaces["shell"];
+            Assert.Equal(
+                new[] { "shell.backdrop", "shell.content", "shell.downloads", "shell.overlays", "shell.power", "shell.profile", "shell.settings", "shell.toast" },
+                Sorted(shell.Parts.Keys));
+            // The overlays and the toast come with steps of their own: a layout doesn't place them yet, so nothing demands them.
+            Assert.Equal(new[] { "shell.overlays", "shell.toast" }, Sorted(shell.Parts.Values.Where(p => p.Later).Select(p => p.Name)));
+            Assert.Equal(Sorted(ShellLayout.Parts), Sorted(shell.Parts.Values.Where(p => !p.Later).Select(p => p.Name)));
+            Assert.Equal(new[] { "clock", "hints", "statusArea", "tabStrip" }, Sorted(ShellLayout.Smart));
+            // The content (where the showing tab's regions are) and the header's Downloads, Settings and Power take the
+            // cursor; the rest are only shown.
+            Assert.Equal(new[] { "shell.content", "shell.downloads", "shell.power", "shell.settings" },
+                Sorted(shell.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name)));
+            Assert.All(shell.Parts.Values, p => Assert.Empty(p.Carries));
+            // Only Home's own parts are Home's: its hero art is inside the shell's backdrop part.
+            Assert.All(LayoutCatalog.Surfaces.Values.SelectMany(s => s.Parts.Keys), name => Assert.NotEqual("home.hero.art", name));
         }
 
         [Fact]

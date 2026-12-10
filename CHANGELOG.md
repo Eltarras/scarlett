@@ -51,6 +51,24 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   when the game does; with it off, and in the menu over Home, you are setting the default for everything else. The
   Command Center widget's FPS limit tile does the same. The row sits with the power limits now, under Game profile.
   A limit set in AMD's own software is left alone until you choose one in Scarlett. Reported by C on Discord.
+- **Epic games show up again after moving to the new Epic Games Launcher.** The new launcher, the one Fortnite now
+  asks for, removes the old one and the list of installed games Scarlett read from it, so every Epic game left the
+  Library and the Store offered to install games that were already there. Scarlett now also reads the new launcher's
+  own list, and notices when it installs or removes a game. A game the launcher is still downloading or updating
+  appears once that is done, as before. Reported by huuuman on Discord.
+- **The Library no longer opens empty.** Opened a little while after Scarlett started, the Library could show no
+  games at all, or only a few, until you changed its section or left the tab and came back. Scarlett lays the
+  tabs out ahead of time so that the first switch is quick, and the Library's grid made no tiles while it was
+  hidden. It now does, and a grid that comes back without its tiles makes them at once.
+- **Covers no longer wait on each other.** Owned Epic games you haven't installed came without a cover, so each
+  was searched for by name on every start, and every other cover on screen waited behind those searches. They now
+  get Epic's own cover, covers already downloaded wait for nothing, a name that finds nothing is remembered for
+  three days rather than searched for again, and the Store's and Game Pass's "View all" tiles no longer search
+  for a cover.
+- **Epic sign-in no longer offers a choice that cannot work.** "Use the Epic Games Launcher" takes over the sign-in
+  the old launcher remembered. The new Epic Games Launcher has none to take over, so in the first-run setup and in
+  Settings that choice always ended in "No Epic Games Launcher sign-in found". It is now only offered when there is
+  such a sign-in on the device; otherwise signing in on Epic's website, inside Scarlett, comes first.
 
 ## 0.2.3 (2026-12-09)
 
