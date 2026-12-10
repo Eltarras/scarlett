@@ -15,7 +15,6 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Windows.ApplicationModel;
 
 namespace Scarlett.Pages
 {
@@ -29,31 +28,9 @@ namespace Scarlett.Pages
         private PerformanceSettingsRows? _performanceSettings;
         /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private StorageSettingsRows? _storageSettings;
-        private StartupTask? _livingRoomStartup;
+        /// <summary>The System rows, asked to look up the startup task when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
+        private SystemSettingsRows? _systemSettings;
         private DispatcherQueueTimer? _powerHandBack;
-        private bool _changingStartup;
-
-        private async void ToggleLivingRoomStartup()
-        {
-            if (_livingRoomStartup is not { } task || _changingStartup) return;
-            _changingStartup = true;
-            try
-            {
-                if (task.State == StartupTaskState.Enabled) task.Disable();
-                else if (await task.RequestEnableAsync() != StartupTaskState.Enabled)
-                    ShowToast(L10n.Get("EnableScarlettInStartupApps"));
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Startup] {ex.Message}");
-                ShowToast(L10n.Get("EnableScarlettInStartupApps"));
-            }
-            finally
-            {
-                _changingStartup = false;
-                ActiveSettings?.Refresh();
-            }
-        }
 
         /// <summary>
         /// Wait until the device profile stops changing before handing power back, so stepping past
@@ -74,53 +51,6 @@ namespace Scarlett.Pages
 
         private void PushSettingsPage(PadPanel panel, string name, string? detail = null, bool wide = false) =>
             _settings.OpenPage(panel, name, detail, wide);
-
-        /// <summary>Settings → System → Language: Windows default or one of the languages Scarlett ships.</summary>
-        private void OpenLanguagePage()
-        {
-            var p = new PadPanel(PanelSide.Full, L10n.Get("Language"), L10n.Get("LanguageDescription"), settingsRows: ActiveSettings != null);
-            string current = AppLanguage.Override;
-            bool IsCurrent(string tag) => string.Equals(tag, current, StringComparison.OrdinalIgnoreCase);
-            PadRow Choice(string tag, string label, string? detail = null) => new()
-            {
-                Label = label, Detail = detail,
-                Value = () => IsCurrent(tag) ? "✓" : "",
-                Invoke = () => PickLanguage(p, tag),
-            };
-            var rows = new List<PadRow> { Choice("", L10n.Get("WindowsDefaultLanguage"), L10n.Get("WindowsDefaultLanguageDescription")) };
-            var languages = AppLanguage.Available
-                .Select(tag => (Tag: tag, Name: AppLanguage.Name(tag)))
-                .OrderBy(language => language.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-            rows.AddRange(languages.Select(language => Choice(language.Tag, language.Name)));
-            int selected = current.Length == 0 ? 0 : Math.Max(0, languages.FindIndex(language => IsCurrent(language.Tag)) + 1);
-            p.List.SetRows(rows, selected);
-            PushSettingsPage(p, L10n.Get("Language"), L10n.Get("LanguageDescription"));
-        }
-
-        private void PickLanguage(PadPanel page, string tag)
-        {
-            if (!string.Equals(tag, AppLanguage.Override, StringComparison.OrdinalIgnoreCase) && !AppLanguage.Set(tag))
-            {
-                ShowToast(L10n.Get("LanguageNotChanged"));
-                return;
-            }
-            page.Back?.Invoke();
-            ActiveSettings?.Refresh();
-            if (!AppLanguage.RestartNeeded) return;
-
-            var p = new PadPanel(PanelSide.Full, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"), 360, settingsRows: ActiveSettings != null);
-            p.List.SetRows(new[]
-            {
-                new PadRow { Label = L10n.Get("RestartNow"), Glyph = "\uE72C", Invoke = App.RestartApp },
-                new PadRow { Label = L10n.Get("Later"), Glyph = "", Invoke = () =>
-                    {
-                        p.Back?.Invoke();
-                        ShowToast(L10n.Get("LanguageChangesOnNextStart"));
-                    } },
-            });
-            PushSettingsPage(p, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"));
-        }
 
         /// <summary>
         /// The holds first-run setup and the update screen offer, where one can work (MainWindow.HasHoldShortcut), left
@@ -166,10 +96,12 @@ namespace Scarlett.Pages
         /// <summary>
         /// The built-in Settings categories (settings.category), with their places in the rail and among the hub's tiles, a
         /// hundred apart so a plugin's can go between two, and the groups of rows of each (settings.rows), a hundred apart
-        /// within their category: the builders in ShellPage.SettingsRows.cs and the other Settings partials. Sleep is a tile
-        /// of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail. Each is built
-        /// again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are left out by
-        /// SettingsView. Called by the constructor.
+        /// within their category. Most register themselves (Scarlett/Surfaces/Settings/Rows); Controller and Desktop
+        /// controls are still registered here, because they are the controller map editor's (ShellPage.ControllerPanel.cs,
+        /// ShellPage.DesktopControls.cs), whose pages share their rows. Sleep is a tile of its own on the hub (only where
+        /// the Sleep rows apply) and a group of Quick Resume in the rail. Each is built again on every build of Settings
+        /// (<see cref="SettingsView.Rebuild"/>); categories without rows are left out by SettingsView. Called by the
+        /// constructor, after the living room's menus are made (the System rows open one of them).
         /// </summary>
         private void RegisterSettingsCategories()
         {
@@ -187,23 +119,22 @@ namespace Scarlett.Pages
             _storageSettings = new StorageSettingsRows(context);
             _storageSettings.Register();
             new AccountsSettingsRows(context).Register();
+            _systemSettings = new SystemSettingsRows(context, _livingRoom);
+            _systemSettings.Register();
+            new StickLightingSettingsRows(context).Register();
+            new UpdatesSettingsRows(context).Register();
 
-            // No rows: its page is the picture of the controller.
+            // The controller map editor's categories. Controller has no rows: its page is the picture of the controller.
             AddSettingsCategory(SettingsViewModel.ControllerId, rail: 800, hub: 600,
                 () => new(L10n.Get("Controller"), "\uE7FC", ControllerSummary, ControllerCategoryPage));
 
             AddSettingsCategory(SettingsViewModel.DesktopControlsId, rail: 900, hub: 700,
                 () => new(L10n.Get("DesktopControls"), "\uE962", DesktopControlsSummary));
             AddSettingsRows("desktopControls", SettingsViewModel.DesktopControlsId, 0, DesktopControlsSettingsRows);
-
-            AddSettingsCategory(SettingsViewModel.SystemId, rail: 1000, hub: 1100, () => new(L10n.Get("System"), "\uE713", SystemSummary));
-            AddSettingsRows("system", SettingsViewModel.SystemId, 0, SystemRows);
-            AddSettingsRows("system.stickLighting", SettingsViewModel.SystemId, 100, StickLightingRows);
-
-            AddSettingsCategory(SettingsViewModel.UpdatesId, rail: 1100, hub: 1200,
-                () => new(L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesSummary));
-            AddSettingsRows("updates", SettingsViewModel.UpdatesId, 0, UpdatesAndAboutRows);
         }
+
+        /// <summary>The map being edited: "In games", "Outside games", "Desktop map", or "{game} · {n} changed" (the picture page's header).</summary>
+        private static string ControllerSummary() => ControllerMap.EditingTitle;
 
         /// <summary>A Settings category, in the rail and on the hub unless <paramref name="visible"/> says otherwise (for the layout; true: the hub).</summary>
         private void AddSettingsCategory(string id, int rail, int hub, Func<SettingsCategoryHead> head, Func<bool, bool>? visible = null) =>
@@ -308,6 +239,14 @@ namespace Scarlett.Pages
 
         void ISettingsHost.OpenStoreSetup() => OpenStoreSetup();
 
+        void ISettingsHost.CheckForUpdate() => CheckForUpdate();
+
+        void ISettingsHost.RepairScarlett() => RepairScarlett();
+
+        void ISettingsHost.RestartWelcomeTour() => RestartWelcomeTour();
+
+        void ISettingsHost.OpenDiagnosticLog() => OpenDiagnosticLog();
+
         /// <summary>
         /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: on,
         /// set up (sign out and back in), the admin prompt declined, or not done. The rows that offered it follow the new status.
@@ -353,11 +292,10 @@ namespace Scarlett.Pages
 
             try
             {
-                bool hadStartup = _livingRoomStartup != null;
-                _livingRoomStartup = await StartupTask.GetAsync("ScarlettStartup");
                 // The living-room Start at sign-in row can only be used once the startup task is known.
                 // (ActiveSettings, not the view made above: the layout may have been switched meanwhile.)
-                if (!hadStartup && DeviceProfile.IsLivingRoom && _panels.Count > 0 && _panels[^1] == panel) ActiveSettings?.Rebuild();
+                if (_systemSettings is { } system && await system.FindStartupTaskAsync() && _panels.Count > 0 && _panels[^1] == panel)
+                    ActiveSettings?.Rebuild();
             }
             catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
             try
@@ -370,8 +308,5 @@ namespace Scarlett.Pages
 
         /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
         private static bool SettingsHubLayout => SettingsSurface.HubLayout;
-
-        /// <summary>Save the layout choice and, when Settings is open in the other layout, switch it there.</summary>
-        private void SetSettingsLayout(bool hub) => _settings.SetLayout(hub);
     }
 }

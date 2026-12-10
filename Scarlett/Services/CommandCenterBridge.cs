@@ -262,7 +262,7 @@ namespace Scarlett.Services
         // ── Stick lighting ──────────────────────────────────────────────
 
         /// <summary>
-        /// A change to the stick lighting, as the Settings rows make it (ShellPage.StickLighting.cs): from what is shown
+        /// A change to the stick lighting, as the Settings rows make it (StickLightingSettingsRows): from what is shown
         /// (the defaults before the first change), saved, then written. Refused, like the rows, while another app has the lights.
         /// </summary>
         private static string? SetLighting(JsonObject c)

@@ -42,5 +42,17 @@ namespace Scarlett.Surfaces
 
         /// <summary>Store setup: each store's app to sign in to or install, and a library refresh.</summary>
         void OpenStoreSetup();
+
+        /// <summary>Check for an update now, or install the one found, with the toasts saying how it goes.</summary>
+        void CheckForUpdate();
+
+        /// <summary>Repair Scarlett: once confirmed, download the latest verified installer and run it.</summary>
+        void RepairScarlett();
+
+        /// <summary>Start the welcome tour again: the panels close and it starts on Home.</summary>
+        void RestartWelcomeTour();
+
+        /// <summary>The recent log page, latest entries first, with a way to copy it.</summary>
+        void OpenDiagnosticLog();
     }
 }

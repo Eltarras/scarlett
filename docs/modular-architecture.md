@@ -357,7 +357,7 @@ Progress (one PR per screen, each tested on the Ally before the next):
   move round from the ends. `SettingsSurface` is the view: the Settings panel and its `SettingsView`, the layout switch and
   the pages opened inside it. It's a panel on the panel layer, not a screen of its own on the stack. The shell builds a
   category by ID (`ShellPage.SettingsCategory`), in the model's order, the seam phase 3's `settings.category` and
-  `settings.rows` contributions replace. The row builders (ShellPage.SettingsRows.cs and the other Settings partials) stay
+  `settings.rows` contributions replace. The row builders (ShellPage's Settings partials) stay
   in ShellPage, as do the panels' contents (≡ Options, the pickers, the control switch), until their own steps: they read
   and write shell state throughout.
 - **Shell** (branch `surface-shell`). The `Tab` enum is gone: the tab showing is the surface stack's base, and the
@@ -405,7 +405,7 @@ Branch `contributions`.
 - Write the surface contracts down as a reference: per surface, its data feed IDs, action IDs and which actions are required ([surface-contracts.md](surface-contracts.md)).
 - Done when adding a built-in tab or game action is one registration call with no switch edits.
 - Move what's left in ShellPage out as contributions and panels of their own. Settings rows (`settings.rows`, built per
-  category by its `settings.category` registration): ShellPage.SettingsRows.cs and the category partials (Settings,
+  category by its `settings.category` registration): ShellPage's Settings partials (Settings, SettingsRows,
   Sleep, Storage, StickLighting, OverlaySettings, PerformanceControls, LosslessScaling's rows, DesktopControls'
   settings rows, the Living room's Settings pages). The controller map editor (ControllerPanel, ControllerMaps,
   ControllerFeel, GyroAim, DesktopControls' pages), a page of its own that Settings → Controller and the in-game menu
@@ -440,10 +440,10 @@ Progress:
   category the rows of its groups, one after the other (`SettingsViewModel.Rows`, linked into the tests; a group that
   fails is logged and left out). The shell registers its builders as groups, by the methods they already were:
   Performance is four (control, graphics, Lossless Scaling, power), Sleep's rows are a rail-only group of Quick Resume
-  and the Sleep tile's own on the hub, stick lighting is a group of System. The builders are still in ShellPage; they
-  move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/Rows/`
+  and the Sleep tile's own on the hub, stick lighting is a group of System. The builders then
+  moved out of ShellPage per category, to classes of their own under `Scarlett/Surfaces/Settings/Rows/`
   (`SettingsRowsBase` has what they share: the category and group registrations, and saving a changed setting).
-  Moved so far (branch `settings-rows-home`): Home and In game (`HomeSettingsRows`, three groups, one per section;
+  Moved (branches `settings-rows-home`, `-performance`, `-library`, `-system`): Home and In game (`HomeSettingsRows`, three groups, one per section;
   `InGameSettingsRows`), Quick Resume and Sleep (`QuickResumeSettingsRows`, `SleepSettingsRows`): Quick Resume's rows are
   three groups, one per section, and the Sleep class registers the Sleep tile and both its groups, the rail's after Quick
   Resume's own. Performance and Overlay (`PerformanceSettingsRows`, its four groups as they were, with the Performance
@@ -452,9 +452,13 @@ Progress:
   (`LibrarySettingsRows`, four groups, one per section; `StorageSettingsRows`, the drives and the installed games, with
   the order and drive filter it keeps for the session, which Downloads' Free up space resets through the shell;
   `AccountsSettingsRows`, the accounts and the API keys), the sign-ins, text entry, Store setup, uninstalling and
-  refreshing the store lists staying the shell's. What their rows still reach in the shell beyond
+  refreshing the store lists staying the shell's. System and Updates and about (`SystemSettingsRows`, the colours and the
+  device, with the Language page and the living-room startup task, which it looks up when Settings opens;
+  `StickLightingSettingsRows`, its group after them; `UpdatesSettingsRows`, the updates and about), the update check,
+  repair, the tour and the recent log staying the shell's. What their rows still reach in the shell beyond
   `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
-  move out.
+  move out. What is left of Settings in ShellPage is the Controller and Desktop controls categories, registered in
+  `RegisterSettingsCategories`, which move with the controller map editor whose pages share their rows.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
   and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
   for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the
