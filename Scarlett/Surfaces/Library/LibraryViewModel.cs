@@ -19,9 +19,18 @@ namespace Scarlett.Surfaces
     /// <param name="Achievements">For an <see cref="AchievementTile"/>: how far along the game is.</param>
     internal sealed record LibraryTile(object Tag, AchievementGameSummary? Achievements = null);
 
+    /// <summary>
+    /// How a collection's tiles are drawn: <see cref="Cover"/>, its art in a cover's shape (the game lists);
+    /// <see cref="Icon"/>, each one's own icon alone with its name under it (Apps). Contract words <c>cover</c> and <c>icon</c>.
+    /// </summary>
+    internal enum LibraryTileShape { Cover, Icon }
+
     /// <summary>What a rail entry lists: its tiles in order, and how many games or apps matched (not counting the extra tiles).</summary>
     internal sealed record LibraryListing(IReadOnlyList<LibraryTile> Tiles, int Count)
     {
+        /// <summary>How the tiles are drawn: the collection's <see cref="LibraryCollection.Shape"/> (covers for the fixed pages).</summary>
+        public LibraryTileShape Shape { get; init; }
+
         /// <summary>
         /// The tile with this key (<see cref="LibraryViewModel.TileKey"/>), or null. Titles are grouped afresh whenever the
         /// library changes, so after a rebuild the cursor finds its tile again by key, not by the object it was on.
@@ -39,8 +48,9 @@ namespace Scarlett.Surfaces
     /// <param name="List">What it lists for a query: its tiles in order and how many games or apps matched.</param>
     /// <param name="Count">The count the rail shows next to it.</param>
     /// <param name="Sorted">Sort and filter applies to it.</param>
+    /// <param name="Shape">How its tiles are drawn: covers unless it says icons.</param>
     internal sealed record LibraryCollection(Func<string> Label, Func<LibraryQuery, LibraryListing> List, Func<int> Count,
-        bool Sorted = false);
+        bool Sorted = false, LibraryTileShape Shape = LibraryTileShape.Cover);
 
     /// <summary>What the Library's rail is laid out for, the context collections' visibility is asked about: how many games and apps are hidden.</summary>
     internal sealed record LibraryRailContext(int Hidden);
@@ -269,8 +279,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// What the picked entry lists now, searched, filtered and sorted (Installed's before the rail is laid out). Downloads
-        /// lists nothing here; a collection that can't list is logged and lists nothing.
+        /// What the picked entry lists now, searched, filtered and sorted (Installed's before the rail is laid out), in its
+        /// collection's tile shape. Downloads lists nothing here; a collection that can't list is logged and lists nothing.
         /// </summary>
         public LibraryListing List()
         {
@@ -295,7 +305,7 @@ namespace Scarlett.Surfaces
                 }
             }
             if (_registry.Find(_point, id) is not { } collection) return new LibraryListing(Array.Empty<LibraryTile>(), 0);
-            try { return collection.Value.List(new LibraryQuery(query, Sort, StoreFilter)); }
+            try { return collection.Value.List(new LibraryQuery(query, Sort, StoreFilter)) with { Shape = collection.Value.Shape }; }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Library] {collection.Owner}'s collection {collection.Id} couldn't list: {ex.Message}");

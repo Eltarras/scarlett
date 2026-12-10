@@ -108,7 +108,7 @@ namespace Scarlett.Layout
 
         /// <summary>The fields of an item a template is drawn for, the same names plugins get in GameInfo.</summary>
         public static readonly IReadOnlyList<string> ItemFields =
-            new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "badge", "installed", "store", "playTime", "lastPlayed" };
+            new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "art.icon", "badge", "installed", "store", "playTime", "lastPlayed" };
 
         private static PropertySpec P(string name, PropertyKind kind) => new(name, kind);
 
@@ -402,7 +402,8 @@ namespace Scarlett.Layout
             "homeRow.rowLeft", "homeRow.ringPad", "homeRow.cartridgeLift", "homeRow.groupGap",
             "shelf.tileWidth", "shelf.tileHeight", "shelf.coverWidth", "shelf.coverHeight", "shelf.tileGap", "shelf.bleed", "shelf.glowTop",
             "shelf.glowBottom",
-            "coverGrid.cardInsets", "coverGrid.sideBleed", "coverGrid.topBleed",
+            "coverGrid.cardInsets", "coverGrid.sideBleed", "coverGrid.topBleed", "coverGrid.tileMinWidth", "coverGrid.iconSize",
+            "coverGrid.iconTileHeight",
             "list.rowHeight", "list.headerHeight", "list.indentWidth",
             "settings.railPlainRow", "settings.railSummaryRow", "settings.railMinRow", "settings.railMaxRow", "settings.hubCompactRow",
             "libraryRail.row", "libraryRail.gap", "libraryRail.header",
@@ -410,7 +411,7 @@ namespace Scarlett.Layout
             "gameMenu.sidebarMinWidth", "gameMenu.sidebarMaxWidth", "gameMenu.sidebarInset", "gameMenu.resumeHeight",
             "gameMenu.actionTileHeight", "gameMenu.quickTileGap", "gameMenu.boardMinColumn", "gameMenu.boardMaxColumn",
             "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
-            "gameMenu.settingsTopPad",
+            "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
         };

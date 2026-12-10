@@ -464,7 +464,8 @@ Progress:
   editor, whose pages share their rows, so no Settings category is registered in ShellPage any more.
 - **Library collections** (branch `library-collections`). `library.collection` is a list of games or apps in the
   Library's rail (`LibraryCollection`: its name, what it lists for a `LibraryQuery` of the search, the sort and the
-  store filter, the count the rail shows, and whether Sort and filter applies to it), visible for the rail
+  store filter, the count the rail shows, whether Sort and filter applies to it, and its tiles' shape, covers or icons,
+  which the grid draws: Apps is the built-in drawn as icons), visible for the rail
   (`LibraryRailContext`: how many games and apps are hidden). The section enum is gone: a rail entry is its ID. The
   built-ins, Installed, All games, Emulated, Apps and Hidden (only while something is hidden), are registered by
   `LibraryCollections` (linked into the tests, as is the point), with the lists, searches, sorts and Add tiles they had.

@@ -267,6 +267,36 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AppsAreDrawnAsIconsAndEveryOtherListAsCovers()
+        {
+            var h = Library();
+            h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 4)));
+            h.Model.LayOut();
+            foreach (var id in h.Model.Sections)
+            {
+                h.Show(id);
+                Assert.Equal(id == LibraryViewModel.Apps ? LibraryTileShape.Icon : LibraryTileShape.Cover, h.Model.List().Shape);
+            }
+            // The tiles feed carries the shape with the tiles.
+            h.Show(LibraryViewModel.Apps);
+            Assert.Equal(LibraryTileShape.Icon, ((LibraryListing)h.Model.Read(LibraryViewModel.TilesFeed)!).Shape);
+        }
+
+        [Fact]
+        public void ACollectionIsDrawnInTheShapeItIsRegisteredWithWhateverItsListSays()
+        {
+            var h = Library();
+            Assert.True(h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 250, owner: "plugin.favourites"));
+            Assert.True(h.Registry.Add(LibraryCollections.Point, "tools",
+                new LibraryCollection(() => "Tools", _ => new LibraryListing(new[] { new LibraryTile(h.Apps[0]) }, 1), () => 1,
+                    Shape: LibraryTileShape.Icon), order: 450, owner: "plugin.tools"));
+            h.Show("favourites");
+            Assert.Equal(LibraryTileShape.Cover, h.Model.List().Shape);
+            h.Show("tools");
+            Assert.Equal(LibraryTileShape.Icon, h.Model.List().Shape);
+        }
+
+        [Fact]
         public void HiddenListsTheHiddenGamesWithoutAnAddTile()
         {
             var h = Library();

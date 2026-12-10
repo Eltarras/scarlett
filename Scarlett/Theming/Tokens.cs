@@ -142,6 +142,12 @@ namespace Scarlett.Theming
             public static double CardInsets { get; internal set; } = 12;
             public static double SideBleed { get; internal set; } = 28;
             public static double TopBleed { get; internal set; } = 12;
+            /// <summary>The narrowest a cell gets (the cells share the row's width): covers and icon tiles alike.</summary>
+            public static double TileMinWidth { get; internal set; } = 150;
+            /// <summary>An icon tile's icon (a collection shown as icons, Library → Apps).</summary>
+            public static double IconSize { get; internal set; } = 96;
+            /// <summary>An icon tile's cell: the icon with the name under it, and room around them for the focus ring.</summary>
+            public static double IconTileHeight { get; internal set; } = 160;
         }
 
         public static class List

@@ -15,27 +15,33 @@ using Windows.Storage;
 
 namespace Scarlett.Services.Library
 {
-    public enum ArtKind { Cover, Landscape, Hero, Logo, Square }
+    /// <summary>
+    /// The kinds of art. <see cref="Icon"/> is an app's own icon alone on a clear square (apps only: null for a game), for
+    /// showing an app as its icon; it is never offered in the artwork picker.
+    /// </summary>
+    public enum ArtKind { Cover, Landscape, Hero, Logo, Square, Icon }
 
     /// <summary>One artwork option offered in the artwork picker.</summary>
     public sealed record ArtChoice(string Label, string ThumbUrl, string Url, bool CropToFill = false);
 
     /// <summary>
     /// Finds and caches art: cover (600x900, library), landscape (920x430, home cards), hero (wide banner)
-    /// logo (transparent title art) and square (1:1 tiles for the Square Home themes).
+    /// logo (transparent title art), square (1:1 tiles for the Square Home themes) and an app's bare icon (256x256, clear).
     /// Picks override the defaults. Rectangle tiles prefer official Steam headers and matching SteamGridDB grids.
     /// Other artwork gives Microsoft Store images priority for Xbox games. Automatic title matches must be exact.
     /// </summary>
     public static class ArtworkService
     {
         private const int LandscapeWidth = 920, LandscapeHeight = 430;
+        /// <summary>An app's bare icon (<see cref="ArtKind.Icon"/>): a square this many pixels, sharp up to 128 units at 2x.</summary>
+        private const int IconPixels = 256;
         internal const double LandscapeAspect = (double)LandscapeWidth / LandscapeHeight;
         internal const double CoverAspect = 2.0 / 3;
 
         internal static double TileAspect(ArtKind kind) => kind switch
         {
             ArtKind.Cover => CoverAspect,
-            ArtKind.Square => 1,
+            ArtKind.Square or ArtKind.Icon => 1,
             _ => LandscapeAspect,
         };
 
@@ -115,6 +121,7 @@ namespace Scarlett.Services.Library
         /// <summary>Returns a local file path for the art, or null if none could be found.</summary>
         public static async Task<string?> GetAsync(Game game, ArtKind kind)
         {
+            if (kind == ArtKind.Icon && !game.IsApp) return null; // a game is shown by its art, not an icon
             if (Overrides.TryGetValue(OverrideKey(game, kind), out var url))
             {
                 if (await GetUrlAsync(url, PickedCacheKey(url)) is string picked) return picked;
@@ -124,7 +131,8 @@ namespace Scarlett.Services.Library
 
             var file = CachePath(game, kind);
             if (File.Exists(file)) return file;
-            if (kind == ArtKind.Landscape)
+            // (Not for an app with a corrected icon: a tile from before is in its old colours.)
+            if (kind == ArtKind.Landscape && CorrectionPart(game).Length == 0)
             {
                 var legacy = LegacyCachePath(game, kind);
                 if (File.Exists(legacy)) return legacy;
@@ -192,7 +200,7 @@ namespace Scarlett.Services.Library
 
         private static async Task<ArtChoice?> XboxChoiceAsync(Game game, ArtKind kind, string? search)
         {
-            if (kind == ArtKind.Logo) return null;
+            if (kind is ArtKind.Logo or ArtKind.Icon) return null;
             string label = kind == ArtKind.Landscape ? "Microsoft Store · cropped to fit" : "Microsoft Store";
             if (search == null && await XboxArtUrlAsync(game, kind) is string known)
                 return new ArtChoice(label, known, known, CropToFill: true);
@@ -385,6 +393,8 @@ namespace Scarlett.Services.Library
                 await Gate.WaitAsync();
                 try
                 {
+                    // An app's bare icon is the program's own, wherever the app is from (not Steam's art for its software).
+                    if (kind == ArtKind.Icon) return await BareIconAsync(game, file);
                     // Software from Steam has the art Steam shows for it, found by its app ID. Without any, its own icon.
                     if (game.IsApp && game.Source == GameSource.Steam)
                         return await SteamAppArtAsync(game, kind, file) ?? await IconTileAsync(game, kind, file);
@@ -527,7 +537,7 @@ namespace Scarlett.Services.Library
                 ArtKind.Landscape => (LandscapeWidth, LandscapeHeight),
                 ArtKind.Hero => (1920, 1080),
                 ArtKind.Square => (512, 512),
-                _ => (0, 0), // no logo: the name is shown instead
+                _ => (0, 0), // no logo: the name is shown instead (and the bare icon is BareIconAsync's)
             };
             if (w == 0) return null;
             try
@@ -535,11 +545,39 @@ namespace Scarlett.Services.Library
                 using var icon = await AppIconAsync(game);
                 if (icon == null) return null;
                 await IconTile.DrawAsync(icon, w, h, background: kind == ArtKind.Hero, file);
+                DropUncorrected(game, kind);
                 return file;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Art] icon for {game.Key} failed: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// An app's bare icon (<see cref="ArtKind.Icon"/>): its own icon alone, filling a clear square. An app with no icon
+        /// to be found is asked again after <see cref="MissRetry"/> (or when its art is fetched again).
+        /// </summary>
+        private static async Task<string?> BareIconAsync(Game game, string file)
+        {
+            var miss = file + ".miss";
+            if (File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry) return null;
+            try
+            {
+                using var icon = await AppIconAsync(game);
+                if (icon == null)
+                {
+                    File.WriteAllText(miss, "");
+                    return null;
+                }
+                await IconTile.DrawBareAsync(icon, IconPixels, file);
+                DropUncorrected(game, ArtKind.Icon);
+                return file;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Art] bare icon for {game.Key} failed: {ex.Message}");
                 return null;
             }
         }
@@ -551,24 +589,54 @@ namespace Scarlett.Services.Library
         /// picture in an empty square; that logo is only the fallback. Software from a store's library has no program
         /// on record, so the largest one in its folder stands for it.
         /// </summary>
+        /// <remarks>The app's icon correction, if it has one (<see cref="AppIconCorrections"/>), is applied here.</remarks>
         private static async Task<Windows.Storage.Streams.IRandomAccessStream?> AppIconAsync(Game game)
+        {
+            if (await AppIconPixelsAsync(game) is not { } icon) return null;
+            AppIconCorrections.Apply(PackageFamily(game), icon.Data);
+            return await IconTile.AsStreamAsync(icon);
+        }
+
+        private static async Task<ShellIcon.Pixels?> AppIconPixelsAsync(Game game)
         {
             if (game.LaunchKind == LaunchKind.Aumid)
             {
-                if (await ShellIcon.GetAsync(@"shell:AppsFolder\" + game.LaunchTarget, 256) is { } listed) return await IconTile.AsStreamAsync(listed);
-                var family = game.LaunchTarget.Split('!')[0];
+                if (await ShellIcon.GetAsync(@"shell:AppsFolder\" + game.LaunchTarget, IconPixels) is { } listed) return listed;
                 var pm = new Windows.Management.Deployment.PackageManager();
-                foreach (var pkg in pm.FindPackagesForUser(string.Empty, family))
+                foreach (var pkg in pm.FindPackagesForUser(string.Empty, game.LaunchTarget.Split('!')[0]))
                     foreach (var entry in await pkg.GetAppListEntriesAsync())
                         if (entry.AppUserModelId.Equals(game.LaunchTarget, StringComparison.OrdinalIgnoreCase))
-                            return await entry.DisplayInfo.GetLogo(new Windows.Foundation.Size(256, 256)).OpenReadAsync();
+                        {
+                            using var logo = await entry.DisplayInfo.GetLogo(new Windows.Foundation.Size(IconPixels, IconPixels)).OpenReadAsync();
+                            return await IconTile.ReadPixelsAsync(logo);
+                        }
                 return null;
             }
             string? program = game.LaunchKind == LaunchKind.Exe && File.Exists(game.LaunchTarget) ? game.LaunchTarget
                 : game.Source != GameSource.Manual && game.InstallDir is string dir && Directory.Exists(dir)
                     ? new DirectoryInfo(dir).EnumerateFiles("*.exe").OrderByDescending(exe => exe.Length).FirstOrDefault()?.FullName
                     : null;
-            return program != null && await ShellIcon.GetAsync(program, 256) is { } icon ? await IconTile.AsStreamAsync(icon) : null;
+            return program != null ? await ShellIcon.GetAsync(program, IconPixels) : null;
+        }
+
+        /// <summary>A Store app's package family (the part of its app ID before the "!"); null for anything else.</summary>
+        private static string? PackageFamily(Game game) =>
+            game.LaunchKind == LaunchKind.Aumid ? game.LaunchTarget.Split('!')[0] : null;
+
+        /// <summary>
+        /// In the names of the art drawn for an app whose icon is corrected (<see cref="AppIconCorrections"/>), so art drawn
+        /// from its icon before the correction (or with an older one) is drawn again; empty for every other game and app.
+        /// </summary>
+        private static string CorrectionPart(Game game) =>
+            game.IsApp && AppIconCorrections.AppliesTo(PackageFamily(game)) ? "_corrected" + AppIconCorrections.Version : "";
+
+        /// <summary>
+        /// After drawing art for an app with a corrected icon: the same art drawn before the correction, under the name
+        /// without it, is no longer used and is deleted.
+        /// </summary>
+        private static void DropUncorrected(Game game, ArtKind kind)
+        {
+            if (CorrectionPart(game).Length > 0) TryDelete(BaseCachePath(game, kind));
         }
 
         // ── Microsoft Store ─────────────────────────────────────────────
@@ -761,6 +829,7 @@ namespace Scarlett.Services.Library
                 ArtKind.Landscape => ("grids", $"?dimensions={LandscapeWidth}x{LandscapeHeight},{LandscapeWidth / 2}x{LandscapeHeight / 2}&nsfw=false&humor=false"),
                 ArtKind.Hero => ("heroes", "?nsfw=false&humor=false"),
                 ArtKind.Square => ("grids", "?dimensions=512x512,1024x1024&nsfw=false&humor=false"),
+                ArtKind.Icon => ("icons", "?nsfw=false&humor=false"),
                 _ => ("logos", "?nsfw=false&humor=false"),
             };
             using var doc = await GetJsonAsync($"https://www.steamgriddb.com/api/v2/{path}/{gamePath}{query}");
@@ -878,8 +947,11 @@ namespace Scarlett.Services.Library
             Path.Combine(CacheDir, Safe(game.Key) + "_" + kind.ToString().ToLowerInvariant());
 
         // Keep new Steam-sized results separate so a refresh can replace old Store art without losing its fallback.
-        private static string CachePath(Game game, ArtKind kind) =>
-            LegacyCachePath(game, kind) + LanguagePart(game) + (kind == ArtKind.Landscape ? "_steam_header" : "");
+        private static string CachePath(Game game, ArtKind kind) => BaseCachePath(game, kind) + CorrectionPart(game);
+
+        // An icon has no language.
+        private static string BaseCachePath(Game game, ArtKind kind) =>
+            LegacyCachePath(game, kind) + (kind == ArtKind.Icon ? "" : LanguagePart(game)) + (kind == ArtKind.Landscape ? "_steam_header" : "");
 
         /// <summary>
         /// Steam has some art per language, so the language belongs in the file name: without it, changing the language

@@ -172,8 +172,8 @@ split into smaller ones later without breaking layouts that use the large one.
   outside change touched. Parts keep redrawing themselves as they do today; the notice is what generic primitives and
   templates redraw from. The tests hold each model to it (an action that changes a feed says so).
 - **Item fields.** A template is drawn for one item of a feed (a game, a title, a store game, a friend). It binds to
-  named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `badge`,
-  `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
+  named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `art.icon` (an
+  app's own icon alone on a clear square; none for a game), `badge`, `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
   ones plugins get in `GameInfo`. Images load through `ArtworkService` at the size the node is drawn at.
 - **No paths or launch targets.** A field never gives a file path, a launch argument or an account ID. An action
   bound on an item runs on that item's own identity, held by Scarlett.

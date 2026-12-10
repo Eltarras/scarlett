@@ -26,6 +26,24 @@ namespace Scarlett.Controls
         public event PropertyChangedEventHandler? PropertyChanged;
     }
 
+    /// <summary>
+    /// How a <see cref="CoverItem"/> is drawn: <see cref="Cover"/>, its art filling a card (with its name on the card while
+    /// there is none); <see cref="Icon"/>, an icon alone (<see cref="Metrics.CoverGrid.IconSize"/>) with its name under it,
+    /// on no card, and no glow.
+    /// </summary>
+    public enum CoverTileShape { Cover, Icon }
+
+    /// <summary>Picks a tile's template by its shape (<see cref="CoverItem.Shape"/>).</summary>
+    public sealed partial class CoverTemplateSelector : DataTemplateSelector
+    {
+        public DataTemplate Cover { get; set; } = null!;
+        public DataTemplate Icon { get; set; } = null!;
+
+        protected override DataTemplate SelectTemplateCore(object item) => item is CoverItem { Shape: CoverTileShape.Icon } ? Icon : Cover;
+
+        protected override DataTemplate SelectTemplateCore(object item, DependencyObject container) => SelectTemplateCore(item);
+    }
+
     /// <summary>A tile in a <see cref="CoverGrid"/>.</summary>
     public sealed class CoverItem : INotifyPropertyChanged
     {
@@ -35,6 +53,14 @@ namespace Scarlett.Controls
         internal int DecodeWidth { get; init; } = 300;
 
         public string Title { get; init; } = "";
+        /// <summary>How the tile is drawn: a cover (the default) or an icon with its name under it.</summary>
+        public CoverTileShape Shape { get; init; }
+        /// <summary>An icon tile's icon, square.</summary>
+        public double IconSize => Metrics.CoverGrid.IconSize;
+        /// <summary>Inside the focus ring, all round (half the card insets on each side).</summary>
+        public Thickness Inset => new(Metrics.CoverGrid.CardInsets / 2);
+        /// <summary>An icon tile shows its <see cref="Icon"/> glyph in the icon's place until (or unless) its art is there.</summary>
+        public Visibility IconMarkVisibility => Icon.Length > 0 && _art == null ? Visibility.Visible : Visibility.Collapsed;
         private readonly Stretch _artStretch = Stretch.UniformToFill;
         public Stretch ArtStretch { get => Shaped ? Stretch.Uniform : _artStretch; init => _artStretch = value; }
         /// <summary>
@@ -82,7 +108,9 @@ namespace Scarlett.Controls
                 bool shown = _art != null;
                 _art = value;
                 PropertyChanged?.Invoke(this, new(nameof(Art)));
-                if (!Shaped || shown == (value != null)) return;
+                if (shown == (value != null)) return;
+                if (Shape == CoverTileShape.Icon) PropertyChanged?.Invoke(this, new(nameof(IconMarkVisibility)));
+                if (!Shaped) return;
                 PropertyChanged?.Invoke(this, new(nameof(Surface)));
                 PropertyChanged?.Invoke(this, new(nameof(TitleVisibility)));
             }
@@ -384,9 +412,9 @@ namespace Scarlett.Controls
             _glowPool.Push(glow);
         }
 
-        // Icon tiles and cartridges (drawn on a clear background) get none.
+        // Tiles with a glyph, icon-shaped tiles and cartridges (drawn on a clear background) get none.
         private static string? GlowArt(CoverItem item) =>
-            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null ? item.ArtPath : null;
+            item.Artwork != null && item.Icon.Length == 0 && item.Cartridge == null && item.Shape == CoverTileShape.Cover ? item.ArtPath : null;
 
         // Games that aren't installed keep their glow at rest.
         private bool GlowFocused(CoverItem item) => _ringVisible && _active && item.Opacity >= 1;

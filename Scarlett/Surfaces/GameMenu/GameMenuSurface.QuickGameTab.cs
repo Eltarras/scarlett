@@ -10,6 +10,7 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
 {
@@ -346,7 +347,8 @@ namespace Scarlett.Surfaces
                 var el = QuickAppTile(row, app);
                 strip.Children.Add(el);
                 var key = row.Id;
-                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)).Idle = Paint(MenuTileEdge);
+                // No outline at rest: the icon stands on its own; the focus ring still comes with the cursor.
+                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key));
             }
             var scroller = new ScrollViewer
             {
@@ -357,36 +359,75 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A tile of the Apps row: the app's picture (16:9, over the same placeholder as a list row's) with its name
-        /// under it on one line. No "Last played" line: it is an app.
+        /// A tile of the Apps row: the app's bare icon (QuickAppIcon) with its name under it on one line, on no fill of its
+        /// own (clear, so all of it takes a tap). No "Last played" line: it is an app.
         /// </summary>
         private Border QuickAppTile(QuickRow row, Game? app)
         {
-            double height = Metrics.GameMenu.QuickAppThumbHeight, width = Math.Round(height * 16 / 9);
-            var picture = QuickRowPicture(app, height, Shape.CornerMedium, TypeRamp.Body);
+            var icon = QuickAppIcon(app, Metrics.GameMenu.QuickAppIconSize, TypeRamp.Title);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
             var name = new TextBlock
             {
-                Text = row.Name, FontSize = TypeRamp.Label, Width = width, TextAlignment = TextAlignment.Center,
+                Text = row.Name, FontSize = TypeRamp.Label, Width = Metrics.GameMenu.QuickAppTileWidth, TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             return new Border
             {
-                CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusSmall), Background = TileFill,
-                Child = new StackPanel { Spacing = Shape.RingGap, Children = { picture, name } },
+                CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusSmall), Background = Paint(Palette.Clear),
+                Child = new StackPanel { Spacing = Shape.RingGap, Children = { icon, name } },
             };
         }
 
         /// <summary>
-        /// A row's or tile's picture part: the game's or app's art at <paramref name="height"/> (16:9) over a placeholder
-        /// with the game mark (an app's has the app mark), which shows while there is no art (it is fetched when the
-        /// library has none on disk).
+        /// An app's bare icon part, <paramref name="size"/> units square: the app mark (<paramref name="markSize"/>) until
+        /// the icon is there, read from Scarlett's copy (ArtworkService, ArtKind.Icon) without holding up the card, or for
+        /// good when the app has none. No plate behind either.
+        /// </summary>
+        private static Grid QuickAppIcon(Game? app, double size, double markSize)
+        {
+            var mark = new FontIcon { Glyph = "\uECAA" /* AppIconDefault */, FontSize = markSize, Foreground = Paint(MenuMuted) };
+            var picture = new Border { Width = size, Height = size };
+            if (app != null) _ = FillAppIconAsync(picture, mark, app);
+            return new Grid { Width = size, Height = size, Children = { mark, picture } };
+        }
+
+        // An app's icon is decoded at twice its largest size on the card, for a sharp picture on a dense screen.
+        private static int QuickAppIconPixels => (int)Math.Ceiling(Metrics.GameMenu.QuickAppIconSize * 2);
+
+        /// <summary>Puts the app's icon on <paramref name="picture"/> once it is read, in place of <paramref name="mark"/>.</summary>
+        private static async Task FillAppIconAsync(Border picture, UIElement mark, Game app)
+        {
+            try
+            {
+                var path = await ArtworkService.GetAsync(app, ArtKind.Icon);
+                if (path == null || ClipSheet.ArtBrush(path, QuickAppIconPixels) is not { } brush) return;
+                picture.Background = brush;
+                mark.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception ex) { DebugLogger.Log("[GameMenu] app icon failed: " + ex.Message); }
+        }
+
+        /// <summary>The width of a row's picture part: 16:9 at <paramref name="height"/>.</summary>
+        private static double QuickPictureWidth(double height) => Math.Round(height * 16 / 9);
+
+        /// <summary>
+        /// A row's picture part: the game's art at <paramref name="height"/> (16:9) over a placeholder with the game mark,
+        /// which shows while there is no art (it is fetched when the library has none on disk). An app's is its bare icon
+        /// (QuickAppIcon) centred in the same width, so the rows' words line up.
         /// </summary>
         private Grid QuickRowPicture(Game? game, double height, CornerRadius corners, double markSize)
         {
+            if (game is { IsApp: true })
+            {
+                var icon = QuickAppIcon(game, Math.Min(height, Metrics.GameMenu.QuickAppIconSize), markSize);
+                icon.HorizontalAlignment = HorizontalAlignment.Center;
+                icon.VerticalAlignment = VerticalAlignment.Center;
+                return new Grid { Width = QuickPictureWidth(height), Height = height, Children = { icon } };
+            }
             string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
             var thumb = new Border
             {
-                Height = height, Width = Math.Round(height * 16 / 9), CornerRadius = corners,
+                Height = height, Width = QuickPictureWidth(height), CornerRadius = corners,
                 Background = art != null ? ClipSheet.ArtBrush(art) : null,
             };
             if (art == null && game != null) _ = FillCardArtAsync(thumb, game);
@@ -397,7 +438,7 @@ namespace Scarlett.Surfaces
                     new Border
                     {
                         CornerRadius = corners, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
-                        Child = new FontIcon { Glyph = game is { IsApp: true } ? "\uECAA" /* AppIconDefault */ : "\uE7FC" /* Game */, FontSize = markSize, Foreground = Paint(MenuMuted) },
+                        Child = new FontIcon { Glyph = "\uE7FC" /* Game */, FontSize = markSize, Foreground = Paint(MenuMuted) },
                     },
                     thumb,
                 },

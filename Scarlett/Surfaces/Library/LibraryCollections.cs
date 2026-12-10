@@ -9,7 +9,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The Library rail's built-in collections (<c>library.collection</c>): Installed, All games, Emulated, Apps and Hidden,
-    /// with what each lists, how it searches, filters and sorts, and the Add tile it ends with when nothing is searched. No
+    /// with what each lists, how it searches, filters and sorts, the Add tile it ends with when nothing is searched, and
+    /// its tiles' shape (Apps as icons, the rest as covers). No
     /// XAML: the app and the tests register them through it.
     /// </summary>
     internal static class LibraryCollections
@@ -59,7 +60,7 @@ namespace Scarlett.Surfaces
                 },
                 () => entries().Count(e => e.Emulated), Sorted: true), order: 200);
 
-            // Apps by name, whatever the sort.
+            // Apps by name, whatever the sort, each shown as its own icon.
             registry.Add(point, LibraryViewModel.Apps, new LibraryCollection(() => text("AllApps"),
                 query =>
                 {
@@ -69,7 +70,7 @@ namespace Scarlett.Surfaces
                     if (query.Search.Length == 0) tiles.Add(new LibraryTile(LibraryViewModel.AddAppTag));
                     return new LibraryListing(tiles, shown.Count);
                 },
-                () => apps().Count()), order: 400);
+                () => apps().Count(), Shape: LibraryTileShape.Icon), order: 400);
 
             // The hidden games and apps, with nothing to add.
             registry.Add(point, LibraryViewModel.Hidden, new LibraryCollection(() => text("Hidden"),
