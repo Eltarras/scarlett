@@ -101,7 +101,7 @@ namespace Scarlett.Pages
         /// Sleep is a tile of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail.
         /// Each is built again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are
         /// left out by SettingsView. Called by the constructor, after the living room's menus (the System rows open one of
-        /// them) and the controller map editor are made.
+        /// them), ≡ Options' panels (Storage uninstalls through them) and the controller map editor are made.
         /// </summary>
         private void RegisterSettingsCategories()
         {
@@ -116,7 +116,7 @@ namespace Scarlett.Pages
             _performanceSettings.Register();
             new OverlaySettingsRows(context).Register();
             new LibrarySettingsRows(context).Register();
-            _storageSettings = new StorageSettingsRows(context);
+            _storageSettings = new StorageSettingsRows(context, _gameOptions);
             _storageSettings.Register();
             new AccountsSettingsRows(context).Register();
             _systemSettings = new SystemSettingsRows(context, _livingRoom);
@@ -205,8 +205,6 @@ namespace Scarlett.Pages
             if (ShowingTab == _gamePassSurface) _gamePassFeed.Load(force: true);
             if (ShowingTab == _storeSurface) _storeFeed.Load(force: true);
         }
-
-        void ISettingsHost.UninstallGame(Game game) => UninstallGame(game);
 
         bool ISettingsHost.EpicSignedIn => _epicSignedIn;
 

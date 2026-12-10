@@ -68,6 +68,9 @@ namespace Scarlett.Pages
         /// <summary>The controller map editor: Settings → Controller and Desktop controls, and the in-game menu's controller map.</summary>
         private readonly ControllerPages _controllerPages;
 
+        /// <summary>≡ Options and what its rows open, which the header, the game page, Library → Achievements and Settings → Storage reach.</summary>
+        private readonly GameOptionsPanels _gameOptions;
+
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 
@@ -241,9 +244,9 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenGame(Game game) => _gamePage.OpenGame(game);
 
-        void IShellHost.OpenAchievements(Game game) => OpenAchievementsFromLibrary(game);
+        void IShellHost.OpenAchievements(Game game) => _gameOptions.OpenAchievementsFromLibrary(game);
 
-        void IShellHost.OpenRecentUnlocks() => OpenRecentUnlocks();
+        void IShellHost.OpenRecentUnlocks() => _gameOptions.OpenRecentUnlocks();
 
         void IShellHost.OpenAddProgram(bool isApp) => OpenAddPicker(isApp);
 
@@ -269,7 +272,7 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 
-        void IShellHost.OpenOptions() => OpenOptions();
+        void IShellHost.OpenOptions() => _gameOptions.OpenOptions();
 
         Task IShellHost.ResumeSuspendedAsync(Game game) => _resume.ResumeSuspendedAsync(game);
 
@@ -334,6 +337,17 @@ namespace Scarlett.Pages
         bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
 
         FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;
+
+        bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel);
+
+        ISurface IShellHost.ShowingTab => ShowingTab;
+
+        void IShellHost.EditText(string title, string hint, string? current, Action<string?> save, bool multiline) =>
+            EditText(title, hint, current, save, multiline);
+
+        void IShellHost.ChangeProgram(Game game) => OpenAddPicker(game.IsApp, game);
+
+        void IShellHost.TogglePowerControl() => TogglePowerControl();
 
         bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
 

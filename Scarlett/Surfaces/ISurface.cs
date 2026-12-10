@@ -256,6 +256,22 @@ namespace Scarlett.Surfaces
         /// <summary>The panel on top, while one is open.</summary>
         FrameworkElement? TopPanel { get; }
 
+        /// <summary>The panel is on the panel stack, on top or under another.</summary>
+        bool IsPanelOpen(PadPanel panel);
+
+        /// <summary>The tab showing, under whatever is open over it.</summary>
+        ISurface ShowingTab { get; }
+
+        /// <summary>A page for entering text, saved with <paramref name="save"/> (null when left empty).</summary>
+        /// <param name="multiline">A box for a paragraph or more: Enter starts a new line.</param>
+        void EditText(string title, string hint, string? current, Action<string?> save, bool multiline = false);
+
+        /// <summary>The programs to pick from for a game or app added by hand, which then starts the one picked (≡ Options → Change program).</summary>
+        void ChangeProgram(Game game);
+
+        /// <summary>Performance control to Scarlett, or back to the control app (the control switch, with its prompts and progress window).</summary>
+        void TogglePowerControl();
+
         /// <summary>The button is held down on the controller.</summary>
         bool ButtonHeld(PadButton button);
 
