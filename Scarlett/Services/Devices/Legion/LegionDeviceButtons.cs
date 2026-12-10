@@ -10,5 +10,6 @@ namespace Scarlett.Services.Devices
             DeviceButtons.FamilyFor(ally: false, hasXboxButton: false, legion: true, livingRoom: false);
         public bool OemOwnsButtonsWhileOemInControl => true;
         public string MenuButtonName => "Legion R";
+        public ISystemButton? SystemButton => null;
     }
 }

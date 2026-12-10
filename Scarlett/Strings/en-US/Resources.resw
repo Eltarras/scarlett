@@ -701,6 +701,10 @@
     <value>Nothing</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldActionQuickMenu" xml:space="preserve">
+    <value>Quick access</value>
+    <comment>ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's Quick access, a sidebar over the running game or app (it replaces Game Bar)</comment>
+  </data>
   <data name="HoldActionRecord" xml:space="preserve">
     <value>Record what happened</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -798,7 +802,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use the Game Bar widget over games. Scarlett’s menu stays available from Home.</value>
+    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use Quick access over games instead. Scarlett’s menu stays available from Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -884,14 +888,6 @@
   <data name="LeaveGamesRunning" xml:space="preserve">
     <value>Leave games running</value>
     <comment>OnboardingPage.xaml.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve">
-    <value>Leave Xbox mode and close Scarlett</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
-    <value>Leave Xbox mode and close Scarlett.</value>
-    <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
     <value>Let Armoury Crate control performance</value>
@@ -1924,10 +1920,6 @@
   <data name="SwitchToDesktopMode2" xml:space="preserve">
     <value>Switch to desktop mode?</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
-    <value>{0} keeps running on the desktop, so nothing is lost. Scarlett closes.</value>
-    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
   <data name="System" xml:space="preserve">
     <value>System</value>
@@ -3440,10 +3432,6 @@
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
     <value>With Game profile on, this game keeps its own limit. Off, it uses your default. A lower limit saves battery and heat.</value>
-    <comment>GameMenuSurface.cs</comment>
-  </data>
-  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
-    <value>Outside games, and for games without their own limit. A lower limit saves battery and heat.</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
@@ -7146,15 +7134,27 @@
   </data>
   <data name="DeviceActionWindows" xml:space="preserve">
     <value>Windows</value>
-    <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold does what Windows does with it (a press opens Game Bar, a hold Task View). Offered for the Xbox button only, which is listed only while a driver keeps it from Windows</comment>
   </data>
   <data name="XboxPressWindowsDescription" xml:space="preserve">
-    <value>Windows keeps the press, as without Scarlett: it opens Game Bar.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+    <value>Does what Windows does: opens Game Bar. Windows itself doesn’t hear the button while the controller driver keeps it hidden.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
   </data>
   <data name="XboxHoldWindowsDescription" xml:space="preserve">
-    <value>Windows keeps the long press, as without Scarlett.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
+    <value>Does what Windows does: opens Task View.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
+    <value>Open Quick access instead of Game Bar (experimental)</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+    <value>Buttons set to open Game Bar or the Command Center widget open Quick access instead, Scarlett’s sidebar over the game. Your button settings stay as they are: turn this off to go back.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+  </data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+    <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up. Setting that up from Scarlett is coming.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Device buttons</value>
@@ -7199,10 +7199,6 @@
   <data name="DevicePressLeavesNoMenu" xml:space="preserve">
     <value>Any other choice leaves no button for the in-game menu.</value>
     <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
-    <value>While this applies, Scarlett turns off “Allow your controller to open Game Bar” in Windows and turns it back on afterwards.</value>
-    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>Base maps</value>
@@ -7526,5 +7522,85 @@
   <data name="Program0NowStartsWith1" xml:space="preserve">
     <value>{0} now starts with {1}</value>
     <comment>ShellPage.Panels.cs — {0}: the game or app, {1}: the program picked for it</comment>
+  </data>
+  <data name="QuickMenuFullMenu" xml:space="preserve">
+    <value>Full menu</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — Quick access's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
+  </data>
+  <data name="CommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.cs — the name of Quick access's tab with the Power tile and the quick tiles, after the Command Center widget in Game Bar that the sidebar replaces (a product name: keep it in English unless the device's own name for the button differs)</comment>
+  </data>
+  <data name="QuickAccessNoGame" xml:space="preserve">
+    <value>Not a game in your library</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab when what is in front (an app, or a game Scarlett doesn't know) isn't in the library</comment>
+  </data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>Recent</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — Quick access's Game tab: the heading of the list of games and apps played recently that are not open, shown in capitals</comment>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>Games and apps you open show up here.</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the Game tab of Scarlett's menu over Home (Quick access): the one muted line shown while nothing is open and nothing was played recently</comment>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>The app closes right away. Anything unsaved is lost.</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the question before Quick access force closes a library app</comment>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>Back to Scarlett</value>
+    <comment>Surfaces/GameMenu — Quick access in desktop mode (Scarlett running in the background on the desktop): the Game tab's tile in Home's place, and the System tab's row; goes back to Xbox mode with Scarlett on screen</comment>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>Return to Xbox mode with Scarlett as the home screen</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Back to Scarlett row in desktop mode</comment>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>Close Scarlett</value>
+    <comment>Surfaces/GameMenu, Settings → System — closes Scarlett completely (in desktop mode; on a living-room PC, where the desktop mode row only ever closed it)</comment>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>Close Scarlett?</value>
+    <comment>Surfaces/GameMenu, Settings → System — the question before Close Scarlett</comment>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>The controller buttons and Quick access stop working until Scarlett is opened again.</value>
+    <comment>Surfaces/GameMenu, Settings → System — what Close Scarlett means, under its question and as its row's description</comment>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>Desktop</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab over the bare Windows desktop or taskbar</comment>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>Staying in Xbox mode.</value>
+    <comment>Services/DesktopMode.cs — toast after Switch to desktop mode when Windows' own question was answered with staying</comment>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>Leave Xbox mode; Scarlett keeps running for Quick access</value>
+    <comment>Surfaces/GameMenu — the description of the System tab's Switch to desktop mode row</comment>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>Leave Xbox mode. Scarlett keeps running in the background, so Quick access still opens on the desktop.</value>
+    <comment>Surfaces/Settings/Rows/SystemSettingsRows.cs — the description of Settings → System → Switch to desktop mode</comment>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} keeps running on the desktop, so nothing is lost.</value>
+    <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
+  </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>Surfaces/GameMenu — the row under Command Center's tiles on Quick access that starts arranging them</comment>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Add a tile</value>
+    <comment>Surfaces/GameMenu — title of the list of tiles that can be added to Command Center</comment>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>Reset Command Center?</value>
+    <comment>Surfaces/GameMenu — question before Command Center's tiles go back to the default</comment>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>Its tiles go back to the ones it came with, in their order and sizes.</value>
+    <comment>Surfaces/GameMenu — under the reset question</comment>
   </data>
 </root>

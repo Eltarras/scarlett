@@ -120,6 +120,14 @@ namespace Scarlett.Surfaces
         /// <summary>A game in Quick Resume, woken behind the resume screen (from Home or its page).</summary>
         public async Task ResumeSuspendedAsync(Game g)
         {
+            // Ended while suspended (not by Scarlett), and not dropped yet: it starts as usual instead of waking nothing.
+            HomeFeed.ConfirmOpen();
+            if (!QuickResume.IsSuspended(g.Key))
+            {
+                DebugLogger.Log($"[QuickResume] {g.Name} is no longer suspended: starting it");
+                _host.StartGame(g);
+                return;
+            }
             _gamePage.Close();
             Show(g);
             var ms = await QuickResume.ResumeAsync(g.Key, Time);

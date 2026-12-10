@@ -209,6 +209,8 @@ namespace Scarlett.Surfaces
 
         private void Open(LibraryEntry? entry, StoreGame? store, Game? preferred)
         {
+            // Its Play button says Play, Resume or Return to game: what ended outside Scarlett since is dropped first.
+            HomeFeed.ConfirmOpen();
             var title = entry?.Name ?? store?.Title ?? "";
             var match = entry?.MatchName is { Length: > 0 } m ? m : store?.Title ?? title; // store data and art follow the store's title
             _pageKey = UnifiedStore.Key(match);

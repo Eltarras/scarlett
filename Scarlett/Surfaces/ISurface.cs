@@ -171,6 +171,19 @@ namespace Scarlett.Surfaces
         /// <summary>The screen over the others closed: the one below gets the cursor back.</summary>
         void CloseOverlay(ISurface overlay);
 
+        /// <summary>
+        /// A screen opens over everything Scarlett shows, open panels included (Quick access's card over Settings): it has
+        /// the controller ahead of them until it closes, and they stay as they are under it. A panel it opens goes over it.
+        /// </summary>
+        void OpenOverPanels(ISurface overlay);
+
+        /// <summary>
+        /// Closes the panels opened over <paramref name="overlay"/> (from it), leaving those it was opened over as they are;
+        /// for a screen opened the usual way (<see cref="OpenOverlay"/>), every panel. Before <see cref="CloseOverlay"/>:
+        /// for one that isn't open (closed already), nothing closes.
+        /// </summary>
+        void ClosePanelsOver(ISurface overlay);
+
         /// <summary>What the game page's Back button names: the View all grid it was opened from, otherwise the tab.</summary>
         string BackLabel { get; }
 
@@ -185,6 +198,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
         void Launch();
+
+        /// <summary>
+        /// Starts a library game or app at once, as Play on its page does (<see cref="Launch"/>): its page opens and is
+        /// the loading screen straight away, with no second press. Scarlett is expected to be in front already.
+        /// </summary>
+        void StartGame(Game game);
 
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
@@ -228,8 +247,26 @@ namespace Scarlett.Surfaces
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
         TimeSpan ResumeTransitionTime { get; }
 
-        /// <summary>Desktop mode: Scarlett leaves Xbox mode and closes.</summary>
+        /// <summary>
+        /// "Switch to desktop mode": Scarlett leaves Xbox mode and stays in the background for Quick access where it may
+        /// (DesktopMode); elsewhere (a living-room PC, the dev modes) it closes, as it always did.
+        /// </summary>
         void ExitToDesktop();
+
+        /// <summary>Scarlett runs in the background on the desktop, its window hidden (DesktopMode.Active).</summary>
+        bool InDesktopMode { get; }
+
+        /// <summary>What the menu's Power card offers for desktop mode (DesktopModeRules.PowerRow).</summary>
+        DesktopPowerRow DesktopModeRow { get; }
+
+        /// <summary>
+        /// Back to Scarlett from desktop mode: Windows is asked to enter Xbox mode, then Scarlett shows at Home and
+        /// <paramref name="then"/> runs. Nothing happens if the user stays on the desktop.
+        /// </summary>
+        void BackToScarlett(Action? then);
+
+        /// <summary>Scarlett closes (MainWindow.ShutDown, then the process exits).</summary>
+        void CloseScarlett();
 
         void OpenSettings();
 
@@ -242,7 +279,10 @@ namespace Scarlett.Surfaces
         /// <summary>A panel on Scarlett's menu while it is open (B goes back to the page before).</summary>
         void OpenOnGameMenu(PadPanel panel);
 
-        /// <summary>The panel is the page the controller drives now: Settings' page on top, or the top panel on Scarlett's menu.</summary>
+        /// <summary>
+        /// The panel is the page the controller drives now: Settings' page on top, or the top panel on Scarlett's menu. Not
+        /// while a screen opened over the panels has the controller (<see cref="OpenOverPanels"/>).
+        /// </summary>
         bool TakesController(PadPanel panel);
 
         /// <summary>The frame counter's one-time setup.</summary>

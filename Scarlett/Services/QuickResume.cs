@@ -273,7 +273,7 @@ namespace Scarlett.Services
         }
 
         public static IReadOnlyList<SuspendedGame> Games => SettingsStore.Data.Suspended;
-        internal static bool HasSuspendedGames => Snapshot().Any(AnyAlive);
+        internal static bool HasSuspendedGames => Snapshot().Any(GameAlive);
 
         public static bool IsSuspended(string key)
         {
@@ -301,7 +301,12 @@ namespace Scarlett.Services
             return held;
         }
 
-        /// <summary>Drop entries whose processes are gone (Scarlett restarted after a reboot, game killed…).</summary>
+        /// <summary>
+        /// Drop entries whose game is gone (Scarlett restarted after a reboot, game killed…): every process gone, or the one
+        /// with the game's window (OpenNowRules.SuspendedAlive). Its helpers still frozen then are let go, so none is left
+        /// frozen for good. Cheap (a process query or two per entry): the watch runs it every few seconds while a game is
+        /// suspended, and Home, Quick access and a resume run it as they read or act on Quick Resume.
+        /// </summary>
         public static void Prune()
         {
             if (DevPreview.FrozenHome) return; // demo recording: the suspended games aren't running on this PC
@@ -315,12 +320,21 @@ namespace Scarlett.Services
                 list.RemoveAll(s => !seen.Add(s.Key)); // one entry per game (older builds could add a game twice)
                 list.RemoveAll(s =>
                 {
-                    if (AnyAlive(s)) return false;
-                    DebugLogger.Log($"[QuickResume] {s.Name} ended while suspended (not by Scarlett); removed from Quick Resume");
+                    if (GameAlive(s)) return false;
                     gone.Add(s);
                     return true;
                 });
                 removed = before - list.Count;
+            }
+            foreach (var s in gone)
+            {
+                int helpers = s.Pids.Where((p, i) => SameProcess(p, s.Starts.ElementAtOrDefault(i))).Count();
+                if (helpers > 0)
+                {
+                    Unfreeze(s); // a crash handler or launcher stub of the game, frozen with it: it ends once let go
+                    DebugLogger.Log($"[QuickResume] {s.Name} ended while suspended (its window's process {s.WindowPid} is gone, not by Scarlett); let go of {helpers} helper processes and removed it from Quick Resume");
+                }
+                else DebugLogger.Log($"[QuickResume] {s.Name} ended while suspended (not by Scarlett); removed from Quick Resume");
             }
             foreach (var s in gone) OnUi(() => _missedDevices.Remove(s.Key));
             if (removed > 0) { SettingsStore.Save(); Changed?.Invoke(); }
@@ -426,6 +440,9 @@ namespace Scarlett.Services
                     after += WorkingSet(h);
                     entry.Pids.Add(pid);
                     entry.Starts.Add(StartTicks(pid));
+                    // The process with the game's window decides whether the game is still there (GameAlive), when its
+                    // start time could be read to tell it from a later process given the same ID.
+                    if (pid == windowPid && entry.Starts[^1] != 0) (entry.WindowPid, entry.WindowStart) = (pid, entry.Starts[^1]);
                 }
                 finally { CloseHandle(h); }
             }
@@ -613,6 +630,13 @@ namespace Scarlett.Services
         {
             var entry = Snapshot().FirstOrDefault(s => s.Key == key);
             if (entry == null) return null;
+            // Ended since it was listed (killed from outside, or only a helper of it left): nothing to wake or wait for.
+            if (!GameAlive(entry))
+            {
+                DebugLogger.Log($"[QuickResume] {entry.Name} is gone: not resuming it");
+                Prune();
+                return null;
+            }
             var sw = Stopwatch.StartNew();
             FrozenGameTrace.Stopped(entry, "resumed");
             bool missedDevices = _missedDevices.Remove(entry.Key, out bool reconnect);
@@ -647,6 +671,12 @@ namespace Scarlett.Services
                     {
                         hwnd = GameSession.MainWindow(game);
                         if (hwnd != IntPtr.Zero) break;
+                        // It ended as it woke (or only a helper of it was left): no window is coming.
+                        if (!GameAlive(entry))
+                        {
+                            DebugLogger.Log($"[QuickResume] {entry.Name} ended while being resumed: not waiting for its window");
+                            break;
+                        }
                         await Task.Delay(200);
                     }
                     if (hwnd == IntPtr.Zero) hwnd = any; // last resort: show it ourselves
@@ -777,6 +807,10 @@ namespace Scarlett.Services
         }
 
         private static bool AnyAlive(SuspendedGame s) => s.Pids.Where((p, i) => SameProcess(p, s.Starts.ElementAtOrDefault(i))).Any();
+
+        /// <summary>The game is still there: the process with its window, when known, or else any of its processes (OpenNowRules.SuspendedAlive).</summary>
+        private static bool GameAlive(SuspendedGame s) =>
+            OpenNowRules.SuspendedAlive(s.WindowPid != 0, s.WindowPid != 0 && SameProcess(s.WindowPid, s.WindowStart), AnyAlive(s));
 
         private static bool SameProcess(int pid, long startTicks)
         {

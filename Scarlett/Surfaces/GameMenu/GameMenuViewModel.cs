@@ -8,54 +8,95 @@ using System.Text.Json.Nodes;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Scarlett's menu's model: where it is open (over a game, with every tab, or over Home, without the Game tab), its tabs
-    /// in order and the one showing, the cursor on that tab, the Game tab's buttons (Resume, Home, Suspend, Close game), the
-    /// quick tiles beside them for this device, the suspended games it offers to switch to, and the power mode LT / RT step
-    /// through. The settings tabs' cards, the window the menu shows in over a game and how a press moves the cursor on
-    /// screen are the view's (GameMenuSurface).
+    /// Scarlett's menu's model: where it is open (over a game, full screen; or as "Quick access", the card: in a window of
+    /// its own beside a game or app that keeps running, or over Home in Scarlett's window; every tab in each), its tabs in
+    /// order and the one showing, the cursor on that tab, the Game tab's buttons (Resume, Home, Suspend, Close game; none
+    /// over Home), the quick tiles for this device (beside them over a game, the Command Center tab on the card), the
+    /// suspended games it offers to switch to, the card's Resume and Recent lists, and the power mode LT / RT step
+    /// through. Tabs, buttons, tiles and the card's Game tab sections are entries with IDs and order hints
+    /// (<see cref="GameMenuEntries"/>). The settings tabs' cards, the window the menu shows in and how a press moves the
+    /// cursor on screen are the view's (GameMenuSurface).
     /// </summary>
     internal sealed class GameMenuViewModel : SurfaceModel
     {
         // Data feeds
         public const string ContextFeed = "gamemenu.context", TabsFeed = "gamemenu.tabs", TabFeed = "gamemenu.tab",
             CursorFeed = "gamemenu.cursor", ActionsFeed = "gamemenu.actions", TilesFeed = "gamemenu.tiles",
-            SwitchToFeed = "gamemenu.switch-to", PowerModeFeed = "gamemenu.power-mode";
+            SwitchToFeed = "gamemenu.switch-to", PowerModeFeed = "gamemenu.power-mode",
+            SectionsFeed = "gamemenu.game.sections", OpenNowFeed = "gamemenu.open-now", RecentFeed = "gamemenu.recent",
+            AppsFeed = "gamemenu.apps";
 
-        // The Game tab's buttons, as ActionsFeed lists them: each is also an action.
-        public const string Resume = "gamemenu.resume", Home = "gamemenu.home", Suspend = "gamemenu.suspend", CloseGame = "gamemenu.close-game";
+        // The Game tab's buttons, as ActionsFeed lists them: each is also an action. BackToScarlett is Home's in desktop
+        // mode (Quick access on the desktop, Scarlett's window hidden).
+        public const string Resume = "gamemenu.resume", Home = "gamemenu.home", Suspend = "gamemenu.suspend", CloseGame = "gamemenu.close-game",
+            BackToScarlett = "gamemenu.back-to-scarlett";
 
         // Actions
         public const string PreviousTab = "gamemenu.tab.previous", NextTab = "gamemenu.tab.next", SelectTab = "gamemenu.tab.select",
             Select = "gamemenu.select", SwitchTo = "gamemenu.switch-to.select", PowerDown = "gamemenu.power.previous",
-            PowerUp = "gamemenu.power.next", Close = "gamemenu.close";
+            PowerUp = "gamemenu.power.next", Close = "gamemenu.close", FullMenu = "gamemenu.full-menu",
+            SwitchToRunning = "gamemenu.open-now.running.select", StartRecent = "gamemenu.recent.start";
+
+        // The card's Game tab sections, as SectionsFeed lists them: the view draws each by its ID. OpenNowSection is the
+        // list headed "Resume"; EmptySection is the line over Home that says the lists fill up, while all are empty.
+        public const string HeaderSection = "header", ActionsSection = "actions", OpenNowSection = "open", RecentSection = "recent",
+            AppsSection = "apps", EmptySection = "empty";
+
+        /// <summary>The most games the card's Recent list shows.</summary>
+        public const int RecentCap = 4;
+
+        /// <summary>The most apps the card's Apps row shows.</summary>
+        public const int AppsCap = 8;
 
         /// <summary>Where the menu is open, as <see cref="ContextFeed"/> says it.</summary>
-        public const string OverGameContext = "game", OverHomeContext = "home";
+        public const string OverGameContext = "game", OverHomeContext = "home", QuickContext = "quick";
 
         // The quick tiles, as TilesFeed lists them (the Game tab is built from these).
         public const string PowerTile = "power", BrightnessTile = "bright", VolumeTile = "vol", OverlayTile = "ov",
             RsrTile = "rsr", Fsr4Tile = "fsr4", FrameGenTile = "afmf";
-
-        private static readonly string[] GameButtons = { Resume, Home, Suspend, CloseGame };
+        /// <summary>
+        /// The card's own tiles on its Command Center tab, after the others, as the Command Center widget has them: the
+        /// frame rate limit and the display's refresh rate (whose lists A opens), and beside a game or app the game's
+        /// power profile and desktop controls (which A turns on or off).
+        /// </summary>
+        public const string FrameLimitTile = "fps", GameProfileTile = "profile", DesktopControlsTile = "desk", RefreshRateTile = "hz";
+        /// <summary>
+        /// Tiles the Command Center board offers to add (not on it as it comes, CommandCenterBoard.Default): the screen's
+        /// resolution and RSR's sharpness, the power drawn now (a readout), CPU boost, the fan mode, the charge limit and
+        /// where the performance overlay sits. Each does what its settings row does.
+        /// </summary>
+        public const string ResolutionTile = "res", RsrSharpnessTile = "sharp", PowerDrawTile = "draw", CpuBoostTile = "boost",
+            FanModeTile = "fan", ChargeLimitTile = "charge", OverlayPositionTile = "ovpos";
 
         private readonly Func<IEnumerable<SuspendedGame>> _suspended;
         private readonly Func<JsonObject?> _state;
         private readonly Func<bool> _power;
         private readonly Action<string, object?> _press;
+        private readonly Func<IEnumerable<QuickRow>> _running, _played;
+        private readonly Func<string, bool> _hidden;
         private string _gameKey = "";
+        private bool _frontIsApp, _desktop;
 
         /// <param name="suspended">The games in Quick Resume.</param>
         /// <param name="state">Command Center's state as the menu last read it (null until it has).</param>
         /// <param name="power">Scarlett controls the device's power here.</param>
-        /// <param name="press">Does what a button or press does, by its ID (with the game's key for <see cref="SwitchTo"/>).</param>
-        public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press)
+        /// <param name="press">Does what a button or press does, by its ID (with the game's key for <see cref="SwitchTo"/>,
+        /// <see cref="SwitchToRunning"/> and <see cref="StartRecent"/>).</param>
+        /// <param name="running">The library games and apps running now (not suspended), for the Resume list.</param>
+        /// <param name="played">The library's games and apps with when each was last played, for Recent.</param>
+        /// <param name="hidden">A game or app hidden in the library, by its key: Recent leaves it out.</param>
+        public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
+            Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null)
         {
             _suspended = suspended;
             _state = state;
             _power = power;
             _press = press;
+            _running = running ?? (() => Array.Empty<QuickRow>());
+            _played = played ?? (() => Array.Empty<QuickRow>());
+            _hidden = hidden ?? (_ => false);
 
-            AddFeed(ContextFeed, () => OverHome ? OverHomeContext : OverGameContext);
+            AddFeed(ContextFeed, () => Context);
             AddFeed(TabsFeed, () => Tabs);
             AddFeed(TabFeed, () => Tab);
             AddFeed(CursorFeed, () => Cursor);
@@ -63,11 +104,25 @@ namespace Scarlett.Surfaces
             AddFeed(TilesFeed, () => Tiles);
             AddFeed(SwitchToFeed, () => OverHome ? new List<SuspendedGame>() : SwitchTargets(_gameKey));
             AddFeed(PowerModeFeed, () => _state() is { } st && GameMenuState.Bool(st, "scarlett") != false ? GameMenuState.MenuMode(st) : null);
+            AddFeed(SectionsFeed, () => Sections);
+            AddFeed(OpenNowFeed, () => Card ? OpenNowRows() : new List<QuickRow>());
+            AddFeed(RecentFeed, () => Card ? RecentRows() : new List<QuickRow>());
+            AddFeed(AppsFeed, () => Card ? AppRows() : new List<QuickRow>());
 
-            foreach (var button in GameButtons)
-                AddAction(button, _ => !OverHome && Press(button));
-            AddAction(SwitchTo, arg => !OverHome && arg is string key && key.Length > 0 && Press(SwitchTo, key));
+            // Each of the Game tab's buttons does something only where it is offered (Actions): over Home none is.
+            foreach (var entry in GameMenuEntries.Actions)
+            {
+                var button = entry.Value;
+                AddAction(button, _ => Actions.Contains(button) && Press(button));
+            }
+            // A suspended game: the full menu's Switch to shelf, and the card's Resume list rows (over Home too, where there is
+            // no shelf: SwitchToFeed is empty there).
+            AddAction(SwitchTo, arg => arg is string key && key.Length > 0 && Press(SwitchTo, key));
+            // The Resume list's running rows and Recent's rows are the card's only (beside a game or app, and over Home).
+            AddAction(SwitchToRunning, arg => Card && arg is string key && key.Length > 0 && key != _gameKey && Press(SwitchToRunning, key));
+            AddAction(StartRecent, arg => Card && arg is string key && key.Length > 0 && key != _gameKey && Press(StartRecent, key));
             AddAction(Close, _ => Press(Close));
+            AddAction(FullMenu, _ => Quick && OffersFullMenu && Press(FullMenu));
             AddAction(PreviousTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, -1)));
             AddAction(NextTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, +1)));
             AddAction(SelectTab, arg => arg is MenuTab tab && Tabs.Contains(tab) && SetTab(tab));
@@ -81,11 +136,45 @@ namespace Scarlett.Surfaces
             AddAction(PowerUp, _ => TriggersStepPower && Press(PowerUp));
         }
 
-        /// <summary>Open over Home, with no game: no Game tab, and power changes are the defaults.</summary>
+        /// <summary>
+        /// Open over Home, with no game: the card in Scarlett's window. Its Game tab has only the lists, and power changes
+        /// are the defaults.
+        /// </summary>
         public bool OverHome { get; private set; }
 
+        /// <summary>
+        /// Open as the quick menu (QuickMenu): the card in a window of its own beside a game or app that keeps running.
+        /// What is under it may not be a library game (its key is empty then).
+        /// </summary>
+        public bool Quick { get; private set; }
+
+        /// <summary>
+        /// Drawn as the card, "Quick access": beside a game or app (<see cref="Quick"/>) or over Home (<see cref="OverHome"/>).
+        /// Its look and content are the same in both (the Game tab's lists, the Command Center tab's tiles, list presses);
+        /// what differs is only where it shows and what is in front of it.
+        /// </summary>
+        public bool Card => Quick || OverHome;
+
+        /// <summary>The quick menu offers the full menu over the game under it (its Full menu row, and Y): QuickMenu.OffersFullMenu.</summary>
+        public bool OffersFullMenu { get; private set; }
+
+        /// <summary>Where it is open, as <see cref="ContextFeed"/> says it.</summary>
+        public string Context => OverHome ? OverHomeContext : Quick ? QuickContext : OverGameContext;
+
+        /// <summary>
+        /// Open as Quick access in desktop mode: Scarlett runs in the background with its window hidden, so Back to
+        /// Scarlett stands where Home does.
+        /// </summary>
+        public bool Desktop => Quick && _desktop;
+
+        /// <summary>
+        /// Where it is open, whether over a library game or (beside one only) a library app, and whether in desktop mode:
+        /// what its entries' visibility is asked about.
+        /// </summary>
+        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp, Desktop);
+
         /// <summary>The tabs in order, left to right.</summary>
-        public IReadOnlyList<MenuTab> Tabs { get; private set; } = ScarlettMenu.Tabs(home: false);
+        public IReadOnlyList<MenuTab> Tabs { get; private set; } = GameMenuEntries.TabsIn(OverGameContext);
 
         public MenuTab Tab { get; private set; }
 
@@ -105,36 +194,109 @@ namespace Scarlett.Surfaces
         /// <summary>How many things on the tab take the cursor (as last built).</summary>
         public int ItemCount { get; private set; }
 
-        /// <summary>The Game tab's buttons over a game, in order; none over Home.</summary>
-        public IReadOnlyList<string> Actions => OverHome ? Array.Empty<string>() : GameButtons;
+        /// <summary>
+        /// The Game tab's buttons, in order: over a game all four; beside a game or app Resume and Home (Back to Scarlett in
+        /// its place in desktop mode), and Suspend and Close game over a library game (Close only over a library app:
+        /// Quick Resume holds games only); none over Home.
+        /// </summary>
+        public IReadOnlyList<string> Actions => GameMenuEntries.Pick(GameMenuEntries.Actions, Where);
 
-        /// <summary>The quick tiles the Game tab was last built with (<see cref="PickTiles"/>).</summary>
+        /// <summary>
+        /// The card's Game tab sections, in order (none elsewhere: the full menu's Game tab is laid out on its own). The
+        /// empty line over Home only while every list is empty (<see cref="ListsEmpty"/>).
+        /// </summary>
+        public IReadOnlyList<string> Sections => SectionsWith(ListsEmpty);
+
+        /// <summary>
+        /// <see cref="Sections"/> for a view that has read the lists already and knows whether they are all empty, so
+        /// they aren't worked out a second time.
+        /// </summary>
+        public IReadOnlyList<string> SectionsWith(bool listsEmpty)
+        {
+            var picked = GameMenuEntries.Pick(GameMenuEntries.Sections, Where);
+            return picked.Contains(EmptySection) && !listsEmpty ? picked.Where(id => id != EmptySection).ToList() : picked;
+        }
+
+        /// <summary>The card's Resume and Recent lists and its Apps row have nothing in them now.</summary>
+        public bool ListsEmpty
+        {
+            get
+            {
+                var open = OpenNowRows();
+                return open.Count == 0 && RecentRows(open).Count == 0 && AppRows(open).Count == 0;
+            }
+        }
+
+        /// <summary>The quick tiles the full menu's Game tab (or the card's Command Center tab) was last built with (<see cref="PickTiles"/>).</summary>
         public IReadOnlyList<string> Tiles { get; private set; } = Array.Empty<string>();
 
-        /// <summary>LT / RT step the power mode: over a game, on the Game tab, where Scarlett controls the power.</summary>
-        public bool TriggersStepPower => _power() && !OverHome && Tab == MenuTab.Game;
+        /// <summary>
+        /// LT / RT step the power mode where Scarlett controls the power: over a game, on the Game tab; on the card (beside a
+        /// game or app, and over Home, where it is the default's), on Command Center (the Performance tab) while the Power
+        /// tile is on its board (it shows wherever Scarlett controls the power) and the board isn't being edited.
+        /// </summary>
+        public bool TriggersStepPower => _power() && (Card
+            ? Tab == MenuTab.Performance && !Editing && Board.Any(t => t.Id == PowerTile)
+            : Tab == MenuTab.Game);
+
+        /// <summary>
+        /// The card's Command Center board: its tiles in order, at their sizes, every one placed (also those that don't show
+        /// where the card is now). One board everywhere; the view loads it from the settings and saves it after an edit
+        /// (<see cref="TakeBoardChange"/>).
+        /// </summary>
+        public IReadOnlyList<BoardTile> Board { get; private set; } = CommandCenterBoard.Default;
+
+        /// <summary>The Command Center board is being edited (its Edit row): A picks a tile up, Y resizes it, X removes it, B is done.</summary>
+        public bool Editing { get; private set; }
+
+        /// <summary>The tile picked up while editing (the D-pad moves it through the board), or null.</summary>
+        public string? Carried { get; private set; }
+
+        private bool _boardChanged;
 
         /// <summary>The logical ID of what has the cursor: the tab and the place on it.</summary>
         public string FocusId => $"gamemenu.{Tab.ToString().ToLowerInvariant()}:{Cursor}";
 
         /// <summary>Opened over a game: every tab, on the Game tab.</summary>
-        public void OpenOverGame(string gameKey) => Open(home: false, ScarlettMenu.Opening(home: false), gameKey);
+        public void OpenOverGame(string gameKey) => Open(OverGameContext, ScarlettMenu.Opening(home: false), gameKey);
 
-        /// <summary>Opened over Home: no Game tab; on <paramref name="asked"/> when the menu there has it, otherwise where it opens.</summary>
+        /// <summary>
+        /// Opened over Home: the card with every tab, on <paramref name="asked"/> when the menu there has it, otherwise where
+        /// it opens (<see cref="ScarlettMenu.Opening"/>: the Game tab and its lists).
+        /// </summary>
         public void OpenOverHome(MenuTab? asked)
         {
-            var tabs = ScarlettMenu.Tabs(home: true);
-            Open(home: true, asked is MenuTab tab && tabs.Contains(tab) ? tab : ScarlettMenu.Opening(home: true), "");
+            Open(OverHomeContext, ScarlettMenu.Opening(home: true), "");
+            if (asked is MenuTab tab && Tabs.Contains(tab)) Tab = tab;
+        }
+
+        /// <summary>
+        /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not in the library): its tabs,
+        /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume). <paramref name="fullMenu"/>: it offers
+        /// the full menu over that game. <paramref name="app"/>: the key is a library app's, not a game's.
+        /// <paramref name="desktop"/>: in desktop mode (<see cref="Desktop"/>).
+        /// </summary>
+        public void OpenQuick(string gameKey, bool fullMenu, bool app = false, bool desktop = false)
+        {
+            Open(QuickContext, QuickMenu.Opening, gameKey);
+            _frontIsApp = app && gameKey.Length > 0; // after Open, which starts over a game
+            _desktop = desktop;
+            OffersFullMenu = fullMenu;
         }
 
         /// <summary>The tour's preview: the menu as it is over a game, on the Game tab.</summary>
-        public void Preview(string gameKey) => Open(home: false, MenuTab.Game, gameKey);
+        public void Preview(string gameKey) => Open(OverGameContext, MenuTab.Game, gameKey);
 
         /// <summary>The menu closed: it is over neither until it opens again.</summary>
         public void Closed()
         {
             OverHome = false;
+            Quick = false;
+            OffersFullMenu = false;
             _gameKey = "";
+            _frontIsApp = false;
+            _desktop = false;
+            StopEditing();
         }
 
         /// <summary>The tab's rows were built with <paramref name="count"/> things that take the cursor: it stays where it was, within them.</summary>
@@ -145,44 +307,182 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The quick tiles beside the Game tab's buttons, in order: Power (where Scarlett controls it), Brightness (where the
-        /// device has a screen whose brightness is reported), Volume and Overlay always, then the graphics driver's RSR, FSR 4.1
-        /// and AFMF where it has them. A living-room PC has neither brightness nor those (it may have any graphics card).
+        /// The quick tiles, in order (<see cref="TilesFor"/>), kept as the ones the tab was built with. In
+        /// <paramref name="context"/>: over a game (the full menu's Game tab, the default), or on the card's Command Center
+        /// tab (<see cref="QuickContext"/>, <see cref="OverHomeContext"/>), which has the widget's tiles too.
         /// </summary>
-        public IReadOnlyList<string> PickTiles(GameMenuDevice device)
+        public IReadOnlyList<string> PickTiles(GameMenuDevice device, string context = OverGameContext)
         {
-            var ids = new List<string>();
-            if (device.Power) ids.Add(PowerTile);
-            if (device.Brightness && !device.LivingRoom) ids.Add(BrightnessTile);
-            ids.Add(VolumeTile);
-            ids.Add(OverlayTile);
-            if (!device.LivingRoom)
-            {
-                if (device.Rsr) ids.Add(RsrTile);
-                if (device.Fsr4) ids.Add(Fsr4Tile);
-                if (device.FrameGen) ids.Add(FrameGenTile);
-            }
+            var ids = TilesFor(device, context);
             Tiles = ids;
             return ids;
+        }
+
+        /// <summary>
+        /// The quick tiles for <paramref name="device"/>, in order: Power (where Scarlett controls it), Brightness (where
+        /// the device has a screen whose brightness is reported), Volume and Overlay always, then the graphics driver's
+        /// RSR, FSR 4.1 and AFMF where it has them. A living-room PC has neither brightness nor those (it may have any
+        /// graphics card). The card's Command Center tab (<paramref name="context"/> quick or home) adds, as the widget has
+        /// them, the frame rate limit (where Scarlett controls the power and the driver has one) and the refresh rate;
+        /// beside a game or app also the game profile (over a library game) and desktop controls (while there is an app or
+        /// game to turn them on for). Over Home there is nothing in front for those two. The card also offers tiles that are
+        /// only on its board when added (<see cref="ResolutionTile"/> and the others): the card draws its board
+        /// (<see cref="PickBoard"/>), not this list.
+        /// </summary>
+        public static IReadOnlyList<string> TilesFor(GameMenuDevice device, string context) =>
+            GameMenuEntries.Pick(GameMenuEntries.Tiles, new GameMenuTileContext(device, context)).Select(t => t.Id).ToList();
+
+        /// <summary>The board as saved (CommandCenterBoard.Load has resolved it): nothing to save until it is edited.</summary>
+        public void LoadBoard(IReadOnlyList<BoardTile> board)
+        {
+            Board = board;
+            _boardChanged = false;
+        }
+
+        /// <summary>
+        /// The card's Command Center tiles: those of <see cref="Board"/> that show on <paramref name="device"/> in
+        /// <paramref name="context"/> (quick or home), in order with their sizes, kept as the ones the tab was built with
+        /// (<see cref="Tiles"/>, their IDs).
+        /// </summary>
+        public IReadOnlyList<BoardTile> PickBoard(GameMenuDevice device, string context)
+        {
+            var shown = CommandCenterBoard.Shown(Board, device, context);
+            Tiles = shown.Select(t => t.Id).ToList();
+            return shown;
+        }
+
+        /// <summary>Start editing the board: only on the card's Command Center tab. Nothing is picked up.</summary>
+        public bool StartEditing()
+        {
+            if (!Card || Tab != MenuTab.Performance) return false;
+            Editing = true;
+            Carried = null;
+            return true;
+        }
+
+        /// <summary>Done editing: a tile picked up is dropped where it is.</summary>
+        public void StopEditing()
+        {
+            Editing = false;
+            Carried = null;
+        }
+
+        /// <summary>While editing: pick <paramref name="id"/> up (a tile on the board), or drop what is picked up (null).</summary>
+        public bool Carry(string? id)
+        {
+            if (!Editing || (id != null && !Board.Any(t => t.Id == id))) return false;
+            Carried = id;
+            return true;
+        }
+
+        /// <summary>
+        /// While editing: the board after <paramref name="edit"/> (one of CommandCenterBoard's edits). True when it changed;
+        /// a picked-up tile that is no longer on it is let go.
+        /// </summary>
+        public bool EditBoard(Func<IReadOnlyList<BoardTile>, IReadOnlyList<BoardTile>> edit)
+        {
+            if (!Editing) return false;
+            var next = edit(Board);
+            if (ReferenceEquals(next, Board) || next.SequenceEqual(Board)) return false;
+            Board = next;
+            _boardChanged = true;
+            if (Carried != null && !Board.Any(t => t.Id == Carried)) Carried = null;
+            return true;
+        }
+
+        /// <summary>The board, once, when it has been edited since it was loaded or last taken (for the view to save); else null.</summary>
+        public IReadOnlyList<BoardTile>? TakeBoardChange()
+        {
+            if (!_boardChanged) return null;
+            _boardChanged = false;
+            return Board;
         }
 
         /// <summary>The suspended games the Game tab offers to switch to: every one but <paramref name="gameKey"/>'s, once each, the latest first.</summary>
         public List<SuspendedGame> SwitchTargets(string gameKey) =>
             _suspended().Where(x => x.Key != gameKey).GroupBy(x => x.Key).Select(x => x.First()).OrderByDescending(x => x.At).ToList();
 
-        private void Open(bool home, MenuTab tab, string gameKey)
+        /// <summary>The card's Resume list as the feeds give it now (<see cref="OpenNow"/>), without what is in front (nothing over Home).</summary>
+        public List<QuickRow> OpenNowRows() => OpenNow(_running(), _suspended(), _gameKey);
+
+        /// <summary>The card's Recent list as the feeds give it now (<see cref="Recent"/>): games only, apps have their own row.</summary>
+        public List<QuickRow> RecentRows() => RecentRows(OpenNowRows());
+
+        /// <summary><see cref="RecentRows()"/> for a caller that has <see cref="OpenNowRows"/> already (what is open isn't recent).</summary>
+        public List<QuickRow> RecentRows(IReadOnlyList<QuickRow> open) =>
+            Recent(_played().Where(r => r.Kind == QuickRowKind.Game), _hidden, open.Select(r => r.Id), _gameKey);
+
+        /// <summary>
+        /// The card's Apps row as the feeds give it now: the library's apps used lately that aren't open, the latest
+        /// first, up to <see cref="AppsCap"/> (<see cref="Recent"/>, of the apps).
+        /// </summary>
+        public List<QuickRow> AppRows() => AppRows(OpenNowRows());
+
+        /// <summary><see cref="AppRows()"/> for a caller that has <see cref="OpenNowRows"/> already.</summary>
+        public List<QuickRow> AppRows(IReadOnlyList<QuickRow> open) =>
+            Recent(_played().Where(r => r.Kind == QuickRowKind.App), _hidden, open.Select(r => r.Id), _gameKey, AppsCap);
+
+        /// <summary>
+        /// What is open now, for Quick access's Resume list: the <paramref name="running"/> games and apps (by name),
+        /// then the <paramref name="suspended"/> games (latest suspended first), each once, without <paramref name="front"/>
+        /// (what Quick access is over: it is the header). A game both running and suspended is the suspended one.
+        /// </summary>
+        public static List<QuickRow> OpenNow(IEnumerable<QuickRow> running, IEnumerable<SuspendedGame> suspended, string front)
         {
-            OverHome = home;
-            Tabs = ScarlettMenu.Tabs(home);
-            Tab = tab;
-            Cursor = 0;
-            _gameKey = gameKey;
+            var frozen = suspended.Where(s => s.Key.Length > 0 && s.Key != front).GroupBy(s => s.Key).Select(g => g.OrderByDescending(s => s.At).First())
+                .OrderByDescending(s => s.At).ToList();
+            var frozenKeys = frozen.Select(s => s.Key).ToHashSet();
+            var rows = running.Where(r => r.Id.Length > 0 && r.Id != front && !frozenKeys.Contains(r.Id)).DistinctBy(r => r.Id)
+                .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(r => r with { State = QuickRowState.Running })
+                .ToList();
+            rows.AddRange(frozen.Select(s => new QuickRow(s.Key, s.Name, QuickRowKind.Game, QuickRowState.Suspended, s.At)));
+            return rows;
         }
+
+        /// <summary>
+        /// What was played recently and isn't open, for Quick access's Recent list: of <paramref name="played"/> (games
+        /// and apps with when each was last played), those played at all, not hidden, not <paramref name="open"/> (running
+        /// or suspended) and not <paramref name="front"/>, newest first, at most <paramref name="cap"/>.
+        /// </summary>
+        public static List<QuickRow> Recent(IEnumerable<QuickRow> played, Func<string, bool> hidden, IEnumerable<string> open, string front, int cap = RecentCap)
+        {
+            var openKeys = open.ToHashSet();
+            return played.Where(r => r.At != null && r.Id.Length > 0 && r.Id != front && !openKeys.Contains(r.Id) && !hidden(r.Id))
+                .DistinctBy(r => r.Id)
+                .OrderByDescending(r => r.At)
+                .Take(Math.Max(0, cap))
+                .Select(r => r with { State = QuickRowState.None })
+                .ToList();
+        }
+
+        private void Open(string context, MenuTab tab, string gameKey)
+        {
+            OverHome = context == OverHomeContext;
+            Quick = context == QuickContext;
+            OffersFullMenu = false;
+            _gameKey = gameKey;
+            _frontIsApp = false;
+            _desktop = false;
+            Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
+            Tab = TabToOpen(Tabs, tab);
+            Cursor = 0;
+            StopEditing();
+        }
+
+        /// <summary>
+        /// The tab to open on: <paramref name="asked"/> when it is among <paramref name="tabs"/>, otherwise the first of
+        /// them, so a context that leaves out the tab it would open on (a theme's or a plugin's tabs, later) still opens
+        /// on one it has.
+        /// </summary>
+        public static MenuTab TabToOpen(IReadOnlyList<MenuTab> tabs, MenuTab asked) =>
+            tabs.Count == 0 || tabs.Contains(asked) ? asked : tabs[0];
 
         private bool SetTab(MenuTab tab)
         {
             Tab = tab;
             Cursor = 0;
+            StopEditing();
             return true;
         }
 
@@ -193,14 +493,169 @@ namespace Scarlett.Surfaces
         }
     }
 
-    /// <summary>What the device has, for the Game tab's quick tiles (<see cref="GameMenuViewModel.PickTiles"/>).</summary>
+    /// <summary>What the device has, for the quick tiles (<see cref="GameMenuViewModel.PickTiles"/>).</summary>
     /// <param name="Power">Scarlett controls the device's power.</param>
     /// <param name="LivingRoom">A living-room PC.</param>
     /// <param name="Brightness">Command Center reports the screen's brightness (or hasn't reported yet).</param>
     /// <param name="Rsr">The graphics driver has Radeon Super Resolution.</param>
     /// <param name="Fsr4">The graphics driver has FSR 4.1 upscaling.</param>
     /// <param name="FrameGen">The graphics driver has frame generation (AFMF).</param>
-    internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen);
+    /// <param name="FrameLimit">The graphics driver has a frame rate limit (or Command Center hasn't reported yet).</param>
+    /// <param name="GameProfile">A library game is in front whose power settings Scarlett keeps (Game profile).</param>
+    /// <param name="DesktopControls">There is an app or game in front that desktop controls can be turned on or off for.</param>
+    /// <param name="CpuBoost">Command Center reports CPU boost (or hasn't reported yet).</param>
+    /// <param name="FanMode">The device's fans can be set (Handheld.Thermal).</param>
+    internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
+        bool FrameLimit = false, bool GameProfile = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false);
+
+    /// <summary>
+    /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
+    /// library app (Quick access only), and whether in desktop mode (Quick access only: <see cref="GameMenuViewModel.Desktop"/>).
+    /// </summary>
+    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false);
+
+    /// <summary>A row of the card's Resume and Recent lists: a game or an app.</summary>
+    internal enum QuickRowKind { Game, App }
+
+    /// <summary>What a row of Quick access's lists is: running, suspended, or neither (a Recent row).</summary>
+    internal enum QuickRowState { None, Running, Suspended }
+
+    /// <summary>
+    /// One game or app in Quick access's Resume or Recent list.
+    /// </summary>
+    /// <param name="Id">The game's or app's library key.</param>
+    /// <param name="Name">Its name.</param>
+    /// <param name="Kind">A game or an app.</param>
+    /// <param name="State">Running or Suspended (the Resume list), None (Recent).</param>
+    /// <param name="At">When it was suspended (a suspended row), or last played (a Recent row); null when not known.</param>
+    internal sealed record QuickRow(string Id, string Name, QuickRowKind Kind, QuickRowState State, DateTime? At);
+
+    /// <summary>
+    /// What a quick tile's visibility is asked about: the device, and where the menu is open
+    /// (<see cref="GameMenuViewModel.Context"/>): over a game, the full menu's Game tab; quick or home, the card's Command Center tab.
+    /// </summary>
+    internal sealed record GameMenuTileContext(GameMenuDevice Device, string Context)
+    {
+        /// <summary>For the card's Command Center tab (beside a game or app, or over Home).</summary>
+        public bool Card => Context is GameMenuViewModel.QuickContext or GameMenuViewModel.OverHomeContext;
+
+        /// <summary>For the card beside a game or app: something is in front for the game profile and desktop controls.</summary>
+        public bool Beside => Context == GameMenuViewModel.QuickContext;
+    }
+
+    /// <summary>
+    /// One of the menu's built-in entries: a tab, a Game tab button or a quick tile. Shaped as a contribution on the
+    /// contribution registry is (HostApi.Contribution): a stable ID, what it carries, an order hint (lower first, a
+    /// hundred apart) and when it shows, so a contribution point (gamemenu.tile, later) can take the built-ins over as
+    /// they are.
+    /// </summary>
+    internal sealed record GameMenuEntry<TValue, TContext>(string Id, TValue Value, int Order, Func<TContext, bool>? Visible = null)
+    {
+        public bool Shows(TContext context) => Visible?.Invoke(context) ?? true;
+    }
+
+    /// <summary>
+    /// The menu's built-in entries, registered in this one place: its tabs (by context), the Game tab's buttons and the
+    /// quick tiles, each with its ID, order hint and visibility. The view draws what <see cref="Pick"/> returns, in
+    /// that order; nothing else lists them. No XAML: linked into the tests.
+    /// </summary>
+    internal static class GameMenuEntries
+    {
+        private static bool NotOverHome(GameMenuWhere w) => w.Context != GameMenuViewModel.OverHomeContext;
+
+        /// <summary>
+        /// The tabs, in every context: Game (over Home only the card's lists: no game is in front), Performance (named
+        /// Command Center on the card), Controller and System (power, sleep, Settings), last at the far end from the game.
+        /// Their IDs are the focus ID's names.
+        /// </summary>
+        public static readonly IReadOnlyList<GameMenuEntry<MenuTab, GameMenuWhere>> Tabs = new GameMenuEntry<MenuTab, GameMenuWhere>[]
+        {
+            new("game", MenuTab.Game, 0),
+            new("performance", MenuTab.Performance, 100),
+            new("controller", MenuTab.Controller, 200),
+            new("system", MenuTab.System, 300),
+        };
+
+        /// <summary>
+        /// The Game tab's buttons: none over Home, where no game is in front; elsewhere Resume and Home, and Suspend and Close game only over a library
+        /// game (Quick access can be over any app); Close also over a library app (Quick access), which Quick Resume
+        /// doesn't hold, so it has no Suspend. In desktop mode Back to Scarlett takes Home's place (and order hint):
+        /// Scarlett's window is hidden, and going back to it means entering Xbox mode again.
+        /// </summary>
+        public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Actions = new GameMenuEntry<string, GameMenuWhere>[]
+        {
+            new(GameMenuViewModel.Resume, GameMenuViewModel.Resume, 0, NotOverHome),
+            new(GameMenuViewModel.Home, GameMenuViewModel.Home, 100, w => NotOverHome(w) && !w.Desktop),
+            new(GameMenuViewModel.BackToScarlett, GameMenuViewModel.BackToScarlett, 100, w => NotOverHome(w) && w.Desktop),
+            new(GameMenuViewModel.Suspend, GameMenuViewModel.Suspend, 200, w => NotOverHome(w) && w.HasGame),
+            new(GameMenuViewModel.CloseGame, GameMenuViewModel.CloseGame, 300, w => NotOverHome(w) && (w.HasGame || w.HasApp)),
+        };
+
+        private static bool InQuick(GameMenuWhere w) => w.Context == GameMenuViewModel.QuickContext;
+        private static bool OnCard(GameMenuWhere w) => w.Context is GameMenuViewModel.QuickContext or GameMenuViewModel.OverHomeContext;
+        private static bool OverHome(GameMenuWhere w) => w.Context == GameMenuViewModel.OverHomeContext;
+
+        /// <summary>
+        /// The card's Game tab sections, top to bottom: the header (what it is over) and the actions beside a game or app
+        /// only; Resume (running and suspended games and apps: the ID stays "open"), Recent (games played lately, not open)
+        /// and Apps (apps used lately, not open, side by side) on the card wherever it is; and over Home, where nothing
+        /// else is on the tab, a line saying the lists fill up (the model leaves it out while any has rows:
+        /// GameMenuViewModel.Sections). A list with nothing in it is left out where it is drawn.
+        /// </summary>
+        public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Sections = new GameMenuEntry<string, GameMenuWhere>[]
+        {
+            new(GameMenuViewModel.HeaderSection, GameMenuViewModel.HeaderSection, 0, InQuick),
+            new(GameMenuViewModel.ActionsSection, GameMenuViewModel.ActionsSection, 100, InQuick),
+            new(GameMenuViewModel.OpenNowSection, GameMenuViewModel.OpenNowSection, 200, OnCard),
+            new(GameMenuViewModel.RecentSection, GameMenuViewModel.RecentSection, 300, OnCard),
+            new(GameMenuViewModel.AppsSection, GameMenuViewModel.AppsSection, 400, OnCard),
+            new(GameMenuViewModel.EmptySection, GameMenuViewModel.EmptySection, 500, OverHome),
+        };
+
+        /// <summary>
+        /// The quick tiles (<see cref="GameMenuViewModel.TilesFor"/> says when each shows), each carrying what it is
+        /// (<see cref="GameMenuTile"/>: whether it is a slider, its size when added to the card's board). The full menu's
+        /// Game tab shows them in this order; the card's Command Center tab is a board of them in the player's order
+        /// (CommandCenterBoard), and only offers the last ones (resolution onwards) to be added to it.
+        /// </summary>
+        public static readonly IReadOnlyList<GameMenuEntry<GameMenuTile, GameMenuTileContext>> Tiles = new GameMenuEntry<GameMenuTile, GameMenuTileContext>[]
+        {
+            Tile(GameMenuViewModel.PowerTile, 0, c => c.Device.Power, size: TileSize.Wide),
+            Tile(GameMenuViewModel.BrightnessTile, 100, c => c.Device.Brightness && !c.Device.LivingRoom, slider: true),
+            Tile(GameMenuViewModel.VolumeTile, 200, slider: true),
+            Tile(GameMenuViewModel.OverlayTile, 300),
+            Tile(GameMenuViewModel.RsrTile, 400, c => c.Device.Rsr && !c.Device.LivingRoom),
+            Tile(GameMenuViewModel.Fsr4Tile, 500, c => c.Device.Fsr4 && !c.Device.LivingRoom),
+            Tile(GameMenuViewModel.FrameGenTile, 600, c => c.Device.FrameGen && !c.Device.LivingRoom),
+            // The card's Command Center tab only. The frame rate limit and the game profile are the full menu's
+            // Performance rows, there only where Scarlett controls the power. The game profile and desktop controls are
+            // about what is in front: not over Home.
+            Tile(GameMenuViewModel.FrameLimitTile, 700, c => c.Card && c.Device.Power && c.Device.FrameLimit),
+            Tile(GameMenuViewModel.GameProfileTile, 800, c => c.Beside && c.Device.Power && c.Device.GameProfile),
+            Tile(GameMenuViewModel.DesktopControlsTile, 900, c => c.Beside && c.Device.DesktopControls),
+            Tile(GameMenuViewModel.RefreshRateTile, 1000, c => c.Card),
+            // The card's board only, when added: each a settings row of the full menu's Performance or System tab, where
+            // the device has it.
+            Tile(GameMenuViewModel.ResolutionTile, 1100, c => c.Card),
+            Tile(GameMenuViewModel.RsrSharpnessTile, 1200, c => c.Card && c.Device.Rsr && !c.Device.LivingRoom, slider: true),
+            Tile(GameMenuViewModel.PowerDrawTile, 1300, c => c.Card && c.Device.Power),
+            Tile(GameMenuViewModel.CpuBoostTile, 1400, c => c.Card && c.Device.Power && c.Device.CpuBoost),
+            Tile(GameMenuViewModel.FanModeTile, 1500, c => c.Card && c.Device.Power && c.Device.FanMode),
+            Tile(GameMenuViewModel.ChargeLimitTile, 1600, c => c.Card && c.Device.Power),
+            Tile(GameMenuViewModel.OverlayPositionTile, 1700, c => c.Card),
+        };
+
+        private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, int order, Func<GameMenuTileContext, bool>? visible = null,
+            bool slider = false, TileSize size = TileSize.Normal) =>
+            new(id, new GameMenuTile(id, slider, size), order, visible);
+
+        /// <summary>What the entries that show in <paramref name="context"/> carry, by order hint (equal hints in the order listed).</summary>
+        public static IReadOnlyList<TValue> Pick<TValue, TContext>(IReadOnlyList<GameMenuEntry<TValue, TContext>> entries, TContext context) =>
+            entries.Where(e => e.Shows(context)).OrderBy(e => e.Order).Select(e => e.Value).ToList();
+
+        /// <summary>The tabs in a context (<see cref="GameMenuViewModel.OverGameContext"/> and the others), over a library game.</summary>
+        public static IReadOnlyList<MenuTab> TabsIn(string context) => Pick(Tabs, new GameMenuWhere(context, true));
+    }
 
     /// <summary>
     /// Command Center's state as the menu reads it (CommandCenterBridge.Snapshot): typed reads of its JSON, and the power

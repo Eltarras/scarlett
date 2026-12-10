@@ -11,11 +11,11 @@ namespace Scarlett.Tests
         private static Dictionary<string, string> Saved(string slot, string action) => new() { [slot] = action };
 
         [Fact]
-        public void NothingSavedMeansTaskViewForLibraryAndGameBarForCommandCenter()
+        public void NothingSavedMeansTaskViewForLibraryAndTheQuickMenuForCommandCenter()
         {
             Assert.Equal("taskview", HoldShortcuts.ActionForButton(Library, null));
             Assert.Equal("taskview", HoldShortcuts.ActionForButton(ArmouryCrate, null));
-            Assert.Equal("gamebar", HoldShortcuts.ActionForButton(CommandCenter, null));
+            Assert.Equal("quickmenu", HoldShortcuts.ActionForButton(CommandCenter, null));
             Assert.Equal("taskview", HoldShortcuts.ActionForButton(Library, new Dictionary<string, string>()));
         }
 
@@ -25,7 +25,7 @@ namespace Scarlett.Tests
             var saved = Saved(HoldShortcuts.LibrarySlot, "screenshot");
             Assert.Equal("screenshot", HoldShortcuts.ActionForButton(ArmouryCrate, saved));
             Assert.Equal("screenshot", HoldShortcuts.ActionForButton(Library, saved));
-            Assert.Equal("gamebar", HoldShortcuts.ActionForButton(CommandCenter, saved));
+            Assert.Equal("quickmenu", HoldShortcuts.ActionForButton(CommandCenter, saved));
         }
 
         [Fact]
@@ -49,7 +49,7 @@ namespace Scarlett.Tests
         public void AnUnknownSavedValueFallsBackToTheDefault()
         {
             Assert.Equal("taskview", HoldShortcuts.ActionForButton(Library, Saved(HoldShortcuts.LibrarySlot, "launch-rockets")));
-            Assert.Equal("gamebar", HoldShortcuts.ActionForButton(CommandCenter, Saved(HoldShortcuts.CommandCenterSlot, "")));
+            Assert.Equal("quickmenu", HoldShortcuts.ActionForButton(CommandCenter, Saved(HoldShortcuts.CommandCenterSlot, "")));
         }
 
         [Fact]
@@ -74,16 +74,24 @@ namespace Scarlett.Tests
         {
             var saved = HoldShortcuts.With(null, HoldShortcuts.CommandCenterSlot, "record");
             Assert.Equal(Saved(HoldShortcuts.CommandCenterSlot, "record"), saved);
-            Assert.Null(HoldShortcuts.With(saved, HoldShortcuts.CommandCenterSlot, "gamebar"));
+            Assert.Null(HoldShortcuts.With(saved, HoldShortcuts.CommandCenterSlot, "quickmenu"));
             // An unknown value left in the file is dropped once another slot changes.
             Assert.Equal(Saved(HoldShortcuts.LibrarySlot, "none"),
                 HoldShortcuts.With(Saved(HoldShortcuts.CommandCenterSlot, "bogus"), HoldShortcuts.LibrarySlot, "none"));
         }
 
         [Fact]
+        public void GameBarStaysAChoiceAfterTheQuickMenu()
+        {
+            Assert.Equal("gamebar", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "quickmenu"), +1));
+            Assert.Equal("gamebar", HoldShortcuts.ActionForButton(CommandCenter, Saved(HoldShortcuts.CommandCenterSlot, "gamebar")));
+            Assert.Equal(Saved(HoldShortcuts.CommandCenterSlot, "gamebar"), HoldShortcuts.With(null, HoldShortcuts.CommandCenterSlot, "gamebar"));
+        }
+
+        [Fact]
         public void TheChoicesStepAroundInBothDirections()
         {
-            Assert.Equal("gamebar", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, null, +1));
+            Assert.Equal("quickmenu", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, null, +1));
             Assert.Equal("none", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, null, -1));
             Assert.Equal("desktop", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "none"), -1));
             Assert.Equal("desktop", HoldShortcuts.Step(HoldShortcuts.LibrarySlot, Saved(HoldShortcuts.LibrarySlot, "taskmgr"), +1));

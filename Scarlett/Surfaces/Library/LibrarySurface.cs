@@ -52,7 +52,11 @@ namespace Scarlett.Surfaces
         private readonly Dictionary<GameSource, StoreIcon> _storeIcons = new();
         private List<FrameworkElement> _railRows = new();
         private bool _dirty = true;
-        private bool _squareCells;
+        /// <summary>The cells the grid is laid out in now (CoverGrid.xaml starts with cover cells).</summary>
+        private GridCells _cells = GridCells.Covers;
+
+        /// <summary>The grid's cells: covers, squares (Emulated's cartridges and cases), or icon tiles (a collection drawn as icons).</summary>
+        private enum GridCells { Covers, Squares, Icons }
 
         /// <param name="registry">Where the built-in collections are registered (library.collection) and the rail is read from.</param>
         /// <param name="view">The tab's page (ShellPage.xaml), with the rail on the left and the grid or Downloads on the right.</param>
@@ -342,16 +346,12 @@ namespace Scarlett.Surfaces
 
             string? focusKey = LibraryViewModel.TileKey(_grid.Current?.Tag);
             string query = _model.Query;
-            // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
-            bool squareCells = section == LibraryViewModel.Emulated && !SettingsStore.Data.HideEmulatedCartridges;
-            if (squareCells != _squareCells)
-            {
-                _squareCells = squareCells;
-                if (squareCells) _grid.SetAspectColumns(5, 1);
-                else _grid.SetColumns(6, 150, 232);
-            }
             var listing = _model.List();
-            var items = listing.Tiles.Select(tile => Cover(section, tile)).ToList();
+            bool icons = listing.Shape == LibraryTileShape.Icon;
+            // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
+            LayOutCells(icons ? GridCells.Icons
+                : section == LibraryViewModel.Emulated && !SettingsStore.Data.HideEmulatedCartridges ? GridCells.Squares : GridCells.Covers);
+            var items = listing.Tiles.Select(tile => icons ? IconItem(section, tile) : Cover(section, tile)).ToList();
             // The titles may be new objects (a change to the library groups them again): the cursor stays on the same one by its key.
             object? focusTag = listing.Find(focusKey)?.Tag;
             int count = listing.Count;
@@ -368,6 +368,39 @@ namespace Scarlett.Surfaces
             // X Sort and filter shows where X opens it.
             _sortHint.Visibility = _model.HasSort ? Visibility.Visible : Visibility.Collapsed;
             _sortText.Text = SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : "");
+        }
+
+        /// <summary>Lays the grid out in these cells, when it isn't already: six across for covers and icon tiles, five for squares.</summary>
+        private void LayOutCells(GridCells cells)
+        {
+            if (cells == _cells) return;
+            _cells = cells;
+            switch (cells)
+            {
+                case GridCells.Squares: _grid.SetAspectColumns(5, 1); break;
+                case GridCells.Icons: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, Metrics.CoverGrid.IconTileHeight); break;
+                default: _grid.SetColumns(6, Metrics.CoverGrid.TileMinWidth, 232); break;
+            }
+        }
+
+        // An icon tile's art is decoded at twice the icon's size, for a sharp picture on a dense screen.
+        private static int IconPixels => (int)Math.Ceiling(Metrics.CoverGrid.IconSize * 2);
+
+        /// <summary>
+        /// A tile of a collection drawn as icons (Apps): what its cover would be (its name, what it opens, an extra's glyph),
+        /// drawn as an icon with the name under it. A game or app shows its own icon (ArtKind.Icon), with the app mark in
+        /// its place until it is there (and for good where there is none: a game has no bare icon).
+        /// </summary>
+        private CoverItem IconItem(string section, LibraryTile tile)
+        {
+            var cover = Cover(section, tile);
+            var game = tile.Tag switch { Game g => g, LibraryEntry e => e.Primary, AchievementTile a => a.Game, _ => null };
+            return new CoverItem
+            {
+                Shape = CoverTileShape.Icon, Title = cover.Title, Tag = cover.Tag, Opacity = cover.Opacity,
+                Icon = cover.Icon.Length > 0 ? cover.Icon : "\uECAA" /* AppIconDefault */, DecodeWidth = IconPixels,
+                Artwork = game != null ? () => LibraryFeed.IconArtAsync(game) : null,
+            };
         }
 
         /// <summary>A tile of the grid: a game or app (hidden ones dimmed), a title with its stores, a game's achievements, or an extra.</summary>

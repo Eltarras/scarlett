@@ -20,6 +20,12 @@ namespace Scarlett.Services
     internal enum DeviceSlot { Press, Hold, Secondary }
 
     /// <summary>
+    /// What a device button's slot offers in its picker (<see cref="DeviceButtons.ChoicesFor"/>): Windows (the Xbox
+    /// button's own choice), Scarlett's actions and the Windows actions, each in display order.
+    /// </summary>
+    internal sealed record DeviceChoices(bool Windows, IReadOnlyList<string> ScarlettActions, IReadOnlyList<string> WindowsActions);
+
+    /// <summary>
     /// What a slot of a device button does: an action (<see cref="DeviceButtons.Nothing"/>, one of Scarlett's, or a
     /// Windows action by its HoldShortcuts id), or a keyboard key or combination (a KeyCombo value), tapped once.
     /// </summary>
@@ -28,7 +34,7 @@ namespace Scarlett.Services
         public static DeviceFunction None => new(DeviceButtons.Nothing);
         public static DeviceFunction Of(string action) => new(action);
         public static DeviceFunction Keyboard(int keyCombo) => new(null, keyCombo);
-        /// <summary>The Xbox button's "Windows": Windows keeps the button (see <see cref="DeviceButtons.Windows"/>).</summary>
+        /// <summary>The Xbox button's "Windows": what Windows does with the button (see <see cref="DeviceButtons.Windows"/>).</summary>
         public static DeviceFunction LeftToWindows => new(DeviceButtons.Windows);
         public bool IsKey => KeyCombo.Key(Key) != 0;
         public bool IsNothing => !IsKey && (Action == null || Action == DeviceButtons.Nothing);
@@ -40,8 +46,8 @@ namespace Scarlett.Services
     /// app, and what a press does while a Secondary-function paddle is held. The buttons are the two HoldShortcuts
     /// slots: <see cref="CommandCenter"/> (press code 166: Command Center on the Ally and Ally X, Armoury Crate on the
     /// Xbox Allys, Legion R on a Legion Go) and <see cref="Library"/> (147 and 56: the Library button, the older Allys'
-    /// Armoury Crate button, Legion L). The Xbox Allys add <see cref="Xbox"/>, the Xbox button, read through XInput
-    /// rather than the ASUS chip: a press and a hold, both <see cref="Windows"/> until changed.
+    /// Armoury Crate button, Legion L). The Xbox Allys add <see cref="Xbox"/>, the Xbox button, read from the controller's
+    /// raw reports rather than the ASUS chip, while it is free: a press and a hold, both <see cref="Windows"/> until changed.
     /// A slot's value comes from the game's or app's own map when one is in front and sets that slot; otherwise from
     /// the base map that applies (In games with a library game or app in front, Outside games everywhere else), and a
     /// base map that doesn't set it has the default. The secondary is one global value per button and replaces the
@@ -64,16 +70,9 @@ namespace Scarlett.Services
         private static readonly string[] XboxAllyButtons = { Xbox, CommandCenter, Library };
 
         /// <summary>
-        /// Whether the Xbox button is offered as a device button. Off for now: on a ROG Xbox Ally X in Xbox mode
-        /// Windows takes the button before any app, so nothing Scarlett set for it ran (XInput never shows the press
-        /// there) and Game Bar opened all the same. While off, the Controller panel doesn't list the button, Scarlett
-        /// doesn't watch it and Windows' Game Bar setting is left alone, whatever an earlier build saved for it.
-        /// </summary>
-        internal const bool XboxButtonOffered = false;
-
-        /// <summary>
-        /// A value only the Xbox button's slots can have, and their default: Windows keeps the button (a press opens
-        /// Game Bar, a hold does what Windows does with it), and Scarlett neither reads it nor touches Windows' setting.
+        /// A value only the Xbox button's slots can have, and their default: what Windows does with the button, a press
+        /// opening Game Bar and a hold Task View. The button is offered only while it is free (Windows' shell can't hear
+        /// it: ButtonsOn), so Scarlett runs those itself then (<see cref="Effective"/>).
         /// </summary>
         internal const string Windows = "windows";
 
@@ -93,11 +92,13 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ devices
 
         /// <summary>
-        /// A device's buttons, in the order the panel lists them (the Xbox Allys' Xbox button first, while
-        /// <see cref="XboxButtonOffered"/>).
+        /// A device's buttons, in the order the panel lists them: the Xbox Allys' Xbox button first, while it is free
+        /// (<paramref name="systemButtonFree"/>: a driver keeps it from Windows' shell, so Windows no longer opens Game Bar
+        /// on it and Scarlett can read it). While it isn't, Windows takes the press before any app and Scarlett neither
+        /// lists nor watches the button, whatever an earlier build saved for it.
         /// </summary>
-        internal static IReadOnlyList<string> ButtonsOn(DeviceButtonFamily family) =>
-            XboxButtonOffered && family == DeviceButtonFamily.XboxAlly ? XboxAllyButtons : Buttons;
+        internal static IReadOnlyList<string> ButtonsOn(DeviceButtonFamily family, bool systemButtonFree = false) =>
+            systemButtonFree && family == DeviceButtonFamily.XboxAlly ? XboxAllyButtons : Buttons;
 
         /// <summary>The family for the hardware found, or null where Scarlett handles no device buttons (also a living-room PC).</summary>
         internal static DeviceButtonFamily? FamilyFor(bool ally, bool hasXboxButton, bool legion, bool livingRoom) =>
@@ -156,8 +157,8 @@ namespace Scarlett.Services
 
         /// <summary>
         /// The same for a button as Settings shows it: the Ally and Ally X's Armoury Crate button is the one that always
-        /// counts. So does the Xbox button: Scarlett reads it through XInput, not the chip Armoury Crate has, and the
-        /// Windows setting it turns off for it is Game Bar's.
+        /// counts. So does the Xbox button: Scarlett reads it from the controller's raw reports, not the chip Armoury
+        /// Crate has.
         /// </summary>
         internal static bool NeedsScarlettControl(DeviceButtonFamily family, string button) =>
             button != Xbox && !(family == DeviceButtonFamily.Ally && button == Library);
@@ -165,9 +166,10 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ reading
 
         /// <summary>
-        /// What a slot does until changed. Command Center opens Scarlett's menu, with the widget as a fallback, and
-        /// opens Game Bar on a hold. Library: Scarlett's Library, Task View on a hold. The Xbox button: Windows, for both,
-        /// so Scarlett behaves as it did before the button had a setting. No secondary.
+        /// What a slot does until changed. Command Center opens Scarlett's menu, with the quick menu over anything that
+        /// isn't a game with the in-game menu, and opens the quick menu on a hold. Library: Scarlett's Library, Task View
+        /// on a hold. The Xbox button: Windows, for both,
+        /// so the button does what it does without Scarlett (<see cref="Effective"/>). No secondary.
         /// </summary>
         internal static DeviceFunction Default(string button, DeviceSlot slot) => slot switch
         {
@@ -216,49 +218,93 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ deciding
 
         /// <summary>
-        /// What a press runs, or null for nothing (also the Xbox button's Windows: Windows has the press then). While a
-        /// Secondary-function paddle is held (layerHeld) a button with a secondary runs that instead of its press; one
-        /// without keeps its press.
+        /// What a press runs, or null for nothing (also the Xbox button's Windows while the button isn't free: Windows
+        /// has the press then). While a Secondary-function paddle is held (layerHeld) a button with a secondary runs that
+        /// instead of its press; one without keeps its press. What runs is the effective function (<see cref="Effective"/>):
+        /// <paramref name="quickAccess"/> is "Open Quick access instead of Game Bar", <paramref name="systemButtonFree"/>
+        /// whether the Xbox button is free.
         /// </summary>
-        internal static DeviceFunction? ForPress(DeviceButtonSettings? settings, DeviceButtonFamily family, string button, string? gameKey, bool layerHeld)
+        internal static DeviceFunction? ForPress(DeviceButtonSettings? settings, DeviceButtonFamily family, string button, string? gameKey, bool layerHeld,
+            bool quickAccess = false, bool systemButtonFree = false)
         {
             if (layerHeld && SlotExists(family, button, DeviceSlot.Secondary) && SecondaryOf(settings, button) is { IsNothing: false } secondary)
-                return secondary;
-            var press = Resolve(settings, button, DeviceSlot.Press, gameKey);
+                return Effective(secondary, DeviceSlot.Secondary, quickAccess, systemButtonFree);
+            var press = Effective(Resolve(settings, button, DeviceSlot.Press, gameKey), DeviceSlot.Press, quickAccess, systemButtonFree);
             return press.IsNothing || press.IsWindows ? null : press;
         }
 
         /// <summary>
         /// What a hold runs, or null for nothing (also where the button has no hold on this device, and the Xbox
-        /// button's Windows: Windows keeps its long presses then).
+        /// button's Windows while the button isn't free: Windows keeps its long presses then). Effective, as for
+        /// <see cref="ForPress"/>.
         /// </summary>
-        internal static DeviceFunction? ForHold(DeviceButtonSettings? settings, DeviceButtonFamily family, string button, string? gameKey)
+        internal static DeviceFunction? ForHold(DeviceButtonSettings? settings, DeviceButtonFamily family, string button, string? gameKey,
+            bool quickAccess = false, bool systemButtonFree = false)
         {
             if (!SlotExists(family, button, DeviceSlot.Hold)) return null;
-            var hold = Resolve(settings, button, DeviceSlot.Hold, gameKey);
+            var hold = Effective(Resolve(settings, button, DeviceSlot.Hold, gameKey), DeviceSlot.Hold, quickAccess, systemButtonFree);
             return hold.IsNothing || hold.IsWindows ? null : hold;
         }
 
-        /// <summary>
-        /// Whether Scarlett takes the Xbox button from Windows in a context (as <see cref="Resolve"/>): its press there is
-        /// anything but Windows, "nothing" included. Then Windows' "Allow your controller to open Game Bar" is off and
-        /// Scarlett runs the press itself; with Windows, Game Bar keeps the press. The hold doesn't count: a hold of
-        /// Scarlett's runs either way, and Windows' own long press has no setting to turn off.
-        /// </summary>
-        internal static bool TakesXboxButton(DeviceButtonSettings? settings, string? gameKey) =>
-            !Resolve(settings, Xbox, DeviceSlot.Press, gameKey).IsWindows;
+        // ------------------------------------------------------------------ effective actions
 
         /// <summary>
-        /// Whether any map gives the Xbox button's press or hold something other than Windows. Only then does Scarlett
-        /// watch the button at all: with every slot at Windows (the default) it costs nothing.
+        /// The action that runs for a saved Windows or Scarlett action. With "Open Quick access instead of Game Bar" on
+        /// (<paramref name="quickAccess"/>) the actions that open Game Bar (Game Bar itself, and the Command Center widget
+        /// inside it) open Quick access (<see cref="HoldShortcuts.QuickMenu"/>); every other action is itself. Nothing
+        /// saved is rewritten: turning the setting off puts everything back.
         /// </summary>
-        internal static bool XboxButtonSet(DeviceButtonSettings? settings)
+        internal static string EffectiveAction(string action, bool quickAccess) =>
+            quickAccess && (action == HoldShortcuts.GameBar || action == Widget) ? HoldShortcuts.QuickMenu : action;
+
+        /// <summary>
+        /// What a slot's saved function does (<see cref="EffectiveAction"/>), with the Xbox button's
+        /// <see cref="Windows"/>: while the button is free (<paramref name="systemButtonFree"/>) Windows can't hear it, so
+        /// Windows means what Windows would do, Game Bar on a press and Task View on a hold, and Scarlett runs that;
+        /// otherwise it stays Windows (Windows keeps the button). A key is itself.
+        /// </summary>
+        internal static DeviceFunction Effective(DeviceFunction function, DeviceSlot slot, bool quickAccess, bool systemButtonFree)
         {
-            if (settings == null) return false;
-            return new[] { settings.InGames, settings.OutsideGames }.Concat(settings.Games.Values).Any(map =>
-                map != null && map.TryGetValue(Xbox, out var slots) && slots != null
-                && (Read(slots.Press, Xbox) is { IsWindows: false } || Read(slots.Hold, Xbox) is { IsWindows: false }));
+            if (function.IsKey || function.Action is not { } action) return function;
+            if (action == Windows)
+            {
+                if (!systemButtonFree) return function;
+                action = slot == DeviceSlot.Hold ? HoldShortcuts.TaskView : HoldShortcuts.GameBar;
+            }
+            return DeviceFunction.Of(EffectiveAction(action, quickAccess));
         }
+
+        /// <summary>
+        /// A slot's function as the Controller panel names and ticks it: the effective one where that is Quick access
+        /// standing in for Game Bar (a saved Game Bar, widget or Xbox press at Windows, with the setting on), otherwise
+        /// the saved one, so the Xbox button's Windows keeps its own name and says what it does underneath.
+        /// </summary>
+        internal static DeviceFunction Displayed(DeviceFunction function, DeviceSlot slot, bool quickAccess, bool systemButtonFree)
+        {
+            var effective = Effective(function, slot, quickAccess, systemButtonFree);
+            return function.IsWindows && effective.Action != HoldShortcuts.QuickMenu ? function : effective;
+        }
+
+        /// <summary>
+        /// The choices a slot's picker offers: Windows (the Xbox button only, and not for its press while Quick access
+        /// stands in for what Windows would open there), Scarlett's actions and the Windows actions, in display order.
+        /// With <paramref name="quickAccess"/> on, Game Bar and the Command Center widget aren't offered: Quick access is
+        /// what they open.
+        /// </summary>
+        internal static DeviceChoices ChoicesFor(string button, DeviceSlot slot, bool quickAccess, bool systemButtonFree) => new(
+            button == Xbox && slot != DeviceSlot.Secondary && !(quickAccess && systemButtonFree && slot == DeviceSlot.Press),
+            Offered(ScarlettActions, quickAccess),
+            WindowsActionChoices(quickAccess));
+
+        /// <summary>The Windows actions (HoldShortcuts ids) a picker offers, in display order: without Game Bar while Quick access replaces it.</summary>
+        internal static IReadOnlyList<string> WindowsActionChoices(bool quickAccess) => Offered(WindowsActions, quickAccess);
+
+        /// <summary>
+        /// The actions of a list a picker offers, in its order: those that are themselves when run
+        /// (<see cref="EffectiveAction"/>), so no two choices do the same.
+        /// </summary>
+        internal static IReadOnlyList<string> Offered(IEnumerable<string> actions, bool quickAccess) =>
+            actions.Where(a => EffectiveAction(a, quickAccess) == a).ToArray();
 
         /// <summary>
         /// Whether the Command Center button's press still opens the in-game menu in a context (as <see cref="Resolve"/>).

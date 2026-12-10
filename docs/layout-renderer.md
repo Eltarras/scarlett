@@ -248,7 +248,7 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Media viewer | `mediaviewer.stage` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
 | Side panels | `panel` (title, `padList`, hints) with its side and width as parameters |
-| In-game menu | `gamemenu.tabs`, `gamemenu.page` |
+| In-game menu | `gamemenu.tabs`, `gamemenu.page`; Quick access, the card (the `quick` context beside a game or app, and the `home` context over Home, drawn alike), is built from `gamemenu.tabs`, `gamemenu.game.header`, `gamemenu.game.actions`, `gamemenu.listHeading`, `gamemenu.openNow`, `gamemenu.recent`, `gamemenu.listRow` (both lists' rows, Recent's compact), `gamemenu.appsRow`, `gamemenu.appTile`, `gamemenu.rowPicture` (rows' and tiles' pictures), `gamemenu.listsEmpty` (over Home, while every list is empty), `gamemenu.tileGrid` (the full menu's Game tab), `gamemenu.tileBoard` (Command Center: `gamemenu.quickTile` by ID at Normal or Wide, `gamemenu.sliderTile` and `gamemenu.powerSliderTile` for Wide sliders and Power, `gamemenu.addTile`, `gamemenu.editRow` for Edit, Done and Reset to default), `gamemenu.fullMenu` (`quick` only), `gamemenu.homeDim` (`home` only) and `gamemenu.foot`, not yet named to layouts |
 
 The in-game menu and Settings start with these few large parts. Their insides are the most hand-built code in
 Scarlett (the menu's view is 3,900 lines), and cutting them finer can wait until an author asks for it: a part can be
@@ -267,8 +267,8 @@ split into smaller ones later without breaking layouts that use the large one.
   it was only built again. With no subscriber nothing is noted, so a press costs what it did. The placement feed
   gives the placement shown since the last `Refresh` (what Home draws), not the setting as it is now.
 - **Item fields.** A template is drawn for one item of a feed (a game, a title, a store game, a friend). It binds to
-  named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `badge`,
-  `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
+  named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `art.icon` (an
+  app's own icon alone on a clear square; none for a game), `badge`, `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
   ones plugins get in `GameInfo`. Images load through `ArtworkService` at the size the node is drawn at.
 
   | Field | Kind | For a game |

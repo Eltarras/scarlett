@@ -108,7 +108,7 @@ namespace Scarlett.Pages
                     if (_focus.Start is { } start) CursorTo(start);
                     if (target == DownloadIndicator) ShowDownloads();
                     else if (target == HeaderSettings) OpenSettings();
-                    else OpenHomeMenu();
+                    else OpenHomeMenu(MenuTab.System); // the header's power button
                 }
                 else Leave(b);
                 return true;

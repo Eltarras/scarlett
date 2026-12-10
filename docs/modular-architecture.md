@@ -353,7 +353,10 @@ Progress (one PR per screen, each tested on the Ally before the next):
 - **Panels and Settings** (branch `surface-panels`). The shell's panels (Settings and its pages, ≡ Options, Sort and filter,
   confirmations, pickers, the controller map, the living room's menus) are `PanelStack`, the surface stack's panel layer
   while one is open: above every screen whatever opens after them, so OnPad routes to them through the stack in place of
-  its panel check, one opened from the game menu sits over the menu, and B goes back to it. Closing the last gives the
+  its panel check, one opened from the game menu sits over the menu, and B goes back to it. The one exception is a screen
+  opened over the panels (`SurfaceStack.PushOverPanels`, `IShellHost.OpenOverPanels`: Quick access's card over Settings):
+  it has the presses ahead of the panels open under it, a panel opened after it goes over it again, and closing it closes
+  only those (`IShellHost.ClosePanelsOver`), leaving the ones it was opened over as they were. Closing the last gives the
   keyboard focus back to the screen on top (the menu's own overlay, or the page) without redrawing it: a panel never moves
   a screen's cursor. ShellPage keeps `_panels` (the stack, read as a list) and its Push / Pop, so the code that builds
   panels is unchanged. `SettingsViewModel` (no XAML; linked into the tests) has the categories by stable ID in each
@@ -466,7 +469,8 @@ Progress:
   editor, whose pages share their rows, so no Settings category is registered in ShellPage any more.
 - **Library collections** (branch `library-collections`). `library.collection` is a list of games or apps in the
   Library's rail (`LibraryCollection`: its name, what it lists for a `LibraryQuery` of the search, the sort and the
-  store filter, the count the rail shows, and whether Sort and filter applies to it), visible for the rail
+  store filter, the count the rail shows, whether Sort and filter applies to it, and its tiles' shape, covers or icons,
+  which the grid draws: Apps is the built-in drawn as icons), visible for the rail
   (`LibraryRailContext`: how many games and apps are hidden). The section enum is gone: a rail entry is its ID. The
   built-ins, Installed, All games, Emulated, Apps and Hidden (only while something is hidden), are registered by
   `LibraryCollections` (linked into the tests, as is the point), with the lists, searches, sorts and Add tiles they had.

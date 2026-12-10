@@ -146,10 +146,10 @@ namespace Scarlett.Pages
         internal Game? GameMenuGame => _gameMenu.MenuGame;
 
         /// <summary>The menu over a game (the Command Center button, Legion R, View + Menu, the keyboard shortcut).</summary>
-        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null, long pressedAt = 0)
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, MenuPresentation presentation, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
             HideWelcomeTour();
-            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, preferKeyboard, backdrop, pressedAt);
+            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, presentation, backdrop, pressedAt);
         }
 
         /// <summary>The menu over Home (<see cref="GameMenuSurface.OpenHomeMenu"/>), while Scarlett is up and the tour lets it open.</summary>
@@ -158,6 +158,8 @@ namespace Scarlett.Pages
             if (!_shellActive || _gameMenu.TourPreviewShowing) return;
             // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
             if (TourActive && _tour.Stop != TourStop.System) return;
+            // That stop teaches the System tab: the menu opens there (elsewhere it opens on its Game tab).
+            if (TourActive) tab ??= MenuTab.System;
             _gameMenu.OpenHomeMenu(tab);
         }
 
@@ -166,6 +168,41 @@ namespace Scarlett.Pages
         {
             if (HomeMenuOpen) _gameMenu.CloseHomeMenu();
             else if (!_gameMenu.IsOpen) OpenHomeMenu();
+        }
+
+        /// <summary>The quick menu is open: the sidebar beside a game or app that keeps running.</summary>
+        internal bool QuickMenuOpen => _gameMenu.QuickOpen;
+
+        /// <summary>
+        /// The quick menu over <paramref name="target"/> (the window in front; <paramref name="game"/> its library game,
+        /// if any): <see cref="GameMenuSurface.OpenQuickMenu"/>. False when it can't open now (Scarlett's shell isn't up,
+        /// the tour runs, another menu is open, or its window failed): the caller falls back.
+        /// </summary>
+        internal bool OpenQuickMenu(IntPtr target, Game? game)
+        {
+            if (!_shellActive || _gameMenu.TourPreviewShowing || TourActive || _gameMenu.IsOpen)
+            {
+                DebugLogger.Log($"[QuickMenu] not opening: shell active={_shellActive}, tour={TourActive || _gameMenu.TourPreviewShowing}, menu open={_gameMenu.IsOpen}");
+                return false;
+            }
+            return _gameMenu.OpenQuickMenu(target, game);
+        }
+
+        /// <summary>Close the quick menu (<see cref="GameMenuSurface.CloseQuickMenu"/>).</summary>
+        internal void CloseQuickMenu(string why, bool giveBack) => _gameMenu.CloseQuickMenu(why, giveBack);
+
+        /// <summary>The quick menu's Full menu row (Y) asks for the full in-game menu over this game, in front of it.</summary>
+        internal event Action<Game, IntPtr>? FullMenuRequested
+        {
+            add => _gameMenu.FullMenuRequested += value;
+            remove => _gameMenu.FullMenuRequested -= value;
+        }
+
+        /// <summary>The quick menu couldn't take the focus and closed: the game (null: none) and window it was over, for the fallback.</summary>
+        internal event Action<Game?, IntPtr>? QuickMenuFailed
+        {
+            add => _gameMenu.QuickMenuFailed += value;
+            remove => _gameMenu.QuickMenuFailed -= value;
         }
 
         /// <summary>Back to the game: give it the screen again and unpause it (over Home, the menu just closes).</summary>
@@ -313,6 +350,15 @@ namespace Scarlett.Pages
 
         void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
 
+        void IShellHost.OpenOverPanels(ISurface overlay) => _surfaces.PushOverPanels(overlay);
+
+        // Only for an overlay that is open: asked for one that has closed already (the card, hidden again by a late
+        // message after it opened a page), there is nothing over it, and the panels open now are not its to close.
+        void IShellHost.ClosePanelsOver(ISurface overlay)
+        {
+            if (_surfaces.Contains(overlay)) _panels.CloseAbove(_surfaces.PanelsUnder(overlay));
+        }
+
         // The tab names are the same strings the page's Back button names its tab by.
         string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : _tabs[TabPlace(ShowingTab)].Value.Label;
 
@@ -321,6 +367,12 @@ namespace Scarlett.Pages
         bool IShellHost.Launching => _launch.Launching;
 
         void IShellHost.Launch() => _launch.Launch();
+
+        void IShellHost.StartGame(Game game)
+        {
+            _gamePage.OpenGame(game);
+            if (_gamePage.LaunchGame?.Key == game.Key) _launch.Launch();
+        }
 
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
@@ -350,6 +402,17 @@ namespace Scarlett.Pages
 
         void IShellHost.ExitToDesktop() => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
 
+        bool IShellHost.InDesktopMode => Services.DesktopMode.Active;
+
+        DesktopPowerRow IShellHost.DesktopModeRow => Services.DesktopMode.PowerRow;
+
+        void IShellHost.BackToScarlett(Action? then) => _ = Services.DesktopMode.ReturnAsync(ShellTabs.Home, then);
+
+        void IShellHost.CloseScarlett() => Services.DesktopMode.Quit();
+
+        /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
+        internal void ShowShellToast(string text) => ShowToast(text);
+
         void IShellHost.OpenSettings() => OpenSettings();
 
         void IShellHost.OpenControllerMap(Game? game) => _controllerPages.OpenControllerMap(game);
@@ -360,7 +423,7 @@ namespace Scarlett.Pages
 
         /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
         bool IShellHost.TakesController(PadPanel panel) =>
-            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null
+            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null && !_surfaces.PanelsCovered
             && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         void IShellHost.RunFpsSetup() => RunFpsSetup();

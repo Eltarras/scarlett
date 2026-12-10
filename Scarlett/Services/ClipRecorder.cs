@@ -53,7 +53,9 @@ namespace Scarlett.Services
             var settings = SettingsStore.Data;
             if (MenuOver || LoadingOver) { Thread.Sleep(100); return; } // keep what we have
             if (!settings.ClipsRecord) { Clear(); Thread.Sleep(1000); return; }
-            int pid = GameSession.ForegroundProcessId;
+            // The window really in front: while the quick menu's sidebar has the focus that is Scarlett, so recording
+            // holds (the sidebar is drawn over the game) and picks up again once it closes.
+            int pid = GameSession.ActualForegroundProcessId;
             if (pid != _checkedPid || DateTime.UtcNow - _checkedAt > TimeSpan.FromSeconds(3))
             {
                 _checkedPid = pid; _checkedAt = DateTime.UtcNow;

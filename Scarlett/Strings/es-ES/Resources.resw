@@ -231,8 +231,6 @@
   <data name="LastPlayed" xml:space="preserve"><value>Última partida</value></data>
   <data name="LastPlayed2" xml:space="preserve"><value>Última partida </value></data>
   <data name="LeaveGamesRunning" xml:space="preserve"><value>Dejar juegos en ejecución</value></data>
-  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve"><value>Salir del modo Xbox y cerrar Scarlett</value></data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve"><value>Salir del modo Xbox y cerrar Scarlett.</value></data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve"><value>Dejar que Armoury Crate controle el rendimiento</value></data>
   <data name="LetArmouryCrateControlPerformanceDescription" xml:space="preserve"><value>Scarlett cambia a los modos de Armoury Crate en lugar de usar sus propios vatios.</value></data>
   <data name="LetScarlettControlPerformance" xml:space="preserve"><value>Dejar que Scarlett controle el rendimiento</value></data>
@@ -491,7 +489,6 @@
   <data name="SwitchToDesktop" xml:space="preserve"><value>Cambiar al escritorio</value></data>
   <data name="SwitchToDesktopMode" xml:space="preserve"><value>Cambiar al modo escritorio</value></data>
   <data name="SwitchToDesktopMode2" xml:space="preserve"><value>¿Cambiar al modo escritorio?</value></data>
-  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve"><value>{0} sigue ejecutándose en el escritorio, así que no se pierde nada. Scarlett se cierra.</value></data>
   <data name="System" xml:space="preserve"><value>Sistema</value></data>
   <data name="TakeTheTour" xml:space="preserve"><value>Hacer el recorrido</value></data>
   <data name="TakeTheTourDescription" xml:space="preserve"><value>Un paseo guiado por Scarlett: dónde está cada cosa y qué hace cada botón.</value></data>
@@ -1799,8 +1796,11 @@
   <data name="DeviceActionWidget" xml:space="preserve"><value>Widget de Command Center</value></data>
   <data name="DeviceActionLibrary" xml:space="preserve"><value>Biblioteca de Scarlett</value></data>
   <data name="DeviceActionWindows" xml:space="preserve"><value>Windows</value></data>
-  <data name="XboxPressWindowsDescription" xml:space="preserve"><value>Windows conserva la pulsación, como sin Scarlett: abre Game Bar.</value></data>
-  <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Windows conserva la pulsación larga, como sin Scarlett.</value></data>
+  <data name="XboxPressWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre Game Bar. Windows no detecta el botón mientras el controlador del mando lo mantiene oculto.</value></data>
+  <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre la Vista de tareas.</value></data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve"><value>Abrir Quick access en lugar de Game Bar (experimental)</value></data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve"><value>Los botones configurados para abrir Game Bar o el widget de Command Center abren Quick access, la barra lateral de Scarlett sobre el juego. Tus ajustes de botones no cambian: desactívalo para volver.</value></data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows. Pronto se podrá configurar desde Scarlett.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>
   <data name="DeviceHold" xml:space="preserve"><value>Mantener</value></data>
@@ -1812,7 +1812,6 @@
   <data name="KeyboardSection" xml:space="preserve"><value>Teclado</value></data>
   <data name="DeviceKeyTappedOnce" xml:space="preserve"><value>La tecla o combinación se pulsa una vez por pulsación.</value></data>
   <data name="DevicePressLeavesNoMenu" xml:space="preserve"><value>Cualquier otra opción deja sin botón para el menú en juego.</value></data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve"><value>Mientras esto se aplique, Scarlett desactiva “Permitir que el mando abra Game Bar” en Windows y lo vuelve a activar después.</value></data>
   <data name="BaseMaps" xml:space="preserve"><value>Mapas base</value></data>
   <data name="MapInGamesDescription" xml:space="preserve"><value>Se usa mientras un juego o app de tu biblioteca está en primer plano y no tiene mapa propio.</value></data>
   <data name="MapOutsideGamesDescription" xml:space="preserve"><value>Se usa en el inicio de Scarlett, en el escritorio y en todo lo que no está en tu biblioteca.</value></data>
@@ -1894,4 +1893,55 @@
   <data name="UseThisProgram" xml:space="preserve"><value>Usar este programa</value></data>
   <data name="OpenUse" xml:space="preserve"><value>Abrir / usar</value></data>
   <data name="Program0NowStartsWith1" xml:space="preserve"><value>{0} ahora se inicia con {1}</value></data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>Recientes</value>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>Los juegos y apps que abras aparecen aquí.</value>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>La aplicación se cierra de inmediato. Se pierde todo lo que no esté guardado.</value>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>Volver a Scarlett</value>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>Volver al modo Xbox con Scarlett como pantalla de inicio</value>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>Cerrar Scarlett</value>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>¿Cerrar Scarlett?</value>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>Los botones del mando y Quick access dejan de funcionar hasta que vuelvas a abrir Scarlett.</value>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>Escritorio</value>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>Sigues en el modo Xbox.</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>Salir del modo Xbox; Scarlett sigue ejecutándose para Quick access</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>Salir del modo Xbox. Scarlett sigue ejecutándose en segundo plano, así que Quick access se sigue abriendo en el escritorio.</value>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} sigue ejecutándose en el escritorio, así que no se pierde nada.</value>
+  </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Añadir un mosaico</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>¿Restablecer Command Center?</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>Sus mosaicos vuelven a ser los de origen, con su orden y tamaño.</value>
+  </data>
 </root>

@@ -45,6 +45,40 @@ namespace Scarlett.Services
         private static int _chordSeen;
         private static int _logged;
 
+        // Developer: with the raw button log on, every report is looked at for what Scarlett doesn't read from it
+        // (Device.Probe), whether or not anything else needs the controller in the background.
+        private static volatile bool _probeInput;
+
+        // The Xbox Allys' Xbox button: button 11 of the controller's raw reports, the one place an app can read it
+        // (Windows keeps it from XInput and GameInput). Watched while the button is free (a driver keeps it from Windows'
+        // shell: MainWindow.UpdateXboxButton).
+        private const ushort XboxButtonUsage = 11;
+        private static volatile bool _xboxInput;
+        private static int _xboxDown, _xboxPressed;
+
+        internal static void SetXboxButtonWatch(bool on)
+        {
+            _xboxInput = on;
+            if (!on)
+            {
+                Volatile.Write(ref _xboxDown, 0);
+                Interlocked.Exchange(ref _xboxPressed, 0);
+            }
+            UpdateActive();
+        }
+
+        /// <summary>
+        /// The Xbox button is down, or was pressed and let go since this was last read: a tap shorter than the time
+        /// between two reads still counts as one press.
+        /// </summary>
+        internal static bool ReadXboxButton() => Interlocked.Exchange(ref _xboxPressed, 0) != 0 | Volatile.Read(ref _xboxDown) != 0;
+
+        internal static void SetRawProbe(bool on)
+        {
+            _probeInput = on;
+            UpdateActive();
+        }
+
         internal static void SetActive(bool active)
         {
             _menuInput = active;
@@ -106,7 +140,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -247,10 +281,35 @@ namespace Scarlett.Services
                 int sizeHid = Marshal.ReadInt32(buffer, (int)header);
                 int count = Marshal.ReadInt32(buffer, (int)header + 4);
                 if (sizeHid <= 0 || count <= 0) return;
+                if (_probeInput)
+                {
+                    // Every report of the batch: a tap can begin and end inside one.
+                    for (int i = 0; i < count; i++)
+                    {
+                        var one = new byte[sizeHid];
+                        Marshal.Copy(buffer + (int)header + 8 + sizeHid * i, one, 0, sizeHid);
+                        device.Probe(one);
+                    }
+                }
                 var report = new byte[sizeHid];
+                if (_xboxInput && device.HasXboxButton)
+                {
+                    // Every report of the batch but the last, which is read below: a tap can begin and end inside one.
+                    for (int i = 0; i < count - 1; i++)
+                    {
+                        Marshal.Copy(buffer + (int)header + 8 + sizeHid * i, report, 0, sizeHid);
+                        if (device.Pressed(report, XboxButtonUsage)) Interlocked.Exchange(ref _xboxPressed, 1);
+                    }
+                }
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
                 var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput || _idleInput);
+                if (_xboxInput && device.HasXboxButton)
+                {
+                    bool xbox = device.Pressed(report, XboxButtonUsage);
+                    if (xbox) Interlocked.Exchange(ref _xboxPressed, 1);
+                    Volatile.Write(ref _xboxDown, xbox ? 1 : 0);
+                }
                 bool wake;
                 lock (Lock)
                 {
@@ -290,6 +349,18 @@ namespace Scarlett.Services
 
             private Device(IntPtr preparsed) => _preparsed = preparsed;
 
+            /// <summary>An ASUS controller: where button 11 is known to be the Xbox button.</summary>
+            public bool HasXboxButton { get; private set; }
+
+            /// <summary>Whether a report has one button down, by its number.</summary>
+            public bool Pressed(byte[] report, ushort button)
+            {
+                uint count = (uint)_probeUsages.Length;
+                if (HidP_GetUsages(0, 0x09, 0, _probeUsages, ref count, _preparsed, report, (uint)report.Length) != HidpStatusSuccess) return false;
+                for (int i = 0; i < count; i++) if (_probeUsages[i] == button) return true;
+                return false;
+            }
+
             public void Release() => Marshal.FreeHGlobal(_preparsed);
 
             public static Device? Open(IntPtr handle)
@@ -312,7 +383,7 @@ namespace Scarlett.Services
                 var preparsed = Marshal.AllocHGlobal((int)size);
                 if (GetRawInputDeviceInfo(handle, RidiPreparsedData, preparsed, ref size) != size) { Marshal.FreeHGlobal(preparsed); return null; }
 
-                var device = new Device(preparsed);
+                var device = new Device(preparsed) { HasXboxButton = path.Contains("VID_0B05", StringComparison.OrdinalIgnoreCase) };
                 var caps = new byte[64];
                 if (HidP_GetCaps(preparsed, caps) == HidpStatusSuccess)
                 {
@@ -397,6 +468,88 @@ namespace Scarlett.Services
                 }
                 _wasMoved = moved;
                 return new Reading(buttons, x, y, lt, rt, rx, ry);
+            }
+
+            // ── Raw probe (developer) ───────────────────────────────────
+            // What a report carries that Scarlett doesn't read: buttons past the ten it maps, and bytes no declared
+            // control covers (some pads put a button there that their description leaves out). Each byte's part is
+            // found by turning it over in a copy of a report and seeing which declared control reads differently.
+            private byte[]? _probeKinds;       // per byte: 0 read by nothing declared, 1 a stick or trigger, 2 buttons or the d-pad, 3 the report's number
+            private byte[]? _probeLast;
+            private string _probeHigh = "";
+            private int _probeLines;
+            private readonly ushort[] _probeUsages = new ushort[32];
+
+            public void Probe(byte[] report)
+            {
+                if (_probeLines >= 400) return;
+                if (_probeKinds == null || _probeKinds.Length != report.Length)
+                {
+                    _probeKinds = Classify(report);
+                    _probeLast = null;
+                    string Where(byte kind) { var at = new List<int>(); for (int i = 0; i < _probeKinds.Length; i++) if (_probeKinds[i] == kind) at.Add(i); return at.Count == 0 ? "none" : string.Join(",", at); }
+                    _probeLines++;
+                    DebugLogger.Log($"[Pad] raw probe on: reports of {report.Length} bytes; report number at {Where(3)}; sticks and triggers at {Where(1)}; buttons and d-pad at {Where(2)}; read by nothing at {Where(0)}");
+                }
+                if (_probeKinds[0] == 3 && _probeLast != null && report[0] != _probeLast[0])
+                {
+                    // Another report of the same device: nothing declared is read from it here.
+                    _probeLines++;
+                    DebugLogger.Log($"[Pad] raw probe: a report with another number: {BitConverter.ToString(report)}");
+                    return;
+                }
+                string high = HighButtons(report);
+                bool changed = _probeLast == null || high != _probeHigh;
+                for (int i = 0; i < report.Length && !changed; i++)
+                    changed = _probeKinds[i] == 0 && _probeLast![i] != report[i];
+                _probeLast = report;
+                _probeHigh = high;
+                if (!changed) return;
+                _probeLines++;
+                DebugLogger.Log($"[Pad] raw probe: {BitConverter.ToString(report)} | buttons past 10: {(high.Length == 0 ? "none" : high)}");
+            }
+
+            private string HighButtons(byte[] report)
+            {
+                uint count = (uint)_probeUsages.Length;
+                if (HidP_GetUsages(0, 0x09, 0, _probeUsages, ref count, _preparsed, report, (uint)report.Length) != HidpStatusSuccess) return "";
+                var high = new List<ushort>();
+                for (int i = 0; i < count; i++) if (_probeUsages[i] > 10) high.Add(_probeUsages[i]);
+                high.Sort();
+                return string.Join(",", high);
+            }
+
+            // What every declared control reads from a report: sticks and triggers in one text, buttons and the d-pad in another.
+            private (string Values, string Buttons)? ReadDeclared(byte[] report)
+            {
+                var values = new List<string>();
+                string hat = "";
+                foreach (var ((page, usage), control) in _values)
+                {
+                    if (HidP_GetUsageValue(0, page, control.Link, usage, out uint value, _preparsed, report, (uint)report.Length) != HidpStatusSuccess) return null;
+                    if (page == 0x01 && usage == 0x39) hat = value.ToString();
+                    else values.Add($"{page:X}:{usage:X}={value}");
+                }
+                uint count = (uint)_probeUsages.Length;
+                if (HidP_GetUsages(0, 0x09, 0, _probeUsages, ref count, _preparsed, report, (uint)report.Length) != HidpStatusSuccess) return null;
+                var pressed = new List<ushort>(_probeUsages[..(int)count]);
+                pressed.Sort();
+                return (string.Join(";", values), hat + "|" + string.Join(",", pressed));
+            }
+
+            private byte[] Classify(byte[] sample)
+            {
+                var kinds = new byte[sample.Length];
+                if (ReadDeclared(sample) is not { } rest) return kinds;
+                for (int i = 0; i < sample.Length; i++)
+                {
+                    var turned = (byte[])sample.Clone();
+                    turned[i] ^= 0xFF;
+                    if (ReadDeclared(turned) is not { } read) kinds[i] = 3;
+                    else if (read.Values != rest.Values) kinds[i] = 1;
+                    else if (read.Buttons != rest.Buttons) kinds[i] = 2;
+                }
+                return kinds;
             }
 
             private (int Value, (int Min, int Max) Range)? Value(ushort usage, ushort page = 0x01)

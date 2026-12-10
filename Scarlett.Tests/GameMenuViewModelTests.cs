@@ -45,17 +45,246 @@ namespace Scarlett.Tests
             // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "gamemenu.actions", "gamemenu.context", "gamemenu.cursor", "gamemenu.power-mode", "gamemenu.switch-to",
-                    "gamemenu.tab", "gamemenu.tabs", "gamemenu.tiles" },
+                new[] { "gamemenu.actions", "gamemenu.apps", "gamemenu.context", "gamemenu.cursor", "gamemenu.game.sections", "gamemenu.open-now",
+                    "gamemenu.power-mode", "gamemenu.recent", "gamemenu.switch-to", "gamemenu.tab", "gamemenu.tabs", "gamemenu.tiles" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
-                new[] { "gamemenu.close", "gamemenu.close-game", "gamemenu.home", "gamemenu.power.next", "gamemenu.power.previous",
-                    "gamemenu.resume", "gamemenu.select", "gamemenu.suspend", "gamemenu.switch-to.select", "gamemenu.tab.next",
-                    "gamemenu.tab.previous", "gamemenu.tab.select" },
+                new[] { "gamemenu.back-to-scarlett", "gamemenu.close", "gamemenu.close-game", "gamemenu.full-menu", "gamemenu.home", "gamemenu.open-now.running.select",
+                    "gamemenu.power.next", "gamemenu.power.previous", "gamemenu.recent.start", "gamemenu.resume", "gamemenu.select",
+                    "gamemenu.suspend", "gamemenu.switch-to.select", "gamemenu.tab.next", "gamemenu.tab.previous", "gamemenu.tab.select" },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" },
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "profile", "desk", "hz" },
                 new[] { GameMenuViewModel.PowerTile, GameMenuViewModel.BrightnessTile, GameMenuViewModel.VolumeTile,
-                    GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile });
+                    GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile,
+                    GameMenuViewModel.FrameLimitTile, GameMenuViewModel.GameProfileTile, GameMenuViewModel.DesktopControlsTile,
+                    GameMenuViewModel.RefreshRateTile });
+            Assert.Equal(new[] { "game", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
+            Assert.Equal(new[] { "header", "actions", "open", "recent", "apps", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
+            Assert.Equal(new[] { "game", "home", "quick" },
+                new[] { GameMenuViewModel.OverGameContext, GameMenuViewModel.OverHomeContext, GameMenuViewModel.QuickContext });
+        }
+
+        [Fact]
+        public void QuickAccessHasEveryTabAndOpensOnTheGameTab()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.True(model.Quick);
+            Assert.False(model.OverHome);
+            Assert.Equal("quick", model.Read(GameMenuViewModel.ContextFeed));
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(QuickMenu.Opening, model.Tab);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(0, model.TabIndex);
+            // The cursor starts on the tab's first thing, Resume.
+            Assert.Equal("gamemenu.game:0", model.FocusId);
+        }
+
+        [Fact]
+        public void QuickAccessOpensOnTheGameTabOverAnAppToo()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("", fullMenu: false);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(0, model.Cursor);
+        }
+
+        [Fact]
+        public void ATabTheContextLeavesOutOpensOnItsFirstTab()
+        {
+            // A context without the Game tab (a theme's or a plugin's tabs, later) opens on its first.
+            var noGame = new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System };
+            Assert.Equal(MenuTab.Performance, GameMenuViewModel.TabToOpen(noGame, MenuTab.Game));
+            Assert.Equal(MenuTab.System, GameMenuViewModel.TabToOpen(noGame, MenuTab.System));
+            Assert.Equal(MenuTab.Game, GameMenuViewModel.TabToOpen(GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext), ScarlettMenu.Opening(home: true)));
+            Assert.Equal(MenuTab.Game, GameMenuViewModel.TabToOpen(GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext), QuickMenu.Opening));
+            // No tabs at all: nothing to pick from, so the asked one stays.
+            Assert.Equal(MenuTab.Controller, GameMenuViewModel.TabToOpen(Array.Empty<MenuTab>(), MenuTab.Controller));
+        }
+
+        [Fact]
+        public void QuickAccessOverALibraryGameHasEveryGameButtonAndSwitchTo()
+        {
+            var h = new Harness(Frozen("steam:a", 1), Frozen("steam:b", 5));
+            var model = h.Model;
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
+                (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.Equal(new[] { "steam:b" }, ((List<SuspendedGame>)model.Read(GameMenuViewModel.SwitchToFeed)!).Select(g => g.Key));
+            foreach (var id in new[] { GameMenuViewModel.Resume, GameMenuViewModel.Home, GameMenuViewModel.Suspend, GameMenuViewModel.CloseGame })
+                Assert.True(model.Run(id));
+            Assert.True(model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.True(model.Run(GameMenuViewModel.FullMenu));
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game", "gamemenu.switch-to.select", "gamemenu.full-menu" },
+                h.Pressed.Select(p => p.Id));
+        }
+
+        [Fact]
+        public void QuickAccessOverAnAppOffersNeitherSuspendNorCloseGame()
+        {
+            var h = new Harness(Frozen("steam:b", 5), Frozen("steam:c", 1));
+            var model = h.Model;
+            model.OpenQuick("", fullMenu: false);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.False(model.Run(GameMenuViewModel.Suspend));
+            Assert.False(model.Run(GameMenuViewModel.CloseGame));
+            // Every suspended game can be switched to: none of them is in front.
+            Assert.Equal(new[] { "steam:c", "steam:b" }, ((List<SuspendedGame>)model.Read(GameMenuViewModel.SwitchToFeed)!).Select(g => g.Key));
+            Assert.True(model.Run(GameMenuViewModel.Resume));
+            Assert.True(model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.switch-to.select" }, h.Pressed.Select(p => p.Id));
+        }
+
+        [Fact]
+        public void TheQuickMenuOffersTheFullMenuOnlyWhenAsked()
+        {
+            var h = new Harness();
+            h.Model.OpenQuick("", fullMenu: false);
+            Assert.False(h.Model.Run(GameMenuViewModel.FullMenu));
+            Assert.Empty(h.Pressed);
+            h.Model.Closed();
+            Assert.False(h.Model.Quick);
+            Assert.False(h.Model.OffersFullMenu);
+        }
+
+        [Fact]
+        public void TheTriggersStepPowerOnQuickAccessCommandCenterTab()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: false);
+            // It opens on the Game tab, which has no Power tile in Quick access.
+            Assert.False(model.TriggersStepPower);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance));
+            Assert.True(model.TriggersStepPower);
+            model.Run(GameMenuViewModel.NextTab);
+            Assert.False(model.TriggersStepPower);
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Game);
+            Assert.False(model.TriggersStepPower);
+        }
+
+        [Fact]
+        public void OverHomeTheTriggersStepTheDefaultPowerOnCommandCenter()
+        {
+            var h = new Harness();
+            h.Model.OpenOverHome(null);
+            // It opens on the Game tab, which has only the lists over Home.
+            Assert.False(h.Model.Run(GameMenuViewModel.PowerUp));
+            Assert.True(h.Model.Run(GameMenuViewModel.SelectTab, MenuTab.Performance));
+            Assert.True(h.Model.TriggersStepPower);
+            Assert.True(h.Model.Run(GameMenuViewModel.PowerDown));
+            Assert.Equal(new[] { "gamemenu.power.previous" }, h.Pressed.Select(p => p.Id));
+            h.Power = false;
+            Assert.False(h.Model.TriggersStepPower);
+        }
+
+        [Fact]
+        public void CommandCenterHasTheWidgetsTilesInItsOrder()
+        {
+            var model = new Harness().Model;
+            var device = new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true,
+                FrameLimit: true, GameProfile: true, DesktopControls: true);
+            // Every tile the card can have, the ones only added to its board last (it draws its board, PickBoard).
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "profile", "desk", "hz", "res", "sharp", "draw", "charge", "ovpos" },
+                model.PickTiles(device, GameMenuViewModel.QuickContext));
+            // The full menu's Game tab keeps its own.
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, model.PickTiles(device));
+        }
+
+        [Fact]
+        public void CommandCenterLeavesOutWhatDoesNotApply()
+        {
+            // No power control: no frame rate limit or game profile (the Performance tab's rows are in its power card).
+            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false,
+                    FrameLimit: true, GameProfile: true, DesktopControls: true, CpuBoost: true, FanMode: true), GameMenuViewModel.QuickContext));
+            // No game in front, no frame rate limit in the driver, nothing for desktop controls.
+            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.QuickContext));
+        }
+
+        [Fact]
+        public void OverHomeCommandCenterHasNoTilesAboutWhatIsInFront()
+        {
+            var model = new Harness().Model;
+            var device = new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true,
+                FrameLimit: true, GameProfile: true, DesktopControls: true);
+            // No game profile and no desktop controls: nothing is in front. The frame rate limit and the refresh rate stay.
+            var all = new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "hz", "res", "sharp", "draw", "charge", "ovpos" };
+            Assert.Equal(all, model.PickTiles(device, GameMenuViewModel.OverHomeContext));
+            Assert.Equal(all, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
+            // No frame rate limit in the driver: no fps tile; no power control: none either (it is a power row).
+            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.OverHomeContext));
+            Assert.Equal(new[] { "vol", "ov", "hz", "res", "ovpos" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: false, LivingRoom: true, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true, FrameLimit: true), GameMenuViewModel.OverHomeContext));
+        }
+
+        [Fact]
+        public void InDesktopModeBackToScarlettTakesHomesPlace()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true);
+            Assert.True(model.Desktop);
+            Assert.True(model.Where.Desktop);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett", "gamemenu.suspend", "gamemenu.close-game" },
+                (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            // Over a library app, and over a program outside the library (the bare desktop), the same place.
+            model.OpenQuick("app:edge", fullMenu: false, app: true, desktop: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett", "gamemenu.close-game" }, model.Actions);
+            model.OpenQuick("", fullMenu: false, desktop: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.back-to-scarlett" }, model.Actions);
+            // The button does something there, and Home does nothing.
+            Assert.True(model.Run(GameMenuViewModel.BackToScarlett));
+            Assert.False(model.Run(GameMenuViewModel.Home));
+        }
+
+        [Fact]
+        public void OutsideDesktopModeThereIsNoBackToScarlett()
+        {
+            var h = new Harness();
+            var model = h.Model;
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.False(model.Desktop);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" }, model.Actions);
+            Assert.False(model.Run(GameMenuViewModel.BackToScarlett));
+            model.OpenOverGame("steam:a");
+            Assert.DoesNotContain(GameMenuViewModel.BackToScarlett, model.Actions);
+            model.OpenOverHome(null);
+            Assert.Empty(model.Actions);
+            Assert.DoesNotContain(h.Pressed, p => p.Id == GameMenuViewModel.BackToScarlett);
+        }
+
+        [Fact]
+        public void DesktopModeIsForgottenWhenTheCardClosesOrOpensElsewhere()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true);
+            model.Closed();
+            Assert.False(model.Desktop);
+            model.OpenQuick("steam:a", fullMenu: false, desktop: true);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.Desktop);
+            Assert.Contains(GameMenuViewModel.Home, model.Actions);
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.False(model.Desktop);
+        }
+
+        [Fact]
+        public void EntriesGoByTheirOrderHintsThenAsListed()
+        {
+            var entries = new[]
+            {
+                new GameMenuEntry<string, bool>("b", "b", 100),
+                new GameMenuEntry<string, bool>("a", "a", 0, on => on),
+                new GameMenuEntry<string, bool>("c", "c", 100),
+                new GameMenuEntry<string, bool>("between", "between", 50),
+            };
+            Assert.Equal(new[] { "a", "between", "b", "c" }, GameMenuEntries.Pick(entries, true));
+            Assert.Equal(new[] { "between", "b", "c" }, GameMenuEntries.Pick(entries, false));
+            // The built-ins are a hundred apart, so something can go between any two. Entries that stand in for each other
+            // (Home and, in desktop mode, Back to Scarlett) share a place, and so its hint.
+            foreach (var hints in new[] { GameMenuEntries.Tabs.Select(e => e.Order), GameMenuEntries.Actions.Select(e => e.Order).Distinct(), GameMenuEntries.Tiles.Select(e => e.Order) })
+                Assert.All(hints.Zip(hints.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 100));
         }
 
         [Fact]
@@ -74,26 +303,50 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void OverHomeThereIsNoGameTabAndItOpensOnSystem()
+        public void OverHomeTheCardHasEveryTabAndOpensOnTheGameTab()
         {
             var model = new Harness().Model;
             model.OpenOverHome(null);
             Assert.True(model.OverHome);
+            Assert.False(model.Quick);
+            Assert.True(model.Card);
             Assert.Equal("home", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
-            Assert.Equal(MenuTab.System, model.Tab);
-            Assert.Equal(2, model.TabIndex);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            Assert.Equal(0, model.TabIndex);
+            // The cursor on the tab's first thing: the first row of the first list that has one.
+            Assert.Equal("gamemenu.game:0", model.FocusId);
             Assert.Empty((IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
         }
 
         [Fact]
-        public void OverHomeTheAskedTabIsHonouredOnlyWhenItIsThere()
+        public void OverHomeTheAskedTabIsHonoured()
         {
             var model = new Harness().Model;
+            // The header's power button and the tour's System stop ask for System.
+            model.OpenOverHome(MenuTab.System);
+            Assert.Equal(MenuTab.System, model.Tab);
             model.OpenOverHome(MenuTab.Controller);
             Assert.Equal(MenuTab.Controller, model.Tab);
             model.OpenOverHome(MenuTab.Game);
-            Assert.Equal(MenuTab.System, model.Tab);
+            Assert.Equal(MenuTab.Game, model.Tab);
+            // A tab the menu doesn't have: where it opens.
+            model.OpenOverHome((MenuTab)99);
+            Assert.Equal(MenuTab.Game, model.Tab);
+        }
+
+        [Fact]
+        public void TheCardIsQuickAccessBesideAGameAndOverHomeOnly()
+        {
+            var model = new Harness().Model;
+            model.OpenQuick("steam:a", fullMenu: false);
+            Assert.True(model.Card);
+            model.OpenOverGame("steam:a");
+            Assert.False(model.Card);
+            model.OpenOverHome(null);
+            Assert.True(model.Card);
+            model.Closed();
+            Assert.False(model.Card);
         }
 
         [Fact]
@@ -119,8 +372,12 @@ namespace Scarlett.Tests
             Assert.Equal(MenuTab.Performance, model.Tab);
 
             model.OpenOverHome(null);
+            Assert.Equal(MenuTab.Game, model.Tab);
             Assert.True(model.Run(GameMenuViewModel.NextTab));
             Assert.Equal(MenuTab.Performance, model.Tab);
+            Assert.True(model.Run(GameMenuViewModel.SelectTab, MenuTab.Game));
+            Assert.True(model.Run(GameMenuViewModel.PreviousTab));
+            Assert.Equal(MenuTab.System, model.Tab);
         }
 
         [Fact]
@@ -145,7 +402,7 @@ namespace Scarlett.Tests
         {
             var model = new Harness().Model;
             model.OpenOverHome(MenuTab.Controller);
-            Assert.False(model.Run(GameMenuViewModel.SelectTab, MenuTab.Game));
+            Assert.False(model.Run(GameMenuViewModel.SelectTab, (MenuTab)99));
             Assert.False(model.Run(GameMenuViewModel.SelectTab, "system"));
             Assert.Equal(MenuTab.Controller, model.Tab);
         }
@@ -206,15 +463,18 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void OverHomeTheGameButtonsDoNothing()
+        public void OverHomeTheGameButtonsDoNothingButASuspendedGameResumes()
         {
             var harness = new Harness(Frozen("steam:b", 1));
             harness.Model.OpenOverHome(null);
             foreach (var id in new[] { GameMenuViewModel.Resume, GameMenuViewModel.Home, GameMenuViewModel.Suspend, GameMenuViewModel.CloseGame })
                 Assert.False(harness.Model.Run(id));
-            Assert.False(harness.Model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
             Assert.Empty(harness.Pressed);
+            // There is no Switch to shelf over Home, but a suspended row of the Resume list resumes its game the same way.
             Assert.Empty((List<SuspendedGame>)harness.Model.Read(GameMenuViewModel.SwitchToFeed)!);
+            Assert.True(harness.Model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.False(harness.Model.Run(GameMenuViewModel.SwitchTo, ""));
+            Assert.Equal(new[] { ("gamemenu.switch-to.select", (object?)"steam:b") }, harness.Pressed);
         }
 
         [Fact]
@@ -258,8 +518,11 @@ namespace Scarlett.Tests
 
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" },
                 model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true)));
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" },
+                model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true), GameMenuViewModel.OverGameContext));
             Assert.Equal(new[] { "vol", "ov", "fsr4" },
-                model.PickTiles(new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: true, FrameGen: false)));
+                model.PickTiles(new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: true, FrameGen: false,
+                    FrameLimit: true, GameProfile: true, DesktopControls: true)));
             Assert.Equal(new[] { "vol", "ov", "fsr4" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
         }
 
@@ -361,6 +624,194 @@ namespace Scarlett.Tests
             Assert.Null(GameMenuState.NextQuickMode("manual", +1));
             Assert.Equal("silent", GameMenuState.NextQuickMode("windows", +1));
             Assert.Equal("silent", GameMenuState.NextQuickMode("windows", -1));
+        }
+
+        // ── Quick access's Resume and Recent lists ─────────────────────
+
+        private static readonly DateTime Noon = new(2026, 12, 8, 12, 0, 0);
+
+        private static QuickRow Running(string key, string name, bool app = false) =>
+            new(key, name, app ? QuickRowKind.App : QuickRowKind.Game, QuickRowState.Running, null);
+
+        private static QuickRow Played(string key, int hoursAgo, bool app = false) =>
+            new(key, key, app ? QuickRowKind.App : QuickRowKind.Game, QuickRowState.None, Noon.AddHours(-hoursAgo));
+
+        [Fact]
+        public void OpenNowListsRunningByNameThenSuspendedLatestFirstWithoutTheOneInFront()
+        {
+            var running = new[] { Running("steam:front", "Front"), Running("app:zed", "Zed", app: true), Running("steam:alpha", "Alpha"), Running("steam:alpha", "Alpha") };
+            var suspended = new[] { Frozen("steam:old", 60), Frozen("steam:new", 5), Frozen("steam:front", 1) };
+            var rows = GameMenuViewModel.OpenNow(running, suspended, "steam:front");
+            Assert.Equal(new[] { "steam:alpha", "app:zed", "steam:new", "steam:old" }, rows.Select(r => r.Id));
+            Assert.Equal(new[] { QuickRowState.Running, QuickRowState.Running, QuickRowState.Suspended, QuickRowState.Suspended }, rows.Select(r => r.State));
+            // Apps are listed, as apps.
+            Assert.Equal(QuickRowKind.App, rows[1].Kind);
+            // A suspended row carries when it was suspended.
+            Assert.Equal(Frozen("steam:new", 5).At, rows[2].At);
+        }
+
+        [Fact]
+        public void OpenNowShowsAGameBothRunningAndSuspendedOnceAsSuspended()
+        {
+            var rows = GameMenuViewModel.OpenNow(new[] { Running("steam:b", "B") }, new[] { Frozen("steam:b", 3) }, "");
+            var row = Assert.Single(rows);
+            Assert.Equal(QuickRowState.Suspended, row.State);
+        }
+
+        [Fact]
+        public void OverAProgramOutsideTheLibraryEverythingOpenIsListed()
+        {
+            var rows = GameMenuViewModel.OpenNow(new[] { Running("steam:a", "A") }, new[] { Frozen("steam:b", 3) }, "");
+            Assert.Equal(new[] { "steam:a", "steam:b" }, rows.Select(r => r.Id));
+        }
+
+        [Fact]
+        public void RecentIsNewestFirstAndLeavesOutWhatIsOpenHiddenOrInFront()
+        {
+            var played = new[]
+            {
+                Played("steam:a", 1), Played("steam:front", 0), Played("app:b", 2, app: true), Played("steam:open", 3),
+                Played("steam:hidden", 4), Played("steam:c", 5), new QuickRow("steam:never", "Never", QuickRowKind.Game, QuickRowState.None, null),
+            };
+            var rows = GameMenuViewModel.Recent(played, key => key == "steam:hidden", new[] { "steam:open", "steam:front" }, "steam:front");
+            Assert.Equal(new[] { "steam:a", "app:b", "steam:c" }, rows.Select(r => r.Id));
+            Assert.All(rows, r => Assert.Equal(QuickRowState.None, r.State));
+            Assert.Equal(QuickRowKind.App, rows[1].Kind);
+        }
+
+        [Fact]
+        public void RecentStopsAtItsCap()
+        {
+            var played = Enumerable.Range(0, GameMenuViewModel.RecentCap + 3).Select(i => Played("steam:" + i, i)).ToList();
+            var rows = GameMenuViewModel.Recent(played, _ => false, Array.Empty<string>(), "");
+            Assert.Equal(GameMenuViewModel.RecentCap, rows.Count);
+            Assert.Equal(Enumerable.Range(0, GameMenuViewModel.RecentCap).Select(i => "steam:" + i), rows.Select(r => r.Id));
+            Assert.Equal(2, GameMenuViewModel.Recent(played, _ => false, Array.Empty<string>(), "", cap: 2).Count);
+        }
+
+        [Fact]
+        public void TheFeedsKeepOpenGamesOutOfRecentInQuickAccessOnly()
+        {
+            var suspended = new List<SuspendedGame> { Frozen("steam:frozen", 10) };
+            var running = new List<QuickRow> { Running("steam:running", "Running"), Running("app:open", "Open", app: true) };
+            var played = new List<QuickRow> { Played("steam:running", 1), Played("steam:frozen", 2), Played("app:open", 3, app: true), Played("steam:front", 4), Played("steam:idle", 5) };
+            var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, _ => false);
+            model.OpenQuick("steam:front", fullMenu: false);
+            Assert.Equal(new[] { "app:open", "steam:running", "steam:frozen" }, ((List<QuickRow>)model.Read(GameMenuViewModel.OpenNowFeed)!).Select(r => r.Id));
+            Assert.Equal(new[] { "steam:idle" }, ((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!).Select(r => r.Id));
+            Assert.Equal(new[] { "header", "actions", "open", "recent", "apps" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+            // Over a game (the full menu) there are no such lists or sections.
+            model.OpenOverGame("steam:front");
+            Assert.Empty((List<QuickRow>)model.Read(GameMenuViewModel.OpenNowFeed)!);
+            Assert.Empty((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!);
+            Assert.Empty((IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+        }
+
+        [Fact]
+        public void AppsHaveTheirOwnRowAndStayOutOfRecent()
+        {
+            var suspended = new List<SuspendedGame>();
+            var running = new List<QuickRow> { Running("app:open", "Open", app: true) };
+            var played = new List<QuickRow>
+            {
+                Played("steam:late", 1), Played("app:late", 2, app: true), Played("app:open", 3, app: true), Played("steam:early", 4),
+                Played("app:early", 5, app: true), Played("app:front", 6, app: true), Played("app:hidden", 7, app: true),
+            };
+            var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, key => key == "app:hidden");
+            model.OpenQuick("app:front", fullMenu: false, app: true);
+            // Recent is the games; the Apps row is the apps used lately, the latest first, without the open one, the one
+            // in front and the hidden one.
+            Assert.Equal(new[] { "steam:late", "steam:early" }, ((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!).Select(r => r.Id));
+            Assert.Equal(new[] { "app:late", "app:early" }, ((List<QuickRow>)model.Read(GameMenuViewModel.AppsFeed)!).Select(r => r.Id));
+            Assert.All(model.AppRows(), r => Assert.Equal(QuickRowKind.App, r.Kind));
+            // No more than the row's cap.
+            for (int i = 0; i < 20; i++) played.Add(Played($"app:more{i}", 100 + i, app: true));
+            Assert.Equal(GameMenuViewModel.AppsCap, model.AppRows().Count);
+            // Over a game (the full menu) there is no such row.
+            model.OpenOverGame("steam:late");
+            Assert.Empty((List<QuickRow>)model.Read(GameMenuViewModel.AppsFeed)!);
+        }
+
+        [Fact]
+        public void OverHomeTheGameTabIsTheListsWithEverythingOpen()
+        {
+            var suspended = new List<SuspendedGame> { Frozen("steam:frozen", 10) };
+            var running = new List<QuickRow> { Running("steam:running", "Running"), Running("app:open", "Open", app: true) };
+            var played = new List<QuickRow> { Played("steam:running", 1), Played("steam:frozen", 2), Played("steam:front", 4), Played("steam:idle", 5) };
+            var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, _ => false);
+            model.OpenOverHome(null);
+            // No header and no actions: nothing is in front. Nothing left out of the Resume list either.
+            Assert.Equal(new[] { "open", "recent", "apps" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+            Assert.Equal(new[] { "app:open", "steam:running", "steam:frozen" }, ((List<QuickRow>)model.Read(GameMenuViewModel.OpenNowFeed)!).Select(r => r.Id));
+            Assert.Equal(new[] { "steam:front", "steam:idle" }, ((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!).Select(r => r.Id));
+            Assert.False(model.ListsEmpty);
+        }
+
+        [Fact]
+        public void OverHomeTheEmptyLineShowsOnlyWhileEveryListIsEmpty()
+        {
+            var suspended = new List<SuspendedGame>();
+            var running = new List<QuickRow>();
+            var played = new List<QuickRow>();
+            var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, _ => false);
+            model.OpenOverHome(null);
+            Assert.True(model.ListsEmpty);
+            Assert.Equal(new[] { "open", "recent", "apps", "empty" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+            // Something played once: the Recent list has it, and the line goes.
+            played.Add(Played("steam:idle", 5));
+            Assert.Equal(new[] { "open", "recent", "apps" }, model.Sections);
+            played.Clear();
+            // An app used once: the Apps row has it, and the line stays away.
+            played.Add(Played("app:used", 6, app: true));
+            Assert.False(model.ListsEmpty);
+            Assert.Equal(new[] { "open", "recent", "apps" }, model.Sections);
+            played.Clear();
+            running.Add(Running("steam:running", "Running"));
+            Assert.Equal(new[] { "open", "recent", "apps" }, model.Sections);
+            // Beside a game the tab has its header and actions: never the line, even with both lists empty.
+            running.Clear();
+            model.OpenQuick("steam:front", fullMenu: false);
+            Assert.Equal(new[] { "header", "actions", "open", "recent", "apps" }, model.Sections);
+        }
+
+        [Fact]
+        public void QuickAccessOverALibraryAppOffersCloseButNotSuspend()
+        {
+            var h = new Harness();
+            h.Model.OpenQuick("app:a", fullMenu: false, app: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.close-game" }, (IReadOnlyList<string>)h.Model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.False(h.Model.Run(GameMenuViewModel.Suspend));
+            Assert.True(h.Model.Run(GameMenuViewModel.CloseGame));
+            Assert.Equal(new[] { "gamemenu.close-game" }, h.Pressed.Select(p => p.Id));
+        }
+
+        [Fact]
+        public void OverHomeTheListsRowsWorkWithNothingInFront()
+        {
+            var h = new Harness();
+            h.Model.OpenOverHome(null);
+            Assert.True(h.Model.Run(GameMenuViewModel.SwitchToRunning, "steam:b"));
+            Assert.True(h.Model.Run(GameMenuViewModel.StartRecent, "app:c"));
+            Assert.False(h.Model.Run(GameMenuViewModel.SwitchToRunning, ""));
+            Assert.False(h.Model.Run(GameMenuViewModel.StartRecent));
+            Assert.Equal(new[] { ("gamemenu.open-now.running.select", (object?)"steam:b"), ("gamemenu.recent.start", (object?)"app:c") }, h.Pressed);
+        }
+
+        [Fact]
+        public void SwitchingToARunningOneAndStartingARecentOneAreTheCardsOnly()
+        {
+            var h = new Harness();
+            h.Model.OpenOverGame("steam:a");
+            Assert.False(h.Model.Run(GameMenuViewModel.SwitchToRunning, "steam:b"));
+            Assert.False(h.Model.Run(GameMenuViewModel.StartRecent, "steam:b"));
+            h.Model.OpenQuick("steam:a", fullMenu: false);
+            Assert.True(h.Model.Run(GameMenuViewModel.SwitchToRunning, "steam:b"));
+            Assert.True(h.Model.Run(GameMenuViewModel.StartRecent, "app:c"));
+            // Not the one in front, and not without a key.
+            Assert.False(h.Model.Run(GameMenuViewModel.SwitchToRunning, "steam:a"));
+            Assert.False(h.Model.Run(GameMenuViewModel.StartRecent, ""));
+            Assert.False(h.Model.Run(GameMenuViewModel.StartRecent));
+            Assert.Equal(new[] { ("gamemenu.open-now.running.select", (object?)"steam:b"), ("gamemenu.recent.start", (object?)"app:c") }, h.Pressed);
         }
     }
 }

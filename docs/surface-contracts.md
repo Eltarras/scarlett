@@ -73,7 +73,7 @@ Feeds:
 | `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows) and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `downloads`, `hidden` (when something is hidden). |
 | `library.section` | The ID of the entry picked. |
 | `library.counts` | How many games or apps each entry lists, by ID. |
-| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go. Downloads lists the downloads instead (the view's). |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Downloads lists the downloads instead (the view's). |
 | `library.sort` | The sort: Recent, Alphabetical or Most played. |
 | `library.store` | The store the list is filtered to, or none. |
 | `library.stores` | The stores the filter offers. |
@@ -234,29 +234,124 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `gamemenu.context` | Where it's open: `game` (over a game, every tab) or `home` (over Home, without the Game tab). |
-| `gamemenu.tabs` | Its tabs in order. |
+| `gamemenu.context` | Where it's open: `game` (over a game, full screen, every tab), `quick` (Quick access, the card, in a window of its own beside a game or app that keeps running, every tab, opening on the Game tab with the cursor on Resume) or `home` (the same card over Home, in Scarlett's window, every tab, opening on the Game tab with the cursor on the first row of its lists; a caller may ask for another tab, as the header's power button and the tour's System stop ask for `system`). `quick` and `home` are the card: the same look, tabs and lists. |
+| `gamemenu.tabs` | Its tabs in order, in every context: `game`, `performance` (named Command Center on the card, `quick` and `home`), `controller`, `system`. |
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
-| `gamemenu.actions` | The Game tab's buttons (their IDs below). |
-| `gamemenu.tiles` | The quick tiles beside them for this device: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf`. |
-| `gamemenu.switch-to` | The suspended games it offers to switch to. |
-| `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power. |
+| `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
+| `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; on the card's Command Center tab, the tiles of its board (below) that show where the card is, in the board's order. Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
+| `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Resume lists them there). |
+| `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). |
+| `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open` (headed "Resume"), `recent`, `apps` beside a game or app (`quick`); `open`, `recent`, `apps` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while every list is empty; none over a game. |
+| `gamemenu.open-now` | The card only (`quick`, `home`): the library games and apps open now besides the one in front (every one over Home), each a row (key, name, kind `game` / `app`, state `Running` / `Suspended`, when suspended): running ones by name, then suspended ones, latest first. |
+| `gamemenu.recent` | The card only (`quick`, `home`): library games played lately that are not open (not running, not suspended, not in front) and not hidden, newest first by last played, at most four (`GameMenuViewModel.RecentCap`). Home's Jump back in is unchanged. |
+| `gamemenu.apps` | The card only (`quick`, `home`): library apps used lately that are not open, not in front and not hidden, newest first, at most eight (`GameMenuViewModel.AppsCap`): the Apps row, side by side. Rows as `gamemenu.recent`'s, kind `app`. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `gamemenu.resume` | | Back to the game. | Yes, over a game |
-| `gamemenu.home` | | Go Home. | Yes, over a game |
+| `gamemenu.resume` | | Back to the game (from Quick access: the sidebar closes). | Yes, over a game |
+| `gamemenu.home` | | Go Home (from Quick access, the game keeps running). | Yes, over a game |
+| `gamemenu.back-to-scarlett` | | Quick access in desktop mode only, in Home's place: the card closes and Scarlett asks Windows to enter Xbox mode again, then shows at Home (nothing happens if the user stays on the desktop). | No |
 | `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
 | `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |
 | `gamemenu.close` | | Close the menu. | Yes |
 | `gamemenu.tab.previous`, `gamemenu.tab.next` | | Move between tabs. | Yes |
 | `gamemenu.tab.select` | tab | Show a tab. | No |
 | `gamemenu.select` | place (int) | Move the cursor. | No |
-| `gamemenu.switch-to.select` | game key | Switch to a suspended game. | No |
+| `gamemenu.switch-to.select` | game key | Switch to a suspended game behind the resume screen (suspending the one in front first when Settings say so; over Home, the one running behind Home, as Home's Resume does). The full menu's shelf and the card's suspended Resume list rows. | No |
+| `gamemenu.open-now.running.select` | game or app key | The card (`quick`, `home`): bring a running game or app to the front as Home's Return to game does, the menu closing first (suspending the game in front first when Settings say so). | No |
+| `gamemenu.recent.start` | game or app key | The card (`quick`, `home`), a Recent row or an Apps tile: start a game or app at once with the normal launch flow, the menu closed and Scarlett's loading screen in front (suspending the game in front, or running behind Home, first when Settings say so). | No |
 | `gamemenu.power.previous`, `gamemenu.power.next` | | LT / RT: step the power mode. | No |
+| `gamemenu.full-menu` | | Y in Quick access over a library game with the in-game menu on: close it and open the full in-game menu. | No |
+
+Focus ID: `gamemenu.` and the tab's ID, then `:` and the cursor's place (`gamemenu.performance:0`).
+
+The tabs, the Game tab's buttons and the quick tiles are the menu's built-in entries (`GameMenuEntries`, in
+`GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
+`controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
+100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
+700, `profile` 800, `desk` 900, `hz` 1000, and the card's board only `res` 1100, `sharp` 1200, `draw` 1300, `boost` 1400,
+`fan` 1500, `charge` 1600, `ovpos` 1700) and a visibility predicate, shaped as registry contributions are. A tile entry
+also says what the tile is (`GameMenuTile`: whether it is a slider, its size when added to the card's board). They aren't
+a contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
+sections are entries in the same shape (`GameMenuEntries.Sections`: `header` 0 and `actions` 100 in the `quick` context,
+`open` 200, `recent` 300 and `apps` 400 in `quick` and `home`, `empty` 500 in `home`), drawn by ID; they are not a contribution point.
+
+What the entries' visibility is asked about (`GameMenuWhere`) is the context and three facts: whether a library game is
+in front (`HasGame`), whether a library app is (`HasApp`, Quick access only), and whether Scarlett is in desktop mode
+(`Desktop`, Quick access only; the surface reads it from the shell, `IShellHost.InDesktopMode`). There is no fourth
+context: desktop mode is the `quick` context with `Desktop` set.
+
+Desktop mode: "Switch to desktop mode" leaves Xbox mode (Windows asks first) and Scarlett keeps running with no window
+(`Services/DesktopMode.cs`; its decisions, free of Windows calls and tested, are `DesktopModeRules`), so the device
+buttons, the Xbox button and Quick access still work on the desktop. Xbox mode turned off by any other route while
+Scarlett is up does the same; turned back on, Scarlett shows again. Quick access opens over the window in front, or
+over the desktop itself when nothing is (its header then says "Desktop"). On the card, `gamemenu.back-to-scarlett`
+takes `gamemenu.home`'s place, there is no Full menu row, and the System tab's Power card has Back to Scarlett and Close
+Scarlett (after a question) in place of Switch to desktop mode. Switching to a running game or app, or closing one,
+stays on the desktop; anything that needs Scarlett's window (resuming a suspended game, starting a Recent one,
+Suspend, Settings, a controller map) goes Back to Scarlett first with that action waiting, and does nothing if the
+user stays on the desktop. Menu requests open the card rather than the full in-game menu. Starting Scarlett again
+(Start, a link, the Library button) goes Back to Scarlett. Never on a living-room PC (where the row says Close
+Scarlett, which is all it ever did), before first-run setup is done, on the update or Xbox mode setup screens, or in
+the development modes that skip Xbox mode: there it closes Scarlett, as before.
+
+Quick access is the card, and two contexts of this surface draw it the same: `quick`, in a window of its own beside a
+game or app, and `home`, in Scarlett's own window over Home's light dim (a tap on the dim closes it). Either way it opens
+over whatever Scarlett shows (Settings or another panel, a page, any tab) and leaves it as it is: it is opened over the
+panels (`IShellHost.OpenOverPanels`), has the presses ahead of them while it is open, closes only the panels opened from
+it, and gives the focus back to what is under it. A page of Scarlett's opened from it beside a game or app (Settings, a
+controller map, the living room's quick settings) brings Scarlett to the front with that page open, and backing out of
+the page puts the game or app back in front while it is still there (otherwise Scarlett stays at Home). What it lists as
+open is checked as the Game tab is built and as a row is pressed, not on a timer: a game or app that has closed since is
+left out, and pressed, starts as a Recent row does. What is true of the
+card (its frame and foot, the tab names, the Game tab's lists, the Command Center tiles, what a list row's press does) is
+shared; only the `quick` window takes the foreground, closes when the focus goes elsewhere, slides its picture away as it
+closes, moves the performance overlay clear of it and offers the Full menu row. Its parts, each built on its own: the
+tab strip, the Game tab's header (the name and status line of the game or library app in front, over its art; over
+another program, that program's name), its actions (the Resume bar, then a tile for each other button), a list heading
+(with an optional "X  …" hint), the Resume list (what is open now, with the memory the suspended games hold) and the
+Recent list (games only), both made of one row part (Recent's compact), the Apps row (apps used lately on tiles side by
+side, scrolling sideways, each a picture and a name with no "Last played" line), the empty line (over Home, while every
+list is empty), the tile board (Command Center: each tile a part by its ID, Normal or Wide, the Add tile and the Edit,
+Done and Reset rows), the Full menu row (`quick` only) and the foot (clock, battery and hints).
+Rows, tiles and the header share one picture part. Beside a game the Game tab's cursor starts on Resume and Down goes
+through the action tiles, the Resume list's rows, Recent's rows, the Apps row (Left / Right along it), then the Full menu
+row; over Home it starts on the first row of the first list that has one. X on a Resume list row closes it after a question (a
+suspended game: the full menu's force close question; a running game or app: Close game's); Recent's rows have no X.
+The Command Center tab is a board of quick tiles and nothing else, the same over Home, beside a game or app and on the
+desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
+tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
+before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
+`bright`, `vol`, `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
+the others flow up; it keeps its place on the board. A Wide slider tile (`bright`, `vol`, `sharp`) has its name and
+value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
+Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
+Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
+the mode alone, Left / Right stepping it. The tiles that can be added are `res` (resolution, its list), `sharp` (RSR's
+sharpness), `draw` (the power drawn now, a readout), `boost` (CPU boost), `fan` (fan mode, A to the next), `charge` (the
+charge limit, A to the next) and `ovpos` (the overlay's position, its list), each where the device has it. LT / RT step
+the power mode on this tab only while `power` is on the board, and not while it is edited.
+
+The Edit row under the board edits it: the D-pad moves the cursor over the tiles, A picks one up and the D-pad then moves
+it (Left / Right a place, Up / Down a row), A drops it; Y makes the tile Wide or Normal, X removes it, B drops what is
+held and is done. Meanwhile tiles don't change their settings, an Add tile at the board's end lists every tile not on it
+that the device has (those shown only beside a game or app too) and adds the one picked at the end, Reset to default asks
+first, and the foot's hints say A Move, Y Size, X Remove, B Done. A tap on a tile picks it up or drops it. The tab isn't
+built again from Command Center's state while the board is edited or a tile is held. The board is saved when the edit
+ends (Done, B, another tab, the menu closing) in `ScarlettSettingsData.CommandCenterTiles`: an ordered list of
+`{ Id, Wide }`, every placed tile (also those hidden where the card is), one list for the device; none (null) is the
+default board, and the default is saved as none. IDs a later Scarlett doesn't know are skipped as it loads; tiles added
+to the catalogue later stay off a saved board until the player adds them. The Controller and System tabs are the menu's settings
+rows (over Home with the brightness row and, on a living-room PC, Running games). It opens on the Game tab
+(`QuickMenu.Opening`, `ScarlettMenu.Opening`; a context without the tab it opens on opens on its first tab). Its panel is
+the surface colour, slightly see-through, a card set in from the screen's edges with rounded corners and a hairline edge
+(Metrics.GameMenu.QuickCardMargin), about a third of the screen wide; it slides in from the left (in its own window
+fading in too; over Home the menu fades in with Home's dim) by the same `Motion` tokens. Closing, the `quick` window's
+menu lets go at once and only its picture slides away; over Home the card slides out as the menu fades.
 
 ## Living-room menus (`livingroom`)
 
@@ -287,8 +382,8 @@ What Scarlett registers on the contribution registry at startup (`Scarlett/HostA
 | --- | --- | --- |
 | `nav.tab` | The settings | `home` (0), `library` (100), `game-pass` (200, unless Hide Game Pass), `store` (300, unless Hide Store), `friends` (400, unless Hide Friends) |
 | `settings.category` | The layout | Rail by order hint: `home` (0), `performance` (100), `inGame` (200), `overlay` (300), `quickResume` (400), `sleep` (450, hub only), `library` (500), `storage` (600), `accounts` (700), `controller` (800), `desktopControlsSettings` (900), `system` (1000), `updates` (1100). Hub by its own order: `home` (0), `quickResume` (100), `sleep` (200), `inGame` (300), `overlay` (400), `performance` (500), `controller` (600), `desktopControlsSettings` (700), `library` (800), `storage` (900), `accounts` (1000), `system` (1100), `updates` (1200). |
-| `settings.rows` | The layout | A group of rows of one category, by the category's ID, in order within it: `home.look` (0), `home.tabs` (100), `home.jumpBackIn` (200) in `home`; `performance.control` (0), `performance.graphics` (100), `performance.losslessScaling` (200), `performance.power` (300) in `performance`; `inGame` (0) in `inGame`; `overlay` (0), `overlay.frameCounter` (100), `overlay.whatEachStyleShows` (200) in `overlay`; `quickResume` (0), `quickResume.onHome` (100), `quickResume.clips` (200), `quickResume.sleep` (300, rail only) in `quickResume`; `sleep` (0) in `sleep`; `library.sources` (0), `library.add` (100), `library.display` (200), `library.maintenance` (300) in `library`; `storage.drives` (0), `storage.installedGames` (100) in `storage`; `accounts` (0), `accounts.apiKeys` (100) in `accounts`; `desktopControls` (0) in `desktopControlsSettings`; `system.colors` (0), `system.device` (100), `system.stickLighting` (200) in `system`; `updates` (0), `updates.about` (100) in `updates`. `controller` has none: its page is its own. |
-| `library.collection` | The rail (how many games and apps are hidden) | `installed` (0), `allGames` (100), `emulated` (200), `apps` (400), `hidden` (600, while something is hidden). The fixed pages aren't contributions and go among them by their own places: `achievements` (300, while time played shows) and `downloads` (500); a collection with the same hint comes before a fixed page. |
+| `settings.rows` | The layout | A group of rows of one category, by the category's ID, in order within it: `home.look` (0), `home.tabs` (100), `home.jumpBackIn` (200) in `home`; `performance.control` (0), `performance.graphics` (100), `performance.losslessScaling` (200), `performance.power` (300) in `performance`; `inGame` (0), `inGame.quickAccess` (100) in `inGame`; `overlay` (0), `overlay.frameCounter` (100), `overlay.whatEachStyleShows` (200) in `overlay`; `quickResume` (0), `quickResume.onHome` (100), `quickResume.clips` (200), `quickResume.sleep` (300, rail only) in `quickResume`; `sleep` (0) in `sleep`; `library.sources` (0), `library.add` (100), `library.display` (200), `library.maintenance` (300) in `library`; `storage.drives` (0), `storage.installedGames` (100) in `storage`; `accounts` (0), `accounts.apiKeys` (100) in `accounts`; `desktopControls` (0) in `desktopControlsSettings`; `system.colors` (0), `system.device` (100), `system.stickLighting` (200) in `system`; `updates` (0), `updates.about` (100) in `updates`. `controller` has none: its page is its own. |
+| `library.collection` | The rail (how many games and apps are hidden) | `installed` (0), `allGames` (100), `emulated` (200), `apps` (400, its tiles shaped `icon`), `hidden` (600, while something is hidden). The fixed pages aren't contributions and go among them by their own places: `achievements` (300, while time played shows) and `downloads` (500); a collection with the same hint comes before a fixed page. |
 | `gamepage.action` | The copy picked and whether it downloads | The game page's buttons after the main one (which isn't a contribution): `gamepage.store` (100, when there's a copy and it isn't downloading), `gamepage.options` (200, unless it downloads), `gamepage.download.pause` (300) and `gamepage.download.cancel` (400, both while it downloads). The point shares its ID with the feed of the button the cursor is on; the two don't meet. |
 | `game.action` | What ≡ Options is open for | A library game: `play` (0), `power` (100), `desktopControls` (200), `artwork` (300), `details` (350), `launchOptions` (400), `rename` (500), `changeProgram` (550, added by hand), `hide` (600), `achievements` (700), `refreshArtwork` (800), `installFolder` (900), `remove` (1000), `uninstall` (1100). A store game: `playInstalled` (0), `downloadStatus` (100), `pauseDownload` (200), `cancelDownload` (300), `install` (400). The details under them aren't contributions. |
 

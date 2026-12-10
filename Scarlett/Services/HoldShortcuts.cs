@@ -17,10 +17,10 @@ namespace Scarlett.Services
         internal const string LibrarySlot = "library", CommandCenterSlot = "commandCenter";
         internal const string Nothing = "none", TaskView = "taskview", GameBar = "gamebar", Screenshot = "screenshot",
             Record = "record", Keyboard = "keyboard", TaskManager = "taskmgr",
-            DesktopControls = "desktop";
+            DesktopControls = "desktop", QuickMenu = "quickmenu";
 
         /// <summary>Every choice, in the order the setting steps through them.</summary>
-        internal static readonly string[] Actions = { Nothing, TaskView, GameBar, Screenshot, Record, Keyboard, TaskManager, DesktopControls };
+        internal static readonly string[] Actions = { Nothing, TaskView, QuickMenu, GameBar, Screenshot, Record, Keyboard, TaskManager, DesktopControls };
 
         /// <summary>The slot a button's hold uses (by press code), or null for a button without one.</summary>
         internal static string? SlotFor(byte code) => code switch
@@ -30,7 +30,8 @@ namespace Scarlett.Services
             _ => null,
         };
 
-        internal static string Default(string slot) => slot == CommandCenterSlot ? GameBar : TaskView;
+        /// <summary>What a slot's hold does until changed: Scarlett's quick menu on Command Center (Game Bar before it), Task View on Library.</summary>
+        internal static string Default(string slot) => slot == CommandCenterSlot ? QuickMenu : TaskView;
 
         /// <summary>
         /// Whether Scarlett can give this slot a hold on this Ally. On the Allys without an Xbox button (Ally, Ally X)

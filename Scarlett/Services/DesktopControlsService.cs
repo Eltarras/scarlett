@@ -84,7 +84,8 @@ namespace Scarlett.Services
         private (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName)? _last;
         private int _resolvedPid = -1;
         private Game? _resolvedGame;
-        private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Programs' names for people, by path (or file name), as <see cref="FriendlyName"/> found them: read once each.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase);
         private Thread? _output;
         /// <summary>Bumped to start or stop the output thread: a thread runs while this still has the value it started with.</summary>
         private int _outputGeneration;
@@ -332,10 +333,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>An app's name for people: the program's file description ("Microsoft Edge"), else its file name without ".exe".</summary>
-        private string FriendlyName(string app, string? path)
+        private static string FriendlyName(string app, string? path)
         {
             string key = path ?? app;
-            if (_names.TryGetValue(key, out var known)) return known;
+            if (Names.TryGetValue(key, out var known)) return known;
             string name = "";
             try
             {
@@ -343,8 +344,34 @@ namespace Scarlett.Services
             }
             catch { }
             if (name.Length == 0) name = app.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app[..^4] : app;
-            _names[key] = name;
+            Names[key] = name;
             return name;
+        }
+
+        /// <summary>
+        /// The process a window belongs to, for people and for the library: a Store app's frame (ApplicationFrameHost)
+        /// counts as the app inside it. 0 when there is none.
+        /// </summary>
+        internal static int WindowProcessId(IntPtr window)
+        {
+            if (window == IntPtr.Zero) return 0;
+            GetWindowThreadProcessId(window, out uint raw);
+            int pid = (int)raw;
+            if (ClassName(window) == "ApplicationFrameWindow" && HostedProcess(window) is int hosted) pid = hosted;
+            return pid;
+        }
+
+        /// <summary>
+        /// The name for people of the program a window belongs to, as the desktop controls pill names it ("Microsoft
+        /// Edge"); null when it can't be read (no window, a protected process). Quick access's header over a program
+        /// outside the library. UI thread or any.
+        /// </summary>
+        internal static string? ProgramName(IntPtr window)
+        {
+            int pid = WindowProcessId(window);
+            if (pid <= 4 || pid == Environment.ProcessId || ProgramPath(pid) is not { Length: > 0 } path) return null;
+            var name = FriendlyName(Path.GetFileName(path), path);
+            return name.Length > 0 ? name : null;
         }
 
         // ------------------------------------------------------------------ the layout card

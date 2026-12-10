@@ -126,5 +126,33 @@ namespace Scarlett.Services.Devices
         bool OemOwnsButtonsWhileOemInControl { get; }
         /// <summary>The button that opens Scarlett's menu over a game, by its name on the device.</summary>
         string MenuButtonName { get; }
+        /// <summary>
+        /// The device's system button (the Xbox Allys' Xbox button), which Windows' shell takes before any app, or null
+        /// for a device without one.
+        /// </summary>
+        ISystemButton? SystemButton { get; }
+    }
+
+    /// <summary>
+    /// A system button Windows' shell takes before any app (it opens Game Bar on the Xbox Allys' Xbox button). It is
+    /// free for Scarlett while something keeps it from the shell: then Windows no longer reacts to it, and Scarlett reads
+    /// it and runs what Settings → Controller sets for it. How it is kept from the shell (a driver today) is the
+    /// implementation's business, so another driver or device only needs an implementation of its own.
+    /// </summary>
+    internal interface ISystemButton
+    {
+        /// <summary>The button's name, as a resource key ("DeviceButtonXbox").</summary>
+        string NameKey { get; }
+        /// <summary>The button is free for Scarlett now: <see cref="Block"/> is <see cref="SystemButtonBlock.None"/>.</summary>
+        bool Free { get; }
+        /// <summary>Why it isn't free (<see cref="SystemButtonBlock.Checking"/> until <see cref="Start"/> has read it).</summary>
+        SystemButtonBlock Block { get; }
+        /// <summary>
+        /// Read whether it is free, once, off the UI thread; <see cref="Changed"/> follows. What is read holds for the
+        /// session: a change of the driver's settings only reaches Windows' shell after a restart.
+        /// </summary>
+        void Start();
+        /// <summary>Raised (on a pool thread) when <see cref="Block"/> has changed.</summary>
+        event Action? Changed;
     }
 }

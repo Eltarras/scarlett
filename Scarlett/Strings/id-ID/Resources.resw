@@ -871,14 +871,6 @@
     <value>Biarkan game tetap berjalan</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
-  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve">
-    <value>Keluar dari Mode Xbox dan tutup Scarlett</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
-    <value>Keluar dari Mode Xbox dan tutup Scarlett.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
     <value>Biarkan Armoury Crate mengontrol performa</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -1878,10 +1870,6 @@
   <data name="SwitchToDesktopMode2" xml:space="preserve">
     <value>Beralih ke Mode Desktop?</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
-    <value>{0} tetap berjalan di desktop, jadi tidak ada yang hilang. Scarlett akan ditutup.</value>
-    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
   <data name="System" xml:space="preserve">
     <value>Sistem</value>
@@ -3124,10 +3112,6 @@
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
     <value>Jika Profil Game menyala, game ini menggunakan batasnya sendiri. Jika mati, batas default Anda yang digunakan. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
-    <comment>GameMenuSurface.cs</comment>
-  </data>
-  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
-    <value>Berlaku di luar game, serta untuk game tanpa batas khusus. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
     <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
@@ -5790,12 +5774,24 @@
     <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
   </data>
   <data name="XboxPressWindowsDescription" xml:space="preserve">
-    <value>Windows tetap menangani tekanan ini, seperti tanpa Scarlett: membuka Game Bar.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+    <value>Melakukan apa yang dilakukan Windows: membuka Game Bar. Windows tidak mendeteksi tombol ini selama driver kontroler menyembunyikannya.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
   </data>
   <data name="XboxHoldWindowsDescription" xml:space="preserve">
-    <value>Windows tetap menangani tekanan lama, seperti tanpa Scarlett.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
+    <value>Melakukan apa yang dilakukan Windows: membuka Task View.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
+    <value>Buka Quick access sebagai ganti Game Bar (Eksperimental)</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+    <value>Tombol yang diatur untuk membuka Game Bar atau widget Command Center akan membuka Quick access, bilah samping Scarlett di atas game. Pengaturan tombol Anda tidak berubah: matikan opsi ini untuk kembali.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+  </data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+    <value>{0}: tetap ditangani Windows dan membuka Game Bar sampai driver kontroler yang menyembunyikannya dari Windows disiapkan. Menyiapkannya dari Scarlett akan segera hadir.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Tombol Perangkat</value>
@@ -5840,10 +5836,6 @@
   <data name="DevicePressLeavesNoMenu" xml:space="preserve">
     <value>Pilihan lain membuat menu dalam game tidak memiliki tombol.</value>
     <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
-    <value>Selama ini berlaku, Scarlett mematikan opsi Windows yang membuat kontroler membuka Game Bar, lalu menyalakannya kembali setelahnya.</value>
-    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>Pemetaan Dasar</value>
@@ -6038,5 +6030,59 @@
   </data>
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Mati di game ini</value>
+  </data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>Terbaru</value>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>Game dan aplikasi yang Anda buka muncul di sini.</value>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>Aplikasi langsung ditutup. Semua yang belum disimpan akan hilang.</value>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>Kembali ke Scarlett</value>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>Kembali ke Mode Xbox dengan Scarlett sebagai layar beranda</value>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>Tutup Scarlett</value>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>Tutup Scarlett?</value>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>Tombol controller dan Quick access berhenti berfungsi sampai Scarlett dibuka lagi.</value>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>Tetap di Mode Xbox.</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>Keluar dari Mode Xbox; Scarlett tetap berjalan untuk Quick access</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>Keluar dari Mode Xbox. Scarlett tetap berjalan di latar belakang, jadi Quick access tetap bisa dibuka di desktop.</value>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} tetap berjalan di desktop, jadi tidak ada yang hilang.</value>
+  </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Tambahkan ubin</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>Setel ulang Command Center?</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>Ubinnya kembali seperti semula, dengan urutan dan ukurannya.</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Tambah</value>
   </data>
 </root>

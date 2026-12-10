@@ -5,6 +5,7 @@ using Scarlett.Services;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -12,7 +13,8 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// The shell's panels (Settings and its pages, ≡ Options, Sort and filter, confirmations, pickers, the controller map,
     /// the living room's menus…), the top one taking the controller. While one is open they are the panel layer of the
-    /// surface stack, over every screen (<see cref="SurfaceStack.Panels"/>); when the last closes, the screen under them
+    /// surface stack, over every screen but one opened over them (<see cref="SurfaceStack.PushOverPanels"/>: Quick access's
+    /// card), which tells it how many are open as they open and close; when the last closes, the screen under them
     /// gets the keyboard focus back. The panels draw their own hints and keep their own cursors, so there is nothing to
     /// redraw when one opens or closes over a screen.
     /// </summary>
@@ -72,7 +74,7 @@ namespace Scarlett.Surfaces
             p.Back ??= Pop;
             (host ?? _host).Children.Add(p);
             _panels.Add(p);
-            _surfaces.OpenPanels(this);
+            _surfaces.OpenPanels(this, _panels.Count);
             UpdateScrim();
             _host.DispatcherQueue.TryEnqueue(p.Show); // after it's in the tree, so the slide-in animates
             UiSound.Play(ElementSoundKind.Show);
@@ -91,12 +93,33 @@ namespace Scarlett.Surfaces
                 _surfaces.ClosePanels(this);
                 _focusScreen();
             }
+            else
+            {
+                _surfaces.PanelClosed(_panels.Count);
+                // The last panel opened over a screen that was itself opened over the panels left: it has the presses again.
+                if (_surfaces.PanelsCovered) _focusScreen();
+            }
             UiSound.Play(ElementSoundKind.Hide);
         }
 
         public void CloseAll()
         {
+            if (_panels.Count > 0)
+            {
+                // Rare (a press or a change of screen), and worth a line: which step closed what was open.
+                var callers = new System.Diagnostics.StackTrace(1, false).GetFrames().Take(4).Select(f => f.GetMethod()?.Name);
+                DebugLogger.Log($"[Panels] closing all {_panels.Count} (top: {_panels[^1].Title}), from {string.Join(" ← ", callers)}");
+            }
             while (_panels.Count > 0) Pop();
+        }
+
+        /// <summary>
+        /// Closes the panels over the first <paramref name="depth"/>, top first: those opened over a screen that was itself
+        /// opened over <paramref name="depth"/> panels (SurfaceStack.PanelsUnder), which stay as they are.
+        /// </summary>
+        public void CloseAbove(int depth)
+        {
+            while (_panels.Count > System.Math.Max(0, depth)) Pop();
         }
 
         /// <summary>
@@ -107,13 +130,14 @@ namespace Scarlett.Surfaces
         {
             _panels.RemoveAt(_panels.Count - 1);
             if (_panels.Count == 0) _surfaces.ClosePanels(this);
+            else _surfaces.PanelClosed(_panels.Count);
         }
 
         /// <summary>A panel taken off with <see cref="TakeTop"/> is the top one again (the game page opened from it closed with B).</summary>
         public void PutBack(PadPanel p)
         {
             _panels.Add(p);
-            _surfaces.OpenPanels(this);
+            _surfaces.OpenPanels(this, _panels.Count);
             UpdateScrim();
         }
 

@@ -156,7 +156,7 @@ namespace Scarlett.Layout
 
         /// <summary>The item fields' names, in the order the docs list them.</summary>
         public static readonly IReadOnlyList<string> ItemFields =
-            new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "badge", "installed", "store", "playTime", "lastPlayed" };
+            new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "art.icon", "badge", "installed", "store", "playTime", "lastPlayed" };
 
         /// <summary>
         /// The shape of each feed a generic node can draw from; a feed not listed is a <see cref="FeedShape.Value"/>.
@@ -428,6 +428,8 @@ namespace Scarlett.Layout
                 {
                     "gamemenu.context", "gamemenu.tabs", "gamemenu.tab", "gamemenu.cursor", "gamemenu.actions", "gamemenu.tiles",
                     "gamemenu.switch-to", "gamemenu.power-mode",
+                    // Quick access, the card: its Game tab's sections and the lists in them.
+                    "gamemenu.game.sections", "gamemenu.open-now", "gamemenu.recent", "gamemenu.apps",
                 },
                 new[]
                 {
@@ -435,7 +437,8 @@ namespace Scarlett.Layout
                     Required("gamemenu.resume"), Required("gamemenu.home"), Required("gamemenu.suspend"), Required("gamemenu.close-game"),
                     Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
                     Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
-                    Optional("gamemenu.power.next"),
+                    Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
+                    Optional("gamemenu.open-now.running.select"), Optional("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
                 }),
 
             // Tokens only in the first theme release, so nothing is required of a layout yet.
@@ -535,7 +538,8 @@ namespace Scarlett.Layout
             "homeRow.rowLeft", "homeRow.ringPad", "homeRow.cartridgeLift", "homeRow.groupGap",
             "shelf.tileWidth", "shelf.tileHeight", "shelf.coverWidth", "shelf.coverHeight", "shelf.tileGap", "shelf.bleed", "shelf.glowTop",
             "shelf.glowBottom",
-            "coverGrid.cardInsets", "coverGrid.sideBleed", "coverGrid.topBleed",
+            "coverGrid.cardInsets", "coverGrid.sideBleed", "coverGrid.topBleed", "coverGrid.tileMinWidth", "coverGrid.iconSize",
+            "coverGrid.iconTileHeight",
             "list.rowHeight", "list.headerHeight", "list.indentWidth",
             "settings.railPlainRow", "settings.railSummaryRow", "settings.railMinRow", "settings.railMaxRow", "settings.hubCompactRow",
             "libraryRail.row", "libraryRail.gap", "libraryRail.header",
@@ -543,7 +547,8 @@ namespace Scarlett.Layout
             "gameMenu.sidebarMinWidth", "gameMenu.sidebarMaxWidth", "gameMenu.sidebarInset", "gameMenu.resumeHeight",
             "gameMenu.actionTileHeight", "gameMenu.quickTileGap", "gameMenu.boardMinColumn", "gameMenu.boardMaxColumn",
             "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
-            "gameMenu.settingsTopPad",
+            "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth", "gameMenu.quickPowerTileHeight",
+            "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
         };
