@@ -10,6 +10,15 @@ galleries on [rog.asus.com](https://rog.asus.com). They are not included in Scar
 time one is needed, Scarlett downloads it from ASUS's image server (dlcdnwebimgs.asus.com) and keeps a cropped copy in
 its local cache. The images belong to ASUSTeK.
 
+## Bundled with the app
+
+The PlayStation button faces — the ✕ ○ □ △ marks and the Create and Options symbols the prompts
+draw while a PlayStation pad is connected — come from **PS5 Button Icons and Controls** by
+**Zacksly** (<https://zacksly.itch.io>), licensed **CC BY 3.0**
+(<https://creativecommons.org/licenses/by/3.0/>). The marks are cropped out of the pack's solid
+button discs, because Scarlett draws its own ring around each prompt; the black marks are the
+pack's own. Nothing else is altered.
+
 ## NuGet packages (fetched at build time)
 
 | Package | License |

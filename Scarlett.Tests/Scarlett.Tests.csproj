@@ -19,6 +19,7 @@
     <Compile Include="../Scarlett/Services/ControllerMenuShortcut.cs" Link="Services/ControllerMenuShortcut.cs" />
     <Compile Include="../Scarlett/Services/HatSwitch.cs" Link="Services/HatSwitch.cs" />
     <Compile Include="../Scarlett/Services/DualSense.cs" Link="Services/DualSense.cs" />
+    <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
     <Compile Include="../Scarlett/Services/ArtToneMath.cs" Link="Services/ArtToneMath.cs" />

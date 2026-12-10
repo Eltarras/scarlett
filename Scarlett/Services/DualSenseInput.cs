@@ -119,7 +119,11 @@ namespace Scarlett.Services
                 hwnd = CreateWindowEx(0, "ScarlettDualSense", "", 0, 0, 0, 0, 0, new IntPtr(-3) /* HWND_MESSAGE */, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
                 if (hwnd == IntPtr.Zero) return;
                 Interlocked.Exchange(ref _window, hwnd);
-                if (_running) RegisterDevices(hwnd);
+                if (_running)
+                {
+                    RegisterDevices(hwnd);
+                    RefreshPresence(); // a pad already plugged in at start counts from here, before its first press
+                }
                 else PostMessage(hwnd, WmQuit, IntPtr.Zero, IntPtr.Zero); // stopped while starting
                 while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
                 {
@@ -161,13 +165,17 @@ namespace Scarlett.Services
 
         private static IntPtr WindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
         {
-            if (msg == 0x00FE /* WM_INPUT_DEVICE_CHANGE */ && wParam.ToInt64() == 2 /* GIDC_REMOVAL */)
+            if (msg == 0x00FE /* WM_INPUT_DEVICE_CHANGE */)
             {
-                lock (Lock)
+                if (wParam.ToInt64() == 2 /* GIDC_REMOVAL */)
                 {
-                    Readings.Remove(lParam);
-                    if (Devices.Remove(lParam, out var device)) device?.Release();
+                    lock (Lock)
+                    {
+                        Readings.Remove(lParam);
+                        if (Devices.Remove(lParam, out var device)) device?.Release();
+                    }
                 }
+                RefreshPresence(); // a pad arrived or left: the screens' button faces follow
             }
             if (msg == 0x00FF /* WM_INPUT */)
             {
@@ -216,7 +224,54 @@ namespace Scarlett.Services
                 if (Devices.TryGetValue(handle, out var known)) return known;
             var device = Device.Open(handle);
             lock (Lock) Devices[handle] = device;
+            if (device != null) RefreshPresence(); // it started reporting; a Bluetooth pad's path may name no pad
             return device;
+        }
+
+        /// <summary>Whether a PlayStation pad is connected, and so whether the screens draw its faces.
+        /// A pad counts from the moment it is plugged in or paired — the system's device list names it —
+        /// and for as long as it reports, even when its path names no pad (a Bluetooth one's may not).</summary>
+        private static void RefreshPresence()
+        {
+            lock (Lock)
+            {
+                foreach (var device in Devices.Values)
+                    if (device != null) { PadFace.Set(true); return; }
+            }
+            PadFace.Set(ConnectedPads() > 0);
+        }
+
+        /// <summary>How many of the system's raw input devices are a DualSense or a DualSense Edge.</summary>
+        private static int ConnectedPads()
+        {
+            int size = Marshal.SizeOf<RAWINPUTDEVICELIST>();
+            uint count = 0;
+            GetRawInputDeviceList(null, ref count, size); // how many there are
+            if (count == 0) return 0;
+            var list = new RAWINPUTDEVICELIST[count];
+            uint written = GetRawInputDeviceList(list, ref count, size);
+            if (written != count) // a device arrived between the two calls and the list no longer fits: size it again, once
+            {
+                list = new RAWINPUTDEVICELIST[count];
+                written = GetRawInputDeviceList(list, ref count, size);
+                if (written != count) return 0;
+            }
+            int pads = 0;
+            for (uint i = 0; i < written; i++)
+            {
+                if (list[i].dwType != 2 /* RIM_TYPEHID */) continue;
+                uint length = 0;
+                GetRawInputDeviceInfo(list[i].hDevice, RidiDeviceName, IntPtr.Zero, ref length);
+                if (length == 0) continue;
+                var name = Marshal.AllocHGlobal((int)length * 2 + 2);
+                try
+                {
+                    if (GetRawInputDeviceInfo(list[i].hDevice, RidiDeviceName, name, ref length) == length &&
+                        DualSense.IsDualSensePath(Marshal.PtrToStringUni(name) ?? "")) pads++;
+                }
+                finally { Marshal.FreeHGlobal(name); }
+            }
+            return pads;
         }
 
         /// <summary>One pad: its HID description (preparsed data) and where its axes and hat switch are.</summary>
@@ -414,6 +469,11 @@ namespace Scarlett.Services
 
         [StructLayout(LayoutKind.Sequential)]
         private struct HIDD_ATTRIBUTES { public uint Size; public ushort VendorId, ProductId, VersionNumber; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RAWINPUTDEVICELIST { public IntPtr hDevice; public uint dwType; }
+
+        [DllImport("user32.dll")] private static extern uint GetRawInputDeviceList(RAWINPUTDEVICELIST[]? devices, ref uint count, int size);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern ushort RegisterClassEx(ref WNDCLASSEX wc);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
