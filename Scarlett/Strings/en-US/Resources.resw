@@ -7551,4 +7551,16 @@
     <value>Not a game in your library</value>
     <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab when what is in front (an app, or a game Scarlett doesn't know) isn't in the library</comment>
   </data>
+  <data name="QuickAccessOpenNow" xml:space="preserve">
+    <value>Open now</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — Quick access's Game tab: the heading of the list of games and apps open now (running or suspended), shown in capitals</comment>
+  </data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>Recent</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — Quick access's Game tab: the heading of the list of games and apps played recently that are not open, shown in capitals</comment>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>The app closes right away. Anything unsaved is lost.</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the question before Quick access force closes a library app</comment>
+  </data>
 </root>

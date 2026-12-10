@@ -12,8 +12,8 @@ namespace Scarlett.Surfaces
     /// quick menu, shown as "Quick access": a sidebar beside a game or app that keeps running, with every tab), its tabs in
     /// order and the one showing, the cursor on that tab, the Game tab's buttons (Resume, Home, Suspend, Close game), the
     /// quick tiles for this device (beside them over a game, the Command Center tab in Quick access), the suspended games
-    /// it offers to switch to, and the power mode LT / RT step through. Tabs, buttons and tiles are entries with IDs and
-    /// order hints (<see cref="GameMenuEntries"/>). The settings tabs' cards, the window the menu shows in over a game and
+    /// it offers to switch to, Quick access's Open now and Recent lists, and the power mode LT / RT step through. Tabs,
+    /// buttons, tiles and Quick access's Game tab sections are entries with IDs and order hints (<see cref="GameMenuEntries"/>). The settings tabs' cards, the window the menu shows in over a game and
     /// how a press moves the cursor on screen are the view's (GameMenuSurface).
     /// </summary>
     internal sealed class GameMenuViewModel : SurfaceModel
@@ -21,7 +21,8 @@ namespace Scarlett.Surfaces
         // Data feeds
         public const string ContextFeed = "gamemenu.context", TabsFeed = "gamemenu.tabs", TabFeed = "gamemenu.tab",
             CursorFeed = "gamemenu.cursor", ActionsFeed = "gamemenu.actions", TilesFeed = "gamemenu.tiles",
-            SwitchToFeed = "gamemenu.switch-to", PowerModeFeed = "gamemenu.power-mode";
+            SwitchToFeed = "gamemenu.switch-to", PowerModeFeed = "gamemenu.power-mode",
+            SectionsFeed = "gamemenu.game.sections", OpenNowFeed = "gamemenu.open-now", RecentFeed = "gamemenu.recent";
 
         // The Game tab's buttons, as ActionsFeed lists them: each is also an action.
         public const string Resume = "gamemenu.resume", Home = "gamemenu.home", Suspend = "gamemenu.suspend", CloseGame = "gamemenu.close-game";
@@ -29,7 +30,14 @@ namespace Scarlett.Surfaces
         // Actions
         public const string PreviousTab = "gamemenu.tab.previous", NextTab = "gamemenu.tab.next", SelectTab = "gamemenu.tab.select",
             Select = "gamemenu.select", SwitchTo = "gamemenu.switch-to.select", PowerDown = "gamemenu.power.previous",
-            PowerUp = "gamemenu.power.next", Close = "gamemenu.close", FullMenu = "gamemenu.full-menu";
+            PowerUp = "gamemenu.power.next", Close = "gamemenu.close", FullMenu = "gamemenu.full-menu",
+            SwitchToRunning = "gamemenu.open-now.running.select", StartRecent = "gamemenu.recent.start";
+
+        // Quick access's Game tab sections, as SectionsFeed lists them: the view draws each by its ID.
+        public const string HeaderSection = "header", ActionsSection = "actions", OpenNowSection = "open", RecentSection = "recent";
+
+        /// <summary>The most games and apps Quick access's Recent list shows.</summary>
+        public const int RecentCap = 6;
 
         /// <summary>Where the menu is open, as <see cref="ContextFeed"/> says it.</summary>
         public const string OverGameContext = "game", OverHomeContext = "home", QuickContext = "quick";
@@ -48,18 +56,29 @@ namespace Scarlett.Surfaces
         private readonly Func<JsonObject?> _state;
         private readonly Func<bool> _power;
         private readonly Action<string, object?> _press;
+        private readonly Func<IEnumerable<QuickRow>> _running, _played;
+        private readonly Func<string, bool> _hidden;
         private string _gameKey = "";
+        private bool _frontIsApp;
 
         /// <param name="suspended">The games in Quick Resume.</param>
         /// <param name="state">Command Center's state as the menu last read it (null until it has).</param>
         /// <param name="power">Scarlett controls the device's power here.</param>
-        /// <param name="press">Does what a button or press does, by its ID (with the game's key for <see cref="SwitchTo"/>).</param>
-        public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press)
+        /// <param name="press">Does what a button or press does, by its ID (with the game's key for <see cref="SwitchTo"/>,
+        /// <see cref="SwitchToRunning"/> and <see cref="StartRecent"/>).</param>
+        /// <param name="running">The library games and apps running now (not suspended), for Open now.</param>
+        /// <param name="played">The library's games and apps with when each was last played, for Recent.</param>
+        /// <param name="hidden">A game or app hidden in the library, by its key: Recent leaves it out.</param>
+        public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
+            Func<IEnumerable<QuickRow>>? running = null, Func<IEnumerable<QuickRow>>? played = null, Func<string, bool>? hidden = null)
         {
             _suspended = suspended;
             _state = state;
             _power = power;
             _press = press;
+            _running = running ?? (() => Array.Empty<QuickRow>());
+            _played = played ?? (() => Array.Empty<QuickRow>());
+            _hidden = hidden ?? (_ => false);
 
             AddFeed(ContextFeed, () => Context);
             AddFeed(TabsFeed, () => Tabs);
@@ -69,6 +88,9 @@ namespace Scarlett.Surfaces
             AddFeed(TilesFeed, () => Tiles);
             AddFeed(SwitchToFeed, () => OverHome ? new List<SuspendedGame>() : SwitchTargets(_gameKey));
             AddFeed(PowerModeFeed, () => _state() is { } st && GameMenuState.Bool(st, "scarlett") != false ? GameMenuState.MenuMode(st) : null);
+            AddFeed(SectionsFeed, () => Sections);
+            AddFeed(OpenNowFeed, () => Quick ? OpenNowRows() : new List<QuickRow>());
+            AddFeed(RecentFeed, () => Quick ? RecentRows() : new List<QuickRow>());
 
             // Each of the Game tab's buttons does something only where it is offered (Actions): over Home none is.
             foreach (var entry in GameMenuEntries.Actions)
@@ -77,6 +99,9 @@ namespace Scarlett.Surfaces
                 AddAction(button, _ => Actions.Contains(button) && Press(button));
             }
             AddAction(SwitchTo, arg => !OverHome && arg is string key && key.Length > 0 && Press(SwitchTo, key));
+            // Open now's running rows and Recent's rows are Quick access's only.
+            AddAction(SwitchToRunning, arg => Quick && arg is string key && key.Length > 0 && key != _gameKey && Press(SwitchToRunning, key));
+            AddAction(StartRecent, arg => Quick && arg is string key && key.Length > 0 && key != _gameKey && Press(StartRecent, key));
             AddAction(Close, _ => Press(Close));
             AddAction(FullMenu, _ => Quick && OffersFullMenu && Press(FullMenu));
             AddAction(PreviousTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, -1)));
@@ -107,8 +132,8 @@ namespace Scarlett.Surfaces
         /// <summary>Where it is open, as <see cref="ContextFeed"/> says it.</summary>
         public string Context => OverHome ? OverHomeContext : Quick ? QuickContext : OverGameContext;
 
-        /// <summary>Where it is open and whether over a library game: what its entries' visibility is asked about.</summary>
-        public GameMenuWhere Where => new(Context, _gameKey.Length > 0);
+        /// <summary>Where it is open and whether over a library game or (Quick access only) a library app: what its entries' visibility is asked about.</summary>
+        public GameMenuWhere Where => new(Context, _gameKey.Length > 0 && !_frontIsApp, _gameKey.Length > 0 && _frontIsApp);
 
         /// <summary>The tabs in order, left to right.</summary>
         public IReadOnlyList<MenuTab> Tabs { get; private set; } = GameMenuEntries.TabsIn(OverGameContext);
@@ -133,9 +158,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The Game tab's buttons, in order: over a game all four; in Quick access Resume and Home, and Suspend and Close
-        /// game over a library game; none over Home.
+        /// game over a library game (Close only over a library app: Quick Resume holds games only); none over Home.
         /// </summary>
         public IReadOnlyList<string> Actions => GameMenuEntries.Pick(GameMenuEntries.Actions, Where);
+
+        /// <summary>Quick access's Game tab sections, in order (none elsewhere: the full menu's Game tab is laid out on its own).</summary>
+        public IReadOnlyList<string> Sections => GameMenuEntries.Pick(GameMenuEntries.Sections, Where);
 
         /// <summary>The quick tiles the Game tab (or Quick access's Command Center tab) was last built with (<see cref="PickTiles"/>).</summary>
         public IReadOnlyList<string> Tiles { get; private set; } = Array.Empty<string>();
@@ -160,13 +188,14 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not a library game): its tabs,
+        /// Opened as the quick menu (Quick access), over <paramref name="gameKey"/> (empty: not in the library): its tabs,
         /// on <see cref="QuickMenu.Opening"/> (the Game tab, the cursor on Resume). <paramref name="fullMenu"/>: it offers
-        /// the full menu over that game.
+        /// the full menu over that game. <paramref name="app"/>: the key is a library app's, not a game's.
         /// </summary>
-        public void OpenQuick(string gameKey, bool fullMenu)
+        public void OpenQuick(string gameKey, bool fullMenu, bool app = false)
         {
             Open(QuickContext, QuickMenu.Opening, gameKey);
+            _frontIsApp = app && gameKey.Length > 0; // after Open, which starts over a game
             OffersFullMenu = fullMenu;
         }
 
@@ -180,6 +209,7 @@ namespace Scarlett.Surfaces
             Quick = false;
             OffersFullMenu = false;
             _gameKey = "";
+            _frontIsApp = false;
         }
 
         /// <summary>The tab's rows were built with <paramref name="count"/> things that take the cursor: it stays where it was, within them.</summary>
@@ -215,12 +245,58 @@ namespace Scarlett.Surfaces
         public List<SuspendedGame> SwitchTargets(string gameKey) =>
             _suspended().Where(x => x.Key != gameKey).GroupBy(x => x.Key).Select(x => x.First()).OrderByDescending(x => x.At).ToList();
 
+        /// <summary>Quick access's Open now list as the feeds give it now (<see cref="OpenNow"/>), without what is in front.</summary>
+        public List<QuickRow> OpenNowRows() => OpenNow(_running(), _suspended(), _gameKey);
+
+        /// <summary>Quick access's Recent list as the feeds give it now (<see cref="Recent"/>).</summary>
+        public List<QuickRow> RecentRows()
+        {
+            var suspended = _suspended().ToList();
+            var open = _running().Select(r => r.Id).Concat(suspended.Select(s => s.Key));
+            return Recent(_played(), _hidden, open, _gameKey);
+        }
+
+        /// <summary>
+        /// What is open now, for Quick access's Open now list: the <paramref name="running"/> games and apps (by name),
+        /// then the <paramref name="suspended"/> games (latest suspended first), each once, without <paramref name="front"/>
+        /// (what Quick access is over: it is the header). A game both running and suspended is the suspended one.
+        /// </summary>
+        public static List<QuickRow> OpenNow(IEnumerable<QuickRow> running, IEnumerable<SuspendedGame> suspended, string front)
+        {
+            var frozen = suspended.Where(s => s.Key.Length > 0 && s.Key != front).GroupBy(s => s.Key).Select(g => g.OrderByDescending(s => s.At).First())
+                .OrderByDescending(s => s.At).ToList();
+            var frozenKeys = frozen.Select(s => s.Key).ToHashSet();
+            var rows = running.Where(r => r.Id.Length > 0 && r.Id != front && !frozenKeys.Contains(r.Id)).DistinctBy(r => r.Id)
+                .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(r => r with { State = QuickRowState.Running })
+                .ToList();
+            rows.AddRange(frozen.Select(s => new QuickRow(s.Key, s.Name, QuickRowKind.Game, QuickRowState.Suspended, s.At)));
+            return rows;
+        }
+
+        /// <summary>
+        /// What was played recently and isn't open, for Quick access's Recent list: of <paramref name="played"/> (games
+        /// and apps with when each was last played), those played at all, not hidden, not <paramref name="open"/> (running
+        /// or suspended) and not <paramref name="front"/>, newest first, at most <paramref name="cap"/>.
+        /// </summary>
+        public static List<QuickRow> Recent(IEnumerable<QuickRow> played, Func<string, bool> hidden, IEnumerable<string> open, string front, int cap = RecentCap)
+        {
+            var openKeys = open.ToHashSet();
+            return played.Where(r => r.At != null && r.Id.Length > 0 && r.Id != front && !openKeys.Contains(r.Id) && !hidden(r.Id))
+                .DistinctBy(r => r.Id)
+                .OrderByDescending(r => r.At)
+                .Take(Math.Max(0, cap))
+                .Select(r => r with { State = QuickRowState.None })
+                .ToList();
+        }
+
         private void Open(string context, MenuTab tab, string gameKey)
         {
             OverHome = context == OverHomeContext;
             Quick = context == QuickContext;
             OffersFullMenu = false;
             _gameKey = gameKey;
+            _frontIsApp = false;
             Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
             Tab = TabToOpen(Tabs, tab);
             Cursor = 0;
@@ -261,8 +337,27 @@ namespace Scarlett.Surfaces
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GameProfile = false, bool DesktopControls = false);
 
-    /// <summary>Where the menu is open (<see cref="GameMenuViewModel.Context"/>) and whether over a library game.</summary>
-    internal sealed record GameMenuWhere(string Context, bool HasGame);
+    /// <summary>
+    /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, and whether over a
+    /// library app (Quick access only).
+    /// </summary>
+    internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false);
+
+    /// <summary>A row of Quick access's Open now and Recent lists: a game or an app.</summary>
+    internal enum QuickRowKind { Game, App }
+
+    /// <summary>What a row of Quick access's lists is: running, suspended, or neither (a Recent row).</summary>
+    internal enum QuickRowState { None, Running, Suspended }
+
+    /// <summary>
+    /// One game or app in Quick access's Open now or Recent list.
+    /// </summary>
+    /// <param name="Id">The game's or app's library key.</param>
+    /// <param name="Name">Its name.</param>
+    /// <param name="Kind">A game or an app.</param>
+    /// <param name="State">Running or Suspended (Open now), None (Recent).</param>
+    /// <param name="At">When it was suspended (a suspended row), or last played (a Recent row); null when not known.</param>
+    internal sealed record QuickRow(string Id, string Name, QuickRowKind Kind, QuickRowState State, DateTime? At);
 
     /// <summary>What a quick tile's visibility is asked about: the device, and whether it is for Quick access's Command Center tab.</summary>
     internal sealed record GameMenuTileContext(GameMenuDevice Device, bool Quick);
@@ -301,14 +396,30 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The Game tab's buttons: Resume and Home wherever there is a Game tab; Suspend and Close game only over a library
-        /// game (Quick access can be over any app).
+        /// game (Quick access can be over any app); Close also over a library app (Quick access), which Quick Resume
+        /// doesn't hold, so it has no Suspend.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Actions = new GameMenuEntry<string, GameMenuWhere>[]
         {
             new(GameMenuViewModel.Resume, GameMenuViewModel.Resume, 0, NotOverHome),
             new(GameMenuViewModel.Home, GameMenuViewModel.Home, 100, NotOverHome),
             new(GameMenuViewModel.Suspend, GameMenuViewModel.Suspend, 200, w => NotOverHome(w) && w.HasGame),
-            new(GameMenuViewModel.CloseGame, GameMenuViewModel.CloseGame, 300, w => NotOverHome(w) && w.HasGame),
+            new(GameMenuViewModel.CloseGame, GameMenuViewModel.CloseGame, 300, w => NotOverHome(w) && (w.HasGame || w.HasApp)),
+        };
+
+        private static bool InQuick(GameMenuWhere w) => w.Context == GameMenuViewModel.QuickContext;
+
+        /// <summary>
+        /// Quick access's Game tab sections, top to bottom: the header (what it is over), the actions, Open now (running
+        /// and suspended games and apps) and Recent (played lately, not open). Only in Quick access; a list with nothing
+        /// in it is left out where it is drawn.
+        /// </summary>
+        public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Sections = new GameMenuEntry<string, GameMenuWhere>[]
+        {
+            new(GameMenuViewModel.HeaderSection, GameMenuViewModel.HeaderSection, 0, InQuick),
+            new(GameMenuViewModel.ActionsSection, GameMenuViewModel.ActionsSection, 100, InQuick),
+            new(GameMenuViewModel.OpenNowSection, GameMenuViewModel.OpenNowSection, 200, InQuick),
+            new(GameMenuViewModel.RecentSection, GameMenuViewModel.RecentSection, 300, InQuick),
         };
 
         /// <summary>The quick tiles (<see cref="GameMenuViewModel.TilesFor"/> says when each shows).</summary>

@@ -1896,4 +1896,13 @@
   <data name="UseThisProgram" xml:space="preserve"><value>Usar este programa</value></data>
   <data name="OpenUse" xml:space="preserve"><value>Abrir / usar</value></data>
   <data name="Program0NowStartsWith1" xml:space="preserve"><value>{0} ahora se inicia con {1}</value></data>
+  <data name="QuickAccessOpenNow" xml:space="preserve">
+    <value>Abierto ahora</value>
+  </data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>Recientes</value>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>La aplicación se cierra de inmediato. Se pierde todo lo que no esté guardado.</value>
+  </data>
 </root>

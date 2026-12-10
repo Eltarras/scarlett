@@ -191,6 +191,12 @@ namespace Scarlett.Surfaces
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
         void Launch();
 
+        /// <summary>
+        /// Starts a library game or app at once, as Play on its page does (<see cref="Launch"/>): its page opens and is
+        /// the loading screen straight away, with no second press. Scarlett is expected to be in front already.
+        /// </summary>
+        void StartGame(Game game);
+
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
 

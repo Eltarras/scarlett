@@ -93,6 +93,10 @@ namespace Scarlett.Theming
             public static double ResumeHeight { get; internal set; } = 64;
             /// <summary>The game's art across the top of Quick access's Game tab.</summary>
             public static double QuickBannerHeight { get; internal set; } = 132;
+            /// <summary>The picture's height on a row of Quick access's Recent list (16:9), smaller than an Open now row's.</summary>
+            public static double QuickRecentThumbHeight { get; internal set; } = 40;
+            /// <summary>The round running / suspended mark at the end of a row of Quick access's Open now list.</summary>
+            public static double QuickStateMarkSize { get; internal set; } = 10;
             public static double ActionTileHeight { get; internal set; } = 104;
             public static double QuickTileGap { get; internal set; } = 10;
             public static double BoardMinColumn { get; internal set; } = 340;

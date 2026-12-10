@@ -359,6 +359,12 @@ namespace Scarlett.Pages
 
         void IShellHost.Launch() => _launch.Launch();
 
+        void IShellHost.StartGame(Game game)
+        {
+            _gamePage.OpenGame(game);
+            if (_gamePage.LaunchGame?.Key == game.Key) _launch.Launch();
+        }
+
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
         void IShellHost.ClosePanel() => Pop();

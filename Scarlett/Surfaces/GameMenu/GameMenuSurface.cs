@@ -69,6 +69,12 @@ namespace Scarlett.Surfaces
             /// <summary>X: force close (for a suspended game's card), after a confirmation.</summary>
             public SuspendedGame? Suspended;
             /// <summary>
+            /// X: close it, after a question (a row of Quick access's Open now list). <see cref="XLabel"/> is what the
+            /// list's "X  …" hint says while the cursor is on it.
+            /// </summary>
+            public Action? X;
+            public string? XLabel;
+            /// <summary>
             /// A takes hold of it (a slider tile): Left / Right then go to <see cref="Adjust"/> and focus stays on it until
             /// A or B lets go. Not held, Left / Right move the focus as usual.
             /// </summary>
@@ -103,7 +109,8 @@ namespace Scarlett.Surfaces
             _homeSurface = homeSurface;
             _livingRoom = livingRoom;
             _ui = ui;
-            _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press);
+            _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press,
+                QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key));
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
         }
 
@@ -163,6 +170,8 @@ namespace Scarlett.Surfaces
                 case GameMenuViewModel.Suspend: MenuSuspend(); break;
                 case GameMenuViewModel.CloseGame: MenuAskClose(); break;
                 case GameMenuViewModel.SwitchTo when argument is string key: MenuSwitchTo(key); break;
+                case GameMenuViewModel.SwitchToRunning when argument is string key: QuickSwitchToRunning(key); break;
+                case GameMenuViewModel.StartRecent when argument is string key: QuickStartRecent(key); break;
                 case GameMenuViewModel.Close:
                     if (_menuQuick) CloseQuickMenu("B", giveBack: true);
                     else if (_menuHome) CloseHomeMenu();
@@ -1140,19 +1149,29 @@ namespace Scarlett.Surfaces
                 : L10n.Format("0Suspended", g.Name), ms: 3500);
         }
 
+        /// <summary>
+        /// Leaving the game under the menu for another game or app (Switch to, and Quick access's Open now and Recent
+        /// rows): it is suspended first when Settings say so (Suspend on switch), otherwise left running (marked paused
+        /// for Return to game when the menu paused it). False when it should have been suspended and couldn't be: the
+        /// switch stops there, with a message. An app in front (Quick access) is left as it is: Quick Resume holds games.
+        /// </summary>
+        private bool SuspendMenuGameForSwitch()
+        {
+            var g = _menuGame;
+            if (g == null || g.IsApp || QuickResume.IsSuspended(g.Key)) return true;
+            if (SettingsStore.Data.AutoSuspendOnSwitch)
+            {
+                var error = SuspendMenuGame(g);
+                if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), ms: 4500); return false; }
+            }
+            else if (_menuPaused) _homeFeed.PausedKey = g.Key;
+            return true;
+        }
+
         /// <summary>Resume another game, following the user's automatic suspension preference.</summary>
         private async void MenuSwitchTo(string key)
         {
-            var g = _menuGame;
-            if (g != null && !QuickResume.IsSuspended(g.Key))
-            {
-                if (SettingsStore.Data.AutoSuspendOnSwitch)
-                {
-                    var error = SuspendMenuGame(g);
-                    if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), ms: 4500); return; }
-                }
-                else if (_menuPaused) _homeFeed.PausedKey = g.Key;
-            }
+            if (!SuspendMenuGameForSwitch()) return;
             HandFocusFromMenuWindow(App.MainHwnd); // the resume screen is Scarlett's
             HideGameMenu();
             var next = LibraryService.Games.FirstOrDefault(x => x.Key == key);
@@ -1216,22 +1235,25 @@ namespace Scarlett.Surfaces
             ShowMenuDialog();
         }
 
+        /// <summary>What Close game closes: the game under the menu, or in Quick access the library app it is over.</summary>
+        private Game? MenuCloseTarget => _menuGame ?? (_menuQuick ? _menuApp : null);
+
         private void MenuStartClose()
         {
-            if (_menuGame == null) return;
+            if (MenuCloseTarget is not { } target) return;
             _menuClose = "closing";
             _menuCloseAt = DateTime.UtcNow;
             ThawMenuGame();
-            GameSession.RequestClose(_menuGame);
+            GameSession.RequestClose(target);
             ShowMenuDialog();
         }
 
         private void MenuCloseTick()
         {
-            if (_menuClose != "closing" || _menuGame == null) return;
-            if (!GameSession.IsRunning(_menuGame))
+            if (_menuClose != "closing" || MenuCloseTarget is not { } target) return;
+            if (!GameSession.IsRunning(target))
             {
-                var name = _menuGame.Name;
+                var name = target.Name;
                 _menuClose = "";
                 ReturnHomeFromGameMenu();
                 ShowToast(L10n.Format("0Closed", name));
@@ -1242,9 +1264,9 @@ namespace Scarlett.Surfaces
 
         private void MenuForceClose()
         {
-            if (_menuGame == null) return;
-            var name = _menuGame.Name;
-            GameSession.ForceClose(_menuGame);
+            if (MenuCloseTarget is not { } target) return;
+            var name = target.Name;
+            GameSession.ForceClose(target);
             _menuClose = "";
             ReturnHomeFromGameMenu();
             ShowToast(L10n.Format("0Closed", name));
@@ -1259,14 +1281,16 @@ namespace Scarlett.Surfaces
             _menuDialog = null;
             if (_menuClose == "") return;
             bool slow = _menuClose == "closing" && DateTime.UtcNow - _menuCloseAt > TimeSpan.FromSeconds(4);
-            string title = _menuClose == "ask" ? L10n.Format("Close0", _menuGame?.Name)
-                : slow ? L10n.Get("StillClosing") : L10n.Format("Closing0", _menuGame?.Name);
+            var target = MenuCloseTarget;
+            bool app = target?.IsApp == true;
+            string title = _menuClose == "ask" ? L10n.Format("Close0", target?.Name)
+                : slow ? L10n.Get("StillClosing") : L10n.Format("Closing0", target?.Name);
             string text = _menuClose == "ask"
-                ? L10n.Get("TheGameClosesRightAwayAnythingSince")
+                ? L10n.Get(app ? "QuickAccessAppClosesRightAway" : "TheGameClosesRightAwayAnythingSince")
                 : slow ? L10n.Get("TheGameHasntExitedYetItMayBeSaving")
                        : L10n.Get("WaitingForTheGameToSaveAndExit");
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 0) };
-            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get("CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
+            if (_menuClose == "ask") { buttons.Children.Add(DialogButton("A", L10n.Get(app ? "Close" : "CloseGame"), true, Palette.Danger)); buttons.Children.Add(DialogButton("B", L10n.Get("Cancel"), false)); }
             else if (slow)
             {
                 buttons.Children.Add(DialogButton("Y", L10n.Get("ForceClose"), true, Palette.Danger));
@@ -1428,6 +1452,9 @@ namespace Scarlett.Surfaces
                 case PadButton.X when cur.Suspended != null:
                     AskKillSuspended(cur.Suspended);
                     return;
+                case PadButton.X when cur.X != null:
+                    cur.X();
+                    return;
                 case PadButton.A:
                     ActivateMenuItem(cur);
                     UiSound.Play(ElementSoundKind.Invoke);
@@ -1546,7 +1573,11 @@ namespace Scarlett.Surfaces
                 _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Paint(Palette.Clear);
             }
             if (_menuCloseHint != null)
-                _menuCloseHint.Visibility = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count && (_menuItems[_model.Cursor].Close != null || _menuItems[_model.Cursor].Suspended != null) ? Visibility.Visible : Visibility.Collapsed;
+            {
+                var at = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count ? _menuItems[_model.Cursor] : null;
+                _menuCloseHint.Visibility = at != null && (at.Close != null || at.Suspended != null || at.X != null) ? Visibility.Visible : Visibility.Collapsed;
+                if (_menuCloseHintLabel != null && at?.XLabel is { } label) _menuCloseHintLabel.Text = label;
+            }
             if (_menuHintsNormal != null) _menuHintsNormal.Visibility = _menuGrabbed == null ? Visibility.Visible : Visibility.Collapsed;
             if (_menuHintsGrab != null) _menuHintsGrab.Visibility = _menuGrabbed != null ? Visibility.Visible : Visibility.Collapsed;
             UpdateMenuDetail();
@@ -2035,6 +2066,7 @@ namespace Scarlett.Surfaces
             _menuHud = null;
             _menuTabMarks.Clear();
             _menuCloseHint = null;
+            _menuCloseHintLabel = null;
             _menuPowerHint = null;
             _menuPauseIcon = null;
             _menuPauseLabel = null;
@@ -2790,7 +2822,7 @@ namespace Scarlett.Surfaces
             _menuDetailShown = null;
             _menuTileIds = null;
             _menuTileDevice = null;
-            if (_menuSidebar != null) _menuCloseHint = null; // the sidebar's is on its Game tab (the full menu's in its footer)
+            if (_menuSidebar != null) _menuCloseHint = _menuCloseHintLabel = null; // the sidebar's is on its Game tab (the full menu's in its footer)
             if (!_menuRail) _menuLiveStatus = null; // the top bar's is in the Game tab's hero
             // The performance overlay would sit on the menu's top bar; it stays only where its own settings are. Over
             // Home it is left alone: the menu isn't over a game there. Beside the quick menu it stays up, moved clear of it.

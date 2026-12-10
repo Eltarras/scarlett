@@ -158,7 +158,7 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Media viewer | `mediaviewer.stage` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
 | Side panels | `panel` (title, `padList`, hints) with its side and width as parameters |
-| In-game menu | `gamemenu.tabs`, `gamemenu.page`; Quick access (the `quick` context) is built from `gamemenu.tabs`, `gamemenu.game.header`, `gamemenu.game.actions`, `gamemenu.switchList`, `gamemenu.tileGrid`, `gamemenu.fullMenu` and `gamemenu.foot`, not yet named to layouts |
+| In-game menu | `gamemenu.tabs`, `gamemenu.page`; Quick access (the `quick` context) is built from `gamemenu.tabs`, `gamemenu.game.header`, `gamemenu.game.actions`, `gamemenu.listHeading`, `gamemenu.openNow`, `gamemenu.recent`, `gamemenu.listRow` (both lists' rows, Recent's compact), `gamemenu.tileGrid`, `gamemenu.fullMenu` and `gamemenu.foot`, not yet named to layouts |
 
 The in-game menu and Settings start with these few large parts. Their insides are the most hand-built code in
 Scarlett (the menu's view is 3,900 lines), and cutting them finer can wait until an author asks for it: a part can be

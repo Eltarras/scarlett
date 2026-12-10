@@ -5,6 +5,7 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
+using Scarlett.Services.Power;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
@@ -15,10 +16,13 @@ namespace Scarlett.Surfaces
     /// <summary>
     /// Quick access's Game tab: the full menu's Game tab laid out for a narrow column, doing what it does with the same
     /// commands, questions and messages (MenuGoHome's Quick access form, MenuSuspend, MenuAskClose, MenuSwitchTo,
-    /// AskKillSuspended). Its parts, each built on its own and knowing nothing of the others' insides (as
-    /// docs/layout-renderer.md cuts a screen into parts): the game's header, its actions (the Resume bar, then a tile for
-    /// each other button the model offers), and the list of games to switch to with the memory they hold. Built only
-    /// while the tab shows, with no timer of its own: the header's status line is the menu's, kept current by its state.
+    /// AskKillSuspended), plus what else is open and what was played lately. Its sections are the model's
+    /// (GameMenuEntries.Sections), each drawn by a part built on its own and knowing nothing of the others' insides (as
+    /// docs/layout-renderer.md cuts a screen into parts): the header (what it is over), the actions (the Resume bar,
+    /// then a tile for each other button the model offers), Open now (running and suspended games and apps, with the
+    /// memory the suspended ones hold) and Recent; the two lists share a heading part and a row part. Built only while
+    /// the tab shows, with no timer of its own: the header's status line is the menu's, kept current by its state, and
+    /// the lists are read from what Scarlett already knows (PowerService's scan, Quick Resume, the library).
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
@@ -31,9 +35,40 @@ namespace Scarlett.Surfaces
             _ => ("", L10n.Get("Resume")),
         };
 
+        /// <summary>The library app Quick access is over, when it is over one rather than a library game (OpenQuickMenu).</summary>
+        private Game? _menuApp;
+        /// <summary>The name of the program Quick access is over when it is in neither list (null: not known).</summary>
+        private string? _menuProgramName;
+        /// <summary>Games and apps closed from Open now while Quick access is open: left out until their processes are seen gone.</summary>
+        private readonly HashSet<string> _quickClosed = new();
+        /// <summary>The words of the Open now heading's "X  …" hint, which say what X does on the row with the cursor.</summary>
+        private TextBlock? _menuCloseHintLabel;
+
+        /// <summary>The library games and apps running now, for the model's Open now list (GameMenuViewModel.OpenNow).</summary>
+        private IEnumerable<QuickRow> QuickRunningRows() =>
+            PowerService.RunningGames().Concat(PowerService.RunningApps())
+                .Where(g => !_quickClosed.Contains(g.Key))
+                .Select(g => new QuickRow(g.Key, g.Name, g.IsApp ? QuickRowKind.App : QuickRowKind.Game, QuickRowState.Running, null));
+
         /// <summary>
-        /// The Game tab in Quick access: header, actions and Switch to, one under the other across the sidebar's list
-        /// width, scrolling when they don't fit. The cursor starts on Resume.
+        /// The library's games and apps that have been played, with when, for the model's Recent list
+        /// (GameMenuViewModel.Recent). Home's Jump back in (LibraryService.Recent, games only) is left as it is.
+        /// </summary>
+        private static IEnumerable<QuickRow> QuickPlayedRows() =>
+            LibraryService.Games.Concat(LibraryService.Apps)
+                .Where(g => g.LastPlayed > 0)
+                .Select(g => new QuickRow(g.Key, g.Name, g.IsApp ? QuickRowKind.App : QuickRowKind.Game, QuickRowState.None,
+                    DateTimeOffset.FromUnixTimeSeconds(g.LastPlayed).LocalDateTime));
+
+        /// <summary>The library app <paramref name="window"/> belongs to, if it is one (not a game: GameForForegroundProcess has said no).</summary>
+        private static Game? QuickMenuAppIn(IntPtr window) =>
+            PowerService.GameOrAppForForegroundProcess(DesktopControlsService.WindowProcessId(window)) is { IsApp: true } app ? app : null;
+
+        /// <summary>
+        /// The Game tab in Quick access: the sections the model lists (GameMenuEntries.Sections: header, actions, Open
+        /// now, Recent), one under the other across the sidebar's list width, each drawn by its part, scrolling when they
+        /// don't fit. The cursor starts on Resume; Down goes through the action tiles, Open now's rows, Recent's rows,
+        /// then the Full menu row.
         /// </summary>
         private void BuildQuickGameTab()
         {
@@ -43,25 +78,40 @@ namespace Scarlett.Surfaces
                 Padding = new Thickness(0, SettingsTopPad, 0, SidebarInset),
             };
             _menuList = column; // follows the sidebar's width (FitMenuList)
-            column.Children.Add(QuickGameHeader());
-            column.Children.Add(QuickGameActions());
-            var others = _model.SwitchTargets(_menuGame?.Key ?? "");
-            if (others.Count > 0) column.Children.Add(QuickSwitchList(others));
+            _menuCloseHintLabel = null;
+            // Each row's game or app, by key, looked up once for the tab.
+            var library = new Dictionary<string, Game>();
+            foreach (var g in LibraryService.Games.Concat(LibraryService.Apps)) library.TryAdd(g.Key, g);
+            foreach (var section in _model.Sections)
+                if (QuickGameSection(section, library) is { } part) column.Children.Add(part);
             _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
         }
 
+        /// <summary>A section of the Game tab, by its ID; null for one with nothing to show (an empty list) or not known here.</summary>
+        private FrameworkElement? QuickGameSection(string id, IReadOnlyDictionary<string, Game> library) => id switch
+        {
+            GameMenuViewModel.HeaderSection => QuickGameHeader(),
+            GameMenuViewModel.ActionsSection => QuickGameActions(),
+            GameMenuViewModel.OpenNowSection => QuickOpenNowList(_model.OpenNowRows(), library),
+            GameMenuViewModel.RecentSection => QuickRecentList(_model.RecentRows(), library),
+            _ => null,
+        };
+
         /// <summary>
-        /// The header part: the game's art across the sidebar with its name and status line over the art's darkened foot
-        /// (QuickGameBanner), or just the two lines where there is no art to show (what is in front isn't a library game,
-        /// or its art isn't on disk). The status line, running · playing for · FPS, is kept current by ApplyMenuState.
+        /// The header part: the art of the game or library app in front across the sidebar with its name and status line
+        /// over the art's darkened foot (QuickGameBanner), or just the two lines where there is no art to show (what is
+        /// in front isn't in the library, or its art isn't on disk); outside the library the title is the program's name
+        /// ("Not a game in your library" when it has none). The status line, running · playing for · FPS, is kept current
+        /// by ApplyMenuState.
         /// </summary>
         private FrameworkElement QuickGameHeader()
         {
-            string? art = _menuGame is { } game ? game.LocalHero ?? game.LocalLandscape ?? game.LocalCover : null;
+            var front = _menuGame ?? _menuApp;
+            string? art = front is { } game ? game.LocalHero ?? game.LocalLandscape ?? game.LocalCover : null;
             bool banner = art != null && ClipSheet.ArtBrush(art, QuickBannerPixels) != null;
             var title = new TextBlock
             {
-                Text = _menuGame?.Name ?? L10n.Get("QuickAccessNoGame"), FontSize = banner ? TypeRamp.Title : TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
+                Text = front?.Name ?? _menuProgramName ?? L10n.Get("QuickAccessNoGame"), FontSize = banner ? TypeRamp.Title : TypeRamp.TitleLarge, FontWeight = TypeRamp.DisplayWeight,
                 TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2, TextWrapping = TextWrapping.WrapWholeWords,
             };
             var status = new TextBlock { FontSize = TypeRamp.Body, Foreground = Paint(Palette.TextBody), Text = MenuStatusLine(), TextTrimming = TextTrimming.CharacterEllipsis };
@@ -97,7 +147,8 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The actions part: Resume across the top (A closes the sidebar and the game is in front again), then the model's
-        /// other buttons as tiles side by side (Home, Suspend and Close game over a library game; Home alone otherwise).
+        /// other buttons as tiles side by side (Home, Suspend and Close game over a library game; Home and Close over a
+        /// library app; Home alone otherwise).
         /// </summary>
         private FrameworkElement QuickGameActions()
         {
@@ -133,6 +184,7 @@ namespace Scarlett.Surfaces
             {
                 var id = tiles[i];
                 var (glyph, label) = GameActionLook(id);
+                if (id == GameMenuViewModel.CloseGame && _menuGame == null) label = L10n.Get("Close"); // over a library app
                 var tile = new Border
                 {
                     Height = QuickTileHeight, CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusMedium), Background = TileFill,
@@ -155,45 +207,75 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Switch to part: its heading (with "X  Close suspended game" while the cursor is on one of its games), a row
-        /// for each game frozen by Quick Resume, latest first (the game's art, its name and how long ago it was
-        /// suspended), and the memory they hold. A switches to the game as the full menu's shelf does, suspending the one
-        /// in front first if the setting says so; X force closes it after the full menu's question (Y is Full menu here).
-        /// No gameplay clips: a still picture, so nothing plays beside the game.
+        /// A list's heading part ("OPEN NOW", "RECENT"), in the cards' heading style, with an "X  …" hint at its right
+        /// when <paramref name="closeHint"/> (shown while the cursor is on a row X closes, saying what X does there).
         /// </summary>
-        private FrameworkElement QuickSwitchList(List<SuspendedGame> others)
+        private FrameworkElement QuickListHeading(string title, bool closeHint)
         {
             var head = new Grid();
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             head.Children.Add(new TextBlock
             {
-                Text = L10n.Get("SwitchToHeading"), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing,
-                Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center,
+                Text = title.ToUpperInvariant(), FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, CharacterSpacing = TypeRamp.OverlineSpacing,
+                Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
             });
-            var closeHint = new StackPanel
+            if (!closeHint) return head;
+            var label = new TextBlock { Text = L10n.Get("CloseSuspendedGame"), FontSize = TypeRamp.Label, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center };
+            var hint = new StackPanel
             {
                 Orientation = Orientation.Horizontal, Spacing = Shape.RadiusSmall, Visibility = Visibility.Collapsed,
-                Children = { PadPanel.Glyph("X"), new TextBlock { Text = L10n.Get("CloseSuspendedGame"), FontSize = TypeRamp.Label, Foreground = Paint(MenuMuted), VerticalAlignment = VerticalAlignment.Center } },
+                Children = { PadPanel.Glyph("X"), label },
             };
-            Grid.SetColumn(closeHint, 1);
-            head.Children.Add(closeHint);
-            _menuCloseHint = closeHint;
+            Grid.SetColumn(hint, 1);
+            head.Children.Add(hint);
+            _menuCloseHint = hint;
+            _menuCloseHintLabel = label;
+            return head;
+        }
 
-            var list = new StackPanel { Spacing = QuickTileGap, Children = { head } };
-            int row = 2;
-            foreach (var other in others)
+        /// <summary>
+        /// The Open now part: its heading, a row for each library game or app open now besides the one in front (the
+        /// model's order: running ones by name, then suspended ones, latest first), and the memory the suspended games
+        /// hold. A on a running row brings it to the front (QuickSwitchToRunning); on a suspended one it is resumed as the
+        /// full menu's Switch to does (MenuSwitchTo); either way the game in front is suspended first when the setting
+        /// says so. X closes it after a question: a suspended game with the full menu's (AskKillSuspended), a running
+        /// one with Close game's (AskCloseRunning). Y is Full menu here. Nothing when nothing else is open.
+        /// </summary>
+        private FrameworkElement? QuickOpenNowList(List<QuickRow> rows, IReadOnlyDictionary<string, Game> library)
+        {
+            if (rows.Count == 0) return null;
+            var list = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("QuickAccessOpenNow"), closeHint: true) } };
+            foreach (var row in rows)
             {
-                var el = QuickSwitchRow(other);
+                library.TryGetValue(row.Id, out var game);
+                var el = QuickListRow(row, game, compact: false);
                 list.Children.Add(el);
-                var key = other.Key;
-                var item = AddItem(el, row++, 0, () => _model.Run(GameMenuViewModel.SwitchTo, key));
-                item.Suspended = other;
+                var key = row.Id;
+                MenuItem item;
+                if (row.State == QuickRowState.Suspended)
+                {
+                    item = AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchTo, key));
+                    if (QuickResume.Games.FirstOrDefault(x => x.Key == key) is { } frozen)
+                    {
+                        item.X = () => AskKillSuspended(frozen);
+                        item.XLabel = L10n.Get("CloseSuspendedGame");
+                    }
+                }
+                else
+                {
+                    item = AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.SwitchToRunning, key));
+                    if (game != null)
+                    {
+                        item.X = () => AskCloseRunning(game);
+                        item.XLabel = L10n.Get(game.IsApp ? "Close" : "CloseGame");
+                    }
+                }
                 item.Idle = Paint(MenuTileEdge);
             }
 
             long held = QuickResume.Games.Sum(x => x.CommitBytes);
-            if (held > 0)
+            if (held > 0 && rows.Any(r => r.State == QuickRowState.Suspended))
                 list.Children.Add(new TextBlock
                 {
                     Text = L10n.Format("Text000GBHeldBySuspendedGames", held / 1073741824.0),
@@ -202,47 +284,150 @@ namespace Scarlett.Surfaces
             return list;
         }
 
-        /// <summary>One game in the Switch to list: its picture (the art on disk, or Scarlett's copy, as the shelf's cards get it), name and "Suspended … ago".</summary>
-        private Border QuickSwitchRow(SuspendedGame other)
+        /// <summary>
+        /// The Recent part: its heading and a compact row for each library game or app played lately that isn't open
+        /// (the model's: newest first, at most GameMenuViewModel.RecentCap, none hidden in the library). A starts it
+        /// (QuickStartRecent). No X. Nothing when there is nothing to list.
+        /// </summary>
+        private FrameworkElement? QuickRecentList(List<QuickRow> rows, IReadOnlyDictionary<string, Game> library)
         {
-            var game = LibraryService.Games.FirstOrDefault(x => x.Key == other.Key);
+            if (rows.Count == 0) return null;
+            var list = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("QuickAccessRecent"), closeHint: false) } };
+            foreach (var row in rows)
+            {
+                library.TryGetValue(row.Id, out var game);
+                var el = QuickListRow(row, game, compact: true);
+                list.Children.Add(el);
+                var key = row.Id;
+                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)).Idle = Paint(MenuTileEdge);
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// One game or app in Quick access's lists: its picture (the art on disk, or Scarlett's copy, as the shelf's cards
+        /// get it; a game mark under it until there is one), its name and a line under it ("Running", "Suspended 5 min
+        /// ago", "Last played …"), and on an Open now row a round mark at its end, in the colours Home marks a running and
+        /// a suspended game with. <paramref name="compact"/> (Recent): a smaller picture, the name in regular weight, no
+        /// mark and less padding. No gameplay clips: a still picture, so nothing plays beside the game.
+        /// </summary>
+        private Border QuickListRow(QuickRow row, Game? game, bool compact)
+        {
+            double height = compact ? Metrics.GameMenu.QuickRecentThumbHeight : ResumeHeight;
             string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
             var thumb = new Border
             {
-                Height = ResumeHeight, Width = Math.Round(ResumeHeight * 16 / 9), CornerRadius = Shape.CornerLarge,
+                Height = height, Width = Math.Round(height * 16 / 9), CornerRadius = compact ? Shape.CornerMedium : Shape.CornerLarge,
                 Background = art != null ? ClipSheet.ArtBrush(art) : null,
             };
-            // Under the picture: a game mark on a faint tile, seen while there is no picture (none yet, or its file is gone).
             var picture = new Grid
             {
                 Children =
                 {
                     new Border
                     {
-                        CornerRadius = Shape.CornerLarge, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
-                        Child = new FontIcon { Glyph = "\uE7FC" /* Game */, FontSize = TypeRamp.Title, Foreground = Paint(MenuMuted) },
+                        CornerRadius = thumb.CornerRadius, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
+                        Child = new FontIcon { Glyph = "\uE7FC" /* Game */, FontSize = compact ? TypeRamp.Body : TypeRamp.Title, Foreground = Paint(MenuMuted) },
                     },
                     thumb,
                 },
             };
             if (art == null && game != null) _ = FillCardArtAsync(thumb, game);
 
+            string line = row.State switch
+            {
+                QuickRowState.Running => L10n.Get("Running"),
+                QuickRowState.Suspended => L10n.Format("Suspended0Ago", Duration(DateTime.Now - (row.At ?? DateTime.Now))),
+                _ => row.At is DateTime at ? L10n.Get("LastPlayed2") + RelativeTime.Ago(new DateTimeOffset(at).ToUnixTimeSeconds()) : "",
+            };
             var words = new StackPanel
             {
-                Spacing = Shape.RingGap, VerticalAlignment = VerticalAlignment.Center,
+                Spacing = compact ? 0 : Shape.RingGap, VerticalAlignment = VerticalAlignment.Center,
                 Children =
                 {
-                    new TextBlock { Text = other.Name, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = L10n.Format("Suspended0Ago", Duration(DateTime.Now - other.At)), FontSize = TypeRamp.Label, Foreground = Paint(MenuMuted), TextTrimming = TextTrimming.CharacterEllipsis },
+                    new TextBlock
+                    {
+                        Text = row.Name, FontSize = compact ? TypeRamp.Body : TypeRamp.BodyLarge, FontWeight = compact ? TypeRamp.Regular : TypeRamp.Bold,
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                    },
+                    new TextBlock { Text = line, FontSize = TypeRamp.Label, Foreground = Paint(MenuMuted), TextTrimming = TextTrimming.CharacterEllipsis },
                 },
             };
             var g = new Grid { ColumnSpacing = QuickTileGap };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.Children.Add(picture);
             Grid.SetColumn(words, 1);
             g.Children.Add(words);
-            return new Border { CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusMedium), Background = TileFill, Child = g };
+            if (!compact && row.State != QuickRowState.None)
+            {
+                // Home's marks: its running game's line is in the accent, a suspended one's in the secondary text colour.
+                var mark = new Microsoft.UI.Xaml.Shapes.Ellipse
+                {
+                    Width = Metrics.GameMenu.QuickStateMarkSize, Height = Metrics.GameMenu.QuickStateMarkSize, VerticalAlignment = VerticalAlignment.Center,
+                    Fill = row.State == QuickRowState.Running ? Palette.AccentBrush : Paint(Palette.TextSecondary),
+                    Margin = new Thickness(0, 0, Shape.RadiusSmall, 0),
+                };
+                Grid.SetColumn(mark, 2);
+                g.Children.Add(mark);
+            }
+            return new Border
+            {
+                CornerRadius = Shape.CornerXL, Padding = new Thickness(compact ? Shape.RadiusSmall : Shape.RadiusMedium), Background = TileFill, Child = g,
+            };
+        }
+
+        /// <summary>
+        /// X on a running row of Open now: Close game's question (Close &lt;name&gt;?, it closes at once and unsaved work is
+        /// lost), then the game or app is force closed as Close game closes the one in front (GameSession.ForceClose,
+        /// every process of it), the list is drawn again without it, and Quick access stays open.
+        /// </summary>
+        private void AskCloseRunning(Game g) =>
+            AskInMenu(L10n.Format("Close0", g.Name), L10n.Get(g.IsApp ? "QuickAccessAppClosesRightAway" : "TheGameClosesRightAwayAnythingSince"),
+                L10n.Get(g.IsApp ? "Close" : "CloseGame"), () =>
+                {
+                    GameSession.ForceClose(g);
+                    _quickClosed.Add(g.Key); // the scan sees it gone only later
+                    ShowToast(L10n.Format("0Closed", g.Name));
+                    if (QuickOpen) FillMenuBody();
+                }, Palette.Danger);
+
+        /// <summary>
+        /// A on a running row of Open now: the game in front is suspended first when Settings say so (as Switch to
+        /// does), the focus is handed from the sidebar to the other game's window while the sidebar still has it, the
+        /// sidebar closes, and the other game or app is brought to the front as Home's Return to game does
+        /// (HomeFeed.ReturnToRunning). With no window to bring up, Scarlett goes Home and says so.
+        /// </summary>
+        private void QuickSwitchToRunning(string key)
+        {
+            if (!QuickOpen || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            if (!SuspendMenuGameForSwitch()) return;
+            var window = GameSession.MainWindow(next);
+            DebugLogger.Log($"[QuickMenu] switching to {next.Name}, running (window 0x{window.ToInt64():X})");
+            if (window == IntPtr.Zero)
+            {
+                ReturnHomeFromGameMenu();
+                _homeFeed.ReturnToRunning(next); // says it couldn't find the window
+                return;
+            }
+            HandFocusFromMenuWindow(window);
+            HideGameMenu();
+            _homeFeed.ReturnToRunning(next);
+        }
+
+        /// <summary>
+        /// A on a Recent row: the game in front is suspended first when Settings say so (otherwise it keeps running), the
+        /// sidebar hands the focus to Scarlett and closes, Scarlett comes to the front at Home, and the game or app starts
+        /// at once with the normal launch flow, its page as the loading screen (IShellHost.StartGame, LaunchSurface.Launch).
+        /// </summary>
+        private void QuickStartRecent(string key)
+        {
+            if (!QuickOpen || LibraryService.Games.Concat(LibraryService.Apps).FirstOrDefault(x => x.Key == key) is not { } next) return;
+            if (!SuspendMenuGameForSwitch()) return;
+            DebugLogger.Log($"[QuickMenu] starting {next.Name} from Recent");
+            ReturnHomeFromGameMenu(); // hands the focus to Scarlett while the sidebar has it, closes it, Home in front
+            _host.StartGame(next);
         }
     }
 }

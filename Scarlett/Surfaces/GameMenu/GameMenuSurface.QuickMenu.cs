@@ -15,8 +15,8 @@ namespace Scarlett.Surfaces
     /// It takes Game Bar's place. It is the Home sidebar's frame (BuildSidebarFrame) in a window of its own at the left of
     /// the game's display, which takes the focus as Game Bar does, so the game stops reading the controller while it is
     /// open; it slides in and out as the Home sidebar does, and is slightly see-through. Tabs, as the model lists them
-    /// (GameMenuEntries): Game (the game's header, Resume, Home / Suspend / Close game and the games to switch to:
-    /// GameMenuSurface.QuickGameTab.cs; it opens there, on Resume, QuickMenu.Opening), Command Center (the Power tile and
+    /// (GameMenuEntries): Game (the header, Resume, Home / Suspend / Close game, what else is open now and what was
+    /// played recently: GameMenuSurface.QuickGameTab.cs; it opens there, on Resume, QuickMenu.Opening), Command Center (the Power tile and
     /// the quick tiles, the widget's among them), Controller and System; a Full menu row (Y) hands over to the full
     /// in-game menu over a library game. It is this surface's third presentation and shares its state
     /// (<see cref="_menuOpen"/>, the model's tabs and cursor, the rows and tiles, the Game tab's commands) with the other
@@ -92,9 +92,14 @@ namespace Scarlett.Surfaces
 
             _menuGame = game;
             _menuHwnd = target;
+            // Over something that isn't a library game: a library app is what is in front, named and closed as a game is
+            // (not suspended); anything else is named by its program.
+            _menuApp = game == null ? QuickMenuAppIn(target) : null;
+            _menuProgramName = game == null && _menuApp == null ? DesktopControlsService.ProgramName(target) : null;
+            _quickClosed.Clear();
             _menuPaused = false;
             _menuAllowFreeze = false;
-            _model.OpenQuick(game?.Key ?? "", QuickMenu.OffersFullMenu(game != null, SettingsStore.Data.InGameMenu));
+            _model.OpenQuick((game ?? _menuApp)?.Key ?? "", QuickMenu.OffersFullMenu(game != null, SettingsStore.Data.InGameMenu), app: game == null && _menuApp != null);
             _menuClose = "";
             _menuState = null;
             _homeMenuClosing = null;
@@ -140,7 +145,7 @@ namespace Scarlett.Surfaces
                     _quickForegroundWatched = true;
                 }
                 UiSound.Play(ElementSoundKind.Show);
-                DebugLogger.Log($"[QuickMenu] opened over {(game?.Name ?? "a window outside the library")} (0x{target.ToInt64():X}): "
+                DebugLogger.Log($"[QuickMenu] opened over {(game?.Name ?? (_menuApp != null ? $"the app {_menuApp.Name}" : "a window outside the library"))} (0x{target.ToInt64():X}): "
                     + $"{bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}, {_menuSidebarWidth:0} units wide, in front at once={front}");
                 _ = CheckQuickFocusAsync(generation, front);
                 return true;
@@ -344,6 +349,7 @@ namespace Scarlett.Surfaces
             _menuList = null;
             _menuLiveStatus = null;
             _menuCloseHint = null;
+            _menuCloseHintLabel = null;
             _menuPowerHint = null;
             _menuPauseIcon = null;
             _menuPauseLabel = null;

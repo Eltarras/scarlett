@@ -3209,4 +3209,13 @@ Menu · M    View · V</value>
     <value>Imposta un colore esatto per le luci delle levette con i cursori dei canali.</value>
     <comment>Settings → System — the custom colour page</comment>
   </data>
+  <data name="QuickAccessOpenNow" xml:space="preserve">
+    <value>Aperti ora</value>
+  </data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>Recenti</value>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>L'app si chiude subito. Tutto ciò che non è salvato va perso.</value>
+  </data>
 </root>
