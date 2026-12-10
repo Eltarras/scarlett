@@ -25,109 +25,8 @@ namespace Scarlett.Pages
     // device profile or power control follow it. Next to each group, the summary line its category shows.
     public sealed partial class ShellPage
     {
-        /// <summary>
-        /// A setting was changed: it's saved, and the screens that show it follow by themselves (setting.changed; the shell
-        /// applies the settings first, ShellPage.Settings.cs).
-        /// </summary>
-        /// <param name="setting">The setting's name in ScarlettSettingsData.</param>
-        private static void Saved(string setting)
-        {
-            SettingsStore.Save();
-            HostEvents.SettingChanged(setting);
-        }
-
-        // ── Home ────────────────────────────────────────────────────────
-
-        private PadRow[] HomeRows()
-        {
-            var d = SettingsStore.Data;
-            return
-            [
-                PadRow.Section(L10n.Get("Look")),
-                new() { Label = L10n.Get("Theme"), Glyph = "",
-                    PreviewDetail = L10n.Get("ThemeDescription"),
-                    Options = HomeTheme.All.Select(theme => theme.Title).ToArray(),
-                    Selected = () => Array.IndexOf(HomeTheme.All, HomeTheme.FromId(d.HomeTileStyle)),
-                    Choose = i => { d.HomeTileStyle = HomeTheme.All[i].Id; Saved(nameof(d.HomeTileStyle)); },
-                    Preview = () => HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
-                    PreviewOption = i => HomePreview(d.HomeQuickResume, HomeTheme.All[i]) },
-                new() { Label = L10n.Get("GameLogos"), Glyph = "",
-                    Detail = L10n.Get("GameLogosDescription"),
-                    IsOn = () => !d.HideHomeGameLogos,
-                    Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; Saved(nameof(d.HideHomeGameLogos)); } },
-                new() { Label = L10n.Get("MinimalUi"), Glyph = "",
-                    Detail = L10n.Get("MinimalUiDescription"),
-                    IsOn = () => d.MinimalHomeUi,
-                    Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; Saved(nameof(d.MinimalHomeUi)); } },
-                new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
-                    PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
-                    IsOn = () => !d.HidePlayStats,
-                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Saved(nameof(d.HidePlayStats)); ActiveSettings?.Rebuild(); } },
-                .. AchievementPopupRows(),
-                new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
-                    Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },
-                    Selected = () => d.Clock24h ? 1 : 0,
-                    Choose = i => { d.Clock24h = i == 1; Saved(nameof(d.Clock24h)); } },
-                PadRow.Section(L10n.Get("Tabs")),
-                new() { Label = L10n.Get("GamePassPage"), Glyph = "",
-                    IsOn = () => !d.HideGamePass, Adjust = _ => { d.HideGamePass = !d.HideGamePass; Saved(nameof(d.HideGamePass)); } },
-                new() { Label = L10n.Get("StorePage"), Glyph = "",
-                    IsOn = () => !d.HideStore, Adjust = _ => { d.HideStore = !d.HideStore; Saved(nameof(d.HideStore)); } },
-                new() { Label = L10n.Get("FriendsPage"), Glyph = "",
-                    IsOn = () => !d.HideFriends, Adjust = _ => { d.HideFriends = !d.HideFriends; Saved(nameof(d.HideFriends)); } },
-                PadRow.Section(L10n.Get("JumpBackIn")),
-                new() { Label = L10n.Get("GamesShown"), Glyph = "", Detail = L10n.Get("GamesShownDescription"), Stepper = true,
-                    Value = () => d.RecentCount.ToString(),
-                    Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); Saved(nameof(d.RecentCount)); } },
-            ];
-        }
-
-        /// <summary>
-        /// Achievement pop-ups, under Time played and achievements, and only while those are shown: with them hidden
-        /// there are no pop-ups either. The default leaves them to the store where it shows its own (Steam's overlay, the
-        /// Epic launcher's), so only Epic games started through Legendary get Scarlett's.
-        /// </summary>
-        private PadRow[] AchievementPopupRows()
-        {
-            var d = SettingsStore.Data;
-            if (d.HidePlayStats) return [];
-            var modes = AchievementPopupRule.Modes;
-            return
-            [
-                new() { Label = L10n.Get("AchievementPopups"), Glyph = "\uEA8F", Indent = true,
-                    Detail = L10n.Get("AchievementPopupsDescription"),
-                    Options = new[] { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") },
-                    Selected = () => Array.IndexOf(modes, AchievementPopupRule.ModeFor(d.AchievementPopups)),
-                    Choose = i => { d.AchievementPopups = modes[i]; Saved(nameof(d.AchievementPopups)); } },
-                // Style and position only while there are pop-ups to show.
-                .. (AchievementPopupRule.ModeFor(d.AchievementPopups) == AchievementPopupRule.Off ? [] : AchievementPopupLookRows()),
-            ];
-        }
-
-        private PadRow[] AchievementPopupLookRows()
-        {
-            var d = SettingsStore.Data;
-            var styles = AchievementPopupLook.Styles;
-            var positions = AchievementPopupLook.Positions;
-            return
-            [
-                new() { Label = L10n.Get("AchievementPopupStyle"), Glyph = "\uE771", Indent = true,
-                    Options = new[] { L10n.Get("AchievementPopupCapsule"), L10n.Get("AchievementPopupCard"), L10n.Get("AchievementPopupChip"), L10n.Get("AchievementPopupTile") },
-                    Selected = () => Array.IndexOf(styles, AchievementPopupLook.StyleFor(d.AchievementPopupStyle)),
-                    Choose = i => { d.AchievementPopupStyle = styles[i]; SettingsStore.Save(); } },
-                new() { Label = L10n.Get("AchievementPopupPosition"), Glyph = "\uE8A0", Indent = true,
-                    Options = new[] { L10n.Get("TopLeft"), L10n.Get("Top"), L10n.Get("TopRight"), L10n.Get("BottomLeft"), L10n.Get("Bottom"), L10n.Get("BottomRight") },
-                    Selected = () => Array.IndexOf(positions, AchievementPopupLook.PositionFor(d.AchievementPopupPosition)),
-                    Choose = i => { d.AchievementPopupPosition = positions[i]; SettingsStore.Save(); } },
-            ];
-        }
-
-        /// <summary>"Square · 10 games".</summary>
-        private static string HomeSummary()
-        {
-            var d = SettingsStore.Data;
-            return $"{HomeTheme.FromId(d.HomeTileStyle).Title} · {L10n.Format("GameCount", d.RecentCount)}";
-        }
+        /// <summary>A setting was changed: saved, and the screens that show it follow (<see cref="SettingsRowsBase.Saved"/>).</summary>
+        private static void Saved(string setting) => SettingsRowsBase.Saved(setting);
 
         // ── Performance ─────────────────────────────────────────────────
 
@@ -276,46 +175,6 @@ namespace Scarlett.Pages
             return string.Join(" · ", parts);
         }
 
-        // ── In game ─────────────────────────────────────────────────────
-
-        private PadRow[] InGameRows()
-        {
-            var d = SettingsStore.Data;
-            var rows = new List<PadRow>();
-            // A living-room PC has one menu button, and Windows' own shortcut on it is off while Scarlett runs
-            // (MainWindow.ApplyWindowsShortcuts).
-            if (DeviceProfile.IsLivingRoom)
-                rows.Add(new() { Label = L10n.Get("MenuButton"), Glyph = "", Detail = L10n.Get("MenuButtonDescription"),
-                    Options = MenuButtonOptions(),
-                    Selected = () => d.XboxButtonMenu ? 1 : 0,
-                    Choose = i =>
-                    {
-                        d.XboxButtonMenu = i == 1;
-                        Saved(nameof(d.XboxButtonMenu));
-                        ActiveSettings?.Rebuild();
-                    } });
-            rows.Add(new() { Label = L10n.Get("InGameMenu"), Glyph = "",
-                Detail = DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", MenuButtonName) : L10n.Get("InGameMenuDescription"),
-                IsOn = () => d.InGameMenu, Adjust = _ => { d.InGameMenu = !d.InGameMenu; Saved(nameof(d.InGameMenu)); } });
-            rows.Add(new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "", Indent = true,
-                Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
-                Note = () => d.InGameMenu ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("InGameMenu")),
-                IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Saved(nameof(d.InGameMenuPause)); } });
-
-            return rows.ToArray();
-        }
-
-        private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };
-
-        /// <summary>"Menu on"; on a living-room PC "Menu on · View + Menu".</summary>
-        private static string InGameSummary()
-        {
-            var d = SettingsStore.Data;
-            var parts = new List<string> { L10n.Get(d.InGameMenu ? "MenuOn" : "MenuOff") };
-            if (DeviceProfile.IsLivingRoom) parts.Add(MenuButtonOptions()[d.XboxButtonMenu ? 1 : 0]);
-            return string.Join(" · ", parts);
-        }
-
         // ── Overlay ─────────────────────────────────────────────────────
 
         /// <summary>"Off", or "Row · Top right".</summary>
@@ -347,8 +206,8 @@ namespace Scarlett.Pages
                     Options = QuickResumePositionLabels(),
                     Selected = () => Math.Max(0, Array.IndexOf(QuickResumePositions, d.HomeQuickResume)),
                     Choose = i => { d.HomeQuickResume = QuickResumePositions[i]; Saved(nameof(d.HomeQuickResume)); },
-                    Preview = () => HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
-                    PreviewOption = i => HomePreview(QuickResumePositions[i], HomeTheme.FromId(d.HomeTileStyle)) },
+                    Preview = () => HomeSettingsRows.HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
+                    PreviewOption = i => HomeSettingsRows.HomePreview(QuickResumePositions[i], HomeTheme.FromId(d.HomeTileStyle)) },
                 new() { Label = L10n.Get("Background"), Glyph = "",
                     Detail = L10n.Get("BackgroundDescription"),
                     Options = new[] { L10n.Get("FrozenFrame"), L10n.Get("GameArt") },

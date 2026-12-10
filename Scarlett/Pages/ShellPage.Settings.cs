@@ -121,13 +121,6 @@ namespace Scarlett.Pages
         /// <summary>Home → Gameplay clips, in the order Settings lists them.</summary>
         private static readonly string[] ClipPlaces = { "both", "home", "menu", "off" };
 
-        /// <summary>The Home mock-up for Theme and Position, with this layout and theme and the tabs as they are set now.</summary>
-        private static Viewbox HomePreview(string layout, HomeTheme theme)
-        {
-            var d = SettingsStore.Data;
-            return ShellPreview.Home(layout, theme, gamePass: !d.HideGamePass, store: !d.HideStore, friends: !d.HideFriends);
-        }
-
         /// <summary>
         /// The holds first-run setup and the update screen offer, where one can work (MainWindow.HasHoldShortcut), left
         /// button first; Settings → Controller has them per map, with the presses (ControllerMap.DeviceButtonList).
@@ -179,8 +172,10 @@ namespace Scarlett.Pages
         /// </summary>
         private void RegisterSettingsCategories()
         {
-            AddSettingsCategory(SettingsViewModel.HomeId, rail: 0, hub: 0, () => new(L10n.Get("Home"), "\uE80F", HomeSummary));
-            AddSettingsRows("home", SettingsViewModel.HomeId, 0, HomeRows);
+            // The categories that have moved out register themselves (Scarlett/Surfaces/Settings/Rows).
+            var context = new SettingsRowsContext(this, _settings, _contributions);
+            new HomeSettingsRows(context).Register();
+            new InGameSettingsRows(context).Register();
 
             AddSettingsCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
                 () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
@@ -188,9 +183,6 @@ namespace Scarlett.Pages
             AddSettingsRows("performance.graphics", SettingsViewModel.PerformanceId, 100, GraphicsSettingsRows);
             AddSettingsRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 200, LosslessScalingSettingsRows);
             AddSettingsRows("performance.power", SettingsViewModel.PerformanceId, 300, PerformancePowerRows);
-
-            AddSettingsCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
-            AddSettingsRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
 
             AddSettingsCategory(SettingsViewModel.OverlayId, rail: 300, hub: 400, () => new(L10n.Get("Overlay"), "\uE9D9", OverlaySummary));
             AddSettingsRows("overlay", SettingsViewModel.OverlayId, 0, OverlaySettingsRows);

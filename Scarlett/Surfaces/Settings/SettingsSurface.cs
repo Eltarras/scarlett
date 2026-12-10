@@ -40,6 +40,12 @@ namespace Scarlett.Surfaces
         /// <summary>Settings' view while Settings is the top panel (with a page of its own open or not), otherwise null.</summary>
         public SettingsView? Active => _panels.Count > 0 ? _panels[^1].Body as SettingsView : null;
 
+        /// <summary>Settings' categories and rows are built again, when Settings is the top panel: a change added or removed rows.</summary>
+        public void Rebuild() => Active?.Rebuild();
+
+        /// <summary>The rows showing read their values again, when Settings is the top panel.</summary>
+        public void Refresh() => Active?.Refresh();
+
         /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
         public static bool HubLayout => SettingsPlaces.IsHub(SettingsStore.Data.SettingsLayout);
 
