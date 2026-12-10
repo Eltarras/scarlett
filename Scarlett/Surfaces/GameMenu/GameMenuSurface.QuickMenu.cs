@@ -128,6 +128,8 @@ namespace Scarlett.Surfaces
             int generation = ++_quickGeneration;
             _menuOpen = true;
             _host.OpenOverlay(this);
+            // The game beside the card keeps every core busy: the card's drawing goes ahead of it while it is on screen.
+            UiPriority.BesideGame(true);
             var window = _quickWindow;
             // Before the focus moves: what the player is playing stays the game beside the sidebar throughout.
             GameSession.SetQuickMenu(window.Handle, target);
@@ -163,7 +165,7 @@ namespace Scarlett.Surfaces
                 }
                 UiSound.Play(ElementSoundKind.Show);
                 DebugLogger.Log($"[QuickMenu] opened over {(game?.Name ?? (_menuApp != null ? $"the app {_menuApp.Name}" : "a window outside the library"))} (0x{target.ToInt64():X}): "
-                    + $"{bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}, {_menuSidebarWidth:0} units wide, in front at once={front}");
+                    + $"{bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}, {_menuSidebarWidth:0} units wide, in front at once={front}, {MenuElapsed}");
                 _ = CheckQuickFocusAsync(generation, front);
                 return true;
             }
@@ -314,6 +316,7 @@ namespace Scarlett.Surfaces
         {
             _quickLeaving = null;
             OverlayService.SetSidebarInset(0);
+            UiPriority.BesideGame(false); // nothing of the card is on screen any more
             if (_quickWindow == null) return;
             _quickWindow.Hide();
             _quickWindow.Content = null;
@@ -339,7 +342,9 @@ namespace Scarlett.Surfaces
             if (_menuSidebar is not { } panel) return;
             void Start() => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                if (generation == _quickGeneration && ReferenceEquals(panel, _menuSidebar)) SidebarIn(panel);
+                if (generation != _quickGeneration || !ReferenceEquals(panel, _menuSidebar)) return;
+                SidebarIn(panel);
+                DebugLogger.Log($"[QuickMenu] laid out and sliding in, {MenuElapsed}");
             });
             if (panel.IsLoaded)
             {

@@ -28,10 +28,11 @@ namespace Scarlett.Pages
                 if (_perfRunning) return;
                 var flag = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-perf-run");
                 if (!File.Exists(flag)) return;
-                // "tabs" in the file: only the tabs, each switch measured on its own.
-                bool tabsOnly;
-                try { tabsOnly = File.ReadAllText(flag).Trim().Equals("tabs", StringComparison.OrdinalIgnoreCase); File.Delete(flag); } catch { return; }
-                _ = tabsOnly ? RunTabWalkAsync() : RunPerfWalkAsync();
+                // "tabs" in the file: only the tabs, each switch measured on its own. "card": only the menu over Home (the
+                // Quick access card), each of its moves measured on its own.
+                string mode;
+                try { mode = File.ReadAllText(flag).Trim().ToLowerInvariant(); File.Delete(flag); } catch { return; }
+                _ = mode == "tabs" ? RunTabWalkAsync() : mode == "card" ? RunCardWalkAsync() : RunPerfWalkAsync();
             };
             _perfWatch.Start();
         }
@@ -141,6 +142,47 @@ namespace Scarlett.Pages
             {
                 _perfRunning = false;
                 DebugLogger.Log("[Frame] tab walk end");
+            }
+        }
+
+        /// <summary>
+        /// The card over Home, three times: opened, down and up its Game tab's rows, round its tabs with RB (each switch
+        /// its own segment, named after the tab it lands on), over the Command Center tiles, and closed. It presses
+        /// nothing that changes a setting or starts anything.
+        /// </summary>
+        private async Task RunCardWalkAsync()
+        {
+            _perfRunning = true;
+            DebugLogger.Log("[Frame] card walk start");
+            try
+            {
+                CloseAllPanels();
+                _gamePage.Close();
+                ShowTab(_homeSurface);
+                await Wait(1500);
+                for (int round = 1; round <= 3; round++)
+                {
+                    await Seg($"card-open {round}", async () => await Press(PadButton.View, 1, 900));
+                    await Seg($"card-rows {round}", async () => { await Press(PadButton.Down, 5, 160); await Press(PadButton.Up, 5, 160); });
+                    await Seg($"card-rows-held {round}", async () => { await Press(PadButton.Down, 6, 95); await Press(PadButton.Up, 6, 95); });
+                    foreach (var to in new[] { "command", "controller", "system", "game" })
+                    {
+                        await Seg($"card-to-{to} {round}", async () => await Press(PadButton.RB, 1, 700));
+                        if (to == "command")
+                            await Seg($"card-tiles {round}", async () => { await Press(PadButton.Down, 3, 160); await Press(PadButton.Right, 1, 160); await Press(PadButton.Up, 3, 160); await Press(PadButton.Left, 1, 160); });
+                        if (to == "system")
+                            await Seg($"card-system-rows {round}", async () => { await Press(PadButton.Down, 4, 160); await Press(PadButton.Up, 4, 160); });
+                    }
+                    await Seg($"card-idle {round}", async () => await Wait(2500));
+                    await Seg($"card-close {round}", async () => await Press(PadButton.B, 1, 900));
+                }
+                FrameProbe.Segment("idle");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[Frame] card walk failed: {ex}"); }
+            finally
+            {
+                _perfRunning = false;
+                DebugLogger.Log("[Frame] card walk end");
             }
         }
 
