@@ -21,6 +21,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     access still work on the desktop; the card offers **Back to Scarlett** and **Close Scarlett**.
   - Quick access opens over Settings without closing it, and Settings opened from the card beside a game goes back
     to the game when you leave it.
+  - **Scarlett asks once whether Quick access should take Game Bar's place.** After this update, and in first-run
+    setup, a page offers **Use Quick access** (recommended) or **Keep Game Bar**: with the first, buttons set to
+    open Game Bar or the Command Center widget open Quick access instead. It is the **Open Quick access instead of
+    Game Bar** switch in **Settings → In game**, no longer marked experimental, and off until you choose. The page
+    shows on handhelds with device buttons.
 - **A game or app closed outside Scarlett is no longer shown as open.** Scarlett checks that it is still there when
   it lists or starts it, and starting one that was gone no longer waits half a minute first.
 - **The Xbox app's icon is white on green again** in Scarlett, as its tiles used to be.
