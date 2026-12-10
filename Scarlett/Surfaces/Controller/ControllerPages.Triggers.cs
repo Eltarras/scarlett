@@ -3,14 +3,14 @@ using Scarlett.Models;
 using Scarlett.Services;
 using System.Collections.Generic;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
     // Controller settings: trigger actuation and the plumbing shared by the Controller panel's pages
-    // (ShellPage.ControllerPanel.cs) and the in-game menu's Controller tab.
-    public sealed partial class ShellPage
+    // (ControllerPages.cs) and the in-game menu's Controller tab.
+    internal sealed partial class ControllerPages
     {
         /// <summary>Whether this Ally's controller chip takes trigger actuation points.</summary>
-        private static bool TriggersAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.TriggerRanges == true;
+        internal static bool TriggersAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.TriggerRanges == true;
 
         /// <summary>
         /// Trigger actuation, on Allys whose controller chip takes it: how far each trigger is pulled before it counts as
@@ -79,8 +79,8 @@ namespace Scarlett.Pages
         /// </summary>
         private void PushMappingPage(PadPanel panel, string title, string? detail, bool wide = false)
         {
-            if (_gameMenu.IsOpen) Push(panel, _gameMenu.Overlay);
-            else PushSettingsPage(panel, title, detail, wide);
+            if (_host.GameMenuOpen) _host.OpenOnGameMenu(panel);
+            else _settings.OpenPage(panel, title, detail, wide);
         }
     }
 }

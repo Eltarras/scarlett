@@ -5,14 +5,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Gyro aiming's page in the Controller panel, opened from its entry beside "Adjust triggers" (where the device has a
     /// gyroscope), for the map being edited: the default, or a game's own, which is copied from the default on its first
     /// change, as the triggers are. What runs in games: <see cref="GyroAimService"/>; the rules: <see cref="GyroAim"/>.
     /// </summary>
-    public sealed partial class ShellPage
+    internal sealed partial class ControllerPages
     {
         /// <summary>The entry's second line: "Off", "While holding LT", "Always in game", with "· default" when a game follows the default.</summary>
         private static string GyroSummary()

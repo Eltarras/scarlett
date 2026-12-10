@@ -238,17 +238,14 @@ namespace Scarlett.Surfaces
         /// <summary>The controller map for a game (null: the default game map), as a panel.</summary>
         void OpenControllerMap(Game? game);
 
-        /// <summary>The controller takes trigger actuation points.</summary>
-        bool TriggersAdjustable { get; }
+        /// <summary>Scarlett's menu is open, over a game or over Home.</summary>
+        bool GameMenuOpen { get; }
 
-        /// <summary>How far each trigger is pulled before it counts as fully pressed, for a game's map (null: the default).</summary>
-        (int Left, int Right) TriggerPoints(Game? game);
+        /// <summary>A panel on Scarlett's menu while it is open (B goes back to the page before).</summary>
+        void OpenOnGameMenu(PadPanel panel);
 
-        /// <summary>A trigger's actuation point as Settings → Controller names it.</summary>
-        string TriggerValue(Game? game, bool left);
-
-        /// <summary>Moves a trigger's actuation point a step, and writes it to the controller.</summary>
-        void AdjustTrigger(Game? game, bool left, int step);
+        /// <summary>The panel is the page the controller drives now: Settings' page on top, or the top panel on Scarlett's menu.</summary>
+        bool TakesController(PadPanel panel);
 
         /// <summary>The frame counter's one-time setup.</summary>
         void RunFpsSetup();

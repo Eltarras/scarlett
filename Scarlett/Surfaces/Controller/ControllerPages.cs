@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The Controller panel: the picture page (Settings → Controller, and the in-game menu's Controller tab), the menu of
@@ -16,20 +16,34 @@ namespace Scarlett.Pages
     /// The gamepad side is read and written in <see cref="ControllerMap.PadMap"/>: outside games and in apps it has no
     /// map of its own, and an app must never get gamepad settings under its key.
     /// Pages are pushed with <see cref="PushMappingPage"/>: into Settings (breadcrumb, preview pane) or onto the
-    /// in-game menu.
+    /// in-game menu. The shell is reached through <see cref="IShellHost"/>, Settings through <see cref="SettingsSurface"/>;
+    /// Settings → Controller and Settings → Desktop controls register in <see cref="ControllerSettingsRows"/> and
+    /// <see cref="DesktopControlsSettingsRows"/>.
     /// </summary>
-    public sealed partial class ShellPage
+    internal sealed partial class ControllerPages
     {
+        /// <summary>The shell: toasts, the in-game menu, and which page the controller drives.</summary>
+        private readonly IShellHost _host;
+
+        /// <summary>Settings: the mapping pages open inside it when the in-game menu isn't open.</summary>
+        private readonly SettingsSurface _settings;
+
+        public ControllerPages(IShellHost host, SettingsSurface settings)
+        {
+            _host = host;
+            _settings = settings;
+        }
+
         /// <summary>The last key picked for any slot: where the key picker opens for a slot that has no key yet.</summary>
         private static int? _lastPickedKey;
 
         // ── The picture page ────────────────────────────────────────────
 
         /// <summary>Settings → Controller: the picture page, as the category's own page (wide, no preview column).</summary>
-        private PadPanel ControllerCategoryPage() => NewPicturePage(inSettings: true);
+        internal PadPanel ControllerCategoryPage() => NewPicturePage(inSettings: true);
 
         /// <summary>In the in-game menu: the picture page for a game's map (or the In games map), on the menu.</summary>
-        private void OpenControllerMap(Game? game)
+        internal void OpenControllerMap(Game? game)
         {
             ControllerMap.Editing = game;
             var panel = NewPicturePage(inSettings: false);
@@ -40,14 +54,14 @@ namespace Scarlett.Pages
         {
             var panel = new PadPanel(PanelSide.Full, L10n.Get("Controller"), L10n.Get("ControllerMapping"), settingsRows: true);
             // The entry below the picture: triggers, sticks and vibration for a game map or the default; the Desktop map
-            // has none of those, and its pointer and sticks page there instead (ShellPage.DesktopControls.cs).
+            // has none of those, and its pointer and sticks page there instead (ControllerPages.Desktop.cs).
             var editor = new ControllerMapEditor
             {
                 BottomTitleOf = () => ControllerMap.EditingDesktop ? L10n.Get("PointerAndSticks") : AdjustTitle(),
                 BottomValue = () => ControllerMap.EditingDesktop ? DesktopControlsSummary() : AdjustSummary(),
                 Touched = panel.RequestFocus,
             };
-            // Gyro aiming: its own entry beside the triggers, where the device has a gyroscope (ShellPage.GyroAim.cs).
+            // Gyro aiming: its own entry beside the triggers, where the device has a gyroscope (ControllerPages.Gyro.cs).
             if (GyroAimService.SensorPresent) editor.ShowGyro(L10n.Get("GyroAimingExperimental"), GyroSummary, OpenGyroAim);
             editor.Refresh();
             panel.SetBody(editor);
@@ -79,7 +93,7 @@ namespace Scarlett.Pages
             else
             {
                 hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
-                hints.Add(SettingsHubLayout ? ("B", L10n.Get("AllSettings")) : ("← / B", L10n.Get("BackToCategories")));
+                hints.Add(SettingsSurface.HubLayout ? ("B", L10n.Get("AllSettings")) : ("← / B", L10n.Get("BackToCategories")));
             }
             ApplyHints(panel, hints.ToArray());
         }
@@ -300,10 +314,10 @@ namespace Scarlett.Pages
             table.CellInvoked += OpenAssignPage;
             panel.Preview = () => ControllerMapArt.Picture(table.FocusedButton is { } focused ? new[] { focused } : label.Buttons);
             var hints = new List<(string, string)> { ("↑↓←→", L10n.Get("Move")), ("A", L10n.Get("Change")) };
-            if (!_gameMenu.IsOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
+            if (!_host.GameMenuOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
             hints.Add(("B", L10n.Get("Back")));
 
-            if (_gameMenu.IsOpen)
+            if (_host.GameMenuOpen)
             {
                 // The in-game menu has no preview pane: the picture beside the table.
                 var preview = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -337,7 +351,7 @@ namespace Scarlett.Pages
         /// </summary>
         private void OpenAssignPage(GamepadInputId id, MapSlot slot)
         {
-            // The Desktop map has one slot per button and choices of its own (ShellPage.DesktopControls.cs).
+            // The Desktop map has one slot per button and choices of its own (ControllerPages.Desktop.cs).
             if (ControllerMap.EditingDesktop)
             {
                 OpenDesktopAssignPage(id);
@@ -688,7 +702,7 @@ namespace Scarlett.Pages
             rows.AddRange(maps.Where(entry => entry.Game == null).Select(MapRow));
             // The Desktop map, for apps that aren't games. Not in the in-game menu: there the maps are for the game.
             bool desktop = ControllerMap.EditingDesktop;
-            if (!_gameMenu.IsOpen)
+            if (!_host.GameMenuOpen)
             {
                 rows.Add(new PadRow
                 {
@@ -840,7 +854,7 @@ namespace Scarlett.Pages
         /// <summary>In the in-game menu (no preview pane): the focused row's picture beside the list.</summary>
         private void AddMenuPreview(PadPanel panel, Func<UIElement?> preview)
         {
-            if (!_gameMenu.IsOpen) return;
+            if (!_host.GameMenuOpen) return;
             var host = new ContentControl { VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Stretch };
             panel.SetListPreview(host);
             void Update() => host.Content = preview();

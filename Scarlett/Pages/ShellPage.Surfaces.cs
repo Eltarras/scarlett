@@ -65,6 +65,9 @@ namespace Scarlett.Pages
         /// <summary>Settings, a panel on <see cref="_panels"/>: the shell opens it and builds its categories' rows.</summary>
         private readonly SettingsSurface _settings;
 
+        /// <summary>The controller map editor: Settings → Controller and Desktop controls, and the in-game menu's controller map.</summary>
+        private readonly ControllerPages _controllerPages;
+
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
 
@@ -315,15 +318,16 @@ namespace Scarlett.Pages
 
         void IShellHost.OpenSettings() => OpenSettings();
 
-        void IShellHost.OpenControllerMap(Game? game) => OpenControllerMap(game);
+        void IShellHost.OpenControllerMap(Game? game) => _controllerPages.OpenControllerMap(game);
 
-        bool IShellHost.TriggersAdjustable => TriggersAdjustable;
+        bool IShellHost.GameMenuOpen => _gameMenu.IsOpen;
 
-        (int Left, int Right) IShellHost.TriggerPoints(Game? game) => TriggerPoints(game);
+        void IShellHost.OpenOnGameMenu(PadPanel panel) => Push(panel, _gameMenu.Overlay);
 
-        string IShellHost.TriggerValue(Game? game, bool left) => TriggerValue(game, left);
-
-        void IShellHost.AdjustTrigger(Game? game, bool left, int step) => AdjustTrigger(game, left, step);
+        /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
+        bool IShellHost.TakesController(PadPanel panel) =>
+            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null
+            && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         void IShellHost.RunFpsSetup() => RunFpsSetup();
 

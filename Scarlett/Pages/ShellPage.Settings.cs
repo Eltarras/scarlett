@@ -96,16 +96,16 @@ namespace Scarlett.Pages
         /// <summary>
         /// The built-in Settings categories (settings.category), with their places in the rail and among the hub's tiles, a
         /// hundred apart so a plugin's can go between two, and the groups of rows of each (settings.rows), a hundred apart
-        /// within their category. Most register themselves (Scarlett/Surfaces/Settings/Rows); Controller and Desktop
-        /// controls are still registered here, because they are the controller map editor's (ShellPage.ControllerPanel.cs,
-        /// ShellPage.DesktopControls.cs), whose pages share their rows. Sleep is a tile of its own on the hub (only where
-        /// the Sleep rows apply) and a group of Quick Resume in the rail. Each is built again on every build of Settings
-        /// (<see cref="SettingsView.Rebuild"/>); categories without rows are left out by SettingsView. Called by the
-        /// constructor, after the living room's menus are made (the System rows open one of them).
+        /// within their category. Each registers itself (Scarlett/Surfaces/Settings/Rows); Controller and Desktop controls
+        /// come last and are given the controller map editor (<see cref="ControllerPages"/>), whose pages share their rows.
+        /// Sleep is a tile of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail.
+        /// Each is built again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are
+        /// left out by SettingsView. Called by the constructor, after the living room's menus (the System rows open one of
+        /// them) and the controller map editor are made.
         /// </summary>
         private void RegisterSettingsCategories()
         {
-            // The categories that have moved out register themselves (Scarlett/Surfaces/Settings/Rows).
+            // Each category registers itself (Scarlett/Surfaces/Settings/Rows).
             var context = new SettingsRowsContext(this, this, _settings, _contributions);
             new HomeSettingsRows(context).Register();
             new InGameSettingsRows(context).Register();
@@ -124,29 +124,11 @@ namespace Scarlett.Pages
             new StickLightingSettingsRows(context).Register();
             new UpdatesSettingsRows(context).Register();
 
-            // The controller map editor's categories. Controller has no rows: its page is the picture of the controller.
-            AddSettingsCategory(SettingsViewModel.ControllerId, rail: 800, hub: 600,
-                () => new(L10n.Get("Controller"), "\uE7FC", ControllerSummary, ControllerCategoryPage));
-
-            AddSettingsCategory(SettingsViewModel.DesktopControlsId, rail: 900, hub: 700,
-                () => new(L10n.Get("DesktopControls"), "\uE962", DesktopControlsSummary));
-            AddSettingsRows("desktopControls", SettingsViewModel.DesktopControlsId, 0, DesktopControlsSettingsRows);
+            // The controller map editor's categories, whose pages share their rows. Controller has no rows: its page is
+            // the picture of the controller.
+            new ControllerSettingsRows(context, _controllerPages).Register();
+            new DesktopControlsSettingsRows(context, _controllerPages).Register();
         }
-
-        /// <summary>The map being edited: "In games", "Outside games", "Desktop map", or "{game} · {n} changed" (the picture page's header).</summary>
-        private static string ControllerSummary() => ControllerMap.EditingTitle;
-
-        /// <summary>A Settings category, in the rail and on the hub unless <paramref name="visible"/> says otherwise (for the layout; true: the hub).</summary>
-        private void AddSettingsCategory(string id, int rail, int hub, Func<SettingsCategoryHead> head, Func<bool, bool>? visible = null) =>
-            _contributions.Add(ShellContributions.SettingsCategories, id,
-                new SettingsCategoryContribution<SettingsCategoryHead>(_ => head()) { HubOrder = hub }, rail, visible);
-
-        /// <summary>
-        /// A group of rows of a Settings category, at <paramref name="order"/> among the category's groups, in both layouts
-        /// unless <paramref name="visible"/> says otherwise (for the layout; true: the hub).
-        /// </summary>
-        private void AddSettingsRows(string id, string category, int order, Func<IReadOnlyList<PadRow>> rows, Func<bool, bool>? visible = null) =>
-            _contributions.Add(ShellContributions.SettingsRows, id, new SettingsRowGroup<PadRow>(category, _ => rows()), order, visible);
 
         /// <summary>
         /// A setting changed in Settings (setting.changed) is applied here first: this is subscribed before the screens
@@ -273,6 +255,22 @@ namespace Scarlett.Pages
             OpenSettingsAt(new SettingsView.Position(SettingsViewModel.StorageId, null, InCategory: true, new Dictionary<string, string>()));
         }
 
+        /// <summary>The place <see cref="GoTo"/> takes for Settings → Controller on the Desktop map.</summary>
+        private const string DesktopMapPlace = "desktopControls";
+
+        /// <summary>"Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map.</summary>
+        private void OnDesktopLayoutRequested() => App.ShowTabFromRedirect(DesktopMapPlace);
+
+        /// <summary>
+        /// Settings → Controller with the Desktop map on the picture page. Called by <see cref="GoTo"/> after it closed
+        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always).
+        /// </summary>
+        private void OpenDesktopMapSettings()
+        {
+            ControllerMap.EditingDesktop = true;
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
+        }
+
         /// <summary>Open Settings at <paramref name="start"/> (a category, possibly entered), or at the top.</summary>
         private async void OpenSettingsAt(SettingsView.Position? start)
         {
@@ -305,8 +303,5 @@ namespace Scarlett.Pages
             }
             catch (Exception ex) { DebugLogger.Log($"[Settings] Epic status check failed: {ex.Message}"); }
         }
-
-        /// <summary>Settings → System → Settings layout: the tiles ("hub") rather than the sidebar ("rail").</summary>
-        private static bool SettingsHubLayout => SettingsSurface.HubLayout;
     }
 }

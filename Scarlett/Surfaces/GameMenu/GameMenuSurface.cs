@@ -120,10 +120,6 @@ namespace Scarlett.Surfaces
         private void RunFpsSetup() => _host.RunFpsSetup();
         private void FillLosslessScalingCard(StackPanel body, Game game, Func<string, Func<string>, Action?, Action<int>?, string?, Border> row) =>
             _host.FillLosslessScalingCard(body, game, row);
-        private bool TriggersAdjustable => _host.TriggersAdjustable;
-        private (int Left, int Right) TriggerPoints(Game? game) => _host.TriggerPoints(game);
-        private string TriggerValue(Game? game, bool left) => _host.TriggerValue(game, left);
-        private void AdjustTrigger(Game? game, bool left, int step) => _host.AdjustTrigger(game, left, step);
 
         /// <summary>Open over Home, with no game (the model's context): the rows below read it by this name.</summary>
         private bool _menuHome => _model.OverHome;
@@ -3710,7 +3706,7 @@ namespace Scarlett.Surfaces
                     Row(body, RowKind.Button, L10n.Get("DefaultGameMap"), _ => "", () => OpenControllerMap(null), null,
                         L10n.Get("AssignKeyboardKeysToControllerButtons"), icon: "");
                 });
-                if (TriggersAdjustable)
+                if (ControllerPages.TriggersAdjustable)
                 {
                     var tgame = _menuGame;
                     string title = tgame != null ? L10n.Format("Triggers0", tgame.Name) : L10n.Get("Triggers");
@@ -3720,7 +3716,7 @@ namespace Scarlett.Surfaces
                     bool apart = !narrow;
                     void Meter(StackPanel body)
                     {
-                        body.Children.Add(new TriggerMeter(null, () => TriggerPoints(tgame), height: meterHeight, hint: false) { Margin = new Thickness(0, 4, 0, 4) });
+                        body.Children.Add(new TriggerMeter(null, () => ControllerPages.TriggerPoints(tgame), height: meterHeight, hint: false) { Margin = new Thickness(0, 4, 0, 4) });
                         estimate += meterHeight + 93;
                         // With the game in front, Windows only shares one combined trigger reading with Scarlett. Over Home
                         // Scarlett is in front and reads both.
@@ -3738,10 +3734,10 @@ namespace Scarlett.Surfaces
                     void Actuation(StackPanel body)
                     {
                         foreach (var left in new[] { true, false })
-                            Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => TriggerValue(tgame, left), null,
-                                dir => AdjustTrigger(tgame, left, dir),
+                            Row(body, RowKind.Slider, L10n.Get(left ? "LeftTriggerActuation" : "RightTriggerActuation"), _ => ControllerPages.TriggerValue(tgame, left), null,
+                                dir => ControllerPages.AdjustTrigger(tgame, left, dir),
                                 left ? L10n.Get("HowFarYouPullBeforeItCountsAsFully") : null,
-                                fraction: _ => (left ? TriggerPoints(tgame).Left : TriggerPoints(tgame).Right) / 100.0);
+                                fraction: _ => (left ? ControllerPages.TriggerPoints(tgame).Left : ControllerPages.TriggerPoints(tgame).Right) / 100.0);
                         if (tgame != null)
                             Row(body, RowKind.Button, L10n.Get("UseTheDefaultTriggers"), _ => GameControllerMapping.TriggersOf(tgame, inherit: false) == null ? L10n.Get("InUse") : "",
                                 () => { SettingsStore.Data.GameTriggers.Remove(tgame.Key); SettingsStore.Save(); }, null, icon: "\uE72C");
