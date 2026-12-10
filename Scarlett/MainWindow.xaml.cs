@@ -56,6 +56,8 @@ namespace Scarlett
         private readonly LivingRoomHotkeys _keyboardShortcuts;
         private readonly ControllerMenuShortcut _menuPress = new();
         private readonly ControllerTapShortcut _xboxTap = new();
+        // The DualSense's PS button, polled like the Xbox button (a tap opens the menu; see PollMenuShortcut).
+        private readonly ControllerTapShortcut _psTap = new();
         // The Xbox Allys' Xbox button once it has a setting of Scarlett's (see UpdateXboxButton).
         private readonly DispatcherQueueTimer _xboxButtonPoll;
         private readonly ControllerPressOrHold _xboxGesture = new();
@@ -120,6 +122,10 @@ namespace Scarlett
             _xboxButtonPoll.Interval = TimeSpan.FromMilliseconds(50);
             _xboxButtonPoll.Tick += (_, _) => PollXboxButton();
             SettingsStore.Changed += OnSettingsChanged;
+            // PlayStation pads (DualSense, DualSense Edge): Windows delivers their input to no app (they are not
+            // XInput pads and Windows.Gaming.Input doesn't list them), so DualSenseInput reads their HID reports
+            // with Raw Input, always on — whatever is in front.
+            DualSenseInput.Start();
             // The menu over Home takes nothing from a game: Scarlett is in front then anyway.
             _controllerMapping = new GameControllerMapping(DispatcherQueue, () => ShellPageControl.GameMenuOverGame);
             GameControllerMapping.ActionRequested += OnSecondaryAction;
@@ -245,6 +251,7 @@ namespace Scarlett
             if (enabled == _menuShortcut.IsRunning) return;
             _menuPress.Reset();
             _xboxTap.Reset();
+            _psTap.Reset();
             if (enabled) _menuShortcut.Start();
             else
             {
@@ -280,11 +287,24 @@ namespace Scarlett
             BackgroundGamepad.SetShortcutActive(inGame && !xboxButton);
             if (!inGame || xboxButton) _menuPress.Reset();
             if (!inGame || !xboxButton) _xboxTap.Reset();
-            if (!inGame) return;
-            // One menu button at a time: a tap of the Xbox button, or View and Menu pressed together.
-            bool pressed = xboxButton
-                ? _xboxTap.Poll(ControllerInput.IsXboxButtonDown(), Environment.TickCount64)
-                : _menuPress.Poll(ControllerInput.IsMenuChordDown());
+            if (!inGame)
+            {
+                _psTap.Reset();
+                DualSenseInput.TakeGuidePress(); // a PS press over Home is nothing; don't fire it when a game comes up
+                return;
+            }
+            // One menu button at a time: a tap of the Xbox button, or View and Menu pressed together. The DualSense's
+            // PS button stands in for the Xbox button on a PlayStation pad whatever the setting says (Windows takes no
+            // shortcut of its own on it). A wrapped pad (Steam Input &c.) reports its PS button as the Xbox button
+            // through XInput: then the Xbox path below covers the press, and the PS one is dropped so the menu doesn't
+            // open and close again.
+            bool xboxDown = xboxButton && ControllerInput.IsXboxButtonDown();
+            bool psPressed = DualSenseInput.TakeGuidePress(); // always asked, so a dropped press doesn't fire late
+            if (xboxDown) psPressed = false;
+            bool pressed = (xboxButton
+                ? _xboxTap.Poll(xboxDown, Environment.TickCount64)
+                : _menuPress.Poll(ControllerInput.IsMenuChordDown()))
+                || _psTap.Poll(psPressed, Environment.TickCount64);
             if (!pressed) return;
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
             HandleMenuRequest(openWidgetInLauncher: false);
@@ -654,6 +674,7 @@ namespace Scarlett
             RemoveWindowSubclass(_hwnd, _frameWatch, UIntPtr.Zero);
             _keyboardShortcuts.Dispose();
             BackgroundGamepad.SetShortcutActive(false);
+            DualSenseInput.Stop(); // its listener window and the pads' descriptions go with it
             ApplyWindowsShortcuts(livingRoomMenu: false);
             ShellPageControl.CloseGameMenuWindow();
             ShellPageControl.CloseLoadingSurface();

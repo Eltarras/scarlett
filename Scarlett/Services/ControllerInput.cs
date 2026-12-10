@@ -122,6 +122,9 @@ namespace Scarlett.Services
                     AddReading(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.LeftTrigger, r.RightTrigger);
                 }
             }
+            // A PlayStation pad (DualSenseInput's raw HID reports, whatever is in front; it tells UserActivity itself).
+            var dualsense = DualSenseInput.Current;
+            AddReading(dualsense.Buttons, dualsense.X, dualsense.Y, dualsense.LeftTrigger, dualsense.RightTrigger);
             // Sleep when idle: any use of the controller counts, the right stick and small movements too.
             if (used) UserActivity.Note();
 
@@ -191,11 +194,11 @@ namespace Scarlett.Services
         private static bool IsDirection(PadButton b) =>
             b is PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right;
 
-        /// <summary>View and Menu are pressed together, or were since the last call.</summary>
+        /// <summary>View and Menu are pressed together, or were since the last call (a DualSense's Create + Options).</summary>
         internal static bool IsMenuChordDown()
         {
             const ushort viewAndMenu = 0x0030;
-            bool down = BackgroundGamepad.TakeMenuChord();
+            bool down = BackgroundGamepad.TakeMenuChord() || DualSenseInput.TakeMenuChord();
             for (uint slot = 0; slot < 4; slot++)
                 if (XInputGetState(slot, out var state) == 0 && (state.Buttons & viewAndMenu) == viewAndMenu) down = true;
             return down;
@@ -209,7 +212,7 @@ namespace Scarlett.Services
         {
             for (uint slot = 0; slot < 4; slot++)
                 if (XInputGetState(slot, out var state) == 0 && state.Buttons != 0) return true;
-            return false;
+            return DualSenseInput.AnyButtonDown;
         }
 
         /// <summary>

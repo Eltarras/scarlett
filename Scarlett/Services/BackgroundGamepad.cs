@@ -12,7 +12,8 @@ namespace Scarlett.Services
     /// with RIDEV_INPUTSINK does reach background windows (the same way <see cref="AllyButtons"/> hears the Command
     /// Center button), so this listens to the controller's HID reports and decodes them with the HID parser.
     /// Only XInput-compatible HID controllers ("IG_" in the device path) are read: their button order is the standard
-    /// Xbox one (A, B, X, Y, LB, RB, View, Menu, LS, RS). Other pads (a DualSense) number their buttons differently.
+    /// Xbox one (A, B, X, Y, LB, RB, View, Menu, LS, RS). Other pads (a DualSense) number their buttons differently;
+    /// DualSenseInput reads those.
     /// The right stick is decoded too (Rx / Ry, as XInput-compatible HID pads declare it; 0 on a pad without them), for
     /// desktop controls, which also wait on <see cref="WaitForReport"/> so their thread sleeps while nothing is touched.
     /// </summary>
@@ -376,13 +377,12 @@ namespace Scarlett.Services
                 if (!full) return new Reading(buttons, 0, 0, 0, 0);
 
                 // D-pad: a hat switch, 0 = up, going clockwise in eighths; anything outside the range = centered.
-                if (Value(0x39) is (int hat, var (min, max)) && hat >= min && hat <= max)
+                if (Value(0x39) is (int hat, var (min, max)) && HatSwitch.Direction(hat, min, max) is int direction)
                 {
-                    int direction = (hat - min) * 8 / (max - min + 1);
-                    if (direction is 7 or 0 or 1) buttons |= GamepadButtons.DPadUp;
-                    if (direction is 1 or 2 or 3) buttons |= GamepadButtons.DPadRight;
-                    if (direction is 3 or 4 or 5) buttons |= GamepadButtons.DPadDown;
-                    if (direction is 5 or 6 or 7) buttons |= GamepadButtons.DPadLeft;
+                    if (HatSwitch.Covers(direction, HatSwitch.Up)) buttons |= GamepadButtons.DPadUp;
+                    if (HatSwitch.Covers(direction, HatSwitch.Right)) buttons |= GamepadButtons.DPadRight;
+                    if (HatSwitch.Covers(direction, HatSwitch.Down)) buttons |= GamepadButtons.DPadDown;
+                    if (HatSwitch.Covers(direction, HatSwitch.Left)) buttons |= GamepadButtons.DPadLeft;
                 }
 
                 double x = Axis(0x30), y = -Axis(0x31); // left stick; HID Y grows downward, XInput's grows upward
