@@ -32,6 +32,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   when the game does; with it off, and in the menu over Home, you are setting the default for everything else. The
   Command Center widget's FPS limit tile does the same. The row sits with the power limits now, under Game profile.
   A limit set in AMD's own software is left alone until you choose one in Scarlett. Reported by C on Discord.
+- **Epic games show up again after moving to the new Epic Games Launcher.** The new launcher, the one Fortnite now
+  asks for, removes the old one and the list of installed games Scarlett read from it, so every Epic game left the
+  Library and the Store offered to install games that were already there. Scarlett now also reads the new launcher's
+  own list, and notices when it installs or removes a game. A game the launcher is still downloading or updating
+  appears once that is done, as before. Reported by huuuman on Discord.
 
 ## 0.2.3 (2026-12-09)
 
