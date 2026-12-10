@@ -9,8 +9,11 @@ namespace Scarlett.Services
     /// <summary>
     /// Reads PlayStation pads — the DualSense and the DualSense Edge, over USB or Bluetooth — while Scarlett runs,
     /// whatever is in front. Windows hands their input to no app (they are not XInput pads, and Windows.Gaming.Input
-    /// doesn't list them), so this listens to the pad's HID reports with Raw Input, the way BackgroundGamepad hears
-    /// Xbox-compatible pads, and decodes them with the HID parser. The buttons come out as the Xbox buttons they sit
+    /// doesn't list them), so this listens to the pad's HID reports with Raw Input and decodes them with the HID
+    /// parser. This listener is also the process's one and only registration of the gamepad and joystick classes:
+    /// Raw Input delivers a class to a single window per process, the last one to register it, so BackgroundGamepad
+    /// (Xbox-compatible pads) has no window of its own — every report and every unplug is handed to it from here.
+    /// The buttons come out as the Xbox buttons they sit
     /// opposite (Cross is A, Circle is B, Square is X, Triangle is Y, Create is View, Options is Menu), so
     /// ControllerInput drives Scarlett's screens with them like any other controller. The PS button has no Xbox
     /// opposite: it is latched for the menu shortcut, and so is Create + Options, standing in for View + Menu.
@@ -117,7 +120,7 @@ namespace Scarlett.Services
                 var wc = new WNDCLASSEX { cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(), lpfnWndProc = _proc, lpszClassName = "ScarlettDualSense", hInstance = GetModuleHandle(null) };
                 RegisterClassEx(ref wc);
                 hwnd = CreateWindowEx(0, "ScarlettDualSense", "", 0, 0, 0, 0, 0, new IntPtr(-3) /* HWND_MESSAGE */, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
-                if (hwnd == IntPtr.Zero) return;
+                if (hwnd == IntPtr.Zero) { DebugLogger.Log($"[Pad] dualsense: the listener's window could not be created ({Marshal.GetLastWin32Error()})"); return; }
                 Interlocked.Exchange(ref _window, hwnd);
                 if (_running)
                 {
@@ -125,11 +128,15 @@ namespace Scarlett.Services
                     RefreshPresence(); // a pad already plugged in at start counts from here, before its first press
                 }
                 else PostMessage(hwnd, WmQuit, IntPtr.Zero, IntPtr.Zero); // stopped while starting
-                while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
+                int result;
+                while ((result = GetMessage(out var msg, IntPtr.Zero, 0, 0)) > 0)
                 {
                     TranslateMessage(ref msg);
                     DispatchMessage(ref msg);
                 }
+                // Every Xbox pad and PlayStation pad report comes through this loop: if it ends without a Stop,
+                // the pads are deaf until the app restarts, so say why it ended.
+                if (result < 0) DebugLogger.Log($"[Pad] dualsense listener ended: GetMessage failed ({Marshal.GetLastWin32Error()})");
             }
             catch (Exception ex)
             {
@@ -180,6 +187,7 @@ namespace Scarlett.Services
                         Readings.Remove(lParam);
                         if (Devices.Remove(lParam, out var device)) device?.Release();
                     }
+                    BackgroundGamepad.Forget(lParam); // it hears the same reports, so it forgets the pad with us
                 }
                 RefreshPresence(); // a pad arrived or left: the screens' button faces follow
             }
@@ -187,6 +195,7 @@ namespace Scarlett.Services
             {
                 try { Read(lParam); }
                 catch (Exception ex) { if (_reportErrors++ < 3) DebugLogger.Log($"[Pad] dualsense report failed: {ex.Message}"); }
+                BackgroundGamepad.Offer(lParam); // Xbox-compatible pads decode their own reports through here
             }
             return DefWindowProc(hwnd, msg, wParam, lParam);
         }
