@@ -9,12 +9,6 @@ namespace Scarlett.Surfaces
         /// <summary>Fill the in-game menu's Performance tab again, after a setup changed what it offers.</summary>
         void RefreshGameMenuPerformance();
 
-        /// <summary>Hand the device to Scarlett (null) or to a control app, with the switch's prompts and progress window.</summary>
-        void SwitchControl(string? target);
-
-        /// <summary>A control switch is running or its window is up: Settings is built again when it ends.</summary>
-        bool ControlSwitchRunning { get; }
-
         /// <summary>The Game Pass and Store lists load again: at once on the tab showing, the other when it is next shown.</summary>
         void RefreshStoreLists();
 

@@ -56,6 +56,9 @@ namespace Scarlett.Pages
         /// <summary>The control switch's progress window, the surface stack's modal layer while it is up.</summary>
         private readonly ControlSwitchSurface _controlSwitch;
 
+        /// <summary>The control switch and the prompts that start one, which ≡ Options, Settings → Performance and MainWindow reach.</summary>
+        private readonly ControlSwitchFlow _controlSwitchFlow;
+
         /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
         private readonly LivingRoomPanels _livingRoom;
 
@@ -203,6 +206,11 @@ namespace Scarlett.Pages
 
         /// <summary>First-run setup's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGamesAfterTour"/>).</summary>
         internal void OpenAddEmulatedGamesAfterTour() => _addGame.OpenAddEmulatedGamesAfterTour();
+
+        // ── The control switch, as MainWindow asks for it ──
+
+        /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate (<see cref="ControlSwitchFlow.HandPowerBackForLivingRoom"/>).</summary>
+        internal void HandPowerBackForLivingRoom() => _controlSwitchFlow.HandPowerBackForLivingRoom();
 
         /// <summary>
         /// Steam's sign-in read from Scarlett's browser, for the friends feed (<see cref="SignInPanels.LoadSteamSessionAsync"/>).
@@ -366,8 +374,6 @@ namespace Scarlett.Pages
         bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel);
 
         ISurface IShellHost.ShowingTab => ShowingTab;
-
-        void IShellHost.TogglePowerControl() => TogglePowerControl();
 
         bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
 

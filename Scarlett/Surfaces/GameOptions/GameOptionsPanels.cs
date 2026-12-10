@@ -17,9 +17,9 @@ namespace Scarlett.Surfaces
     /// ≡ Options for a game, and what its rows open: its power limits, artwork, details, launch options, name, hiding it,
     /// its achievements and uninstalling it; with the newest unlocks across every game, refreshing a game's art and the
     /// offer to fix Xbox tile art. Its rows are the built-in <c>game.action</c> contributions, which it registers. They are
-    /// panels on the shell's panel stack, reached through <see cref="IShellHost"/> with the rest of the shell (launching,
-    /// the control switch); text is typed on <see cref="TextEntry"/>, and Change program picks with
-    /// <see cref="AddGamePanels"/>. Settings → Storage uninstalls through it too.
+    /// panels on the shell's panel stack, reached through <see cref="IShellHost"/> with the rest of the shell (launching);
+    /// text is typed on <see cref="TextEntry"/>, Change program picks with <see cref="AddGamePanels"/>, and the power
+    /// limits hand performance to Scarlett with <see cref="ControlSwitchFlow"/>. Settings → Storage uninstalls through it too.
     /// </summary>
     internal sealed partial class GameOptionsPanels
     {
@@ -52,9 +52,12 @@ namespace Scarlett.Surfaces
         /// <summary>Adding games: Change program picks the program the same way.</summary>
         private readonly AddGamePanels _addGame;
 
+        /// <summary>The control switch: the power limits offer to hand performance to Scarlett while a control app has it.</summary>
+        private readonly ControlSwitchFlow _controlSwitch;
+
         public GameOptionsPanels(IShellHost host, ContributionRegistry contributions, SettingsSurface settings, GamePageSurface gamePage,
             HomeSurface homeSurface, LibraryFeed libraryFeed, LaunchSurface launch, WelcomeTourSurface tour, TextEntry textEntry,
-            AddGamePanels addGame)
+            AddGamePanels addGame, ControlSwitchFlow controlSwitch)
         {
             _host = host;
             _contributions = contributions;
@@ -66,6 +69,7 @@ namespace Scarlett.Surfaces
             _tour = tour;
             _textEntry = textEntry;
             _addGame = addGame;
+            _controlSwitch = controlSwitch;
         }
 
         /// <summary>

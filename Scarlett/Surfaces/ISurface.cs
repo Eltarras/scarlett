@@ -265,9 +265,6 @@ namespace Scarlett.Surfaces
         /// <summary>The tab showing, under whatever is open over it.</summary>
         ISurface ShowingTab { get; }
 
-        /// <summary>Performance control to Scarlett, or back to the control app (the control switch, with its prompts and progress window).</summary>
-        void TogglePowerControl();
-
         /// <summary>The button is held down on the controller.</summary>
         bool ButtonHeld(PadButton button);
 

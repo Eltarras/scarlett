@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
-using Scarlett.Pages;
 using Scarlett.Services;
 using Scarlett.Services.Power;
 using Scarlett.Theming;
@@ -24,7 +23,10 @@ namespace Scarlett.Surfaces
         /// <summary>The control apps the Performance control rows were built with (choices and keep rows, by id), to tell when they changed.</summary>
         private string? _controlChoicesShown;
 
-        public PerformanceSettingsRows(SettingsRowsContext context) : base(context) { }
+        /// <summary>The control switch: the Performance control row starts it, and its rows wait while one runs.</summary>
+        private readonly ControlSwitchFlow _controlSwitch;
+
+        public PerformanceSettingsRows(SettingsRowsContext context, ControlSwitchFlow controlSwitch) : base(context) => _controlSwitch = controlSwitch;
 
         public override void Register()
         {
@@ -53,8 +55,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void OnControlStatusChanged()
         {
-            if (Shell.ControlSwitchRunning || Settings.Active is not { } settings) return;
-            if (_controlChoicesShown != null && _controlChoicesShown != ShellPage.ControlChoicesKey()) settings.Rebuild();
+            if (_controlSwitch.Running || Settings.Active is not { } settings) return;
+            if (_controlChoicesShown != null && _controlChoicesShown != ControlSwitchFlow.ControlChoicesKey()) settings.Rebuild();
             else settings.Refresh();
         }
 
@@ -91,7 +93,7 @@ namespace Scarlett.Surfaces
         private PadRow PerformanceControlRow()
         {
             var choices = PowerService.ControlChoices;
-            _controlChoicesShown = ShellPage.ControlChoicesKey();
+            _controlChoicesShown = ControlSwitchFlow.ControlChoicesKey();
             var options = new List<string> { "Scarlett" };
             options.AddRange(choices.Select(app => app.Name));
             int Current()
@@ -108,7 +110,7 @@ namespace Scarlett.Surfaces
             {
                 if (i == 0 || i != Current()) return new List<string>();
                 var status = PowerService.ControlStatus;
-                return ShellPage.NotKept(status).Where(app => app.Scripted && app.Id != choices[i - 1].Id).Select(app => app.Name).ToList();
+                return ControlSwitchFlow.NotKept(status).Where(app => app.Scripted && app.Id != choices[i - 1].Id).Select(app => app.Name).ToList();
             }
             UIElement OptionPreview(int i)
             {
@@ -119,10 +121,10 @@ namespace Scarlett.Surfaces
                 if (i == Current())
                 {
                     preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = TypeRamp.Body, Opacity = 0.7 });
-                    if (ShellPage.AlsoRunningNote(PowerService.ControlStatus) is { } also)
+                    if (ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus) is { } also)
                         preview.Children.Add(new TextBlock { Text = also, FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
                     if (ToTurnOff(i) is { Count: > 0 } off)
-                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", ShellPage.JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
+                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", ControlSwitchFlow.JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
                 }
                 return preview;
             }
@@ -137,9 +139,9 @@ namespace Scarlett.Surfaces
                 Options = options,
                 Selected = Current,
                 Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
-                Note = () => ShellPage.AlsoRunningNote(PowerService.ControlStatus),
+                Note = () => ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
                 // SwitchControl rebuilds Settings once the change is through.
-                Choose = i => Shell.SwitchControl(i == 0 ? null : choices[i - 1].Id),
+                Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
                 ChooseAgain = i => ToTurnOff(i).Count > 0,
                 PreviewOption = OptionPreview,
             };
