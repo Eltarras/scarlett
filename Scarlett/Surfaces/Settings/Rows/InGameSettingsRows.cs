@@ -1,0 +1,57 @@
+using Scarlett.Controls;
+using Scarlett.Models;
+using Scarlett.Services;
+using System.Collections.Generic;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>Settings → In game: the in-game menu, whether it pauses the game, and on a living-room PC the button that opens it.</summary>
+    internal sealed class InGameSettingsRows : SettingsRowsBase
+    {
+        public InGameSettingsRows(SettingsRowsContext context) : base(context) { }
+
+        public override void Register()
+        {
+            AddCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
+            AddRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
+        }
+
+        private PadRow[] InGameRows()
+        {
+            var d = SettingsStore.Data;
+            var rows = new List<PadRow>();
+            // A living-room PC has one menu button, and Windows' own shortcut on it is off while Scarlett runs
+            // (MainWindow.ApplyWindowsShortcuts).
+            if (DeviceProfile.IsLivingRoom)
+                rows.Add(new() { Label = L10n.Get("MenuButton"), Glyph = "", Detail = L10n.Get("MenuButtonDescription"),
+                    Options = MenuButtonOptions(),
+                    Selected = () => d.XboxButtonMenu ? 1 : 0,
+                    Choose = i =>
+                    {
+                        d.XboxButtonMenu = i == 1;
+                        Saved(nameof(d.XboxButtonMenu));
+                        Settings.Rebuild();
+                    } });
+            rows.Add(new() { Label = L10n.Get("InGameMenu"), Glyph = "",
+                Detail = DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", LivingRoomPanels.MenuButtonName) : L10n.Get("InGameMenuDescription"),
+                IsOn = () => d.InGameMenu, Adjust = _ => { d.InGameMenu = !d.InGameMenu; Saved(nameof(d.InGameMenu)); } });
+            rows.Add(new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "", Indent = true,
+                Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
+                Note = () => d.InGameMenu ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("InGameMenu")),
+                IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Saved(nameof(d.InGameMenuPause)); } });
+
+            return rows.ToArray();
+        }
+
+        private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };
+
+        /// <summary>"Menu on"; on a living-room PC "Menu on · View + Menu".</summary>
+        private static string InGameSummary()
+        {
+            var d = SettingsStore.Data;
+            var parts = new List<string> { L10n.Get(d.InGameMenu ? "MenuOn" : "MenuOff") };
+            if (DeviceProfile.IsLivingRoom) parts.Add(MenuButtonOptions()[d.XboxButtonMenu ? 1 : 0]);
+            return string.Join(" · ", parts);
+        }
+    }
+}
