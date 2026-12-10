@@ -1,0 +1,16 @@
+{
+  "apiVersion": 1,
+  "base": "scarlett.default",
+  "colors": {
+    "accent": "#FFB547",
+    "accentMuted": "#E09A30",
+    "accentDim": "#9A6414"
+  },
+  "templates": {
+    "game-list-row": "templates/game-list-row.json",
+    "game-details-pane": "templates/game-details-pane.json"
+  },
+  "layouts": {
+    "home": "layouts/home.json"
+  }
+}

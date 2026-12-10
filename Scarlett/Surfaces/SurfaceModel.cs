@@ -29,5 +29,19 @@ namespace Scarlett.Surfaces
 
         /// <summary>Runs an action. False when the ID is unknown or the action had nothing to do.</summary>
         public bool Run(string id, object? argument = null) => _actions.TryGetValue(id, out var run) && run(argument);
+
+        /// <summary>
+        /// A feed's value changed, by its ID (docs/layout-renderer.md, "Data"). Raised on the thread that made the
+        /// change, once per feed per change, after the model is consistent again, so a handler can read any feed. A
+        /// layout's generic nodes redraw from it; parts keep redrawing themselves as before. A model raises it from the
+        /// step its screen is drawn from a layout: Home's does now.
+        /// </summary>
+        public event Action<string>? FeedChanged;
+
+        /// <summary>Whether anything listens to <see cref="FeedChanged"/>: with nothing listening, a model needn't note what it changes.</summary>
+        protected bool HasFeedListeners => FeedChanged != null;
+
+        /// <summary>Tells the listeners a feed's value changed.</summary>
+        protected void Announce(string feed) => FeedChanged?.Invoke(feed);
     }
 }

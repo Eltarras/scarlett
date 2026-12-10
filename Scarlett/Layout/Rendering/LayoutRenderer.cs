@@ -1,8 +1,10 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Scarlett.Services;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Scarlett.Layout.Rendering
 {
@@ -10,99 +12,487 @@ namespace Scarlett.Layout.Rendering
     /// Builds a resolved layout (<see cref="LayoutPlan"/>) out of XAML elements, once, when a surface is built. Layers
     /// and grids become <see cref="Grid"/>s, stacks <see cref="StackPanel"/>s and spacers empty <see cref="Border"/>s;
     /// a part is the surface's own element, moved out of wherever the XAML declared it; a carousel is the element the
-    /// surface supplies for it. Only the properties a node names are set, so everything else keeps WinUI's defaults
-    /// (or the part's own XAML). Nothing here runs again after the build: no frame or button press looks at the layout.
+    /// surface supplies for it. The generic nodes (text, image, shape, scroll, button, template, list) are built here,
+    /// read their token values as they are built, and bind their feeds and actions once: afterwards they redraw only
+    /// when the model announces a feed they show changed. Only the properties a node names are set, so everything else
+    /// keeps WinUI's defaults (or the part's own XAML). Nothing here runs per frame.
     /// </summary>
     internal static class LayoutRenderer
     {
         /// <summary>
-        /// Draws <paramref name="plan"/> into <paramref name="host"/>, replacing what the host held. The root, when it is
-        /// a layer or a grid with no placement of its own, is the host itself; anything else is placed in it. Returns the
-        /// elements by node ID, or null when something couldn't be drawn (each reason is added to
-        /// <paramref name="problems"/>); the parts are then left wherever they ended up, for a second plan to place.
+        /// Draws <paramref name="plan"/> into <paramref name="host"/> with what <paramref name="binding"/> hands it,
+        /// replacing what the host held. The root, when it is a layer or a grid with no placement and no <c>when</c> of
+        /// its own, is the host itself; anything else is placed in it. Returns the drawn layout, or null when something
+        /// couldn't be drawn (each reason is added to <paramref name="problems"/>); the parts are then detached, for a
+        /// second plan to place.
         /// </summary>
-        public static Dictionary<string, FrameworkElement>? Render(LayoutPlan plan, Grid host, IReadOnlyDictionary<string, FrameworkElement> parts,
-            Func<PlanNode, FrameworkElement?> smart, List<LayoutProblem> problems)
+        public static RenderedLayout? Render(LayoutPlan plan, Grid host, SurfaceBinding binding, List<LayoutProblem> problems)
         {
-            int before = problems.Count(p => p.IsError);
-            var byId = new Dictionary<string, FrameworkElement>(StringComparer.Ordinal);
-            var used = new HashSet<FrameworkElement>(ReferenceEqualityComparer.Instance);
-            foreach (var part in parts.Values) Detach(part);
+            int before = Errors(problems);
+            foreach (var part in binding.Parts.Values) Detach(part);
+            foreach (var element in binding.Smart.Values) Detach(element);
 
+            var layout = new RenderedLayout(plan, host, binding);
+            var drawing = new Drawing(plan, binding, layout, problems);
             var root = plan.Root;
-            bool intoHost = root.Type is "layer" or "grid" && root.Placement == PlanPlacement.None;
+            var context = new Context(layout.Root, layout.ById, null, false, plan.File, null);
+            bool intoHost = root.Type is "layer" or "grid" && root.Placement == PlanPlacement.None && root.When == null;
             host.Children.Clear();
-            if (intoHost)
+            try
             {
-                if (root.Id != null) byId[root.Id] = host;
-                // A plan drawn before this one may have given the host rows or columns.
-                host.RowDefinitions.Clear();
-                host.ColumnDefinitions.Clear();
-                ApplyGrid(host, root);
-                foreach (var child in root.Children)
-                    if (Build(child, plan.File, parts, smart, byId, used, problems) is { } element) host.Children.Add(element);
+                if (intoHost)
+                {
+                    if (root.Id != null) layout.ById[root.Id] = host;
+                    // A plan drawn before this one may have given the host rows or columns.
+                    host.RowDefinitions.Clear();
+                    host.ColumnDefinitions.Clear();
+                    ApplyGrid(host, root);
+                    foreach (var child in root.Children)
+                        if (drawing.Build(child, context) is { } element) host.Children.Add(element);
+                }
+                else if (drawing.Build(root, context) is { } element)
+                {
+                    host.Children.Add(element);
+                }
+                drawing.Done();
             }
-            else if (Build(root, plan.File, parts, smart, byId, used, problems) is { } element)
+            catch
             {
-                host.Children.Add(element);
+                // What was built so far still holds the parts it placed: taking it down frees them for the next plan.
+                layout.Dispose();
+                throw;
             }
-            return problems.Count(p => p.IsError) > before ? null : byId;
-        }
 
-        private static FrameworkElement? Build(PlanNode node, string file, IReadOnlyDictionary<string, FrameworkElement> parts,
-            Func<PlanNode, FrameworkElement?> smart, Dictionary<string, FrameworkElement> byId, HashSet<FrameworkElement> used, List<LayoutProblem> problems)
-        {
-            FrameworkElement? element;
-            switch (node.Type)
+            if (Errors(problems) > before)
             {
-                case "layer":
-                    element = new Grid();
-                    break;
-                case "grid":
-                    var grid = new Grid();
-                    ApplyGrid(grid, node);
-                    element = grid;
-                    break;
-                case "stack":
-                    var stack = new StackPanel();
-                    if (node.Orientation is PlanOrientation orientation)
-                        stack.Orientation = orientation == PlanOrientation.Horizontal ? Orientation.Horizontal : Orientation.Vertical;
-                    if (node.Spacing is double spacing) stack.Spacing = spacing;
-                    element = stack;
-                    break;
-                case "spacer":
-                    element = new Border();
-                    break;
-                case "part":
-                    element = node.Name != null && parts.TryGetValue(node.Name, out var part) ? part : null;
-                    if (element == null)
-                        problems.Add(LayoutProblem.Error(file, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\"."));
-                    break;
-                case "carousel":
-                    element = smart(node);
-                    if (element == null)
-                        problems.Add(LayoutProblem.Error(file, node.Path + ".type", "This surface has no row to draw the carousel with."));
-                    else
-                        Detach(element);
-                    break;
-                default:
-                    problems.Add(LayoutProblem.Error(file, node.Path + ".type", $"Scarlett doesn't draw a \"{node.Type}\" yet."));
-                    return null;
-            }
-            if (element == null) return null;
-            if (!used.Add(element))
-            {
-                problems.Add(LayoutProblem.Error(file, node.Path, "This element is already placed elsewhere in the layout; an element can be placed once."));
+                layout.Dispose();
                 return null;
             }
-
-            if (node.Id != null) byId[node.Id] = element;
-            Place(element, node.Placement);
-            if (element is Panel panel && node.Type is "layer" or "grid" or "stack")
-                foreach (var child in node.Children)
-                    if (Build(child, file, parts, smart, byId, used, problems) is { } built) panel.Children.Add(built);
-            return element;
+            layout.Begin();
+            return layout;
         }
+
+        /// <summary>
+        /// Adds a drawn node to its container. WinUI refuses an element that is still inside another one with an error
+        /// that names neither, so the failure is reported here with the node's path and the element.
+        /// </summary>
+        private static void Add(Panel panel, FrameworkElement built, PlanNode child, Context c)
+        {
+            try { panel.Children.Add(built); }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException(
+                    $"{child.Path}: the {built.GetType().Name} \"{built.Name}\" drawn for this \"{child.Type}\" couldn't be added to its container, most likely because it is still inside another one: {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Takes an element out of the panel, border or scroll it is in, so it can be placed again. An element only
+        /// knows its parent once it is on screen: while the shell is still being built this finds nothing, which is why
+        /// a drawn layout also empties the containers it made itself (<see cref="RenderedLayout.Containers"/>).
+        /// </summary>
+        internal static void Detach(FrameworkElement element)
+        {
+            switch (element.Parent)
+            {
+                case Panel panel: panel.Children.Remove(element); break;
+                case Border border when ReferenceEquals(border.Child, element): border.Child = null; break;
+                case ScrollViewer scroll when ReferenceEquals(scroll.Content, element): scroll.Content = null; break;
+            }
+        }
+
+        private static int Errors(List<LayoutProblem> problems)
+        {
+            int count = 0;
+            foreach (var problem in problems)
+                if (problem.IsError) count++;
+            return count;
+        }
+
+        /// <summary>
+        /// Where a node is built: what owns what is built (its feed watches, images and templates), where node IDs go,
+        /// the item a template is drawn for, the file problems are reported against, and the template nodes a button or
+        /// a list's trailing node holds (their states follow the cursor).
+        /// </summary>
+        private sealed record Context(Scope Scope, Dictionary<string, FrameworkElement> Ids, object? Item, bool HasItem, string File,
+            List<TemplateHost>? Hosts);
+
+        /// <summary>One drawing of a plan: it builds every node and registers the regions, and reports what it can't draw.</summary>
+        private sealed class Drawing
+        {
+            private readonly LayoutPlan _plan;
+            private readonly SurfaceBinding _binding;
+            private readonly RenderedLayout _layout;
+            private readonly List<LayoutProblem> _problems;
+            private readonly HashSet<FrameworkElement> _used = new(ReferenceEqualityComparer.Instance);
+            private readonly Dictionary<string, PlanRegion> _regions = new(StringComparer.Ordinal);
+            private readonly HashSet<string> _logged = new(StringComparer.Ordinal);
+            private bool _building = true;
+
+            public Drawing(LayoutPlan plan, SurfaceBinding binding, RenderedLayout layout, List<LayoutProblem> problems)
+            {
+                _plan = plan;
+                _binding = binding;
+                _layout = layout;
+                _problems = problems;
+                foreach (var region in plan.Regions) _regions[region.Path] = region;
+            }
+
+            /// <summary>The tree is built: what goes wrong later (a template drawn for a new item) is logged instead, once.</summary>
+            public void Done() => _building = false;
+
+            private void Report(string file, string path, string message)
+            {
+                var problem = LayoutProblem.Error(file, path, message);
+                if (_building) _problems.Add(problem);
+                else if (_logged.Add(problem.ToString())) DebugLogger.Log("[Layout] " + problem);
+            }
+
+            public FrameworkElement? Build(PlanNode node, Context c)
+            {
+                FrameworkElement? element;
+                Action<bool>? focus = null;
+                bool supplied = false;
+                switch (node.Type)
+                {
+                    case "layer":
+                        var layer = new Grid();
+                        _layout.Containers.Add(layer);
+                        element = layer;
+                        break;
+                    case "grid":
+                        var grid = new Grid();
+                        _layout.Containers.Add(grid);
+                        ApplyGrid(grid, node);
+                        element = grid;
+                        break;
+                    case "stack":
+                        var stack = new StackPanel();
+                        if (node.Orientation is PlanOrientation orientation)
+                            stack.Orientation = orientation == PlanOrientation.Horizontal ? Orientation.Horizontal : Orientation.Vertical;
+                        if (node.Spacing is double spacing) stack.Spacing = spacing;
+                        _layout.Containers.Add(stack);
+                        element = stack;
+                        break;
+                    case "spacer":
+                        element = new Border();
+                        break;
+                    case "part":
+                        supplied = true;
+                        element = node.Name != null && _binding.Parts.TryGetValue(node.Name, out var part) ? part : null;
+                        if (element == null) Report(c.File, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\".");
+                        break;
+                    case "carousel":
+                        supplied = true;
+                        element = _binding.SmartFor(node.Type);
+                        if (element == null) Report(c.File, node.Path + ".type", "This surface has no row to draw the carousel with.");
+                        else Detach(element);
+                        break;
+                    case "text":
+                        element = Text(node, c);
+                        break;
+                    case "image":
+                        element = Image(node, c);
+                        break;
+                    case "shape":
+                        element = Shape(node);
+                        break;
+                    case "scroll":
+                        bool across = node.Orientation == PlanOrientation.Horizontal;
+                        element = new ScrollViewer
+                        {
+                            IsTabStop = false,
+                            HorizontalScrollMode = across ? ScrollMode.Enabled : ScrollMode.Disabled,
+                            HorizontalScrollBarVisibility = across ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled,
+                            VerticalScrollMode = across ? ScrollMode.Disabled : ScrollMode.Enabled,
+                            VerticalScrollBarVisibility = across ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden,
+                        };
+                        break;
+                    case "button":
+                        element = Button(node, c, out focus);
+                        break;
+                    case "template":
+                        element = Template(node, c);
+                        break;
+                    case "list":
+                        element = List(node, c, out focus);
+                        break;
+                    default:
+                        Report(c.File, node.Path + ".type", $"Scarlett doesn't draw a \"{node.Type}\" yet.");
+                        return null;
+                }
+                if (element == null) return null;
+                if (supplied && !_used.Add(element))
+                {
+                    Report(c.File, node.Path, "This element is already placed elsewhere in the layout; an element can be placed once.");
+                    return null;
+                }
+
+                // A part or the row hides and shows itself; a "when" on it hides a frame around it instead, so the two
+                // never fight over its visibility.
+                FrameworkElement placed = element;
+                if (supplied && node.When != null)
+                {
+                    var frame = new Grid();
+                    _layout.Containers.Add(frame);
+                    frame.Children.Add(element);
+                    placed = frame;
+                }
+
+                if (node.Id != null) c.Ids[node.Id] = element;
+                Place(placed, node.Placement, supplied && ReferenceEquals(placed, element) ? _layout.Undo : null);
+                switch (element)
+                {
+                    case Panel panel when node.Type is "layer" or "grid" or "stack":
+                        foreach (var child in node.Children)
+                            if (Build(child, c) is { } built) Add(panel, built, child, c);
+                        break;
+                    case ScrollViewer scroll when node.Type == "scroll" && node.Children.Count > 0:
+                        scroll.Content = Build(node.Children[0], c);
+                        _layout.Scrolls.Add(scroll);
+                        break;
+                }
+                if (node.When != null) When(node, placed, c);
+
+                if (node.TakesCursor && _regions.TryGetValue(node.Path, out var region))
+                    _layout.AddRegion(new RenderedRegion(region, element, _layout) { ShowFocus = focus });
+                return placed;
+            }
+
+            // ── Generic nodes ────────────────────────────────────────────────
+
+            private TextBlock Text(PlanNode node, Context c)
+            {
+                var text = new TextBlock();
+                StyleText(text, node.Style);
+                if (node.Style.TryGetValue("text", out var literal))
+                {
+                    text.Text = literal.Text ?? "";
+                }
+                else if (node.Binds.TryGetValue("feed", out var feed))
+                {
+                    if (!HasModel(node, c)) return text;
+                    string? field = node.Field;
+                    if (field != null && !HasItems(node, c)) return text;
+                    var model = _binding.Model!;
+                    void Show()
+                    {
+                        var value = model.Read(feed);
+                        text.Text = field != null ? _binding.Items!.Text(value, field) : LayoutValues.Text(value);
+                    }
+                    Show();
+                    _layout.Watch(feed, c.Scope, Show);
+                }
+                else if (node.Field != null && c.HasItem && HasItems(node, c))
+                {
+                    text.Text = _binding.Items!.Text(c.Item, node.Field);
+                }
+                return text;
+            }
+
+            private static void StyleText(TextBlock text, IReadOnlyDictionary<string, PlanValue> style)
+            {
+                if (style.TryGetValue("size", out var size) && LayoutTokens.Number(size) is double fontSize) text.FontSize = fontSize;
+                if (style.TryGetValue("weight", out var weight) && LayoutTokens.Weight(weight) is { } fontWeight) text.FontWeight = fontWeight;
+                if (style.TryGetValue("color", out var color) && LayoutTokens.Brush(color) is { } brush) text.Foreground = brush;
+                if (style.TryGetValue("opacity", out var opacity) && LayoutTokens.Number(opacity) is double alpha) text.Opacity = alpha;
+                if (style.TryGetValue("textAlign", out var align))
+                    text.TextAlignment = align.Text switch { "center" => TextAlignment.Center, "right" => TextAlignment.Right, _ => TextAlignment.Left };
+                if (style.TryGetValue("wrap", out var wrap))
+                {
+                    bool wraps = wrap.Text == "wrap";
+                    text.TextWrapping = wraps ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
+                    // A line that doesn't wrap ends in an ellipsis rather than being cut off mid-letter.
+                    if (!wraps) text.TextTrimming = TextTrimming.CharacterEllipsis;
+                }
+                if (style.TryGetValue("maxLines", out var lines) && LayoutTokens.Number(lines) is double maxLines)
+                {
+                    text.MaxLines = (int)maxLines;
+                    text.TextTrimming = TextTrimming.CharacterEllipsis;
+                }
+            }
+
+            private Border Image(PlanNode node, Context c)
+            {
+                var placeholder = node.Style.TryGetValue("placeholder", out var fill) ? LayoutTokens.Brush(fill) : null;
+                var frame = new Border { Background = placeholder ?? new SolidColorBrush(Palette.ArtPlaceholder) };
+                var picture = new Border();
+                frame.Child = picture;
+                if (node.Style.TryGetValue("radius", out var radius) && LayoutTokens.Number(radius) is double corner)
+                    frame.CornerRadius = picture.CornerRadius = new CornerRadius(corner);
+                if (node.Style.TryGetValue("opacity", out var opacity) && LayoutTokens.Number(opacity) is double alpha) frame.Opacity = alpha;
+                // Art fills its frame; a logo is shown whole, as Home shows logos.
+                var stretch = node.Style.TryGetValue("stretch", out var how)
+                    ? how.Text switch { "none" => Stretch.None, "fill" => Stretch.Fill, "uniform" => Stretch.Uniform, _ => Stretch.UniformToFill }
+                    : node.Field == "art.logo" ? Stretch.Uniform : Stretch.UniformToFill;
+
+                var slot = new ArtSlot(frame, picture, stretch, node.Placement.Width, node.Placement.Height);
+                c.Scope.Own(slot);
+                string? field = node.Field;
+                if (field == null) return frame;
+                if (node.Binds.TryGetValue("feed", out var feed))
+                {
+                    if (!HasModel(node, c) || !HasItems(node, c)) return frame;
+                    var model = _binding.Model!;
+                    void Show()
+                    {
+                        var item = model.Read(feed);
+                        slot.Show(item, _binding.Items!.Art(item, field));
+                    }
+                    Show();
+                    _layout.Watch(feed, c.Scope, Show);
+                }
+                else if (c.HasItem && HasItems(node, c))
+                {
+                    slot.Show(c.Item, _binding.Items!.Art(c.Item, field));
+                }
+                return frame;
+            }
+
+            private static Border Shape(PlanNode node)
+            {
+                var shape = new Border();
+                if (node.Style.TryGetValue("fill", out var fill)) shape.Background = LayoutTokens.Brush(fill);
+                if (node.Style.TryGetValue("stroke", out var stroke)) shape.BorderBrush = LayoutTokens.Brush(stroke);
+                if (node.Style.TryGetValue("strokeWidth", out var width) && LayoutTokens.Number(width) is double thickness)
+                    shape.BorderThickness = new Thickness(thickness);
+                if (node.Style.TryGetValue("radius", out var radius) && LayoutTokens.Number(radius) is double corner)
+                    shape.CornerRadius = new CornerRadius(corner);
+                if (node.Style.TryGetValue("opacity", out var opacity) && LayoutTokens.Number(opacity) is double alpha) shape.Opacity = alpha;
+                return shape;
+            }
+
+            /// <summary>
+            /// A button: its children (and its own text) with the highlight's ring around them while it has the cursor;
+            /// template nodes inside it take the <c>focused</c> state then too. Its actions run through its region.
+            /// </summary>
+            private Grid Button(PlanNode node, Context c, out Action<bool> focus)
+            {
+                var button = new Grid();
+                var hosts = new List<TemplateHost>();
+                var inside = c with { Hosts = hosts };
+                foreach (var child in node.Children)
+                    if (Build(child, inside) is { } built) button.Children.Add(built);
+                if (node.Style.TryGetValue("text", out var literal))
+                    button.Children.Add(new TextBlock
+                    {
+                        Text = literal.Text ?? "",
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    });
+                double radius = node.Style.TryGetValue("radius", out var r) && LayoutTokens.Number(r) is double corner ? corner : Theming.Shape.RadiusMedium;
+                var ring = LayoutStates.Ring(radius);
+                button.Children.Add(ring);
+                focus = on =>
+                {
+                    ring.BorderBrush = on ? Palette.FocusRingBrush : LayoutStates.NoRing;
+                    foreach (var host in hosts) host.Set(LayoutCatalog.Focused, on);
+                };
+                return button;
+            }
+
+            /// <summary>A template node: the template drawn for the item its <c>data</c> feed gives (or its template's own item), again when that changes.</summary>
+            private Grid? Template(PlanNode node, Context c)
+            {
+                if (node.Template == null || !_plan.Templates.TryGetValue(node.Template, out var template))
+                {
+                    Report(c.File, node.Path + ".name", $"The template \"{node.Template}\" isn't drawn from JSON in this theme, so it can't be placed here.");
+                    return null;
+                }
+                var host = new TemplateHost(item => Instance(template, item));
+                c.Scope.Own(host);
+                c.Hosts?.Add(host);
+                if (node.Binds.TryGetValue("data", out var data))
+                {
+                    if (!HasModel(node, c)) return host.Element;
+                    var model = _binding.Model!;
+                    void Show() => host.Show(model.Read(data));
+                    Show();
+                    _layout.Watch(data, c.Scope, Show);
+                }
+                else
+                {
+                    host.Show(c.Item);
+                }
+                return host.Element;
+            }
+
+            /// <summary>A list: its items drawn again when the items feed changes, its pick moved when the selected feed does.</summary>
+            private ScrollViewer? List(PlanNode node, Context c, out Action<bool>? focus)
+            {
+                focus = null;
+                if (node.Template == null || !_plan.Templates.TryGetValue(node.Template, out var template))
+                {
+                    Report(c.File, node.Path + ".itemTemplate", $"The template \"{node.Template}\" isn't drawn from JSON in this theme, so the list can't draw its items.");
+                    return null;
+                }
+                var trailingHosts = new List<TemplateHost>();
+                var trailing = node.Trailing != null ? Build(node.Trailing, c with { Hosts = trailingHosts }) : null;
+                var list = new LayoutList(node.Orientation, node.Spacing, item => Instance(template, item), trailing, trailingHosts, node.Path);
+                c.Scope.Own(list);
+                focus = list.ShowCursor;
+                if (!node.Binds.TryGetValue("items", out var items) || !HasModel(node, c)) return list.Element;
+
+                var model = _binding.Model!;
+                node.Binds.TryGetValue("selected", out var selected);
+                list.ShowItems(model.Read(items));
+                list.Select(selected != null ? model.Read(selected) : null);
+                _layout.Watch(items, c.Scope, () => list.ShowItems(model.Read(items)));
+                if (selected != null) _layout.Watch(selected, c.Scope, () => list.Select(model.Read(selected)));
+                return list.Element;
+            }
+
+            /// <summary>A template drawn for one item, with its own IDs and what it owns, or null when it couldn't be built.</summary>
+            private TemplateInstance? Instance(TemplatePlan template, object? item)
+            {
+                var scope = new Scope();
+                var ids = new Dictionary<string, FrameworkElement>(StringComparer.Ordinal);
+                var root = Build(template.Root, new Context(scope, ids, item, true, template.File, null));
+                if (root == null)
+                {
+                    scope.Dispose();
+                    return null;
+                }
+                return new TemplateInstance(template, root, ids, scope);
+            }
+
+            /// <summary>Shows or collapses a node by its <c>when</c>: now, and again whenever the feed it compares changes.</summary>
+            private void When(PlanNode node, FrameworkElement placed, Context c)
+            {
+                var when = node.When!;
+                if (when.Field != null)
+                {
+                    if (!c.HasItem || !HasItems(node, c)) return;
+                    object? value = LayoutCatalog.ItemFieldKinds.TryGetValue(when.Field, out var kind) && kind == ItemFieldKind.Flag
+                        ? _binding.Items!.Flag(c.Item, when.Field)
+                        : _binding.Items!.Text(c.Item, when.Field);
+                    placed.Visibility = LayoutValues.Shows(when.Is, when.Not, value) ? Visibility.Visible : Visibility.Collapsed;
+                    return;
+                }
+                if (when.Feed == null || !HasModel(node, c)) return;
+                var model = _binding.Model!;
+                string feed = when.Feed;
+                void Show() => placed.Visibility = LayoutValues.Shows(when.Is, when.Not, model.Read(feed)) ? Visibility.Visible : Visibility.Collapsed;
+                Show();
+                _layout.Watch(feed, c.Scope, Show);
+            }
+
+            private bool HasModel(PlanNode node, Context c)
+            {
+                if (_binding.Model != null) return true;
+                Report(c.File, node.Path, $"This surface hands its layout no view model, so the \"{node.Type}\" can't read its feed.");
+                return false;
+            }
+
+            private bool HasItems(PlanNode node, Context c)
+            {
+                if (_binding.Items != null) return true;
+                Report(c.File, node.Path, $"This surface hands its layout no item fields, so the \"{node.Type}\" can't show its item's field.");
+                return false;
+            }
+        }
+
+        // ── Containers and places ────────────────────────────────────────────
 
         /// <summary>Sets a grid's rows, columns and spacings, each only when the node gives it.</summary>
         private static void ApplyGrid(Grid grid, PlanNode node)
@@ -122,46 +512,46 @@ namespace Scarlett.Layout.Rendering
             _ => new GridLength(length.Value, GridUnitType.Pixel),
         };
 
-        /// <summary>Sets an element's place in its parent, each property only when the plan gives it.</summary>
-        private static void Place(FrameworkElement element, PlanPlacement p)
+        /// <summary>
+        /// Sets an element's place in its parent, each property only when the plan gives it. For a surface's own element
+        /// (a part, the row) <paramref name="undo"/> gets each property's value from before, so the layout gives the
+        /// element back as its XAML had it when it is disposed, for another layout to place.
+        /// </summary>
+        private static void Place(FrameworkElement element, PlanPlacement p, List<PlacedValue>? undo)
         {
-            if (p.Row is int row) Grid.SetRow(element, row);
-            if (p.Column is int column) Grid.SetColumn(element, column);
-            if (p.RowSpan is int rowSpan) Grid.SetRowSpan(element, rowSpan);
-            if (p.ColumnSpan is int columnSpan) Grid.SetColumnSpan(element, columnSpan);
+            if (p == PlanPlacement.None) return;
+            void Set(DependencyProperty property, object value)
+            {
+                undo?.Add(new PlacedValue(element, property, element.ReadLocalValue(property)));
+                element.SetValue(property, value);
+            }
+            if (p.Row is int row) Set(Grid.RowProperty, row);
+            if (p.Column is int column) Set(Grid.ColumnProperty, column);
+            if (p.RowSpan is int rowSpan) Set(Grid.RowSpanProperty, rowSpan);
+            if (p.ColumnSpan is int columnSpan) Set(Grid.ColumnSpanProperty, columnSpan);
             if (p.AlignX is PlanAlignX x)
-                element.HorizontalAlignment = x switch
+                Set(FrameworkElement.HorizontalAlignmentProperty, x switch
                 {
                     PlanAlignX.Left => HorizontalAlignment.Left,
                     PlanAlignX.Center => HorizontalAlignment.Center,
                     PlanAlignX.Right => HorizontalAlignment.Right,
                     _ => HorizontalAlignment.Stretch,
-                };
+                });
             if (p.AlignY is PlanAlignY y)
-                element.VerticalAlignment = y switch
+                Set(FrameworkElement.VerticalAlignmentProperty, y switch
                 {
                     PlanAlignY.Top => VerticalAlignment.Top,
                     PlanAlignY.Center => VerticalAlignment.Center,
                     PlanAlignY.Bottom => VerticalAlignment.Bottom,
                     _ => VerticalAlignment.Stretch,
-                };
-            if (p.Margin is PlanThickness m) element.Margin = new Thickness(m.Left, m.Top, m.Right, m.Bottom);
-            if (p.Width is double width) element.Width = width;
-            if (p.Height is double height) element.Height = height;
-            if (p.MinWidth is double minWidth) element.MinWidth = minWidth;
-            if (p.MaxWidth is double maxWidth) element.MaxWidth = maxWidth;
-            if (p.MinHeight is double minHeight) element.MinHeight = minHeight;
-            if (p.MaxHeight is double maxHeight) element.MaxHeight = maxHeight;
-        }
-
-        /// <summary>Takes an element out of the panel or border it is in, so it can be placed again.</summary>
-        private static void Detach(FrameworkElement element)
-        {
-            switch (element.Parent)
-            {
-                case Panel panel: panel.Children.Remove(element); break;
-                case Border border when border.Child == element: border.Child = null; break;
-            }
+                });
+            if (p.Margin is PlanThickness m) Set(FrameworkElement.MarginProperty, new Thickness(m.Left, m.Top, m.Right, m.Bottom));
+            if (p.Width is double width) Set(FrameworkElement.WidthProperty, width);
+            if (p.Height is double height) Set(FrameworkElement.HeightProperty, height);
+            if (p.MinWidth is double minWidth) Set(FrameworkElement.MinWidthProperty, minWidth);
+            if (p.MaxWidth is double maxWidth) Set(FrameworkElement.MaxWidthProperty, maxWidth);
+            if (p.MinHeight is double minHeight) Set(FrameworkElement.MinHeightProperty, minHeight);
+            if (p.MaxHeight is double maxHeight) Set(FrameworkElement.MaxHeightProperty, maxHeight);
         }
     }
 }
