@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Services;
 using System;
+using System.Collections.Generic;
 
 namespace Scarlett.Controls
 {
@@ -48,12 +49,17 @@ namespace Scarlett.Controls
             };
         }
 
-        private static Image Mark(string name, double size, bool dark = false) => new()
+        // One decoded mark per pack image, shared by every prompt: the size a prompt draws a mark at
+        // lives on the Image, not on its source, so a footer rebuilt as the tabs change and the menu
+        // rebuilt as the pad's faces flip decode nothing anew.
+        private static readonly Dictionary<string, BitmapImage> Marks = new();
+
+        private static Image Mark(string name, double size, bool dark = false)
         {
-            Source = new BitmapImage(new Uri($"ms-appx:///Assets/ButtonGlyphs/{name}{(dark ? "-dark" : "")}.png")),
-            Width = size,
-            Height = size,
-            Stretch = Stretch.Uniform,
-        };
+            string file = name + (dark ? "-dark" : "");
+            if (!Marks.TryGetValue(file, out var source))
+                Marks[file] = source = new BitmapImage(new Uri($"ms-appx:///Assets/ButtonGlyphs/{file}.png"));
+            return new Image { Source = source, Width = size, Height = size, Stretch = Stretch.Uniform };
+        }
     }
 }
