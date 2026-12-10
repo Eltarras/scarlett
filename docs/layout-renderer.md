@@ -1,6 +1,7 @@
 # Phase 4 design: layout renderer and focus manager
 
-Status: draft for discussion, written 2026-12-10. Nothing here is built. It fills in phase 4 of
+Status: agreed 2026-12-10 (the five decisions below, as recommended). Step 1 is under way; nothing on screen uses it
+yet. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -8,11 +9,11 @@ release supports full layout reskins, and Scarlett Default is a theme package li
 Phase 4 changes nothing a player sees. It ends when the launcher draws its screens from the Scarlett Default package,
 screenshots match phase 3, and startup and Home scrolling on the Ally are no worse.
 
-## Decisions needed
+## Decisions
 
-Five choices shape the rest. Each has a recommendation; the design below assumes them.
+Five choices shape the rest. All five were agreed as recommended on 2026-12-10; the design below follows them.
 
-| # | Choice | Recommended | The other way |
+| # | Choice | Agreed | The other way |
 | --- | --- | --- | --- |
 | 1 | How Scarlett's own look is carried | The package arranges **parts**: pieces of a screen that Scarlett builds with today's code (the Home row, the hero's buttons, the Library's rail). A theme moves, resizes, hides or replaces each one. | Rebuild every screen from generic primitives in JSON. Purest, but it rewrites the most polished code in Scarlett for no visible gain and puts motion and frame rate at risk. |
 | 2 | How small the parts are | Medium: a part is something a theme author would name (hero title, hero buttons, Quick Resume, the row). The in-game menu and Settings start coarse. The list is [below](#parts-per-screen). | One part per screen (themes could only swap whole screens), or one per element (the 142 named elements in ShellPage.xaml, which freezes today's internals as a public contract). |
