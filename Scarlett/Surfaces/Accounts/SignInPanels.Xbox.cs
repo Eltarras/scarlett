@@ -8,17 +8,17 @@ using Scarlett.Theming;
 using System;
 using System.Threading;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
-    public sealed partial class ShellPage
+    internal sealed partial class SignInPanels
     {
         /// <summary>Xbox sign-in with a code entered on another device, so it works with a controller.</summary>
-        private async void OpenXboxSignIn()
+        internal async void OpenXboxSignIn()
         {
-            if (ActiveSettings is not { } settings) return;
+            if (_settings.Active is not { } settings) return;
             if (XboxFriends.SignedIn)
             {
-                Confirm(PanelSide.Right, L10n.Get("SignOutXboxXboxFriendsLeave"), L10n.Get("SignOut"), () =>
+                _host.Confirm(PanelSide.Right, L10n.Get("SignOutXboxXboxFriendsLeave"), L10n.Get("SignOut"), () =>
                 {
                     XboxFriends.SignOut();
                     settings.Refresh();
@@ -46,7 +46,7 @@ namespace Scarlett.Pages
             panel.Extra = body;
             var cts = new CancellationTokenSource();
             panel.Closed += () => cts.Cancel();
-            PushSettingsPage(panel, L10n.Get("SignInToXbox"), wide: true);
+            _settings.OpenPage(panel, L10n.Get("SignInToXbox"), wide: true);
 
             try
             {
@@ -59,11 +59,11 @@ namespace Scarlett.Pages
                     catch (Exception ex) { DebugLogger.Log($"[Xbox] QR code: {ex.GetType().Name}"); }
                 }
                 bool ok = await XboxFriends.FinishSignInAsync(device, cts.Token);
-                if (ActiveSettings != settings || settings.ActivePage != panel) return;
+                if (_settings.Active != settings || settings.ActivePage != panel) return;
                 panel.Back?.Invoke();
                 settings.Refresh();
-                if (!ok) { ShowToast(L10n.Get("XboxSignInDidntFinishTryAgain")); return; }
-                ShowToast(XboxFriends.Gamertag is string tag ? L10n.Format("SignedInToXboxAs0", tag) : L10n.Get("SignedInToXbox"));
+                if (!ok) { _host.ShowToast(L10n.Get("XboxSignInDidntFinishTryAgain")); return; }
+                _host.ShowToast(XboxFriends.Gamertag is string tag ? L10n.Format("SignedInToXboxAs0", tag) : L10n.Get("SignedInToXbox"));
                 _friendsFeed.RefreshSoon();
                 _ = _friendsFeed.RefreshAsync();
             }

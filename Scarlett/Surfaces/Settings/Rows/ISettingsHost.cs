@@ -1,5 +1,3 @@
-using System;
-
 namespace Scarlett.Surfaces
 {
     /// <summary>
@@ -20,25 +18,6 @@ namespace Scarlett.Surfaces
         /// <summary>The Game Pass and Store lists load again: at once on the tab showing, the other when it is next shown.</summary>
         void RefreshStoreLists();
 
-        /// <summary>An Epic account is signed in, as last checked (when Settings opened, or by a sign-in).</summary>
-        bool EpicSignedIn { get; }
-
-        /// <summary>A page for entering text, saved with <paramref name="save"/> (null when left empty).</summary>
-        /// <param name="multiline">A box for a paragraph or more: Enter starts a new line.</param>
-        void EditText(string title, string hint, string? current, Action<string?> save, bool multiline = false);
-
-        /// <summary>The Epic Games sign-in.</summary>
-        void OpenEpicSignIn();
-
-        /// <summary>Linking a Steam account.</summary>
-        void OpenSteamSignIn();
-
-        /// <summary>The Xbox sign-in, with a code entered on another device.</summary>
-        void OpenXboxSignIn();
-
-        /// <summary>Store setup: each store's app to sign in to or install, and a library refresh.</summary>
-        void OpenStoreSetup();
-
         /// <summary>Check for an update now, or install the one found, with the toasts saying how it goes.</summary>
         void CheckForUpdate();
 
@@ -47,8 +26,5 @@ namespace Scarlett.Surfaces
 
         /// <summary>Start the welcome tour again: the panels close and it starts on Home.</summary>
         void RestartWelcomeTour();
-
-        /// <summary>The recent log page, latest entries first, with a way to copy it.</summary>
-        void OpenDiagnosticLog();
     }
 }

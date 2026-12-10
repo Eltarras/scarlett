@@ -7,7 +7,6 @@ using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
-using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Surfaces;
@@ -101,7 +100,8 @@ namespace Scarlett.Pages
         /// Sleep is a tile of its own on the hub (only where the Sleep rows apply) and a group of Quick Resume in the rail.
         /// Each is built again on every build of Settings (<see cref="SettingsView.Rebuild"/>); categories without rows are
         /// left out by SettingsView. Called by the constructor, after the living room's menus (the System rows open one of
-        /// them), ≡ Options' panels (Storage uninstalls through them) and the controller map editor are made.
+        /// them), ≡ Options' panels (Storage uninstalls through them), the text entry page and the sign-ins (Accounts opens
+        /// them), and the controller map editor are made.
         /// </summary>
         private void RegisterSettingsCategories()
         {
@@ -118,7 +118,7 @@ namespace Scarlett.Pages
             new LibrarySettingsRows(context).Register();
             _storageSettings = new StorageSettingsRows(context, _gameOptions);
             _storageSettings.Register();
-            new AccountsSettingsRows(context).Register();
+            new AccountsSettingsRows(context, _textEntry, _signIn).Register();
             _systemSettings = new SystemSettingsRows(context, _livingRoom);
             _systemSettings.Register();
             new StickLightingSettingsRows(context).Register();
@@ -206,26 +206,11 @@ namespace Scarlett.Pages
             if (ShowingTab == _storeSurface) _storeFeed.Load(force: true);
         }
 
-        bool ISettingsHost.EpicSignedIn => _epicSignedIn;
-
-        void ISettingsHost.EditText(string title, string hint, string? current, Action<string?> save, bool multiline) =>
-            EditText(title, hint, current, save, multiline);
-
-        void ISettingsHost.OpenEpicSignIn() => OpenEpicSignIn(null);
-
-        void ISettingsHost.OpenSteamSignIn() => OpenSteamSignIn();
-
-        void ISettingsHost.OpenXboxSignIn() => OpenXboxSignIn();
-
-        void ISettingsHost.OpenStoreSetup() => OpenStoreSetup();
-
         void ISettingsHost.CheckForUpdate() => CheckForUpdate();
 
         void ISettingsHost.RepairScarlett() => RepairScarlett();
 
         void ISettingsHost.RestartWelcomeTour() => RestartWelcomeTour();
-
-        void ISettingsHost.OpenDiagnosticLog() => OpenDiagnosticLog();
 
         /// <summary>
         /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: on,
@@ -294,12 +279,7 @@ namespace Scarlett.Pages
                     ActiveSettings?.Rebuild();
             }
             catch (Exception ex) { DebugLogger.Log($"[Startup] {ex.Message}"); }
-            try
-            {
-                _epicSignedIn = await Legendary.IsSignedInAsync();
-                if (_panels.Count > 0 && _panels[^1] == panel) ActiveSettings?.Refresh();
-            }
-            catch (Exception ex) { DebugLogger.Log($"[Settings] Epic status check failed: {ex.Message}"); }
+            await _signIn.CheckEpicSignInAsync(panel);
         }
     }
 }

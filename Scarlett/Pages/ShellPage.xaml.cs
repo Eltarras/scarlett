@@ -27,7 +27,8 @@ namespace Scarlett.Pages
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
     /// page, the loading screen, the Quick Resume screen, the game menu, the living room's menus, the panel stack, the
-    /// Settings root, the welcome tour, ≡ Options with what its rows open, and the control switch's window moved out.
+    /// Settings root, the welcome tour, ≡ Options with what its rows open, adding games, the sign-ins, the text entry page
+    /// and the control switch's window moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -57,12 +58,13 @@ namespace Scarlett.Pages
             InitializeComponent();
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
             _settings = new SettingsSurface(this, _panels, _contributions);
+            _textEntry = new TextEntry(this, _settings);
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
             // Before the screens are made, so a changed setting is applied before they follow it.
             ApplyChangedSettings();
-            _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
+            _friendsFeed = new FriendsFeed(LoadSteamSessionAsync);
             _homeFeed = new HomeFeed(text => ShowToast(text));
             _gamePassFeed = new GamePassFeed();
             _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
@@ -116,9 +118,14 @@ namespace Scarlett.Pages
                 WelcomeTourSkip = WelcomeTourSkip, RowHost = RowHost, OptionsButton = OptionsButton, HeaderPower = HeaderPower,
                 TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
             });
-            _tour.Finished += OnWelcomeTourFinished;
+            // Adding games: the Library and Settings open it, ≡ Options' Change program picks with it, and emulated games
+            // asked for by setup open when the tour is over.
+            _addGame = new AddGamePanels(this, _settings, _librarySurface, _tour, _textEntry);
+            _tour.Finished += _addGame.OnWelcomeTourFinished;
+            _signIn = new SignInPanels(this, _settings, _libraryFeed, _friendsFeed, Root);
             // ≡ Options and what its rows open; Settings → Storage uninstalls through it. Its rows are registered below.
-            _gameOptions = new GameOptionsPanels(this, _contributions, _settings, _gamePage, _homeSurface, _libraryFeed, _launch, _tour);
+            _gameOptions = new GameOptionsPanels(this, _contributions, _settings, _gamePage, _homeSurface, _libraryFeed, _launch, _tour,
+                _textEntry, _addGame);
             // After the screens are made, so what the shell lays out again comes after what they did themselves.
             FollowChangedSettings();
             RegisterTabs();
@@ -194,7 +201,7 @@ namespace Scarlett.Pages
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
-            SteamCommunity.RenewSession = RenewSteamSessionAsync;
+            SteamCommunity.RenewSession = _signIn.RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
             Services.Downloads.DownloadManager.Finished += job =>
             {
@@ -333,6 +340,24 @@ namespace Scarlett.Pages
             finally { _updating = false; }
         }
 
+        private void RepairScarlett() => Confirm(PanelSide.Full,
+            L10n.Get("DownloadTheLatestVerifiedScarlettInstall"),
+            L10n.Get("DownloadRepairInstaller"), async () =>
+            {
+                if (_updating) return;
+                _updating = true;
+                UpdateCheck.Release? release = null;
+                try
+                {
+                    ShowToast(L10n.Get("CheckingForARepairInstaller"), spinner: true, ms: 15000);
+                    release = await UpdateCheck.RepairReleaseAsync();
+                    if (release == null) ShowToast(L10n.Get("NoVerifiedRepairInstaller"));
+                }
+                catch (Exception ex) { DebugLogger.Log($"[Update] repair check failed: {ex.Message}"); ShowToast(L10n.Get("CouldnTCheckForARepairInstaller")); }
+                finally { _updating = false; }
+                if (release != null) InstallUpdate(release);
+            });
+
         public void Deactivate()
         {
             if (HomeMenuOpen) _gameMenu.HideGameMenu();
@@ -469,7 +494,7 @@ namespace Scarlett.Pages
             _friendsFeed.RefreshSoon();
             if (epicLinked)
             {
-                _epicSignedIn = true;
+                _signIn.EpicSignedIn = true;
                 _ = _libraryFeed.LoadOwnedAsync(force: true);
             }
         }

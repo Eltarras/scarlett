@@ -451,11 +451,11 @@ Progress:
   frame counter's setup while it is needed, what each style shows). Library, Storage and Accounts
   (`LibrarySettingsRows`, four groups, one per section; `StorageSettingsRows`, the drives and the installed games, with
   the order and drive filter it keeps for the session, which Downloads' Free up space resets through the shell;
-  `AccountsSettingsRows`, the accounts and the API keys), the sign-ins, text entry, Store setup and refreshing the
-  store lists staying the shell's (Storage uninstalls through ≡ Options' panels, below). System and Updates and about
+  `AccountsSettingsRows`, the accounts and the API keys), refreshing the store lists staying the shell's (Storage
+  uninstalls through ≡ Options' panels, and Accounts opens the sign-ins and text entry, below). System and Updates and about
   (`SystemSettingsRows`, the colours and the device, with the Language page and the living-room startup task, which it
   looks up when Settings opens; `StickLightingSettingsRows`, its group after them; `UpdatesSettingsRows`, the updates
-  and about), the update check, repair, the tour and the recent log staying the shell's. What their rows still reach in the shell beyond
+  and about, with the recent log page), the update check, repair and the tour staying the shell's. What their rows still reach in the shell beyond
   `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
   move out. Controller and Desktop controls (`ControllerSettingsRows`, the category with the picture page as its own;
   `DesktopControlsSettingsRows`, its one group and the rebuild when its rows come or go) are given the controller map
@@ -480,10 +480,22 @@ Progress:
   Xbox tile art offer) moved out of ShellPage into `GameOptionsPanels` (`Scarlett/Surfaces/GameOptions/`, one file per
   part), which registers the built-in `game.action` rows with their IDs, order hints and predicates as they were.
   It is given the registry, `SettingsSurface`, the game page, Home, the library feed, the loading screen and the tour, and
-  reaches the shell through `IShellHost`, which gained whether a panel is on the stack, the tab showing, text entry,
-  Change program's picker and the control switch's toggle; Settings → Storage is given it and uninstalls through it, so
-  `ISettingsHost.UninstallGame` is gone. The panel stack, text entry, adding games, launching, getting a store game,
+  reaches the shell through `IShellHost`, which gained whether a panel is on the stack, the tab showing and the control
+  switch's toggle (text entry and Change program's picker it is given, below); Settings → Storage is given it and
+  uninstalls through it, so `ISettingsHost.UninstallGame` is gone. The panel stack, launching, getting a store game,
   the achievement toast and the control switch stay the shell's.
+- **Adding games and the sign-ins** (branch `add-and-sign-in`). Adding games and apps by hand (the installed programs,
+  File Explorer's picker and the folder browser, which ≡ Options' Change program uses too) and emulated games moved out
+  of ShellPage into `AddGamePanels` (`Scarlett/Surfaces/AddGame/`), and the Epic, Steam and Xbox sign-ins with Store
+  setup into `SignInPanels` (`Scarlett/Surfaces/Accounts/`), which keeps whether an Epic account is signed in and reads
+  Steam's sign-in from Scarlett's browser for the friends feed and Steam's renewal. Text entry is `TextEntry`
+  (`Scarlett/Surfaces/Panels/`), given to ≡ Options' panels, adding games and the Accounts rows; the recent log page is
+  `UpdatesSettingsRows`' own, and the Discord invitation page, which nothing opened, is gone. Their pages open through
+  `SettingsSurface`, and they reach the shell through `IShellHost`, which gained hiding the toast and lost text entry
+  and Change program's picker; `ISettingsHost` lost Epic's status, text entry, the three sign-ins, Store setup and the
+  recent log, as Settings → Accounts is given the classes instead. The Library and Settings → Library still add games
+  through `IShellHost` and MainWindow through ShellPage; Repair Scarlett stays the shell's, with the update check and
+  install it shares.
 
 Progress:
 - **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or
