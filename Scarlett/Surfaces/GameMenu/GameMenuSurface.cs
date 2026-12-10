@@ -2173,9 +2173,10 @@ namespace Scarlett.Surfaces
         private static Border HintGlyph(string key)
         {
             if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            bool round = key.Length == 1;
             return new Border
             {
-                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(round ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(6, 0, 6, 0),
                 BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
                 Child = PlayStationGlyphs.Face(key) ?? PlayStationGlyphs.Symbol(key)
                     ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
@@ -2185,9 +2186,12 @@ namespace Scarlett.Surfaces
         private static Border KeyGlyph(string key, Brush? fg = null, bool dark = false)
         {
             if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            // A face or a symbol is a circle: its mark is square, so it must not take the breathing room
+            // a two-letter pill (LB, L1) does — with it, the mark's keycap comes out oblong.
+            bool round = key.Length == 1;
             return new Border
             {
-                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(5, 0, 5, 0),
                 BorderBrush = fg ?? Paint(Palette.TextTertiary),
                 Child = PlayStationGlyphs.Face(key, dark: dark) ?? PlayStationGlyphs.Symbol(key)
                     ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
