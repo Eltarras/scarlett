@@ -32,10 +32,13 @@ namespace Scarlett.Layout
         /// Loads Scarlett Default, validates it and resolves Home's default variant. The plan is null when anything is
         /// an error; warnings alone don't stop it. <paramref name="timings"/>, when given, gets each stage's time.
         /// </summary>
-        public static HomeLayoutResult Build(IPackageFiles scarlettDefault, LayoutTimings? timings = null)
+        public static HomeLayoutResult Build(IPackageFiles scarlettDefault, LayoutTimings? timings = null) =>
+            Resolve(ThemeLoader.LoadAndValidate(scarlettDefault, id => id == ThemeLoader.DefaultId ? scarlettDefault : null, timings), timings);
+
+        /// <summary>As <see cref="Build"/>, from Scarlett Default already loaded and validated (the shell loads it once at start-up).</summary>
+        public static HomeLayoutResult Resolve(ThemeLoadResult scarlettDefault, LayoutTimings? timings = null)
         {
-            var built = SurfaceLayout.Build(scarlettDefault, id => id == ThemeLoader.DefaultId ? scarlettDefault : null, Surface,
-                LayoutFile.DefaultVariant, timings);
+            var built = SurfaceLayout.Resolve(scarlettDefault, Surface, LayoutFile.DefaultVariant, timings);
             var problems = new List<LayoutProblem>(built.Problems);
             if (built.Plan == null) return new HomeLayoutResult(null, problems);
             Check(built.Plan, problems);

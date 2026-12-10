@@ -1,8 +1,9 @@
 # Phase 4 design: layout renderer and focus manager
 
-Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 to 3 are built (see
-[Progress](#progress)): Home is arranged from Scarlett Default's layout, with nothing on screen changed, and in Debug
-builds a development theme draws Home as a list and switches with Scarlett Default while Scarlett runs. It fills in phase 4 of
+Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 to 3 and part A of step 4 are built (see
+[Progress](#progress)): Home and the frame around every screen are arranged from Scarlett Default's layouts, with
+nothing on screen changed, and in Debug builds a development theme draws Home as a list and switches with Scarlett
+Default while Scarlett runs. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -167,8 +168,59 @@ the hero's buttons then only open the Library; the layout names the buttons, whi
 say this (a target that counts as absent while no game is picked, or a move by the model's state) before the focus
 manager drives Scarlett Default.
 
-The hero's art sits behind every tab, so it belongs to the shell's layout (`home.hero.art` in the shell's backdrop
-layer), as it does in today's XAML.
+The hero's art sits behind every tab, so it belongs to the shell's layout: it is inside the shell's backdrop part
+(`shell.backdrop`), as it is in today's XAML.
+
+### Scarlett Default's shell, as it is written
+
+```json
+{
+  "surface": "shell",
+  "variants": {
+    "default": {
+      "type": "layer",
+      "children": [
+        { "type": "part", "name": "shell.backdrop" },
+        { "type": "part", "name": "shell.content" },
+        { "type": "layer", "id": "header", "alignY": "top", "height": 72, "padding": [40, 0], "children": [
+          { "type": "part", "name": "shell.profile", "align": "left" },
+          { "type": "tabStrip", "align": "center" },
+          { "type": "stack", "id": "status", "orientation": "horizontal", "spacing": 14, "align": "right", "children": [
+            { "type": "part", "name": "shell.downloads", "id": "downloads", "right": "settings" },
+            { "type": "statusArea", "alignY": "center" },
+            { "type": "clock", "alignY": "center", "margin": [0, 0, 6, 0] },
+            { "type": "part", "name": "shell.settings", "id": "settings", "left": "downloads", "right": "power" },
+            { "type": "part", "name": "shell.power", "id": "power", "left": "settings" } ] } ] },
+        { "type": "hints", "align": "bottomRight", "height": 48, "padding": [40, 0] }
+      ]
+    }
+  }
+}
+```
+
+This is the package's `layouts/shell.json`, with exactly the numbers ShellPage.xaml had. The root `layer` is
+`ShellFrame`, a single-cell grid in the shell's root that holds the frame and sits under every overlay (the game page,
+the media viewer, the panels, the tour, the toast and whatever code adds later), so everything is stacked as before:
+the backdrop, the content, the header and the hints, back to front.
+
+- `shell.backdrop` is one grid holding the three backdrops in today's order (Home's, with the hero's art and the dock's
+  scrim; the plain one; the ambient wash). `shell.content` is one grid holding the five tabs' views and the shield
+  over them that takes touches while tabs fade. Each view keeps its own margins; they are its screen's own step.
+- The header is the old unnamed header grid: 72 high at the top, 40 of padding at each side, one cell. The profile (a
+  horizontal stack of the avatar and the name, 10 apart) sits at the left, the tab strip (LB, the tabs' icons with
+  their dot, and RB, 22 apart) in the middle, and the right-hand group at the right, each centred down it. The profile
+  and the tab strip are one part each (choice 11), so their own spacings stay inside them in the XAML; the right-hand
+  group is the layout's stack, 14 apart, of five parts: Downloads, the battery (`statusArea`, centred down the row),
+  the clock (centred, 6 in from Settings), Settings and Power.
+- The hints are the footer's row of button hints, 48 high at the bottom right with 40 of padding at each side; the
+  row itself (horizontal, 22 apart, filled per tab by the shell's code) is the part's own.
+
+The header buttons' moves are today's: Left and Right step between Downloads (only while something downloads),
+Settings and Power, and nothing past the ends. Two of today's moves can't be named yet and are left out: Down from any
+header button to the showing tab (or Home's buttons), and Up from the content into the header (to Power), because the
+content isn't a region until the focus manager (part B) makes the showing tab's regions and the shell's one graph. For
+the same reason the shell names no `focus.start` (the cursor starts in the content). Nothing reads these moves yet:
+the cursor still moves by `ShellPage.Focus.cs`.
 
 ### 3. Parts per screen
 
@@ -176,7 +228,7 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 
 | Surface | Parts and smart primitives |
 | --- | --- |
-| Shell | `shell.backdrop` (plain, ambient wash, `home.hero.art`), `shell.profile`, `tabStrip`, `shell.downloads`, `statusArea`, `clock`, `shell.settings`, `shell.power`, `hints`, `shell.content` (where the showing tab goes), `shell.overlays`, `shell.toast` |
+| Shell | `shell.backdrop` (Home's backdrop with the hero's art, the plain backdrop, the ambient wash), `shell.content` (where the showing tab goes: the tabs' views), `shell.profile` (the avatar and the name), `tabStrip` (LB, the tabs' icons and RB, one piece), `shell.downloads`, `statusArea` (the battery), `clock`, `shell.settings`, `shell.power`, `hints` (the footer's). `shell.overlays` and `shell.toast` are named but come with steps of their own: no layout places them yet |
 | Home | `home.quickResume.dock`, `home.hero.source`, `home.hero.title` (logo or name), `home.hero.meta`, `home.hero.friends`, `home.hero.buttons` (Play and Options), `home.hero.stats`, `home.quickResume.strip`, `home.jumpLabel`, `carousel` on `home.games`, `home.empty` |
 | Library | `rail` on `library.sections`, `searchBar`, `library.sort`, `library.count`, `coverGrid` on `library.tiles`, `library.downloads` |
 | Game Pass | `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `coverGrid` for search results, `gamepass.loading` |
@@ -337,11 +389,17 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   the package (`..`, `.`, empty segments, rooted paths, drive letters, backslashes) and links. A package inherits the
   layouts, templates and tokens it doesn't define from its `base`, `scarlett.default` when it names none; Scarlett
   Default has no base, and a chain is at most four packages long.
-- A surface with no layout in the active package, or whose layout fails, uses Scarlett Default's. If Scarlett
+- A surface with no layout in the active package, or whose layout fails, uses Scarlett Default's. The loader decides
+  the first: a package inherits every layout it doesn't define from its base, and every chain of bases ends at
+  Scarlett Default, so a package without `shell.json` (the development theme, for one) gets Scarlett Default's
+  `layouts/shell.json`, named `scarlett.default/layouts/shell.json` in its problems. If Scarlett
   Default's own can't be used (a load, validation or drawing error), each problem is logged once under `[Layout]` and
   the surface is arranged by a last-resort rule in code, so it still works: for Home, the panel at the top right, the
   hero's lines at the top left, the strip, label and row at the bottom and the empty text in the middle, with none of
-  the layout's margins (`HomeLayout.LastResort`). The tests make this practically a build failure: Scarlett Default
+  the layout's margins (`HomeLayout.LastResort`); for the shell, exactly Scarlett Default's arrangement, numbers
+  included, since a frame without its paddings and heights would overlap the tabs (`ShellLayout.LastResort`, held to
+  the layout by the tests). The shell's own check (`ShellLayout.Check`) needs every part and smart primitive of the
+  frame placed exactly once: one left out would leave that piece off the screen. The tests make this practically a build failure: Scarlett Default
   must load, validate and resolve with no problems, and its Home must place every Home part and the row once.
 - The package's token sections are applied to the static tokens before the shell is built. For Scarlett Default the
   values are the compiled ones, and a test holds the two equal. Until step 3 Scarlett Default's `theme.json` has no
@@ -375,9 +433,9 @@ reference is written (step 11):
 
 | Node | Holds children | Takes the cursor | Its own properties |
 | --- | --- | --- | --- |
-| `grid` | yes | no | `rows`, `columns` (lists of lengths), `rowSpacing`, `columnSpacing` |
-| `stack` | yes | no | `orientation` (`vertical`, `horizontal`), `spacing` |
-| `layer` | yes | no | |
+| `grid` | yes | no | `rows`, `columns` (lists of lengths), `rowSpacing`, `columnSpacing`, `padding` |
+| `stack` | yes | no | `orientation` (`vertical`, `horizontal`), `spacing`, `padding` |
+| `layer` | yes | no | `padding` |
 | `scroll` | yes | no | `orientation` |
 | `text` | no | no | `text`, `feed`, `field`, `size`, `weight`, `color`, `opacity`, `textAlign`, `wrap`, `maxLines` |
 | `image` | no | no | `feed`, `field` (required, an art field), `stretch`, `radius`, `opacity`, `placeholder` (the color shown until the art is in). `source` is an error: a layout never names a file |
@@ -392,14 +450,19 @@ reference is written (step 11):
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate` |
 | `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder` |
-| `tabStrip` | no | no (LB / RB are global) | `items` |
-| `clock`, `statusArea`, `hints` | no | no | `size`, `color` |
+| `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
+| `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is |
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 
 Parts are filled for Home and the shell. Of the shell's, the header's Downloads, Settings and Power take the cursor;
-of Home's, the hero's buttons and both Quick Resume parts do. The other surfaces' parts are added as each is
-converted. A node type limited to some surfaces for now says so in the catalog (`NodeTypeSpec.Availability`: surface
-to the only value each property may have there).
+of Home's, the hero's buttons and both Quick Resume parts do. A part the design names but no layout places yet
+(`shell.overlays`, `shell.toast`) is marked `Later` in the catalog: a layout that places it is told so, and nothing
+demands it. The other surfaces' parts are added as each is converted. A node type limited to some surfaces for now
+says so in the catalog (`NodeTypeSpec.Availability`: surface to the only value each property may have there, or any
+value where it names none).
+
+`padding` is the room a container (or the shell's hints) keeps inside its own edges, written as a margin is (one
+number, two or four) and in pixels for now, like a margin. The renderer sets it only when a node gives it.
 
 ### Drawing a layout
 
@@ -411,14 +474,16 @@ A layout is drawn in two steps, once, when its surface is built:
   (numbers, colors, token names, words, text), the templates it draws with their states in order, the regions with
   their moves and actions, and where the cursor starts. The tests hold Scarlett Default's Home to today's numbers
   through it. What isn't drawn yet is an error with the file and path, never skipped: the smart primitives other
-  than `carousel` and `list`, a token where a place or a container's spacing goes (those stay pixels until the shell
+  than `carousel`, `list` and the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), a token where a place,
+  a container's spacing or a padding goes (those stay pixels until the shell
   is drawn from its layout), a grid place outside a grid, a part placed twice, a template that is missing, built in
   or places itself.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
-  declared it; a carousel is the element the surface supplies (Home's `RowHost`, drawn by Home's row code as before).
-  It sets only what the plan gives. A root `layer` or `grid` with no place and no `when` of its own is the host
-  itself (`HomeView`), so the tree has no extra level. Code that needs a container gets it by its node `id` (Home's
+  declared it; a carousel is the element the surface supplies (Home's `RowHost`, drawn by Home's row code as before),
+  and so are the shell's tab strip, status area, clock and hints (`LayoutResolver.Supplied`). It sets only what the
+  plan gives, padding included. A root `layer` or `grid` with no place, padding or `when` of its own is the host
+  itself (`HomeView`, `ShellFrame`), so the tree has no extra level. Code that needs a container gets it by its node `id` (Home's
   code fits the `hero` stack to the screen).
 
 The generic nodes, as the renderer draws them:
@@ -454,9 +519,13 @@ where the cursor starts, `Move(from, direction)` (the first showing target of a 
 `Dispose`, which unsubscribes, lets images go, detaches the parts and smart elements and gives them back the place
 properties their XAML had (alignment, margin, size, grid cell), so another layout can place them from scratch.
 
-`HomeArrangement` does this for Home in the shell's constructor, before Home's code reads any size, and logs how long
-it took and each stage as `[Layout] home: … ms (read …, parse …, validate …, resolve …, draw …)`. Nothing in the
-layout code runs per frame; generic nodes run only when a feed they show changes.
+`ShellArrangement` does this for the frame first thing in the shell's constructor, right after the XAML is loaded and
+before anything reads where the frame's pieces are, and logs `[Layout] shell: … ms (read …, parse …, validate …,
+resolve …, draw …)`. It loads and validates Scarlett Default once (`ArrangedShell.ScarlettDefault`), and
+`HomeArrangement` then resolves Home from that same load, before Home's code reads any size, logging `[Layout] home:
+… ms` with its own resolve and draw (its read, parse and validate are the shell's, so they show as 0). The load's
+problems are logged once, by the shell. Nothing in the layout code runs per frame; generic nodes run only when a feed
+they show changes, and the frame binds none.
 
 ### Token values
 
@@ -492,7 +561,7 @@ As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
   layout starts when it has no such region showing. It logs `[Layout] theme: <id> applied in X ms`, with each problem.
   A package whose Home can't be loaded, validated or drawn leaves Home on Scarlett Default, and says so in that line.
 - **What stays Home-only.** Only Home is drawn again; the shell, the other tabs and the overlays aren't rebuilt, and a
-  package's other layouts aren't used. Only the accent family and the highlight of its tokens are applied.
+  package's other layouts aren't used: the frame is always Scarlett Default's, drawn once at start. Only the accent family and the highlight of its tokens are applied.
 
 ### 10. The proof
 
@@ -654,3 +723,22 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   (`RenderedLayout.Containers`), also when drawing fails part-way. And `BuildStrip` settled the "Jump back in" heading
   before its cards were in, which showed the heading above the strip after a switch; it is settled after them now. The
   cursor and the switch by button or key are not tried yet, nor anything on a device.
+- **Step 4, part A: the frame from `shell.json`** (branch `shell-layout`). Nothing a player sees or does changes. The
+  frame around every screen is arranged at start-up from Scarlett Default's `layouts/shell.json` (as written in
+  "Scarlett Default's shell" above) instead of being fixed in ShellPage.xaml. Its pieces stay named elements in the
+  XAML with their own look, declared inside one new grid, `ShellFrame`, which takes the frame's old place in the root
+  (before `GamePageOverlay`), so every overlay stays above it. Two single-cell grids group what is one part:
+  `ShellBackdrop` (the three backdrops) and `ShellContent` (the five views and `TabShield`). `ShellArrangement` moves
+  the pieces into the tree built from the layout; what placed them (the header grid and its three stacks, the
+  alignments, the clock's margin, the hints' height, alignment and padding) is now the layout's. The format gained
+  `padding` on `layer`, `grid`, `stack` and the hints; the catalog gained the shell's parts as listed above (`Later`
+  for the overlays and the toast; `home.hero.art` is no longer a part, being inside the backdrop), `tabStrip`,
+  `statusArea`, `clock` and `hints` as the shell's own for now, and `Availability` values that take any value. The
+  resolver and renderer place the four as surface-supplied elements, as they place Home's row (`LayoutResolver.Supplied`),
+  and set padding. `ShellLayout` (free of XAML, tested) holds the parts, the check and the last resort, which is the
+  layout's arrangement exactly. Scarlett Default is read once at start-up for the shell and Home
+  (`SurfaceLayout.Resolve`, `HomeLayout.Resolve`). The header buttons' moves are named as today's and read by nothing;
+  the cursor still moves by `ShellPage.Focus.cs`. Tests: the frame resolves to the XAML's former numbers in its order,
+  every piece is placed once, the last resort equals the layout, the moves, a package without `shell.json` (the
+  development theme, a bare package) gets Scarlett Default's with no problems, and the catalog's shell entries. Not
+  tried on a screen or a device; the tests weren't run here (CI runs them).
