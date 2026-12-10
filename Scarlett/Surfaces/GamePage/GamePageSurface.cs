@@ -401,6 +401,9 @@ namespace Scarlett.Surfaces
             GpPrimaryText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
             GpPrimaryGlyphText.Foreground = play ? Ink : new SolidColorBrush(Palette.Text);
             GpPrimaryGlyph.BorderBrush = play ? Ink : new SolidColorBrush(Palette.Text);
+            // The main button's keycap follows the pad like every other prompt: the pad's cross in the
+            // button's own ink — dark on the white Play button, light on green — the letter when not.
+            GpPrimaryGlyph.Child = PadFace.PlayStation ? PlayStationGlyphs.Face("A", 16, dark: play)! : GpPrimaryGlyphText;
             GpPrimaryText.Text = _model.MainButton switch
             {
                 GamePageButton.Resume => "Resume",

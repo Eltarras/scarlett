@@ -624,6 +624,11 @@ namespace Scarlett.Pages
             StoreRt.Text = PadFace.RemapText("RT");
             TabLb.Text = PadFace.RemapText("LB");
             TabRb.Text = PadFace.RemapText("RB");
+            SortGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : SortGlyph;
+            GpAllGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : GpAllGlyph;
+            StoreSearchGlyph.Child = ps ? PlayStationGlyphs.Face("Y")! : StoreSearchGlyphText;
+            GpDlPauseGlyphHost.Child = ps ? PlayStationGlyphs.Face("A")! : GpDlPauseGlyph;
+            GpDlCancelGlyphHost.Child = ps ? PlayStationGlyphs.Face("X")! : GpDlCancelGlyph;
         }
 
         private void OnPadFaceChanged()
