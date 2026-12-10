@@ -229,6 +229,7 @@ namespace Scarlett.Services.Power
             LibraryService.Changed += () => dispatcher.TryEnqueue(RefreshGameCatalog);
             QuickResume.Changed += () => dispatcher.TryEnqueue(() => { SelectRunningGame(); OnForegroundChanged(); });
             RefreshGameCatalog();
+            FrameLimit.Start();
             if (!HardwareSupported) return;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
@@ -602,12 +603,18 @@ namespace Scarlett.Services.Power
         public static int EffectiveWatts(Game? g, PowerSource s) =>
             g != null && GameWatts(g, s) is int w && w >= 0 ? w : DefaultWatts(s);
 
+        /// <summary>Game profile is on for this game: it has a limit of its own for either power source.</summary>
+        public static bool HasProfile(Game g) => GameWatts(g, PowerSource.Battery) >= 0 || GameWatts(g, PowerSource.Plugged) >= 0;
+
         public static void SetGameWatts(Game g, PowerSource s, int watts)
         {
             if (watts < 0) GameMap(s).Remove(g.Key);
             else GameMap(s)[g.Key] = watts;
+            // The frame rate limit is part of the game's profile: it goes with it, and the one that applies now may be another.
+            if (!HasProfile(g)) FrameLimit.Forget(g);
             SettingsStore.Save();
             Reapply();
+            FrameLimit.Apply();
         }
 
         public static void SetDefaultWatts(PowerSource s, int watts)

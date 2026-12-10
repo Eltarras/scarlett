@@ -9,6 +9,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Scarlett reads Steam's sign-in from a hidden browser at start and every six hours. It closed that browser at a
   moment the browser was still using it, which ended Scarlett about once in twenty times; Windows then started it
   again. The browser is now closed a moment later.
+- **Each game keeps its own frame rate limit.** The frame rate limit in the in-game menu was one setting for the
+  whole device, so a limit set in one game carried over to every other game and outside games. It now follows
+  **Game profile** like the power limit: with Game profile on, the limit you set is kept for that game and comes back
+  when the game does; with it off, and in the menu over Home, you are setting the default for everything else. The
+  Command Center widget's FPS limit tile does the same. The row sits with the power limits now, under Game profile.
+  A limit set in AMD's own software is left alone until you choose one in Scarlett. Reported by C on Discord.
 
 ## 0.2.3 (2026-12-09)
 

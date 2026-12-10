@@ -3123,8 +3123,12 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Diatur di driver grafis AMD dan berlaku untuk semua game. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>Jika Profil Game menyala, game ini menggunakan batasnya sendiri. Jika mati, batas default Anda yang digunakan. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
+    <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
+    <value>Berlaku di luar game, serta untuk game tanpa batas khusus. Batas yang lebih rendah lebih hemat daya dan lebih dingin.</value>
+    <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Skalakan Game Ini</value>

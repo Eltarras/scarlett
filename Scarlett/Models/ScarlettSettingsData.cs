@@ -190,6 +190,13 @@ namespace Scarlett.Models
         /// <summary>Per-game limits (W) per power source. 0 = Armoury Crate; missing = use the default.</summary>
         public Dictionary<string, int> GameWattsBattery { get; set; } = new();
         public Dictionary<string, int> GameWattsPlugged { get; set; } = new();
+        /// <summary>
+        /// The frame rate limit (FPS, 0 = off) outside games and for games without their own. Null until one is chosen in
+        /// Scarlett: the graphics driver's own value is left alone until then (FrameLimit).
+        /// </summary>
+        public int? DefaultFrameLimit { get; set; }
+        /// <summary>Frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Missing = use DefaultFrameLimit.</summary>
+        public Dictionary<string, int> GameFrameLimit { get; set; } = new();
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>

@@ -220,7 +220,10 @@ namespace Scarlett.Services
                     OverlayService.Changed();
                     break;
                 }
-                case "gfx": // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp"
+                // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp". The frame rate limit
+                // (frtc, with "fps") is kept by Scarlett for the running game or as the default (FrameLimit); "scope":
+                // "default" asks for the default whatever is running.
+                case "gfx":
                 {
                     bool? on = c["on"] is JsonValue ov && ov.TryGetValue<bool>(out var ob) ? ob : null;
                     int? sharp = (int?)c["sharp"];
@@ -230,7 +233,9 @@ namespace Scarlett.Services
                         "fsr4" => on is bool f4 ? AmdGraphics.SetFsr4(f4) : null,
                         "framegen" => on is bool f ? AmdGraphics.SetFrameGen(f) : null,
                         "sharpen" => AmdGraphics.SetSharpening(on, sharp),
-                        "frtc" => AmdGraphics.SetFrameLimit(on, (int?)c["fps"]),
+                        // On without a rate is the driver's last one, as before.
+                        "frtc" => on == null && c["fps"] == null ? null
+                            : FrameLimit.Set(on == false ? 0 : (int?)c["fps"] ?? AmdGraphics.Read().FrameLimit.Fps, (string?)c["scope"] == "default"),
                         _ => null,
                     };
                     break;
@@ -255,7 +260,8 @@ namespace Scarlett.Services
             return new JsonObject
             {
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
-                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max },
+                // "on" and "fps" are what the driver has now (the running game's limit, or the default); "def" is the default.
+                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
             };
         }
 

@@ -3439,8 +3439,12 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>Set in the AMD graphics driver, for every game. A lower limit saves battery and heat.</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>With Game profile on, this game keeps its own limit. Off, it uses your default. A lower limit saves battery and heat.</value>
+    <comment>GameMenuSurface.cs</comment>
+  </data>
+  <data name="FrameRateLimitDefaultDescription" xml:space="preserve">
+    <value>Outside games, and for games without their own limit. A lower limit saves battery and heat.</value>
+    <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>Scale this game</value>

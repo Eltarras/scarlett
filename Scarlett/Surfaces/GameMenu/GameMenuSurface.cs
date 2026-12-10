@@ -3494,6 +3494,7 @@ namespace Scarlett.Surfaces
                     bool scarlett = st0 == null || Bool(st0, "scarlett") == true;
                     // Armoury Crate's other performance controls, Scarlett's while it controls performance. Each is one
                     // choice for the device, not per game (CpuBoost, FanProfiles). Full screen they have a card of their own.
+                    // The frame rate limit is not one of them: it belongs to the game's profile (FrameLimitRow).
                     void DeviceRows(StackPanel body)
                     {
                         if (st0 == null || Bool(Obj(st0, "sys"), "boost") != null)
@@ -3517,18 +3518,31 @@ namespace Scarlett.Surfaces
                                 st => L10n.Get(FanProfiles.KeyFor(Str(Obj(st, "sys"), "fanMode"))), L10n.Get("FanModeDescription"),
                                 shortOptions: fans.Select(x => L10n.Get(x.Id == FanProfiles.Automatic ? "AutomaticShort" : x.Key == "Performance" ? "PerformanceShort" : x.Key)).ToArray());
                         }
-                        // The driver's frame rate limit: hidden where the graphics driver doesn't have it. Full screen it is
-                        // a dropdown; in the sidebar Left / Right step it.
+                    }
+                    // The frame rate limit, in the card of the power limits because it follows the game the same way: with Game
+                    // profile on it is the game's own, otherwise (and over Home) the default (FrameLimit). Hidden where the
+                    // graphics driver doesn't have one. Full screen it is a dropdown; in the sidebar Left / Right step it.
+                    void FrameLimitRow(StackPanel body)
+                    {
                         JsonObject? Frtc(JsonObject? st) => Obj(Obj(st, "gfx"), "frtc");
-                        int FrtcValue(JsonObject? st) => Bool(Frtc(st), "on") == true ? (int)(Num(Frtc(st), "fps") ?? 0) : 0;
+                        int FrtcNow(JsonObject? st) => Bool(Frtc(st), "on") == true ? (int)(Num(Frtc(st), "fps") ?? 0) : 0;
+                        int FrtcValue(JsonObject? st) => _menuHome ? (int)(Num(Frtc(st), "def") ?? FrtcNow(st)) : FrtcNow(st);
                         List<int> FrtcSteps(JsonObject st, int cur) =>
                             FrameRateLimits.Steps((int)(Num(Frtc(st), "min") ?? 0), (int)(Num(Frtc(st), "max") ?? 0), (int)(Num(Obj(st, "disp"), "hz") ?? 0), cur);
                         void SetFrtc(int next)
                         {
                             var cmd = new JsonObject { ["t"] = "gfx", ["what"] = "frtc", ["on"] = next > 0 };
                             if (next > 0) cmd["fps"] = next;
+                            if (_menuHome) cmd["scope"] = "default";
                             if (CommandCenterBridge.Run(cmd) != null) { ShowToast(L10n.Get("NotAvailableWithThisGraphicsDriver")); return; }
-                            Local(s2 => { var f = Sub(Sub(s2, "gfx"), "frtc"); f["on"] = next > 0; if (next > 0) f["fps"] = next; });
+                            Local(s2 =>
+                            {
+                                var f = Sub(Sub(s2, "gfx"), "frtc");
+                                // Over Home the default changes; what the driver has is a running game's business.
+                                if (_menuHome) { f["def"] = next; return; }
+                                f["on"] = next > 0;
+                                if (next > 0) f["fps"] = next;
+                            });
                         }
                         string FrtcLabel(int fps) => fps > 0 ? $"{fps} FPS" : L10n.Get("Off");
                         if (st0 == null || Bool(Frtc(st0), "sup") == true)
@@ -3543,7 +3557,7 @@ namespace Scarlett.Surfaces
                                 int cur = FrtcValue(st);
                                 int next = Step(FrtcSteps(st, cur), cur, dir);
                                 if (next != cur) SetFrtc(next);
-                            }, L10n.Get("FrameRateLimitDescription"), st => Bool(Frtc(st), "sup") == true);
+                            }, L10n.Get(_menuHome ? "FrameRateLimitDefaultDescription" : "FrameRateLimitDescription"), st => Bool(Frtc(st), "sup") == true);
                     }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
@@ -3564,6 +3578,7 @@ namespace Scarlett.Surfaces
                                     dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); RefreshMenuState(); },
                                     L10n.Get("OutsideGamesAndForGamesWithoutLimit"), extra: MenuDrawLine,
                                     fraction: narrow ? null : _ => Share(PowerService.DefaultWatts(source)));
+                            FrameLimitRow(body);
                             Row(body, RowKind.Readout, L10n.Get("PowerDrawNow"), _ => PowerService.SystemDrawWatts is double draw ? $"{draw:0.0} W" : "—", null, null,
                                 L10n.Get("PowerDrawNowDescription"));
                         }
@@ -3601,6 +3616,7 @@ namespace Scarlett.Surfaces
                                 dir => { var st = St(); if (st == null) return; int w = MenuWatts(st); MenuSetWatts(Math.Clamp((w > 0 ? w : 15) + dir, 7, 35), true); },
                                 L10n.Get("7To35WChangingItSwitchesToManual"), st => MenuMode(st) == "manual",
                                 fraction: st => MenuMode(st) == "manual" ? (MenuWatts(st) - 7) / 28.0 : 0, extra: MenuDrawLine);
+                            FrameLimitRow(body);
                             // What the device draws now, while there is a reading (full screen; the sidebar is never over a game).
                             if (!narrow)
                                 Readout(body, L10n.Get("PowerDrawNow"), st => Num(Obj(st, "m"), "draw") is double draw ? $"{draw:0.0} W" : null, hideEmpty: true);

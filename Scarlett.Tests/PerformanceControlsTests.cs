@@ -100,6 +100,46 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { 0, 30, 40, 45, 60 }, FrameRateLimits.Steps(0, 0, 0, 0));
 
         [Fact]
+        public void NothingIsWrittenUntilALimitIsChosenInScarlett()
+        {
+            Assert.Null(FrameRateLimits.Target(null, null));
+            Assert.Null(FrameRateLimits.Target(40, null)); // a game's limit is never kept without a default beside it
+        }
+
+        [Fact]
+        public void AGameWithItsOwnLimitGetsItAndEveryOtherGetsTheDefault()
+        {
+            Assert.Equal(40, FrameRateLimits.Target(40, 60));
+            Assert.Equal(60, FrameRateLimits.Target(null, 60));
+        }
+
+        [Fact]
+        public void AGamesLimitMayBeOffWhileTheDefaultIsNot()
+        {
+            Assert.Equal(0, FrameRateLimits.Target(0, 60));
+            Assert.Equal(60, FrameRateLimits.Target(60, 0));
+            Assert.Equal(0, FrameRateLimits.Target(null, 0));
+        }
+
+        [Fact]
+        public void TheFirstLimitForAGameKeepsWhatTheDriverHadAsTheDefault()
+        {
+            Assert.Equal(60, FrameRateLimits.DefaultAfter(null, 60, 30, forGame: true));
+            Assert.Equal(0, FrameRateLimits.DefaultAfter(null, 0, 30, forGame: true));
+        }
+
+        [Fact]
+        public void ALimitForAGameLeavesTheDefaultAlone() =>
+            Assert.Equal(45, FrameRateLimits.DefaultAfter(45, 30, 30, forGame: true));
+
+        [Fact]
+        public void ALimitChosenAsTheDefaultReplacesIt()
+        {
+            Assert.Equal(30, FrameRateLimits.DefaultAfter(45, 60, 30, forGame: false));
+            Assert.Equal(0, FrameRateLimits.DefaultAfter(null, 60, 0, forGame: false));
+        }
+
+        [Fact]
         public void BoostValuesRoundTrip()
         {
             Assert.Equal("2,3", BoostIndex.Encode(2, 3));
