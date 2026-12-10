@@ -12,7 +12,7 @@ namespace Scarlett.Surfaces
     /// its own beside a game or app that keeps running, or over Home in Scarlett's window; every tab in each), its tabs in
     /// order and the one showing, the cursor on that tab, the Game tab's buttons (Resume, Home, Suspend, Close game; none
     /// over Home), the quick tiles for this device (beside them over a game, the Command Center tab on the card), the
-    /// suspended games it offers to switch to, the card's Open now and Recent lists, and the power mode LT / RT step
+    /// suspended games it offers to switch to, the card's Resume and Recent lists, and the power mode LT / RT step
     /// through. Tabs, buttons, tiles and the card's Game tab sections are entries with IDs and order hints
     /// (<see cref="GameMenuEntries"/>). The settings tabs' cards, the window the menu shows in and how a press moves the
     /// cursor on screen are the view's (GameMenuSurface).
@@ -23,7 +23,8 @@ namespace Scarlett.Surfaces
         public const string ContextFeed = "gamemenu.context", TabsFeed = "gamemenu.tabs", TabFeed = "gamemenu.tab",
             CursorFeed = "gamemenu.cursor", ActionsFeed = "gamemenu.actions", TilesFeed = "gamemenu.tiles",
             SwitchToFeed = "gamemenu.switch-to", PowerModeFeed = "gamemenu.power-mode",
-            SectionsFeed = "gamemenu.game.sections", OpenNowFeed = "gamemenu.open-now", RecentFeed = "gamemenu.recent";
+            SectionsFeed = "gamemenu.game.sections", OpenNowFeed = "gamemenu.open-now", RecentFeed = "gamemenu.recent",
+            AppsFeed = "gamemenu.apps";
 
         // The Game tab's buttons, as ActionsFeed lists them: each is also an action. BackToScarlett is Home's in desktop
         // mode (Quick access on the desktop, Scarlett's window hidden).
@@ -36,13 +37,16 @@ namespace Scarlett.Surfaces
             PowerUp = "gamemenu.power.next", Close = "gamemenu.close", FullMenu = "gamemenu.full-menu",
             SwitchToRunning = "gamemenu.open-now.running.select", StartRecent = "gamemenu.recent.start";
 
-        // The card's Game tab sections, as SectionsFeed lists them: the view draws each by its ID. EmptySection is the line
-        // over Home that says the lists fill up, while both are empty.
+        // The card's Game tab sections, as SectionsFeed lists them: the view draws each by its ID. OpenNowSection is the
+        // list headed "Resume"; EmptySection is the line over Home that says the lists fill up, while all are empty.
         public const string HeaderSection = "header", ActionsSection = "actions", OpenNowSection = "open", RecentSection = "recent",
-            EmptySection = "empty";
+            AppsSection = "apps", EmptySection = "empty";
 
-        /// <summary>The most games and apps Quick access's Recent list shows.</summary>
+        /// <summary>The most games the card's Recent list shows.</summary>
         public const int RecentCap = 6;
+
+        /// <summary>The most apps the card's Apps row shows.</summary>
+        public const int AppsCap = 8;
 
         /// <summary>Where the menu is open, as <see cref="ContextFeed"/> says it.</summary>
         public const string OverGameContext = "game", OverHomeContext = "home", QuickContext = "quick";
@@ -71,7 +75,7 @@ namespace Scarlett.Surfaces
         /// <param name="power">Scarlett controls the device's power here.</param>
         /// <param name="press">Does what a button or press does, by its ID (with the game's key for <see cref="SwitchTo"/>,
         /// <see cref="SwitchToRunning"/> and <see cref="StartRecent"/>).</param>
-        /// <param name="running">The library games and apps running now (not suspended), for Open now.</param>
+        /// <param name="running">The library games and apps running now (not suspended), for the Resume list.</param>
         /// <param name="played">The library's games and apps with when each was last played, for Recent.</param>
         /// <param name="hidden">A game or app hidden in the library, by its key: Recent leaves it out.</param>
         public GameMenuViewModel(Func<IEnumerable<SuspendedGame>> suspended, Func<JsonObject?> state, Func<bool> power, Action<string, object?> press,
@@ -96,6 +100,7 @@ namespace Scarlett.Surfaces
             AddFeed(SectionsFeed, () => Sections);
             AddFeed(OpenNowFeed, () => Card ? OpenNowRows() : new List<QuickRow>());
             AddFeed(RecentFeed, () => Card ? RecentRows() : new List<QuickRow>());
+            AddFeed(AppsFeed, () => Card ? AppRows() : new List<QuickRow>());
 
             // Each of the Game tab's buttons does something only where it is offered (Actions): over Home none is.
             foreach (var entry in GameMenuEntries.Actions)
@@ -103,10 +108,10 @@ namespace Scarlett.Surfaces
                 var button = entry.Value;
                 AddAction(button, _ => Actions.Contains(button) && Press(button));
             }
-            // A suspended game: the full menu's Switch to shelf, and the card's Open now rows (over Home too, where there is
+            // A suspended game: the full menu's Switch to shelf, and the card's Resume list rows (over Home too, where there is
             // no shelf: SwitchToFeed is empty there).
             AddAction(SwitchTo, arg => arg is string key && key.Length > 0 && Press(SwitchTo, key));
-            // Open now's running rows and Recent's rows are the card's only (beside a game or app, and over Home).
+            // The Resume list's running rows and Recent's rows are the card's only (beside a game or app, and over Home).
             AddAction(SwitchToRunning, arg => Card && arg is string key && key.Length > 0 && key != _gameKey && Press(SwitchToRunning, key));
             AddAction(StartRecent, arg => Card && arg is string key && key.Length > 0 && key != _gameKey && Press(StartRecent, key));
             AddAction(Close, _ => Press(Close));
@@ -191,19 +196,29 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The card's Game tab sections, in order (none elsewhere: the full menu's Game tab is laid out on its own). The
-        /// empty line over Home only while both lists are empty (<see cref="ListsEmpty"/>).
+        /// empty line over Home only while every list is empty (<see cref="ListsEmpty"/>).
         /// </summary>
-        public IReadOnlyList<string> Sections
+        public IReadOnlyList<string> Sections => SectionsWith(ListsEmpty);
+
+        /// <summary>
+        /// <see cref="Sections"/> for a view that has read the lists already and knows whether they are all empty, so
+        /// they aren't worked out a second time.
+        /// </summary>
+        public IReadOnlyList<string> SectionsWith(bool listsEmpty)
+        {
+            var picked = GameMenuEntries.Pick(GameMenuEntries.Sections, Where);
+            return picked.Contains(EmptySection) && !listsEmpty ? picked.Where(id => id != EmptySection).ToList() : picked;
+        }
+
+        /// <summary>The card's Resume and Recent lists and its Apps row have nothing in them now.</summary>
+        public bool ListsEmpty
         {
             get
             {
-                var picked = GameMenuEntries.Pick(GameMenuEntries.Sections, Where);
-                return picked.Contains(EmptySection) && !ListsEmpty ? picked.Where(id => id != EmptySection).ToList() : picked;
+                var open = OpenNowRows();
+                return open.Count == 0 && RecentRows(open).Count == 0 && AppRows(open).Count == 0;
             }
         }
-
-        /// <summary>The card's Open now and Recent lists have nothing in them now.</summary>
-        public bool ListsEmpty => OpenNowRows().Count == 0 && RecentRows().Count == 0;
 
         /// <summary>The quick tiles the full menu's Game tab (or the card's Command Center tab) was last built with (<see cref="PickTiles"/>).</summary>
         public IReadOnlyList<string> Tiles { get; private set; } = Array.Empty<string>();
@@ -293,19 +308,28 @@ namespace Scarlett.Surfaces
         public List<SuspendedGame> SwitchTargets(string gameKey) =>
             _suspended().Where(x => x.Key != gameKey).GroupBy(x => x.Key).Select(x => x.First()).OrderByDescending(x => x.At).ToList();
 
-        /// <summary>The card's Open now list as the feeds give it now (<see cref="OpenNow"/>), without what is in front (nothing over Home).</summary>
+        /// <summary>The card's Resume list as the feeds give it now (<see cref="OpenNow"/>), without what is in front (nothing over Home).</summary>
         public List<QuickRow> OpenNowRows() => OpenNow(_running(), _suspended(), _gameKey);
 
-        /// <summary>The card's Recent list as the feeds give it now (<see cref="Recent"/>).</summary>
-        public List<QuickRow> RecentRows()
-        {
-            var suspended = _suspended().ToList();
-            var open = _running().Select(r => r.Id).Concat(suspended.Select(s => s.Key));
-            return Recent(_played(), _hidden, open, _gameKey);
-        }
+        /// <summary>The card's Recent list as the feeds give it now (<see cref="Recent"/>): games only, apps have their own row.</summary>
+        public List<QuickRow> RecentRows() => RecentRows(OpenNowRows());
+
+        /// <summary><see cref="RecentRows()"/> for a caller that has <see cref="OpenNowRows"/> already (what is open isn't recent).</summary>
+        public List<QuickRow> RecentRows(IReadOnlyList<QuickRow> open) =>
+            Recent(_played().Where(r => r.Kind == QuickRowKind.Game), _hidden, open.Select(r => r.Id), _gameKey);
 
         /// <summary>
-        /// What is open now, for Quick access's Open now list: the <paramref name="running"/> games and apps (by name),
+        /// The card's Apps row as the feeds give it now: the library's apps used lately that aren't open, the latest
+        /// first, up to <see cref="AppsCap"/> (<see cref="Recent"/>, of the apps).
+        /// </summary>
+        public List<QuickRow> AppRows() => AppRows(OpenNowRows());
+
+        /// <summary><see cref="AppRows()"/> for a caller that has <see cref="OpenNowRows"/> already.</summary>
+        public List<QuickRow> AppRows(IReadOnlyList<QuickRow> open) =>
+            Recent(_played().Where(r => r.Kind == QuickRowKind.App), _hidden, open.Select(r => r.Id), _gameKey, AppsCap);
+
+        /// <summary>
+        /// What is open now, for Quick access's Resume list: the <paramref name="running"/> games and apps (by name),
         /// then the <paramref name="suspended"/> games (latest suspended first), each once, without <paramref name="front"/>
         /// (what Quick access is over: it is the header). A game both running and suspended is the suspended one.
         /// </summary>
@@ -392,19 +416,19 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed record GameMenuWhere(string Context, bool HasGame, bool HasApp = false, bool Desktop = false);
 
-    /// <summary>A row of the card's Open now and Recent lists: a game or an app.</summary>
+    /// <summary>A row of the card's Resume and Recent lists: a game or an app.</summary>
     internal enum QuickRowKind { Game, App }
 
     /// <summary>What a row of Quick access's lists is: running, suspended, or neither (a Recent row).</summary>
     internal enum QuickRowState { None, Running, Suspended }
 
     /// <summary>
-    /// One game or app in Quick access's Open now or Recent list.
+    /// One game or app in Quick access's Resume or Recent list.
     /// </summary>
     /// <param name="Id">The game's or app's library key.</param>
     /// <param name="Name">Its name.</param>
     /// <param name="Kind">A game or an app.</param>
-    /// <param name="State">Running or Suspended (Open now), None (Recent).</param>
+    /// <param name="State">Running or Suspended (the Resume list), None (Recent).</param>
     /// <param name="At">When it was suspended (a suspended row), or last played (a Recent row); null when not known.</param>
     internal sealed record QuickRow(string Id, string Name, QuickRowKind Kind, QuickRowState State, DateTime? At);
 
@@ -475,9 +499,10 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The card's Game tab sections, top to bottom: the header (what it is over) and the actions beside a game or app
-        /// only; Open now (running and suspended games and apps) and Recent (played lately, not open) on the card wherever
-        /// it is; and over Home, where nothing else is on the tab, a line saying the lists fill up (the model leaves it out
-        /// while either has rows: GameMenuViewModel.Sections). A list with nothing in it is left out where it is drawn.
+        /// only; Resume (running and suspended games and apps: the ID stays "open"), Recent (games played lately, not open)
+        /// and Apps (apps used lately, not open, side by side) on the card wherever it is; and over Home, where nothing
+        /// else is on the tab, a line saying the lists fill up (the model leaves it out while any has rows:
+        /// GameMenuViewModel.Sections). A list with nothing in it is left out where it is drawn.
         /// </summary>
         public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuWhere>> Sections = new GameMenuEntry<string, GameMenuWhere>[]
         {
@@ -485,7 +510,8 @@ namespace Scarlett.Surfaces
             new(GameMenuViewModel.ActionsSection, GameMenuViewModel.ActionsSection, 100, InQuick),
             new(GameMenuViewModel.OpenNowSection, GameMenuViewModel.OpenNowSection, 200, OnCard),
             new(GameMenuViewModel.RecentSection, GameMenuViewModel.RecentSection, 300, OnCard),
-            new(GameMenuViewModel.EmptySection, GameMenuViewModel.EmptySection, 400, OverHome),
+            new(GameMenuViewModel.AppsSection, GameMenuViewModel.AppsSection, 400, OnCard),
+            new(GameMenuViewModel.EmptySection, GameMenuViewModel.EmptySection, 500, OverHome),
         };
 
         /// <summary>The quick tiles (<see cref="GameMenuViewModel.TilesFor"/> says when each shows).</summary>

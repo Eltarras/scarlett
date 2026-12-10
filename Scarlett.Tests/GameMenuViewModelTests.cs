@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "gamemenu.actions", "gamemenu.context", "gamemenu.cursor", "gamemenu.game.sections", "gamemenu.open-now",
+                new[] { "gamemenu.actions", "gamemenu.apps", "gamemenu.context", "gamemenu.cursor", "gamemenu.game.sections", "gamemenu.open-now",
                     "gamemenu.power-mode", "gamemenu.recent", "gamemenu.switch-to", "gamemenu.tab", "gamemenu.tabs", "gamemenu.tiles" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
@@ -59,7 +59,7 @@ namespace Scarlett.Tests
                     GameMenuViewModel.FrameLimitTile, GameMenuViewModel.GameProfileTile, GameMenuViewModel.DesktopControlsTile,
                     GameMenuViewModel.RefreshRateTile });
             Assert.Equal(new[] { "game", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
-            Assert.Equal(new[] { "header", "actions", "open", "recent", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
+            Assert.Equal(new[] { "header", "actions", "open", "recent", "apps", "empty" }, GameMenuEntries.Sections.Select(e => e.Id));
             Assert.Equal(new[] { "game", "home", "quick" },
                 new[] { GameMenuViewModel.OverGameContext, GameMenuViewModel.OverHomeContext, GameMenuViewModel.QuickContext });
         }
@@ -467,7 +467,7 @@ namespace Scarlett.Tests
             foreach (var id in new[] { GameMenuViewModel.Resume, GameMenuViewModel.Home, GameMenuViewModel.Suspend, GameMenuViewModel.CloseGame })
                 Assert.False(harness.Model.Run(id));
             Assert.Empty(harness.Pressed);
-            // There is no Switch to shelf over Home, but a suspended row of Open now resumes its game the same way.
+            // There is no Switch to shelf over Home, but a suspended row of the Resume list resumes its game the same way.
             Assert.Empty((List<SuspendedGame>)harness.Model.Read(GameMenuViewModel.SwitchToFeed)!);
             Assert.True(harness.Model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
             Assert.False(harness.Model.Run(GameMenuViewModel.SwitchTo, ""));
@@ -623,7 +623,7 @@ namespace Scarlett.Tests
             Assert.Equal("silent", GameMenuState.NextQuickMode("windows", -1));
         }
 
-        // ── Quick access's Open now and Recent lists ─────────────────────
+        // ── Quick access's Resume and Recent lists ─────────────────────
 
         private static readonly DateTime Noon = new(2026, 12, 8, 12, 0, 0);
 
@@ -696,12 +696,37 @@ namespace Scarlett.Tests
             model.OpenQuick("steam:front", fullMenu: false);
             Assert.Equal(new[] { "app:open", "steam:running", "steam:frozen" }, ((List<QuickRow>)model.Read(GameMenuViewModel.OpenNowFeed)!).Select(r => r.Id));
             Assert.Equal(new[] { "steam:idle" }, ((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!).Select(r => r.Id));
-            Assert.Equal(new[] { "header", "actions", "open", "recent" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+            Assert.Equal(new[] { "header", "actions", "open", "recent", "apps" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
             // Over a game (the full menu) there are no such lists or sections.
             model.OpenOverGame("steam:front");
             Assert.Empty((List<QuickRow>)model.Read(GameMenuViewModel.OpenNowFeed)!);
             Assert.Empty((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!);
             Assert.Empty((IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+        }
+
+        [Fact]
+        public void AppsHaveTheirOwnRowAndStayOutOfRecent()
+        {
+            var suspended = new List<SuspendedGame>();
+            var running = new List<QuickRow> { Running("app:open", "Open", app: true) };
+            var played = new List<QuickRow>
+            {
+                Played("steam:late", 1), Played("app:late", 2, app: true), Played("app:open", 3, app: true), Played("steam:early", 4),
+                Played("app:early", 5, app: true), Played("app:front", 6, app: true), Played("app:hidden", 7, app: true),
+            };
+            var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, key => key == "app:hidden");
+            model.OpenQuick("app:front", fullMenu: false, app: true);
+            // Recent is the games; the Apps row is the apps used lately, the latest first, without the open one, the one
+            // in front and the hidden one.
+            Assert.Equal(new[] { "steam:late", "steam:early" }, ((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!).Select(r => r.Id));
+            Assert.Equal(new[] { "app:late", "app:early" }, ((List<QuickRow>)model.Read(GameMenuViewModel.AppsFeed)!).Select(r => r.Id));
+            Assert.All(model.AppRows(), r => Assert.Equal(QuickRowKind.App, r.Kind));
+            // No more than the row's cap.
+            for (int i = 0; i < 20; i++) played.Add(Played($"app:more{i}", 100 + i, app: true));
+            Assert.Equal(GameMenuViewModel.AppsCap, model.AppRows().Count);
+            // Over a game (the full menu) there is no such row.
+            model.OpenOverGame("steam:late");
+            Assert.Empty((List<QuickRow>)model.Read(GameMenuViewModel.AppsFeed)!);
         }
 
         [Fact]
@@ -712,15 +737,15 @@ namespace Scarlett.Tests
             var played = new List<QuickRow> { Played("steam:running", 1), Played("steam:frozen", 2), Played("steam:front", 4), Played("steam:idle", 5) };
             var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, _ => false);
             model.OpenOverHome(null);
-            // No header and no actions: nothing is in front. Nothing left out of Open now either.
-            Assert.Equal(new[] { "open", "recent" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+            // No header and no actions: nothing is in front. Nothing left out of the Resume list either.
+            Assert.Equal(new[] { "open", "recent", "apps" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
             Assert.Equal(new[] { "app:open", "steam:running", "steam:frozen" }, ((List<QuickRow>)model.Read(GameMenuViewModel.OpenNowFeed)!).Select(r => r.Id));
             Assert.Equal(new[] { "steam:front", "steam:idle" }, ((List<QuickRow>)model.Read(GameMenuViewModel.RecentFeed)!).Select(r => r.Id));
             Assert.False(model.ListsEmpty);
         }
 
         [Fact]
-        public void OverHomeTheEmptyLineShowsOnlyWhileBothListsAreEmpty()
+        public void OverHomeTheEmptyLineShowsOnlyWhileEveryListIsEmpty()
         {
             var suspended = new List<SuspendedGame>();
             var running = new List<QuickRow>();
@@ -728,17 +753,22 @@ namespace Scarlett.Tests
             var model = new GameMenuViewModel(() => suspended, () => null, () => true, (_, _) => { }, () => running, () => played, _ => false);
             model.OpenOverHome(null);
             Assert.True(model.ListsEmpty);
-            Assert.Equal(new[] { "open", "recent", "empty" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
+            Assert.Equal(new[] { "open", "recent", "apps", "empty" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.SectionsFeed)!);
             // Something played once: the Recent list has it, and the line goes.
             played.Add(Played("steam:idle", 5));
-            Assert.Equal(new[] { "open", "recent" }, model.Sections);
+            Assert.Equal(new[] { "open", "recent", "apps" }, model.Sections);
+            played.Clear();
+            // An app used once: the Apps row has it, and the line stays away.
+            played.Add(Played("app:used", 6, app: true));
+            Assert.False(model.ListsEmpty);
+            Assert.Equal(new[] { "open", "recent", "apps" }, model.Sections);
             played.Clear();
             running.Add(Running("steam:running", "Running"));
-            Assert.Equal(new[] { "open", "recent" }, model.Sections);
+            Assert.Equal(new[] { "open", "recent", "apps" }, model.Sections);
             // Beside a game the tab has its header and actions: never the line, even with both lists empty.
             running.Clear();
             model.OpenQuick("steam:front", fullMenu: false);
-            Assert.Equal(new[] { "header", "actions", "open", "recent" }, model.Sections);
+            Assert.Equal(new[] { "header", "actions", "open", "recent", "apps" }, model.Sections);
         }
 
         [Fact]

@@ -6222,9 +6222,6 @@
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>在此游戏中关闭</value>
   </data>
-  <data name="QuickAccessOpenNow" xml:space="preserve">
-    <value>当前打开</value>
-  </data>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>最近</value>
   </data>

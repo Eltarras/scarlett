@@ -6031,9 +6031,6 @@
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>Mati di game ini</value>
   </data>
-  <data name="QuickAccessOpenNow" xml:space="preserve">
-    <value>Terbuka sekarang</value>
-  </data>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Terbaru</value>
   </data>

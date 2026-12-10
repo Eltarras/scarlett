@@ -95,6 +95,8 @@ namespace Scarlett.Theming
             public static double QuickBannerHeight { get; internal set; } = 132;
             /// <summary>The picture's height on a row of Quick access's Recent list (16:9), smaller than an Open now row's.</summary>
             public static double QuickRecentThumbHeight { get; internal set; } = 40;
+            /// <summary>The picture's height on a tile of the card's Apps row (16:9).</summary>
+            public static double QuickAppThumbHeight { get; internal set; } = 56;
             /// <summary>The round running / suspended mark at the end of a row of Quick access's Open now list.</summary>
             public static double QuickStateMarkSize { get; internal set; } = 10;
             public static double ActionTileHeight { get; internal set; } = 104;

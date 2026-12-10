@@ -41,11 +41,11 @@ namespace Scarlett.Services
     /// <summary>A Quick access action, as far as desktop mode cares (<see cref="DesktopModeRules.ForCardAction"/>).</summary>
     internal enum DesktopCardAction
     {
-        /// <summary>An Open now row that is running: it comes to the front.</summary>
+        /// <summary>A Resume list row that is running: it comes to the front.</summary>
         SwitchToRunning,
         /// <summary>Closing a game or app (Close game, X on a running row): it closes where it is.</summary>
         CloseProgram,
-        /// <summary>An Open now row that is suspended: the resume screen is Scarlett's.</summary>
+        /// <summary>A Resume list row that is suspended: the resume screen is Scarlett's.</summary>
         ResumeSuspended,
         /// <summary>A Recent row: the loading screen is Scarlett's.</summary>
         StartRecent,

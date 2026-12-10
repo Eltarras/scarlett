@@ -59,7 +59,7 @@ namespace Scarlett.Surfaces
             });
 
         /// <summary>
-        /// A suspended row of Open now after Back to Scarlett: woken behind the resume screen as Home's Resume does (a game
+        /// A suspended row of the Resume list after Back to Scarlett: woken behind the resume screen as Home's Resume does (a game
         /// running behind Home suspended first when Settings say so).
         /// </summary>
         private void ResumeAfterDesktop(string key)

@@ -239,11 +239,12 @@ Feeds:
 | `gamemenu.cursor` | The cursor on that tab. |
 | `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
 | `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; the card's Command Center tab adds `fps` (frame rate limit) and `hz` (refresh rate), and beside a game or app (`quick`) `profile` (Game profile) and `desk` (desktop controls). Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
-| `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Open now lists them there). |
+| `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Resume lists them there). |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). |
-| `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open`, `recent` beside a game or app (`quick`); `open`, `recent` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while both lists are empty; none over a game. |
+| `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open` (headed "Resume"), `recent`, `apps` beside a game or app (`quick`); `open`, `recent`, `apps` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while every list is empty; none over a game. |
 | `gamemenu.open-now` | The card only (`quick`, `home`): the library games and apps open now besides the one in front (every one over Home), each a row (key, name, kind `game` / `app`, state `Running` / `Suspended`, when suspended): running ones by name, then suspended ones, latest first. |
-| `gamemenu.recent` | The card only (`quick`, `home`): library games and apps played lately that are not open (not running, not suspended, not in front) and not hidden, newest first by last played, at most six (`GameMenuViewModel.RecentCap`). Home's Jump back in is unchanged (games only). |
+| `gamemenu.recent` | The card only (`quick`, `home`): library games played lately that are not open (not running, not suspended, not in front) and not hidden, newest first by last played, at most six (`GameMenuViewModel.RecentCap`). Home's Jump back in is unchanged. |
+| `gamemenu.apps` | The card only (`quick`, `home`): library apps used lately that are not open, not in front and not hidden, newest first, at most eight (`GameMenuViewModel.AppsCap`): the Apps row, side by side. Rows as `gamemenu.recent`'s, kind `app`. |
 
 Actions:
 
@@ -258,9 +259,9 @@ Actions:
 | `gamemenu.tab.previous`, `gamemenu.tab.next` | | Move between tabs. | Yes |
 | `gamemenu.tab.select` | tab | Show a tab. | No |
 | `gamemenu.select` | place (int) | Move the cursor. | No |
-| `gamemenu.switch-to.select` | game key | Switch to a suspended game behind the resume screen (suspending the one in front first when Settings say so; over Home, the one running behind Home, as Home's Resume does). The full menu's shelf and the card's suspended Open now rows. | No |
+| `gamemenu.switch-to.select` | game key | Switch to a suspended game behind the resume screen (suspending the one in front first when Settings say so; over Home, the one running behind Home, as Home's Resume does). The full menu's shelf and the card's suspended Resume list rows. | No |
 | `gamemenu.open-now.running.select` | game or app key | The card (`quick`, `home`): bring a running game or app to the front as Home's Return to game does, the menu closing first (suspending the game in front first when Settings say so). | No |
-| `gamemenu.recent.start` | game or app key | The card (`quick`, `home`): start a game or app at once with the normal launch flow, the menu closed and Scarlett's loading screen in front (suspending the game in front, or running behind Home, first when Settings say so). | No |
+| `gamemenu.recent.start` | game or app key | The card (`quick`, `home`), a Recent row or an Apps tile: start a game or app at once with the normal launch flow, the menu closed and Scarlett's loading screen in front (suspending the game in front, or running behind Home, first when Settings say so). | No |
 | `gamemenu.power.previous`, `gamemenu.power.next` | | LT / RT: step the power mode. | No |
 | `gamemenu.full-menu` | | Y in Quick access over a library game with the in-game menu on: close it and open the full in-game menu. | No |
 
@@ -273,7 +274,7 @@ The tabs, the Game tab's buttons and the quick tiles are the menu's built-in ent
 700, `profile` 800, `desk` 900, `hz` 1000) and a visibility predicate, shaped as registry contributions are. They aren't a
 contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
 sections are entries in the same shape (`GameMenuEntries.Sections`: `header` 0 and `actions` 100 in the `quick` context,
-`open` 200 and `recent` 300 in `quick` and `home`, `empty` 400 in `home`), drawn by ID; they are not a contribution point.
+`open` 200, `recent` 300 and `apps` 400 in `quick` and `home`, `empty` 500 in `home`), drawn by ID; they are not a contribution point.
 
 What the entries' visibility is asked about (`GameMenuWhere`) is the context and three facts: whether a library game is
 in front (`HasGame`), whether a library app is (`HasApp`, Quick access only), and whether Scarlett is in desktop mode
@@ -301,11 +302,13 @@ shared; only the `quick` window takes the foreground, closes when the focus goes
 closes, moves the performance overlay clear of it and offers the Full menu row. Its parts, each built on its own: the
 tab strip, the Game tab's header (the name and status line of the game or library app in front, over its art; over
 another program, that program's name), its actions (the Resume bar, then a tile for each other button), a list heading
-(with an optional "X  …" hint), the Open now list (with the memory the suspended games hold) and the Recent list, both
-made of one row part (Recent's compact), the empty line (over Home, while both lists are empty), the tile grid (Command
-Center), the Full menu row (`quick` only) and the foot (clock, battery and hints). Beside a game the Game tab's cursor
-starts on Resume and Down goes through the action tiles, Open now's rows, Recent's rows, then the Full menu row; over
-Home it starts on the first row of the first list that has one. X on an Open now row closes it after a question (a
+(with an optional "X  …" hint), the Resume list (what is open now, with the memory the suspended games hold) and the
+Recent list (games only), both made of one row part (Recent's compact), the Apps row (apps used lately on tiles side by
+side, scrolling sideways, each a picture and a name with no "Last played" line), the empty line (over Home, while every
+list is empty), the tile grid (Command Center), the Full menu row (`quick` only) and the foot (clock, battery and hints).
+Rows, tiles and the header share one picture part. Beside a game the Game tab's cursor starts on Resume and Down goes
+through the action tiles, the Resume list's rows, Recent's rows, the Apps row (Left / Right along it), then the Full menu
+row; over Home it starts on the first row of the first list that has one. X on a Resume list row closes it after a question (a
 suspended game: the full menu's force close question; a running game or app: Close game's); Recent's rows have no X.
 Over Home the Command Center tab has the tiles that make sense with nothing in front (no `profile`, no `desk`), each
 acting on the defaults, and under them the settings rows no tile stands for: the Power card with both default power

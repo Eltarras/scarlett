@@ -19,7 +19,7 @@ namespace Scarlett.Surfaces
     /// access form, MenuSuspend, MenuAskClose, MenuSwitchTo, AskKillSuspended); everywhere, what is open and what was
     /// played lately. Its sections are the model's (GameMenuEntries.Sections), each drawn by a part built on its own and
     /// knowing nothing of the others' insides (as docs/layout-renderer.md cuts a screen into parts): the header (what it
-    /// is over), the actions (the Resume bar, then a tile for each other button the model offers), Open now (running and
+    /// is over), the actions (the Resume bar, then a tile for each other button the model offers), the Resume list (running and
     /// suspended games and apps, with the memory the suspended ones hold), Recent, and over Home a line while both lists
     /// are empty; the two lists share a heading part and a row part. Built only while the tab shows, with no timer of its
     /// own: the header's status line is the menu's, kept current by its state, and the lists are read from what Scarlett
@@ -41,12 +41,12 @@ namespace Scarlett.Surfaces
         private Game? _menuApp;
         /// <summary>The name of the program Quick access is over when it is in neither list (null: not known).</summary>
         private string? _menuProgramName;
-        /// <summary>Games and apps closed from Open now while the card is open: left out until their processes are seen gone.</summary>
+        /// <summary>Games and apps closed from the Resume list while the card is open: left out until their processes are seen gone.</summary>
         private readonly HashSet<string> _quickClosed = new();
-        /// <summary>The words of the Open now heading's "X  …" hint, which say what X does on the row with the cursor.</summary>
+        /// <summary>The words of the Resume heading's "X  …" hint, which say what X does on the row with the cursor.</summary>
         private TextBlock? _menuCloseHintLabel;
 
-        /// <summary>The library games and apps running now, for the model's Open now list (GameMenuViewModel.OpenNow).</summary>
+        /// <summary>The library games and apps running now, for the model's Resume list (GameMenuViewModel.OpenNow).</summary>
         private IEnumerable<QuickRow> QuickRunningRows() =>
             PowerService.RunningGames().Concat(PowerService.RunningApps())
                 .Where(g => !_quickClosed.Contains(g.Key))
@@ -67,10 +67,10 @@ namespace Scarlett.Surfaces
             PowerService.GameOrAppForForegroundProcess(DesktopControlsService.WindowProcessId(window)) is { IsApp: true } app ? app : null;
 
         /// <summary>
-        /// The Game tab on the card: the sections the model lists (GameMenuEntries.Sections: header, actions, Open now,
+        /// The Game tab on the card: the sections the model lists (GameMenuEntries.Sections: header, actions, the Resume list,
         /// Recent; over Home the lists alone, or the empty line), one under the other across the card's list width, each
         /// drawn by its part, scrolling when they don't fit. The cursor starts on the first thing: Resume beside a game,
-        /// the first row of the first list with one over Home. Down goes through the action tiles, Open now's rows,
+        /// the first row of the first list with one over Home. Down goes through the action tiles, the Resume list's rows,
         /// Recent's rows, then the Full menu row.
         /// </summary>
         private void BuildQuickGameTab()
@@ -85,18 +85,30 @@ namespace Scarlett.Surfaces
             // Each row's game or app, by key, looked up once for the tab.
             var library = new Dictionary<string, Game>();
             foreach (var g in LibraryService.Games.Concat(LibraryService.Apps)) library.TryAdd(g.Key, g);
-            foreach (var section in _model.Sections)
-                if (QuickGameSection(section, library) is { } part) column.Children.Add(part);
+            // The lists, read once for the tab (each asks which library games and apps run).
+            var lists = new QuickLists(_model.OpenNowRows());
+            lists = lists with { Recent = _model.RecentRows(lists.Open), Apps = _model.AppRows(lists.Open) };
+            foreach (var section in _model.SectionsWith(lists.Empty))
+                if (QuickGameSection(section, lists, library) is { } part) column.Children.Add(part);
             _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
         }
 
+        /// <summary>The Game tab's lists as the model gives them, read once for one build of the tab.</summary>
+        private sealed record QuickLists(List<QuickRow> Open)
+        {
+            public List<QuickRow> Recent { get; init; } = new();
+            public List<QuickRow> Apps { get; init; } = new();
+            public bool Empty => Open.Count == 0 && Recent.Count == 0 && Apps.Count == 0;
+        }
+
         /// <summary>A section of the Game tab, by its ID; null for one with nothing to show (an empty list) or not known here.</summary>
-        private FrameworkElement? QuickGameSection(string id, IReadOnlyDictionary<string, Game> library) => id switch
+        private FrameworkElement? QuickGameSection(string id, QuickLists lists, IReadOnlyDictionary<string, Game> library) => id switch
         {
             GameMenuViewModel.HeaderSection => QuickGameHeader(),
             GameMenuViewModel.ActionsSection => QuickGameActions(),
-            GameMenuViewModel.OpenNowSection => QuickOpenNowList(_model.OpenNowRows(), library),
-            GameMenuViewModel.RecentSection => QuickRecentList(_model.RecentRows(), library),
+            GameMenuViewModel.OpenNowSection => QuickOpenNowList(lists.Open, library),
+            GameMenuViewModel.RecentSection => QuickRecentList(lists.Recent, library),
+            GameMenuViewModel.AppsSection => QuickAppsRow(lists.Apps, library),
             GameMenuViewModel.EmptySection => QuickListsEmpty(),
             _ => null,
         };
@@ -249,7 +261,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// The Open now part: its heading, a row for each library game or app open now besides the one in front (every one
+        /// The Resume list part: its heading, a row for each library game or app open now besides the one in front (every one
         /// over Home; the model's order: running ones by name, then suspended ones, latest first), and the memory the
         /// suspended games hold. A on a running row brings it to the front (QuickSwitchToRunning); on a suspended one it is
         /// resumed as the full menu's Switch to does, behind the resume screen (MenuSwitchTo); either way the game in front
@@ -260,7 +272,7 @@ namespace Scarlett.Surfaces
         private FrameworkElement? QuickOpenNowList(List<QuickRow> rows, IReadOnlyDictionary<string, Game> library)
         {
             if (rows.Count == 0) return null;
-            var list = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("QuickAccessOpenNow"), closeHint: true) } };
+            var list = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("Resume"), closeHint: true) } };
             foreach (var row in rows)
             {
                 library.TryGetValue(row.Id, out var game);
@@ -320,34 +332,89 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// One game or app in Quick access's lists: its picture (the art on disk, or Scarlett's copy, as the shelf's cards
-        /// get it; a game mark under it until there is one), its name and a line under it ("Running", "Suspended 5 min
-        /// ago", "Last played …"), and on an Open now row a round mark at its end, in the colours Home marks a running and
-        /// a suspended game with. <paramref name="compact"/> (Recent): a smaller picture, the name in regular weight, no
-        /// mark and less padding. No gameplay clips: a still picture, so nothing plays beside the game.
+        /// The Apps row part: the library's apps used lately that aren't open, side by side under their heading, the
+        /// latest first, scrolling sideways when they don't fit. A starts one at once, as a Recent row does. Null with
+        /// no rows.
         /// </summary>
-        private Border QuickListRow(QuickRow row, Game? game, bool compact)
+        private FrameworkElement? QuickAppsRow(List<QuickRow> rows, IReadOnlyDictionary<string, Game> library)
         {
-            double height = compact ? Metrics.GameMenu.QuickRecentThumbHeight : ResumeHeight;
+            if (rows.Count == 0) return null;
+            var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = QuickTileGap };
+            foreach (var row in rows)
+            {
+                library.TryGetValue(row.Id, out var app);
+                var el = QuickAppTile(row, app);
+                strip.Children.Add(el);
+                var key = row.Id;
+                AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key)).Idle = Paint(MenuTileEdge);
+            }
+            var scroller = new ScrollViewer
+            {
+                Content = strip, HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            };
+            return new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("Apps"), closeHint: false), scroller } };
+        }
+
+        /// <summary>
+        /// A tile of the Apps row: the app's picture (16:9, over the same placeholder as a list row's) with its name
+        /// under it on one line. No "Last played" line: it is an app.
+        /// </summary>
+        private Border QuickAppTile(QuickRow row, Game? app)
+        {
+            double height = Metrics.GameMenu.QuickAppThumbHeight, width = Math.Round(height * 16 / 9);
+            var picture = QuickRowPicture(app, height, Shape.CornerMedium, TypeRamp.Body);
+            var name = new TextBlock
+            {
+                Text = row.Name, FontSize = TypeRamp.Label, Width = width, TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            return new Border
+            {
+                CornerRadius = Shape.CornerXL, Padding = new Thickness(Shape.RadiusSmall), Background = TileFill,
+                Child = new StackPanel { Spacing = Shape.RingGap, Children = { picture, name } },
+            };
+        }
+
+        /// <summary>
+        /// A row's or tile's picture part: the game's or app's art at <paramref name="height"/> (16:9) over a placeholder
+        /// with the game mark (an app's has the app mark), which shows while there is no art (it is fetched when the
+        /// library has none on disk).
+        /// </summary>
+        private Grid QuickRowPicture(Game? game, double height, CornerRadius corners, double markSize)
+        {
             string? art = game?.LocalLandscape ?? game?.LocalHero ?? game?.LocalCover;
             var thumb = new Border
             {
-                Height = height, Width = Math.Round(height * 16 / 9), CornerRadius = compact ? Shape.CornerMedium : Shape.CornerLarge,
+                Height = height, Width = Math.Round(height * 16 / 9), CornerRadius = corners,
                 Background = art != null ? ClipSheet.ArtBrush(art) : null,
             };
-            var picture = new Grid
+            if (art == null && game != null) _ = FillCardArtAsync(thumb, game);
+            return new Grid
             {
                 Children =
                 {
                     new Border
                     {
-                        CornerRadius = thumb.CornerRadius, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
-                        Child = new FontIcon { Glyph = "\uE7FC" /* Game */, FontSize = compact ? TypeRamp.Body : TypeRamp.Title, Foreground = Paint(MenuMuted) },
+                        CornerRadius = corners, Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
+                        Child = new FontIcon { Glyph = game is { IsApp: true } ? "\uECAA" /* AppIconDefault */ : "\uE7FC" /* Game */, FontSize = markSize, Foreground = Paint(MenuMuted) },
                     },
                     thumb,
                 },
             };
-            if (art == null && game != null) _ = FillCardArtAsync(thumb, game);
+        }
+
+        /// <summary>
+        /// One game or app in Quick access's lists: its picture (the art on disk, or Scarlett's copy, as the shelf's cards
+        /// get it; a game mark under it until there is one), its name and a line under it ("Running", "Suspended 5 min
+        /// ago", "Last played …"), and on a Resume list row a round mark at its end, in the colours Home marks a running and
+        /// a suspended game with. <paramref name="compact"/> (Recent): a smaller picture, the name in regular weight, no
+        /// mark and less padding. No gameplay clips: a still picture, so nothing plays beside the game.
+        /// </summary>
+        private Border QuickListRow(QuickRow row, Game? game, bool compact)
+        {
+            var picture = QuickRowPicture(game, compact ? Metrics.GameMenu.QuickRecentThumbHeight : ResumeHeight,
+                compact ? Shape.CornerMedium : Shape.CornerLarge, compact ? TypeRamp.Body : TypeRamp.Title);
 
             string line = row.State switch
             {
@@ -394,7 +461,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// X on a running row of Open now: Close game's question (Close &lt;name&gt;?, it closes at once and unsaved work is
+        /// X on a running row of the Resume list: Close game's question (Close &lt;name&gt;?, it closes at once and unsaved work is
         /// lost), then the game or app is force closed as Close game closes the one in front (GameSession.ForceClose,
         /// every process of it), the list is drawn again without it, and the card stays open.
         /// </summary>
@@ -409,7 +476,7 @@ namespace Scarlett.Surfaces
                 }, Palette.Danger);
 
         /// <summary>
-        /// A on a running row of Open now: the game in front is suspended first when Settings say so (as Switch to
+        /// A on a running row of the Resume list: the game in front is suspended first when Settings say so (as Switch to
         /// does), the focus is handed from the card's window to the other game's window while that still has it, the
         /// card closes, and the other game or app is brought to the front as Home's Return to game does
         /// (HomeFeed.ReturnToRunning). Over Home the menu closes and Home's Return to game does the rest. With no window to

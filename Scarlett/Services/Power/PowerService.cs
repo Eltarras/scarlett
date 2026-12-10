@@ -809,7 +809,7 @@ namespace Scarlett.Services.Power
         /// <summary>
         /// The library apps running now, as the game scan last found them (every 15 s), by name. A process found then is
         /// checked to be still the same program before its app counts, so an app closed since isn't listed. UI thread;
-        /// for Quick access's Open now list, read when its Game tab is built, not polled.
+        /// for Quick access's Resume list, read when its Game tab is built, not polled.
         /// </summary>
         internal static Game[] RunningApps()
         {
@@ -869,7 +869,7 @@ namespace Scarlett.Services.Power
                             var (path, family) = DescribeCached(process);
                             var games = MatchGames(path, family, catalog);
                             if (games.Length > 0) matches.Add(pid, games);
-                            // Library apps, from the same description of the process (Quick access's Open now).
+                            // Library apps, from the same description of the process (Quick access's Resume list).
                             var apps = MatchApps(path, family, appCatalog);
                             if (apps.Length > 0) appMatches.Add(pid, (path, family, apps));
                         }

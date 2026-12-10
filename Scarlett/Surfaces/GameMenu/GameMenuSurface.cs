@@ -70,7 +70,7 @@ namespace Scarlett.Surfaces
             /// <summary>X: force close (for a suspended game's card), after a confirmation.</summary>
             public SuspendedGame? Suspended;
             /// <summary>
-            /// X: close it, after a question (a row of Quick access's Open now list). <see cref="XLabel"/> is what the
+            /// X: close it, after a question (a row of Quick access's Resume list). <see cref="XLabel"/> is what the
             /// list's "X  …" hint says while the cursor is on it.
             /// </summary>
             public Action? X;
@@ -1175,7 +1175,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Leaving the game under the menu for another game or app (Switch to, and Quick access's Open now and Recent
+        /// Leaving the game under the menu for another game or app (Switch to, and Quick access's Resume list and Recent
         /// rows): it is suspended first when Settings say so (Suspend on switch), otherwise left running (marked paused
         /// for Return to game when the menu paused it). False when it should have been suspended and couldn't be: the
         /// switch stops there, with a message. An app in front (Quick access) is left as it is: Quick Resume holds games.
@@ -1194,7 +1194,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Resume another game, following the user's automatic suspension preference. Over Home (the card's Open now) no
+        /// Resume another game, following the user's automatic suspension preference. Over Home (the card's Resume list) no
         /// game is under the menu: a game running behind Home is suspended first, as Home's own Resume does.
         /// </summary>
         private async void MenuSwitchTo(string key)
