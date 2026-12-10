@@ -236,8 +236,9 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "shell.overlays", "shell.toast" }, Sorted(shell.Parts.Values.Where(p => p.Later).Select(p => p.Name)));
             Assert.Equal(Sorted(ShellLayout.Parts), Sorted(shell.Parts.Values.Where(p => !p.Later).Select(p => p.Name)));
             Assert.Equal(new[] { "clock", "hints", "statusArea", "tabStrip" }, Sorted(ShellLayout.Smart));
-            // The header's Downloads, Settings and Power take the cursor; the rest are only shown.
-            Assert.Equal(new[] { "shell.downloads", "shell.power", "shell.settings" },
+            // The content (where the showing tab's regions are) and the header's Downloads, Settings and Power take the
+            // cursor; the rest are only shown.
+            Assert.Equal(new[] { "shell.content", "shell.downloads", "shell.power", "shell.settings" },
                 Sorted(shell.Parts.Values.Where(p => p.TakesCursor).Select(p => p.Name)));
             Assert.All(shell.Parts.Values, p => Assert.Empty(p.Carries));
             // Only Home's own parts are Home's: its hero art is inside the shell's backdrop part.

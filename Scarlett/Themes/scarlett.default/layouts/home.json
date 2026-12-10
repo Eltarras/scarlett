@@ -3,24 +3,27 @@
   "variants": {
     "default": {
       "type": "layer",
-      "focus": { "start": "row" },
+      "focus": { "start": "row", "enter": {
+        "down": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "row" ],
+        "back": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "row" ] } },
       "children": [
         { "type": "part", "name": "home.quickResume.dock", "id": "dock", "align": "topRight", "margin": [0, 92, 48, 0], "width": 360,
-          "left": "buttons", "down": "row" },
+          "left": "buttons", "down": "row", "back": "row" },
         { "type": "stack", "id": "hero", "align": "topLeft", "margin": [64, 124, 0, 0], "width": 700, "spacing": 12, "children": [
           { "type": "part", "name": "home.hero.source", "alignX": "left" },
           { "type": "part", "name": "home.hero.title", "alignX": "left" },
           { "type": "part", "name": "home.hero.meta" },
           { "type": "part", "name": "home.hero.friends" },
           { "type": "stack", "orientation": "horizontal", "spacing": 12, "margin": [0, 6, 0, 0], "children": [
-            { "type": "part", "name": "home.hero.buttons", "id": "buttons", "down": ["strip", "row"], "right": "dock" },
+            { "type": "part", "name": "home.hero.buttons", "id": "buttons", "down": ["strip", "row"], "right": "dock", "back": "row" },
             { "type": "part", "name": "home.hero.stats", "alignY": "center", "margin": [6, 0, 0, 0] } ] } ] },
         { "type": "stack", "alignY": "bottom", "margin": [0, 0, 0, 52], "spacing": 10, "children": [
-          { "type": "part", "name": "home.quickResume.strip", "id": "strip", "margin": [64, 0, 0, 6], "up": "buttons", "down": "row" },
+          { "type": "part", "name": "home.quickResume.strip", "id": "strip", "margin": [64, 0, 0, 6],
+            "up": { "id": "buttons", "when": { "feed": "home.on-game" } }, "down": "row", "back": "row" },
           { "type": "part", "name": "home.jumpLabel", "margin": [64, 0, 0, 0] },
           { "type": "carousel", "id": "row", "height": 232, "items": "home.games", "selected": "home.selected",
             "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close", "tile": "home-tile",
-            "up": ["strip", "buttons"] } ] },
+            "up": ["strip", { "id": "buttons", "when": { "feed": "home.on-game" } }] } ] },
         { "type": "part", "name": "home.empty", "align": "center" }
       ]
     }

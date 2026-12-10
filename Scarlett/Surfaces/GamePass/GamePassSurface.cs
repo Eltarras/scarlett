@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -16,8 +17,11 @@ namespace Scarlett.Surfaces
     /// search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
     /// installed). The view for <see cref="GamePassViewModel"/>; the catalog comes from <see cref="GamePassFeed"/>.
     /// </summary>
-    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface
+    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface
     {
+        /// <summary>Its content and its search bar above it, which always shows.</summary>
+        public FocusGraph Focus { get; } = ScreenRegions.Searchable();
+
         private readonly IShellHost _host;
         private readonly GamePassFeed _feed;
         private readonly StoreFeed _store;
@@ -112,11 +116,8 @@ namespace Scarlett.Surfaces
                 case PadButton.B when searching: _search.Clear(); break;
                 case PadButton.B: _host.GoHome(); break;
                 default:
-                    if (!(searching ? _results.Handle(b) : _shelves.Handle(b)))
-                    {
-                        if (b == PadButton.Up) _host.SelectSearch();
-                        else _host.LeaveContent(b);
-                    }
+                    // Up from the top reaches the search bar.
+                    if (!(searching ? _results.Handle(b) : _shelves.Handle(b))) _host.Leave(b);
                     break;
             }
             return true;

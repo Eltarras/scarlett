@@ -30,7 +30,7 @@ namespace Scarlett.Surfaces
         // Data feeds
         public const string GamesFeed = "home.games", SelectedFeed = "home.selected", InRowFeed = "home.quick-resume.in-row",
             PlacementFeed = "home.quick-resume.placement", QuickResumeFeed = "home.quick-resume",
-            QuickResumeSelectedFeed = "home.quick-resume.selected", HeroFeed = "home.hero";
+            QuickResumeSelectedFeed = "home.quick-resume.selected", HeroFeed = "home.hero", OnGameFeed = "home.on-game";
 
         // Actions
         public const string Select = "home.select", Previous = "home.previous", Next = "home.next", Open = "home.open",
@@ -73,6 +73,8 @@ namespace Scarlett.Surfaces
 
             AddFeed(GamesFeed, () => Games);
             AddFeed(SelectedFeed, () => Index);
+            // A layout's move reads it when the cursor looks for where to go; the two answers are boxed once, so reading it costs no allocation.
+            AddFeed(OnGameFeed, () => OnGame ? Yes : No);
             AddFeed(InRowFeed, () => QuickResumeInRow);
             AddFeed(PlacementFeed, () => _shownPlacement);
             AddFeed(QuickResumeFeed, () => QuickResume);
@@ -158,6 +160,8 @@ namespace Scarlett.Surfaces
         /// <summary>The tile picked is a game (not the Full library tile).</summary>
         public bool OnGame => Index < _games.Count;
 
+        private static readonly object Yes = true, No = false;
+
         public Game? Selected => OnGame ? _games[Index] : null;
 
         /// <summary>How many games in Quick Resume lead the row (none unless they share it).</summary>
@@ -221,11 +225,11 @@ namespace Scarlett.Surfaces
         // ── Change notice ───────────────────────────────────────────────
 
         /// <summary>The feeds' values before a change, to compare with after it; null when nothing listens, so nothing is noted.</summary>
-        private sealed record Values(List<Game> Games, int Index, int InRow, QuickResumePlacement Placement, IReadOnlyList<Game> QuickResume,
+        private sealed record Values(List<Game> Games, int Index, bool OnGame, int InRow, QuickResumePlacement Placement, IReadOnlyList<Game> QuickResume,
             int QuickResumeIndex, Game? Hero);
 
         private Values? Note() =>
-            HasFeedListeners ? new Values(_games, Index, QuickResumeInRow, _shownPlacement, _quickResumeCards, QuickResumeIndex, Hero) : null;
+            HasFeedListeners ? new Values(_games, Index, OnGame, QuickResumeInRow, _shownPlacement, _quickResumeCards, QuickResumeIndex, Hero) : null;
 
         /// <summary>Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent.</summary>
         private void Tell(Values? before)
@@ -233,6 +237,7 @@ namespace Scarlett.Surfaces
             if (before == null) return;
             if (!ReferenceEquals(before.Games, _games)) Announce(GamesFeed);
             if (before.Index != Index) Announce(SelectedFeed);
+            if (before.OnGame != OnGame) Announce(OnGameFeed);
             if (before.InRow != QuickResumeInRow) Announce(InRowFeed);
             if (before.Placement != _shownPlacement) Announce(PlacementFeed);
             if (!Same(before.QuickResume, _quickResumeCards)) Announce(QuickResumeFeed);

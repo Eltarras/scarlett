@@ -111,7 +111,7 @@ namespace Scarlett.Tests
 
             Assert.Equal(new[] { "games", "more" }, plan.Regions.Select(r => r.Id));
             var region = plan.Regions[0];
-            Assert.Equal(new[] { "more" }, region.Moves["up"]);
+            Assert.Equal(new[] { "more" }, region.Moves["up"].Select(t => t.Id));
             Assert.Equal("home.next", region.Buttons["next"]);
             Assert.Equal("home.library", plan.Regions[1].Buttons["activate"]);
             Assert.True(plan.Templates.ContainsKey("card"));

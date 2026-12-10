@@ -46,7 +46,7 @@ namespace Scarlett.Tests
             // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "home.games", "home.hero", "home.quick-resume", "home.quick-resume.in-row", "home.quick-resume.placement",
+                new[] { "home.games", "home.hero", "home.on-game", "home.quick-resume", "home.quick-resume.in-row", "home.quick-resume.placement",
                     "home.quick-resume.selected", "home.selected" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
@@ -296,6 +296,19 @@ namespace Scarlett.Tests
             h.Recent.Clear();
             h.QuickResume.Clear();
             Check("refresh with nothing", () => h.Model.Refresh());
+        }
+
+        [Fact]
+        public void OnGameSaysTheRowsPickIsAGameWithoutAllocating()
+        {
+            // The cursor's moves read it on a press (Up from the row and the strip), so each answer is one boxed value.
+            var h = Home();
+            Assert.Equal(true, h.Model.Read(HomeViewModel.OnGameFeed));
+            Assert.Same(h.Model.Read(HomeViewModel.OnGameFeed), h.Model.Read(HomeViewModel.OnGameFeed));
+            h.Model.Run(HomeViewModel.Select, h.Model.Games.Count);
+            Assert.False(h.Model.OnGame);
+            Assert.Equal(false, h.Model.Read(HomeViewModel.OnGameFeed));
+            Assert.Same(h.Model.Read(HomeViewModel.OnGameFeed), h.Model.Read(HomeViewModel.OnGameFeed));
         }
 
         [Fact]

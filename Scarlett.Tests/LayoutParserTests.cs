@@ -56,14 +56,14 @@ namespace Scarlett.Tests
             Assert.Equal(("part", "home.hero.buttons", "hero"), (hero.Type, hero.Name, hero.Id));
             Assert.Equal(0, hero.Placement.Row);
             Assert.Equal("bottomLeft", hero.Placement.Align);
-            Assert.Equal(new[] { "row" }, hero.Moves["down"]);
+            Assert.Equal(new[] { "row" }, hero.Moves["down"].Select(t => t.Id));
             Assert.Equal("$.variants.default.children[0]", hero.Path);
 
             var row = root.Children[1];
             Assert.Equal(1, row.Placement.Row);
             Assert.Equal(2, row.Placement.ColumnSpan);
             Assert.Equal(300, row.Placement.Width!.Number);
-            Assert.Equal(new[] { "resume", "hero" }, row.Moves["up"]);
+            Assert.Equal(new[] { "resume", "hero" }, row.Moves["up"].Select(t => t.Id));
             Assert.Equal("home.games", row.Text("items"));
             Assert.Equal("home.open", row.Text("activate"));
             Assert.Equal("home.quick-resume.placement", row.When!.Feed);
@@ -242,5 +242,42 @@ namespace Scarlett.Tests
             Assert.Equal("home", LayoutParser.ParseLayout(File, bytes, problems)!.Surface);
             Assert.Empty(problems);
         }
-    }
+    
+        [Fact]
+        public void AMovesTargetCanAskAWhenAndBIsTheMoveBack()
+        {
+            var problems = new List<LayoutProblem>();
+            var layout = LayoutParser.ParseLayout(File, """
+                { "surface": "home", "variants": { "default": { "type": "layer",
+                  "focus": { "start": "row", "enter": { "down": [ { "id": "hero", "when": { "feed": "home.hero" } }, "row" ] } },
+                  "children": [
+                    { "type": "part", "name": "home.hero.buttons", "id": "hero", "back": "row" },
+                    { "type": "carousel", "id": "row", "up": { "id": "hero", "when": { "feed": "home.on-game", "not": true } } } ] } } }
+                """, problems);
+            Assert.Empty(problems);
+            var root = layout!.Variants["default"];
+            Assert.Equal("row", root.FocusStart);
+            var enter = root.FocusEnter["down"];
+            Assert.Equal(new[] { "hero", "row" }, enter.Select(t => t.Id));
+            Assert.Equal("home.hero", enter[0].When!.Feed);
+            Assert.Null(enter[1].When);
+            Assert.Equal(new[] { "row" }, root.Children[0].Moves["back"].Select(t => t.Id));
+            var up = Assert.Single(root.Children[1].Moves["up"]);
+            Assert.Equal(("hero", "home.on-game", true), (up.Id, up.When!.Feed, up.When.Not));
+            Assert.Equal("$.variants.default.children[1].up.when", up.When.Path);
+        }
+
+        [Fact]
+        public void ATargetWithoutAnIdOrWithAnUnknownFieldIsReported()
+        {
+            var problems = new List<LayoutProblem>();
+            LayoutParser.ParseLayout(File, """
+                { "surface": "home", "variants": { "default": { "type": "layer", "focus": { "start": "row", "later": 1 }, "children": [
+                    { "type": "carousel", "id": "row", "up": [ { "when": { "feed": "home.hero" } }, { "id": "hero", "speed": 2 } ] } ] } } }
+                """, problems);
+            Assert.True(Has(problems, "$.variants.default.children[0].up[0].id"), Report(problems));
+            Assert.True(Has(problems, "$.variants.default.children[0].up[1].speed", ProblemSeverity.Warning), Report(problems));
+            Assert.True(Has(problems, "$.variants.default.focus.later", ProblemSeverity.Warning), Report(problems));
+        }
+}
 }

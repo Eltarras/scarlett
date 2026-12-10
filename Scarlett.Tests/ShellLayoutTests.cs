@@ -133,25 +133,50 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheHeaderButtonsMovesAreTodays()
+        public void TheFramesRegionsAndMovesAreAsWritten()
         {
             var plan = DefaultShell();
-            // The regions are the header's buttons, left to right; nothing else in the frame takes the cursor yet.
-            Assert.Equal(new[] { "downloads", "settings", "power" }, plan.Regions.Select(r => r.Id));
-            Assert.Equal(new[] { ShellLayout.Downloads, ShellLayout.Settings, ShellLayout.Power }, plan.Regions.Select(r => r.Name));
+            // The regions are the content, where the showing tab is, and the header's buttons, left to right.
+            Assert.Equal(new[] { "content", "downloads", "settings", "power" }, plan.Regions.Select(r => r.Id));
+            Assert.Equal(new[] { ShellLayout.Content, ShellLayout.Downloads, ShellLayout.Settings, ShellLayout.Power }, plan.Regions.Select(r => r.Name));
             var moves = plan.Regions.ToDictionary(r => r.Id!, r => r.Moves);
             // Left and Right step between the buttons showing; Downloads shows only while something downloads, and from
             // Settings Left goes nowhere while it is hidden.
-            Assert.Equal(new[] { "settings" }, moves["downloads"]["right"]);
-            Assert.Equal(new[] { "downloads" }, moves["settings"]["left"]);
-            Assert.Equal(new[] { "power" }, moves["settings"]["right"]);
-            Assert.Equal(new[] { "settings" }, moves["power"]["left"]);
+            Assert.Equal(new[] { "settings" }, HomeLayoutTests.Targets(moves["downloads"]["right"]));
+            Assert.Equal(new[] { "downloads" }, HomeLayoutTests.Targets(moves["settings"]["left"]));
+            Assert.Equal(new[] { "power" }, HomeLayoutTests.Targets(moves["settings"]["right"]));
+            Assert.Equal(new[] { "settings" }, HomeLayoutTests.Targets(moves["power"]["left"]));
             Assert.False(moves["downloads"].ContainsKey("left"));
             Assert.False(moves["power"].ContainsKey("right"));
-            // Down to the showing tab and the way up into the header aren't named: the content isn't a region until the
-            // focus manager. The cursor starts in the content, so the layout names no start.
-            Assert.All(moves.Values, m => Assert.False(m.ContainsKey("down") || m.ContainsKey("up")));
-            Assert.Null(plan.FocusStart);
+            // Down and B from each button go into the showing tab; Up goes nowhere.
+            foreach (var button in new[] { "downloads", "settings", "power" })
+            {
+                Assert.Equal(new[] { "content" }, HomeLayoutTests.Targets(moves[button]["down"]));
+                Assert.Equal(new[] { "content" }, HomeLayoutTests.Targets(moves[button]["back"]));
+                Assert.False(moves[button].ContainsKey("up"));
+            }
+            // Up from a tab that names no move of its own goes to Power, the header's last button; nothing else goes on.
+            Assert.Equal(new[] { "up" }, moves["content"].Keys);
+            Assert.Equal(new[] { "power" }, HomeLayoutTests.Targets(moves["content"]["up"]));
+            Assert.Equal("content", plan.FocusStart);
+            Assert.Empty(plan.FocusEnter);
+        }
+
+        [Fact]
+        public void TheLastResortHasTheLayoutsRegionsMovesAndStart()
+        {
+            var layout = DefaultShell();
+            var lastResort = ShellLayout.LastResort();
+            Assert.Equal(layout.FocusStart, lastResort.FocusStart);
+            Assert.Equal(layout.Regions.Select(r => (r.Id, r.Type, r.Name)), lastResort.Regions.Select(r => (r.Id, r.Type, r.Name)));
+            // The renderer finds a node's region by its path, so each has its own.
+            Assert.Equal(lastResort.Regions.Count, lastResort.Regions.Select(r => r.Path).Distinct().Count());
+            for (int i = 0; i < layout.Regions.Count; i++)
+            {
+                var (expected, actual) = (layout.Regions[i].Moves, lastResort.Regions[i].Moves);
+                Assert.Equal(expected.Keys.OrderBy(k => k), actual.Keys.OrderBy(k => k));
+                foreach (var (move, targets) in expected) Assert.Equal(HomeLayoutTests.Targets(targets), HomeLayoutTests.Targets(actual[move]));
+            }
         }
 
         [Fact]

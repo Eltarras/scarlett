@@ -348,19 +348,20 @@ namespace Scarlett.Layout
         public static readonly IReadOnlyDictionary<string, SurfaceSpec> Surfaces = new[]
         {
             // The frame around every tab. It has no view model yet, so no feeds or actions; its header buttons are its
-            // regions. The backdrop holds the plain backdrop, the ambient wash and Home's hero art, which sits behind every
-            // tab; the content holds the tabs' views. The tab strip, the battery, the clock and the hints are the smart
+            // regions, and so is the content, where the showing tab's own regions are (a move into it lands in the tab,
+            // and a move a tab doesn't name goes on from it). The backdrop holds the plain backdrop, the ambient wash and
+            // Home's hero art, which sits behind every tab; the content holds the tabs' views. The tab strip, the battery, the clock and the hints are the smart
             // primitives "tabStrip", "statusArea", "clock" and "hints", which are the shell's own for now. The overlays
             // and the toast stay where Scarlett puts them until their own steps.
             Surface("shell", Array.Empty<string>(), Array.Empty<ActionSpec>(),
-                Part("shell.backdrop"), Part("shell.content"), Part("shell.profile"), Part("shell.downloads", cursor: true),
+                Part("shell.backdrop"), Part("shell.content", cursor: true), Part("shell.profile"), Part("shell.downloads", cursor: true),
                 Part("shell.settings", cursor: true), Part("shell.power", cursor: true), Later("shell.overlays"), Later("shell.toast")),
 
             Surface("home",
                 new[]
                 {
-                    "home.games", "home.selected", "home.hero", "home.quick-resume.in-row", "home.quick-resume.placement", "home.quick-resume",
-                    "home.quick-resume.selected",
+                    "home.games", "home.selected", "home.on-game", "home.hero", "home.quick-resume.in-row", "home.quick-resume.placement",
+                    "home.quick-resume", "home.quick-resume.selected",
                 },
                 new[]
                 {
