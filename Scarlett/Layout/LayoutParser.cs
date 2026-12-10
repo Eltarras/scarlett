@@ -196,6 +196,8 @@ namespace Scarlett.Layout
                     case "rowSpan": placement = placement with { RowSpan = Int(p.Value, file, at, problems, minimum: 1) }; break;
                     case "columnSpan": placement = placement with { ColumnSpan = Int(p.Value, file, at, problems, minimum: 1) }; break;
                     case "align": placement = placement with { Align = String(p.Value, file, at, problems) }; break;
+                    case "alignX": placement = placement with { AlignX = String(p.Value, file, at, problems) }; break;
+                    case "alignY": placement = placement with { AlignY = String(p.Value, file, at, problems) }; break;
                     case LayoutNode.MarginKey: placement = placement with { Margin = Value(p.Value) }; break;
                     case "width": placement = placement with { Width = Value(p.Value) }; break;
                     case "height": placement = placement with { Height = Value(p.Value) }; break;

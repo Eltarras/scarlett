@@ -1,7 +1,7 @@
 # Phase 4 design: layout renderer and focus manager
 
-Status: agreed 2026-12-10 (the five decisions below, as recommended). Step 1 is built (see [Progress](#progress));
-nothing on screen uses it yet. It fills in phase 4 of
+Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 and 2 are built (see
+[Progress](#progress)): Home is arranged from Scarlett Default's layout, with nothing on screen changed. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -53,13 +53,26 @@ Scarlett Default's layouts are parts and smart primitives inside a few grids and
 positions. A theme that wants something a part doesn't offer leaves the part out and builds that region from basic
 primitives and templates bound to the same feeds and actions.
 
-Every node can have an `id`, a place in its parent (`row`, `column`, `rowSpan`, `columnSpan`, `align`, `margin`,
-`width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`), named moves (`up`, `down`, `left`, `right`,
-section 7), and a `when` that shows it only while a feed has a value:
+Every node can have an `id`, a place in its parent (`row`, `column`, `rowSpan`, `columnSpan`, `align`, `alignX`,
+`alignY`, `margin`, `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`), named moves (`up`, `down`,
+`left`, `right`, section 7), and a `when` that shows it only while a feed has a value:
 
 ```json
-{ "type": "part", "name": "home.quickResume", "when": { "feed": "home.quick-resume.placement", "is": "Strip" } }
+{ "type": "part", "name": "home.hero.friends", "when": { "feed": "home.hero" } }
 ```
+
+The place in the parent, as the renderer applies it:
+
+- `row`, `column`, `rowSpan`, `columnSpan` place a node in a `grid`'s cells; under any other parent they are an
+  error.
+- `align` sets both axes: a corner (`topLeft`, `topRight`, `bottomLeft`, `bottomRight`), an edge's middle (`top` and
+  `bottom` are centred across, `left` and `right` down), `center`, or `stretch`. `alignX` (`left`, `center`, `right`,
+  `stretch`) and `alignY` (`top`, `center`, `bottom`, `stretch`) set one axis and leave the other at its default;
+  they can't be given with `align`.
+- `margin` is one number for every side, two (sides, then top and bottom) or four (left, top, right, bottom).
+- `width`, `height` and their limits are pixels.
+- Whatever a node doesn't give keeps the element's own value: WinUI's default (stretch, no margin, sized by its
+  content) or, for a part, what its XAML says.
 
 `when` is a comparison with one feed, nothing more: with `is`, the feed equals that value; without it, the feed has a
 value that isn't empty, false or zero. Layouts have no expressions, loops or scripts. A part or a `template` node
@@ -68,43 +81,63 @@ names what it places with `name`; every other property is the node type's own (t
 A layout has a `default` variant and may have a `tv` one, used when the device profile is Living-room PC. More
 variants (by screen shape) can be added later without breaking a layout that has only these.
 
-### 2. Scarlett Default's Home, as it would be written
+### 2. Scarlett Default's Home, as it is written
 
 ```json
 {
   "surface": "home",
   "variants": {
     "default": {
-      "type": "grid", "rows": ["*", "auto", "auto", "auto"],
+      "type": "layer",
       "focus": { "start": "row" },
       "children": [
-        { "type": "stack", "row": 0, "align": "bottomLeft", "children": [
-          { "type": "part", "name": "home.hero.source" },
-          { "type": "part", "name": "home.hero.title" },
+        { "type": "part", "name": "home.quickResume.dock", "id": "dock", "align": "topRight", "margin": [0, 92, 48, 0], "width": 360,
+          "left": "buttons", "down": "row" },
+        { "type": "stack", "id": "hero", "align": "topLeft", "margin": [64, 124, 0, 0], "width": 700, "spacing": 12, "children": [
+          { "type": "part", "name": "home.hero.source", "alignX": "left" },
+          { "type": "part", "name": "home.hero.title", "alignX": "left" },
           { "type": "part", "name": "home.hero.meta" },
           { "type": "part", "name": "home.hero.friends" },
-          { "type": "part", "name": "home.hero.buttons", "id": "hero", "down": ["resume", "row"] },
-          { "type": "part", "name": "home.hero.stats" } ] },
-        { "type": "part", "name": "home.quickResume", "id": "resume", "row": 1,
-          "when": { "feed": "home.quick-resume.placement", "is": "Strip" },
-          "up": "hero", "down": "row" },
-        { "type": "part", "name": "home.jumpLabel", "row": 2 },
-        { "type": "carousel", "id": "row", "row": 3, "items": "home.games", "selected": "home.selected",
-          "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close",
-          "tile": "home-tile", "up": ["resume", "hero"] }
+          { "type": "stack", "orientation": "horizontal", "spacing": 12, "margin": [0, 6, 0, 0], "children": [
+            { "type": "part", "name": "home.hero.buttons", "id": "buttons", "down": ["strip", "row"], "right": "dock" },
+            { "type": "part", "name": "home.hero.stats", "alignY": "center", "margin": [6, 0, 0, 0] } ] } ] },
+        { "type": "stack", "alignY": "bottom", "margin": [0, 0, 0, 52], "spacing": 10, "children": [
+          { "type": "part", "name": "home.quickResume.strip", "id": "strip", "margin": [64, 0, 0, 6], "up": "buttons", "down": "row" },
+          { "type": "part", "name": "home.jumpLabel", "margin": [64, 0, 0, 0] },
+          { "type": "carousel", "id": "row", "height": 232, "items": "home.games", "selected": "home.selected",
+            "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close", "tile": "home-tile",
+            "up": ["strip", "buttons"] } ] },
+        { "type": "part", "name": "home.empty", "align": "center" }
       ]
     }
   }
 }
 ```
 
-This is the package's `layouts/home.json` (`Scarlett/Themes/scarlett.default/`). A move given as a list goes to the
-first node in it that is showing, so Up from the row reaches the Quick Resume strip when it shows and the hero's
-buttons otherwise, as today. The hero's buttons carry `home.open`, `home.close` and `home.library` themselves (A on
-the Full library tile opens the Library), and the Quick Resume part carries its own actions. The margins stay inside
-the parts in step 1: there is no Home margin token, and step 2 moves the measurements out of the XAML as it cuts Home
-into its parts. The Dock placement (Quick Resume as a panel beside the hero) isn't laid out yet: step 2 decides
-whether it is a second node of the part or the part's own parameter.
+This is the package's `layouts/home.json` (`Scarlett/Themes/scarlett.default/`), and it holds exactly the numbers
+ShellPage.xaml had: the `layer` is `HomeView`'s single cell, with the Quick Resume panel, the hero, the bottom stack
+and the empty text back to front. Quick Resume is two parts, the strip and the panel (the dock); each shows itself
+only when the player's Quick Resume setting picks it, so the layout places both and needs no `when`. The hero's
+buttons carry `home.open`, `home.close` and `home.library` themselves (A on the Full library tile opens the
+Library), and each Quick Resume part carries Quick Resume's actions. The parts keep their own look in the XAML (the
+source pill's and the title box's heights among it: Home's code sizes the title box itself on a short screen); what
+placed them is now the layout's.
+
+The named moves are today's, for both placements. A move given as a list goes to the first node in it that is
+showing:
+
+| From | Strip placement | Dock placement | Row placement (Quick Resume in the row) |
+| --- | --- | --- | --- |
+| The row, Up | the strip | the hero's buttons | the hero's buttons |
+| The hero's buttons, Down | the strip | the row | the row |
+| The hero's buttons, Right (from the last button) | | the panel | |
+| The strip, Up / Down | the buttons / the row | | |
+| The panel, Left / Down past its last card | | the buttons / the row | |
+
+Up from the row or the strip reaches the hero's buttons only while a game is picked (on the Full library tile it goes
+to the header), and Up from the buttons, or from the panel's first card, goes to the shell's header. The header isn't
+in Home's layout, so those moves aren't written here; they come with the shell's layout and the focus manager. Until
+then the cursor moves by `ShellPage.Focus.cs` and Home's own code, and the moves in the file are validated only.
 
 The hero's art sits behind every tab, so it belongs to the shell's layout (`home.hero.art` in the shell's backdrop
 layer), as it does in today's XAML.
@@ -116,7 +149,7 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Surface | Parts and smart primitives |
 | --- | --- |
 | Shell | `shell.backdrop` (plain, ambient wash, `home.hero.art`), `shell.profile`, `tabStrip`, `shell.downloads`, `statusArea`, `clock`, `shell.settings`, `shell.power`, `hints`, `shell.content` (where the showing tab goes), `shell.overlays`, `shell.toast` |
-| Home | `home.hero.source`, `home.hero.title` (logo or name), `home.hero.meta`, `home.hero.friends`, `home.hero.buttons`, `home.hero.stats`, `home.quickResume` (strip or dock), `home.jumpLabel`, `carousel` on `home.games`, `home.empty` |
+| Home | `home.quickResume.dock`, `home.hero.source`, `home.hero.title` (logo or name), `home.hero.meta`, `home.hero.friends`, `home.hero.buttons` (Play and Options), `home.hero.stats`, `home.quickResume.strip`, `home.jumpLabel`, `carousel` on `home.games`, `home.empty` |
 | Library | `rail` on `library.sections`, `searchBar`, `library.sort`, `library.count`, `coverGrid` on `library.tiles`, `library.downloads` |
 | Game Pass | `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `coverGrid` for search results, `gamepass.loading` |
 | Store | `rail`, `store.title`, `store.status`, `searchBar`, `shelves` |
@@ -182,7 +215,7 @@ tiles and rows byte-for-byte what they are, and still lets a theme redesign any 
   the cursor. Inside a region the node handles the controller itself (Left and Right in the row). When it can't move
   further, the manager moves the cursor to another region.
 - **Explicit moves first.** A node can name its neighbour in each direction (`"up": "hero"`), or a list of them
-  (`"up": ["resume", "hero"]`), of which the cursor goes to the first that is showing. A variant's root says where
+  (`"up": ["strip", "buttons"]`), of which the cursor goes to the first that is showing. A variant's root says where
   the cursor starts (`"focus": { "start": "row" }`). Scarlett Default's layouts name every move, so the cursor goes
   exactly where it goes today.
 - **Spatial moves otherwise.** Where no neighbour is named, the manager picks the nearest region in that direction
@@ -212,17 +245,26 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   Scarlett), an unknown variant, state or token section. A variant with no named moves at all, or without
   `focus.start`, is left to the on-screen check with a warning.
 - A Required action is one the contract marks Yes. Where the contract ties it to something a layout can leave out,
-  it is required only while that is in the layout: Quick Resume's actions while `home.quickResume` is. Conditions on
+  it is required only while that is in the layout: Quick Resume's actions while `home.quickResume.strip` or
+  `home.quickResume.dock` is. Conditions on
   the game or the moment ("with more than one copy", "while it downloads", "over a game") count as always. The
   media viewer is drawn from the game page's model and only stepping through the media is required there.
 - The loader reads a package through a small file interface (relative path in, bytes out, at most 512 KiB a file;
-  JSON nests at most 64 deep), so the tests load from memory and the app from a folder. It refuses paths that leave
+  JSON nests at most 64 deep), so the tests load from memory or the repository's folder. The app reads Scarlett
+  Default from its own assembly: the package's files are embedded resources named `Scarlett.Themes.scarlett.default/`
+  and their path in the package (`EmbeddedPackageFiles`), so the package can't be missing or edited on disk and
+  costs no file search at startup. It refuses paths that leave
   the package (`..`, `.`, empty segments, rooted paths, drive letters, backslashes) and links. A package inherits the
   layouts, templates and tokens it doesn't define from its `base`, `scarlett.default` when it names none; Scarlett
   Default has no base, and a chain is at most four packages long.
-- A surface with no layout in the active package, or whose layout fails, uses Scarlett Default's.
+- A surface with no layout in the active package, or whose layout fails, uses Scarlett Default's. If Scarlett
+  Default's own can't be used (a load, validation or drawing error), each problem is logged once under `[Layout]` and
+  the surface is arranged by a last-resort rule in code, so it still works: for Home, the panel at the top right, the
+  hero's lines at the top left, the strip, label and row at the bottom and the empty text in the middle, with none of
+  the layout's margins (`HomeLayout.LastResort`). The tests make this practically a build failure: Scarlett Default
+  must load, validate and resolve with no problems, and its Home must place every Home part and the row once.
 - The package's token sections are applied to the static tokens before the shell is built. For Scarlett Default the
-  values are the compiled ones, and a test holds the two equal. Until step 2 Scarlett Default's `theme.json` has no
+  values are the compiled ones, and a test holds the two equal. Until step 3 Scarlett Default's `theme.json` has no
   token values at all, so the compiled tokens are the only ones.
 
 A package is a folder with `manifest.json` (as [extension-design.md](extension-design.md#package-format-and-lifecycle)
@@ -263,7 +305,7 @@ reference is written (step 11):
 | `spacer` | no | no | |
 | `button` | yes (its content) | yes | `activate`, `x`, `y`, `menu`, `text` |
 | `template` | no | no | `data` (a feed); the template is its `name` |
-| `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
+| `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only on Home, as Home's row: `items` `home.games`, `selected` `home.selected`, `previous` `home.previous`, `next` `home.next`, `activate` `home.open`, `y` `home.close`, `tile` `home-tile`; anything else is an error that says it isn't available yet |
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu` |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu` |
 | `list` | no | yes | `items`, `selected`, `itemTemplate`, `orientation`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
@@ -275,7 +317,30 @@ reference is written (step 11):
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 
 Parts are filled for Home and the shell. Of the shell's, the header's Downloads, Settings and Power take the cursor;
-of Home's, the hero's buttons and Quick Resume do. The other surfaces' parts are added as each is converted.
+of Home's, the hero's buttons and both Quick Resume parts do. The other surfaces' parts are added as each is
+converted. A node type limited to some surfaces for now says so in the catalog (`NodeTypeSpec.Availability`: surface
+to the only value each property may have there).
+
+### Drawing a layout
+
+A layout is drawn in two steps, once, when its surface is built:
+
+- **Resolving** (`LayoutResolver`, free of XAML and linked into the tests) turns a validated variant into a plan:
+  every length, margin, size and alignment as a number or an enum, the stacks' orientation and spacing, the grids'
+  rows, columns and spacings. The tests hold Scarlett Default's Home to today's numbers through it. What isn't drawn
+  yet is an error with the file and path, never skipped: node types other than `layer`, `stack`, `grid`, `spacer`,
+  `part` and `carousel`, a `when`, a token where a number goes (token values come from the package in step 3), a
+  grid place outside a grid, a part placed twice.
+- **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
+  `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
+  declared it; a carousel is the element the surface supplies (Home's `RowHost`, drawn by Home's row code as before).
+  It sets only what the plan gives. A root `layer` or `grid` with no place of its own is the host itself
+  (`HomeView`), so the tree has no extra level. Code that needs a container gets it by its node `id` (Home's code
+  fits the `hero` stack to the screen).
+
+`HomeArrangement` does this for Home in the shell's constructor, before Home's code reads any size, and logs how long
+loading, validating, resolving and drawing took as `[Layout] home: … ms`. Nothing in the layout code runs per frame or
+per button press.
 
 ### 9. Changing the theme while Scarlett runs
 
@@ -322,11 +387,13 @@ One pull request per step, each tested on the Ally before the next, as in phase 
 
 1. **Format, loader and validator.** The node model, the parser, the validator's file checks and the Scarlett
    Default package's folder, with tests. No existing file changes and nothing on screen uses it yet.
-2. **Home from its layout.** The renderer for basic primitives and parts, `FeedChanged`, and Home's XAML cut into
-   its parts. Home is drawn from Scarlett Default's `home.json`. Screenshots identical; frame times compared.
-3. **The proof.** `list`, templates, item fields, the rebuild on a theme change and the development theme. This is
-   the checkpoint: if fidelity or frame times fall short here, the approach is revisited before any other screen
-   is converted.
+2. **Home from its layout.** The resolver and the renderer for `layer`, `stack`, `grid`, `spacer`, parts and Home's
+   `carousel`, Home's XAML cut into its parts, Scarlett Default embedded in the app. Home is drawn from Scarlett
+   Default's `home.json`. Screenshots identical; frame times compared.
+3. **The proof.** `FeedChanged`, drawing `when`, the other basic primitives (`text`, `image`, `shape`, `scroll`,
+   `button`, `template`), `list`, templates, item fields, token values from the package, the `carousel` on any feed,
+   the rebuild on a theme change and the development theme. This is the checkpoint: if fidelity or frame times fall
+   short here, the approach is revisited before any other screen is converted.
 4. **The shell.** Header, tabs, footer and backdrop from `shell.json`; the focus manager replaces the shell's zones.
 5. **Library.** 6. **Store and Game Pass.** 7. **Friends.** 8. **Game page, media viewer and loading screen.**
 9. **Settings frame and side panels.** 10. **In-game menu.**
@@ -364,3 +431,15 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   yet, as nothing loads it at runtime. The tests hold the catalog to the view models and to surface-contracts.md's
   Required column, and load and validate the repository's Scarlett Default with no problems. No existing app code
   changed and nothing on screen uses it.
+- **Step 2: Home from its layout** (branch `home-layout`). Home's arrangement is built at startup from Scarlett
+  Default's `layouts/home.json` instead of being fixed in ShellPage.xaml, with nothing a player sees or does changed.
+  Home's parts stay named elements in ShellPage.xaml with their own look, without what placed them; the shell moves
+  them into the tree the layout describes (`HomeArrangement`, `LayoutRenderer`), and Home's code gets the hero's
+  stack from it by its `id`. The format gained `alignX` and `alignY` (one axis each); the catalog gained Home's
+  parts as listed above (Quick Resume as a strip part and a dock part, its actions Required while either is in the
+  layout) and the carousel's limit to Home's own row. `LayoutResolver` and `HomeLayout` (Home's parts, its checks and
+  the last-resort arrangement) are free of XAML and tested: Scarlett Default's Home resolves to ShellPage.xaml's
+  former numbers, places every part and the row once and has no problems. The package is embedded in the app
+  (`EmbeddedPackageFiles`). The cursor still moves by `ShellPage.Focus.cs` and Home's own code; the layout's named
+  moves describe today's moves for both Quick Resume placements and are validated only. Left for step 3:
+  `FeedChanged`, `when`, the other primitives, token values from the package, theme switching and the focus manager.
