@@ -144,13 +144,13 @@
                     <StackPanel x:Name="HeroButtons" Orientation="Horizontal" Spacing="12">
                         <Border x:Name="PlayButton" Height="46" Padding="20,0" CornerRadius="{x:Bind t:Shape.CornerMedium}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <Border Style="{StaticResource RoundGlyph}" BorderBrush="{x:Bind t:Palette.Paint(t:Palette.Background)}"><TextBlock x:Name="PlayGlyph" Text="A" Style="{StaticResource GlyphText}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Background)}"/></Border>
+                                <Border x:Name="PlayGlyphHost" Style="{StaticResource RoundGlyph}" BorderBrush="{x:Bind t:Palette.Paint(t:Palette.Background)}"><TextBlock x:Name="PlayGlyph" Text="A" Style="{StaticResource GlyphText}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Background)}"/></Border>
                                 <TextBlock x:Name="PlayLabel" x:Uid="ShellPagePlayLabel" FontWeight="{x:Bind t:TypeRamp.Bold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" Foreground="{x:Bind t:Palette.Paint(t:Palette.Background)}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
                         <Border x:Name="OptionsButton" Height="46" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerMedium}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent" Tapped="OptionsButton_Tapped">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                <Border Style="{StaticResource RoundGlyph}"><FontIcon Glyph="&#xE700;" FontSize="{x:Bind t:TypeRamp.Caption}"/></Border>
+                                <Border x:Name="OptionsGlyphHost" Style="{StaticResource RoundGlyph}"><FontIcon x:Name="OptionsGlyph" Glyph="&#xE700;" FontSize="{x:Bind t:TypeRamp.Caption}"/></Border>
                                 <TextBlock x:Uid="ShellPageOptions" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -200,8 +200,8 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
-                            <Border Style="{StaticResource PillGlyph}"><TextBlock Text="LT" Style="{StaticResource GlyphText}"/></Border>
-                            <Border Style="{StaticResource PillGlyph}"><TextBlock Text="RT" Style="{StaticResource GlyphText}"/></Border>
+                            <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="RailLt" Text="LT" Style="{StaticResource GlyphText}"/></Border>
+                            <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="RailRt" Text="RT" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Uid="ShellPageSection" Style="{StaticResource HintText}" FontSize="{x:Bind t:TypeRamp.Label}" Margin="4,0,0,0"/>
                         </StackPanel>
                         <Grid>
@@ -225,7 +225,7 @@
                             <TextBlock x:Name="LibCountText" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis"/>
                             <controls:CatalogSearchBar x:Name="LibrarySearch" Grid.Column="1" MaxWidth="420" Margin="12,0" Placeholder="Search library"/>
                             <StackPanel x:Name="SortHint" Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Background="Transparent">
-                                <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
+                                <Border x:Name="SortGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="SortGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
                                 <TextBlock x:Name="SortText" Style="{StaticResource HintText}"/>
                             </StackPanel>
                         </Grid>
@@ -254,7 +254,7 @@
                             <TextBlock x:Name="GpCountText" Style="{StaticResource HintText}"/>
                         </StackPanel>
                         <StackPanel x:Name="GpAllGames" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Background="Transparent">
-                            <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
+                            <Border x:Name="GpAllGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpAllGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Uid="ShellPageAllGames" Style="{StaticResource HintText}"/>
                         </StackPanel>
                         <controls:CatalogSearchBar x:Name="GamePassSearch" Grid.Column="2" Width="360"/>
@@ -276,8 +276,8 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="6" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
-                            <Border Style="{StaticResource PillGlyph}"><TextBlock Text="LT" Style="{StaticResource GlyphText}"/></Border>
-                            <Border Style="{StaticResource PillGlyph}"><TextBlock Text="RT" Style="{StaticResource GlyphText}"/></Border>
+                            <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="StoreLt" Text="LT" Style="{StaticResource GlyphText}"/></Border>
+                            <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="StoreRt" Text="RT" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Uid="ShellPageStore" Style="{StaticResource HintText}" FontSize="{x:Bind t:TypeRamp.Label}" Margin="4,0,0,0"/>
                         </StackPanel>
                         <Grid>
@@ -317,7 +317,7 @@
                                     <TextBox x:Name="StoreSearchBox" Grid.Column="1" x:Uid="ShellPageStoreSearchBox" FontSize="{x:Bind t:TypeRamp.Subtitle}"
                                              BorderThickness="0" Background="Transparent" VerticalAlignment="Center" IsSpellCheckEnabled="False"/>
                                     <Border x:Name="StoreSearchGlyph" Grid.Column="2" Style="{StaticResource RoundGlyph}" VerticalAlignment="Center">
-                                        <TextBlock Text="Y" Style="{StaticResource GlyphText}"/>
+                                        <TextBlock x:Name="StoreSearchGlyphText" Text="Y" Style="{StaticResource GlyphText}"/>
                                     </Border>
                                 </Grid>
                             </Border>
@@ -343,14 +343,14 @@
             </StackPanel>
             <!-- tabStrip: LB, the tabs' icons and RB -->
             <StackPanel x:Name="HeaderTabs" Orientation="Horizontal" Spacing="22">
-                <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock Text="LB" Style="{StaticResource GlyphText}"/></Border>
+                <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock x:Name="TabLb" Text="LB" Style="{StaticResource GlyphText}"/></Border>
                 <!-- The tabs' icons (built in ShellPage.xaml.cs), with a dot under the current one (TabDot). The dot hangs
                      below the icons without taking room, so LB and RB stay level with them. -->
                 <Grid x:Name="TabStripHost">
                     <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="18"/>
                     <Canvas x:Name="TabDotHost" Height="6" VerticalAlignment="Bottom" Margin="0,0,0,-6" IsHitTestVisible="False"/>
                 </Grid>
-                <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock Text="RB" Style="{StaticResource GlyphText}"/></Border>
+                <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock x:Name="TabRb" Text="RB" Style="{StaticResource GlyphText}"/></Border>
             </StackPanel>
             <!-- shell.downloads -->
             <Border x:Name="DownloadIndicator" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.PillCorner(36)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 26)}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent"
@@ -407,7 +407,7 @@
             <Border x:Name="GpBack" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Shade, 140)}" Margin="56,26,0,0"
                     HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="2" BorderBrush="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
+                    <Border x:Name="GpBackGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpBackGlyph" Text="B" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Name="GpBackText" FontSize="{x:Bind t:TypeRamp.BodySmall}" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
                 </StackPanel>
             </Border>
@@ -452,13 +452,13 @@
                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
                     <Border x:Name="GpDlPause" Height="44" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="A" Style="{StaticResource GlyphText}"/></Border>
+                            <Border x:Name="GpDlPauseGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpDlPauseGlyph" Text="A" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Name="GpDlPauseText" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                     <Border x:Name="GpDlCancel" Height="44" Padding="18,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="X" Style="{StaticResource GlyphText}"/></Border>
+                            <Border x:Name="GpDlCancelGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpDlCancelGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
                             <TextBlock x:Uid="ShellPageCancel" FontWeight="{x:Bind t:TypeRamp.SemiBold}" FontSize="{x:Bind t:TypeRamp.BodyLarge}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
@@ -518,7 +518,7 @@
                     <TextBlock x:Uid="ShellPagePreviousNext" Style="{StaticResource HintText}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
+                    <Border x:Name="GpCloseGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpCloseGlyph" Text="B" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Uid="ShellPageClose" Style="{StaticResource HintText}"/>
                 </StackPanel>
             </StackPanel>
@@ -555,7 +555,7 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource RoundGlyph}"><TextBlock Text="B" Style="{StaticResource GlyphText}"/></Border>
+                        <Border x:Name="TourSkipGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="TourSkipGlyph" Text="B" Style="{StaticResource GlyphText}"/></Border>
                         <TextBlock Grid.Column="1" x:Uid="ShellPageHoldToSkipTheTour" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}" VerticalAlignment="Center"/>
                         <Grid Grid.Column="2" Height="4" VerticalAlignment="Center" Margin="6,0,0,0">
                             <Border Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 36)}" CornerRadius="{x:Bind t:Shape.PillCorner(4)}"/>

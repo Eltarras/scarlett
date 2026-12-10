@@ -114,6 +114,9 @@ namespace Scarlett.Surfaces
                 QuickRunningRows, QuickPlayedRows, key => SettingsStore.Data.HiddenGames.Contains(key));
             _model.LoadBoard(SavedCommandCenterBoard());
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
+            // The menu draws its own prompts: they follow the pad last touched like every other one
+            // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
+            PadFace.Changed += OnPadFaceChanged;
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -1462,7 +1465,7 @@ namespace Scarlett.Surfaces
             return new Border
             {
                 Background = bg, CornerRadius = Shape.CornerLarge, Padding = new Thickness(16, 10, 18, 10),
-                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { KeyGlyph(key, fg, primary && color == null), new TextBlock { Text = label, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, Foreground = fg, VerticalAlignment = VerticalAlignment.Center } } },
             };
         }
 
@@ -2136,37 +2139,56 @@ namespace Scarlett.Surfaces
             void HideHud(DispatcherQueueTimer t, object? _) { t.Tick -= HideHud; if (_menuHud != null) _menuHud.Opacity = 0; }
         }
 
-        private static Border SmallGlyph(string key) => new()
+        private static Border SmallGlyph(string key)
         {
-            MinWidth = 28, Height = 20, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
-            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-        };
+            if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            return new Border
+            {
+                MinWidth = 28, Height = 20, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+                BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
+                Child = PlayStationGlyphs.Face(key, 16) ?? PlayStationGlyphs.Symbol(key)
+                    ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            };
+        }
 
         // ── Building ────────────────────────────────────────────────────
 
         /// <summary>LB / RB beside the tabs: an outlined rounded box, as on Home.</summary>
-        private static Border TabGlyph(string key) => new()
+        private static Border TabGlyph(string key)
         {
-            MinWidth = 32, Height = 24, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
-            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-        };
+            if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            return new Border
+            {
+                MinWidth = 32, Height = 24, CornerRadius = Shape.CornerSmall, BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+                BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)), VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            };
+        }
 
         /// <summary>Hint glyphs in the footer: round for one letter, rounded box for longer labels, as on Home.</summary>
-        private static Border HintGlyph(string key) => new()
+        private static Border HintGlyph(string key)
         {
-            MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
-            BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
-            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-        };
+            if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            return new Border
+            {
+                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+                BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
+                Child = PlayStationGlyphs.Face(key) ?? PlayStationGlyphs.Symbol(key)
+                    ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            };
+        }
 
-        private static Border KeyGlyph(string key, Brush? fg = null) => new()
+        private static Border KeyGlyph(string key, Brush? fg = null, bool dark = false)
         {
-            MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
-            BorderBrush = fg ?? Paint(Palette.TextTertiary),
-            Child = new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
-        };
+            if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            return new Border
+            {
+                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+                BorderBrush = fg ?? Paint(Palette.TextTertiary),
+                Child = PlayStationGlyphs.Face(key, dark: dark) ?? PlayStationGlyphs.Symbol(key)
+                    ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
+            };
+        }
 
         private void BuildGameMenu(Border? previewHost = null, bool shown = false)
         {
@@ -2486,6 +2508,28 @@ namespace Scarlett.Surfaces
             if (toastHere && !GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
             if (focus != _model.Cursor && _model.Run(GameMenuViewModel.Select, focus)) UpdateMenuFocus();
             RefreshMenuState();
+        }
+
+        /// <summary>
+        /// The pad's faces flipped while the menu was up (the shell refreshes its own keycaps on the
+        /// same event): the menu's prompts draw the pad's faces too, so it builds itself again in
+        /// place — the same tab, the focus where it was, the game's blurred copy kept — rather than
+        /// leave the other pad's marks on its buttons.
+        /// </summary>
+        private void OnPadFaceChanged()
+        {
+            // The listener thread noticed the pad; the menu is drawn on the UI thread's.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_menuOpen || _tourMenuShowing || _menuResuming) return; // shut, the tour's read-only preview, or on the way back to the game
+                bool toastHere = GameMenuOverlay.Children.Contains(Toast);
+                _menuBackdropReuse = _menuBackdrop?.Source; // over a game: keep the copy already blurred
+                try { BuildGameMenu(shown: true); }
+                finally { _menuBackdropReuse = null; }
+                if (toastHere && !GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
+                if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // on screen already: it slides in as it did at open
+                RefreshMenuState();
+            });
         }
 
         /// <summary>Save the menu layout: Settings → System → Menu layout, and the menu's own row.</summary>

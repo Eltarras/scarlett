@@ -74,6 +74,17 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   the old launcher remembered. The new Epic Games Launcher has none to take over, so in the first-run setup and in
   Settings that choice always ended in "No Epic Games Launcher sign-in found". It is now only offered when there is
   such a sign-in on the device; otherwise signing in on Epic's website, inside Scarlett, comes first.
+- **PlayStation controllers.** A DualSense or DualSense Edge — over USB or Bluetooth — now works with Scarlett.
+  It drives the interface like any other controller (Cross is A, Circle is B, Square is X, Triangle is Y, L1 and
+  R1 the bumpers, Create and Options stand in for View and Menu, the D-pad and sticks navigate), on every device
+  profile. On a living-room PC a tap of the **PS button** opens the in-game menu or the menu over Home, the same
+  as a tap of the Xbox button, and **Create + Options** stands in for View + Menu; Windows takes no shortcut of
+  its own on the PS button, so nothing is given back when Scarlett closes. Windows delivers a DualSense's input
+  to no app — it is not an Xbox controller and Windows does not list it — so Scarlett reads the pad's own HID
+  reports directly, whether Scarlett is in front or a game is. The prompts on screen show the pad's own buttons
+  (the cross, circle, square and triangle, L1 and R1) and follow whichever pad was touched last. Button remapping
+  and desktop controls still read Xbox-compatible pads only. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
 
 ## 0.2.3 (2026-12-09)
 

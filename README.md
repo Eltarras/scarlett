@@ -90,7 +90,7 @@ ROG Ally to sleep with almost no battery drain.
 
 ## Requirements
 
-- **Windows 11** build 26100.7019 or later, with an Xbox-compatible controller or built-in controls.
+- **Windows 11** build 26100.7019 or later, with an Xbox-compatible or DualSense (PlayStation 5) controller, or built-in controls.
 - To use Scarlett as the Xbox mode home app, enable **Choose home app** in Windows Settings → Gaming → Xbox mode.
   The ROG Xbox Ally and ROG Xbox Ally X ship with this option. See [Microsoft's Xbox mode guide](https://support.microsoft.com/en-us/servicing/os/windows/docs/2025/10/windows-gaming-full-screen-experience).
   On a PC with standard Xbox mode, you can enable the handheld experience with the

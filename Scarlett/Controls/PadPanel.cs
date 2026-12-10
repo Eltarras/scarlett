@@ -144,9 +144,11 @@ namespace Scarlett.Controls
             }
         }
 
-        /// <summary>A white outline controller glyph (A, B, X, Y as circles; LB/RB/LT/RT as pills).</summary>
+        /// <summary>A white outline controller glyph (A, B, X, Y as circles; LB/RB/LT/RT as pills) —
+        /// the PlayStation pad's own faces while one is connected (see <see cref="PadFace"/>).</summary>
         public static FrameworkElement Glyph(string g)
         {
+            if (PadFace.PlayStation) g = PadFace.RemapText(g);
             bool round = g.Length == 1;
             var border = new Border
             {
@@ -158,11 +160,12 @@ namespace Scarlett.Controls
                 Padding = new Thickness(round ? 0 : 6, 0, round ? 0 : 6, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            border.Child = g == "≡"
+            border.Child = PlayStationGlyphs.Face(g) ?? PlayStationGlyphs.Symbol(g)
+                ?? (g == "≡"
                 ? new FontIcon { Glyph = "", FontSize = TypeRamp.Caption }
                 : g == "⊞" ? new FontIcon { Glyph = "\uE9E9", FontSize = TypeRamp.Caption } // Command Center (Segoe Fluent: Equalizer)
                 : g == "⧉" ? new FontIcon { Glyph = "", FontSize = TypeRamp.Caption }
-                : new TextBlock { Text = g, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight };
+                : new TextBlock { Text = g, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight });
             return border;
         }
 
