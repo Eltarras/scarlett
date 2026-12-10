@@ -1,7 +1,7 @@
 # Phase 4 design: layout renderer and focus manager
 
-Status: agreed 2026-12-10 (the five decisions below, as recommended). Step 1 is under way; nothing on screen uses it
-yet. It fills in phase 4 of
+Status: agreed 2026-12-10 (the five decisions below, as recommended). Step 1 is built (see [Progress](#progress));
+nothing on screen uses it yet. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -53,14 +53,17 @@ Scarlett Default's layouts are parts and smart primitives inside a few grids and
 positions. A theme that wants something a part doesn't offer leaves the part out and builds that region from basic
 primitives and templates bound to the same feeds and actions.
 
-Every node can have an `id`, a place in its parent (row, column, spans, alignment, margin, size limits), and a `when`
-that shows it only while a feed has a value:
+Every node can have an `id`, a place in its parent (`row`, `column`, `rowSpan`, `columnSpan`, `align`, `margin`,
+`width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`), named moves (`up`, `down`, `left`, `right`,
+section 7), and a `when` that shows it only while a feed has a value:
 
 ```json
 { "type": "part", "name": "home.quickResume", "when": { "feed": "home.quick-resume.placement", "is": "Strip" } }
 ```
 
-`when` is a comparison with one feed, nothing more. Layouts have no expressions, loops or scripts.
+`when` is a comparison with one feed, nothing more: with `is`, the feed equals that value; without it, the feed has a
+value that isn't empty, false or zero. Layouts have no expressions, loops or scripts. A part or a `template` node
+names what it places with `name`; every other property is the node type's own (the catalog below).
 
 A layout has a `default` variant and may have a `tv` one, used when the device profile is Living-room PC. More
 variants (by screen shape) can be added later without breaking a layout that has only these.
@@ -72,7 +75,7 @@ variants (by screen shape) can be added later without breaking a layout that has
   "surface": "home",
   "variants": {
     "default": {
-      "type": "grid", "rows": ["*", "auto", "auto", "auto"], "margin": "home.margin",
+      "type": "grid", "rows": ["*", "auto", "auto", "auto"],
       "focus": { "start": "row" },
       "children": [
         { "type": "stack", "row": 0, "align": "bottomLeft", "children": [
@@ -80,19 +83,28 @@ variants (by screen shape) can be added later without breaking a layout that has
           { "type": "part", "name": "home.hero.title" },
           { "type": "part", "name": "home.hero.meta" },
           { "type": "part", "name": "home.hero.friends" },
-          { "type": "part", "name": "home.hero.buttons", "id": "hero", "down": "row" },
+          { "type": "part", "name": "home.hero.buttons", "id": "hero", "down": ["resume", "row"] },
           { "type": "part", "name": "home.hero.stats" } ] },
         { "type": "part", "name": "home.quickResume", "id": "resume", "row": 1,
-          "when": { "feed": "home.quick-resume.placement", "is": "Strip" } },
+          "when": { "feed": "home.quick-resume.placement", "is": "Strip" },
+          "up": "hero", "down": "row" },
         { "type": "part", "name": "home.jumpLabel", "row": 2 },
         { "type": "carousel", "id": "row", "row": 3, "items": "home.games", "selected": "home.selected",
-          "previous": "home.previous", "next": "home.next", "activate": "home.open",
-          "tile": "home-tile", "up": "hero" }
+          "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close",
+          "tile": "home-tile", "up": ["resume", "hero"] }
       ]
     }
   }
 }
 ```
+
+This is the package's `layouts/home.json` (`Scarlett/Themes/scarlett.default/`). A move given as a list goes to the
+first node in it that is showing, so Up from the row reaches the Quick Resume strip when it shows and the hero's
+buttons otherwise, as today. The hero's buttons carry `home.open`, `home.close` and `home.library` themselves (A on
+the Full library tile opens the Library), and the Quick Resume part carries its own actions. The margins stay inside
+the parts in step 1: there is no Home margin token, and step 2 moves the measurements out of the XAML as it cuts Home
+into its parts. The Dock placement (Quick Resume as a panel beside the hero) isn't laid out yet: step 2 decides
+whether it is a second node of the part or the part's own parameter.
 
 The hero's art sits behind every tab, so it belongs to the shell's layout (`home.hero.art` in the shell's backdrop
 layer), as it does in today's XAML.
@@ -138,8 +150,22 @@ split into smaller ones later without breaking layouts that use the large one.
 A template is a named tree of basic primitives for one item or one control, with visual states (`focused`,
 `selected`, `pressed`, `disabled`) as property changes over a motion token's duration.
 
+A template file has a `name`, a `root` node and `states`; a state has a `duration` (a duration token or
+milliseconds) and `set`, the properties it changes by node `id`:
+
+```json
+{
+  "name": "game-list-row",
+  "root": { "type": "stack", "orientation": "horizontal", "children": [
+    { "type": "image", "field": "art.cover", "width": 48 },
+    { "type": "text", "id": "title", "field": "title", "size": "body", "color": "textSecondary" } ] },
+  "states": { "focused": { "duration": "durationFast", "set": { "title": { "color": "accent" } } } }
+}
+```
+
 Scarlett Default's templates (`home-tile`, `game-card`, `pad-row`, `panel`, `toast`, `empty-state`) are listed in
-its package under their names but drawn by today's controls, not from JSON. A theme replaces one by defining a
+its package under their names but drawn by today's controls, not from JSON: `theme.json` maps each template name to
+its file, or to `"builtIn"` for one of these. A theme replaces one by defining a
 template with the same name; the control then draws its items from the theme's template. This keeps the default
 tiles and rows byte-for-byte what they are, and still lets a theme redesign any of them.
 
@@ -155,8 +181,10 @@ tiles and rows byte-for-byte what they are, and still lets a theme redesign any 
 - **Regions.** Every focusable node is a region with an ID: a button, a `carousel`, a `coverGrid`, a part that takes
   the cursor. Inside a region the node handles the controller itself (Left and Right in the row). When it can't move
   further, the manager moves the cursor to another region.
-- **Explicit moves first.** A node can name its neighbour in each direction (`"up": "hero"`). Scarlett Default's
-  layouts name every move, so the cursor goes exactly where it goes today.
+- **Explicit moves first.** A node can name its neighbour in each direction (`"up": "hero"`), or a list of them
+  (`"up": ["resume", "hero"]`), of which the cursor goes to the first that is showing. A variant's root says where
+  the cursor starts (`"focus": { "start": "row" }`). Scarlett Default's layouts name every move, so the cursor goes
+  exactly where it goes today.
 - **Spatial moves otherwise.** Where no neighbour is named, the manager picks the nearest region in that direction
   from the rectangles actually on screen: one that overlaps the cursor's row or column first, then by distance.
 - **One graph.** The shell's regions and the showing screen's are one set, so Up from the content reaches the header
@@ -175,12 +203,79 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
 
 - The parser, the node model and the validator are free of XAML and linked into the tests, so the Scarlett Default
   package is validated on every build and CI run.
-- The validator reports by file and field: unknown node types, parts used on the wrong surface, unknown feeds,
-  actions, templates and tokens, missing Required actions, unreachable regions, and limits (proposed starting
-  points: depth 12, 400 nodes per layout, 60 per template).
+- The validator reports by file and JSON path, with a sentence the author can act on. Errors: unknown node types,
+  surfaces, feeds, actions, templates and tokens (a token of the wrong kind too), parts used on the wrong surface,
+  children under a node that holds none, a duplicate `id` in a variant, a move or `focus.start` that points at no
+  node or at one that doesn't take the cursor, a `when` on an unknown feed, a missing `default` variant, a Required
+  action no region the cursor reaches carries, and the limits: depth 12, 400 nodes per variant, 60 per template
+  (`LayoutLimits`). Warnings: a property the node type doesn't know (so a newer optional field doesn't break an older
+  Scarlett), an unknown variant, state or token section. A variant with no named moves at all, or without
+  `focus.start`, is left to the on-screen check with a warning.
+- A Required action is one the contract marks Yes. Where the contract ties it to something a layout can leave out,
+  it is required only while that is in the layout: Quick Resume's actions while `home.quickResume` is. Conditions on
+  the game or the moment ("with more than one copy", "while it downloads", "over a game") count as always. The
+  media viewer is drawn from the game page's model and only stepping through the media is required there.
+- The loader reads a package through a small file interface (relative path in, bytes out, at most 512 KiB a file;
+  JSON nests at most 64 deep), so the tests load from memory and the app from a folder. It refuses paths that leave
+  the package (`..`, `.`, empty segments, rooted paths, drive letters, backslashes) and links. A package inherits the
+  layouts, templates and tokens it doesn't define from its `base`, `scarlett.default` when it names none; Scarlett
+  Default has no base, and a chain is at most four packages long.
 - A surface with no layout in the active package, or whose layout fails, uses Scarlett Default's.
-- The package's token section is applied to the static tokens before the shell is built. For Scarlett Default the
-  values are the compiled ones, and a test holds the two equal.
+- The package's token sections are applied to the static tokens before the shell is built. For Scarlett Default the
+  values are the compiled ones, and a test holds the two equal. Until step 2 Scarlett Default's `theme.json` has no
+  token values at all, so the compiled tokens are the only ones.
+
+A package is a folder with `manifest.json` (as [extension-design.md](extension-design.md#package-format-and-lifecycle)
+has it, `kind` `theme`), the `theme.json` it names, and the files that names. `theme.json` has `apiVersion`, an
+optional `base`, the token sections by kind (`colors`, `type`, `radii`, `durations`, `measures`, each token name to
+its value), `templates` (name to file, or `"builtIn"`) and `layouts` (surface to file). This replaces the draft in
+modular-architecture.md, whose sections (`typography`, `shape`, `motion`) and list of template files came before the
+token names were settled:
+
+```json
+{
+  "apiVersion": 1,
+  "base": "scarlett.default",
+  "colors": { "accent": "#E0313B", "surface": "#1C1C1C" },
+  "type": { "body": 15 },
+  "templates": { "game-card": "builtIn", "game-list-row": "templates/game-list-row.json" },
+  "layouts": { "home": "layouts/home.json" }
+}
+```
+
+Token names are design-tokens.md's and the Theming code's (`accent`, `titleLarge`, `radiusMedium`, `durationFast`);
+the shared components' measurements are named by their group (`homeRow.focusHeight`, `shelf.tileWidth`). Where a
+property takes a size or a color it takes either a literal (a number, `#RRGGBB`, `#AARRGGBB`) or a token of the right
+kind; a grid length is also `auto`, `*` or `2*`.
+
+The catalog (`Scarlett/Layout/LayoutCatalog.cs`) is the reference for what a layout may use until the authoring
+reference is written (step 11):
+
+| Node | Holds children | Takes the cursor | Its own properties |
+| --- | --- | --- | --- |
+| `grid` | yes | no | `rows`, `columns` (lists of lengths), `rowSpacing`, `columnSpacing` |
+| `stack` | yes | no | `orientation` (`vertical`, `horizontal`), `spacing` |
+| `layer` | yes | no | |
+| `scroll` | yes | no | `orientation` |
+| `text` | no | no | `text`, `feed`, `field`, `size`, `weight`, `color`, `opacity`, `textAlign`, `wrap`, `maxLines` |
+| `image` | no | no | `source`, `feed`, `field`, `stretch`, `radius`, `opacity` |
+| `shape` | no | no | `fill`, `stroke`, `strokeWidth`, `radius`, `opacity` |
+| `spacer` | no | no | |
+| `button` | yes (its content) | yes | `activate`, `x`, `y`, `menu`, `text` |
+| `template` | no | no | `data` (a feed); the template is its `name` |
+| `carousel` | no | yes | `items`, `selected`, `tile`, `focusScale`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
+| `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu` |
+| `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu` |
+| `list` | no | yes | `items`, `selected`, `itemTemplate`, `orientation`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
+| `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
+| `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate` |
+| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder` |
+| `tabStrip` | no | no (LB / RB are global) | `items` |
+| `clock`, `statusArea`, `hints` | no | no | `size`, `color` |
+| `part` | no | per part | the part's parameters (none yet); the part is its `name` |
+
+Parts are filled for Home and the shell. Of the shell's, the header's Downloads, Settings and Power take the cursor;
+of Home's, the hero's buttons and Quick Resume do. The other surfaces' parts are added as each is converted.
 
 ### 9. Changing the theme while Scarlett runs
 
@@ -255,3 +350,17 @@ One pull request per step, each tested on the Ally before the next, as in phase 
 | Parts turn out too coarse for real themes, or too fine to keep stable | They are internal until phase 5 opens the format. The proof theme and the second official theme will show which parts need splitting before anything is promised to authors. |
 | The focus manager moves the cursor differently from today somewhere | Scarlett Default names every move explicitly; the spatial rule only acts in themes that don't. |
 | The step is large and sits on an untested stack | Step 1 is independent of the stack; the rest waits for it to merge (decision 5). The checkpoint after step 3 stops the work early if the approach is wrong. |
+
+## Progress
+
+- **Step 1: format, loader and validator** (branch `layout-renderer`). Adds `Scarlett/Layout/`, free of XAML and
+  linked into the tests: the model (`LayoutModel`: layout, node, template, theme definition, manifest, the loaded
+  theme, problems), the parser (`LayoutParser`, `System.Text.Json`'s `JsonDocument` read by hand, bounded in size and
+  depth, never throwing), the catalog (`LayoutCatalog`: node types and their properties, every surface's feeds and
+  actions with which are Required, Home's and the shell's parts, token names by kind, the built-in templates), the
+  validator (`LayoutValidator`) and the loader (`ThemeLoader`, `IPackageFiles`, `FolderPackageFiles`), with the
+  limits in `LayoutLimits`. Scarlett Default's package is `Scarlett/Themes/scarlett.default/` (manifest, `theme.json`
+  with the built-in templates and no token values, `layouts/home.json`); it isn't in the app's project or package
+  yet, as nothing loads it at runtime. The tests hold the catalog to the view models and to surface-contracts.md's
+  Required column, and load and validate the repository's Scarlett Default with no problems. No existing app code
+  changed and nothing on screen uses it.

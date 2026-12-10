@@ -1,0 +1,14 @@
+{
+  "apiVersion": 1,
+  "templates": {
+    "home-tile": "builtIn",
+    "game-card": "builtIn",
+    "pad-row": "builtIn",
+    "panel": "builtIn",
+    "toast": "builtIn",
+    "empty-state": "builtIn"
+  },
+  "layouts": {
+    "home": "layouts/home.json"
+  }
+}

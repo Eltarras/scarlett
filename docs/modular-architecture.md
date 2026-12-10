@@ -1,7 +1,9 @@
 # Modular Scarlett: plugins and themes
 
 Status: written 2026-12-07 as a draft for discussion. Phases 1 and 2 are built and shipped (0.2.2, 0.2.3); phase 3 is
-under way (its Progress notes say how far). Phases 4 to 6 aren't started.
+done apart from what its Progress notes leave for later (`home.shelf`, `gamemenu.tile`, `hud.metric` and the registry's
+change notice). Phase 4 has started: its design is agreed and its first step is built
+([layout-renderer.md](layout-renderer.md)). Phases 5 and 6 aren't started.
 
 This document covers the refactor that has to come first, the layers it creates, what themes and plugins can
 change at each stage, and the order to ship it in. [extension-design.md](extension-design.md) covers package
@@ -544,7 +546,7 @@ Progress:
   [host-events.md](host-events.md).
 
 ### Phase 4: layout renderer and focus manager (zero visual change)
-Branch `layout-renderer`.
+Branch `layout-renderer`. The phase's design, its order of work and its progress: [layout-renderer.md](layout-renderer.md).
 - Build the renderer: parse and validate layout and template files, instantiate basic and smart primitives, bind data feeds and actions, and switch handheld and TV variants.
 - Wrap the existing controls as smart primitives (`carousel` around the Home row and `HomeRowMotion`, `coverGrid`, `padList`, `tabStrip`, `hero`, `statusArea`) without changing their motion or input code.
 - Build the spatial focus manager, explicit directional targets and the controller-reachability check.
