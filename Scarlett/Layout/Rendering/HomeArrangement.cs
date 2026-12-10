@@ -149,6 +149,8 @@ namespace Scarlett.Layout.Rendering
             catch (Exception e)
             {
                 problems.Add(LayoutProblem.Error(plan.File, "$", $"Drawing the layout failed: {e.GetType().Name}: {e.Message}"));
+                // Where it failed, for whoever reads the log: the message alone rarely says which element it was.
+                DebugLogger.Log("[Layout] drawing failed at:\n" + e.StackTrace);
                 return null;
             }
         }

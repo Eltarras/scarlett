@@ -38,21 +38,30 @@ namespace Scarlett.Layout.Rendering
             var context = new Context(layout.Root, layout.ById, null, false, plan.File, null);
             bool intoHost = root.Type is "layer" or "grid" && root.Placement == PlanPlacement.None && root.When == null;
             host.Children.Clear();
-            if (intoHost)
+            try
             {
-                if (root.Id != null) layout.ById[root.Id] = host;
-                // A plan drawn before this one may have given the host rows or columns.
-                host.RowDefinitions.Clear();
-                host.ColumnDefinitions.Clear();
-                ApplyGrid(host, root);
-                foreach (var child in root.Children)
-                    if (drawing.Build(child, context) is { } element) host.Children.Add(element);
+                if (intoHost)
+                {
+                    if (root.Id != null) layout.ById[root.Id] = host;
+                    // A plan drawn before this one may have given the host rows or columns.
+                    host.RowDefinitions.Clear();
+                    host.ColumnDefinitions.Clear();
+                    ApplyGrid(host, root);
+                    foreach (var child in root.Children)
+                        if (drawing.Build(child, context) is { } element) host.Children.Add(element);
+                }
+                else if (drawing.Build(root, context) is { } element)
+                {
+                    host.Children.Add(element);
+                }
+                drawing.Done();
             }
-            else if (drawing.Build(root, context) is { } element)
+            catch
             {
-                host.Children.Add(element);
+                // What was built so far still holds the parts it placed: taking it down frees them for the next plan.
+                layout.Dispose();
+                throw;
             }
-            drawing.Done();
 
             if (Errors(problems) > before)
             {
@@ -63,7 +72,25 @@ namespace Scarlett.Layout.Rendering
             return layout;
         }
 
-        /// <summary>Takes an element out of the panel, border or scroll it is in, so it can be placed again.</summary>
+        /// <summary>
+        /// Adds a drawn node to its container. WinUI refuses an element that is still inside another one with an error
+        /// that names neither, so the failure is reported here with the node's path and the element.
+        /// </summary>
+        private static void Add(Panel panel, FrameworkElement built, PlanNode child, Context c)
+        {
+            try { panel.Children.Add(built); }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException(
+                    $"{child.Path}: the {built.GetType().Name} \"{built.Name}\" drawn for this \"{child.Type}\" couldn't be added to its container, most likely because it is still inside another one: {e.Message}", e);
+            }
+        }
+
+        /// <summary>
+        /// Takes an element out of the panel, border or scroll it is in, so it can be placed again. An element only
+        /// knows its parent once it is on screen: while the shell is still being built this finds nothing, which is why
+        /// a drawn layout also empties the containers it made itself (<see cref="RenderedLayout.Containers"/>).
+        /// </summary>
         internal static void Detach(FrameworkElement element)
         {
             switch (element.Parent)
@@ -129,10 +156,13 @@ namespace Scarlett.Layout.Rendering
                 switch (node.Type)
                 {
                     case "layer":
-                        element = new Grid();
+                        var layer = new Grid();
+                        _layout.Containers.Add(layer);
+                        element = layer;
                         break;
                     case "grid":
                         var grid = new Grid();
+                        _layout.Containers.Add(grid);
                         ApplyGrid(grid, node);
                         element = grid;
                         break;
@@ -141,6 +171,7 @@ namespace Scarlett.Layout.Rendering
                         if (node.Orientation is PlanOrientation orientation)
                             stack.Orientation = orientation == PlanOrientation.Horizontal ? Orientation.Horizontal : Orientation.Vertical;
                         if (node.Spacing is double spacing) stack.Spacing = spacing;
+                        _layout.Containers.Add(stack);
                         element = stack;
                         break;
                     case "spacer":
@@ -203,6 +234,7 @@ namespace Scarlett.Layout.Rendering
                 if (supplied && node.When != null)
                 {
                     var frame = new Grid();
+                    _layout.Containers.Add(frame);
                     frame.Children.Add(element);
                     placed = frame;
                 }
@@ -213,10 +245,11 @@ namespace Scarlett.Layout.Rendering
                 {
                     case Panel panel when node.Type is "layer" or "grid" or "stack":
                         foreach (var child in node.Children)
-                            if (Build(child, c) is { } built) panel.Children.Add(built);
+                            if (Build(child, c) is { } built) Add(panel, built, child, c);
                         break;
                     case ScrollViewer scroll when node.Type == "scroll" && node.Children.Count > 0:
                         scroll.Content = Build(node.Children[0], c);
+                        _layout.Scrolls.Add(scroll);
                         break;
                 }
                 if (node.When != null) When(node, placed, c);

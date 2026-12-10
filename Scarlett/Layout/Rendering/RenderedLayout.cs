@@ -29,6 +29,14 @@ namespace Scarlett.Layout.Rendering
         /// <summary>What placing the surface's own elements changed on them, to give back in <see cref="Dispose"/>.</summary>
         internal readonly List<PlacedValue> Undo = new();
 
+        /// <summary>
+        /// The panels and scrolls this drawing made for the layout's containers. They are emptied when the layout is
+        /// taken down, which is what frees a part nested in one: asking the part for its parent finds nothing until
+        /// the shell is on screen, and the first switch can come before that.
+        /// </summary>
+        internal readonly List<Panel> Containers = new();
+        internal readonly List<ScrollViewer> Scrolls = new();
+
         /// <summary>The elements drawn for the layout's nodes, by node ID (a root drawn into the host is the host).</summary>
         internal readonly Dictionary<string, FrameworkElement> ById = new(StringComparer.Ordinal);
 
@@ -142,6 +150,10 @@ namespace Scarlett.Layout.Rendering
             ShowCursor((RenderedRegion?)null);
             Root.Dispose();
             _watches.Clear();
+            foreach (var panel in Containers) panel.Children.Clear();
+            foreach (var scroll in Scrolls) scroll.Content = null;
+            Containers.Clear();
+            Scrolls.Clear();
             foreach (var part in _binding.Parts.Values) LayoutRenderer.Detach(part);
             foreach (var element in _binding.Smart.Values) LayoutRenderer.Detach(element);
             // The parts and the row get back the place their XAML gave them, so the next layout starts from that.

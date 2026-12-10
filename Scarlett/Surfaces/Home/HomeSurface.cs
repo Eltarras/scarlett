@@ -1398,7 +1398,6 @@ namespace Scarlett.Surfaces
             DockScrim.Opacity = dock ? 1 : 0;
             if (dock) FitDock();
             CompactHero(!dock); // the panel sits beside the hero, so it doesn't need the room
-            UpdateJumpLabel();
             var host = dock ? QrDockList : QrStrip;
             if (dock)
             {
@@ -1462,6 +1461,9 @@ namespace Scarlett.Surfaces
                 _qrStates.Add(state);
                 host.Children.Add(card);
             }
+            // The heading's rule counts the cards, so it is settled once they are in: asked earlier it saw none and
+            // showed the heading above a strip that was only being built again.
+            UpdateJumpLabel();
             RefreshStripRing();
         }
 

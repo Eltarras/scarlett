@@ -630,4 +630,11 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   Tests: the package loads, validates, resolves and passes the reachability walk with no problems; every Required
   action is in reach in each Quick Resume position; the walk through the list, the buttons, Quick Resume and the header
   gives the moves the layout names; Scarlett Default's moves fed to `HomeCursor` are today's except the two in
-  section 2. Not yet tried on a screen.
+  section 2. Tried in the VM (screenshots, no input): the list layout draws in each Quick Resume position, applies in
+  10 to 16 ms in a Debug build, and Scarlett Default drawn again after it matches main's Home pixel for pixel apart
+  from the clock and the "suspended ... ago" text. Two faults that only a screen showed were fixed on the way. An
+  element reports no parent until the shell is on screen, so taking a layout down before then left its parts inside
+  the old containers and the next layout couldn't be drawn; a drawn layout now empties the containers it made
+  (`RenderedLayout.Containers`), also when drawing fails part-way. And `BuildStrip` settled the "Jump back in" heading
+  before its cards were in, which showed the heading above the strip after a switch; it is settled after them now. The
+  cursor and the switch by button or key are not tried yet, nor anything on a device.
