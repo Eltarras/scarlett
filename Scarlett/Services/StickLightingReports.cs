@@ -80,6 +80,9 @@ namespace Scarlett.Services
         };
 
         public const string DefaultColour = "white";
+        /// <summary>The extra palette option: an exact colour the user picks, saved as <c>custom:R,G,B</c>.</summary>
+        public const string Custom = "custom";
+        private const string CustomPrefix = Custom + ":";
 
         /// <summary>
         /// Full-strength colours: the rings mix them from red, green and blue LEDs, so in-between shades lean towards the
@@ -92,20 +95,47 @@ namespace Scarlett.Services
             new("white", 255, 255, 255),
         };
 
-        /// <summary>A palette colour by id; an unknown id is white.</summary>
+        /// <summary>A palette colour by id, or an exact custom colour; an unknown id is white.</summary>
         public static StickColour ColourOf(string? id)
         {
+            if (IsCustom(id))
+            {
+                var parts = id![CustomPrefix.Length..].Split(',');
+                if (parts.Length == 3 && byte.TryParse(parts[0], out byte r) && byte.TryParse(parts[1], out byte g) && byte.TryParse(parts[2], out byte b))
+                    return new StickColour(id, r, g, b);
+            }
             foreach (var colour in Palette) if (colour.Id == id) return colour;
             return Palette[^1];
         }
 
-        public static int ColourIndex(string? id) => Array.FindIndex(Palette, colour => colour.Id == ColourOf(id).Id);
+        /// <summary>Whether a colour id is one of the exact colours rather than a palette entry.</summary>
+        public static bool IsCustom(string? id) => id != null && id.StartsWith(CustomPrefix, StringComparison.Ordinal);
+
+        /// <summary>The id Settings saves for an exact colour: the prefix and three channel bytes.</summary>
+        public static string CustomId(byte r, byte g, byte b) => $"{CustomPrefix}{r},{g},{b}";
+
+        /// <summary>The palette entry for a custom colour: the extra option after the fixed ones.</summary>
+        public static int CustomIndex => Palette.Length;
+
+        public static int ColourIndex(string? id) => IsCustom(id) ? CustomIndex : Array.FindIndex(Palette, colour => colour.Id == ColourOf(id).Id);
 
         /// <summary>An effect's place in <see cref="Effects"/>; an unknown id is static.</summary>
         public static int EffectIndex(string? id) => Math.Max(0, Array.FindIndex(Effects, effect => effect.Id == id));
 
         /// <summary>Colour cycle and rainbow run through the colours themselves: the chosen colour isn't used.</summary>
         public static bool UsesColour(string? effect) => Effects[EffectIndex(effect)].Code is 0x00 or 0x01;
+
+        /// <summary>
+        /// Whether the rings are to be dark: off, or an exact colour of black with an effect that uses the colour.
+        /// Colour cycle and rainbow pick their own colours, so a chosen black doesn't switch them off.
+        /// </summary>
+        public static bool IsOff(StickLighting lighting)
+        {
+            if (!lighting.On) return true;
+            if (!UsesColour(lighting.Effect)) return false;
+            var colour = ColourOf(lighting.Colour);
+            return colour.R == 0 && colour.G == 0 && colour.B == 0;
+        }
 
         public static int Level(StickLighting lighting) => Math.Clamp(lighting.Brightness, 1, MaxLevel);
 
@@ -129,12 +159,12 @@ namespace Scarlett.Services
         /// <summary>
         /// The look for these settings. Static and breathing: the colour scaled to the level, the chip at its maximum
         /// (see the class notes). Colour cycle and rainbow: no colour (they ignore it), the chip at the chosen level.
-        /// Off, or <paramref name="dark"/> (download mode's screen-off), is static black at level 0: some animated
-        /// effects keep running at level 0, so the effect goes to static too.
+        /// Off, a chosen black (<see cref="IsOff"/>), or <paramref name="dark"/> (download mode's screen-off), is static
+        /// black at level 0: some animated effects keep running at level 0, so the effect goes to static too.
         /// </summary>
         public static Look LookFor(StickLighting lighting, bool dark)
         {
-            if (dark || !lighting.On) return Look.Dark;
+            if (dark || IsOff(lighting)) return Look.Dark;
             var effect = Effects[EffectIndex(lighting.Effect)];
             int level = Level(lighting);
             if (!UsesColour(effect.Id)) return new Look(effect.Code, 0, 0, 0, (byte)level);

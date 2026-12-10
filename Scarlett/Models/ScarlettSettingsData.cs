@@ -105,6 +105,9 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? StickLightingWay { get; set; }
+        /// <summary>Last exact stick colour chosen (e.g. "custom:12,240,100"), kept when switching to a palette colour.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? LastCustomStickColour { get; set; }
         /// <summary>
         /// The Windows Dynamic Lighting values Scarlett turned off to set the stick lights directly, put back when it
         /// stops (DynamicLightingSwitch). Null: Scarlett has nothing of Windows' to put back.

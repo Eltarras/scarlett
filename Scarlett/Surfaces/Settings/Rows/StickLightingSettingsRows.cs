@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Theming;
 using System;
@@ -44,6 +45,16 @@ namespace Scarlett.Surfaces
                 AllyLighting.Changed();
             }
             string? OffNote() => Shown().On ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("StickLighting"));
+            // The exact colour to come back to: the last one the user set, else the colour on screen.
+            string LastCustom()
+            {
+                string? saved = d.LastCustomStickColour;
+                if (StickLightingReports.IsCustom(saved)) return saved!;
+                string shown = Shown().Colour;
+                if (StickLightingReports.IsCustom(shown)) return shown;
+                var c = StickLightingReports.ColourOf(shown);
+                return StickLightingReports.CustomId(c.R, c.G, c.B);
+            }
             var colours = StickLightingReports.Palette;
             var effects = StickLightingReports.Effects;
             var dynamicLighting = new List<PadRow>();
@@ -109,11 +120,29 @@ namespace Scarlett.Surfaces
                 new() { Label = L10n.Get("StickLightingColour"), Glyph = "\uE790", Indent = true,
                     Blocked = StickLightingBlocked,
                     Note = () => OffNote() ?? (StickLightingReports.UsesColour(Shown().Effect) ? null : L10n.Get("StickLightingColourNotUsed")),
-                    Options = colours.Select(colour => StickColourName(colour.Id)).ToArray(),
+                    Options = colours.Select(colour => StickColourName(colour.Id)).Append(L10n.Get("StickColourCustom")).ToArray(),
                     Selected = () => StickLightingReports.ColourIndex(Shown().Colour),
-                    Choose = i => Change(lighting => lighting.Colour = colours[i].Id),
+                    // Picking Custom again reopens the sliders, even when it is already the current option.
+                    ChooseAgain = i => i == colours.Length,
+                    Choose = i =>
+                    {
+                        if (i != colours.Length) { Change(lighting => lighting.Colour = colours[i].Id); return; }
+                        // Reopening Custom restores the last exact colour, not a palette colour turned into an id.
+                        string last = LastCustom();
+                        Change(lighting =>
+                        {
+                            lighting.Colour = last;
+                            d.LastCustomStickColour = last;
+                        });
+                        OpenStickColourPage(Change, Shown);
+                    },
                     Preview = () => StickLightingPicture(Shown()),
-                    PreviewOption = i => { var lighting = Shown().Copy(); lighting.Colour = colours[i].Id; return StickLightingPicture(lighting); } },
+                    PreviewOption = i =>
+                    {
+                        var lighting = Shown().Copy();
+                        lighting.Colour = i == colours.Length ? LastCustom() : colours[i].Id;
+                        return StickLightingPicture(lighting);
+                    } },
                 new() { Label = L10n.Get("StickLightingEffect"), Glyph = "\uE8B1", Indent = true,
                     Blocked = StickLightingBlocked, Note = OffNote,
                     Options = effects.Select(effect => StickEffectName(effect.Id)).ToArray(),
@@ -123,6 +152,58 @@ namespace Scarlett.Surfaces
                     PreviewOption = i => { var lighting = Shown().Copy(); lighting.Effect = effects[i].Id; return StickLightingPicture(lighting); } },
                 .. dynamicLighting,
             ];
+        }
+
+        /// <summary>
+        /// Settings → System → Stick lighting → Colour → Custom: three channel steppers for an exact colour, with the
+        /// rings beside them showing it. Picking Custom again reopens this page.
+        /// </summary>
+        private void OpenStickColourPage(Action<Action<StickLighting>> change, Func<StickLighting> shown)
+        {
+            var title = L10n.Get("StickColourCustom");
+            var detail = L10n.Get("StickColourCustomDescription");
+            var p = new PadPanel(PanelSide.Full, title, detail, settingsRows: Settings.Active != null);
+
+            void Set(byte r, byte g, byte b)
+            {
+                string customId = StickLightingReports.CustomId(r, g, b);
+                change(lighting =>
+                {
+                    lighting.Colour = customId;
+                    SettingsStore.Data.LastCustomStickColour = customId;
+                });
+                Settings.Active?.Refresh();
+            }
+            void SetChannel(int channel, byte value)
+            {
+                var colour = StickLightingReports.ColourOf(shown().Colour);
+                byte[] rgb = { colour.R, colour.G, colour.B };
+                rgb[channel] = value;
+                Set(rgb[0], rgb[1], rgb[2]);
+            }
+            byte Channel(int channel)
+            {
+                var colour = StickLightingReports.ColourOf(shown().Colour);
+                return channel switch { 0 => colour.R, 1 => colour.G, _ => colour.B };
+            }
+            PadRow ChannelRow(string label, int channel) => new()
+            {
+                Label = label, Indent = true, Stepper = true,
+                Value = () => Channel(channel).ToString(),
+                Fraction = () => Channel(channel) / 255.0,
+                Adjust = step => SetChannel(channel, (byte)Math.Clamp(Channel(channel) + step * 5, 0, 255)),
+                Preview = () => StickLightingPicture(shown()),
+            };
+            p.List.SetRows(new[]
+            {
+                new PadRow { Label = title, Glyph = "\uE790",
+                    Value = () => { var c = StickLightingReports.ColourOf(shown().Colour); return $"{c.R} · {c.G} · {c.B}"; },
+                    Preview = () => StickLightingPicture(shown()) },
+                ChannelRow(L10n.Get("StickColourRed"), 0),
+                ChannelRow(L10n.Get("StickColourGreen"), 1),
+                ChannelRow(L10n.Get("StickColourBlue"), 2),
+            });
+            Settings.OpenPage(p, title, detail);
         }
 
         /// <summary>Settings → Personalization → Dynamic Lighting, where Background light control is.</summary>
@@ -189,6 +270,16 @@ namespace Scarlett.Surfaces
             _ => L10n.Get("StickEffectStatic"),
         };
 
+        /// <summary>The spectrum the rainbow effect goes round.</summary>
+        private static Brush StickGradientBrush()
+        {
+            var gradient = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 1) };
+            byte[][] stops = { new byte[] { 255, 0, 0 }, new byte[] { 255, 200, 0 }, new byte[] { 0, 255, 0 }, new byte[] { 0, 200, 255 }, new byte[] { 160, 0, 255 } };
+            for (int i = 0; i < stops.Length; i++)
+                gradient.GradientStops.Add(new GradientStop { Color = ColorHelper.FromArgb(255, stops[i][0], stops[i][1], stops[i][2]), Offset = i / (double)(stops.Length - 1) }); // tokens: local (the lights' rainbow effect)
+            return gradient;
+        }
+
         /// <summary>
         /// The two rings as these settings light them: the colour (a rainbow for the effects that pick their own), dimmer
         /// at the lower levels, and a dim outline when off. A sketch, not a promise of the exact shade.
@@ -200,14 +291,7 @@ namespace Scarlett.Surfaces
             var colour = StickLightingReports.ColourOf(lighting.Colour);
             Brush stroke;
             if (!lighting.On) stroke = new SolidColorBrush(Palette.LightAt(Theming.Opacity.Stronger));
-            else if (!StickLightingReports.UsesColour(lighting.Effect))
-            {
-                var rainbow = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 1) };
-                byte[][] stops = { new byte[] { 255, 0, 0 }, new byte[] { 255, 200, 0 }, new byte[] { 0, 255, 0 }, new byte[] { 0, 200, 255 }, new byte[] { 160, 0, 255 } };
-                for (int i = 0; i < stops.Length; i++)
-                    rainbow.GradientStops.Add(new GradientStop { Color = ColorHelper.FromArgb(255, stops[i][0], stops[i][1], stops[i][2]), Offset = i / (double)(stops.Length - 1) }); // tokens: local (the lights' rainbow effect)
-                stroke = rainbow;
-            }
+            else if (!StickLightingReports.UsesColour(lighting.Effect)) stroke = StickGradientBrush();
             else stroke = new SolidColorBrush(ColorHelper.FromArgb(255, colour.R, colour.G, colour.B)); // tokens: local (the lights' own colour)
             // Levels 1–3 drawn at increasing strength; the real rings differ less than this at the top.
             double opacity = !lighting.On ? 1 : 0.35 + 0.65 * (StickLightingReports.Level(lighting) - 1) / (StickLightingReports.MaxLevel - 1);

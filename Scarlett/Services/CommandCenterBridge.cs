@@ -275,7 +275,13 @@ namespace Scarlett.Services
             var next = (d.StickLighting ?? new StickLighting()).Copy();
             if ((bool?)c["on"] is bool on) next.On = on;
             if ((int?)c["brightness"] is int level) next.Brightness = Math.Clamp(level, 1, StickLightingReports.MaxLevel);
-            if ((string?)c["colour"] is string colour) next.Colour = StickLightingReports.ColourOf(colour).Id;
+            if ((string?)c["colour"] is string colour)
+            {
+                var normalized = StickLightingReports.ColourOf(colour).Id;
+                next.Colour = normalized;
+                if (StickLightingReports.IsCustom(normalized))
+                    d.LastCustomStickColour = normalized;
+            }
             if ((string?)c["effect"] is string effect) next.Effect = StickLightingReports.Effects[StickLightingReports.EffectIndex(effect)].Id;
             d.StickLighting = next;
             SettingsStore.Save();
@@ -294,6 +300,7 @@ namespace Scarlett.Services
             {
                 ["on"] = l.On, ["brightness"] = StickLightingReports.Level(l),
                 ["colour"] = StickLightingReports.ColourOf(l.Colour).Id,
+                ["lastCustomColour"] = SettingsStore.Data.LastCustomStickColour ?? StickLightingReports.CustomId(255, 255, 255),
                 ["effect"] = StickLightingReports.Effects[StickLightingReports.EffectIndex(l.Effect)].Id,
                 ["set"] = saved != null, // false: Scarlett has never written them (Settings says so)
                 ["heldBy"] = held?.Name, ["heldInControl"] = held?.InControl,

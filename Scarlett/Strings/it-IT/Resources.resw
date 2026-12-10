@@ -3193,4 +3193,12 @@ Menu · M    View · V</value>
     <value>La pressione resta a Windows, come senza Scarlett: apre la Game Bar.</value>
     <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
   </data>
+  <data name="StickColourCustom" xml:space="preserve">
+    <value>Personalizzato</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCustomDescription" xml:space="preserve">
+    <value>Imposta un colore esatto per le luci delle levette con i cursori dei canali.</value>
+    <comment>Settings → System — the custom colour page</comment>
+  </data>
 </root>

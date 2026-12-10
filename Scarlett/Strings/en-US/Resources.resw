@@ -5958,6 +5958,14 @@
     <value>White</value>
     <comment>Settings → System — stick lighting colour</comment>
   </data>
+  <data name="StickColourCustom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCustomDescription" xml:space="preserve">
+    <value>Set an exact colour for the stick lights with the channel sliders.</value>
+    <comment>Settings → System — the custom colour page</comment>
+  </data>
   <data name="ChangeMap" xml:space="preserve">
     <value>Change map</value>
     <comment>Controller panel — hint for Y</comment>

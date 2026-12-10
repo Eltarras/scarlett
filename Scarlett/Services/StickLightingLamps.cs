@@ -168,12 +168,13 @@ namespace Scarlett.Services
         private static readonly StickColour Black = new("black", 0, 0, 0);
 
         /// <summary>
-        /// The look for these settings on a LampArray. Off, or <paramref name="dark"/>: solid black. Every colour is
-        /// dimmed to the level the same way as on the Aura path (<see cref="StickLightingReports.Scaled"/>).
+        /// The look for these settings on a LampArray. Off, a chosen black (<see cref="StickLightingReports.IsOff"/>),
+        /// or <paramref name="dark"/>: solid black. Every colour is dimmed to the level the same way as on the Aura path
+        /// (<see cref="StickLightingReports.Scaled"/>).
         /// </summary>
         public static LampLook LookFor(StickLighting lighting, bool dark)
         {
-            if (dark || !lighting.On) return new LampLook(LampShape.Solid, new[] { Black }, 0);
+            if (dark || StickLightingReports.IsOff(lighting)) return new LampLook(LampShape.Solid, new[] { Black }, 0);
             int level = StickLightingReports.Level(lighting);
             string effect = StickLightingReports.Effects[StickLightingReports.EffectIndex(lighting.Effect)].Id;
             var colour = StickLightingReports.Scaled(StickLightingReports.ColourOf(lighting.Colour), level);
