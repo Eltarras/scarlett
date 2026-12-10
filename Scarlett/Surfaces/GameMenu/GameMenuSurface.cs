@@ -3103,8 +3103,8 @@ namespace Scarlett.Surfaces
                     Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new Border { Width = 28, Height = 28, CornerRadius = Shape.PillCorner(28), BorderThickness = new Thickness(2), BorderBrush = dark, VerticalAlignment = VerticalAlignment.Center,
-                            Child = new TextBlock { Text = "A", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, Foreground = dark, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight } },
+                        // A PlayStation pad's cross comes as a picture: the black one where this button's ink is dark.
+                        KeyGlyph("A", dark, dark: Palette.TextOnAccent.R + Palette.TextOnAccent.G + Palette.TextOnAccent.B < 384),
                         new TextBlock { Text = L10n.Get("Resume"), FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
