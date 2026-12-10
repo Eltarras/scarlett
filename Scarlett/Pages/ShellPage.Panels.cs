@@ -1226,25 +1226,6 @@ namespace Scarlett.Pages
             PushSettingsPage(panel, L10n.Get("SignInWithABrowserCode"), L10n.Get("SignInInYourBrowserThenPasteTheCodeHere"));
         }
 
-        private static string AppVersion
-        {
-            get
-            {
-                var v = Windows.ApplicationModel.Package.Current.Id.Version;
-                return $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
-            }
-        }
-
-        private static bool StartupToXboxMode
-        {
-            get => Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\GamingConfiguration")?.GetValue("StartupToGamingHome") is int i && i != 0;
-            set
-            {
-                using var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\GamingConfiguration");
-                k.SetValue("StartupToGamingHome", value ? 1 : 0, RegistryValueKind.DWord);
-            }
-        }
-
         // ── Text entry ──────────────────────────────────────────────────
 
         private void EditLaunchOptions(Game game)

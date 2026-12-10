@@ -9,13 +9,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
-    // Settings → System → Stick lighting: the rings around an Ally's sticks, where Scarlett knows how to set them
-    // (AllyLighting). It sits in System rather than Controller: the lights belong to the device, not to a controller map,
-    // and the Controller category is the map editor, whose every page is about one map.
-    public sealed partial class ShellPage
+    /// <summary>
+    /// Settings → System → Stick lighting: the rings around an Ally's sticks, where Scarlett knows how to set them
+    /// (AllyLighting). It sits in System rather than Controller: the lights belong to the device, not to a controller map,
+    /// and the Controller category is the map editor, whose every page is about one map.
+    /// </summary>
+    internal sealed class StickLightingSettingsRows : SettingsRowsBase
     {
+        public StickLightingSettingsRows(SettingsRowsContext context) : base(context) { }
+
+        /// <summary>No category of its own: a group of System's, after its own rows.</summary>
+        public override void Register() =>
+            AddRows("system.stickLighting", SettingsViewModel.SystemId, 200, StickLightingRows);
+
         /// <summary>
         /// On, brightness, colour and effect. Every change saves and is written at once; nothing is written before the
         /// first change. Blocked, with who has them, while another app sets the lights. On a controller that is a
@@ -54,7 +62,7 @@ namespace Scarlett.Pages
                         SettingsStore.Save();
                         AllyLighting.ModeChanged();
                         // The Dynamic Lighting row below says something else in each mode.
-                        ActiveSettings?.Rebuild();
+                        Settings.Rebuild();
                     } });
             switch (AllyLighting.DynamicLightingRow)
             {
@@ -66,7 +74,7 @@ namespace Scarlett.Pages
                         Blocked = StickLightingBlocked,
                         Value = () => StickLampsHolderName(AllyLampArray.Holder),
                         Note = () => StickLampsHolderNote(AllyLampArray.Holder),
-                        Invoke = () => _ = OpenUriAsync(DynamicLightingSettings) });
+                        Invoke = () => Host.OpenUri(DynamicLightingSettings) });
                     break;
                 case StickDynamicLightingRow.Switch:
                     // On the controller: Windows' switch, which Scarlett turns off for the controller and back on later.
@@ -75,7 +83,7 @@ namespace Scarlett.Pages
                         Blocked = StickLightingBlocked,
                         Value = () => StickSwitchName(AllyLighting.SwitchShown),
                         Note = () => StickSwitchNote(AllyLighting.SwitchNote),
-                        Invoke = () => _ = OpenUriAsync(DynamicLightingSettings) });
+                        Invoke = () => Host.OpenUri(DynamicLightingSettings) });
                     break;
             }
             return

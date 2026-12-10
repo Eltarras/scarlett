@@ -1,0 +1,111 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Scarlett.Controls;
+using Scarlett.Services;
+using Scarlett.Services.Power;
+using Scarlett.Theming;
+using System;
+using System.Threading.Tasks;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// Settings → Updates and about: the version and updates, then about Scarlett, a group of rows each. The update check,
+    /// repair, the tour and the log page are the shell's.
+    /// </summary>
+    internal sealed class UpdatesSettingsRows : SettingsRowsBase
+    {
+        public UpdatesSettingsRows(SettingsRowsContext context) : base(context) { }
+
+        public override void Register()
+        {
+            AddCategory(SettingsViewModel.UpdatesId, rail: 1100, hub: 1200,
+                () => new(L10n.Get("UpdatesAndAbout"), "\uE895", UpdatesSummary));
+            AddRows("updates", SettingsViewModel.UpdatesId, 0, UpdateRows);
+            AddRows("updates.about", SettingsViewModel.UpdatesId, 100, AboutRows);
+        }
+
+        /// <summary>The version, updates, and driver updates on an Ally (updates).</summary>
+        private PadRow[] UpdateRows()
+        {
+            var d = SettingsStore.Data;
+            return
+            [
+                new() { Label = L10n.Get("Version"), Glyph = "", Fact = true, Value = () => AppVersion },
+                new() { Label = L10n.Get("CheckForUpdates"), Glyph = "", Value = () => UpdateCheck.StatusText,
+                    Detail = L10n.Get("CheckForUpdatesDescription"),
+                    Invoke = Shell.CheckForUpdate },
+                new() { Label = L10n.Get("RepairScarlett"), Glyph = "", Invoke = Shell.RepairScarlett },
+                new() { Label = L10n.Get("UpdateMessages"), Glyph = "",
+                    Detail = L10n.Get("UpdateMessagesDescription"),
+                    IsOn = () => d.UpdateNotify, Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; Saved(nameof(d.UpdateNotify)); } },
+                new() { Label = L10n.Get("InstallUpdatesAutomatically"), Glyph = "",
+                    Detail = L10n.Get("InstallUpdatesAutomaticallyDescription"),
+                    IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; Saved(nameof(d.AutoUpdate)); } },
+                new() { Label = L10n.Get("WhatSNew"), Glyph = "", Detail = L10n.Get("OpenTheReleaseNotesOnGitHub"),
+                    Invoke = () => Host.OpenUri(UpdateCheck.ReleasesPage) },
+                .. DriverUpdateRows(),
+            ];
+        }
+
+        /// <summary>The tour, the Discord, the licence, thanks and the recent log (updates.about).</summary>
+        private PadRow[] AboutRows() =>
+        [
+            PadRow.Section(L10n.Get("About")),
+            new() { Label = L10n.Get("TakeTheTour"), Glyph = "", Detail = L10n.Get("TakeTheTourDescription"),
+                Invoke = Shell.RestartWelcomeTour },
+            new() { Label = L10n.Get("ScarlettOnDiscord"), Glyph = "", Detail = L10n.Get("ScarlettOnDiscordDescription"),
+                Value = () => UpdateCheck.DiscordInvite.Replace("https://", ""),
+                Invoke = () => Host.OpenUri(UpdateCheck.DiscordInvite),
+                Preview = DiscordPreview },
+            new() { Label = L10n.Get("License"), Glyph = "", Fact = true, Value = () => L10n.Get("MIT"), Detail = L10n.Get("LicenseDescription") },
+            new() { Label = L10n.Get("ThanksToOmniConsole"), Glyph = "", Fact = true, Detail = L10n.Get("ThanksToOmniConsoleDescription") },
+            new() { Label = L10n.Get("RecentLog"), Glyph = "", OpensPage = true, Invoke = Shell.OpenDiagnosticLog },
+        ];
+
+        /// <summary>
+        /// Announced, not built yet: Windows updates and ASUS's drivers and firmware from Scarlett, which today need
+        /// Windows Update and Armoury Crate or MyASUS. Only on an Ally: the row names ASUS.
+        /// </summary>
+        private static PadRow[] DriverUpdateRows() => AllyModel.Current == null ? Array.Empty<PadRow>() : new PadRow[]
+        {
+            new() { Label = L10n.Get("WindowsAndAsusDriverUpdates"), Glyph = "\uE896", Fact = true,
+                Detail = L10n.Get("WindowsAndAsusDriverUpdatesDescription"), Value = () => L10n.Get("ComingSoon") },
+        };
+
+        /// <summary>"0.1.10 · Up to date".</summary>
+        private static string UpdatesSummary() => $"{AppVersion} · {UpdateCheck.StatusText}";
+
+        /// <summary>A QR code of the Discord invite, to join from a phone.</summary>
+        private static UIElement DiscordPreview()
+        {
+            var code = new Image { Width = 180, Height = 180, HorizontalAlignment = HorizontalAlignment.Left };
+            _ = ShowDiscordCodeAsync(code);
+            return new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    code,
+                    new TextBlock { Text = L10n.Get("ScanWithYourPhone"), FontSize = TypeRamp.Body, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Palette.Text) },
+                },
+            };
+
+            static async Task ShowDiscordCodeAsync(Image image)
+            {
+                try { await PhoneCode.ShowAsync(image, new Uri(UpdateCheck.DiscordInvite)); }
+                catch (Exception ex) { DebugLogger.Log($"[Settings] QR code: {ex.GetType().Name}"); }
+            }
+        }
+
+        private static string AppVersion
+        {
+            get
+            {
+                var v = Windows.ApplicationModel.Package.Current.Id.Version;
+                return $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}";
+            }
+        }
+    }
+}
