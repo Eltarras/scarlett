@@ -74,7 +74,7 @@ namespace Scarlett.Pages
             _libraryFeed = new LibraryFeed();
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
                 SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList);
-            _gamePage = new GamePageSurface(this, _libraryFeed, _storeFeed, new GamePageParts
+            _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
                 GpTitle = GpTitle, GpStatus = GpStatus, GpChips = GpChips, GpActions = GpActions, GpPrimary = GpPrimary,

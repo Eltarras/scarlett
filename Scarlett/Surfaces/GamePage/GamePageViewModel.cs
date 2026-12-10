@@ -1,3 +1,4 @@
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services.Library;
 using System;
@@ -22,9 +23,22 @@ namespace Scarlett.Surfaces
     internal sealed record GamePageMedia(bool Video, string Thumb, string Url);
 
     /// <summary>
+    /// What the game page's buttons are shown for, the context of <c>gamepage.action</c>: the copy picked (null when there's
+    /// none) and whether it is downloading or installing in Scarlett.
+    /// </summary>
+    internal sealed record GamePageState(GameCopy? Copy, bool Downloading);
+
+    /// <summary>
+    /// gamepage.action: a button in the game page's row after the main one: its element on the page (a XAML element in the
+    /// app, anything in the tests) and what pressing it does.
+    /// </summary>
+    internal sealed record GamePageAction<TElement>(TElement Element, Action Press);
+
+    /// <summary>
     /// The game page's model: the title it shows, every way to have it (installed and owned copies when you own it anywhere,
     /// otherwise each store that sells it, cheapest first, and Game Pass) with the copy picked kept across a rebuild, the
-    /// main button for that copy, the buttons in their order (Pause and Cancel instead while it downloads), the cursor on
+    /// main button for that copy, the buttons in their order (the main button, then those registered on <c>gamepage.action</c>
+    /// that show for the copy picked; no main button while it downloads), the cursor on
     /// the page, and the screenshots and trailers with the one picked (which the media viewer shares). The art, the
     /// chips, the status line and the loading screen are the view's (GamePageSurface) and the shell's.
     /// </summary>
@@ -39,6 +53,12 @@ namespace Scarlett.Surfaces
         public const string Primary = "gamepage.primary", ChooseStore = "gamepage.store", Options = "gamepage.options",
             PauseDownload = "gamepage.download.pause", CancelDownload = "gamepage.download.cancel";
 
+        /// <summary>
+        /// The contribution point the buttons after the main one are registered on. The main button isn't a contribution:
+        /// launching and buying are Scarlett's own.
+        /// </summary>
+        public const string PointId = "gamepage.action";
+
         // Actions
         public const string Activate = "gamepage.activate", Previous = "gamepage.previous", Next = "gamepage.next",
             Up = "gamepage.up", Down = "gamepage.down", SelectCopy = "gamepage.copy.select", SelectMedia = "gamepage.media.select",
@@ -47,32 +67,35 @@ namespace Scarlett.Surfaces
         /// <summary>The description's focus ID; a screenshot's or trailer's is <see cref="MediaFocusPrefix"/> and its place.</summary>
         public const string AboutFocusId = "gamepage.about", MediaFocusPrefix = "gamepage.media:";
 
-        private static readonly string[] DownloadButtons = { PauseDownload, CancelDownload };
-        private static readonly string[] CopyButtons = { Primary, ChooseStore, Options };
-        private static readonly string[] NoCopyButtons = { Primary, Options };
-
         private readonly Func<IEnumerable<LibraryEntry>> _entries;
         private readonly Func<Game, bool> _suspended;
         private readonly Func<StoreItem, bool> _downloading;
         private readonly Func<bool> _launching;
-        private readonly Action<string> _press;
+        private readonly Action _primary;
+        private readonly Func<GamePageState, IReadOnlyList<(string Id, Action Press)>> _buttons;
 
         private List<GameCopy> _copies = new();
+        /// <summary>The buttons last worked out, and the state they were for: asked again only when the state changes or the page is built.</summary>
+        private Shown? _shown;
         private IReadOnlyList<GamePageMedia> _media = Array.Empty<GamePageMedia>();
 
         /// <param name="entries">The library's titles, to find the page's title again when the library changes.</param>
         /// <param name="suspended">The game is in Quick Resume.</param>
         /// <param name="downloading">The store copy is downloading or installing in Scarlett.</param>
         /// <param name="launching">The page is the loading screen (Play was pressed).</param>
-        /// <param name="press">Does what one of the buttons does, by its ID.</param>
+        /// <param name="primary">Does what the main button does.</param>
+        /// <param name="buttons">
+        /// The registered buttons that show for a state, in order, with what each does (<see cref="Buttons{TElement}"/>).
+        /// </param>
         public GamePageViewModel(Func<IEnumerable<LibraryEntry>> entries, Func<Game, bool> suspended, Func<StoreItem, bool> downloading,
-            Func<bool> launching, Action<string> press)
+            Func<bool> launching, Action primary, Func<GamePageState, IReadOnlyList<(string Id, Action Press)>> buttons)
         {
             _entries = entries;
             _suspended = suspended;
             _downloading = downloading;
             _launching = launching;
-            _press = press;
+            _primary = primary;
+            _buttons = buttons;
 
             AddFeed(TitleFeed, () => Title);
             AddFeed(CopiesFeed, () => Copies);
@@ -164,8 +187,15 @@ namespace Scarlett.Surfaces
         /// <summary>The copy picked is downloading or installing in Scarlett (and the page isn't the loading screen).</summary>
         public bool Downloading => Current?.Item is StoreItem item && _downloading(item) && !_launching();
 
-        /// <summary>The buttons, left to right: Pause and Cancel while the copy picked downloads, otherwise the main button, the store picker (when there's a copy) and ≡ Options.</summary>
-        public IReadOnlyList<string> Actions => Downloading ? DownloadButtons : Current != null ? CopyButtons : NoCopyButtons;
+        /// <summary>What the buttons are shown for: the copy picked and whether it downloads.</summary>
+        public GamePageState State => new(Current, Downloading);
+
+        /// <summary>
+        /// The buttons, left to right: the main button unless the copy picked downloads, then the registered buttons that show
+        /// for <see cref="State"/>, in the registry's order. Built in: the store picker (when there's a copy) and ≡ Options,
+        /// or Pause and Cancel while it downloads.
+        /// </summary>
+        public IReadOnlyList<string> Actions => ShownFor(State).Ids;
 
         public GamePageZone Zone { get; private set; }
 
@@ -192,6 +222,7 @@ namespace Scarlett.Surfaces
         public void Open(LibraryEntry? entry, StoreGame? product, Game? preferred)
         {
             _copies = new List<GameCopy>();
+            _shown = null;
             IsOpen = true;
             Entry = entry;
             Product = product;
@@ -216,6 +247,7 @@ namespace Scarlett.Surfaces
         {
             var previousCopy = IsOpen ? Current : null;
             var launchGame = LaunchGame;
+            _shown = null;
             var copies = new List<GameCopy>();
             var e = Entry != null ? _entries().FirstOrDefault(x => x.Key == Entry.Key) ?? Entry : null;
             Entry = e;
@@ -281,10 +313,54 @@ namespace Scarlett.Surfaces
         /// <summary>The buttons changed (a download started or ended): the one picked stays in range.</summary>
         public void KeepColumnInRange() => Column = Math.Clamp(Column, 0, Math.Max(0, Actions.Count - 1));
 
+        /// <summary>
+        /// The registered buttons that show for a state, in the registry's order, with what each does: what the model is given
+        /// as its buttons. Generic over the element, so the model stays free of XAML.
+        /// </summary>
+        public static Func<GamePageState, IReadOnlyList<(string Id, Action Press)>> Buttons<TElement>(ContributionRegistry registry,
+            ContributionPoint<GamePageAction<TElement>, GamePageState> point) =>
+            state => registry.Visible(point, state).Select(c => (c.Id, c.Value.Press)).ToArray();
+
+        /// <summary>
+        /// Registers the built-in buttons on <paramref name="point"/>, a hundred apart: the store picker (100), ≡ Options (200),
+        /// Pause (300) and Cancel (400), each shown when its rule below says so.
+        /// </summary>
+        public static void AddBuiltInButtons<TElement>(ContributionRegistry registry, ContributionPoint<GamePageAction<TElement>, GamePageState> point,
+            GamePageAction<TElement> chooseStore, GamePageAction<TElement> options, GamePageAction<TElement> pause, GamePageAction<TElement> cancel)
+        {
+            registry.Add(point, ChooseStore, chooseStore, 100, ShowsStorePicker);
+            registry.Add(point, Options, options, 200, ShowsOptions);
+            registry.Add(point, PauseDownload, pause, 300, ShowsDownload);
+            registry.Add(point, CancelDownload, cancel, 400, ShowsDownload);
+        }
+
+        /// <summary>The store picker shows when there's a copy and it isn't downloading.</summary>
+        public static bool ShowsStorePicker(GamePageState state) => !state.Downloading && state.Copy != null;
+
+        /// <summary>≡ Options shows unless the copy picked is downloading.</summary>
+        public static bool ShowsOptions(GamePageState state) => !state.Downloading;
+
+        /// <summary>Pause and Cancel show while the copy picked downloads.</summary>
+        public static bool ShowsDownload(GamePageState state) => state.Downloading;
+
+        /// <summary>The buttons for this state, worked out again only when it differs from the last one asked about.</summary>
+        private Shown ShownFor(GamePageState state)
+        {
+            if (_shown is { } shown && shown.State == state) return shown;
+            var buttons = _buttons(state);
+            var ids = new List<string>(buttons.Count + 1);
+            if (!state.Downloading) ids.Add(Primary);
+            foreach (var button in buttons) ids.Add(button.Id);
+            return _shown = new Shown(state, ids, buttons);
+        }
+
+        /// <summary>Presses a button that is showing: the main button is the view's, a registered one does its own.</summary>
         private bool Press(string button)
         {
-            if (!Actions.Contains(button)) return false;
-            _press(button);
+            var shown = ShownFor(State);
+            if (!shown.Ids.Contains(button)) return false;
+            if (button == Primary) _primary();
+            else shown.Buttons.First(b => b.Id == button).Press();
             return true;
         }
 
@@ -301,5 +377,8 @@ namespace Scarlett.Surfaces
             change();
             return true;
         }
+
+        /// <summary>The buttons shown for a state: their IDs left to right, and the registered ones with what each does.</summary>
+        private sealed record Shown(GamePageState State, IReadOnlyList<string> Ids, IReadOnlyList<(string Id, Action Press)> Buttons);
     }
 }

@@ -102,7 +102,8 @@ an ID, an owner (`scarlett` or a plugin ID), an order hint and a visibility pred
 | `nav.tab` | Home, Library, Game Pass, Store, Friends. The `Hide*` settings become tab visibility. | Later, as declarative pages | `ui.page` |
 | `home.shelf` | Recent games row, Quick Resume, living-room rows | v1 | `library.read` |
 | `library.collection` | The Library rail's game lists (Installed, All games, Emulated, Apps, Hidden); the store filter stays a filter inside them | v1 | `library.read` |
-| `game.action` | Options menu (≡) and game page buttons | v1 | `library.read`, plus `game.launch` if it launches |
+| `game.action` | Options menu (≡) | v1 | `library.read`, plus `game.launch` if it launches |
+| `gamepage.action` | The game page's buttons after the main one: the store picker, ≡ Options, Pause and Cancel | Later, once the layout renderer can draw a plugin's button | `library.read` |
 | `settings.category` / `settings.rows` | Every Settings category | v1, a plugin's own settings page | none |
 | `gamemenu.tile` | In-game menu entries (More, Game Bar, Task View, …) | v1.1 | `ingame.menu` |
 | `hud.metric` | FPS, power, temperature and other HUD lines | v1.1 | `ingame.hud` |
@@ -430,8 +431,7 @@ Progress:
   and its download; the details under the rows aren't contributions). Adding a built-in tab, Settings category or
   ≡ Options row is one registration call, with no switch to edit; a new tab's view still needs its place in the frame's
   XAML. The surface contracts and the built-in contributions' IDs are written down in
-  [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
-  page's buttons as game actions, and a notice from the registry so the shell
+  [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, and a notice from the registry so the shell
   rebuilds what's showing when a plugin's contributions come or go (phase 6).
 - **Settings rows** (branch `settings-rows`). `settings.rows` is a group of rows of one Settings category, by the
   category's ID: an order hint among the category's groups, visible for the layout, built afresh on every build of
@@ -471,6 +471,18 @@ Progress:
   registry; `LibrarySurface` registers the built-ins, takes a collection's name from it, and keeps what it draws
   specially for a built-in (the headings, Emulated's square cells, the status line, the empty text, how hidden and
   emulated tiles look) by its ID, drawing a collection it doesn't know as Installed. The Library's feeds give IDs.
+- **The game page's buttons** (branch `gamepage-actions`). `gamepage.action` is a button in the game page's row after
+  the main one (`GamePageAction`: its element on the page and what pressing it does, generic over the element so the
+  model stays free of XAML), visible for `GamePageState` (the copy picked and whether it downloads). It is a point of
+  its own rather than `game.action`: ≡ Options' rows are actions on a game drawn as rows from data, while the page's
+  row has its own elements, and two of its entries (the store picker and ≡ itself) aren't actions on a game. The main
+  button (Play, Open, Resume, Install, Buy, Get) stays Scarlett's own. The built-ins, the store picker, ≡ Options,
+  Pause and Cancel, are registered by `GamePageViewModel.AddBuiltInButtons` with the IDs they had and their rules as
+  static methods of the model, which the tests register through as well. The three fixed button lists are gone:
+  `GamePageViewModel.Actions` is the main button (unless the copy picked downloads) and then the registered buttons
+  that show, asked of the registry again only when the state changes or the page is built; a registered button's
+  press is its own. `GamePageSurface` registers the built-ins with their elements, finds a button's element through
+  the registry and clears the focus ring on every registered one.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
   and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
   for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the
