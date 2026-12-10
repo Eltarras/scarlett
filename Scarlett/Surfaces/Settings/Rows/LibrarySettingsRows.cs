@@ -1,0 +1,108 @@
+using Scarlett.Controls;
+using Scarlett.HostApi;
+using Scarlett.Services;
+using Scarlett.Services.Downloads;
+using Scarlett.Services.Library;
+using System.Linq;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// Settings → Library: the sources the library takes games from, adding games, apps and emulated games by hand, what
+    /// the Library shows, and its upkeep, a group of rows each. The Library follows a change by itself (setting.changed).
+    /// </summary>
+    internal sealed class LibrarySettingsRows : SettingsRowsBase
+    {
+        private static readonly string[] LibrarySources = { "Steam", "Xbox", "Epic", "GOG" };
+
+        public LibrarySettingsRows(SettingsRowsContext context) : base(context) { }
+
+        public override void Register()
+        {
+            AddCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
+            AddRows("library.sources", SettingsViewModel.LibraryId, 0, SourceRows);
+            AddRows("library.add", SettingsViewModel.LibraryId, 100, AddingRows);
+            AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
+            AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
+        }
+
+        /// <summary>A switch for each source the library takes games from (library.sources).</summary>
+        private static PadRow[] SourceRows()
+        {
+            var d = SettingsStore.Data;
+            PadRow SourceToggle(string name) => new()
+            {
+                Label = name,
+                Glyph = "",
+                IsOn = () => !d.DisabledSources.Contains(name),
+                Detail = L10n.Format("IncludeGamesFrom0InYourLibrary", name),
+                Adjust = dir =>
+                {
+                    if (!d.DisabledSources.Remove(name)) d.DisabledSources.Add(name);
+                    Saved(nameof(d.DisabledSources));
+                    _ = LibraryService.ForceRefreshAsync();
+                },
+            };
+            return
+            [
+                PadRow.Section(L10n.Get("Sources")),
+                .. LibrarySources.Select(SourceToggle),
+            ];
+        }
+
+        /// <summary>Adding a game, an app or emulated games (library.add).</summary>
+        private PadRow[] AddingRows()
+        {
+            return
+            [
+                PadRow.Section(L10n.Get("Add")),
+                new() { Label = L10n.Get("AddAGame2"), Glyph = "", OpensPage = true,
+                    Detail = L10n.Get("AddAGame2Description"), Invoke = () => Host.OpenAddProgram(false) },
+                new() { Label = L10n.Get("AddAnApp2"), Glyph = "", OpensPage = true,
+                    Detail = L10n.Get("AddAnApp2Description"), Invoke = () => Host.OpenAddProgram(true) },
+                new() { Label = L10n.Get("AddEmulatedGames2"), Glyph = "", OpensPage = true,
+                    Detail = L10n.Get("AddEmulatedGames2Description"), Invoke = Host.OpenAddEmulated },
+            ];
+        }
+
+        /// <summary>What the Library shows (library.display).</summary>
+        private static PadRow[] DisplayRows()
+        {
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("Display")),
+                new() { Label = L10n.Get("EmulatedCartridges"), Glyph = "",
+                    Detail = L10n.Get("EmulatedCartridgesDescription"),
+                    IsOn = () => !d.HideEmulatedCartridges,
+                    Adjust = _ => { d.HideEmulatedCartridges = !d.HideEmulatedCartridges; Saved(nameof(d.HideEmulatedCartridges)); } },
+            ];
+        }
+
+        /// <summary>Scanning the sources again, the artwork, the store lists, and where Epic games are installed (library.maintenance).</summary>
+        private PadRow[] MaintenanceRows()
+        {
+            return
+            [
+                PadRow.Section(L10n.Get("Maintenance")),
+                new() { Label = L10n.Get("RefreshLibraryNow"), Glyph = "", Detail = L10n.Get("ScanYourSourcesForChanges"),
+                    Invoke = () => { _ = LibraryService.ForceRefreshAsync(); Host.ShowToast(L10n.Get("RefreshingLibrary")); } },
+                new() { Label = L10n.Get("ReDownloadAllArtwork"), Glyph = "", OpensPage = true,
+                    Detail = L10n.Get("ReDownloadAllArtworkDescription"),
+                    Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); HostEvents.ArtworkCleared(); Host.ShowToast(L10n.Get("DownloadingArtwork")); }) },
+                new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
+                    Invoke = () => { Shell.RefreshStoreLists(); Host.ShowToast(L10n.Get("StoreListsWillRefresh")); } },
+                new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase },
+            ];
+        }
+
+        /// <summary>"All sources", "No sources", or the ones on ("Steam, Epic").</summary>
+        private static string LibrarySummary()
+        {
+            var on = LibrarySources.Where(source => !SettingsStore.Data.DisabledSources.Contains(source)).ToList();
+            return on.Count == LibrarySources.Length ? L10n.Get("AllSources")
+                : on.Count == 0 ? L10n.Get("NoSources")
+                : string.Join(", ", on);
+        }
+    }
+}
