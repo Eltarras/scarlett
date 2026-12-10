@@ -51,17 +51,11 @@ namespace Scarlett.Services
 
     /// <summary>
     /// One menu, in two contexts. Over a game it has every tab and opens on the game. Over Home (Scarlett in front, no
-    /// game) there is no game to show, so it opens on System, which holds what the View button's panel used to.
+    /// game) there is no game to show, so it opens on System, which holds what the View button's panel used to. The tabs
+    /// themselves, in each context, are the menu's entries (Surfaces.GameMenuEntries).
     /// </summary>
     internal static class ScarlettMenu
     {
-        // System (power, sleep, Settings) is last, at the far end from the game.
-        private static readonly MenuTab[] InGameTabs = { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System };
-        private static readonly MenuTab[] HomeTabs = { MenuTab.Performance, MenuTab.Controller, MenuTab.System };
-
-        /// <summary>The tabs in order, left to right.</summary>
-        public static IReadOnlyList<MenuTab> Tabs(bool home) => home ? HomeTabs : InGameTabs;
-
         /// <summary>The saved value for the top bar (the default).</summary>
         public const string TopBarValue = "top";
         /// <summary>The saved value for the side rail.</summary>

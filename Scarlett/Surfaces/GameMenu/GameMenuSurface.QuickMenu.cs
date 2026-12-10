@@ -10,14 +10,17 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The quick menu: Scarlett's sidebar over a running game or app, which keeps running and drawing beside it (nothing
-    /// is paused, frozen or copied, and the performance overlay stays up, moved clear of it). It is the Home sidebar's
-    /// frame (BuildSidebarFrame) in a window of its own at the left of the game's display, which takes the focus as Game
-    /// Bar does, so the game stops reading the controller while it is open. Tabs: Performance (the Power tile and the
-    /// quick tiles), Controller and System, as in the menu over Home; a Full menu row (Y) hands over to the full in-game
-    /// menu over a library game. It is this surface's third presentation and shares its state (<see cref="_menuOpen"/>,
-    /// the model's tabs and cursor, the rows and tiles) with the other two: one menu is open at a time. MainWindow decides
-    /// when it opens (QuickMenu.ForAction, ScarlettMenu.Decide); the shell checks it may (ShellPage.OpenQuickMenu).
+    /// The quick menu, shown as "Quick access": Scarlett's sidebar over a running game or app, which keeps running and
+    /// drawing beside it (nothing is paused, frozen or copied, and the performance overlay stays up, moved clear of it).
+    /// It takes Game Bar's place. It is the Home sidebar's frame (BuildSidebarFrame) in a window of its own at the left of
+    /// the game's display, which takes the focus as Game Bar does, so the game stops reading the controller while it is
+    /// open. Tabs, as the model lists them (GameMenuEntries): Game (the game's header, Resume, Home / Suspend / Close game
+    /// and the games to switch to: GameMenuSurface.QuickGameTab.cs), Command Center (the Power tile and the quick tiles,
+    /// the widget's among them; it opens there, QuickMenu.Opening), Controller and System; a Full menu row (Y) hands over
+    /// to the full in-game menu over a library game. It is this surface's third presentation and shares its state
+    /// (<see cref="_menuOpen"/>, the model's tabs and cursor, the rows and tiles, the Game tab's commands) with the other
+    /// two: one menu is open at a time. MainWindow decides when it opens (QuickMenu.ForAction, ScarlettMenu.Decide); the
+    /// shell checks it may (ShellPage.OpenQuickMenu).
     /// </summary>
     internal sealed partial class GameMenuSurface
     {
@@ -50,7 +53,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public event Action<Game?, IntPtr>? QuickMenuFailed;
 
-        /// <summary>The quick menu shows its Performance tab: the quick tiles, two across.</summary>
+        /// <summary>Quick access shows its Command Center tab (the Performance tab): the quick tiles, two across.</summary>
         private bool QuickMenuTilesShown => _menuQuick && _model.Tab == MenuTab.Performance;
 
         /// <summary>
@@ -294,8 +297,8 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// Home from the quick menu (its System tab's Home row, and rows that open one of Scarlett's pages): Scarlett comes
-        /// to the front first, while the sidebar still has the focus to hand on, and the game keeps running behind it.
+        /// Home from Quick access (its Game tab's Home tile, and rows that open one of Scarlett's pages): Scarlett comes to
+        /// the front first, while the sidebar still has the focus to hand on, and the game keeps running behind it.
         /// </summary>
         private void QuickMenuGoHome()
         {
@@ -314,14 +317,37 @@ namespace Scarlett.Surfaces
         /// <summary>The quick menu's frame: the Home sidebar's, in its own window, opaque and still.</summary>
         private void BuildQuickSidebar(Grid visuals) => BuildSidebarFrame(visuals, quick: true);
 
-        /// <summary>The quick menu's Performance tab: the quick tiles two across, Power over the whole width, then Refresh rate.</summary>
+        /// <summary>
+        /// Quick access's Command Center tab: the quick tiles two across, Power over the whole width, then the widget's
+        /// own (the frame rate limit, the game profile, desktop controls) and Refresh rate.
+        /// </summary>
         private void BuildQuickPerformanceTab()
         {
-            var tiles = BuildQuickTileGrid(2, refreshRate: true);
+            var tiles = BuildQuickTileGrid(2, quick: true);
             tiles.Width = MenuListWidth;
             tiles.HorizontalAlignment = HorizontalAlignment.Left;
             tiles.Margin = new Thickness(0, 6, 0, 24);
             _menuBody!.Children.Add(new ScrollViewer { Content = tiles, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+        }
+
+        /// <summary>
+        /// The sidebar's foot part in Quick access: clock and battery (<paramref name="status"/>, ApplyMenuState fills them
+        /// in) on the left, the button hints on the right.
+        /// </summary>
+        private static Grid QuickSidebarFoot(TextBlock status, FrameworkElement hints)
+        {
+            var foot = new Grid { Margin = new Thickness(0, 12, 0, 0) };
+            foot.ColumnDefinitions.Add(new ColumnDefinition());
+            foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            status.Margin = new Thickness(6, 0, 6, 0);
+            status.FontSize = TypeRamp.BodySmall;
+            status.VerticalAlignment = VerticalAlignment.Center;
+            foot.Children.Add(status);
+            hints.Margin = new Thickness(0);
+            hints.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetColumn(hints, 1);
+            foot.Children.Add(hints);
+            return foot;
         }
 
         /// <summary>The Full menu row at the foot of every tab, where it is offered: last in the focus order, and Y from anywhere.</summary>

@@ -53,29 +53,59 @@ namespace Scarlett.Tests
                     "gamemenu.resume", "gamemenu.select", "gamemenu.suspend", "gamemenu.switch-to.select", "gamemenu.tab.next",
                     "gamemenu.tab.previous", "gamemenu.tab.select" },
                 model.ActionIds.OrderBy(id => id, StringComparer.Ordinal));
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "hz" },
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "profile", "desk", "hz" },
                 new[] { GameMenuViewModel.PowerTile, GameMenuViewModel.BrightnessTile, GameMenuViewModel.VolumeTile,
                     GameMenuViewModel.OverlayTile, GameMenuViewModel.RsrTile, GameMenuViewModel.Fsr4Tile, GameMenuViewModel.FrameGenTile,
+                    GameMenuViewModel.FrameLimitTile, GameMenuViewModel.GameProfileTile, GameMenuViewModel.DesktopControlsTile,
                     GameMenuViewModel.RefreshRateTile });
+            Assert.Equal(new[] { "game", "performance", "controller", "system" }, GameMenuEntries.Tabs.Select(e => e.Id));
         }
 
         [Fact]
-        public void TheQuickMenuHasItsOwnTabsAndOnlyHomeOfTheGameButtons()
+        public void QuickAccessHasEveryTabAndOpensOnCommandCenter()
         {
-            var h = new Harness(new SuspendedGame { Key = "steam:b", Name = "B" });
-            var model = h.Model;
+            var model = new Harness().Model;
             model.OpenQuick("steam:a", fullMenu: true);
             Assert.True(model.Quick);
             Assert.False(model.OverHome);
             Assert.Equal("quick", model.Read(GameMenuViewModel.ContextFeed));
-            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, model.Tabs);
+            Assert.Equal(QuickMenu.Opening, model.Tab);
             Assert.Equal(MenuTab.Performance, model.Tab);
-            Assert.Empty((IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
-            Assert.False(model.Run(GameMenuViewModel.Resume));
-            Assert.False(model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
-            Assert.True(model.Run(GameMenuViewModel.Home));
+            Assert.Equal("gamemenu.performance:0", model.FocusId);
+        }
+
+        [Fact]
+        public void QuickAccessOverALibraryGameHasEveryGameButtonAndSwitchTo()
+        {
+            var h = new Harness(Frozen("steam:a", 1), Frozen("steam:b", 5));
+            var model = h.Model;
+            model.OpenQuick("steam:a", fullMenu: true);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game" },
+                (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.Equal(new[] { "steam:b" }, ((List<SuspendedGame>)model.Read(GameMenuViewModel.SwitchToFeed)!).Select(g => g.Key));
+            foreach (var id in new[] { GameMenuViewModel.Resume, GameMenuViewModel.Home, GameMenuViewModel.Suspend, GameMenuViewModel.CloseGame })
+                Assert.True(model.Run(id));
+            Assert.True(model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
             Assert.True(model.Run(GameMenuViewModel.FullMenu));
-            Assert.Equal(new[] { GameMenuViewModel.Home, GameMenuViewModel.FullMenu }, h.Pressed.Select(p => p.Id));
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home", "gamemenu.suspend", "gamemenu.close-game", "gamemenu.switch-to.select", "gamemenu.full-menu" },
+                h.Pressed.Select(p => p.Id));
+        }
+
+        [Fact]
+        public void QuickAccessOverAnAppOffersNeitherSuspendNorCloseGame()
+        {
+            var h = new Harness(Frozen("steam:b", 5), Frozen("steam:c", 1));
+            var model = h.Model;
+            model.OpenQuick("", fullMenu: false);
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.home" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.ActionsFeed)!);
+            Assert.False(model.Run(GameMenuViewModel.Suspend));
+            Assert.False(model.Run(GameMenuViewModel.CloseGame));
+            // Every suspended game can be switched to: none of them is in front.
+            Assert.Equal(new[] { "steam:c", "steam:b" }, ((List<SuspendedGame>)model.Read(GameMenuViewModel.SwitchToFeed)!).Select(g => g.Key));
+            Assert.True(model.Run(GameMenuViewModel.Resume));
+            Assert.True(model.Run(GameMenuViewModel.SwitchTo, "steam:b"));
+            Assert.Equal(new[] { "gamemenu.resume", "gamemenu.switch-to.select" }, h.Pressed.Select(p => p.Id));
         }
 
         [Fact]
@@ -91,23 +121,55 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheTriggersStepPowerOnTheQuickMenusPerformanceTab()
+        public void TheTriggersStepPowerOnQuickAccessCommandCenterTab()
         {
             var model = new Harness().Model;
             model.OpenQuick("steam:a", fullMenu: false);
             Assert.True(model.TriggersStepPower);
             model.Run(GameMenuViewModel.NextTab);
             Assert.False(model.TriggersStepPower);
+            model.Run(GameMenuViewModel.SelectTab, MenuTab.Game);
+            Assert.False(model.TriggersStepPower);
         }
 
         [Fact]
-        public void TheQuickMenuAddsTheRefreshRateTileLast()
+        public void CommandCenterHasTheWidgetsTilesInItsOrder()
         {
             var model = new Harness().Model;
-            var tiles = model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true), refreshRate: true);
-            Assert.Equal(GameMenuViewModel.RefreshRateTile, tiles[^1]);
-            Assert.DoesNotContain(GameMenuViewModel.RefreshRateTile,
-                model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true)));
+            var device = new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true,
+                FrameLimit: true, GameProfile: true, DesktopControls: true);
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "profile", "desk", "hz" }, model.PickTiles(device, quick: true));
+            // The full menu's Game tab keeps its own.
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, model.PickTiles(device));
+        }
+
+        [Fact]
+        public void CommandCenterLeavesOutWhatDoesNotApply()
+        {
+            // No power control: no frame rate limit or game profile (the Performance tab's rows are in its power card).
+            Assert.Equal(new[] { "vol", "ov", "desk", "hz" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false,
+                    FrameLimit: true, GameProfile: true, DesktopControls: true), quick: true));
+            // No game in front, no frame rate limit in the driver, nothing for desktop controls.
+            Assert.Equal(new[] { "power", "vol", "ov", "hz" }, GameMenuViewModel.TilesFor(
+                new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), quick: true));
+        }
+
+        [Fact]
+        public void EntriesGoByTheirOrderHintsThenAsListed()
+        {
+            var entries = new[]
+            {
+                new GameMenuEntry<string, bool>("b", "b", 100),
+                new GameMenuEntry<string, bool>("a", "a", 0, on => on),
+                new GameMenuEntry<string, bool>("c", "c", 100),
+                new GameMenuEntry<string, bool>("between", "between", 50),
+            };
+            Assert.Equal(new[] { "a", "between", "b", "c" }, GameMenuEntries.Pick(entries, true));
+            Assert.Equal(new[] { "between", "b", "c" }, GameMenuEntries.Pick(entries, false));
+            // The built-ins are a hundred apart, so something can go between any two.
+            foreach (var hints in new[] { GameMenuEntries.Tabs.Select(e => e.Order), GameMenuEntries.Actions.Select(e => e.Order), GameMenuEntries.Tiles.Select(e => e.Order) })
+                Assert.All(hints.Zip(hints.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 100));
         }
 
         [Fact]
@@ -311,7 +373,8 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" },
                 model.PickTiles(new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true)));
             Assert.Equal(new[] { "vol", "ov", "fsr4" },
-                model.PickTiles(new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: true, FrameGen: false)));
+                model.PickTiles(new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: true, FrameGen: false,
+                    FrameLimit: true, GameProfile: true, DesktopControls: true)));
             Assert.Equal(new[] { "vol", "ov", "fsr4" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
         }
 

@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -6,11 +7,14 @@ namespace Scarlett.Tests
     public class QuickMenuTests
     {
         [Fact]
-        public void ItHasNoGameTabAndOpensOnPerformance()
+        public void ItHasEveryTabAndOpensOnCommandCenter()
         {
-            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, QuickMenu.Tabs);
+            var tabs = GameMenuEntries.TabsIn(GameMenuViewModel.QuickContext);
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, tabs);
             Assert.Equal(MenuTab.Performance, QuickMenu.Opening);
-            Assert.Contains(QuickMenu.Opening, QuickMenu.Tabs);
+            Assert.Contains(QuickMenu.Opening, tabs);
+            // Not over a library game too: the Game tab still has Resume, Home and the games to switch to.
+            Assert.Equal(tabs, GameMenuEntries.Pick(GameMenuEntries.Tabs, new GameMenuWhere(GameMenuViewModel.QuickContext, HasGame: false)));
         }
 
         [Theory]

@@ -50,8 +50,10 @@ namespace Scarlett.Surfaces
     /// window can't have the focus. The panels it opens (Settings, the controller maps, the living room's Quick
     /// settings), the resume screen and the tour are the shell's, reached through <see cref="IShellHost"/>.
     ///
-    /// The same menu is also the quick menu (GameMenuSurface.QuickMenu.cs): the Home sidebar's frame in a window of its
-    /// own beside a game or app that keeps running. One of the three is open at a time.
+    /// The same menu is also the quick menu, shown as "Quick access" (GameMenuSurface.QuickMenu.cs and .QuickGameTab.cs):
+    /// the Home sidebar's frame in a window of its own beside a game or app that keeps running, with every tab. One of the
+    /// three is open at a time. Which tabs, Game tab buttons and quick tiles show, in what order, is the model's
+    /// (GameMenuEntries); the view draws each by its ID.
     /// </summary>
     internal sealed partial class GameMenuSurface : ISurface
     {
@@ -173,7 +175,7 @@ namespace Scarlett.Surfaces
         }
 
         // Names live in resources, so they are read on first use: the type can be touched before the app's resources exist.
-        private static readonly Lazy<string[]> MenuTabsOnce = new(() => ScarlettMenu.Tabs(home: false).Select(MenuTabName).ToArray());
+        private static readonly Lazy<string[]> MenuTabsOnce = new(() => GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext).Select(MenuTabName).ToArray());
         /// <summary>The in-game menu's tab names, for previews of it (setup).</summary>
         internal static string[] MenuTabs => MenuTabsOnce.Value;
 
@@ -184,6 +186,9 @@ namespace Scarlett.Surfaces
             MenuTab.System => L10n.Get("System"),
             _ => L10n.Get("Controller"),
         };
+
+        /// <summary>A tab's name in the menu open now: Quick access names its Performance tab Command Center, after the widget it replaces.</summary>
+        private string TabName(MenuTab tab) => _menuQuick && tab == MenuTab.Performance ? L10n.Get("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
@@ -1029,6 +1034,12 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void HandFocusFromMenuWindow(IntPtr window)
         {
+            // Quick access's own window has the focus the same way (Home, Suspend, Close game and Switch to from its Game tab).
+            if (QuickOpen && _quickWindow != null && GameSession.IsForeground(_quickWindow.Handle))
+            {
+                LaunchMonitor.BringToFront(window);
+                return;
+            }
             if (_menuTakesFocus && !_menuInShell && _menuFocusWindow != null && GameSession.IsForeground(_menuFocusWindow.Handle))
                 LaunchMonitor.BringToFront(window);
         }
@@ -1260,10 +1271,12 @@ namespace Scarlett.Surfaces
             _menuDialog = new Border
             {
                 Background = Paint(Palette.SurfaceRaised), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(1),
-                CornerRadius = Shape.CornerXXL, Padding = new Thickness(30, 26, 30, 26), Width = 620,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = panel,
+                CornerRadius = Shape.CornerXXL, Padding = _menuSidebar != null ? new Thickness(22, 20, 22, 20) : new Thickness(30, 26, 30, 26),
+                VerticalAlignment = VerticalAlignment.Center, Child = panel,
             };
-            var scrim = new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
+            // Centred over a game; inside the sidebar in Quick access, where Close game is on its Game tab.
+            PlaceOverMenu(_menuDialog, 620);
+            var scrim = MenuScrim();
             scrim.Children.Add(_menuDialog);
             _menuDialog = new Border { Child = scrim };
             GameMenuOverlay.Children.Add(_menuDialog);
@@ -1523,7 +1536,7 @@ namespace Scarlett.Surfaces
                 _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Paint(Palette.Clear);
             }
             if (_menuCloseHint != null)
-                _menuCloseHint.Visibility = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count && _menuItems[_model.Cursor].Close != null ? Visibility.Visible : Visibility.Collapsed;
+                _menuCloseHint.Visibility = _model.Cursor >= 0 && _model.Cursor < _menuItems.Count && (_menuItems[_model.Cursor].Close != null || _menuItems[_model.Cursor].Suspended != null) ? Visibility.Visible : Visibility.Collapsed;
             if (_menuHintsNormal != null) _menuHintsNormal.Visibility = _menuGrabbed == null ? Visibility.Visible : Visibility.Collapsed;
             if (_menuHintsGrab != null) _menuHintsGrab.Visibility = _menuGrabbed != null ? Visibility.Visible : Visibility.Collapsed;
             UpdateMenuDetail();
@@ -1655,8 +1668,10 @@ namespace Scarlett.Surfaces
                     if (!_menuOpen || _menuVisuals != visuals) return;
                     if (started < _menuLocalAt.AddMilliseconds(300)) return; // older than a change just made here
                     _menuState = st;
-                    // The Game tab was built before the state said which quick tiles apply (the brightness one): again.
-                    if ((_model.Tab == MenuTab.Game || QuickMenuTilesShown) && _menuTileIds != null && _menuGrabbed == null && _menuTileIds.Contains("bright") != BrightnessTile(st))
+                    // The tiles were built before the state said which of them apply (brightness, and in Quick access the
+                    // frame rate limit, the game profile and desktop controls), or that has changed since: again.
+                    if ((_model.Tab == MenuTab.Game || QuickMenuTilesShown) && _menuTileIds != null && _menuTileDevice != null && _menuGrabbed == null
+                        && !_menuTileIds.SequenceEqual(GameMenuViewModel.TilesFor(StateTileDevice(_menuTileDevice, st), QuickMenuTilesShown)))
                     {
                         FillMenuRows();
                         return;
@@ -1802,6 +1817,96 @@ namespace Scarlett.Surfaces
         private void MenuToggleRsr() => MenuGfxResult(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null));
         private void MenuToggleFsr4() => MenuGfxResult(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On));
         private void MenuToggleFrameGen() => MenuGfxResult(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On));
+
+        // The frame rate limit (the Performance tab's row, Quick access's tile): with Game profile on it is the game's own,
+        // otherwise (and over Home) the default (FrameLimit).
+        private static JsonObject? MenuFrtc(JsonObject? st) => Obj(Obj(st, "gfx"), "frtc");
+        private static bool MenuFrameLimitSupported(JsonObject? st) => Bool(MenuFrtc(st), "sup") == true;
+        private static int MenuFrameLimitNow(JsonObject? st) => Bool(MenuFrtc(st), "on") == true ? (int)(Num(MenuFrtc(st), "fps") ?? 0) : 0;
+        private static string MenuFrameLimitLabel(int fps) => fps > 0 ? $"{fps} FPS" : L10n.Get("Off");
+
+        /// <summary>The limit the menu shows and changes: over Home the default, otherwise what the driver has now.</summary>
+        private int MenuFrameLimit(JsonObject? st) => _menuHome ? (int)(Num(MenuFrtc(st), "def") ?? MenuFrameLimitNow(st)) : MenuFrameLimitNow(st);
+
+        private static List<int> MenuFrameLimitSteps(JsonObject st, int cur) =>
+            FrameRateLimits.Steps((int)(Num(MenuFrtc(st), "min") ?? 0), (int)(Num(MenuFrtc(st), "max") ?? 0), (int)(Num(Obj(st, "disp"), "hz") ?? 0), cur);
+
+        private void MenuSetFrameLimit(int next)
+        {
+            var cmd = new JsonObject { ["t"] = "gfx", ["what"] = "frtc", ["on"] = next > 0 };
+            if (next > 0) cmd["fps"] = next;
+            if (_menuHome) cmd["scope"] = "default";
+            if (CommandCenterBridge.Run(cmd) != null) { ShowToast(L10n.Get("NotAvailableWithThisGraphicsDriver")); return; }
+            Local(s2 =>
+            {
+                var f = Sub(Sub(s2, "gfx"), "frtc");
+                // Over Home the default changes; what the driver has is a running game's business.
+                if (_menuHome) { f["def"] = next; return; }
+                f["on"] = next > 0;
+                if (next > 0) f["fps"] = next;
+            });
+        }
+
+        /// <summary>The frame rate limits in a list over the menu (the row full screen, the tile in Quick access).</summary>
+        private void MenuPickFrameLimit()
+        {
+            var st = _menuState; if (st == null || !MenuFrameLimitSupported(st)) return;
+            int cur = MenuFrameLimit(st);
+            OpenPicker(L10n.Get("FrameRateLimit"), MenuFrameLimitSteps(st, cur).Select(fps => (MenuFrameLimitLabel(fps), fps == cur, (Action)(() => { MenuSetFrameLimit(fps); ApplyMenuState(); }))).ToList());
+        }
+
+        /// <summary>
+        /// Game profile on or off for the game in front (the Performance tab's row, Quick access's tile): on, it keeps its
+        /// own power settings for both power sources, starting from the defaults; off, it uses the defaults.
+        /// </summary>
+        private void MenuToggleGameProfile()
+        {
+            var st = _menuState; if (st == null) return;
+            bool on = !MenuProfileOn(st);
+            var d = Obj(Obj(st, "watts"), "default");
+            var dm = Obj(Obj(Obj(st, "watts"), "manual"), "default");
+            foreach (var src in new[] { "battery", "plugged" })
+                CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = "game", ["src"] = src, ["w"] = on ? (int)(Num(d, src) ?? 0) : -1, ["manual"] = on && Bool(dm, src) == true });
+            RefreshMenuState();
+        }
+
+        /// <summary>
+        /// Desktop controls on or off for the app or game in front, as the Command Center widget's tile turns them
+        /// (DesktopControlsService, through the widget's command); Scarlett says so in its pill.
+        /// </summary>
+        private void MenuToggleDesktopControls()
+        {
+            bool on = Bool(Obj(_menuState, "desk"), "on") == true;
+            CommandCenterBridge.Run(new JsonObject { ["t"] = "desktop" });
+            Local(s2 => Sub(s2, "desk")["on"] = !on);
+        }
+
+        // The device the quick tiles were last built for (MenuTileDevice), so the state can say when they change.
+        private GameMenuDevice? _menuTileDevice;
+
+        /// <summary>
+        /// What the device and the state say about the quick tiles (GameMenuViewModel.TilesFor). The graphics driver is only
+        /// asked where its tiles can show: a living-room PC may have any graphics card.
+        /// </summary>
+        private GameMenuDevice MenuTileDevice(JsonObject? st)
+        {
+            var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Read();
+            return StateTileDevice(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, Brightness: true,
+                amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true), st);
+        }
+
+        /// <summary>
+        /// <paramref name="device"/> with what the state says (none yet: what is likely, as the Performance tab assumes):
+        /// the screen's brightness, the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
+        /// desktop controls can be turned on for.
+        /// </summary>
+        private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
+        {
+            Brightness = BrightnessTile(st),
+            FrameLimit = st == null || MenuFrameLimitSupported(st),
+            GameProfile = st == null ? _menuGame != null : Obj(st, "game") != null && Bool(st, "scarlett") != false,
+            DesktopControls = st == null ? DesktopControlsService.LastApp != null : Obj(st, "desk") != null,
+        };
 
         /// <summary>
         /// "Now drawing 14.2 W" under the power rows' description, while there is a reading (PowerService.SystemDrawWatts,
@@ -2338,41 +2443,7 @@ namespace Scarlett.Surfaces
             _menuStatus = new TextBlock { FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Medium, Margin = new Thickness(6, 0, 6, 16) };
             if (!quick) layout.Children.Add(_menuStatus);
 
-            var strip = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            strip.ColumnDefinitions.Add(new ColumnDefinition());
-            strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            strip.Children.Add(TabGlyph("LB"));
-            // Icons only; a dot under the current one (MoveTabDot) shows where you are.
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 26, HorizontalAlignment = HorizontalAlignment.Center };
-            _tabIcons.Clear();
-            _tabDotIndex = -1;
-            foreach (var tab in _model.Tabs)
-            {
-                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.TitleSmall };
-                var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, MenuTabName(tab));
-                t.Tapped += (_, _) => SetMenuTab(tab);
-                icon.OpacityTransition = new ScalarTransition { Duration = TabFade };
-                _menuTabMarks.Add(on => icon.Opacity = on ? 1 : 0.55);
-                _tabIcons.Add(t);
-                row.Children.Add(t);
-            }
-            _tabDotCanvas = new Canvas { Height = TabDotSize, Margin = new Thickness(0, 4, 0, 0) };
-            BuildTabDot(_tabDotCanvas, vertical: false, TabDotSize, TabDotSize);
-            var icons = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
-            icons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            icons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            icons.Children.Add(row);
-            Grid.SetRow(_tabDotCanvas, 1);
-            icons.Children.Add(_tabDotCanvas);
-            // Placed once the icons have a size (and again if they are laid out anew), without the slide.
-            icons.SizeChanged += (_, _) => MoveTabDot(_model.TabIndex, animate: false);
-            Grid.SetColumn(icons, 1);
-            strip.Children.Add(icons);
-            var rb = TabGlyph("RB");
-            Grid.SetColumn(rb, 2);
-            strip.Children.Add(rb);
+            var strip = SidebarTabStrip();
             Grid.SetRow(strip, 1);
             layout.Children.Add(strip);
 
@@ -2381,27 +2452,14 @@ namespace Scarlett.Surfaces
             layout.Children.Add(_menuBody);
             if (quick) layout.RowDefinitions[0].Height = new GridLength(0); // no clock at the top: it is along the foot
 
-            var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new Thickness(6, 12, 0, 0) };
-            var prompts = new List<(string, string)> { ("A", L10n.Get("Select")), ("B", L10n.Get("Close")) };
-            foreach (var (k, l) in prompts)
-                hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { PadPanel.Glyph(k), new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center } } });
+            var hints = SidebarHints();
             if (quick)
             {
-                // The Full menu row (FillMenuRows puts it in, when it is offered), then clock and battery left, hints right.
+                // The Full menu row (FillMenuRows puts it in, when it is offered), then the foot.
                 _quickFullMenuHost = new Grid();
                 Grid.SetRow(_quickFullMenuHost, 3);
                 layout.Children.Add(_quickFullMenuHost);
-                var foot = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-                foot.ColumnDefinitions.Add(new ColumnDefinition());
-                foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                _menuStatus.Margin = new Thickness(6, 0, 6, 0);
-                _menuStatus.FontSize = TypeRamp.BodySmall;
-                _menuStatus.VerticalAlignment = VerticalAlignment.Center;
-                foot.Children.Add(_menuStatus);
-                hints.Margin = new Thickness(0);
-                hints.HorizontalAlignment = HorizontalAlignment.Right;
-                Grid.SetColumn(hints, 1);
-                foot.Children.Add(hints);
+                var foot = QuickSidebarFoot(_menuStatus, hints);
                 Grid.SetRow(foot, 4);
                 layout.Children.Add(foot);
             }
@@ -2424,6 +2482,60 @@ namespace Scarlett.Surfaces
                 _menuSidebar.TranslationTransition = new Vector3Transition { Duration = SidebarSlide };
             }
             visuals.Children.Add(_menuSidebar);
+        }
+
+        /// <summary>
+        /// The sidebar's tab strip part: LB, the tabs' icons as the model lists them, with a dot under the current one
+        /// (MoveTabDot), and RB. A tap on an icon shows its tab.
+        /// </summary>
+        private FrameworkElement SidebarTabStrip()
+        {
+            var strip = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            strip.ColumnDefinitions.Add(new ColumnDefinition());
+            strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            strip.Children.Add(TabGlyph("LB"));
+            // Icons only; a dot under the current one (MoveTabDot) shows where you are.
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 26, HorizontalAlignment = HorizontalAlignment.Center };
+            _tabIcons.Clear();
+            _tabDotIndex = -1;
+            foreach (var tab in _model.Tabs)
+            {
+                var icon = new FontIcon { Glyph = MenuTabGlyph(tab), FontSize = TypeRamp.TitleSmall };
+                var t = new Border { Background = Paint(Palette.Clear), Padding = new Thickness(8, 6, 8, 6), Child = icon };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(t, TabName(tab));
+                t.Tapped += (_, _) => SetMenuTab(tab);
+                icon.OpacityTransition = new ScalarTransition { Duration = TabFade };
+                _menuTabMarks.Add(on => icon.Opacity = on ? 1 : 0.55);
+                _tabIcons.Add(t);
+                row.Children.Add(t);
+            }
+            _tabDotCanvas = new Canvas { Height = TabDotSize, Margin = new Thickness(0, 4, 0, 0) };
+            BuildTabDot(_tabDotCanvas, vertical: false, TabDotSize, TabDotSize);
+            var icons = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+            icons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            icons.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            icons.Children.Add(row);
+            Grid.SetRow(_tabDotCanvas, 1);
+            icons.Children.Add(_tabDotCanvas);
+            // Placed once the icons have a size (and again if they are laid out anew), without the slide.
+            icons.SizeChanged += (_, _) => MoveTabDot(_model.TabIndex, animate: false);
+            Grid.SetColumn(icons, 1);
+            strip.Children.Add(icons);
+            var rb = TabGlyph("RB");
+            Grid.SetColumn(rb, 2);
+            strip.Children.Add(rb);
+            return strip;
+        }
+
+        /// <summary>The sidebar's button hints: A Select, B Close.</summary>
+        private static StackPanel SidebarHints()
+        {
+            var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new Thickness(6, 12, 0, 0) };
+            var prompts = new List<(string, string)> { ("A", L10n.Get("Select")), ("B", L10n.Get("Close")) };
+            foreach (var (k, l) in prompts)
+                hints.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { PadPanel.Glyph(k), new TextBlock { Text = l, FontSize = TypeRamp.BodySmall, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center } } });
+            return hints;
         }
 
         // The tab indicator: a dot under the current tab's icon (the sidebar and the top bar), or a bar beside the current
@@ -2609,11 +2721,14 @@ namespace Scarlett.Surfaces
             _menuDetailTitle = _menuDetailText = _menuDetailExtra = null;
             _menuDetailShown = null;
             _menuTileIds = null;
+            _menuTileDevice = null;
+            if (_menuSidebar != null) _menuCloseHint = null; // the sidebar's is on its Game tab (the full menu's in its footer)
             if (!_menuRail) _menuLiveStatus = null; // the top bar's is in the Game tab's hero
             // The performance overlay would sit on the menu's top bar; it stays only where its own settings are. Over
             // Home it is left alone: the menu isn't over a game there. Beside the quick menu it stays up, moved clear of it.
             if (!_menuHome && !_menuQuick) OverlayService.HideForMenu(_menuOpen && _model.Tab != MenuTab.Performance);
-            if (_model.Tab == MenuTab.Game) BuildMenuGameTab();
+            if (_model.Tab == MenuTab.Game && _menuQuick) BuildQuickGameTab();
+            else if (_model.Tab == MenuTab.Game) BuildMenuGameTab();
             else if (QuickMenuTilesShown) BuildQuickPerformanceTab();
             else BuildMenuSettings(_model.Tab);
             if (_menuQuick) AddQuickFullMenuRow();
@@ -2736,12 +2851,9 @@ namespace Scarlett.Surfaces
             Grid.SetColumnSpan(resume, 3);
             actions.Children.Add(resume);
             AddItem(resume, 0, 0, () => _model.Run(GameMenuViewModel.Resume));
-            var defs = new (string Glyph, string Label, Action Act)[]
-            {
-                ("", L10n.Get("Home"), () => _model.Run(GameMenuViewModel.Home)),
-                ("", L10n.Get("Suspend"), () => _model.Run(GameMenuViewModel.Suspend)),
-                ("", L10n.Get("CloseGame"), () => _model.Run(GameMenuViewModel.CloseGame)),
-            };
+            // The buttons after Resume, as the model lists them (GameMenuEntries.Actions).
+            var defs = _model.Actions.Where(id => id != GameMenuViewModel.Resume)
+                .Select(id => (GameActionLook(id).Glyph, GameActionLook(id).Label, Act: (Action)(() => _model.Run(id)))).ToArray();
             for (int i = 0; i < defs.Length; i++)
             {
                 var d = defs[i];
@@ -2949,7 +3061,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void BuildQuickTiles(Grid main)
         {
-            var tiles = BuildQuickTileGrid(QuickTileColumns, refreshRate: false);
+            var tiles = BuildQuickTileGrid(QuickTileColumns, quick: false);
             Grid.SetRow(tiles, 1);
             Grid.SetColumn(tiles, 1);
             main.Children.Add(tiles);
@@ -2957,17 +3069,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// The quick tiles in a grid <paramref name="columns"/> across, the Power tile two columns wide: the Game tab's
-        /// (four across), or the quick menu's Performance tab (two across, so Power takes the whole width). The quick menu
-        /// adds a Refresh rate tile after the others (<paramref name="refreshRate"/>), whose list A opens.
+        /// (four across), or Quick access's Command Center tab (<paramref name="quick"/>: two across, so Power takes the
+        /// whole width), which has the widget's tiles too (GameMenuViewModel.TilesFor). Which tiles, and in what order, is
+        /// the model's; this draws each by its ID. The tile grid part.
         /// </summary>
-        private Grid BuildQuickTileGrid(int columns, bool refreshRate)
+        private Grid BuildQuickTileGrid(int columns, bool quick)
         {
-            var st0 = _menuState;
-            // The graphics driver is only asked where its tiles can show: a living-room PC may have any graphics card.
-            var amd = DeviceProfile.IsLivingRoom ? null : AmdGraphics.Read();
-            var ids = _model.PickTiles(new GameMenuDevice(PowerService.Supported, DeviceProfile.IsLivingRoom, BrightnessTile(st0),
-                amd?.Rsr.Supported == true, amd?.Fsr4.Supported == true, amd?.FrameGen.Supported == true), refreshRate);
+            var device = MenuTileDevice(_menuState);
+            var ids = _model.PickTiles(device, quick);
             _menuTileIds = ids;
+            _menuTileDevice = device;
 
             int cells = ids.Count + (ids.Contains("power") ? 1 : 0);
             var tiles = new Grid { RowSpacing = QuickTileGap, ColumnSpacing = QuickTileGap, VerticalAlignment = VerticalAlignment.Top };
@@ -3043,6 +3154,15 @@ namespace Scarlett.Surfaces
                         break;
                     case "afmf":
                         Tile("", "AFMF", _ => OnOff(AmdGraphics.Read().FrameGen.On), (OnOff(false), null), toggle: MenuToggleFrameGen);
+                        break;
+                    case GameMenuViewModel.FrameLimitTile:
+                        Tile("\uE916", L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), ("60 FPS", null), toggle: MenuPickFrameLimit);
+                        break;
+                    case GameMenuViewModel.GameProfileTile:
+                        Tile("\uE7FC", L10n.Get("GameProfile"), st => OnOff(MenuProfileOn(st)), (OnOff(true), null), toggle: MenuToggleGameProfile);
+                        break;
+                    case GameMenuViewModel.DesktopControlsTile:
+                        Tile("\uE962", L10n.Get("DesktopControls"), st => OnOff(Bool(Obj(st, "desk"), "on") == true), (OnOff(false), null), toggle: MenuToggleDesktopControls);
                         break;
                     case GameMenuViewModel.RefreshRateTile:
                         Tile("\uE7F4", L10n.Get("RefreshRate"), st => Num(Obj(st, "disp"), "hz") is double hz ? $"{hz:0} Hz" : "—", ("120 Hz", null), toggle: MenuPickRefreshRate);
@@ -3794,40 +3914,14 @@ namespace Scarlett.Surfaces
                     // graphics driver doesn't have one. Full screen it is a dropdown; in the sidebar Left / Right step it.
                     void FrameLimitRow(StackPanel body)
                     {
-                        JsonObject? Frtc(JsonObject? st) => Obj(Obj(st, "gfx"), "frtc");
-                        int FrtcNow(JsonObject? st) => Bool(Frtc(st), "on") == true ? (int)(Num(Frtc(st), "fps") ?? 0) : 0;
-                        int FrtcValue(JsonObject? st) => _menuHome ? (int)(Num(Frtc(st), "def") ?? FrtcNow(st)) : FrtcNow(st);
-                        List<int> FrtcSteps(JsonObject st, int cur) =>
-                            FrameRateLimits.Steps((int)(Num(Frtc(st), "min") ?? 0), (int)(Num(Frtc(st), "max") ?? 0), (int)(Num(Obj(st, "disp"), "hz") ?? 0), cur);
-                        void SetFrtc(int next)
-                        {
-                            var cmd = new JsonObject { ["t"] = "gfx", ["what"] = "frtc", ["on"] = next > 0 };
-                            if (next > 0) cmd["fps"] = next;
-                            if (_menuHome) cmd["scope"] = "default";
-                            if (CommandCenterBridge.Run(cmd) != null) { ShowToast(L10n.Get("NotAvailableWithThisGraphicsDriver")); return; }
-                            Local(s2 =>
+                        if (st0 == null || MenuFrameLimitSupported(st0))
+                            Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), st => MenuFrameLimitLabel(MenuFrameLimit(st)), narrow ? null : MenuPickFrameLimit, !narrow ? null : dir =>
                             {
-                                var f = Sub(Sub(s2, "gfx"), "frtc");
-                                // Over Home the default changes; what the driver has is a running game's business.
-                                if (_menuHome) { f["def"] = next; return; }
-                                f["on"] = next > 0;
-                                if (next > 0) f["fps"] = next;
-                            });
-                        }
-                        string FrtcLabel(int fps) => fps > 0 ? $"{fps} FPS" : L10n.Get("Off");
-                        if (st0 == null || Bool(Frtc(st0), "sup") == true)
-                            Row(body, RowKind.Dropdown, L10n.Get("FrameRateLimit"), st => FrtcLabel(FrtcValue(st)), narrow ? null : () =>
-                            {
-                                var st = St(); if (st == null || Bool(Frtc(st), "sup") != true) return;
-                                int cur = FrtcValue(st);
-                                OpenPicker(L10n.Get("FrameRateLimit"), FrtcSteps(st, cur).Select(fps => (FrtcLabel(fps), fps == cur, (Action)(() => { SetFrtc(fps); ApplyMenuState(); }))).ToList());
-                            }, !narrow ? null : dir =>
-                            {
-                                var st = St(); if (st == null || Bool(Frtc(st), "sup") != true) return;
-                                int cur = FrtcValue(st);
-                                int next = Step(FrtcSteps(st, cur), cur, dir);
-                                if (next != cur) SetFrtc(next);
-                            }, L10n.Get(_menuHome ? "FrameRateLimitDefaultDescription" : "FrameRateLimitDescription"), st => Bool(Frtc(st), "sup") == true);
+                                var st = St(); if (st == null || !MenuFrameLimitSupported(st)) return;
+                                int cur = MenuFrameLimit(st);
+                                int next = Step(MenuFrameLimitSteps(st, cur), cur, dir);
+                                if (next != cur) MenuSetFrameLimit(next);
+                            }, L10n.Get(_menuHome ? "FrameRateLimitDefaultDescription" : "FrameRateLimitDescription"), MenuFrameLimitSupported);
                     }
                     AddCard(_menuHome ? L10n.Get("PowerCard") : L10n.Get(PowerService.Source == PowerSource.Plugged ? "PowerPluggedIn" : "PowerOnBattery"), body =>
                     {
@@ -3855,16 +3949,7 @@ namespace Scarlett.Surfaces
                         else
                         {
                             if (hasGame)
-                                Row(body, RowKind.Switch, L10n.Get("GameProfile"), st => OnOff(MenuProfileOn(st)), null, _ =>
-                                {
-                                    var st = St(); if (st == null) return;
-                                    bool on = !MenuProfileOn(st);
-                                    var d = Obj(Obj(st, "watts"), "default");
-                                    var dm = Obj(Obj(Obj(st, "watts"), "manual"), "default");
-                                    foreach (var src in new[] { "battery", "plugged" })
-                                        CommandCenterBridge.Run(new JsonObject { ["t"] = "watts", ["scope"] = "game", ["src"] = src, ["w"] = on ? (int)(Num(d, src) ?? 0) : -1, ["manual"] = on && Bool(dm, src) == true });
-                                    RefreshMenuState();
-                                }, L10n.Format("On0KeepsItsOwnSettingsOffUsesYourDefaults", _menuGame?.Name ?? ""), on: MenuProfileOn);
+                                Row(body, RowKind.Switch, L10n.Get("GameProfile"), st => OnOff(MenuProfileOn(st)), null, _ => MenuToggleGameProfile(), L10n.Format("On0KeepsItsOwnSettingsOffUsesYourDefaults", _menuGame?.Name ?? ""), on: MenuProfileOn);
                             // Windows isn't offered here: a setting saved with it shows no choice lit, and the value says so.
                             Segments(body, L10n.Get("OperatingMode"), MenuModeChoices.Select(x => L10n.Get(x.Key)).ToArray(),
                                 st => Array.FindIndex(MenuModeChoices, x => x.Id == MenuMode(st)),
@@ -4042,9 +4127,6 @@ namespace Scarlett.Surfaces
             }
             else
             {
-                // The quick menu: Home first, with the game left running (Scarlett comes to the front over it).
-                if (_menuQuick)
-                    Row(cols, RowKind.Button, L10n.Get("Home"), _ => "", () => _model.Run(GameMenuViewModel.Home), null, icon: "\uE80F");
                 if (DeviceProfile.IsLivingRoom)
                     AddCard(L10n.Get("QuickSettings"), body => Row(body, RowKind.Button, L10n.Get("AudioDisplayAndConnections"),
                         _ => "", () => OpenFromMenu(_livingRoom.OpenQuickSettings), null, icon: ""));

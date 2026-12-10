@@ -233,30 +233,44 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `gamemenu.context` | Where it's open: `game` (over a game, every tab), `home` (over Home, without the Game tab) or `quick` (the quick menu: a sidebar beside a game or app that keeps running, with Performance, Controller and System). |
-| `gamemenu.tabs` | Its tabs in order. |
+| `gamemenu.context` | Where it's open: `game` (over a game, every tab), `home` (over Home, without the Game tab) or `quick` (Quick access: a sidebar beside a game or app that keeps running, with every tab, opening on Command Center). |
+| `gamemenu.tabs` | Its tabs in order: `game`, `performance` (named Command Center in Quick access), `controller`, `system`; over Home without `game`. |
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
-| `gamemenu.actions` | The Game tab's buttons (their IDs below); none in the quick menu. |
-| `gamemenu.tiles` | The quick tiles beside them for this device: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf`; the quick menu's Performance tab adds `hz` (refresh rate). |
-| `gamemenu.switch-to` | The suspended games it offers to switch to; none in the quick menu. |
+| `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access `gamemenu.resume` and `gamemenu.home`, and `gamemenu.suspend` and `gamemenu.close-game` over a library game; none over Home. |
+| `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the Game tab's buttons; Quick access's Command Center tab adds `fps` (frame rate limit), `profile` (Game profile), `desk` (desktop controls) and `hz` (refresh rate). |
+| `gamemenu.switch-to` | The suspended games it offers to switch to, latest first, without the game in front; none over Home. |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `gamemenu.resume` | | Back to the game. | Yes, over a game |
-| `gamemenu.home` | | Go Home (from the quick menu, the game keeps running). | Yes, over a game |
+| `gamemenu.resume` | | Back to the game (from Quick access: the sidebar closes). | Yes, over a game |
+| `gamemenu.home` | | Go Home (from Quick access, the game keeps running). | Yes, over a game |
 | `gamemenu.suspend` | | Freeze the game into Quick Resume. | Yes, over a game |
 | `gamemenu.close-game` | | Ask to close the game. | Yes, over a game |
 | `gamemenu.close` | | Close the menu. | Yes |
 | `gamemenu.tab.previous`, `gamemenu.tab.next` | | Move between tabs. | Yes |
 | `gamemenu.tab.select` | tab | Show a tab. | No |
 | `gamemenu.select` | place (int) | Move the cursor. | No |
-| `gamemenu.switch-to.select` | game key | Switch to a suspended game. | No |
+| `gamemenu.switch-to.select` | game key | Switch to a suspended game (suspending the one in front first when Settings say so). | No |
 | `gamemenu.power.previous`, `gamemenu.power.next` | | LT / RT: step the power mode. | No |
-| `gamemenu.full-menu` | | Y in the quick menu over a library game with the in-game menu on: close it and open the full in-game menu. | No |
+| `gamemenu.full-menu` | | Y in Quick access over a library game with the in-game menu on: close it and open the full in-game menu. | No |
+
+Focus ID: `gamemenu.` and the tab's ID, then `:` and the cursor's place (`gamemenu.performance:0`).
+
+The tabs, the Game tab's buttons and the quick tiles are the menu's built-in entries (`GameMenuEntries`, in
+`GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
+`controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100, `gamemenu.suspend` 200,
+`gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
+700, `profile` 800, `desk` 900, `hz` 1000) and a visibility predicate, shaped as registry contributions are. They aren't a
+contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are.
+
+Quick access is the `quick` context of this surface, a sidebar in a window of its own. Its parts, each built on its own:
+the tab strip, the Game tab's header (the game's name and status line), its actions (the Resume bar, then a tile for each
+other button), the Switch to list (with the memory the suspended games hold), the tile grid (Command Center), the Full
+menu row and the foot (clock, battery and hints). The Controller and System tabs are the menu's settings rows.
 
 ## Living-room menus (`livingroom`)
 

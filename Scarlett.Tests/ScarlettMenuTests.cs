@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using Xunit;
 
 namespace Scarlett.Tests
@@ -8,7 +9,7 @@ namespace Scarlett.Tests
         [Fact]
         public void OverAGameTheMenuHasEveryTabAndOpensOnTheGame()
         {
-            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, ScarlettMenu.Tabs(home: false));
+            Assert.Equal(new[] { MenuTab.Game, MenuTab.Performance, MenuTab.Controller, MenuTab.System }, GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext));
             Assert.Equal(MenuTab.Game, ScarlettMenu.Opening(home: false));
         }
 
@@ -16,25 +17,25 @@ namespace Scarlett.Tests
         public void OverHomeThereIsNoGameTabAndItOpensOnSystem()
         {
             // System holds what the View button's panel had: power and Settings.
-            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, ScarlettMenu.Tabs(home: true));
+            Assert.Equal(new[] { MenuTab.Performance, MenuTab.Controller, MenuTab.System }, GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext));
             Assert.Equal(MenuTab.System, ScarlettMenu.Opening(home: true));
         }
 
         [Fact]
         public void BumpersGoRoundTheEnds()
         {
-            var home = ScarlettMenu.Tabs(home: true);
+            var home = GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext);
             Assert.Equal(MenuTab.System, ScarlettMenu.Next(home, MenuTab.Controller, +1));
             Assert.Equal(MenuTab.Performance, ScarlettMenu.Next(home, MenuTab.System, +1));
             Assert.Equal(MenuTab.System, ScarlettMenu.Next(home, MenuTab.Performance, -1));
             Assert.Equal(MenuTab.Controller, ScarlettMenu.Next(home, MenuTab.System, -1));
-            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(ScarlettMenu.Tabs(home: false), MenuTab.System, +1));
-            Assert.Equal(MenuTab.System, ScarlettMenu.Next(ScarlettMenu.Tabs(home: false), MenuTab.Game, -1));
+            Assert.Equal(MenuTab.Game, ScarlettMenu.Next(GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext), MenuTab.System, +1));
+            Assert.Equal(MenuTab.System, ScarlettMenu.Next(GameMenuEntries.TabsIn(GameMenuViewModel.OverGameContext), MenuTab.Game, -1));
         }
 
         [Fact]
         public void ATabTheListDoesntHaveStartsFromTheFirst() =>
-            Assert.Equal(MenuTab.Performance, ScarlettMenu.Next(ScarlettMenu.Tabs(home: true), MenuTab.Game, +1));
+            Assert.Equal(MenuTab.Performance, ScarlettMenu.Next(GameMenuEntries.TabsIn(GameMenuViewModel.OverHomeContext), MenuTab.Game, +1));
 
         [Theory]
         [InlineData(false, false)]
