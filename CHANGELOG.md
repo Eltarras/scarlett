@@ -28,6 +28,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     open Game Bar or the Command Center widget open Quick access instead. It is the **Open Quick access instead of
     Game Bar** switch in **Settings → In game**, no longer marked experimental, and off until you choose. The page
     shows on handhelds with device buttons.
+  - A Quick access press no longer opens Game Bar when no window is in front at that moment (a game still coming
+    back from Quick Resume): it looks once more shortly, and with the switch on nothing opens. Game Bar opened there
+    kept the focus after it was closed, and every press after that flashed Quick access and opened Game Bar again.
+    With Game Bar on screen the press closes it, and where its closed frame still holds the focus the menu opens
+    over Home.
 - **A game or app closed outside Scarlett is no longer shown as open.** Scarlett checks that it is still there when
   it lists or starts it, and starting one that was gone no longer waits half a minute first.
 - **The Xbox app's icon is white on green again** in Scarlett, as its tiles used to be.

@@ -55,6 +55,26 @@ namespace Scarlett.Tests
         public void WithoutTheFocusItFallsBackToTheFullMenuOrTheWidget(bool game, bool inGameMenu, string expected) =>
             Assert.Equal(expected, QuickMenu.Fallback(game, inGameMenu).ToString());
 
+        [Theory]
+        // Game Bar on screen: the press closes it, whatever is in front.
+        [InlineData(true, true, true, false, true, nameof(QuickMenuStep.CloseGameBar))]
+        [InlineData(true, false, true, false, false, nameof(QuickMenuStep.CloseGameBar))]
+        [InlineData(true, false, false, true, true, nameof(QuickMenuStep.CloseGameBar))]
+        // Game Bar closed with its frame still in front: the sidebar gets no focus over it, so the menu over Home.
+        [InlineData(false, true, true, false, true, nameof(QuickMenuStep.HomeMenu))]
+        [InlineData(false, true, true, false, false, nameof(QuickMenuStep.HomeMenu))]
+        // A game or app in front: the sidebar, on the first look or the second.
+        [InlineData(false, false, true, false, true, nameof(QuickMenuStep.Sidebar))]
+        [InlineData(false, false, true, true, false, nameof(QuickMenuStep.Sidebar))]
+        // No window in front: one more look, then the widget, or nothing where Quick access replaces Game Bar.
+        [InlineData(false, false, false, false, true, nameof(QuickMenuStep.LookAgain))]
+        [InlineData(false, false, false, false, false, nameof(QuickMenuStep.LookAgain))]
+        [InlineData(false, false, false, true, false, nameof(QuickMenuStep.Widget))]
+        [InlineData(false, false, false, true, true, nameof(QuickMenuStep.Ignore))]
+        public void WhatIsInFrontDecidesBeforeAnythingOpens(bool gameBarOnScreen, bool gameBarFrame, bool something, bool lookedAgain,
+            bool replacesGameBar, string expected) =>
+            Assert.Equal(expected, QuickMenu.OverFront(gameBarOnScreen, gameBarFrame, something, lookedAgain, replacesGameBar).ToString());
+
         [Fact]
         public void TheFullMenuRowNeedsALibraryGameAndTheInGameMenu()
         {

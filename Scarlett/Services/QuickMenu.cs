@@ -17,6 +17,10 @@ namespace Scarlett.Services
         FullMenu,
         /// <summary>The Command Center widget in Game Bar, as before the quick menu.</summary>
         Widget,
+        /// <summary>Game Bar is on screen: the press closes it.</summary>
+        CloseGameBar,
+        /// <summary>No window is in front at this moment: look once more shortly.</summary>
+        LookAgain,
     }
 
     /// <summary>
@@ -45,6 +49,31 @@ namespace Scarlett.Services
             if (quickMenuOpen) return QuickMenuStep.Close;
             if (fullMenuOpen) return QuickMenuStep.Ignore;
             return scarlettInFront ? QuickMenuStep.HomeMenu : QuickMenuStep.Sidebar;
+        }
+
+        /// <summary>How long after a press that found no window in front it looks again (<see cref="OverFront"/>).</summary>
+        public const int LookAgainMs = 350;
+
+        /// <summary>
+        /// What a press for the sidebar does with what is in front, before anything opens.
+        /// Game Bar on screen: the press closes it, as the button that opens it does, rather than opening the sidebar
+        /// under it.
+        /// Game Bar's frame in front with Game Bar closed: in Xbox mode Game Bar hands the focus back to whatever had it
+        /// when it opened, and when that was nothing (or its own frame) the hidden frame keeps it. Windows gives the
+        /// sidebar no focus over that frame, so it would show, fail its check and fall back to Game Bar, at every press
+        /// (seen on an Xbox Ally X with 0.2.4). Scarlett's own window is what shows behind it: the menu over Home.
+        /// No window in front (one is closing or on its way, as while a game comes back from Quick Resume): look once
+        /// more after <see cref="LookAgainMs"/>. Still none then: the Command Center widget as before the quick menu,
+        /// unless Quick access replaces Game Bar (Settings → In game), when nothing opens: Game Bar opened over nothing
+        /// is how its frame comes to keep the focus.
+        /// </summary>
+        public static QuickMenuStep OverFront(bool gameBarOnScreen, bool gameBarFrameInFront, bool somethingToOpenOver, bool lookedAgain, bool replacesGameBar)
+        {
+            if (gameBarOnScreen) return QuickMenuStep.CloseGameBar;
+            if (gameBarFrameInFront) return QuickMenuStep.HomeMenu;
+            if (somethingToOpenOver) return QuickMenuStep.Sidebar;
+            if (!lookedAgain) return QuickMenuStep.LookAgain;
+            return replacesGameBar ? QuickMenuStep.Ignore : QuickMenuStep.Widget;
         }
 
         /// <summary>
