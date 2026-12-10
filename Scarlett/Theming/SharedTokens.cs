@@ -88,6 +88,8 @@ namespace Scarlett.Theming
             public static double SidebarMinWidth { get; internal set; } = 400;
             public static double SidebarMaxWidth { get; internal set; } = 520;
             public static double SidebarInset { get; internal set; } = 18;
+            /// <summary>Quick access is a card: how far it sits in from the screen's edges.</summary>
+            public static double QuickCardMargin { get; internal set; } = 12;
             public static double ResumeHeight { get; internal set; } = 64;
             /// <summary>The game's art across the top of Quick access's Game tab.</summary>
             public static double QuickBannerHeight { get; internal set; } = 132;

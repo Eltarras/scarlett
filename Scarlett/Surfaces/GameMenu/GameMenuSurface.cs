@@ -531,7 +531,7 @@ namespace Scarlett.Surfaces
             try
             {
                 visuals.Opacity = 0;
-                if (_menuSidebar != null) SidebarAway(_menuSidebar, _menuSidebarWidth, fade: false); // the menu's own fade fades it
+                if (_menuSidebar != null) SidebarAway(_menuSidebar, SidebarTravel, fade: false); // the menu's own fade fades it
                 UiSound.Play(ElementSoundKind.Hide);
                 await Task.Delay(SidebarSlide);
                 if (HomeMenuOpen && _menuVisuals == visuals) HideGameMenu();
@@ -567,7 +567,7 @@ namespace Scarlett.Surfaces
             if (overSidebar)
             {
                 Toast.HorizontalAlignment = HorizontalAlignment.Left;
-                Toast.Margin = new Thickness(SidebarInset, 0, 0, 0);
+                Toast.Margin = new Thickness(SidebarLeft + SidebarInset, 0, 0, 0);
                 Toast.Width = _menuSidebarWidth - 2 * SidebarInset;
                 content.HorizontalAlignment = HorizontalAlignment.Center;
                 ToastText.TextWrapping = TextWrapping.WrapWholeWords;
@@ -2417,6 +2417,17 @@ namespace Scarlett.Surfaces
         private static TimeSpan SidebarLeave => Motion.Fast;
         private Border? _menuSidebar;
         private double _menuSidebarWidth = SidebarMinWidth;
+        /// <summary>
+        /// Quick access's panel is a card floating over the game: set in from the screen's edges by this much all round,
+        /// with rounded corners and a hairline edge. The Home sidebar stays flush with the window's edge.
+        /// </summary>
+        private static double QuickCardMargin => Metrics.GameMenu.QuickCardMargin;
+        /// <summary>Where the sidebar's panel starts from the left: at the edge over Home, the card's margin in Quick access.</summary>
+        private double SidebarLeft => _menuQuick ? QuickCardMargin : 0;
+        /// <summary>How far left the panel goes to be out of sight: its width and what it sits in from the edge.</summary>
+        private double SidebarTravel => _menuSidebarWidth + SidebarLeft;
+        /// <summary>The width of Quick access's window, in design units: the card and its margin on both sides.</summary>
+        private double QuickWindowWidth => _menuSidebarWidth + 2 * QuickCardMargin;
 
         private static string MenuTabGlyph(MenuTab tab) => tab switch
         {
@@ -2490,16 +2501,19 @@ namespace Scarlett.Surfaces
                 layout.Children.Add(hints);
             }
 
-            // A touch translucent over Home's dim; slightly see-through beside a game. Both start away to the left and
+            // A touch translucent over Home's dim, flush with the edge; slightly see-through beside a game, a card set in
+            // from the edges with rounded corners and an edge all round. Both start away to the left and
             // slide in once shown (SidebarIn): over Home as the menu fades in over it, in Quick access fading in too,
             // since nothing else of the menu does there.
             _menuSidebar = new Border
             {
                 Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
-                Background = Paint(Palette.Alpha(Palette.Surface, quick ? SidebarQuickAlpha : SidebarHomeAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)), BorderThickness = new Thickness(0, 0, 1, 0),
+                Background = Paint(Palette.Alpha(Palette.Surface, quick ? SidebarQuickAlpha : SidebarHomeAlpha)), BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Subtle)),
+                BorderThickness = quick ? new Thickness(1) : new Thickness(0, 0, 1, 0),
+                Margin = new Thickness(quick ? QuickCardMargin : 0), CornerRadius = quick ? Shape.CornerXXL : new CornerRadius(0),
                 Child = layout,
             };
-            SidebarAway(_menuSidebar, _menuSidebarWidth, fade: quick);
+            SidebarAway(_menuSidebar, SidebarTravel, fade: quick);
             SidebarMotion(_menuSidebar, SidebarSlide, fade: quick);
             visuals.Children.Add(_menuSidebar);
         }
@@ -2675,9 +2689,16 @@ namespace Scarlett.Surfaces
             edges.StartAnimation(toRight ? "L" : "R", trail);
         }
 
-        /// <summary>The dark layer under a dialog or dropdown: the whole screen over a game; over Home, only the sidebar.</summary>
+        /// <summary>
+        /// The dark layer under a dialog or dropdown: the whole screen over a game; over Home, only the sidebar; in Quick
+        /// access, only its card, with the card's corners.
+        /// </summary>
         private Grid MenuScrim() => _menuSidebar != null
-            ? new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)), Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left }
+            ? new Grid
+            {
+                Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)), Width = _menuSidebarWidth, HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = _menuSidebar.Margin, CornerRadius = _menuSidebar.CornerRadius,
+            }
             : new Grid { Background = Paint(Palette.ShadeAt(Theming.Opacity.Scrim)) };
 
         /// <summary>Dialogs and dropdowns over the menu: centred over a game; over Home, inside the sidebar.</summary>
@@ -2687,7 +2708,7 @@ namespace Scarlett.Surfaces
             {
                 box.Width = _menuSidebarWidth - 2 * SidebarInset;
                 box.HorizontalAlignment = HorizontalAlignment.Left;
-                box.Margin = new Thickness(SidebarInset, 0, 0, 0);
+                box.Margin = new Thickness(SidebarInset, 0, 0, 0); // from the scrim's edge, which is the panel's
             }
             else
             {

@@ -272,7 +272,7 @@ the tab strip, the Game tab's header (the game's name and status line), its acti
 other button), the Switch to list (with the memory the suspended games hold), the tile grid (Command Center), the Full
 menu row and the foot (clock, battery and hints). The Controller and System tabs are the menu's settings rows. It opens
 on the Game tab (`QuickMenu.Opening`; a context without the tab it opens on opens on its first tab). Its panel is the
-surface colour, slightly see-through, and it slides in from the left and fades in as the Home sidebar slides in, by the
+surface colour, slightly see-through, a card set in from the screen's edges with rounded corners (Metrics.GameMenu.QuickCardMargin; the Home sidebar stays flush), and it slides in from the left and fades in as the Home sidebar slides in, by the
 same `Motion` tokens; closing, the menu lets go at once and only its picture slides away.
 
 ## Living-room menus (`livingroom`)

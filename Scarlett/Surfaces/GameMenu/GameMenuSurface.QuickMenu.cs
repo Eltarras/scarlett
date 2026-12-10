@@ -122,7 +122,7 @@ namespace Scarlett.Surfaces
                 TakeBackLeavingWindow(window);
                 // The sidebar is built away to the left and transparent, so the window's first frame shows nothing of it.
                 window.Content = GameMenuOverlay;
-                var bounds = window.ShowSidebar(target, _menuSidebarWidth);
+                var bounds = window.ShowSidebar(target, QuickWindowWidth);
                 OverlayService.SetSidebarInset(bounds.Width);
                 SlideQuickSidebarIn(generation);
                 // Asked for plainly first: TakeForeground taps Alt to be allowed the focus, and that tap reaches the game
@@ -273,7 +273,7 @@ namespace Scarlett.Surfaces
             window.Content = leaving;
             ForgetMenuPicture();
             SidebarMotion(panel, SidebarLeave, fade: true);
-            SidebarAway(panel, panel.Width, fade: true);
+            SidebarAway(panel, panel.Width + panel.Margin.Left, fade: true); // its width and the card's margin: out of sight
             _ = LeaveQuickMenuAsync(leaving);
         }
 
@@ -388,7 +388,7 @@ namespace Scarlett.Surfaces
                     FitMenuList();
                     PlaceToast(overSidebar: true);
                 }
-                var bounds = _quickWindow.ShowSidebar(_menuHwnd, _menuSidebarWidth);
+                var bounds = _quickWindow.ShowSidebar(_menuHwnd, QuickWindowWidth);
                 OverlayService.SetSidebarInset(bounds.Width);
                 DebugLogger.Log($"[QuickMenu] placed again: {bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}");
             }
