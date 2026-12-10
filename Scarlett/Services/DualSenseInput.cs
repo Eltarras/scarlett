@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Windows.Gaming.Input;
@@ -193,11 +194,33 @@ namespace Scarlett.Services
             }
             if (msg == 0x00FF /* WM_INPUT */)
             {
+                long started = Stopwatch.GetTimestamp();
                 try { Read(lParam); }
                 catch (Exception ex) { if (_reportErrors++ < 3) DebugLogger.Log($"[Pad] dualsense report failed: {ex.Message}"); }
                 BackgroundGamepad.Offer(lParam); // Xbox-compatible pads decode their own reports through here
+                CountReport(started);
             }
             return DefWindowProc(hwnd, msg, wParam, lParam);
+        }
+
+        // This listener hears every controller for as long as Scarlett runs, a handheld's own pad included and with a
+        // game in front. What that costs is written to the log every few minutes, so it can be read off a device.
+        private static long _countedSince = Stopwatch.GetTimestamp(), _reportTicks;
+        private static int _reportCount;
+        private const int CountedMinutes = 5;
+
+        private static void CountReport(long started)
+        {
+            long now = Stopwatch.GetTimestamp();
+            _reportCount++;
+            _reportTicks += now - started;
+            double seconds = Stopwatch.GetElapsedTime(_countedSince, now).TotalSeconds;
+            if (seconds < CountedMinutes * 60) return;
+            DebugLogger.Log(FormattableString.Invariant(
+                $"[Pad] listener: {_reportCount} reports in {seconds:F0} s ({_reportCount / seconds:F0} a second), {_reportTicks * 1000.0 / Stopwatch.Frequency:F1} ms spent on them"));
+            _countedSince = now;
+            _reportCount = 0;
+            _reportTicks = 0;
         }
 
         private static void Read(IntPtr handle)

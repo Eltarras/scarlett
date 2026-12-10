@@ -49,5 +49,6 @@ Scarlett reads public data from these services to build your library and store p
 ## Trademarks
 
 Xbox, Windows and Game Bar are trademarks of Microsoft. ROG and Armoury Crate are trademarks of ASUSTeK.
-Steam is a trademark of Valve. Epic Games Store is a trademark of Epic Games. Scarlett is an independent
+Steam is a trademark of Valve. Epic Games Store is a trademark of Epic Games. PlayStation, DualSense and the
+PlayStation button shapes are trademarks of Sony Interactive Entertainment. Scarlett is an independent
 project and is not affiliated with, endorsed by, or sponsored by any of these companies.

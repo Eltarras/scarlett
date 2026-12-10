@@ -76,8 +76,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   as a tap of the Xbox button, and **Create + Options** stands in for View + Menu; Windows takes no shortcut of
   its own on the PS button, so nothing is given back when Scarlett closes. Windows delivers a DualSense's input
   to no app — it is not an Xbox controller and Windows does not list it — so Scarlett reads the pad's own HID
-  reports directly, whether Scarlett is in front or a game is. Button remapping and desktop controls still read
-  Xbox-compatible pads only.
+  reports directly, whether Scarlett is in front or a game is. The prompts on screen show the pad's own buttons
+  (the cross, circle, square and triangle, L1 and R1) and follow whichever pad was touched last. Button remapping
+  and desktop controls still read Xbox-compatible pads only. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
 
 ## 0.2.3 (2026-12-09)
 
