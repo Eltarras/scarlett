@@ -124,5 +124,12 @@
     <Compile Include="../Scarlett/HostApi/EventBus.cs" Link="HostApi/EventBus.cs" />
     <Compile Include="../Scarlett/HostApi/GameInfo.cs" Link="HostApi/GameInfo.cs" />
     <Compile Include="../Scarlett/HostApi/GameLifecycle.cs" Link="HostApi/GameLifecycle.cs" />
+    <Compile Include="../Scarlett/Layout/LayoutLimits.cs" Link="Layout/LayoutLimits.cs" />
+    <Compile Include="../Scarlett/Layout/LayoutModel.cs" Link="Layout/LayoutModel.cs" />
+    <Compile Include="../Scarlett/Layout/LayoutParser.cs" Link="Layout/LayoutParser.cs" />
+    <Compile Include="../Scarlett/Layout/LayoutCatalog.cs" Link="Layout/LayoutCatalog.cs" />
+    <Compile Include="../Scarlett/Layout/LayoutValidator.cs" Link="Layout/LayoutValidator.cs" />
+    <Compile Include="../Scarlett/Layout/PackageFiles.cs" Link="Layout/PackageFiles.cs" />
+    <Compile Include="../Scarlett/Layout/ThemeLoader.cs" Link="Layout/ThemeLoader.cs" />
   </ItemGroup>
 </Project>

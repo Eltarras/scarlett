@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "scarlett.default",
+  "name": "Scarlett Default",
+  "version": "1.0.0",
+  "theme": "theme.json"
+}

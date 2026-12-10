@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace Scarlett.Layout
+{
+    /// <summary>A theme as loaded, or null when it couldn't be, and every problem found on the way.</summary>
+    internal sealed record ThemeLoadResult(LoadedTheme? Theme, IReadOnlyList<LayoutProblem> Problems)
+    {
+        public bool HasErrors => Problems.Any(p => p.IsError);
+    }
+
+    /// <summary>
+    /// Loads a theme package: its manifest, its theme.json and the layout and template files theme.json names, then its
+    /// base, so the theme inherits the layouts, templates and tokens it doesn't define. Every package but Scarlett
+    /// Default builds on Scarlett Default unless it names another base. It never throws on a bad package: problems are
+    /// returned with the file and JSON path, and a file that can't be read is left out.
+    /// </summary>
+    internal static class ThemeLoader
+    {
+        public const string DefaultId = "scarlett.default";
+        public const string ManifestFile = "manifest.json";
+
+        private static readonly Regex PackageId = new("^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Loads a package and its bases. <paramref name="findPackage"/> gives a package's files by its ID (the bundled
+        /// ones in phase 4), or null when there is no such package.
+        /// </summary>
+        public static ThemeLoadResult Load(IPackageFiles package, Func<string, IPackageFiles?> findPackage)
+        {
+            var problems = new List<LayoutProblem>();
+            var chain = new List<(LoadedPackage Package, Dictionary<string, LayoutFile> Layouts, Dictionary<string, TemplateFile> Templates)>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+
+            IPackageFiles? files = package;
+            string label = "";
+            while (files != null)
+            {
+                var loaded = LoadOne(files, label, problems);
+                if (loaded == null) break;
+                string id = loaded.Value.Package.Manifest.Id!;
+                if (!seen.Add(id))
+                {
+                    problems.Add(LayoutProblem.Error(Name(label, "theme.json"), "$.base", $"The themes' bases go round in a circle back to \"{id}\". Make one of them build on \"{DefaultId}\"."));
+                    break;
+                }
+                chain.Add(loaded.Value);
+
+                string? baseId = loaded.Value.Package.Definition.Base ?? (id == DefaultId ? null : DefaultId);
+                if (id == DefaultId && loaded.Value.Package.Definition.Base != null)
+                    problems.Add(LayoutProblem.Error(Name(label, "theme.json"), "$.base", "Scarlett Default builds on nothing, so it can't have a \"base\"."));
+                if (baseId == null || id == DefaultId) break;
+                if (chain.Count >= LayoutLimits.MaxBaseChain)
+                {
+                    problems.Add(LayoutProblem.Error(Name(label, "theme.json"), "$.base",
+                        $"A theme may build on at most {LayoutLimits.MaxBaseChain - 1} others in a row. Build on \"{DefaultId}\" or a theme closer to it."));
+                    break;
+                }
+                files = findPackage(baseId);
+                if (files == null)
+                {
+                    problems.Add(LayoutProblem.Error(Name(label, "theme.json"), "$.base", $"The base theme \"{baseId}\" isn't installed."));
+                    break;
+                }
+                label = baseId + "/";
+            }
+
+            if (chain.Count == 0) return new ThemeLoadResult(null, problems);
+
+            // Merge from the last base up, so each theme overrides what its base defines.
+            var layouts = new Dictionary<string, LayoutFile>(StringComparer.Ordinal);
+            var templates = new Dictionary<string, TemplateFile>(StringComparer.Ordinal);
+            var builtIn = new HashSet<string>(StringComparer.Ordinal);
+            var tokens = new Dictionary<string, Dictionary<string, LayoutValue>>(StringComparer.Ordinal);
+            for (int i = chain.Count - 1; i >= 0; i--)
+            {
+                var (loaded, ownLayouts, ownTemplates) = chain[i];
+                foreach (var (surface, layout) in ownLayouts) layouts[surface] = layout;
+                foreach (var (name, source) in loaded.Definition.Templates)
+                {
+                    if (source == ThemeDefinition.BuiltIn)
+                    {
+                        templates.Remove(name);
+                        builtIn.Add(name);
+                    }
+                    else if (ownTemplates.TryGetValue(name, out var template))
+                    {
+                        templates[name] = template;
+                        builtIn.Remove(name);
+                    }
+                }
+                foreach (var (section, values) in loaded.Definition.Tokens)
+                {
+                    if (!tokens.TryGetValue(section, out var merged)) tokens[section] = merged = new Dictionary<string, LayoutValue>(StringComparer.Ordinal);
+                    foreach (var (name, value) in values) merged[name] = value;
+                }
+            }
+
+            var theme = new LoadedTheme(
+                chain.Select(c => c.Package).ToList(),
+                layouts,
+                templates,
+                builtIn,
+                tokens.ToDictionary(t => t.Key, t => (IReadOnlyDictionary<string, LayoutValue>)t.Value, StringComparer.Ordinal));
+            return new ThemeLoadResult(theme, problems);
+        }
+
+        /// <summary>Loads a package and checks everything it will use.</summary>
+        public static ThemeLoadResult LoadAndValidate(IPackageFiles package, Func<string, IPackageFiles?> findPackage)
+        {
+            var result = Load(package, findPackage);
+            if (result.Theme == null) return result;
+            return result with { Problems = result.Problems.Concat(LayoutValidator.Validate(result.Theme)).ToList() };
+        }
+
+        /// <summary>One package's manifest, theme.json and the files it names; null when the package can't be used at all.</summary>
+        private static (LoadedPackage Package, Dictionary<string, LayoutFile> Layouts, Dictionary<string, TemplateFile> Templates)? LoadOne(
+            IPackageFiles files, string label, List<LayoutProblem> problems)
+        {
+            string manifestFile = Name(label, ManifestFile);
+            if (ReadFile(files, ManifestFile, manifestFile, "$", problems) is not { } manifestBytes) return null;
+            var manifest = LayoutParser.ParseManifest(manifestFile, manifestBytes, problems);
+            if (manifest == null || !CheckManifest(manifest, problems)) return null;
+
+            string definitionFile = Name(label, manifest.Theme!);
+            if (ReadFile(files, manifest.Theme!, definitionFile, "$", problems, manifestFile, "$.theme") is not { } definitionBytes) return null;
+            var definition = LayoutParser.ParseTheme(definitionFile, definitionBytes, problems);
+            if (definition == null) return null;
+
+            var layouts = new Dictionary<string, LayoutFile>(StringComparer.Ordinal);
+            foreach (var (surface, path) in definition.Layouts)
+            {
+                string file = Name(label, path);
+                if (ReadFile(files, path, file, "$", problems, definitionFile, "$.layouts." + surface) is not { } bytes) continue;
+                if (LayoutParser.ParseLayout(file, bytes, problems) is not { } layout) continue;
+                if (layout.Surface != surface)
+                {
+                    problems.Add(LayoutProblem.Error(file, "$.surface",
+                        $"theme.json names this file as the layout for \"{surface}\", but it lays out \"{layout.Surface}\". Make the two agree."));
+                    continue;
+                }
+                layouts[surface] = layout;
+            }
+
+            var templates = new Dictionary<string, TemplateFile>(StringComparer.Ordinal);
+            foreach (var (name, path) in definition.Templates)
+            {
+                if (path == ThemeDefinition.BuiltIn) continue;
+                string file = Name(label, path);
+                if (ReadFile(files, path, file, "$", problems, definitionFile, "$.templates." + name) is not { } bytes) continue;
+                if (LayoutParser.ParseTemplate(file, bytes, problems) is not { } template) continue;
+                if (template.Name != name)
+                {
+                    problems.Add(LayoutProblem.Error(file, "$.name",
+                        $"theme.json names this file as the template \"{name}\", but it calls itself \"{template.Name}\". Make the two agree."));
+                    continue;
+                }
+                templates[name] = template;
+            }
+
+            return (new LoadedPackage(manifest, definition, label), layouts, templates);
+        }
+
+        /// <summary>Checks the manifest is a theme's this Scarlett can read; false when the package can't be used.</summary>
+        private static bool CheckManifest(PackageManifest manifest, List<LayoutProblem> problems)
+        {
+            string file = manifest.File;
+            bool usable = true;
+            void Fail(string path, string message)
+            {
+                problems.Add(LayoutProblem.Error(file, path, message));
+                usable = false;
+            }
+
+            if (manifest.SchemaVersion != LayoutLimits.SchemaVersion)
+                Fail("$.schemaVersion", $"This Scarlett reads manifests with \"schemaVersion\": {LayoutLimits.SchemaVersion}.");
+            if (manifest.Kind != PackageManifest.ThemeKind)
+                Fail("$.kind", $"This package isn't a theme. A theme's manifest has \"kind\": \"{PackageManifest.ThemeKind}\".");
+            if (manifest.ApiVersion != LayoutLimits.ApiVersion)
+                Fail("$.apiVersion", $"This Scarlett reads themes written for API version {LayoutLimits.ApiVersion}.");
+            if (manifest.Id == null || !PackageId.IsMatch(manifest.Id))
+                Fail("$.id", "The \"id\" must be a lowercase reverse-DNS name, such as \"example.midnight\".");
+            if (string.IsNullOrWhiteSpace(manifest.Name))
+                Fail("$.name", "The theme needs a \"name\" to show in Settings.");
+            if (string.IsNullOrWhiteSpace(manifest.Version))
+                Fail("$.version", "The theme needs a \"version\", such as \"1.0.0\".");
+            if (manifest.Theme == null)
+                Fail("$.theme", "The manifest doesn't name its theme definition. Add \"theme\": \"theme.json\".");
+            return usable;
+        }
+
+        /// <summary>
+        /// Reads a file the package names, reporting a path that leaves the package at the place that names it and any
+        /// other failure at the file itself.
+        /// </summary>
+        private static byte[]? ReadFile(IPackageFiles files, string path, string file, string filePath, List<LayoutProblem> problems,
+            string? namedIn = null, string? namedAt = null)
+        {
+            if (!PackagePaths.IsSafe(path))
+            {
+                problems.Add(LayoutProblem.Error(namedIn ?? file, namedAt ?? filePath,
+                    $"\"{path}\" isn't a path inside the package. Use a relative path with forward slashes and no \"..\", such as \"layouts/home.json\"."));
+                return null;
+            }
+            var read = files.TryRead(path, LayoutLimits.MaxFileBytes, out var bytes);
+            string? message = read switch
+            {
+                PackageRead.Ok => null,
+                PackageRead.Missing => $"The package has no file \"{path}\".",
+                PackageRead.TooLarge => $"\"{path}\" is larger than {LayoutLimits.MaxFileBytes:N0} bytes, the most a theme's file may be.",
+                PackageRead.Refused => $"\"{path}\" can't be read from the package: it leads outside it or is a link.",
+                _ => $"\"{path}\" couldn't be read.",
+            };
+            if (message == null) return bytes;
+            problems.Add(LayoutProblem.Error(namedIn ?? file, namedAt ?? filePath, message));
+            return null;
+        }
+
+        /// <summary>How a package file is named in problems: as written for the theme itself, under its ID for a base.</summary>
+        private static string Name(string label, string path) => label + path;
+    }
+}

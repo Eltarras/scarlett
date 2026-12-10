@@ -1,0 +1,25 @@
+{
+  "surface": "home",
+  "variants": {
+    "default": {
+      "type": "grid", "rows": ["*", "auto", "auto", "auto"],
+      "focus": { "start": "row" },
+      "children": [
+        { "type": "stack", "row": 0, "align": "bottomLeft", "children": [
+          { "type": "part", "name": "home.hero.source" },
+          { "type": "part", "name": "home.hero.title" },
+          { "type": "part", "name": "home.hero.meta" },
+          { "type": "part", "name": "home.hero.friends" },
+          { "type": "part", "name": "home.hero.buttons", "id": "hero", "down": ["resume", "row"] },
+          { "type": "part", "name": "home.hero.stats" } ] },
+        { "type": "part", "name": "home.quickResume", "id": "resume", "row": 1,
+          "when": { "feed": "home.quick-resume.placement", "is": "Strip" },
+          "up": "hero", "down": "row" },
+        { "type": "part", "name": "home.jumpLabel", "row": 2 },
+        { "type": "carousel", "id": "row", "row": 3, "items": "home.games", "selected": "home.selected",
+          "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close",
+          "tile": "home-tile", "up": ["resume", "hero"] }
+      ]
+    }
+  }
+}
