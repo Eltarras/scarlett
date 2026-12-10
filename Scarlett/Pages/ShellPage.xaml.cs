@@ -622,6 +622,8 @@ namespace Scarlett.Pages
             RailRt.Text = PadFace.RemapText("RT");
             StoreLt.Text = PadFace.RemapText("LT");
             StoreRt.Text = PadFace.RemapText("RT");
+            TabLb.Text = PadFace.RemapText("LB");
+            TabRb.Text = PadFace.RemapText("RB");
         }
 
         private void OnPadFaceChanged()

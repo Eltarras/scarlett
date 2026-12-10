@@ -323,14 +323,14 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="22" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock Text="LB" Style="{StaticResource GlyphText}"/></Border>
+                <Border Style="{StaticResource PillGlyph}" Tapped="PrevTab_Tapped"><TextBlock x:Name="TabLb" Text="LB" Style="{StaticResource GlyphText}"/></Border>
                 <!-- The tabs' icons (built in ShellPage.xaml.cs), with a dot under the current one (TabDot). The dot hangs
                      below the icons without taking room, so LB and RB stay level with them. -->
                 <Grid x:Name="TabStripHost">
                     <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="18"/>
                     <Canvas x:Name="TabDotHost" Height="6" VerticalAlignment="Bottom" Margin="0,0,0,-6" IsHitTestVisible="False"/>
                 </Grid>
-                <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock Text="RB" Style="{StaticResource GlyphText}"/></Border>
+                <Border Style="{StaticResource PillGlyph}" Tapped="NextTab_Tapped"><TextBlock x:Name="TabRb" Text="RB" Style="{StaticResource GlyphText}"/></Border>
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Right" VerticalAlignment="Center">
