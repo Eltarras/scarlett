@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
@@ -8,8 +9,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The contribution points the shell fills from the registry (docs/modular-architecture.md, "Contribution registry"), with
-    /// what their contributions carry. Scarlett's own tabs, Settings categories and rows, ≡ Options rows and Library collections are
-    /// registered on them at startup, the way plugins' will be.
+    /// what their contributions carry. Scarlett's own tabs, Settings categories and rows, ≡ Options rows, Library collections
+    /// and the game page's buttons are registered on them at startup, the way plugins' will be.
     /// </summary>
     internal static class ShellContributions
     {
@@ -32,6 +33,12 @@ namespace Scarlett.Surfaces
         /// </summary>
         public static readonly ContributionPoint<LibraryCollection, LibraryRailContext> LibraryCollections =
             Scarlett.Surfaces.LibraryCollections.Point;
+
+        /// <summary>
+        /// The game page's buttons after the main one, each with its element on the page. Visible for the copy picked and
+        /// whether it downloads.
+        /// </summary>
+        public static readonly ContributionPoint<GamePageAction<Border>, GamePageState> GamePageActions = new(GamePageViewModel.PointId);
     }
 
     /// <summary>

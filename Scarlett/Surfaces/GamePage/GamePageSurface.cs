@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -71,6 +72,7 @@ namespace Scarlett.Surfaces
         private static readonly SolidColorBrush Ink = new(Palette.Background);
 
         private readonly IShellHost _host;
+        private readonly ContributionRegistry _registry;
         private readonly LibraryFeed _library;
         private readonly StoreFeed _store;
         private readonly GamePageViewModel _model;
@@ -80,14 +82,22 @@ namespace Scarlett.Surfaces
         /// <summary>The media's frames on the page, in <see cref="GamePageViewModel.Media"/>'s order.</summary>
         private readonly List<Border> _mediaFrames = new();
 
-        public GamePageSurface(IShellHost host, LibraryFeed library, StoreFeed store, GamePageParts ui)
+        /// <param name="registry">Where the page's buttons after the main one are registered; the built-ins are added here.</param>
+        public GamePageSurface(IShellHost host, ContributionRegistry registry, LibraryFeed library, StoreFeed store, GamePageParts ui)
         {
             _host = host;
+            _registry = registry;
             _library = library;
             _store = store;
             _ui = ui;
+            GamePageViewModel.AddBuiltInButtons(registry, ShellContributions.GamePageActions,
+                new GamePageAction<Border>(ui.GpStore, OpenCopyPicker),
+                new GamePageAction<Border>(ui.GpMore, () => _host.OpenOptions()),
+                new GamePageAction<Border>(ui.GpDlPause, TogglePageDownload),
+                new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
-                item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, Press);
+                item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions));
             Viewer = new MediaViewerSurface(host, _model, ui);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
@@ -513,22 +523,18 @@ namespace Scarlett.Surfaces
 
         // ── Focus and input ─────────────────────────────────────────────
 
-        private Border ButtonFor(string action) => action switch
-        {
-            GamePageViewModel.Primary => GpPrimary,
-            GamePageViewModel.ChooseStore => GpStore,
-            GamePageViewModel.Options => GpMore,
-            GamePageViewModel.PauseDownload => GpDlPause,
-            _ => GpDlCancel,
-        };
+        /// <summary>A button's element on the page: the main button's, or the one registered with that ID.</summary>
+        private Border? ButtonFor(string action) => action == GamePageViewModel.Primary
+            ? GpPrimary : _registry.Find(ShellContributions.GamePageActions, action)?.Value.Element;
 
         private void UpdatePageFocus()
         {
             _model.KeepColumnInRange();
             var focused = _model.Zone == GamePageZone.Actions && !_host.Launching && _model.Column < _model.Actions.Count
                 ? ButtonFor(_model.Actions[_model.Column]) : null;
-            foreach (var b in new[] { GpPrimary, GpStore, GpMore, GpDlPause, GpDlCancel })
-                b.BorderBrush = b == focused ? RingBrush : NoRing;
+            GpPrimary.BorderBrush = GpPrimary == focused ? RingBrush : NoRing;
+            foreach (var button in _registry.All(ShellContributions.GamePageActions))
+                button.Value.Element.BorderBrush = button.Value.Element == focused ? RingBrush : NoRing;
             GpDescFrame.BorderBrush = _model.Zone == GamePageZone.About ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.FocusDim)) : NoRing;
             for (int i = 0; i < _mediaFrames.Count; i++)
                 _mediaFrames[i].BorderBrush = _model.Zone == GamePageZone.Media && i == _model.MediaIndex ? RingBrush : NoRing;
@@ -558,19 +564,6 @@ namespace Scarlett.Surfaces
             }
             UiSound.Play(ElementSoundKind.Focus);
             UpdatePageFocus();
-        }
-
-        /// <summary>What a button does, by its ID (A on it, or the view model's action).</summary>
-        private void Press(string action)
-        {
-            switch (action)
-            {
-                case GamePageViewModel.Primary: PagePrimary(); break;
-                case GamePageViewModel.ChooseStore: OpenCopyPicker(); break;
-                case GamePageViewModel.Options: _host.OpenOptions(); break;
-                case GamePageViewModel.PauseDownload: TogglePageDownload(); break;
-                case GamePageViewModel.CancelDownload when CurrentJob is DownloadJob j: CancelPageDownload(j); break;
-            }
         }
 
         private void GpBack_Tapped(object sender, TappedRoutedEventArgs e) { if (_host.Launching) _host.LoadingScreenInput(PadButton.B); else Close(returnToCatalog: true); }
