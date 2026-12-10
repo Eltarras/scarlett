@@ -60,6 +60,8 @@ namespace Scarlett.Pages
             _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
+            // Before the screens are made, so a changed setting is applied before they follow it.
+            ApplyChangedSettings();
             _friendsFeed = new FriendsFeed(() => LoadSteamSessionAsync());
             _homeFeed = new HomeFeed(text => ShowToast(text));
             _gamePassFeed = new GamePassFeed();
@@ -113,6 +115,8 @@ namespace Scarlett.Pages
                 TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
             });
             _tour.Finished += OnWelcomeTourFinished;
+            // After the screens are made, so what the shell lays out again comes after what they did themselves.
+            FollowChangedSettings();
             RegisterTabs();
             RegisterSettingsCategories();
             RegisterGameActions();

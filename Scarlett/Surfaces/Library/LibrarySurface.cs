@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -75,6 +76,8 @@ namespace Scarlett.Surfaces
                 () => DownloadManager.Jobs.Count, PlayStats.SecondsPlayed, host.OpenEntry, host.OpenGame, host.OpenAchievements,
                 host.OpenRecentUnlocks, host.OpenAddProgram, host.OpenAddEmulated);
             feed.OwnedChanged += Build;
+            // Time played and achievements, turned on or off in Settings: the tiles and the Achievements section follow.
+            HostEvents.Bus.Subscribe<SettingChanged>(e => { if (e.Setting == nameof(ScarlettSettingsData.HidePlayStats)) Build(); });
 
             railIndicator.TranslationTransition = new Vector3Transition { Duration = Motion.Normal };
             grid.Activated += item => _model.Run(LibraryViewModel.Open, item.Tag);

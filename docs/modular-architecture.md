@@ -442,6 +442,13 @@ Progress:
   Performance is four (control, graphics, Lossless Scaling, power), Sleep's rows are a rail-only group of Quick Resume
   and the Sleep tile's own on the hub, stick lighting is a group of System. The builders are still in ShellPage; they
   move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/`.
+- **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
+  and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
+  for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the
+  shell subscribes twice, before them to apply the settings and after them for the frame's parts and for laying
+  everything out again, so each change does what it did, in the same order. Both events are between Scarlett's own
+  screens, not offered to plugins ([host-events.md](host-events.md#between-scarletts-own-screens)). It's the bus's
+  first subscriber. Settings rebuilding itself after a change is still the row's own call.
 
 Progress:
 - **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or
