@@ -5,6 +5,13 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **With desktop controls on, a press does one thing.** In File Explorer and some other apps a press of the D-pad
+  moved the selection twice, A and B could act twice and the left stick scrolled and moved the selection at once:
+  Windows turns the controller into key presses of its own, and those arrived on top of what desktop controls sent.
+  Scarlett now holds Windows' controller keys back for the window desktop controls are on for, so only your Desktop
+  map applies there. Where desktop controls step aside (Game Bar, Start, games, Scarlett itself, or an app you
+  turned them off in) the controller works as before. Desktop controls now also step aside while Game Bar is open
+  over an app: until now the pointer and keys kept going to the app behind it. Reported by Oye.5ive on Discord.
 - **Scarlett no longer closes by itself shortly after starting, now and then.** With a Steam account linked,
   Scarlett reads Steam's sign-in from a hidden browser at start and every six hours. It closed that browser at a
   moment the browser was still using it, which ended Scarlett about once in twenty times; Windows then started it

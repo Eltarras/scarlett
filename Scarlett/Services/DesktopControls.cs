@@ -20,6 +20,11 @@ namespace Scarlett.Services
         public bool ScarlettInFront { get; init; }
         /// <summary>Scarlett's in-game menu is open (it leaves the game's window in front).</summary>
         public bool MenuOpen { get; init; }
+        /// <summary>
+        /// Game Bar is on screen over what is in front (CommandCenterBridge.GameBarOnScreen). In Xbox mode it never
+        /// becomes the window in front, so the program in front says nothing about it.
+        /// </summary>
+        public bool GameBarOnScreen { get; init; }
         /// <summary>The name of the game in Scarlett's library that the process in front belongs to, or null.</summary>
         public string? KnownGame { get; init; }
         /// <summary>That game's key (Game.Key), which <see cref="DesktopControlsSettings.OnGames"/> keeps.</summary>
@@ -137,6 +142,9 @@ namespace Scarlett.Services
             if (facts.ControllerHolder != null) return Off($"{facts.ControllerHolder} has the controller");
             if (facts.ScarlettInFront) return Off("Scarlett is in front");
             if (facts.MenuOpen) return Off("menu open");
+            // Game Bar navigates with the controller itself, over an app or a game alike. The toggle still acts on
+            // what is behind it.
+            if (facts.GameBarOnScreen) return Off("Game Bar is on screen");
             // A game keeps its own controls unless desktop controls were turned on for it; the app lists don't count
             // for it (its program may be a browser that is on or off as an app elsewhere).
             if (facts.KnownGame != null)
@@ -254,5 +262,49 @@ namespace Scarlett.Services
             if (!view && !menu) _chord = false;
             return events;
         }
+    }
+
+    /// <summary>
+    /// Which of Windows' own controller keys desktop controls hold back. Windows turns the controller into key presses
+    /// of its own for the window in front (VK_GAMEPAD_A to VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT), and File Explorer and
+    /// other apps move the selection by them, on top of what the Desktop map sends: one press of the D-pad moved twice.
+    /// While desktop controls are on for the window in front those keys are swallowed (GamepadKeyMute), and only the
+    /// Desktop map's input arrives. Game Bar is steered by the same keys without ever being the window in front, so
+    /// they are only held back while Scarlett can tell when it comes up (DesktopFacts.GameBarOnScreen turns desktop
+    /// controls off then). A key's release is treated as its press was, so no app ever sees half a press:
+    /// a release whose press was held back is held back too, wherever the focus has gone since, and a release whose
+    /// press went through goes through. Free of Windows calls so it can be tested; used from one thread.
+    /// </summary>
+    internal sealed class GamepadKeyBlock
+    {
+        /// <summary>VK_GAMEPAD_A and VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT: the buttons, the triggers, the D-pad and both sticks' directions lie between.</summary>
+        internal const int First = 0xC3, Last = 0xDA;
+
+        private uint _heldBack;
+
+        /// <summary>One of the keys Windows sends for the controller.</summary>
+        internal static bool IsGamepadKey(int key) => key is >= First and <= Last;
+
+        /// <summary>
+        /// Whether this key event is to be swallowed. <paramref name="down"/> is a press (or its repeat), otherwise a
+        /// release; <paramref name="inFront"/> says the window desktop controls are on for is the one in front now.
+        /// </summary>
+        internal bool Swallows(int key, bool down, bool inFront)
+        {
+            if (!IsGamepadKey(key)) return false;
+            uint bit = 1u << (key - First);
+            if (down)
+            {
+                if (inFront) _heldBack |= bit;
+                else _heldBack &= ~bit;
+                return inFront;
+            }
+            bool was = (_heldBack & bit) != 0;
+            _heldBack &= ~bit;
+            return was;
+        }
+
+        /// <summary>Forget every press under way.</summary>
+        internal void Reset() => _heldBack = 0;
     }
 }

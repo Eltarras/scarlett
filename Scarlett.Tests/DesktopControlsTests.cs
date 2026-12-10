@@ -294,5 +294,104 @@ namespace Scarlett.Tests
             p.Reset();
             Assert.Equal(ViewMenuEvents.None, p.Update(view: false, menu: false, 0.1));
         }
+
+        [Fact]
+        public void OffWhileGameBarIsOnScreenOverAnApp()
+        {
+            // In Xbox mode the app stays the window in front while Game Bar is up.
+            var d = Decide(Edge with { GameBarOnScreen = true });
+            Assert.False(d.On);
+            Assert.Equal("Game Bar is on screen", d.Reason);
+            // The toggle acts on the app behind Game Bar.
+            Assert.True(d.CanToggle);
+            Assert.Equal("msedge.exe", d.App);
+        }
+
+        [Fact]
+        public void OffWhileGameBarIsOnScreenOverAGameTheyWereTurnedOnFor()
+        {
+            var settings = new DesktopControlsSettings { OnGames = new() { "manual:chrome" } };
+            var facts = Edge with { KnownGame = "Chrome", KnownGameKey = "manual:chrome" };
+            Assert.True(Decide(facts, settings).On);
+            var d = Decide(facts with { GameBarOnScreen = true }, settings);
+            Assert.False(d.On);
+            Assert.Equal("manual:chrome", d.GameKey);
+        }
+
+        [Fact]
+        public void WindowsControllerKeysAreTheButtonsTheDPadAndTheSticks()
+        {
+            Assert.True(GamepadKeyBlock.IsGamepadKey(0xC3));  // A
+            Assert.True(GamepadKeyBlock.IsGamepadKey(0xCB));  // D-pad up
+            Assert.True(GamepadKeyBlock.IsGamepadKey(0xDA));  // right stick left
+            Assert.False(GamepadKeyBlock.IsGamepadKey(0xC2)); // the key before
+            Assert.False(GamepadKeyBlock.IsGamepadKey(0xDB)); // [ on a keyboard
+            Assert.False(GamepadKeyBlock.IsGamepadKey(0x26)); // the up arrow the Desktop map sends
+            Assert.False(GamepadKeyBlock.IsGamepadKey(0x0D)); // Enter
+        }
+
+        [Fact]
+        public void AControllerKeyIsHeldBackWhileTheWindowIsInFront()
+        {
+            var block = new GamepadKeyBlock();
+            Assert.True(block.Swallows(0xCB, down: true, inFront: true));
+            Assert.True(block.Swallows(0xCB, down: true, inFront: true)); // its repeat
+            Assert.True(block.Swallows(0xCB, down: false, inFront: true));
+        }
+
+        [Fact]
+        public void AControllerKeyPassesWhileAnotherWindowIsInFront()
+        {
+            var block = new GamepadKeyBlock();
+            Assert.False(block.Swallows(0xC3, down: true, inFront: false));
+            Assert.False(block.Swallows(0xC3, down: false, inFront: false));
+        }
+
+        [Fact]
+        public void OtherKeysAlwaysPass()
+        {
+            var block = new GamepadKeyBlock();
+            Assert.False(block.Swallows(0x26, down: true, inFront: true));
+            Assert.False(block.Swallows(0x26, down: false, inFront: true));
+            Assert.False(block.Swallows(0x1B, down: true, inFront: true));
+        }
+
+        [Fact]
+        public void AReleaseIsHeldBackWhenItsPressWasEvenAfterTheFocusMoved()
+        {
+            var block = new GamepadKeyBlock();
+            Assert.True(block.Swallows(0xC4, down: true, inFront: true));
+            Assert.True(block.Swallows(0xC4, down: false, inFront: false));
+            // Only that one release: the next press belongs to the new window.
+            Assert.False(block.Swallows(0xC4, down: true, inFront: false));
+            Assert.False(block.Swallows(0xC4, down: false, inFront: false));
+        }
+
+        [Fact]
+        public void AReleasePassesWhenItsPressDidEvenOnceTheWindowIsInFront()
+        {
+            var block = new GamepadKeyBlock();
+            Assert.False(block.Swallows(0xCF, down: true, inFront: false));
+            Assert.False(block.Swallows(0xCF, down: false, inFront: true));
+        }
+
+        [Fact]
+        public void EachControllerKeyIsFollowedOnItsOwn()
+        {
+            var block = new GamepadKeyBlock();
+            Assert.True(block.Swallows(0xC3, down: true, inFront: true));
+            Assert.False(block.Swallows(0xDA, down: true, inFront: false));
+            Assert.True(block.Swallows(0xC3, down: false, inFront: false));
+            Assert.False(block.Swallows(0xDA, down: false, inFront: true));
+        }
+
+        [Fact]
+        public void ResetForgetsControllerKeysHeldBack()
+        {
+            var block = new GamepadKeyBlock();
+            block.Swallows(0xCB, down: true, inFront: true);
+            block.Reset();
+            Assert.False(block.Swallows(0xCB, down: false, inFront: false));
+        }
     }
 }
