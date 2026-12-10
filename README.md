@@ -74,8 +74,8 @@ ROG Ally to sleep with almost no battery drain.
   Quick access, in place of Game Bar: a card beside the game, which keeps running, opening on the game's Resume, Home,
   Suspend and Close game, what else is open and what you played lately, with Command Center's tiles one tab along.
   In Scarlett, Command Center or View opens the same Quick access card over Home, on what is open and what you played
-  lately, with Command Center's tiles and the default power limits, controller, sound, power and Settings one tab
-  along. The performance overlay
+  lately, with Command Center's tiles, controller, sound, power and Settings one tab along. Command Center's tiles
+  are a board you can edit: move them, make them wide or normal, remove them and add others. The performance overlay
   offers four layouts and an FPS counter.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
   for battery and plugged-in play. Remap controller inputs, including the back buttons. The **Scarlett

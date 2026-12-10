@@ -5,6 +5,25 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center
+  (or the button you set as the menu button) opens Scarlett's own card beside the game, which keeps running:
+  **Game** (resume, suspend, close, and what else is open), **Command Center**, **Controller** and **System**. The
+  same card opens over Home on Command Center or View, in place of the side menu, and over the desktop in desktop
+  mode.
+  - **Resume, Recent and Apps.** The Game tab lists the games and apps that are open or suspended, the four games
+    you played last, and your apps in a row of their own. Apps show as their own icons, here and in Library → Apps.
+  - **Command Center is a board of tiles you can edit.** Each setting is there once. Every tile comes in two sizes,
+    half the card or the whole width; a wide Brightness or Volume tile has a slider, and the Power tile has the mode
+    on top and the watt slider under it. **Edit** at the bottom moves tiles, changes their size, removes them and
+    adds others (resolution, RSR sharpness, power draw, CPU boost, fan mode, charge limit, overlay position);
+    **Reset to default** puts the board back.
+  - **Desktop mode keeps Scarlett running in the background**, with no window, so the device buttons and Quick
+    access still work on the desktop; the card offers **Back to Scarlett** and **Close Scarlett**.
+  - Quick access opens over Settings without closing it, and Settings opened from the card beside a game goes back
+    to the game when you leave it.
+- **A game or app closed outside Scarlett is no longer shown as open.** Scarlett checks that it is still there when
+  it lists or starts it, and starting one that was gone no longer waits half a minute first.
+- **The Xbox app's icon is white on green again** in Scarlett, as its tiles used to be.
 - **Scarlett speaks Spanish.** Every string of the launcher is translated; choose it in Settings → System →
   Language, or it is used by itself when Windows is in Spanish. Translated by
   [Sergititob96](https://github.com/Sergititob96).
