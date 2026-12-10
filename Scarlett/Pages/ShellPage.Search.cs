@@ -121,7 +121,7 @@ namespace Scarlett.Pages
         /// <summary>Library → Downloads, from the header's download indicator.</summary>
         private void ShowDownloads()
         {
-            _librarySurface.ShowNext(LibrarySection.Downloads);
+            _librarySurface.ShowNext(LibraryViewModel.Downloads);
             ShowTab(_librarySurface);
         }
 

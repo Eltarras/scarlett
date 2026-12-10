@@ -148,7 +148,7 @@ namespace Scarlett.Surfaces
             LibraryService.AddManual(name, kind, target, isApp);
             _host.CloseAllPanels();
             // Show it where it landed.
-            _librarySurface.ShowNext(isApp ? LibrarySection.Apps : LibrarySection.Installed);
+            _librarySurface.ShowNext(isApp ? LibraryViewModel.Apps : LibraryViewModel.Installed);
             _host.OpenLibrary();
             _host.ShowToast(L10n.Format("Added0To1", name, L10n.Get(isApp ? "Apps" : "Games")));
         }

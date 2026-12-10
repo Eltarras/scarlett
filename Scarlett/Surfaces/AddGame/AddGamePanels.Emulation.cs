@@ -322,7 +322,7 @@ namespace Scarlett.Surfaces
                 {
                     var command = core != null ? Emulators.Command(core.RetroArch, rom, core.Path) : Emulators.Command(emulator, rom);
                     var game = LibraryService.AddEmulatedByHand(name, platform, rom, EmulatorId(), command);
-                    _librarySurface.ShowNext(LibrarySection.Emulated);
+                    _librarySurface.ShowNext(LibraryViewModel.Emulated);
                     // Back to the emulator's page, past the file browser, ready for the next game.
                     p.Back?.Invoke();
                     browser.Back?.Invoke();
@@ -412,7 +412,7 @@ namespace Scarlett.Surfaces
             int added = LibraryService.AddEmulated(games);
             if (added == 0) return;
             // Show them where they landed the next time the Library is in view.
-            _librarySurface.ShowNext(LibrarySection.Emulated);
+            _librarySurface.ShowNext(LibraryViewModel.Emulated);
             _host.ShowToast(added == 1 ? L10n.Format("AddedToEmulated", games.First().Name) : L10n.Format("AddedCountToEmulated", added));
         }
     }

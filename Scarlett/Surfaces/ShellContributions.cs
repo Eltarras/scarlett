@@ -8,8 +8,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The contribution points the shell fills from the registry (docs/modular-architecture.md, "Contribution registry"), with
-    /// what their contributions carry. Scarlett's own tabs, Settings categories and rows and ≡ Options rows are registered on them at
-    /// startup (ShellPage), the way plugins' will be.
+    /// what their contributions carry. Scarlett's own tabs, Settings categories and rows, ≡ Options rows and Library collections are
+    /// registered on them at startup, the way plugins' will be.
     /// </summary>
     internal static class ShellContributions
     {
@@ -25,6 +25,13 @@ namespace Scarlett.Surfaces
 
         /// <summary>The rows of ≡ Options above its details. Visible for what it's open for.</summary>
         public static readonly ContributionPoint<GameAction, GameActionTarget> GameActions = new("game.action");
+
+        /// <summary>
+        /// The Library rail's collections. Visible for the rail's context (how many games and apps are hidden). Declared beside
+        /// the Library's model so the tests reach it.
+        /// </summary>
+        public static readonly ContributionPoint<LibraryCollection, LibraryRailContext> LibraryCollections =
+            Scarlett.Surfaces.LibraryCollections.Point;
     }
 
     /// <summary>
