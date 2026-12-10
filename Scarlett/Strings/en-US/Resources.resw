@@ -7587,4 +7587,20 @@
     <value>{0} keeps running on the desktop, so nothing is lost.</value>
     <comment>Surfaces/GameMenu — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>Surfaces/GameMenu — the row under Command Center's tiles on Quick access that starts arranging them</comment>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Add a tile</value>
+    <comment>Surfaces/GameMenu — title of the list of tiles that can be added to Command Center</comment>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>Reset Command Center?</value>
+    <comment>Surfaces/GameMenu — question before Command Center's tiles go back to the default</comment>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>Its tiles go back to the ones it came with, in their order and sizes.</value>
+    <comment>Surfaces/GameMenu — under the reset question</comment>
+  </data>
 </root>

@@ -411,7 +411,8 @@ namespace Scarlett.Layout
             "gameMenu.sidebarMinWidth", "gameMenu.sidebarMaxWidth", "gameMenu.sidebarInset", "gameMenu.resumeHeight",
             "gameMenu.actionTileHeight", "gameMenu.quickTileGap", "gameMenu.boardMinColumn", "gameMenu.boardMaxColumn",
             "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
-            "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth",
+            "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth", "gameMenu.quickPowerTileHeight",
+            "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
             "achievementPopup.edge", "achievementPopup.side",
             "keyPicker.keySize", "keyPicker.gap",
         };

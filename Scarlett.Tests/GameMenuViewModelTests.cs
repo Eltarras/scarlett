@@ -183,7 +183,9 @@ namespace Scarlett.Tests
             var model = new Harness().Model;
             var device = new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true,
                 FrameLimit: true, GameProfile: true, DesktopControls: true);
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "profile", "desk", "hz" }, model.PickTiles(device, GameMenuViewModel.QuickContext));
+            // Every tile the card can have, the ones only added to its board last (it draws its board, PickBoard).
+            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "profile", "desk", "hz", "res", "sharp", "draw", "charge", "ovpos" },
+                model.PickTiles(device, GameMenuViewModel.QuickContext));
             // The full menu's Game tab keeps its own.
             Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf" }, model.PickTiles(device));
         }
@@ -192,11 +194,11 @@ namespace Scarlett.Tests
         public void CommandCenterLeavesOutWhatDoesNotApply()
         {
             // No power control: no frame rate limit or game profile (the Performance tab's rows are in its power card).
-            Assert.Equal(new[] { "vol", "ov", "desk", "hz" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "vol", "ov", "desk", "hz", "res", "ovpos" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: false, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false,
-                    FrameLimit: true, GameProfile: true, DesktopControls: true), GameMenuViewModel.QuickContext));
+                    FrameLimit: true, GameProfile: true, DesktopControls: true, CpuBoost: true, FanMode: true), GameMenuViewModel.QuickContext));
             // No game in front, no frame rate limit in the driver, nothing for desktop controls.
-            Assert.Equal(new[] { "power", "vol", "ov", "hz" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.QuickContext));
         }
 
@@ -207,12 +209,13 @@ namespace Scarlett.Tests
             var device = new GameMenuDevice(Power: true, LivingRoom: false, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true,
                 FrameLimit: true, GameProfile: true, DesktopControls: true);
             // No game profile and no desktop controls: nothing is in front. The frame rate limit and the refresh rate stay.
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "hz" }, model.PickTiles(device, GameMenuViewModel.OverHomeContext));
-            Assert.Equal(new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "hz" }, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
+            var all = new[] { "power", "bright", "vol", "ov", "rsr", "fsr4", "afmf", "fps", "hz", "res", "sharp", "draw", "charge", "ovpos" };
+            Assert.Equal(all, model.PickTiles(device, GameMenuViewModel.OverHomeContext));
+            Assert.Equal(all, (IReadOnlyList<string>)model.Read(GameMenuViewModel.TilesFeed)!);
             // No frame rate limit in the driver: no fps tile; no power control: none either (it is a power row).
-            Assert.Equal(new[] { "power", "vol", "ov", "hz" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "power", "vol", "ov", "hz", "res", "draw", "charge", "ovpos" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: true, LivingRoom: false, Brightness: false, Rsr: false, Fsr4: false, FrameGen: false), GameMenuViewModel.OverHomeContext));
-            Assert.Equal(new[] { "vol", "ov", "hz" }, GameMenuViewModel.TilesFor(
+            Assert.Equal(new[] { "vol", "ov", "hz", "res", "ovpos" }, GameMenuViewModel.TilesFor(
                 new GameMenuDevice(Power: false, LivingRoom: true, Brightness: true, Rsr: true, Fsr4: true, FrameGen: true, FrameLimit: true), GameMenuViewModel.OverHomeContext));
         }
 

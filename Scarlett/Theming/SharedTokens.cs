@@ -103,6 +103,12 @@ namespace Scarlett.Theming
             public static double QuickStateMarkSize { get; internal set; } = 10;
             public static double ActionTileHeight { get; internal set; } = 104;
             public static double QuickTileGap { get; internal set; } = 10;
+            /// <summary>The card's Wide Power tile: the mode over the watts and their slider (a Normal row of tiles is shorter).</summary>
+            public static double QuickPowerTileHeight { get; internal set; } = 140;
+            /// <summary>A Wide slider tile's thumb (and the height of its track).</summary>
+            public static double QuickSliderKnobSize { get; internal set; } = 14;
+            /// <summary>A Wide slider tile's bar, under its thumb.</summary>
+            public static double QuickSliderBarHeight { get; internal set; } = 6;
             public static double BoardMinColumn { get; internal set; } = 340;
             public static double BoardMaxColumn { get; internal set; } = 520;
             public static double BoardColumnGap { get; internal set; } = 20;

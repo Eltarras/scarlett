@@ -60,6 +60,13 @@ namespace Scarlett.Surfaces
         /// power profile and desktop controls (which A turns on or off).
         /// </summary>
         public const string FrameLimitTile = "fps", GameProfileTile = "profile", DesktopControlsTile = "desk", RefreshRateTile = "hz";
+        /// <summary>
+        /// Tiles the Command Center board offers to add (not on it as it comes, CommandCenterBoard.Default): the screen's
+        /// resolution and RSR's sharpness, the power drawn now (a readout), CPU boost, the fan mode, the charge limit and
+        /// where the performance overlay sits. Each does what its settings row does.
+        /// </summary>
+        public const string ResolutionTile = "res", RsrSharpnessTile = "sharp", PowerDrawTile = "draw", CpuBoostTile = "boost",
+            FanModeTile = "fan", ChargeLimitTile = "charge", OverlayPositionTile = "ovpos";
 
         private readonly Func<IEnumerable<SuspendedGame>> _suspended;
         private readonly Func<JsonObject?> _state;
@@ -225,9 +232,27 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// LT / RT step the power mode where Scarlett controls the power: over a game, on the Game tab; on the card (beside a
-        /// game or app, and over Home, where it is the default's), on Command Center (the Performance tab, with the Power tile).
+        /// game or app, and over Home, where it is the default's), on Command Center (the Performance tab) while the Power
+        /// tile is on its board (it shows wherever Scarlett controls the power) and the board isn't being edited.
         /// </summary>
-        public bool TriggersStepPower => _power() && (Card ? Tab == MenuTab.Performance : Tab == MenuTab.Game);
+        public bool TriggersStepPower => _power() && (Card
+            ? Tab == MenuTab.Performance && !Editing && Board.Any(t => t.Id == PowerTile)
+            : Tab == MenuTab.Game);
+
+        /// <summary>
+        /// The card's Command Center board: its tiles in order, at their sizes, every one placed (also those that don't show
+        /// where the card is now). One board everywhere; the view loads it from the settings and saves it after an edit
+        /// (<see cref="TakeBoardChange"/>).
+        /// </summary>
+        public IReadOnlyList<BoardTile> Board { get; private set; } = CommandCenterBoard.Default;
+
+        /// <summary>The Command Center board is being edited (its Edit row): A picks a tile up, Y resizes it, X removes it, B is done.</summary>
+        public bool Editing { get; private set; }
+
+        /// <summary>The tile picked up while editing (the D-pad moves it through the board), or null.</summary>
+        public string? Carried { get; private set; }
+
+        private bool _boardChanged;
 
         /// <summary>The logical ID of what has the cursor: the tab and the place on it.</summary>
         public string FocusId => $"gamemenu.{Tab.ToString().ToLowerInvariant()}:{Cursor}";
@@ -271,6 +296,7 @@ namespace Scarlett.Surfaces
             _gameKey = "";
             _frontIsApp = false;
             _desktop = false;
+            StopEditing();
         }
 
         /// <summary>The tab's rows were built with <paramref name="count"/> things that take the cursor: it stays where it was, within them.</summary>
@@ -299,10 +325,78 @@ namespace Scarlett.Surfaces
         /// graphics card). The card's Command Center tab (<paramref name="context"/> quick or home) adds, as the widget has
         /// them, the frame rate limit (where Scarlett controls the power and the driver has one) and the refresh rate;
         /// beside a game or app also the game profile (over a library game) and desktop controls (while there is an app or
-        /// game to turn them on for). Over Home there is nothing in front for those two.
+        /// game to turn them on for). Over Home there is nothing in front for those two. The card also offers tiles that are
+        /// only on its board when added (<see cref="ResolutionTile"/> and the others): the card draws its board
+        /// (<see cref="PickBoard"/>), not this list.
         /// </summary>
         public static IReadOnlyList<string> TilesFor(GameMenuDevice device, string context) =>
-            GameMenuEntries.Pick(GameMenuEntries.Tiles, new GameMenuTileContext(device, context));
+            GameMenuEntries.Pick(GameMenuEntries.Tiles, new GameMenuTileContext(device, context)).Select(t => t.Id).ToList();
+
+        /// <summary>The board as saved (CommandCenterBoard.Load has resolved it): nothing to save until it is edited.</summary>
+        public void LoadBoard(IReadOnlyList<BoardTile> board)
+        {
+            Board = board;
+            _boardChanged = false;
+        }
+
+        /// <summary>
+        /// The card's Command Center tiles: those of <see cref="Board"/> that show on <paramref name="device"/> in
+        /// <paramref name="context"/> (quick or home), in order with their sizes, kept as the ones the tab was built with
+        /// (<see cref="Tiles"/>, their IDs).
+        /// </summary>
+        public IReadOnlyList<BoardTile> PickBoard(GameMenuDevice device, string context)
+        {
+            var shown = CommandCenterBoard.Shown(Board, device, context);
+            Tiles = shown.Select(t => t.Id).ToList();
+            return shown;
+        }
+
+        /// <summary>Start editing the board: only on the card's Command Center tab. Nothing is picked up.</summary>
+        public bool StartEditing()
+        {
+            if (!Card || Tab != MenuTab.Performance) return false;
+            Editing = true;
+            Carried = null;
+            return true;
+        }
+
+        /// <summary>Done editing: a tile picked up is dropped where it is.</summary>
+        public void StopEditing()
+        {
+            Editing = false;
+            Carried = null;
+        }
+
+        /// <summary>While editing: pick <paramref name="id"/> up (a tile on the board), or drop what is picked up (null).</summary>
+        public bool Carry(string? id)
+        {
+            if (!Editing || (id != null && !Board.Any(t => t.Id == id))) return false;
+            Carried = id;
+            return true;
+        }
+
+        /// <summary>
+        /// While editing: the board after <paramref name="edit"/> (one of CommandCenterBoard's edits). True when it changed;
+        /// a picked-up tile that is no longer on it is let go.
+        /// </summary>
+        public bool EditBoard(Func<IReadOnlyList<BoardTile>, IReadOnlyList<BoardTile>> edit)
+        {
+            if (!Editing) return false;
+            var next = edit(Board);
+            if (ReferenceEquals(next, Board) || next.SequenceEqual(Board)) return false;
+            Board = next;
+            _boardChanged = true;
+            if (Carried != null && !Board.Any(t => t.Id == Carried)) Carried = null;
+            return true;
+        }
+
+        /// <summary>The board, once, when it has been edited since it was loaded or last taken (for the view to save); else null.</summary>
+        public IReadOnlyList<BoardTile>? TakeBoardChange()
+        {
+            if (!_boardChanged) return null;
+            _boardChanged = false;
+            return Board;
+        }
 
         /// <summary>The suspended games the Game tab offers to switch to: every one but <paramref name="gameKey"/>'s, once each, the latest first.</summary>
         public List<SuspendedGame> SwitchTargets(string gameKey) =>
@@ -373,6 +467,7 @@ namespace Scarlett.Surfaces
             Tabs = GameMenuEntries.Pick(GameMenuEntries.Tabs, Where);
             Tab = TabToOpen(Tabs, tab);
             Cursor = 0;
+            StopEditing();
         }
 
         /// <summary>
@@ -387,6 +482,7 @@ namespace Scarlett.Surfaces
         {
             Tab = tab;
             Cursor = 0;
+            StopEditing();
             return true;
         }
 
@@ -407,8 +503,10 @@ namespace Scarlett.Surfaces
     /// <param name="FrameLimit">The graphics driver has a frame rate limit (or Command Center hasn't reported yet).</param>
     /// <param name="GameProfile">A library game is in front whose power settings Scarlett keeps (Game profile).</param>
     /// <param name="DesktopControls">There is an app or game in front that desktop controls can be turned on or off for.</param>
+    /// <param name="CpuBoost">Command Center reports CPU boost (or hasn't reported yet).</param>
+    /// <param name="FanMode">The device's fans can be set (Handheld.Thermal).</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
-        bool FrameLimit = false, bool GameProfile = false, bool DesktopControls = false);
+        bool FrameLimit = false, bool GameProfile = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false);
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
@@ -514,12 +612,17 @@ namespace Scarlett.Surfaces
             new(GameMenuViewModel.EmptySection, GameMenuViewModel.EmptySection, 500, OverHome),
         };
 
-        /// <summary>The quick tiles (<see cref="GameMenuViewModel.TilesFor"/> says when each shows).</summary>
-        public static readonly IReadOnlyList<GameMenuEntry<string, GameMenuTileContext>> Tiles = new GameMenuEntry<string, GameMenuTileContext>[]
+        /// <summary>
+        /// The quick tiles (<see cref="GameMenuViewModel.TilesFor"/> says when each shows), each carrying what it is
+        /// (<see cref="GameMenuTile"/>: whether it is a slider, its size when added to the card's board). The full menu's
+        /// Game tab shows them in this order; the card's Command Center tab is a board of them in the player's order
+        /// (CommandCenterBoard), and only offers the last ones (resolution onwards) to be added to it.
+        /// </summary>
+        public static readonly IReadOnlyList<GameMenuEntry<GameMenuTile, GameMenuTileContext>> Tiles = new GameMenuEntry<GameMenuTile, GameMenuTileContext>[]
         {
-            Tile(GameMenuViewModel.PowerTile, 0, c => c.Device.Power),
-            Tile(GameMenuViewModel.BrightnessTile, 100, c => c.Device.Brightness && !c.Device.LivingRoom),
-            Tile(GameMenuViewModel.VolumeTile, 200),
+            Tile(GameMenuViewModel.PowerTile, 0, c => c.Device.Power, size: TileSize.Wide),
+            Tile(GameMenuViewModel.BrightnessTile, 100, c => c.Device.Brightness && !c.Device.LivingRoom, slider: true),
+            Tile(GameMenuViewModel.VolumeTile, 200, slider: true),
             Tile(GameMenuViewModel.OverlayTile, 300),
             Tile(GameMenuViewModel.RsrTile, 400, c => c.Device.Rsr && !c.Device.LivingRoom),
             Tile(GameMenuViewModel.Fsr4Tile, 500, c => c.Device.Fsr4 && !c.Device.LivingRoom),
@@ -531,10 +634,20 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.GameProfileTile, 800, c => c.Beside && c.Device.Power && c.Device.GameProfile),
             Tile(GameMenuViewModel.DesktopControlsTile, 900, c => c.Beside && c.Device.DesktopControls),
             Tile(GameMenuViewModel.RefreshRateTile, 1000, c => c.Card),
+            // The card's board only, when added: each a settings row of the full menu's Performance or System tab, where
+            // the device has it.
+            Tile(GameMenuViewModel.ResolutionTile, 1100, c => c.Card),
+            Tile(GameMenuViewModel.RsrSharpnessTile, 1200, c => c.Card && c.Device.Rsr && !c.Device.LivingRoom, slider: true),
+            Tile(GameMenuViewModel.PowerDrawTile, 1300, c => c.Card && c.Device.Power),
+            Tile(GameMenuViewModel.CpuBoostTile, 1400, c => c.Card && c.Device.Power && c.Device.CpuBoost),
+            Tile(GameMenuViewModel.FanModeTile, 1500, c => c.Card && c.Device.Power && c.Device.FanMode),
+            Tile(GameMenuViewModel.ChargeLimitTile, 1600, c => c.Card && c.Device.Power),
+            Tile(GameMenuViewModel.OverlayPositionTile, 1700, c => c.Card),
         };
 
-        private static GameMenuEntry<string, GameMenuTileContext> Tile(string id, int order, Func<GameMenuTileContext, bool>? visible = null) =>
-            new(id, id, order, visible);
+        private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, int order, Func<GameMenuTileContext, bool>? visible = null,
+            bool slider = false, TileSize size = TileSize.Normal) =>
+            new(id, new GameMenuTile(id, slider, size), order, visible);
 
         /// <summary>What the entries that show in <paramref name="context"/> carry, by order hint (equal hints in the order listed).</summary>
         public static IReadOnlyList<TValue> Pick<TValue, TContext>(IReadOnlyList<GameMenuEntry<TValue, TContext>> entries, TContext context) =>

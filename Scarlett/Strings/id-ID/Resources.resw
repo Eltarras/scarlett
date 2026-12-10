@@ -6070,4 +6070,19 @@
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} tetap berjalan di desktop, jadi tidak ada yang hilang.</value>
   </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Tambahkan ubin</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>Setel ulang Command Center?</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>Ubinnya kembali seperti semula, dengan urutan dan ukurannya.</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Tambah</value>
+  </data>
 </root>

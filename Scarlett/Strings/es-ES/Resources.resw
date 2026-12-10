@@ -1932,4 +1932,16 @@
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} sigue ejecutándose en el escritorio, así que no se pierde nada.</value>
   </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Añadir un mosaico</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>¿Restablecer Command Center?</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>Sus mosaicos vuelven a ser los de origen, con su orden y tamaño.</value>
+  </data>
 </root>

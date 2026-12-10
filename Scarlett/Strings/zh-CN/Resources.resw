@@ -6261,4 +6261,19 @@
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} 会继续在桌面上运行，不会丢失任何内容。</value>
   </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>添加磁贴</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>要重置控制中心吗？</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>磁贴会恢复为初始的磁贴、顺序和大小。</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>添加</value>
+  </data>
 </root>

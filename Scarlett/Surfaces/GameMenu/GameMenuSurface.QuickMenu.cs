@@ -20,8 +20,8 @@ namespace Scarlett.Surfaces
     /// closing when the focus goes elsewhere; the leaving picture; the overlay's inset; the Full menu row, Y) is here.
     /// Tabs, as the model lists them (GameMenuEntries): Game (beside a game the header, Resume, Home / Suspend / Close
     /// game; everywhere what is open now and what was played recently: GameMenuSurface.QuickGameTab.cs; it opens there,
-    /// QuickMenu.Opening and ScarlettMenu.Opening), Command Center (the Power tile and the quick tiles, the widget's among
-    /// them; over Home the default power rows under them), Controller and System. It shares the surface's state
+    /// QuickMenu.Opening and ScarlettMenu.Opening), Command Center (a board of quick tiles the player can edit, the same
+    /// everywhere: GameMenuSurface.CommandCenter.cs), Controller and System. It shares the surface's state
     /// (<see cref="_menuOpen"/>, the model's tabs and cursor, the rows and tiles, the Game tab's commands) with the
     /// full-screen menu: one menu is open at a time. MainWindow decides when it opens (QuickMenu.ForAction,
     /// ScarlettMenu.Decide); the shell checks it may (ShellPage.OpenQuickMenu, ShellPage.OpenHomeMenu).
@@ -379,6 +379,7 @@ namespace Scarlett.Surfaces
             _menuPauseIcon = null;
             _menuPauseLabel = null;
             _menuHintsNormal = _menuHintsGrab = null;
+            _cardHintsNormal = _cardHintsEdit = null;
             _menuGrabbed = null;
             _menuTabMarks.Clear();
             _menuReadouts.Clear();
@@ -542,26 +543,6 @@ namespace Scarlett.Surfaces
         /// <summary>The quick menu's frame: the card, in its own window beside the game or app.</summary>
         private void BuildQuickSidebar(Grid visuals) => BuildSidebarFrame(visuals);
 
-        /// <summary>
-        /// The card's Command Center tab: the quick tiles two across, Power over the whole width, then the widget's own
-        /// (the frame rate limit, beside a game the game profile and desktop controls) and Refresh rate. Over Home, the
-        /// settings rows no tile stands for follow under them (<see cref="BuildMenuSettings"/> with the tiles' IDs): both
-        /// default power limits, the power draw and the rest of the Performance tab.
-        /// </summary>
-        private void BuildQuickPerformanceTab()
-        {
-            var tiles = BuildQuickTileGrid(2, _model.Context);
-            // Headed as the other tabs' cards are, so every tab says what it is under the strip of icons.
-            var column = new StackPanel
-            {
-                Spacing = QuickTileGap, Width = MenuListWidth, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 24),
-                Children = { QuickTabHeading(TabName(MenuTab.Performance)), tiles },
-            };
-            if (_menuHome && BuildMenuSettings(MenuTab.Performance, tiles: _menuTileIds) is { } rows) column.Children.Add(rows);
-            _menuList = column; // follows the sidebar's width (FitMenuList)
-            _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
-        }
-
         /// <summary>A tab's heading part on the card, in the cards' heading style (BuildMenuSettings).</summary>
         private static TextBlock QuickTabHeading(string title) => new()
         {
@@ -600,26 +581,12 @@ namespace Scarlett.Surfaces
             if (_quickFullMenuHost == null) return;
             _quickFullMenuHost.Children.Clear();
             if (!_model.OffersFullMenu) return;
-            var g = new Grid { ColumnSpacing = 10 };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
             var glyph = PadPanel.Glyph("Y");
             glyph.VerticalAlignment = VerticalAlignment.Center;
-            g.Children.Add(glyph);
-            var label = new TextBlock
-            {
-                Text = L10n.Get("QuickMenuFullMenu"), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
-            };
-            Grid.SetColumn(label, 1);
-            g.Children.Add(label);
-            var row = new Border
-            {
-                CornerRadius = Shape.CornerLarge, Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 8, 0, 0),
-                Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g,
-            };
+            var row = QuickActionRow(glyph, L10n.Get("QuickMenuFullMenu"));
+            row.Margin = new Thickness(0, 8, 0, 0);
             _quickFullMenuHost.Children.Add(row);
-            AddItem(row, int.MaxValue, 0, () => _model.Run(GameMenuViewModel.FullMenu)).Title = label.Text;
+            AddItem(row, int.MaxValue, 0, () => _model.Run(GameMenuViewModel.FullMenu)).Title = L10n.Get("QuickMenuFullMenu");
         }
     }
 }

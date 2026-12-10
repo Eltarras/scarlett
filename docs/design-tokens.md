@@ -301,7 +301,7 @@ measurements of shared components, because the smart primitives in phase 4 expos
 | List rows (`PadList`) | `RowHeight` 52, `HeaderHeight` 44, `IndentWidth` 30 |
 | Settings rail and hub | rail rows 52, 50, 36 to 54; hub `CompactRow` 150 |
 | Library rail | `RailRow` 42, `RailGap` 6, `RailHeader` 34 |
-| In-game menu | `MenuPad` 40, `RailWidth` 84, top bar 76, footer 60, sidebar 400 to 520, quick tiles 64 and 104, board columns 340 to 520 with gaps 20 and 16, card padding 16 × 14 |
+| In-game menu | `MenuPad` 40, `RailWidth` 84, top bar 76, footer 60, sidebar 400 to 520, quick tiles 64 and 104 (Command Center's Wide Power tile 140, a Wide slider's thumb 14 on a bar 6), board columns 340 to 520 with gaps 20 and 16, card padding 16 × 14 |
 | Achievement pop-up | edge 28, side 24, and its four layout sizes |
 | Key picker | key size 58, gap 6 |
 

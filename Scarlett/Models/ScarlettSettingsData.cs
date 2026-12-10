@@ -277,6 +277,13 @@ namespace Scarlett.Models
         public Dictionary<string, string> CpuBoostBefore { get; set; } = new();
         /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
         public string? FanMode { get; set; }
+        /// <summary>
+        /// Quick access's Command Center tab: its tiles in the player's order, each with its size (Wide: the card's whole
+        /// width), every one placed, also those that only show beside a game or app (CommandCenterBoard). Null: the default
+        /// board. One list: the settings are the device's own. IDs a later Scarlett doesn't know are skipped as it loads.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<CommandCenterTile>? CommandCenterTiles { get; set; }
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
         public string HomeQuickResume { get; set; } = "row";
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
@@ -299,6 +306,15 @@ namespace Scarlett.Models
         public int QuickResumeClipOffset { get; set; } = 10;
         /// <summary>Home's hero shows a suspended game's frozen frame (blurred) instead of its art.</summary>
         public bool QuickResumeFrameHero { get; set; }
+    }
+
+    /// <summary>A tile placed on Quick access's Command Center board (ScarlettSettingsData.CommandCenterTiles).</summary>
+    public sealed class CommandCenterTile
+    {
+        /// <summary>The tile's ID (GameMenuEntries.Tiles: "power", "bright", "vol"…).</summary>
+        public string Id { get; set; } = "";
+        /// <summary>Across both of the card's columns; otherwise one.</summary>
+        public bool Wide { get; set; }
     }
 
     /// <summary>

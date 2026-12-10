@@ -238,7 +238,7 @@ Feeds:
 | `gamemenu.tab` | The tab showing. |
 | `gamemenu.cursor` | The cursor on that tab. |
 | `gamemenu.actions` | The Game tab's buttons (their IDs below): over a game all four; in Quick access beside a game or app `gamemenu.resume` and `gamemenu.home` (`gamemenu.back-to-scarlett` in its place in desktop mode), and `gamemenu.suspend` and `gamemenu.close-game` over a library game (`gamemenu.close-game` alone over a library app: Quick Resume holds games only); none over Home, where nothing is in front. |
-| `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; the card's Command Center tab adds `fps` (frame rate limit) and `hz` (refresh rate), and beside a game or app (`quick`) `profile` (Game profile) and `desk` (desktop controls). Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
+| `gamemenu.tiles` | The quick tiles for this device, as the tab showing them was last built: `power`, `bright`, `vol`, `ov`, `rsr`, `fsr4`, `afmf` beside the full menu's Game tab buttons; on the card's Command Center tab, the tiles of its board (below) that show where the card is, in the board's order. Over Home every tile acts on the defaults (the power tile on the default for the power source in use, `fps` on the default limit). |
 | `gamemenu.switch-to` | The suspended games the full menu's Switch to shelf offers, latest first, without the game in front; none over Home (the card's Resume lists them there). |
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). |
 | `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open` (headed "Resume"), `recent`, `apps` beside a game or app (`quick`); `open`, `recent`, `apps` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while every list is empty; none over a game. |
@@ -271,8 +271,10 @@ The tabs, the Game tab's buttons and the quick tiles are the menu's built-in ent
 `GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
 `controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
 100: it stands in Home's place, and the two never show together), `gamemenu.suspend` 200, `gamemenu.close-game` 300; tiles `power` 0, `bright` 100, `vol` 200, `ov` 300, `rsr` 400, `fsr4` 500, `afmf` 600, `fps`
-700, `profile` 800, `desk` 900, `hz` 1000) and a visibility predicate, shaped as registry contributions are. They aren't a
-contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
+700, `profile` 800, `desk` 900, `hz` 1000, and the card's board only `res` 1100, `sharp` 1200, `draw` 1300, `boost` 1400,
+`fan` 1500, `charge` 1600, `ovpos` 1700) and a visibility predicate, shaped as registry contributions are. A tile entry
+also says what the tile is (`GameMenuTile`: whether it is a slider, its size when added to the card's board). They aren't
+a contribution point yet: `gamemenu.tile` is left for later, and would take them over as they are. The card's Game tab
 sections are entries in the same shape (`GameMenuEntries.Sections`: `header` 0 and `actions` 100 in the `quick` context,
 `open` 200, `recent` 300 and `apps` 400 in `quick` and `home`, `empty` 500 in `home`), drawn by ID; they are not a contribution point.
 
@@ -312,15 +314,37 @@ another program, that program's name), its actions (the Resume bar, then a tile 
 (with an optional "X  …" hint), the Resume list (what is open now, with the memory the suspended games hold) and the
 Recent list (games only), both made of one row part (Recent's compact), the Apps row (apps used lately on tiles side by
 side, scrolling sideways, each a picture and a name with no "Last played" line), the empty line (over Home, while every
-list is empty), the tile grid (Command Center), the Full menu row (`quick` only) and the foot (clock, battery and hints).
+list is empty), the tile board (Command Center: each tile a part by its ID, Normal or Wide, the Add tile and the Edit,
+Done and Reset rows), the Full menu row (`quick` only) and the foot (clock, battery and hints).
 Rows, tiles and the header share one picture part. Beside a game the Game tab's cursor starts on Resume and Down goes
 through the action tiles, the Resume list's rows, Recent's rows, the Apps row (Left / Right along it), then the Full menu
 row; over Home it starts on the first row of the first list that has one. X on a Resume list row closes it after a question (a
 suspended game: the full menu's force close question; a running game or app: Close game's); Recent's rows have no X.
-Over Home the Command Center tab has the tiles that make sense with nothing in front (no `profile`, no `desk`), each
-acting on the defaults, and under them the settings rows no tile stands for: the Power card with both default power
-limits (on battery, plugged in) and the power draw, CPU boost and fan mode, the screen's resolution, RSR's sharpness, and
-the overlay's position and size and the frame counter's setup. The Controller and System tabs are the menu's settings
+The Command Center tab is a board of quick tiles and nothing else, the same over Home, beside a game or app and on the
+desktop (`CommandCenterBoard`, in `CommandCenterBoard.cs`, XAML-free and tested). The board is two columns across; each
+tile is on it once, at a size: Normal (one column) or Wide (both). Tiles flow into rows in order; a Normal tile alone
+before a Wide one leaves the cell beside it empty. As it comes (`CommandCenterBoard.Default`): `power` Wide, then
+`bright`, `vol`, `ov`, `fps`, `hz`, `rsr`, `fsr4`, `afmf`, `profile`, `desk`. A tile shows only where it applies (its
+entry's visibility: the device has it; `profile` and `desk` beside a game or app only), and one that doesn't hides while
+the others flow up; it keeps its place on the board. A Wide slider tile (`bright`, `vol`, `sharp`) has its name and
+value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
+Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
+Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
+the mode alone, Left / Right stepping it. The tiles that can be added are `res` (resolution, its list), `sharp` (RSR's
+sharpness), `draw` (the power drawn now, a readout), `boost` (CPU boost), `fan` (fan mode, A to the next), `charge` (the
+charge limit, A to the next) and `ovpos` (the overlay's position, its list), each where the device has it. LT / RT step
+the power mode on this tab only while `power` is on the board, and not while it is edited.
+
+The Edit row under the board edits it: the D-pad moves the cursor over the tiles, A picks one up and the D-pad then moves
+it (Left / Right a place, Up / Down a row), A drops it; Y makes the tile Wide or Normal, X removes it, B drops what is
+held and is done. Meanwhile tiles don't change their settings, an Add tile at the board's end lists every tile not on it
+that the device has (those shown only beside a game or app too) and adds the one picked at the end, Reset to default asks
+first, and the foot's hints say A Move, Y Size, X Remove, B Done. A tap on a tile picks it up or drops it. The tab isn't
+built again from Command Center's state while the board is edited or a tile is held. The board is saved when the edit
+ends (Done, B, another tab, the menu closing) in `ScarlettSettingsData.CommandCenterTiles`: an ordered list of
+`{ Id, Wide }`, every placed tile (also those hidden where the card is), one list for the device; none (null) is the
+default board, and the default is saved as none. IDs a later Scarlett doesn't know are skipped as it loads; tiles added
+to the catalogue later stay off a saved board until the player adds them. The Controller and System tabs are the menu's settings
 rows (over Home with the brightness row and, on a living-room PC, Running games). It opens on the Game tab
 (`QuickMenu.Opening`, `ScarlettMenu.Opening`; a context without the tab it opens on opens on its first tab). Its panel is
 the surface colour, slightly see-through, a card set in from the screen's edges with rounded corners and a hairline edge

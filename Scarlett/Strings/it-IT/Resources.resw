@@ -3242,4 +3242,25 @@ Menu · M    View · V</value>
   <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
     <value>{0} rimane in esecuzione sul desktop, così non perdi nulla.</value>
   </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>Modifica</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>Aggiungi un riquadro</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>Ripristinare Command Center?</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>I riquadri tornano quelli iniziali, con il loro ordine e le loro dimensioni.</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Dimensione</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Sposta</value>
+  </data>
+  <data name="PowerDrawNow" xml:space="preserve">
+    <value>Consumo attuale</value>
+  </data>
 </root>
