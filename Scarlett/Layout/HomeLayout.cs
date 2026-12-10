@@ -30,22 +30,16 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads Scarlett Default, validates it and resolves Home's default variant. The plan is null when anything is
-        /// an error; warnings alone don't stop it.
+        /// an error; warnings alone don't stop it. <paramref name="timings"/>, when given, gets each stage's time.
         /// </summary>
-        public static HomeLayoutResult Build(IPackageFiles scarlettDefault)
+        public static HomeLayoutResult Build(IPackageFiles scarlettDefault, LayoutTimings? timings = null)
         {
-            var problems = new List<LayoutProblem>();
-            var loaded = ThemeLoader.LoadAndValidate(scarlettDefault, id => id == ThemeLoader.DefaultId ? scarlettDefault : null);
-            problems.AddRange(loaded.Problems);
-            if (loaded.Theme == null || loaded.HasErrors) return new HomeLayoutResult(null, problems);
-            if (!loaded.Theme.Layouts.TryGetValue(Surface, out var layout))
-            {
-                problems.Add(LayoutProblem.Error("theme.json", "$.layouts", "Scarlett Default has no layout for Home."));
-                return new HomeLayoutResult(null, problems);
-            }
-            var plan = LayoutResolver.Resolve(layout, LayoutFile.DefaultVariant, problems);
-            if (plan != null) Check(plan, problems);
-            return new HomeLayoutResult(problems.Any(p => p.IsError) ? null : plan, problems);
+            var built = SurfaceLayout.Build(scarlettDefault, id => id == ThemeLoader.DefaultId ? scarlettDefault : null, Surface,
+                LayoutFile.DefaultVariant, timings);
+            var problems = new List<LayoutProblem>(built.Problems);
+            if (built.Plan == null) return new HomeLayoutResult(null, problems);
+            Check(built.Plan, problems);
+            return new HomeLayoutResult(problems.Any(p => p.IsError) ? null : built.Plan, problems);
         }
 
         /// <summary>What Home's code needs beyond what the validator checks: the hero's stack and exactly one row.</summary>
@@ -55,7 +49,7 @@ namespace Scarlett.Layout
             if (hero == null || hero.Type != "stack")
                 problems.Add(LayoutProblem.Error(plan.File, $"$.variants.{plan.Variant}",
                     $"Home's layout needs a \"stack\" with the id \"{HeroStack}\" for the hero's lines: Home fits it to the screen."));
-            var rows = plan.Root.DescendantsAndSelf().Where(n => n.Type == "carousel").ToList();
+            var rows = plan.Root.DescendantsAndSelf().FindAll(n => n.Type == "carousel");
             if (rows.Count != 1)
                 problems.Add(LayoutProblem.Error(plan.File, rows.Count == 0 ? $"$.variants.{plan.Variant}" : rows[1].Path,
                     "Home's layout places its row, the \"carousel\", exactly once."));

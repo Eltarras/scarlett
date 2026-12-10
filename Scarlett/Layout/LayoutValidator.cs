@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace Scarlett.Layout
 {
@@ -9,21 +8,20 @@ namespace Scarlett.Layout
     /// Checks a theme's layouts, templates and token sections against <see cref="LayoutCatalog"/> before anything is
     /// built from them (docs/layout-renderer.md, "Loading and validating a package"). Errors stop a layout from being
     /// used; warnings don't, so a newer optional field doesn't break an older Scarlett. Controller reachability is
-    /// checked here from the named moves only; the spatial check needs the screen laid out and comes with the renderer.
+    /// checked here from the named moves only (each variant is walked from <c>focus.start</c>); the spatial check needs
+    /// the screen laid out and comes with spatial moves (step 11).
     /// </summary>
     internal static class LayoutValidator
     {
-        private static readonly Regex ColorLiteral = new("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$", RegexOptions.CultureInvariant);
-        private static readonly Regex StarLength = new(@"^([0-9]+(\.[0-9]+)?)?\*$", RegexOptions.CultureInvariant);
-
         /// <summary>Checks everything a loaded theme will use: its definitions, every layout and every template.</summary>
         public static List<LayoutProblem> Validate(LoadedTheme theme)
         {
             var problems = new List<LayoutProblem>();
             foreach (var package in theme.Packages) ValidateDefinition(package.Definition, problems);
             var templates = theme.TemplateNames;
-            foreach (var layout in theme.Layouts.Values) problems.AddRange(ValidateLayout(layout, templates));
-            foreach (var template in theme.Templates.Values) problems.AddRange(ValidateTemplate(template, templates));
+            var fromJson = new HashSet<string>(theme.Templates.Keys, StringComparer.Ordinal);
+            foreach (var layout in theme.Layouts.Values) problems.AddRange(ValidateLayout(layout, templates, fromJson));
+            foreach (var template in theme.Templates.Values) problems.AddRange(ValidateTemplate(template, templates, fromJson));
             return problems;
         }
 
@@ -55,7 +53,7 @@ namespace Scarlett.Layout
                         problems.Add(LayoutProblem.Error(file, path, $"\"{name}\" isn't a {Describe(kind)} token.{Hint(name, kind)}"));
                         continue;
                     }
-                    bool fits = kind == TokenKind.Color ? value.IsString && ColorLiteral.IsMatch(value.Text!) : value.IsNumber && value.Number >= 0;
+                    bool fits = kind == TokenKind.Color ? value.IsString && LayoutValues.TryParseColor(value.Text, out _) : value.IsNumber && value.Number >= 0;
                     if (!fits)
                         problems.Add(LayoutProblem.Error(file, path, kind == TokenKind.Color
                             ? $"A color token's value is \"#RRGGBB\" or \"#AARRGGBB\", not {value.Describe()}."
@@ -65,7 +63,7 @@ namespace Scarlett.Layout
 
             foreach (var (name, source) in definition.Templates)
             {
-                if (source == ThemeDefinition.BuiltIn && !LayoutCatalog.BuiltInTemplates.Contains(name, StringComparer.Ordinal))
+                if (source == ThemeDefinition.BuiltIn && !Contains(LayoutCatalog.BuiltInTemplates, name))
                     problems.Add(LayoutProblem.Error(file, "$.templates." + name,
                         $"Scarlett has no built-in template named \"{name}\". The built-in ones are {List(LayoutCatalog.BuiltInTemplates)}; give a file for any other."));
             }
@@ -80,8 +78,12 @@ namespace Scarlett.Layout
 
         // ── Layouts ──────────────────────────────────────────────────────────
 
-        /// <summary>Checks one layout file against the catalog, with the template names the theme has.</summary>
-        public static List<LayoutProblem> ValidateLayout(LayoutFile layout, IReadOnlyCollection<string> templates)
+        /// <summary>
+        /// Checks one layout file against the catalog, with the template names the theme has. <paramref name="fromJson"/>
+        /// are the ones defined in JSON, which generic nodes can draw; the others are built in and drawn only by
+        /// Scarlett's own controls (none, when it is left out).
+        /// </summary>
+        public static List<LayoutProblem> ValidateLayout(LayoutFile layout, IReadOnlyCollection<string> templates, IReadOnlyCollection<string>? fromJson = null)
         {
             var problems = new List<LayoutProblem>();
             if (!LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface))
@@ -96,10 +98,10 @@ namespace Scarlett.Layout
 
             foreach (var (name, root) in layout.Variants)
             {
-                if (!LayoutCatalog.Variants.Contains(name, StringComparer.Ordinal))
+                if (!Contains(LayoutCatalog.Variants, name))
                     problems.Add(LayoutProblem.Warning(layout.File, "$.variants." + name,
                         $"This Scarlett doesn't know the variant \"{name}\", so it is never used. The variants are {List(LayoutCatalog.Variants)}."));
-                var context = new Context(layout.File, surface, templates, false, problems);
+                var context = new Context(layout.File, surface, templates, fromJson, false, problems);
                 CheckTree(root, context, LayoutLimits.MaxLayoutNodes, "variant");
                 CheckFocus(root, context);
             }
@@ -113,20 +115,22 @@ namespace Scarlett.Layout
         /// states that change properties of its own nodes. A template is drawn on any surface, so its feeds and actions
         /// are checked against every surface's.
         /// </summary>
-        public static List<LayoutProblem> ValidateTemplate(TemplateFile template, IReadOnlyCollection<string> templates)
+        public static List<LayoutProblem> ValidateTemplate(TemplateFile template, IReadOnlyCollection<string> templates, IReadOnlyCollection<string>? fromJson = null)
         {
             var problems = new List<LayoutProblem>();
             if (template.Root == null) return problems;
-            var context = new Context(template.File, null, templates, true, problems);
+            var context = new Context(template.File, null, templates, fromJson, true, problems);
             CheckTree(template.Root, context, LayoutLimits.MaxTemplateNodes, "template");
             if (template.Root.FocusStart != null)
                 problems.Add(LayoutProblem.Warning(template.File, template.Root.Path + ".focus",
                     "A template doesn't choose where the cursor starts; the layout that places it does. \"focus\" is ignored here."));
 
-            var byId = template.Root.DescendantsAndSelf().Where(n => n.Id != null).GroupBy(n => n.Id!).ToDictionary(g => g.Key, g => g.First());
+            var byId = new Dictionary<string, LayoutNode>(StringComparer.Ordinal);
+            foreach (var node in template.Root.DescendantsAndSelf())
+                if (node.Id != null) byId.TryAdd(node.Id, node);
             foreach (var state in template.States.Values)
             {
-                if (!LayoutCatalog.States.Contains(state.Name, StringComparer.Ordinal))
+                if (!Contains(LayoutCatalog.States, state.Name))
                     problems.Add(LayoutProblem.Warning(template.File, state.Path,
                         $"This Scarlett doesn't know the state \"{state.Name}\", so it never applies. The states are {List(LayoutCatalog.States)}."));
                 if (state.Duration != null)
@@ -146,6 +150,12 @@ namespace Scarlett.Layout
                             $"A \"{target.Type}\" has no property \"{change.Property}\", so the change is ignored.{Known(spec)}"));
                         continue;
                     }
+                    if (!LayoutCatalog.StateProperties.Contains(change.Property))
+                    {
+                        problems.Add(LayoutProblem.Warning(template.File, change.Path,
+                            $"A state doesn't change \"{change.Property}\" yet, so the change is ignored. A state changes {List(LayoutCatalog.StateProperties.OrderBy(p => p, StringComparer.Ordinal))}."));
+                        continue;
+                    }
                     CheckValue(change.Value, property.Kind, property.Words, change.Path, context);
                 }
             }
@@ -155,8 +165,12 @@ namespace Scarlett.Layout
         // ── The tree ─────────────────────────────────────────────────────────
 
         /// <summary>What a tree is checked against, and where its problems go.</summary>
-        private sealed record Context(string File, SurfaceSpec? Surface, IReadOnlyCollection<string> Templates, bool InTemplate, List<LayoutProblem> Problems)
+        private sealed record Context(string File, SurfaceSpec? Surface, IReadOnlyCollection<string> Templates, IReadOnlyCollection<string>? FromJson,
+            bool InTemplate, List<LayoutProblem> Problems)
         {
+            /// <summary>Whether a template is drawn by Scarlett's own control, so a generic node can't draw it.</summary>
+            public bool IsBuiltIn(string template) => FromJson == null || !Contains(FromJson, template);
+
             public void Error(string path, string message) => Problems.Add(LayoutProblem.Error(File, path, message));
 
             public void Warning(string path, string message) => Problems.Add(LayoutProblem.Warning(File, path, message));
@@ -168,7 +182,7 @@ namespace Scarlett.Layout
             int count = 0;
             bool tooDeep = false, tooMany = false;
 
-            void Walk(LayoutNode node, int depth)
+            void Walk(LayoutNode node, int depth, string? insideRegion)
             {
                 count++;
                 if (count > maxNodes && !tooMany)
@@ -189,10 +203,20 @@ namespace Scarlett.Layout
                         ids[node.Id] = node;
                 }
                 CheckNode(node, context, depth == 1);
-                foreach (var child in node.Children) Walk(child, depth + 1);
+
+                bool region = IsRegion(node, context);
+                if (region && insideRegion != null)
+                    context.Error(node.Path + ".type", context.InTemplate
+                        ? $"A template can't hold a \"{node.Type}\" yet: the cursor moves between the layout's regions, not inside an item. Place it in the layout."
+                        : $"A \"{node.Type}\" takes the cursor, and it is inside {insideRegion}, which takes it already. Place it beside that, not in it.");
+                string? inside = insideRegion ?? (region ? $"the \"{node.Type}\" at {node.Path}" : null);
+                foreach (var child in node.Children) Walk(child, depth + 1, inside);
+                // A list's trailing node is drawn inside the list's region.
+                if (node.Trailing != null) Walk(node.Trailing, depth + 1, inside ?? $"the list at {node.Path}");
             }
 
-            Walk(root, 1);
+            // Inside a template everything is part of the item the region draws, so no node there takes the cursor itself.
+            Walk(root, 1, context.InTemplate ? "a template" : null);
         }
 
         private static void CheckNode(LayoutNode node, Context context, bool isRoot)
@@ -219,8 +243,9 @@ namespace Scarlett.Layout
             if (node.FocusStart != null && !isRoot)
                 context.Warning(node.Path + ".focus", "Only a variant's root says where the cursor starts, so this \"focus\" is ignored.");
 
-            if (node.When != null && context.Surface != null && !context.Surface.HasFeed(node.When.Feed))
-                context.Error(node.When.Path + ".feed", $"\"{node.When.Feed}\" isn't a feed of {context.Surface.Id}.{FeedHint(node.When.Feed, context)}");
+            if (node.When != null) CheckWhen(node.When, context);
+            if (node.Trailing != null && node.Type != "list")
+                context.Warning(node.Path + ".trailing", $"Only a \"list\" has a \"trailing\" node; a \"{node.Type}\" ignores it.");
 
             CheckPlacement(node, context);
             if (spec.Availability != null && !context.InTemplate) CheckAvailability(node, spec, context);
@@ -235,6 +260,134 @@ namespace Scarlett.Layout
                 }
                 CheckValue(value, property.Kind, property.Words, path, context);
             }
+            CheckGeneric(node, context);
+        }
+
+        /// <summary>
+        /// Checks what a generic node binds makes sense together: what a text shows, that an image shows art and never a
+        /// file, that a template node and a list have items to draw and a template drawn from JSON to draw them with, and
+        /// that a scroll holds one child.
+        /// </summary>
+        private static void CheckGeneric(LayoutNode node, Context context)
+        {
+            string? feed = node.Text("feed"), field = node.Text("field");
+            switch (node.Type)
+            {
+                case "text":
+                    if (node.Properties.ContainsKey("text") && (feed != null || field != null))
+                        context.Error(node.Path, "A text shows one thing: its own \"text\", a \"feed\"'s value, or an item's \"field\". Keep one.");
+                    else if (feed != null && field == null && Shape(feed, context) is FeedShape.Items or FeedShape.Item)
+                        context.Error(node.Path + ".feed", $"\"{feed}\" gives {Describe(Shape(feed, context))}, which a text can't show as it is. Show one of its fields with \"field\", such as \"title\".");
+                    CheckField(node, field, ItemFieldKind.Text, feed, context);
+                    break;
+                case "image":
+                    if (node.Properties.ContainsKey("source"))
+                        context.Error(node.Path + ".source", "A layout can't name a picture's file. Show an item's art with \"field\", such as \"art.cover\".");
+                    if (field == null)
+                        context.Error(node.Path + ".field", "An image shows an item's art. Name which with \"field\": \"art.cover\", \"art.wide\", \"art.square\" or \"art.logo\".");
+                    CheckField(node, field, ItemFieldKind.Art, feed, context);
+                    break;
+                case "template":
+                    string? data = node.Text("data");
+                    if (data == null && !context.InTemplate)
+                        context.Error(node.Path + ".data", "A template is drawn for one item. Name a feed of one item with \"data\", such as \"home.hero\".");
+                    else if (data != null && Known(data, context) && Shape(data, context) != FeedShape.Item)
+                        context.Error(node.Path + ".data", $"A template is drawn for one item, and \"{data}\" gives {Describe(Shape(data, context))}. Use a feed of one item, such as \"home.hero\".");
+                    if (node.Name != null && Contains(context.Templates, node.Name) && context.IsBuiltIn(node.Name))
+                        context.Error(node.Path + ".name", $"\"{node.Name}\" is drawn by Scarlett's own control, so a template node can't place it. Define a template of your own in theme.json's \"templates\".");
+                    break;
+                case "list":
+                    string? items = node.Text("items"), selected = node.Text("selected"), itemTemplate = node.Text("itemTemplate");
+                    if (items == null)
+                        context.Error(node.Path + ".items", "A list draws a feed of items. Name it with \"items\", such as \"home.games\".");
+                    else if (Known(items, context) && Shape(items, context) != FeedShape.Items)
+                        context.Error(node.Path + ".items", $"A list draws a feed of items, and \"{items}\" gives {Describe(Shape(items, context))}.");
+                    if (selected != null && Known(selected, context) && Shape(selected, context) != FeedShape.Index)
+                        context.Error(node.Path + ".selected", $"\"selected\" is the place picked in the list, and \"{selected}\" gives {Describe(Shape(selected, context))}.");
+                    if (itemTemplate == null)
+                        context.Error(node.Path + ".itemTemplate", "A list draws each item with a template. Name it with \"itemTemplate\".");
+                    else if (Contains(context.Templates, itemTemplate) && context.IsBuiltIn(itemTemplate))
+                        context.Error(node.Path + ".itemTemplate", $"\"{itemTemplate}\" is drawn by Scarlett's own control, so a list can't draw its items with it. Define a template of your own in theme.json's \"templates\".");
+                    break;
+                case "scroll":
+                    if (node.Children.Count > 1)
+                        context.Error(node.Path + ".children", $"A scroll holds one child, and this one has {node.Children.Count}. Put them in a \"stack\" inside it.");
+                    break;
+            }
+        }
+
+        /// <summary>Checks an item field is of the kind the node shows and that the node has an item to read it from.</summary>
+        private static void CheckField(LayoutNode node, string? field, ItemFieldKind kind, string? feed, Context context)
+        {
+            if (field == null || !LayoutCatalog.ItemFieldKinds.TryGetValue(field, out var actual)) return;
+            if (actual != kind)
+            {
+                context.Error(node.Path + ".field", kind == ItemFieldKind.Art
+                    ? $"\"{field}\" isn't art, so an image can't show it. The art fields are \"art.cover\", \"art.wide\", \"art.square\" and \"art.logo\"."
+                    : $"\"{field}\" isn't text, so a text can't show it.{(actual == ItemFieldKind.Flag ? " Test it in a \"when\" instead." : " Show it with an \"image\".")}");
+                return;
+            }
+            if (feed != null)
+            {
+                if (Known(feed, context) && Shape(feed, context) != FeedShape.Item)
+                    context.Error(node.Path + ".feed", $"A field is read from one item, and \"{feed}\" gives {Describe(Shape(feed, context))}. Use a feed of one item, such as \"home.hero\", or draw the items with a \"list\".");
+            }
+            else if (!context.InTemplate)
+            {
+                context.Error(node.Path + ".field",
+                    "\"field\" reads the item a template is drawn for, and this node isn't in a template. Give it a \"feed\" of one item too, such as \"home.hero\".");
+            }
+        }
+
+        /// <summary>Checks a <c>when</c>'s feed or field, and the word it compares with when the feed's value is one of a few.</summary>
+        private static void CheckWhen(LayoutWhen when, Context context)
+        {
+            if (when.Field != null)
+            {
+                if (!context.InTemplate)
+                    context.Error(when.Path + ".field", "A \"when\" compares an item's field only in a template, which is drawn for an item. Compare a \"feed\" here.");
+                else if (!LayoutCatalog.ItemFieldKinds.TryGetValue(when.Field, out var kind))
+                    context.Error(when.Path + ".field", $"\"{when.Field}\" isn't an item field. The fields are {List(LayoutCatalog.ItemFields)}.");
+                else if (kind == ItemFieldKind.Art)
+                    context.Error(when.Path + ".field", $"\"{when.Field}\" is art, which isn't known until it is loaded, so a \"when\" can't compare it. Compare a text or yes-or-no field.");
+                return;
+            }
+            string feed = when.Feed!;
+            if (context.Surface != null ? !context.Surface.HasFeed(feed) : !AnySurfaceHasFeed(feed))
+            {
+                context.Error(when.Path + ".feed", $"\"{feed}\" isn't a feed of {SurfaceName(context)}.{FeedHint(feed, context)}");
+                return;
+            }
+            if (when.Is is { IsString: true } @is && LayoutCatalog.FeedWords.TryGetValue(feed, out var words) && !Contains(words, @is.Text!))
+                context.Error(when.Path + ".is", $"\"{feed}\" is one of {List(words)}, never \"{@is.Text}\".");
+        }
+
+        private static FeedShape Shape(string feed, Context context) => LayoutCatalog.ShapeOf(feed);
+
+        /// <summary>Whether a feed is one the layout can bind; an unknown one is reported where it is named.</summary>
+        private static bool Known(string feed, Context context) => context.Surface != null ? context.Surface.HasFeed(feed) : AnySurfaceHasFeed(feed);
+
+        private static bool AnySurfaceHasFeed(string feed)
+        {
+            foreach (var surface in LayoutCatalog.Surfaces.Values)
+                if (surface.HasFeed(feed)) return true;
+            return false;
+        }
+
+        private static string Describe(FeedShape shape) => shape switch
+        {
+            FeedShape.Items => "a list of items",
+            FeedShape.Item => "one item",
+            FeedShape.Index => "a place in a list",
+            _ => "a value that isn't an item",
+        };
+
+        /// <summary>Whether a node takes the cursor: a region of the surface, or a button or smart primitive in a template.</summary>
+        private static bool IsRegion(LayoutNode node, Context context)
+        {
+            if (context.Surface != null) return TakesCursor(node, context.Surface);
+            // In a template only the basic primitives are allowed at all; a smart one is reported as that already.
+            return LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec) && spec.Kind == NodeKind.Basic && spec.TakesCursor;
         }
 
         /// <summary>Checks a part's name against its surface and returns the parameters it takes.</summary>
@@ -259,7 +412,7 @@ namespace Scarlett.Layout
         {
             if (node.Name == null)
                 context.Error(node.Path + ".name", "A \"template\" node needs the \"name\" of the template it places.");
-            else if (!context.Templates.Contains(node.Name, StringComparer.Ordinal))
+            else if (!Contains(context.Templates, node.Name))
                 context.Error(node.Path + ".name", $"There's no template named \"{node.Name}\".{Suggest(node.Name, context.Templates)} Define it in theme.json's \"templates\".");
         }
 
@@ -291,11 +444,11 @@ namespace Scarlett.Layout
         private static void CheckPlacement(LayoutNode node, Context context)
         {
             var placement = node.Placement;
-            if (placement.Align != null && !LayoutCatalog.Alignments.Contains(placement.Align, StringComparer.Ordinal))
+            if (placement.Align != null && !Contains(LayoutCatalog.Alignments, placement.Align))
                 context.Error(node.Path + ".align", $"\"{placement.Align}\" isn't an alignment. Use {List(LayoutCatalog.Alignments)}.");
-            if (placement.AlignX != null && !LayoutCatalog.HorizontalAlignments.Contains(placement.AlignX, StringComparer.Ordinal))
+            if (placement.AlignX != null && !Contains(LayoutCatalog.HorizontalAlignments, placement.AlignX))
                 context.Error(node.Path + ".alignX", $"\"{placement.AlignX}\" isn't a horizontal alignment. Use {List(LayoutCatalog.HorizontalAlignments)}.");
-            if (placement.AlignY != null && !LayoutCatalog.VerticalAlignments.Contains(placement.AlignY, StringComparer.Ordinal))
+            if (placement.AlignY != null && !Contains(LayoutCatalog.VerticalAlignments, placement.AlignY))
                 context.Error(node.Path + ".alignY", $"\"{placement.AlignY}\" isn't a vertical alignment. Use {List(LayoutCatalog.VerticalAlignments)}.");
             if (placement.Align != null && (placement.AlignX != null || placement.AlignY != null))
                 context.Error(node.Path + ".align",
@@ -312,7 +465,7 @@ namespace Scarlett.Layout
             {
                 case PropertyKind.Feed:
                     if (!Text(value, path, context, "a feed ID")) return;
-                    if (context.Surface != null ? !context.Surface.HasFeed(value.Text!) : !LayoutCatalog.Surfaces.Values.Any(s => s.HasFeed(value.Text!)))
+                    if (context.Surface != null ? !context.Surface.HasFeed(value.Text!) : !AnySurfaceHasFeed(value.Text!))
                         context.Error(path, $"\"{value.Text}\" isn't a feed of {SurfaceName(context)}.{FeedHint(value.Text!, context)}");
                     return;
                 case PropertyKind.Action:
@@ -322,7 +475,7 @@ namespace Scarlett.Layout
                     return;
                 case PropertyKind.Template:
                     if (!Text(value, path, context, "a template name")) return;
-                    if (!context.Templates.Contains(value.Text!, StringComparer.Ordinal))
+                    if (!Contains(context.Templates, value.Text!))
                         context.Error(path, $"There's no template named \"{value.Text}\".{Suggest(value.Text!, context.Templates)} Define it in theme.json's \"templates\".");
                     return;
                 case PropertyKind.Number:
@@ -338,7 +491,7 @@ namespace Scarlett.Layout
                     NumberOrToken(value, TokenKind.Duration, path, context);
                     return;
                 case PropertyKind.Length:
-                    if (value.IsString && (value.Text == "auto" || StarLength.IsMatch(value.Text!))) return;
+                    if (value.IsString && (value.Text == "auto" || LayoutValues.TryParseStar(value.Text, out _))) return;
                     NumberOrToken(value, TokenKind.Measure, path, context, "\"auto\", \"*\", \"2*\", ");
                     return;
                 case PropertyKind.Lengths:
@@ -363,18 +516,18 @@ namespace Scarlett.Layout
                     for (int i = 0; i < value.Items.Count; i++) NumberOrToken(value.Items[i], TokenKind.Measure, $"{path}[{i}]", context);
                     return;
                 case PropertyKind.Color:
-                    if (value.IsString && ColorLiteral.IsMatch(value.Text!)) return;
+                    if (value.IsString && LayoutValues.TryParseColor(value.Text, out _)) return;
                     if (!Text(value, path, context, "a color (\"#RRGGBB\", \"#AARRGGBB\" or a color token)")) return;
                     Token(value.Text!, TokenKind.Color, path, context);
                     return;
                 case PropertyKind.Word:
                     if (!Text(value, path, context, "one of " + List(words!))) return;
-                    if (!words!.Contains(value.Text!, StringComparer.Ordinal))
+                    if (!Contains(words!, value.Text!))
                         context.Error(path, $"\"{value.Text}\" isn't one of {List(words!)}.");
                     return;
                 case PropertyKind.Field:
                     if (!Text(value, path, context, "an item field")) return;
-                    if (!LayoutCatalog.ItemFields.Contains(value.Text!, StringComparer.Ordinal))
+                    if (!LayoutCatalog.ItemFieldKinds.ContainsKey(value.Text!))
                         context.Error(path, $"\"{value.Text}\" isn't an item field. The fields are {List(LayoutCatalog.ItemFields)}.");
                     return;
                 case PropertyKind.Text:
@@ -414,15 +567,16 @@ namespace Scarlett.Layout
         // ── Focus and reachability ───────────────────────────────────────────
 
         /// <summary>
-        /// Checks the named moves and <c>focus.start</c> point at regions, then walks the moves from the start and checks
-        /// that every Required action is on a region the cursor reaches.
+        /// Checks the named moves and <c>focus.start</c> point at regions, then walks the moves from the start (a list of
+        /// targets counts every target, as any of them may be the one showing) and reports a Required action that no
+        /// region the cursor reaches carries, and a region no move leads to.
         /// </summary>
         private static void CheckFocus(LayoutNode root, Context context)
         {
-            var nodes = root.DescendantsAndSelf().ToList();
+            var nodes = root.DescendantsAndSelf();
             var byId = new Dictionary<string, LayoutNode>(StringComparer.Ordinal);
             foreach (var node in nodes)
-                if (node.Id != null && !byId.ContainsKey(node.Id)) byId[node.Id] = node;
+                if (node.Id != null) byId.TryAdd(node.Id, node);
 
             bool anyMoves = false;
             foreach (var node in nodes)
@@ -439,26 +593,33 @@ namespace Scarlett.Layout
 
             LayoutNode? start = null;
             if (root.FocusStart != null) start = CheckRegion(root.FocusStart, byId, root.Path + ".focus.start", context, "focus.start");
+            // Nothing more to say when focus.start is already reported as wrong.
+            if (root.FocusStart != null && start == null) return;
 
             var surface = context.Surface!;
-            var regions = nodes.Where(n => TakesCursor(n, surface)).ToList();
-            var parts = new HashSet<string>(nodes.Where(n => n.Type == "part" && n.Name != null).Select(n => n.Name!), StringComparer.Ordinal);
-            var required = surface.Actions.Where(a => a.Required && (a.RequiredWith == null || a.RequiredWith.Any(parts.Contains))).ToList();
-            // Nothing more to say when nothing is required, or when focus.start is already reported as wrong.
-            if (required.Count == 0 || (root.FocusStart != null && start == null)) return;
+            var regions = new List<LayoutNode>();
+            var parts = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var node in nodes)
+            {
+                if (TakesCursor(node, surface)) regions.Add(node);
+                if (node.Type == "part" && node.Name != null) parts.Add(node.Name);
+            }
+            var required = new List<ActionSpec>();
+            foreach (var action in surface.Actions)
+                if (action.Required && (action.RequiredWith == null || action.RequiredWith.Any(parts.Contains))) required.Add(action);
 
             if (start == null || (!anyMoves && regions.Count > 1))
             {
                 // The spatial check, which lays the screen out, decides these; nothing can be said from the file alone.
-                context.Warning(root.Path, start == null
-                    ? "The variant doesn't say where the cursor starts (\"focus\": { \"start\": id }), so whether its Required actions can be reached is left to the on-screen check."
-                    : "The variant names no moves, so whether its Required actions can be reached is left to the on-screen check. Name \"up\", \"down\", \"left\" and \"right\" to check it here.");
+                if (required.Count > 0)
+                    context.Warning(root.Path, start == null
+                        ? "The variant doesn't say where the cursor starts (\"focus\": { \"start\": id }), so whether its Required actions can be reached is left to the on-screen check."
+                        : "The variant names no moves, so whether its Required actions can be reached is left to the on-screen check. Name \"up\", \"down\", \"left\" and \"right\" to check it here.");
                 return;
             }
 
-            var reached = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
+            var reached = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance) { start };
             var queue = new Queue<LayoutNode>();
-            reached.Add(start);
             queue.Enqueue(start);
             while (queue.Count > 0)
             {
@@ -468,15 +629,29 @@ namespace Scarlett.Layout
                         if (byId.TryGetValue(id, out var next) && TakesCursor(next, surface) && reached.Add(next)) queue.Enqueue(next);
             }
 
-            var carried = new HashSet<string>(reached.SelectMany(n => Carries(n, surface)), StringComparer.Ordinal);
+            var carried = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var node in reached) carried.UnionWith(Carries(node, surface));
+            var named = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
             foreach (var action in required)
             {
                 if (carried.Contains(action.Id)) continue;
                 string why = action.RequiredWith != null ? $" (it is Required while {string.Join(" or ", action.RequiredWith)} is in the layout)" : "";
-                context.Error(root.Path,
-                    $"The Required action \"{action.Id}\"{why} isn't on any region the cursor can reach from \"{start.Id}\". Bind it on a region the moves lead to.");
+                var on = regions.Where(r => !reached.Contains(r) && Carries(r, surface).Contains(action.Id, StringComparer.Ordinal)).ToList();
+                named.UnionWith(on);
+                context.Error(root.Path, on.Count == 0
+                    ? $"The Required action \"{action.Id}\"{why} isn't on any region the cursor can reach from \"{start.Id}\". Bind it on a region the moves lead to."
+                    : $"The Required action \"{action.Id}\"{why} is only on {string.Join(" and ", on.Select(Describe))}, which no named move from \"{start.Id}\" leads to. Name a move to it from a region the cursor reaches.");
             }
+
+            // A region nothing leads to, whose actions weren't reported above already: shown, but out of the cursor's way.
+            foreach (var region in regions)
+                if (!reached.Contains(region) && !named.Contains(region))
+                    context.Warning(region.Path,
+                        $"No named move leads to {Describe(region)} from \"{start.Id}\", so the cursor can't reach it until spatial moves come. Name a move to it from a region the cursor reaches.");
         }
+
+        private static string Describe(LayoutNode region) =>
+            region.Id != null ? $"\"{region.Id}\"" : $"the \"{region.Type}\"{(region.Name != null ? $" ({region.Name})" : "")} at {region.Path}";
 
         private static LayoutNode? CheckRegion(string id, Dictionary<string, LayoutNode> byId, string path, Context context, string what)
         {
@@ -582,5 +757,15 @@ namespace Scarlett.Layout
 
         private static string List(IEnumerable<string> names) =>
             string.Join(", ", names.Select(n => "\"" + n + "\""));
+
+        /// <summary>Whether a short list of names has this one: a loop, so checking a layout builds no lookup tables.</summary>
+        private static bool Contains(IEnumerable<string> names, string name)
+        {
+            if (names is ISet<string> set) return set.Contains(name);
+            if (names is IReadOnlySet<string> readOnlySet) return readOnlySet.Contains(name);
+            foreach (var n in names)
+                if (string.Equals(n, name, StringComparison.Ordinal)) return true;
+            return false;
+        }
     }
 }

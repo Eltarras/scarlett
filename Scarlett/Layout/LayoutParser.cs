@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -182,6 +181,7 @@ namespace Scarlett.Layout
             var moves = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             var properties = new Dictionary<string, LayoutValue>(StringComparer.Ordinal);
             var children = new List<LayoutNode>();
+            LayoutNode? trailing = null;
 
             foreach (var p in Properties(e, file, path, problems))
             {
@@ -211,6 +211,9 @@ namespace Scarlett.Layout
                         break;
                     case LayoutNode.FocusKey:
                         focusStart = ParseFocus(p.Value, file, at, problems);
+                        break;
+                    case LayoutNode.TrailingKey:
+                        trailing = ParseNode(p.Value, file, at, problems);
                         break;
                     case LayoutNode.ChildrenKey:
                         if (p.Value.ValueKind != JsonValueKind.Array)
@@ -247,14 +250,16 @@ namespace Scarlett.Layout
                 FocusStart = focusStart,
                 Properties = properties,
                 Children = children,
+                Trailing = trailing,
             };
         }
 
         private static LayoutWhen? ParseWhen(JsonElement e, string file, string path, List<LayoutProblem> problems)
         {
             if (!IsObject(e, file, path, "\"when\"", problems)) return null;
-            string? feed = null;
+            string? feed = null, field = null;
             LayoutValue? @is = null;
+            bool not = false;
             foreach (var p in Properties(e, file, path, problems))
             {
                 string at = path + "." + p.Name;
@@ -263,24 +268,36 @@ namespace Scarlett.Layout
                     case "feed":
                         feed = String(p.Value, file, at, problems);
                         break;
+                    case "field":
+                        field = String(p.Value, file, at, problems);
+                        break;
                     case "is":
                         if (p.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
                             problems.Add(LayoutProblem.Error(file, at, "\"is\" compares with one value: text, a number, true or false."));
                         else
                             @is = Value(p.Value);
                         break;
+                    case "not":
+                        if (p.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) not = p.Value.GetBoolean();
+                        else problems.Add(LayoutProblem.Error(file, at, $"\"not\" is true or false, not {Kind(p.Value)}."));
+                        break;
                     default:
                         problems.Add(LayoutProblem.Warning(file, at,
-                            $"\"{p.Name}\" isn't part of a \"when\", so it is ignored. A \"when\" has a \"feed\" and, optionally, the value it \"is\"."));
+                            $"\"{p.Name}\" isn't part of a \"when\", so it is ignored. A \"when\" has a \"feed\" (or, in a template, a \"field\"), optionally the value it \"is\", and \"not\"."));
                         break;
                 }
             }
-            if (feed == null)
+            if (feed != null && field != null)
+            {
+                problems.Add(LayoutProblem.Error(file, path, "A \"when\" compares one thing: give a \"feed\" or a \"field\", not both."));
+                return null;
+            }
+            if (feed == null && field == null)
             {
                 problems.Add(LayoutProblem.Error(file, path + ".feed", "The \"when\" doesn't name a \"feed\" to compare, so the node always shows."));
                 return null;
             }
-            return new LayoutWhen(feed, @is, path);
+            return new LayoutWhen(feed, @is, path) { Field = field, Not = not };
         }
 
         /// <summary>A named move: one node ID, or a list of them tried in order.</summary>
@@ -425,12 +442,25 @@ namespace Scarlett.Layout
             JsonValueKind.Number => e.TryGetDouble(out double number) ? LayoutValue.Of(number) : LayoutValue.Null,
             JsonValueKind.True => LayoutValue.Of(true),
             JsonValueKind.False => LayoutValue.Of(false),
-            JsonValueKind.Array => LayoutValue.ListOf(e.EnumerateArray().Select(Value).ToList()),
-            JsonValueKind.Object => LayoutValue.ObjectOf(e.EnumerateObject()
-                .GroupBy(p => p.Name, StringComparer.Ordinal)
-                .ToDictionary(g => g.Key, g => Value(g.Last().Value), StringComparer.Ordinal)),
+            JsonValueKind.Array => LayoutValue.ListOf(Items(e)),
+            JsonValueKind.Object => LayoutValue.ObjectOf(Fields(e)),
             _ => LayoutValue.Null,
         };
+
+        private static List<LayoutValue> Items(JsonElement e)
+        {
+            var items = new List<LayoutValue>(e.GetArrayLength());
+            foreach (var item in e.EnumerateArray()) items.Add(Value(item));
+            return items;
+        }
+
+        /// <summary>An object's fields; a name given twice keeps its later value (the parser reports it where it reads objects itself).</summary>
+        private static Dictionary<string, LayoutValue> Fields(JsonElement e)
+        {
+            var fields = new Dictionary<string, LayoutValue>(StringComparer.Ordinal);
+            foreach (var p in e.EnumerateObject()) fields[p.Name] = Value(p.Value);
+            return fields;
+        }
 
         /// <summary>What kind of JSON value this is, as a message says it.</summary>
         private static string Kind(JsonElement e) => e.ValueKind switch

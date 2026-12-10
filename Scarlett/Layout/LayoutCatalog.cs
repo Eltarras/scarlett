@@ -43,6 +43,16 @@ namespace Scarlett.Layout
     /// <summary>The kinds of design token (docs/design-tokens.md), by what a token's value is.</summary>
     internal enum TokenKind { Color, TypeSize, Radius, Duration, Measure }
 
+    /// <summary>
+    /// What a feed's value is, as far as a layout's generic nodes care: a list of items (a <c>list</c> draws it), one
+    /// item or none (a <c>template</c> draws it), the place picked in a list, or any other value (a <c>text</c> shows it
+    /// and a <c>when</c> compares it).
+    /// </summary>
+    internal enum FeedShape { Value, Items, Item, Index }
+
+    /// <summary>What an item field gives: text a <c>text</c> shows, a yes or no a <c>when</c> tests, or art an <c>image</c> shows.</summary>
+    internal enum ItemFieldKind { Text, Flag, Art }
+
     /// <summary>A property a node type knows, with the kind of value it takes and, for a word, the words.</summary>
     internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null);
 
@@ -76,9 +86,19 @@ namespace Scarlett.Layout
     /// <summary>What a layout for one surface may refer to: its feeds, its actions and its parts.</summary>
     internal sealed record SurfaceSpec(string Id, IReadOnlyList<string> Feeds, IReadOnlyList<ActionSpec> Actions, IReadOnlyDictionary<string, PartSpec> Parts)
     {
-        public bool HasFeed(string id) => Feeds.Contains(id, StringComparer.Ordinal);
+        private readonly HashSet<string> _feeds = new(Feeds, StringComparer.Ordinal);
+        private readonly HashSet<string> _actions = ActionIds(Actions);
 
-        public bool HasAction(string id) => Actions.Any(a => a.Id == id);
+        public bool HasFeed(string id) => _feeds.Contains(id);
+
+        public bool HasAction(string id) => _actions.Contains(id);
+
+        private static HashSet<string> ActionIds(IReadOnlyList<ActionSpec> actions)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var action in actions) ids.Add(action.Id);
+            return ids;
+        }
     }
 
     /// <summary>
@@ -106,9 +126,52 @@ namespace Scarlett.Layout
         /// <summary>The alignments <c>alignY</c> takes, for the vertical axis only.</summary>
         public static readonly IReadOnlyList<string> VerticalAlignments = new[] { "top", "center", "bottom", "stretch" };
 
-        /// <summary>The fields of an item a template is drawn for, the same names plugins get in GameInfo.</summary>
+        /// <summary>
+        /// The fields of an item a template is drawn for, with what each gives (docs/layout-renderer.md, "Item fields"):
+        /// the game's name, its state line, its art by shape, its Quick Resume badge, whether it is installed, the store
+        /// it comes from, its time played and when it was played last. No field gives a path, a launch target or an
+        /// account ID.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, ItemFieldKind> ItemFieldKinds = new Dictionary<string, ItemFieldKind>(StringComparer.Ordinal)
+        {
+            ["title"] = ItemFieldKind.Text,
+            ["subtitle"] = ItemFieldKind.Text,
+            ["art.cover"] = ItemFieldKind.Art,
+            ["art.wide"] = ItemFieldKind.Art,
+            ["art.square"] = ItemFieldKind.Art,
+            ["art.logo"] = ItemFieldKind.Art,
+            ["badge"] = ItemFieldKind.Text,
+            ["installed"] = ItemFieldKind.Flag,
+            ["store"] = ItemFieldKind.Text,
+            ["playTime"] = ItemFieldKind.Text,
+            ["lastPlayed"] = ItemFieldKind.Text,
+        };
+
+        /// <summary>The item fields' names, in the order the docs list them.</summary>
         public static readonly IReadOnlyList<string> ItemFields =
             new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "badge", "installed", "store", "playTime", "lastPlayed" };
+
+        /// <summary>
+        /// The shape of each feed a generic node can draw from; a feed not listed is a <see cref="FeedShape.Value"/>.
+        /// Only Home's feeds are listed so far: each surface's are added when its screen is drawn from a layout.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, FeedShape> FeedShapes = new Dictionary<string, FeedShape>(StringComparer.Ordinal)
+        {
+            ["home.games"] = FeedShape.Items,
+            ["home.selected"] = FeedShape.Index,
+            ["home.hero"] = FeedShape.Item,
+            ["home.quick-resume"] = FeedShape.Items,
+            ["home.quick-resume.selected"] = FeedShape.Index,
+        };
+
+        /// <summary>The words a feed whose value is one of a few can have, as a <c>when</c>'s <c>is</c> names them.</summary>
+        public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> FeedWords = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            ["home.quick-resume.placement"] = new[] { "row", "strip", "dock" },
+        };
+
+        /// <summary>The shape of a feed's value.</summary>
+        public static FeedShape ShapeOf(string feed) => FeedShapes.TryGetValue(feed, out var shape) ? shape : FeedShape.Value;
 
         private static PropertySpec P(string name, PropertyKind kind) => new(name, kind);
 
@@ -134,20 +197,29 @@ namespace Scarlett.Layout
                 Props(P("rows", PropertyKind.Lengths), P("columns", PropertyKind.Lengths), P("rowSpacing", PropertyKind.Number), P("columnSpacing", PropertyKind.Number))),
             Node("stack", NodeKind.Basic, true, false, Props(W("orientation", Orientations), P("spacing", PropertyKind.Number))),
             Node("layer", NodeKind.Basic, true, false),
+            // Scrolls its one child in one direction.
             Node("scroll", NodeKind.Basic, true, false, Props(W("orientation", Orientations))),
+            // Shows a literal ("text"), a feed's value ("feed"), or a text field of an item ("field": the template's item,
+            // or the one a "feed" of one item gives).
             Node("text", NodeKind.Basic, false, false,
                 Props(P("text", PropertyKind.Text), P("feed", PropertyKind.Feed), P("field", PropertyKind.Field), P("size", PropertyKind.TypeSize),
                     W("weight", "regular", "medium", "semiBold", "bold", "display"), P("color", PropertyKind.Color), P("opacity", PropertyKind.Number),
                     W("textAlign", "left", "center", "right"), W("wrap", "none", "wrap"), P("maxLines", PropertyKind.Number))),
+            // Shows an art field of an item, on "placeholder" until it is in. "source" is listed only so a layout that
+            // names a file is told it can't: a layout never gives a path.
             Node("image", NodeKind.Basic, false, false,
                 Props(P("source", PropertyKind.Text), P("feed", PropertyKind.Feed), P("field", PropertyKind.Field),
-                    W("stretch", "none", "fill", "uniform", "uniformToFill"), P("radius", PropertyKind.Radius), P("opacity", PropertyKind.Number))),
+                    W("stretch", "none", "fill", "uniform", "uniformToFill"), P("radius", PropertyKind.Radius), P("opacity", PropertyKind.Number),
+                    P("placeholder", PropertyKind.Color))),
             Node("shape", NodeKind.Basic, false, false,
                 Props(P("fill", PropertyKind.Color), P("stroke", PropertyKind.Color), P("strokeWidth", PropertyKind.Number),
                     P("radius", PropertyKind.Radius), P("opacity", PropertyKind.Number))),
             Node("spacer", NodeKind.Basic, false, false),
-            Node("button", NodeKind.Basic, true, true, Buttons, Props(P("text", PropertyKind.Text))),
-            // Places a component template; its name is the node's "name".
+            // A region the cursor can be on, drawn as its children (and "text") with the highlight's ring around it while
+            // it has the cursor; "radius" is the ring's corners.
+            Node("button", NodeKind.Basic, true, true, Buttons, Props(P("text", PropertyKind.Text), P("radius", PropertyKind.Radius))),
+            // Places a component template for one item: the value of "data", a feed of one item (or, inside a template,
+            // the template's own item when "data" is left out). The template is its "name".
             Node("template", NodeKind.Basic, false, false, Props(P("data", PropertyKind.Feed))),
 
             // Smart primitives: each wraps a control Scarlett already has, with its motion and controller input.
@@ -169,8 +241,11 @@ namespace Scarlett.Layout
             Node("coverGrid", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
             Node("shelves", NodeKind.Smart, false, true, Props(P("items", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
+            // A list of items drawn with a template each, and an optional "trailing" node after them that is picked when
+            // "selected" equals the number of items (Home's Full library place).
             Node("list", NodeKind.Smart, false, true,
-                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template), W("orientation", Orientations)),
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template), W("orientation", Orientations),
+                    P("spacing", PropertyKind.Number)),
                 Steps, Buttons),
             Node("padList", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template)), Steps, Buttons),
@@ -345,8 +420,20 @@ namespace Scarlett.Layout
                 new[] { Optional("tour.next"), Optional("tour.open-menu"), Optional("tour.skip") }),
         }.ToDictionary(s => s.Id, StringComparer.Ordinal);
 
+        private static Dictionary<string, SurfaceSpec>? _partOwners;
+
         /// <summary>The surface a part belongs to, or null for a name that is no surface's part.</summary>
-        public static SurfaceSpec? SurfaceOfPart(string part) => Surfaces.Values.FirstOrDefault(s => s.Parts.ContainsKey(part));
+        public static SurfaceSpec? SurfaceOfPart(string part)
+        {
+            if (_partOwners == null)
+            {
+                var owners = new Dictionary<string, SurfaceSpec>(StringComparer.Ordinal);
+                foreach (var surface in Surfaces.Values)
+                    foreach (var name in surface.Parts.Keys) owners[name] = surface;
+                _partOwners = owners;
+            }
+            return _partOwners.TryGetValue(part, out var owner) ? owner : null;
+        }
 
         // ── Templates, variants and states ───────────────────────────────────
 
@@ -359,8 +446,21 @@ namespace Scarlett.Layout
         /// <summary>The variants a layout can have: <c>default</c> (required) and <c>tv</c> (a living-room PC).</summary>
         public static readonly IReadOnlyList<string> Variants = new[] { LayoutFile.DefaultVariant, LayoutFile.TvVariant };
 
-        /// <summary>A template's visual states.</summary>
-        public static readonly IReadOnlyList<string> States = new[] { "focused", "selected", "pressed", "disabled" };
+        public const string Focused = "focused", Selected = "selected", Pressed = "pressed", Disabled = "disabled";
+
+        /// <summary>
+        /// A template's visual states, in the order they are applied: a later one's change wins over an earlier one's on
+        /// the same property. Scarlett sets <c>focused</c> and <c>selected</c>; <c>pressed</c> and <c>disabled</c> are read
+        /// and checked but not set yet.
+        /// </summary>
+        public static readonly IReadOnlyList<string> States = new[] { Selected, Focused, Pressed, Disabled };
+
+        /// <summary>The properties a state can change, and of those the one that moves over the state's duration; the rest change at once.</summary>
+        public static readonly IReadOnlySet<string> StateProperties =
+            new HashSet<string>(StringComparer.Ordinal) { "opacity", "color", "size", "weight", "text", "fill", "stroke", "strokeWidth", "radius" };
+
+        /// <summary>The one property a state change animates (over the state's duration, on the compositor); every other one switches at once.</summary>
+        public const string AnimatedStateProperty = "opacity";
 
         // ── Tokens ───────────────────────────────────────────────────────────
 
@@ -416,12 +516,17 @@ namespace Scarlett.Layout
         };
 
         /// <summary>Every token name with its kind.</summary>
-        public static readonly IReadOnlyDictionary<string, TokenKind> Tokens =
-            ColorTokens.Select(n => (n, TokenKind.Color))
-                .Concat(TypeTokens.Select(n => (n, TokenKind.TypeSize)))
-                .Concat(RadiusTokens.Select(n => (n, TokenKind.Radius)))
-                .Concat(DurationTokens.Select(n => (n, TokenKind.Duration)))
-                .Concat(MeasureTokens.Select(n => (n, TokenKind.Measure)))
-                .ToDictionary(t => t.n, t => t.Item2, StringComparer.Ordinal);
+        public static readonly IReadOnlyDictionary<string, TokenKind> Tokens = TokenTable();
+
+        private static Dictionary<string, TokenKind> TokenTable()
+        {
+            var tokens = new Dictionary<string, TokenKind>(StringComparer.Ordinal);
+            foreach (var name in ColorTokens) tokens.Add(name, TokenKind.Color);
+            foreach (var name in TypeTokens) tokens.Add(name, TokenKind.TypeSize);
+            foreach (var name in RadiusTokens) tokens.Add(name, TokenKind.Radius);
+            foreach (var name in DurationTokens) tokens.Add(name, TokenKind.Duration);
+            foreach (var name in MeasureTokens) tokens.Add(name, TokenKind.Measure);
+            return tokens;
+        }
     }
 }

@@ -200,10 +200,20 @@ namespace Scarlett.Theming
         public static void ApplyChoices(string accent, string highlight)
         {
             Resolve(accent, highlight, out Color light2, out Color light1, out Color dark1, out Color ring);
-            bool changed = !Accent.Equals(light2) || !AccentMuted.Equals(light1) || !AccentDim.Equals(dark1) || !FocusRing.Equals(ring);
-            Accent = light2;
-            AccentMuted = light1;
-            AccentDim = dark1;
+            SetAccentColors(light2, light1, dark1, ring);
+        }
+
+        /// <summary>
+        /// Sets <see cref="Accent"/>, <see cref="AccentMuted"/>, <see cref="AccentDim"/> and <see cref="FocusRing"/> to
+        /// these colors and raises <see cref="Changed"/> when any of them changed: the one path the accent family and the
+        /// highlight change by while Scarlett runs (the player's choices, and a theme's values over them).
+        /// </summary>
+        internal static void SetAccentColors(Color accent, Color muted, Color dim, Color ring)
+        {
+            bool changed = !Accent.Equals(accent) || !AccentMuted.Equals(muted) || !AccentDim.Equals(dim) || !FocusRing.Equals(ring);
+            Accent = accent;
+            AccentMuted = muted;
+            AccentDim = dim;
             FocusRing = ring;
             if (changed) Changed?.Invoke();
         }

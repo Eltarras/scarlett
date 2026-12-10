@@ -4,7 +4,6 @@ using Scarlett.Services;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 
 namespace Scarlett.Layout.Rendering
 {
@@ -25,31 +24,43 @@ namespace Scarlett.Layout.Rendering
         /// </summary>
         public static StackPanel Arrange(Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row)
         {
-            var watch = Stopwatch.StartNew();
-            var result = HomeLayout.Build(new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix));
-            var problems = result.Problems.ToList();
-            Dictionary<string, FrameworkElement>? byId = null;
-            if (result.Plan != null) byId = TryRender(result.Plan, homeView, parts, row, problems);
+            long started = Stopwatch.GetTimestamp();
+            var timings = new LayoutTimings();
+            var result = HomeLayout.Build(new EmbeddedPackageFiles(typeof(HomeArrangement).Assembly, ResourcePrefix), timings);
+            var problems = new List<LayoutProblem>(result.Problems);
+            // Scarlett Default's Home binds no feed: it is drawn before Home's model exists, so none is handed over.
+            var binding = new SurfaceBinding
+            {
+                Parts = parts,
+                Smart = new Dictionary<string, FrameworkElement>(StringComparer.Ordinal) { ["carousel"] = row },
+                Dispatcher = homeView.DispatcherQueue,
+            };
+            long drawing = Stopwatch.GetTimestamp();
+            RenderedLayout? drawn = null;
+            if (result.Plan != null) drawn = TryRender(result.Plan, homeView, binding, problems);
 
-            bool lastResort = byId?.GetValueOrDefault(HomeLayout.HeroStack) is not StackPanel;
+            bool lastResort = drawn?.Elements.GetValueOrDefault(HomeLayout.HeroStack) is not StackPanel;
             if (lastResort)
             {
-                if (byId != null)
+                if (drawn != null)
+                {
                     problems.Add(LayoutProblem.Error(result.Plan!.File, "$", $"The element drawn for \"{HomeLayout.HeroStack}\" isn't a stack."));
-                byId = TryRender(HomeLayout.LastResort(), homeView, parts, row, problems);
+                    drawn.Dispose();
+                }
+                drawn = TryRender(HomeLayout.LastResort(), homeView, binding, problems);
             }
+            timings.AddDraw(drawing);
 
             foreach (var problem in problems) DebugLogger.Log("[Layout] " + problem);
-            DebugLogger.Log($"[Layout] home: {watch.Elapsed.TotalMilliseconds:0.0} ms{(lastResort ? " (layout not used: last-resort arrangement)" : "")}");
-            return byId?.GetValueOrDefault(HomeLayout.HeroStack) as StackPanel ?? new StackPanel();
+            DebugLogger.Log($"[Layout] home: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(lastResort ? " (layout not used: last-resort arrangement)" : "")}");
+            return drawn?.Elements.GetValueOrDefault(HomeLayout.HeroStack) as StackPanel ?? new StackPanel();
         }
 
-        private static Dictionary<string, FrameworkElement>? TryRender(LayoutPlan plan, Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts,
-            FrameworkElement row, List<LayoutProblem> problems)
+        private static RenderedLayout? TryRender(LayoutPlan plan, Grid homeView, SurfaceBinding binding, List<LayoutProblem> problems)
         {
             try
             {
-                return LayoutRenderer.Render(plan, homeView, parts, node => node.Type == "carousel" ? row : null, problems);
+                return LayoutRenderer.Render(plan, homeView, binding, problems);
             }
             catch (Exception e)
             {

@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Scarlett.Services;
 using System;
+using Windows.UI;
 using Windows.UI.ViewManagement;
 
 namespace Scarlett.Theming
@@ -54,10 +55,32 @@ namespace Scarlett.Theming
         /// Shows a choice everywhere without saving it: the update screen and setup preview a color as it is selected, and
         /// save only when they finish. <see cref="Apply"/> puts the saved choices back.
         /// </summary>
-        internal static void Preview(string? accent, string? highlight) =>
-            Palette.ApplyChoices(accent ?? Accent, highlight ?? Highlight);
+        internal static void Preview(string? accent, string? highlight) => Show(accent ?? Accent, highlight ?? Highlight);
 
-        /// <summary>Shows the saved choices.</summary>
-        internal static void Apply() => Palette.ApplyChoices(Accent, Highlight);
+        /// <summary>Shows the saved choices (under the applied theme's colors, where it gives any).</summary>
+        internal static void Apply() => Show(Accent, Highlight);
+
+        // The applied theme's accent family and highlight, each null where the theme leaves the player's choice.
+        private static Color? _themeAccent, _themeMuted, _themeDim, _themeRing;
+
+        /// <summary>
+        /// The applied theme's values for the accent family and the highlight (Layout/Rendering/PackageTokens.cs): each
+        /// given one is shown instead of the player's choice, and null gives the player's choice back. Scarlett Default
+        /// gives none, so applying it again shows the player's choices.
+        /// </summary>
+        internal static void UseThemeColors(Color? accent, Color? muted, Color? dim, Color? ring)
+        {
+            _themeAccent = accent;
+            _themeMuted = muted;
+            _themeDim = dim;
+            _themeRing = ring;
+            Apply();
+        }
+
+        private static void Show(string accent, string highlight)
+        {
+            Palette.Resolve(accent, highlight, out Color accentColor, out Color muted, out Color dim, out Color ring);
+            Palette.SetAccentColors(_themeAccent ?? accentColor, _themeMuted ?? muted, _themeDim ?? dim, _themeRing ?? ring);
+        }
     }
 }
