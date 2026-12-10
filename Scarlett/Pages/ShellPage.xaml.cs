@@ -447,12 +447,6 @@ namespace Scarlett.Pages
             // have the controller while one is open, otherwise the screen on top (the menu, while it is open: nothing opens
             // over it but panels).
             if (_surfaces.Covered) { _surfaces.Route(b); return; }
-            // Development only, with a dev-theme file: holding LT and RT, X on Home switches Home's theme (X alone is unchanged).
-            if (b == PadButton.X && DevPreview.ThemeSwitching && ShowingTab == _homeSurface && _input.IsHeld(PadButton.LT) && _input.IsHeld(PadButton.RT))
-            {
-                ToggleDevTheme();
-                return;
-            }
             if (CatalogSearchInput(b)) return;
             switch (b)
             {

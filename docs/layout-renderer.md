@@ -463,11 +463,11 @@ As built in step 3 (Debug builds only; `DevPreview`, `ShellPage.DevTheme.cs`):
 
 - **`dev-theme`** in LocalState names a bundled package (`scarlett.dev.list-home`) to apply at start; empty or
   `scarlett.default` means Scarlett Default. A name that isn't a bundled package is logged and ignored. Without the
-  file nothing below exists: no key, no combination, no watcher.
-- **Three ways to switch** while Scarlett runs, all only while the file exists: F9 on a keyboard; on Home, holding LT
-  and RT and pressing X (X alone keeps its meaning: on the Quick Resume cards it closes the game, as Y does; nothing on
-  Home uses the triggers); and writing another name into the file, which is watched. F9 and the combination go back
-  and forth between Scarlett Default and the file's package (the list Home when the file names Scarlett Default).
+  file nothing below exists: no key and no watcher.
+- **Two ways to switch** while Scarlett runs, both only while the file exists: F9 on a keyboard, which goes back and
+  forth between Scarlett Default and the file's package (the list Home when the file names Scarlett Default); and
+  writing another name into the file, which is watched. There is no controller combination: one was tried in step 3
+  (holding LT and RT and pressing X on Home) and taken out, so nothing on the controller reaches a development layout.
 - **What a switch does.** While the cursor is on Home it saves the region the cursor is on (its ID) and the game it is
   on (its focus ID); disposes the drawn layout, which gives Home's parts back the place their XAML gave them; applies
   the package's token values or gives the player's own colours back; draws the other layout into HomeView; hands Home
@@ -625,7 +625,7 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   `HomeLayout.CheckOther`: a layout other than Scarlett Default's needs exactly one place for its games, and no hero
   stack), falling back to Scarlett Default. `HomeCursor` maps a layout's regions onto the shell's zones and decides
   each press a region can't use; `HomeSurface` uses it only under another layout (`LayoutInput`, `UseLayout`,
-  `SaveCursor`, `RestoreCursor`). `dev-theme`, F9, LT + RT + X on Home and the watched file switch live (section 9).
+  `SaveCursor`, `RestoreCursor`). `dev-theme`, F9 and the watched file switch live (section 9).
   Part A's renderer now gives the surface's own elements back their XAML place on `Dispose`, as a second layout needs.
   Tests: the package loads, validates, resolves and passes the reachability walk with no problems; every Required
   action is in reach in each Quick Resume position; the walk through the list, the buttons, Quick Resume and the header
