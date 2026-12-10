@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace Scarlett.Layout
 {
@@ -22,13 +22,12 @@ namespace Scarlett.Layout
         public const string DefaultId = "scarlett.default";
         public const string ManifestFile = "manifest.json";
 
-        private static readonly Regex PackageId = new("^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$", RegexOptions.CultureInvariant);
-
         /// <summary>
         /// Loads a package and its bases. <paramref name="findPackage"/> gives a package's files by its ID (the bundled
-        /// ones in phase 4), or null when there is no such package.
+        /// ones in phase 4), or null when there is no such package. <paramref name="timings"/>, when given, gets the time
+        /// spent reading files and parsing them.
         /// </summary>
-        public static ThemeLoadResult Load(IPackageFiles package, Func<string, IPackageFiles?> findPackage)
+        public static ThemeLoadResult Load(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null)
         {
             var problems = new List<LayoutProblem>();
             var chain = new List<(LoadedPackage Package, Dictionary<string, LayoutFile> Layouts, Dictionary<string, TemplateFile> Templates)>();
@@ -38,7 +37,7 @@ namespace Scarlett.Layout
             string label = "";
             while (files != null)
             {
-                var loaded = LoadOne(files, label, problems);
+                var loaded = LoadOne(files, label, problems, timings);
                 if (loaded == null) break;
                 string id = loaded.Value.Package.Manifest.Id!;
                 if (!seen.Add(id))
@@ -108,33 +107,53 @@ namespace Scarlett.Layout
         }
 
         /// <summary>Loads a package and checks everything it will use.</summary>
-        public static ThemeLoadResult LoadAndValidate(IPackageFiles package, Func<string, IPackageFiles?> findPackage)
+        public static ThemeLoadResult LoadAndValidate(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null)
         {
-            var result = Load(package, findPackage);
+            var result = Load(package, findPackage, timings);
             if (result.Theme == null) return result;
-            return result with { Problems = result.Problems.Concat(LayoutValidator.Validate(result.Theme)).ToList() };
+            long start = Stopwatch.GetTimestamp();
+            var problems = new List<LayoutProblem>(result.Problems);
+            problems.AddRange(LayoutValidator.Validate(result.Theme));
+            timings?.AddValidate(start);
+            return result with { Problems = problems };
         }
 
         /// <summary>One package's manifest, theme.json and the files it names; null when the package can't be used at all.</summary>
         private static (LoadedPackage Package, Dictionary<string, LayoutFile> Layouts, Dictionary<string, TemplateFile> Templates)? LoadOne(
-            IPackageFiles files, string label, List<LayoutProblem> problems)
+            IPackageFiles files, string label, List<LayoutProblem> problems, LayoutTimings? timings)
         {
+            // Reading the files and parsing them are timed apart: the first is the package's storage, the second JSON.
+            byte[]? Read(string path, string file, string? namedIn = null, string? namedAt = null)
+            {
+                long start = Stopwatch.GetTimestamp();
+                var bytes = ReadFile(files, path, file, "$", problems, namedIn, namedAt);
+                timings?.AddRead(start);
+                return bytes;
+            }
+            T? Parse<T>(Func<T?> parse) where T : class
+            {
+                long start = Stopwatch.GetTimestamp();
+                var parsed = parse();
+                timings?.AddParse(start);
+                return parsed;
+            }
+
             string manifestFile = Name(label, ManifestFile);
-            if (ReadFile(files, ManifestFile, manifestFile, "$", problems) is not { } manifestBytes) return null;
-            var manifest = LayoutParser.ParseManifest(manifestFile, manifestBytes, problems);
+            if (Read(ManifestFile, manifestFile) is not { } manifestBytes) return null;
+            var manifest = Parse(() => LayoutParser.ParseManifest(manifestFile, manifestBytes, problems));
             if (manifest == null || !CheckManifest(manifest, problems)) return null;
 
             string definitionFile = Name(label, manifest.Theme!);
-            if (ReadFile(files, manifest.Theme!, definitionFile, "$", problems, manifestFile, "$.theme") is not { } definitionBytes) return null;
-            var definition = LayoutParser.ParseTheme(definitionFile, definitionBytes, problems);
+            if (Read(manifest.Theme!, definitionFile, manifestFile, "$.theme") is not { } definitionBytes) return null;
+            var definition = Parse(() => LayoutParser.ParseTheme(definitionFile, definitionBytes, problems));
             if (definition == null) return null;
 
             var layouts = new Dictionary<string, LayoutFile>(StringComparer.Ordinal);
             foreach (var (surface, path) in definition.Layouts)
             {
                 string file = Name(label, path);
-                if (ReadFile(files, path, file, "$", problems, definitionFile, "$.layouts." + surface) is not { } bytes) continue;
-                if (LayoutParser.ParseLayout(file, bytes, problems) is not { } layout) continue;
+                if (Read(path, file, definitionFile, "$.layouts." + surface) is not { } bytes) continue;
+                if (Parse(() => LayoutParser.ParseLayout(file, bytes, problems)) is not { } layout) continue;
                 if (layout.Surface != surface)
                 {
                     problems.Add(LayoutProblem.Error(file, "$.surface",
@@ -149,8 +168,8 @@ namespace Scarlett.Layout
             {
                 if (path == ThemeDefinition.BuiltIn) continue;
                 string file = Name(label, path);
-                if (ReadFile(files, path, file, "$", problems, definitionFile, "$.templates." + name) is not { } bytes) continue;
-                if (LayoutParser.ParseTemplate(file, bytes, problems) is not { } template) continue;
+                if (Read(path, file, definitionFile, "$.templates." + name) is not { } bytes) continue;
+                if (Parse(() => LayoutParser.ParseTemplate(file, bytes, problems)) is not { } template) continue;
                 if (template.Name != name)
                 {
                     problems.Add(LayoutProblem.Error(file, "$.name",
@@ -180,7 +199,7 @@ namespace Scarlett.Layout
                 Fail("$.kind", $"This package isn't a theme. A theme's manifest has \"kind\": \"{PackageManifest.ThemeKind}\".");
             if (manifest.ApiVersion != LayoutLimits.ApiVersion)
                 Fail("$.apiVersion", $"This Scarlett reads themes written for API version {LayoutLimits.ApiVersion}.");
-            if (manifest.Id == null || !PackageId.IsMatch(manifest.Id))
+            if (!IsPackageId(manifest.Id))
                 Fail("$.id", "The \"id\" must be a lowercase reverse-DNS name, such as \"example.midnight\".");
             if (string.IsNullOrWhiteSpace(manifest.Name))
                 Fail("$.name", "The theme needs a \"name\" to show in Settings.");
@@ -216,6 +235,27 @@ namespace Scarlett.Layout
             if (message == null) return bytes;
             problems.Add(LayoutProblem.Error(namedIn ?? file, namedAt ?? filePath, message));
             return null;
+        }
+
+        /// <summary>
+        /// Whether an ID is a lowercase reverse-DNS name: at least two parts joined by dots, each part lowercase letters
+        /// and digits in groups joined by single hyphens ("example.midnight", "scarlett.dev.list-home"). Checked by hand
+        /// so loading a theme compiles no regular expression.
+        /// </summary>
+        internal static bool IsPackageId(string? id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            int parts = 1;
+            char previous = '.';
+            foreach (char c in id)
+            {
+                bool word = c is >= 'a' and <= 'z' or >= '0' and <= '9';
+                if (c == '.') parts++;
+                // A dot or hyphen only between letters or digits.
+                if (!word && (c is not ('.' or '-') || previous is '.' or '-')) return false;
+                previous = c;
+            }
+            return parts >= 2 && previous is not ('.' or '-');
         }
 
         /// <summary>How a package file is named in problems: as written for the theme itself, under its ID for a base.</summary>

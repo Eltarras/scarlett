@@ -15,6 +15,13 @@ namespace Scarlett.Layout
         /// <summary>How many nodes one template may have.</summary>
         public const int MaxTemplateNodes = 60;
 
+        /// <summary>
+        /// How many items a <c>list</c> draws. Lists aren't virtualised yet: every item is drawn, which is fine for Home's
+        /// row (at most 30 games) and is capped here so a longer feed can't build hundreds of templates. Items past it
+        /// aren't drawn, and that is logged once per list.
+        /// </summary>
+        public const int MaxListItems = 30;
+
         /// <summary>The largest file the loader reads from a package, in bytes.</summary>
         public const int MaxFileBytes = 512 * 1024;
 

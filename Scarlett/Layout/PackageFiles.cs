@@ -50,6 +50,9 @@ namespace Scarlett.Layout
                 if (name.StartsWith(prefix, StringComparison.Ordinal)) _resources[name[prefix.Length..].Replace('\\', '/')] = name;
         }
 
+        /// <summary>Whether the assembly holds any file under the prefix: false for a package that isn't bundled.</summary>
+        public bool HasFiles => _resources.Count > 0;
+
         public PackageRead TryRead(string relativePath, int maxBytes, out byte[] bytes)
         {
             bytes = Array.Empty<byte>();

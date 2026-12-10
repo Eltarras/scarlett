@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "theme",
+  "apiVersion": 1,
+  "id": "scarlett.dev.list-home",
+  "name": "List Home (development)",
+  "version": "0.1.0",
+  "theme": "theme.json"
+}

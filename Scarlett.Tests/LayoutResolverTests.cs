@@ -71,27 +71,32 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData("text")]
-        [InlineData("image")]
-        [InlineData("shape")]
-        [InlineData("scroll")]
-        [InlineData("button")]
-        [InlineData("template")]
-        [InlineData("list")]
         [InlineData("coverGrid")]
+        [InlineData("shelves")]
+        [InlineData("padList")]
+        [InlineData("rail")]
         public void ANodeTypeNotDrawnYetIsAnError(string type)
         {
             var (_, problems) = Resolve($$"""{ "type": "layer", "children": [ { "type": "spacer" }, { "type": "{{type}}" } ] }""");
-            AssertOnlyError(problems, "$.variants.default.children[1].type");
+            Assert.True(problems.Exists(p => p.IsError && p.Path == "$.variants.default.children[1].type"), string.Join("\n", problems));
         }
 
         [Fact]
-        public void AWhenIsAnErrorUntilItIsDrawn()
+        public void AWhenIsResolvedWithItsFeedValueAndNot()
         {
-            var (_, problems) = Resolve("""
-                { "type": "layer", "children": [ { "type": "part", "name": "home.quickResume.strip", "when": { "feed": "home.quick-resume.placement", "is": "Strip" } } ] }
+            var (plan, problems) = Resolve("""
+                { "type": "layer", "children": [
+                  { "type": "part", "name": "home.quickResume.strip", "when": { "feed": "home.quick-resume.placement", "is": "strip" } },
+                  { "type": "spacer", "when": { "feed": "home.quick-resume", "not": true } } ] }
                 """);
-            AssertOnlyError(problems, "$.variants.default.children[0].when");
+            Assert.Empty(problems);
+            var strip = plan!.Root.Children[0].When!;
+            Assert.Equal("home.quick-resume.placement", strip.Feed);
+            Assert.Equal("strip", strip.Is!.Text);
+            Assert.False(strip.Not);
+            var spacer = plan.Root.Children[1].When!;
+            Assert.Null(spacer.Is);
+            Assert.True(spacer.Not);
         }
 
         [Fact]

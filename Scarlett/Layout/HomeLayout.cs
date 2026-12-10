@@ -30,22 +30,16 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Loads Scarlett Default, validates it and resolves Home's default variant. The plan is null when anything is
-        /// an error; warnings alone don't stop it.
+        /// an error; warnings alone don't stop it. <paramref name="timings"/>, when given, gets each stage's time.
         /// </summary>
-        public static HomeLayoutResult Build(IPackageFiles scarlettDefault)
+        public static HomeLayoutResult Build(IPackageFiles scarlettDefault, LayoutTimings? timings = null)
         {
-            var problems = new List<LayoutProblem>();
-            var loaded = ThemeLoader.LoadAndValidate(scarlettDefault, id => id == ThemeLoader.DefaultId ? scarlettDefault : null);
-            problems.AddRange(loaded.Problems);
-            if (loaded.Theme == null || loaded.HasErrors) return new HomeLayoutResult(null, problems);
-            if (!loaded.Theme.Layouts.TryGetValue(Surface, out var layout))
-            {
-                problems.Add(LayoutProblem.Error("theme.json", "$.layouts", "Scarlett Default has no layout for Home."));
-                return new HomeLayoutResult(null, problems);
-            }
-            var plan = LayoutResolver.Resolve(layout, LayoutFile.DefaultVariant, problems);
-            if (plan != null) Check(plan, problems);
-            return new HomeLayoutResult(problems.Any(p => p.IsError) ? null : plan, problems);
+            var built = SurfaceLayout.Build(scarlettDefault, id => id == ThemeLoader.DefaultId ? scarlettDefault : null, Surface,
+                LayoutFile.DefaultVariant, timings);
+            var problems = new List<LayoutProblem>(built.Problems);
+            if (built.Plan == null) return new HomeLayoutResult(null, problems);
+            Check(built.Plan, problems);
+            return new HomeLayoutResult(problems.Any(p => p.IsError) ? null : built.Plan, problems);
         }
 
         /// <summary>What Home's code needs beyond what the validator checks: the hero's stack and exactly one row.</summary>
@@ -55,10 +49,48 @@ namespace Scarlett.Layout
             if (hero == null || hero.Type != "stack")
                 problems.Add(LayoutProblem.Error(plan.File, $"$.variants.{plan.Variant}",
                     $"Home's layout needs a \"stack\" with the id \"{HeroStack}\" for the hero's lines: Home fits it to the screen."));
-            var rows = plan.Root.DescendantsAndSelf().Where(n => n.Type == "carousel").ToList();
+            var rows = plan.Root.DescendantsAndSelf().FindAll(n => n.Type == "carousel");
             if (rows.Count != 1)
                 problems.Add(LayoutProblem.Error(plan.File, rows.Count == 0 ? $"$.variants.{plan.Variant}" : rows[1].Path,
                     "Home's layout places its row, the \"carousel\", exactly once."));
+        }
+
+        /// <summary>
+        /// Loads any theme package (with its bases from <paramref name="findPackage"/>), validates it and resolves Home's
+        /// default variant, with Home's own checks: <see cref="Check"/> when the layout is Scarlett Default's (the theme's
+        /// own or inherited), <see cref="CheckOther"/> otherwise. The plan is null when anything is an error.
+        /// </summary>
+        public static SurfaceLayoutResult BuildTheme(IPackageFiles package, Func<string, IPackageFiles?> findPackage, LayoutTimings? timings = null)
+        {
+            var built = SurfaceLayout.Build(package, findPackage, Surface, LayoutFile.DefaultVariant, timings);
+            if (built.Plan == null) return built;
+            var problems = new List<LayoutProblem>(built.Problems);
+            if (IsScarlettDefaults(built.Plan, built.Theme!)) Check(built.Plan, problems);
+            else CheckOther(built.Plan, problems);
+            var result = built with { Problems = problems };
+            return result.HasErrors ? result with { Plan = null } : result;
+        }
+
+        /// <summary>Whether a theme's Home layout is Scarlett Default's: the theme is Scarlett Default, or it inherits Home's layout from it.</summary>
+        public static bool IsScarlettDefaults(LayoutPlan plan, LoadedTheme theme) =>
+            theme.Id == ThemeLoader.DefaultId || plan.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal);
+
+        /// <summary>Whether a node is the place Home shows its games in: the carousel (Home's row), or a list on <c>home.games</c>.</summary>
+        public static bool IsGames(PlanNode node) =>
+            node.Type == "carousel" || node.Type == "list" && node.Binds.TryGetValue("items", out var items) && items == GamesFeed;
+
+        public const string GamesFeed = "home.games";
+
+        /// <summary>
+        /// What Home's code needs of a layout other than Scarlett Default's: exactly one place for its games, which is
+        /// the cursor's main region. The hero's stack isn't needed: Home fits only Scarlett Default's to the screen.
+        /// </summary>
+        public static void CheckOther(LayoutPlan plan, List<LayoutProblem> problems)
+        {
+            var places = plan.Root.DescendantsAndSelf().FindAll(IsGames);
+            if (places.Count != 1)
+                problems.Add(LayoutProblem.Error(plan.File, places.Count == 0 ? $"$.variants.{plan.Variant}" : places[1].Path,
+                    $"Home's layout has exactly one place for its games: the \"carousel\" (Home's row) or a \"list\" on \"{GamesFeed}\"."));
         }
 
         /// <summary>How many times each Home part and the row are placed in a plan, by part name and "carousel".</summary>

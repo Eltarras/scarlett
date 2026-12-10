@@ -121,10 +121,18 @@ namespace Scarlett.Layout
     }
 
     /// <summary>
-    /// Shows a node only while a feed has a value: equal to <see cref="Is"/> when that is given, otherwise any value
-    /// that isn't empty, false or zero. One comparison with one feed, nothing more.
+    /// Shows a node only while a feed (or, in a template, a field of the item it is drawn for) has a value: equal to
+    /// <see cref="Is"/> when that is given, otherwise any value that isn't empty, false or zero. <see cref="Not"/> turns
+    /// the answer round. One comparison with one feed or field, nothing more.
     /// </summary>
-    internal sealed record LayoutWhen(string Feed, LayoutValue? Is, string Path);
+    internal sealed record LayoutWhen(string? Feed, LayoutValue? Is, string Path)
+    {
+        /// <summary>The item field compared instead of a feed; only in a template.</summary>
+        public string? Field { get; init; }
+
+        /// <summary>Shows the node while the comparison is false instead.</summary>
+        public bool Not { get; init; }
+    }
 
     /// <summary>
     /// One node of a layout or template tree. Besides its type it has the fields every node can have (an ID, a name for
@@ -134,7 +142,7 @@ namespace Scarlett.Layout
     internal sealed record LayoutNode(string Type, string File, string Path)
     {
         public const string TypeKey = "type", IdKey = "id", NameKey = "name", WhenKey = "when", FocusKey = "focus",
-            ChildrenKey = "children", MarginKey = "margin";
+            ChildrenKey = "children", MarginKey = "margin", TrailingKey = "trailing";
 
         /// <summary>The four named moves, in the order they are checked.</summary>
         public static readonly IReadOnlyList<string> Directions = new[] { "up", "down", "left", "right" };
@@ -162,12 +170,22 @@ namespace Scarlett.Layout
 
         public IReadOnlyList<LayoutNode> Children { get; init; } = Array.Empty<LayoutNode>();
 
-        /// <summary>This node and every node under it, parents before their children.</summary>
-        public IEnumerable<LayoutNode> DescendantsAndSelf()
+        /// <summary>A list's <c>trailing</c> node, drawn after its items (Home's Full library place); null for any other node.</summary>
+        public LayoutNode? Trailing { get; init; }
+
+        /// <summary>This node and every node under it (a list's trailing node too), parents before their children.</summary>
+        public List<LayoutNode> DescendantsAndSelf()
         {
-            yield return this;
-            foreach (var child in Children)
-                foreach (var node in child.DescendantsAndSelf()) yield return node;
+            var all = new List<LayoutNode>();
+            Collect(this, all);
+            return all;
+        }
+
+        private static void Collect(LayoutNode node, List<LayoutNode> into)
+        {
+            into.Add(node);
+            for (int i = 0; i < node.Children.Count; i++) Collect(node.Children[i], into);
+            if (node.Trailing != null) Collect(node.Trailing, into);
         }
 
         /// <summary>A property's value as text, or null when it is missing or not text.</summary>
@@ -242,8 +260,19 @@ namespace Scarlett.Layout
     {
         public string Id => Packages[0].Manifest.Id ?? "";
 
+        private HashSet<string>? _templateNames;
+
         /// <summary>Every template name a layout of this theme may use: its own, its bases' and Scarlett's built-in ones.</summary>
-        public IReadOnlyCollection<string> TemplateNames =>
-            Templates.Keys.Concat(BuiltInTemplates).Concat(LayoutCatalog.BuiltInTemplates).Distinct(StringComparer.Ordinal).ToList();
+        public IReadOnlyCollection<string> TemplateNames
+        {
+            get
+            {
+                if (_templateNames != null) return _templateNames;
+                var names = new HashSet<string>(Templates.Keys, StringComparer.Ordinal);
+                names.UnionWith(BuiltInTemplates);
+                names.UnionWith(LayoutCatalog.BuiltInTemplates);
+                return _templateNames = names;
+            }
+        }
     }
 }

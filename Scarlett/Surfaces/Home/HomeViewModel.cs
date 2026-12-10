@@ -22,7 +22,8 @@ namespace Scarlett.Surfaces
     /// Home's model: the row (the games in Quick Resume first when they share it, then the games played last, then the Full
     /// library tile) with the tile picked, kept by game across a rebuild; the games in Quick Resume when they're in the strip
     /// or the panel instead, with the card picked; which game the hero shows; and what A and Y do. The tiles, their motion
-    /// and the hero's art are the view's (HomeSurface).
+    /// and the hero's art are the view's (HomeSurface). Every action and method that changes a feed announces it through
+    /// <see cref="SurfaceModel.FeedChanged"/>, once, after the change; with nothing listening it notes nothing.
     /// </summary>
     internal sealed class HomeViewModel : SurfaceModel
     {
@@ -49,6 +50,7 @@ namespace Scarlett.Surfaces
 
         private List<Game> _games = new();
         private IReadOnlyList<Game> _quickResumeCards = Array.Empty<Game>();
+        private QuickResumePlacement _shownPlacement;
 
         /// <param name="quickResume">The games in Quick Resume: the one running in the background first, then the suspended ones, the latest first.</param>
         /// <param name="recent">The games played last, the latest first.</param>
@@ -67,11 +69,12 @@ namespace Scarlett.Surfaces
             _play = play;
             _close = close;
             _openLibrary = openLibrary;
+            _shownPlacement = placement();
 
             AddFeed(GamesFeed, () => Games);
             AddFeed(SelectedFeed, () => Index);
             AddFeed(InRowFeed, () => QuickResumeInRow);
-            AddFeed(PlacementFeed, () => _placement());
+            AddFeed(PlacementFeed, () => _shownPlacement);
             AddFeed(QuickResumeFeed, () => QuickResume);
             AddFeed(QuickResumeSelectedFeed, () => QuickResumeIndex);
             AddFeed(HeroFeed, () => Hero);
@@ -79,19 +82,25 @@ namespace Scarlett.Surfaces
             AddAction(Select, arg =>
             {
                 if (arg is not int index || index < 0 || index > _games.Count) return false;
+                var before = Note();
                 Index = index;
+                Tell(before);
                 return true;
             });
             AddAction(Previous, _ =>
             {
                 if (Index <= 0) return false;
+                var before = Note();
                 Index--;
+                Tell(before);
                 return true;
             });
             AddAction(Next, _ =>
             {
                 if (Index >= _games.Count) return false;
+                var before = Note();
                 Index++;
+                Tell(before);
                 return true;
             });
             AddAction(Open, _ =>
@@ -109,19 +118,25 @@ namespace Scarlett.Surfaces
             AddAction(QuickResumeSelect, arg =>
             {
                 if (arg is not int index || index < 0 || index >= _quickResumeCards.Count) return false;
+                var before = Note();
                 QuickResumeIndex = index;
+                Tell(before);
                 return true;
             });
             AddAction(QuickResumePrevious, _ =>
             {
                 if (QuickResumeIndex <= 0) return false;
+                var before = Note();
                 QuickResumeIndex--;
+                Tell(before);
                 return true;
             });
             AddAction(QuickResumeNext, _ =>
             {
                 if (QuickResumeIndex >= _quickResumeCards.Count - 1) return false;
+                var before = Note();
                 QuickResumeIndex++;
+                Tell(before);
                 return true;
             });
             AddAction(QuickResumeOpen, _ =>
@@ -155,7 +170,18 @@ namespace Scarlett.Surfaces
         public int QuickResumeIndex { get; private set; }
 
         /// <summary>The hero shows the strip or panel card the cursor came from, rather than the row's tile.</summary>
-        public bool HeroFromQuickResume { get; set; }
+        public bool HeroFromQuickResume
+        {
+            get => _heroFromQuickResume;
+            set
+            {
+                if (value == _heroFromQuickResume) return;
+                var before = Note();
+                _heroFromQuickResume = value;
+                Tell(before);
+            }
+        }
+        private bool _heroFromQuickResume;
 
         /// <summary>The game the hero shows: the card the cursor came from, otherwise the row's tile; null on the Full library tile.</summary>
         public Game? Hero => HeroFromQuickResume && QuickResumeIndex < _quickResumeCards.Count ? _quickResumeCards[QuickResumeIndex] : Selected;
@@ -166,23 +192,62 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void Refresh()
         {
+            var before = Note();
             var focusedKey = Selected?.Key;
             var quick = _quickResume();
             var inQuickResume = quick.Select(x => x.Key).ToHashSet();
             var rest = _recent().Where(x => !inQuickResume.Contains(x.Key)).Take(Math.Clamp(_recentCount(), 3, 30));
             // Layout "row": Quick Resume games lead the row as their own group. Layout "strip": they're in the strip.
-            bool row = _placement() == QuickResumePlacement.Row;
+            _shownPlacement = _placement();
+            bool row = _shownPlacement == QuickResumePlacement.Row;
             QuickResumeInRow = row ? quick.Count : 0;
-            _games = (row ? quick.Concat(rest) : rest).ToList();
+            var games = (row ? quick.Concat(rest) : rest).ToList();
+            // The same games in the same order keep the same list, so nothing is told the row changed when it didn't.
+            if (!Same(games, _games)) _games = games;
             int idx = focusedKey == null ? -1 : _games.FindIndex(g => g.Key == focusedKey);
             Index = idx >= 0 ? idx : 0;
+            Tell(before);
         }
 
         /// <summary>The strip or the panel shows these games now; the card picked stays in range.</summary>
         public void ShowQuickResume(IReadOnlyList<Game> games)
         {
+            var before = Note();
             _quickResumeCards = games;
             if (games.Count > 0) QuickResumeIndex = Math.Clamp(QuickResumeIndex, 0, games.Count - 1);
+            Tell(before);
+        }
+
+        // ── Change notice ───────────────────────────────────────────────
+
+        /// <summary>The feeds' values before a change, to compare with after it; null when nothing listens, so nothing is noted.</summary>
+        private sealed record Values(List<Game> Games, int Index, int InRow, QuickResumePlacement Placement, IReadOnlyList<Game> QuickResume,
+            int QuickResumeIndex, Game? Hero);
+
+        private Values? Note() =>
+            HasFeedListeners ? new Values(_games, Index, QuickResumeInRow, _shownPlacement, _quickResumeCards, QuickResumeIndex, Hero) : null;
+
+        /// <summary>Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent.</summary>
+        private void Tell(Values? before)
+        {
+            if (before == null) return;
+            if (!ReferenceEquals(before.Games, _games)) Announce(GamesFeed);
+            if (before.Index != Index) Announce(SelectedFeed);
+            if (before.InRow != QuickResumeInRow) Announce(InRowFeed);
+            if (before.Placement != _shownPlacement) Announce(PlacementFeed);
+            if (!Same(before.QuickResume, _quickResumeCards)) Announce(QuickResumeFeed);
+            if (before.QuickResumeIndex != QuickResumeIndex) Announce(QuickResumeSelectedFeed);
+            if (!ReferenceEquals(before.Hero, Hero)) Announce(HeroFeed);
+        }
+
+        /// <summary>The same games, in the same order.</summary>
+        private static bool Same(IReadOnlyList<Game> a, IReadOnlyList<Game> b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (!ReferenceEquals(a[i], b[i])) return false;
+            return true;
         }
 
         private bool CloseGame(Game? game)
