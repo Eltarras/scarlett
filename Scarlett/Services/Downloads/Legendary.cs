@@ -297,7 +297,7 @@ namespace Scarlett.Services.Downloads
             job.Message = L10n.Get("PreparingTheEpicDownloader");
             report();
             await Legendary.EnsureInstalledAsync();
-            if (!await Legendary.IsSignedInAsync() && !await Legendary.TryImportLauncherLoginAsync())
+            if (!await Legendary.IsSignedInAsync() && !(Legendary.LauncherSignInFound && await Legendary.TryImportLauncherLoginAsync()))
                 throw new InvalidOperationException(L10n.Get("SignInToEpicGamesInScarlettSettings"));
 
             while (true)
