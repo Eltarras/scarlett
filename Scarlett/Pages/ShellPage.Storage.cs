@@ -28,9 +28,6 @@ namespace Scarlett.Pages
         private string? _storageDrive;
         private bool _storageHooked;
 
-        private SettingsView.Category StorageCategory() =>
-            new(SettingsViewModel.StorageId, L10n.Get("Storage"), "", StorageRows(), StorageSummary, Opened: MeasureStorage);
-
         /// <summary>
         /// The games Storage lists: every installed game the uninstaller handles (Steam, Xbox, Epic, GOG), hidden ones
         /// included since they take room too. Games added by hand and emulated games are left out.

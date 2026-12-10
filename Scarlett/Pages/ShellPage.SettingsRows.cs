@@ -19,7 +19,7 @@ using Windows.ApplicationModel;
 
 namespace Scarlett.Pages
 {
-    // Settings: each group of rows, built once here and composed into categories by ShellPage.Settings.cs
+    // Settings: each group of rows, built here and registered for its category (settings.rows) by ShellPage.Settings.cs
     // (RegisterSettingsCategories). Every builder is called again by SettingsView.Rebuild, so rows that depend on the
     // device profile or power control follow it. Next to each group, the summary line its category shows.
     public sealed partial class ShellPage
@@ -128,27 +128,23 @@ namespace Scarlett.Pages
         /// <summary>On a living-room PC the Performance control row only stays while Scarlett still holds an Ally's power, so it can be handed back.</summary>
         private static bool ShowDeviceControl() => PowerService.Backend != null && (!DeviceProfile.IsLivingRoom || PowerService.ScarlettControl);
 
-        /// <summary>Performance control, the AMD Radeon rows, Lossless Scaling, and the power defaults where Scarlett can set power.</summary>
-        private PadRow[] PerformanceRows()
+        /// <summary>Performance control and, under it, the apps kept running beside it (performance.control).</summary>
+        private PadRow[] PerformanceControlRows() => ShowDeviceControl() ? [PerformanceControlRow(), .. KeepAppRows()] : [];
+
+        /// <summary>The power defaults, where Scarlett can set power (performance.power).</summary>
+        private PadRow[] PerformancePowerRows()
         {
-            var rows = new List<PadRow>();
-            if (ShowDeviceControl())
+            if (!PowerService.Supported) return [];
+            var rows = new List<PadRow>
             {
-                rows.Add(PerformanceControlRow());
-                rows.AddRange(KeepAppRows());
-            }
-            rows.AddRange(GraphicsSettingsRows());
-            rows.AddRange(LosslessScalingSettingsRows());
-            if (PowerService.Supported)
-            {
-                rows.Add(PadRow.Section(L10n.Get("Power")));
+                PadRow.Section(L10n.Get("Power")),
                 // The same rows as the View-button System panel: watts under Scarlett's control, modes under Armoury Crate.
-                rows.Add(DefaultPowerRow(PowerSource.Battery, stepper: true));
-                rows.Add(DefaultPowerRow(PowerSource.Plugged, stepper: true));
-                rows.Add(CpuBoostRow());
-                if (Services.Devices.Handheld.Current.Thermal?.Available == true) rows.Add(FanModeRow());
-                rows.Add(ChargeLimitRow());
-            }
+                DefaultPowerRow(PowerSource.Battery, stepper: true),
+                DefaultPowerRow(PowerSource.Plugged, stepper: true),
+                CpuBoostRow(),
+            };
+            if (Services.Devices.Handheld.Current.Thermal?.Available == true) rows.Add(FanModeRow());
+            rows.Add(ChargeLimitRow());
             return rows.ToArray();
         }
 
@@ -612,7 +608,6 @@ namespace Scarlett.Pages
                 rows.Add(new() { Label = L10n.Get("LauncherDisplay"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ChooseWhichDisplayScarlettOpensOn"),
                     Value = _livingRoom.LauncherDisplayName, Invoke = _livingRoom.OpenLauncherDisplays });
-            rows.AddRange(StickLightingRows());
             return rows.ToArray();
         }
 

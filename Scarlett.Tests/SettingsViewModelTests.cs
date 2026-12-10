@@ -67,6 +67,85 @@ namespace Scarlett.Tests
             Assert.Equal("sleep tile", SettingsViewModel.Order(registry, Categories, hub: true)[1].Value.Build(true));
         }
 
+        private static readonly ContributionPoint<SettingsRowGroup<string>, bool> RowGroups = new(SettingsViewModel.RowsPointId);
+
+        [Fact]
+        public void TheRowsPointsIdNeverChanges() => Assert.Equal("settings.rows", SettingsViewModel.RowsPointId);
+
+        [Fact]
+        public void ACategorysRowsAreItsGroupsOneAfterTheOtherByOrderHint()
+        {
+            var registry = new ContributionRegistry();
+            void Add(string id, string category, int order, params string[] rows) =>
+                registry.Add(RowGroups, id, new SettingsRowGroup<string>(category, _ => rows), order);
+            Add("performance.power", "performance", 300, "Power", "On battery", "Plugged in");
+            Add("home", "home", 0, "Look", "Theme");
+            Add("performance.control", "performance", 0, "Performance control");
+            Add("performance.graphics", "performance", 100, "Graphics", "RSR");
+            // A plugin's group between two of Scarlett's, and one with the same hint as the last: after it, as added later.
+            Add("example.fan", "performance", 150, "Fan curve");
+            Add("example.more", "performance", 300, "More");
+
+            Assert.Equal(new[] { "Performance control", "Graphics", "RSR", "Fan curve", "Power", "On battery", "Plugged in", "More" },
+                SettingsViewModel.Rows(registry, RowGroups, "performance", hub: false));
+            Assert.Equal(new[] { "Look", "Theme" }, SettingsViewModel.Rows(registry, RowGroups, "home", hub: true));
+            // No group: no rows, and the view leaves the category out unless it has a page of its own.
+            Assert.Empty(SettingsViewModel.Rows(registry, RowGroups, "controller", hub: false));
+        }
+
+        [Fact]
+        public void AGroupShowsForTheLayoutAndIsBuiltForIt()
+        {
+            // Sleep's rows: a group of Quick Resume in the rail, with their header; the Sleep tile's own on the hub.
+            var registry = new ContributionRegistry();
+            registry.Add(RowGroups, "quickResume", new SettingsRowGroup<string>("quickResume", hub => new[] { hub ? "Suspend (tile)" : "Suspend" }), 0);
+            registry.Add(RowGroups, "quickResume.sleep", new SettingsRowGroup<string>("quickResume", _ => new[] { "Sleep", "Enhanced sleep" }), 100,
+                visible: hub => !hub);
+            registry.Add(RowGroups, "sleep", new SettingsRowGroup<string>("sleep", _ => new[] { "Enhanced sleep" }), 0);
+
+            Assert.Equal(new[] { "Suspend", "Sleep", "Enhanced sleep" }, SettingsViewModel.Rows(registry, RowGroups, "quickResume", hub: false));
+            Assert.Equal(new[] { "Suspend (tile)" }, SettingsViewModel.Rows(registry, RowGroups, "quickResume", hub: true));
+            Assert.Equal(new[] { "Enhanced sleep" }, SettingsViewModel.Rows(registry, RowGroups, "sleep", hub: true));
+        }
+
+        [Fact]
+        public void AGroupIsBuiltAgainEachTime()
+        {
+            // Rows that come and go with the device profile or power control follow a rebuild.
+            var registry = new ContributionRegistry();
+            bool livingRoom = false;
+            registry.Add(RowGroups, "inGame", new SettingsRowGroup<string>("inGame",
+                _ => livingRoom ? new[] { "Menu button", "In-game menu" } : new[] { "In-game menu" }), 0);
+
+            Assert.Equal(new[] { "In-game menu" }, SettingsViewModel.Rows(registry, RowGroups, "inGame", hub: false));
+            livingRoom = true;
+            Assert.Equal(new[] { "Menu button", "In-game menu" }, SettingsViewModel.Rows(registry, RowGroups, "inGame", hub: false));
+        }
+
+        [Fact]
+        public void AGroupThatFailsIsLeftOutAndTheOthersStay()
+        {
+            var registry = new ContributionRegistry();
+            registry.Add(RowGroups, "system", new SettingsRowGroup<string>("system", _ => new[] { "Colors" }), 0);
+            registry.Add(RowGroups, "example.broken", new SettingsRowGroup<string>("system", _ => throw new InvalidOperationException("no")), 50,
+                owner: "example.plugin");
+            registry.Add(RowGroups, "system.stickLighting", new SettingsRowGroup<string>("system", _ => new[] { "Stick lighting" }), 100);
+
+            Assert.Equal(new[] { "Colors", "Stick lighting" }, SettingsViewModel.Rows(registry, RowGroups, "system", hub: false));
+        }
+
+        [Fact]
+        public void AGroupOfATurnedOffPluginGoesWithIt()
+        {
+            var registry = new ContributionRegistry();
+            registry.Add(RowGroups, "library", new SettingsRowGroup<string>("library", _ => new[] { "Sources" }), 0);
+            registry.Add(RowGroups, "example.backlog", new SettingsRowGroup<string>("library", _ => new[] { "Backlog" }), 100, owner: "example.plugin");
+
+            Assert.Equal(new[] { "Sources", "Backlog" }, SettingsViewModel.Rows(registry, RowGroups, "library", hub: false));
+            registry.RemoveOwner("example.plugin");
+            Assert.Equal(new[] { "Sources" }, SettingsViewModel.Rows(registry, RowGroups, "library", hub: false));
+        }
+
         [Fact]
         public void WithoutAHubOrderACategoryGoesByItsOrderHintOnTheHubToo()
         {

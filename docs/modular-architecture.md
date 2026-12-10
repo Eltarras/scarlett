@@ -1,6 +1,7 @@
 # Modular Scarlett: plugins and themes
 
-Status: **draft for discussion**, written 2026-12-07 during the v0.2.2 release. Nothing here is built yet.
+Status: written 2026-12-07 as a draft for discussion. Phases 1 and 2 are built and shipped (0.2.2, 0.2.3); phase 3 is
+under way (its Progress notes say how far). Phases 4 to 6 aren't started.
 
 This document covers the refactor that has to come first, the layers it creates, what themes and plugins can
 change at each stage, and the order to ship it in. [extension-design.md](extension-design.md) covers package
@@ -430,8 +431,17 @@ Progress:
   built-in tab, Settings category or ≡ Options row is one registration call, with no switch to edit; a new tab's view still
   needs its place in the frame's XAML. The surface contracts and the built-in contributions' IDs are written down in
   [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
-  page's buttons as game actions, `library.collection`, `settings.rows`, and a notice from the registry so the shell
+  page's buttons as game actions, `library.collection`, and a notice from the registry so the shell
   rebuilds what's showing when a plugin's contributions come or go (phase 6).
+- **Settings rows** (branch `settings-rows`). `settings.rows` is a group of rows of one Settings category, by the
+  category's ID: an order hint among the category's groups, visible for the layout, built afresh on every build of
+  Settings. A `settings.category` now carries what a category shows apart from its rows (`SettingsCategoryHead`: name,
+  icon, summary line, its own page for Controller, what Storage does when opened), and `SettingsSurface` gives each
+  category the rows of its groups, one after the other (`SettingsViewModel.Rows`, linked into the tests; a group that
+  fails is logged and left out). The shell registers its builders as groups, by the methods they already were:
+  Performance is four (control, graphics, Lossless Scaling, power), Sleep's rows are a rail-only group of Quick Resume
+  and the Sleep tile's own on the hub, stick lighting is a group of System. The builders are still in ShellPage; they
+  move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/`.
 
 Progress:
 - **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or
