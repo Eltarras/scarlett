@@ -37,6 +37,10 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Library and the Store offered to install games that were already there. Scarlett now also reads the new launcher's
   own list, and notices when it installs or removes a game. A game the launcher is still downloading or updating
   appears once that is done, as before. Reported by huuuman on Discord.
+- **Epic sign-in no longer offers a choice that cannot work.** "Use the Epic Games Launcher" takes over the sign-in
+  the old launcher remembered. The new Epic Games Launcher has none to take over, so in the first-run setup and in
+  Settings that choice always ended in "No Epic Games Launcher sign-in found". It is now only offered when there is
+  such a sign-in on the device; otherwise signing in on Epic's website, inside Scarlett, comes first.
 
 ## 0.2.3 (2026-12-09)
 
