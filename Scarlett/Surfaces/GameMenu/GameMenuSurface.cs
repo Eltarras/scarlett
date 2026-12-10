@@ -561,7 +561,9 @@ namespace Scarlett.Surfaces
         /// <summary>Toasts from the sidebar's rows show over the sidebar, not in the middle of Home; elsewhere they are centred.</summary>
         private void PlaceToast(bool overSidebar)
         {
-            var content = (FrameworkElement)ToastText.Parent;
+            // The toast's row of spinner and text, through the toast itself: ToastText.Parent is null while the toast is
+            // out of a window's tree, which it is when Quick access places it before its own window has any content.
+            if (Toast.Child is not FrameworkElement content) return;
             if (overSidebar)
             {
                 Toast.HorizontalAlignment = HorizontalAlignment.Left;
