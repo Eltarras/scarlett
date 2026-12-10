@@ -111,11 +111,11 @@ namespace Scarlett.Layout
                                 Placement = new PlanPlacement { AlignX = PlanAlignX.Right, AlignY = PlanAlignY.Center },
                                 Children = new[]
                                 {
-                                    Part(Downloads),
+                                    Part(Downloads) with { Id = "downloads" },
                                     Supplied(Status, centreDown),
                                     Supplied(Clock, centreDown with { Margin = new PlanThickness(0, 0, 6, 0) }),
-                                    Part(Settings),
-                                    Part(Power),
+                                    Part(Settings) with { Id = "settings" },
+                                    Part(Power) with { Id = "power" },
                                 },
                             },
                         },
