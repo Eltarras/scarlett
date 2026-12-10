@@ -98,6 +98,9 @@ namespace Scarlett.Surfaces
             _ui = ui;
             _model = new GameMenuViewModel(() => QuickResume.Games, () => _menuState, () => PowerService.Supported, Press);
             GameMenuOverlay.SizeChanged += (_, _) => FitMenuList();
+            // The menu draws its own prompts: they follow the pad last touched like every other one
+            // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
+            PadFace.Changed += OnPadFaceChanged;
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -2043,6 +2046,28 @@ namespace Scarlett.Surfaces
             if (toastHere && !GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
             if (focus != _model.Cursor && _model.Run(GameMenuViewModel.Select, focus)) UpdateMenuFocus();
             RefreshMenuState();
+        }
+
+        /// <summary>
+        /// The pad's faces flipped while the menu was up (the shell refreshes its own keycaps on the
+        /// same event): the menu's prompts draw the pad's faces too, so it builds itself again in
+        /// place — the same tab, the focus where it was, the game's blurred copy kept — rather than
+        /// leave the other pad's marks on its buttons.
+        /// </summary>
+        private void OnPadFaceChanged()
+        {
+            // The listener thread noticed the pad; the menu is drawn on the UI thread's.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_menuOpen || _tourMenuShowing || _menuResuming) return; // shut, the tour's read-only preview, or on the way back to the game
+                bool toastHere = GameMenuOverlay.Children.Contains(Toast);
+                _menuBackdropReuse = _menuBackdrop?.Source; // over a game: keep the copy already blurred
+                try { BuildGameMenu(shown: true); }
+                finally { _menuBackdropReuse = null; }
+                if (toastHere && !GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
+                if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // on screen already: it slides in as it did at open
+                RefreshMenuState();
+            });
         }
 
         /// <summary>Save the menu layout: Settings → System → Menu layout, and the menu's own row.</summary>
