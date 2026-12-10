@@ -664,6 +664,39 @@ namespace Scarlett.Surfaces
             _menuKeysWired = true;
         }
 
+        /// <summary>
+        /// Completes once <paramref name="element"/> is in the tree and two frames have gone out with it (the first draws it
+        /// as it starts, which a fade or slide needs or it would jump), or after <paramref name="atMostMs"/> whatever
+        /// happened. It waits on the frames themselves, not on a clock, so a fast frame isn't followed by dead time.
+        /// </summary>
+        private static Task DrawnOnceAsync(FrameworkElement element, int atMostMs)
+        {
+            var drawn = new TaskCompletionSource<bool>();
+            void Frames()
+            {
+                int frames = 0;
+                void OnFrame(object? sender, object e)
+                {
+                    if (++frames < 2) return;
+                    Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnFrame;
+                    drawn.TrySetResult(true);
+                }
+                Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnFrame;
+            }
+            if (element.IsLoaded) Frames();
+            else
+            {
+                RoutedEventHandler? loaded = null;
+                loaded = (_, _) =>
+                {
+                    element.Loaded -= loaded;
+                    Frames();
+                };
+                element.Loaded += loaded;
+            }
+            return Task.WhenAny(drawn.Task, Task.Delay(atMostMs));
+        }
+
         /// <summary>Both of the menu's own windows hidden and emptied (the overlay can be in one place only).</summary>
         private void ClearMenuWindows()
         {
@@ -678,7 +711,9 @@ namespace Scarlett.Surfaces
         private async Task PresentMenuAsync(Grid visuals, IntPtr gameWindow, bool allowFreeze)
         {
             bool OverlayReady() => MenuOwnWindow?.IsOnScreen == true && visuals.ActualWidth > 0;
-            if (_menuInShell) await Task.Delay(75);
+            // In Scarlett's window the menu shows as soon as it has been drawn once at its start (hidden, the card away to the
+            // left), so its fade and slide have something to start from: a couple of frames, where it used to wait 75 ms flat.
+            if (_menuInShell) await DrawnOnceAsync(visuals, 75);
             else
             {
                 // Over a game the menu shows (and freezes the game) as soon as its window is on screen and laid out: a
