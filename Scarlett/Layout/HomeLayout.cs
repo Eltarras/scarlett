@@ -1,3 +1,4 @@
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -94,6 +95,9 @@ namespace Scarlett.Layout
             if (places.Count != 1)
                 problems.Add(LayoutProblem.Error(plan.File, places.Count == 0 ? $"$.variants.{plan.Variant}" : places[1].Path,
                     $"Home's layout has exactly one place for its games: the \"carousel\" (Home's row) or a \"list\" on \"{GamesFeed}\"."));
+            else if (places[0].Id == null)
+                problems.Add(LayoutProblem.Error(plan.File, places[0].Path + ".id",
+                    "Home's place for its games needs an \"id\": the cursor finds the region it is on by its id."));
         }
 
         /// <summary>How many times each Home part and the row are placed in a plan, by part name and "carousel".</summary>
@@ -111,17 +115,23 @@ namespace Scarlett.Layout
         /// <summary>
         /// A plain arrangement for when Home's layout can't be used, so Home still works: the panel at the top right,
         /// the hero's lines in a stack at the top left, the strip, label and row at the bottom and the empty text in the
-        /// middle. It has none of the layout's margins; the row keeps its height, which its code draws within.
+        /// middle. It has none of the layout's margins; the row keeps its height, which its code draws within. Its
+        /// regions, moves, start and entries are Scarlett Default's exactly (<see cref="Moves"/>), so the cursor moves as
+        /// it does with the layout; the tests hold the two equal.
         /// </summary>
         public static LayoutPlan LastResort()
         {
             const string at = "(built in)";
+            var moves = Moves(at);
             PlanNode Part(string name, PlanPlacement? placement = null) => new("part", at) { Name = name, Placement = placement ?? PlanPlacement.None };
+            // Each region has a path of its own: the renderer finds a node's region by its path.
+            PlanNode Region(PlanNode node, string id) =>
+                node with { Id = id, Path = $"{at} {id}", TakesCursor = true, Moves = moves.GetValueOrDefault(id, LayoutNode.NoMoves) };
             var root = new PlanNode("layer", at)
             {
                 Children = new[]
                 {
-                    Part(Dock, new PlanPlacement { AlignX = PlanAlignX.Right, AlignY = PlanAlignY.Top }),
+                    Region(Part(Dock, new PlanPlacement { AlignX = PlanAlignX.Right, AlignY = PlanAlignY.Top }), "dock"),
                     new PlanNode("stack", at)
                     {
                         Id = HeroStack,
@@ -129,18 +139,51 @@ namespace Scarlett.Layout
                         Children = new[]
                         {
                             Part(Source), Part(Title), Part(Meta), Part(Friends),
-                            new PlanNode("stack", at) { Orientation = PlanOrientation.Horizontal, Children = new[] { Part(Buttons), Part(Stats) } },
+                            new PlanNode("stack", at) { Orientation = PlanOrientation.Horizontal, Children = new[] { Region(Part(Buttons), "buttons"), Part(Stats) } },
                         },
                     },
                     new PlanNode("stack", at)
                     {
                         Placement = new PlanPlacement { AlignY = PlanAlignY.Bottom },
-                        Children = new[] { Part(Strip), Part(JumpLabel), new PlanNode("carousel", at) { Placement = new PlanPlacement { Height = 232 } } },
+                        Children = new[]
+                        {
+                            Region(Part(Strip), "strip"), Part(JumpLabel),
+                            Region(new PlanNode("carousel", at) { Placement = new PlanPlacement { Height = 232 } }, "row"),
+                        },
                     },
                     Part(Empty, new PlanPlacement { AlignX = PlanAlignX.Center, AlignY = PlanAlignY.Center }),
                 },
             };
-            return new LayoutPlan(at, Surface, LayoutFile.DefaultVariant, root);
+            return new LayoutPlan(at, Surface, LayoutFile.DefaultVariant, root)
+            {
+                FocusStart = "row",
+                FocusEnter = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal)
+                {
+                    ["down"] = new[] { new MoveTarget("buttons", new LayoutWhen(HomeViewModel.HeroFeed, null, at)), new MoveTarget("row") },
+                    ["back"] = new[] { new MoveTarget("buttons", new LayoutWhen(HomeViewModel.HeroFeed, null, at)), new MoveTarget("row") },
+                },
+                Regions = LayoutResolver.RegionsOf(root, LayoutCatalog.Surfaces[Surface]),
+            };
+        }
+
+        /// <summary>The named moves of Scarlett Default's Home by region ID, as its layout writes them, for the last resort.</summary>
+        private static Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>>> Moves(string at)
+        {
+            MoveTarget To(string id) => new(id);
+            MoveTarget OnGame(string id) => new(id, new LayoutWhen(HomeViewModel.OnGameFeed, null, at));
+            IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Named(params (string Move, MoveTarget[] To)[] moves)
+            {
+                var named = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal);
+                foreach (var (move, to) in moves) named[move] = to;
+                return named;
+            }
+            return new(StringComparer.Ordinal)
+            {
+                ["dock"] = Named(("left", new[] { To("buttons") }), ("down", new[] { To("row") }), ("back", new[] { To("row") })),
+                ["buttons"] = Named(("down", new[] { To("strip"), To("row") }), ("right", new[] { To("dock") }), ("back", new[] { To("row") })),
+                ["strip"] = Named(("up", new[] { OnGame("buttons") }), ("down", new[] { To("row") }), ("back", new[] { To("row") })),
+                ["row"] = Named(("up", new[] { To("strip"), OnGame("buttons") })),
+            };
         }
     }
 }

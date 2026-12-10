@@ -80,12 +80,20 @@ namespace Scarlett.Layout
         /// shell looks and works as it does with it: the backdrop and the content filling the screen; the header 72 high
         /// at the top with 40 of padding at each side, holding the profile at the left, the tab strip in the middle and
         /// the right-hand group (14 apart, the clock 6 in from the settings button) at the right, each centred down it;
-        /// and the hints 48 high at the bottom right with 40 of padding at each side. The tests hold it to the layout.
+        /// and the hints 48 high at the bottom right with 40 of padding at each side. Its regions (the content and the
+        /// header's three buttons), their moves and the start are the layout's too. The tests hold it to the layout.
         /// </summary>
         public static LayoutPlan LastResort()
         {
             const string at = "(built in)";
             PlanNode Part(string name, PlanPlacement? placement = null) => new("part", at) { Name = name, Placement = placement ?? PlanPlacement.None };
+            PlanNode Region(PlanNode node, string id, params (string Move, string To)[] moves)
+            {
+                var named = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal);
+                foreach (var (move, to) in moves) named[move] = new[] { new MoveTarget(to) };
+                // Each region has a path of its own: the renderer finds a node's region by its path.
+                return node with { Id = id, Path = $"{at} {id}", TakesCursor = true, Moves = named };
+            }
             PlanNode Supplied(string type, PlanPlacement? placement = null) => new(type, at) { Placement = placement ?? PlanPlacement.None };
             var centreDown = new PlanPlacement { AlignY = PlanAlignY.Center };
             var root = new PlanNode("layer", at)
@@ -93,7 +101,7 @@ namespace Scarlett.Layout
                 Children = new[]
                 {
                     Part(Backdrop),
-                    Part(Content),
+                    Region(Part(Content), "content", ("up", "power")),
                     new PlanNode("layer", at)
                     {
                         Id = "header",
@@ -111,11 +119,11 @@ namespace Scarlett.Layout
                                 Placement = new PlanPlacement { AlignX = PlanAlignX.Right, AlignY = PlanAlignY.Center },
                                 Children = new[]
                                 {
-                                    Part(Downloads) with { Id = "downloads" },
+                                    Region(Part(Downloads), "downloads", ("right", "settings"), ("down", "content"), ("back", "content")),
                                     Supplied(Status, centreDown),
                                     Supplied(Clock, centreDown with { Margin = new PlanThickness(0, 0, 6, 0) }),
-                                    Part(Settings) with { Id = "settings" },
-                                    Part(Power) with { Id = "power" },
+                                    Region(Part(Settings), "settings", ("left", "downloads"), ("right", "power"), ("down", "content"), ("back", "content")),
+                                    Region(Part(Power), "power", ("left", "settings"), ("down", "content"), ("back", "content")),
                                 },
                             },
                         },
@@ -127,7 +135,11 @@ namespace Scarlett.Layout
                     },
                 },
             };
-            return new LayoutPlan(at, Surface, LayoutFile.DefaultVariant, root);
+            return new LayoutPlan(at, Surface, LayoutFile.DefaultVariant, root)
+            {
+                FocusStart = "content",
+                Regions = LayoutResolver.RegionsOf(root, LayoutCatalog.Surfaces[Surface]),
+            };
         }
 
         private static bool Contains(IReadOnlyList<string> names, string name)

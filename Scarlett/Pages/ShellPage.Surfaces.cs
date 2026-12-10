@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
+using Scarlett.Layout;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
@@ -222,13 +223,22 @@ namespace Scarlett.Pages
 
         bool IShellHost.IsShowing(ISurface surface) => ShowingTab == surface;
 
-        bool IShellHost.HasFocus(ISurface surface) => _zone == Zone.Content && ShowingTab == surface;
+        bool IShellHost.HasFocus(ISurface surface) => InContent && ShowingTab == surface;
 
         void IShellHost.UpdateFooter() => UpdateFooter();
 
         void IShellHost.GoHome() => ShowTab(_homeSurface);
 
-        void IShellHost.LeaveContent(PadButton button) => LeaveContent(button);
+        void IShellHost.Leave(PadButton button) => Leave(button);
+
+        (string? Region, int Place) IShellHost.Cursor(ISurface surface) =>
+            ShowingTab == surface && !_focus.Cursor.InFrame ? (_focus.Cursor.Region, _focus.Cursor.Place) : (null, 0);
+
+        void IShellHost.MoveCursor(string? region, int place)
+        {
+            if (region != null) CursorTo(new FocusSpot(false, region, place));
+            else if (_focus.Start is { } start) CursorTo(start);
+        }
 
         void IShellHost.OpenTitle(string title)
         {
@@ -249,11 +259,9 @@ namespace Scarlett.Pages
 
         void IShellHost.RefreshFocus() => RefreshFocusVisuals();
 
-        bool IShellHost.CursorInContent => _zone == Zone.Content && !CursorOnSearch;
+        bool IShellHost.CursorInContent => InContent && !CursorOnSearch;
 
-        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && ShowingTab == surface;
-
-        void IShellHost.SelectSearch() => SelectSearch();
+        bool IShellHost.SearchHasCursor(ISurface surface) => InContent && CursorOnSearch && ShowingTab == surface;
 
         void IShellHost.BeginSearch() => BeginSearch();
 
@@ -269,7 +277,7 @@ namespace Scarlett.Pages
 
         bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _gameMenu.IsOpen;
 
-        bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && ShowingTab == surface;
+        bool IShellHost.RailHasCursor(ISurface surface) => _focus.On(ScreenRegions.Rail) && ShowingTab == surface;
 
         void IShellHost.OpenEntry(LibraryEntry entry) => _gamePage.OpenEntry(entry);
 
@@ -292,16 +300,6 @@ namespace Scarlett.Pages
         void IShellHost.HideToast() => Toast.Opacity = 0;
 
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
-
-        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && ShowingTab == surface ? _zoneIndex : -1;
-
-        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && ShowingTab == surface;
-
-        void IShellHost.SelectHero(int index) => SetZone(Zone.Hero, index);
-
-        void IShellHost.SelectStrip(int index) => SetZone(Zone.Strip, index);
-
-        void IShellHost.SelectContent() => SetZone(Zone.Content);
 
         void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 

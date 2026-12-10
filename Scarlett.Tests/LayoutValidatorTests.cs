@@ -211,6 +211,39 @@ namespace Scarlett.Tests
         }
 
         [Fact]
+        public void AMovesOwnWhenComparesAFeedOfTheSurface()
+        {
+            Assert.Empty(Home(Grid(Hero, Row.Replace("\"up\": \"hero\"", "\"up\": { \"id\": \"hero\", \"when\": { \"feed\": \"home.on-game\" } }"))));
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"up\": \"hero\"", "\"up\": { \"id\": \"hero\", \"when\": { \"feed\": \"home.on-gaem\" } }"))),
+                "$.variants.default.children[1].up.when.feed");
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"up\": \"hero\"", "\"up\": { \"id\": \"hero\", \"when\": { \"field\": \"name\" } }"))),
+                "$.variants.default.children[1].up.when.field");
+        }
+
+        [Fact]
+        public void WhereTheCursorLandsComingInIsCheckedAndCountsForReach()
+        {
+            // Entering on the hero's buttons reaches them, though no move from the row leads there.
+            var entered = Grid(Hero, Row.Replace(", \"up\": \"hero\"", ""))
+                .Replace("\"focus\": { \"start\": \"row\" }", "\"focus\": { \"start\": \"row\", \"enter\": { \"down\": [ { \"id\": \"hero\", \"when\": { \"feed\": \"home.hero\" } }, \"row\" ] } }");
+            Assert.Empty(Home(entered));
+            // An entry to no node is an error; one under a name that isn't a move is never used.
+            var wrong = Grid(Hero, Row)
+                .Replace("\"focus\": { \"start\": \"row\" }", "\"focus\": { \"start\": \"row\", \"enter\": { \"down\": [ { \"id\": \"heor\" }, \"row\" ] } }");
+            AssertOnly(Home(wrong), "$.variants.default.focus.enter.down[0]");
+            var problems = Home(entered.Replace("\"enter\": { \"down\"", "\"enter\": { \"sideways\": \"row\", \"down\""));
+            AssertOnly(problems, "$.variants.default.focus.enter.sideways", ProblemSeverity.Warning);
+        }
+
+        [Fact]
+        public void BackIsAMoveTheWalkFollows()
+        {
+            // B from the row to the buttons is a move like any other: the walk reaches the buttons by it.
+            Assert.Empty(Home(Grid(Hero, Row.Replace("\"up\": \"hero\"", "\"back\": \"hero\""))));
+            AssertOnly(Home(Grid(Hero.Replace("\"down\": \"row\"", "\"back\": \"rwo\""), Row)), "$.variants.default.children[0].back");
+        }
+
+        [Fact]
         public void AVariantWithNoNamedMovesIsLeftToTheSpatialCheckWithAWarning()
         {
             var problems = Home(Grid(Hero.Replace(", \"down\": \"row\"", ""), Row.Replace(", \"up\": \"hero\"", "")));

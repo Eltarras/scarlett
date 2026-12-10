@@ -177,7 +177,7 @@ namespace Scarlett.Surfaces
             CloseAllPanels();
             _model.Start(CanShowTourMenu);
             _tourSkipSince = null;
-            if (!_host.HasFocus(_homeSurface)) _host.SelectContent(); // the tour starts on the game row
+            if (!_host.HasFocus(_homeSurface)) _host.MoveCursor(); // the tour starts on the game row
             WelcomeTour.Visibility = Visibility.Visible;
             _stack.ShowGuide(this);
             if (_tourTimer == null)

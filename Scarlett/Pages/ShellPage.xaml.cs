@@ -62,16 +62,17 @@ namespace Scarlett.Pages
         {
             InitializeComponent();
             // The frame goes where Scarlett Default's layout puts it, first, before anything reads where its pieces are.
-            var shell = ShellArrangement.Arrange(ShellFrame,
-                new Dictionary<string, FrameworkElement>
-                {
-                    [ShellLayout.Backdrop] = ShellBackdrop, [ShellLayout.Content] = ShellContent, [ShellLayout.Profile] = HeaderProfile,
-                    [ShellLayout.Downloads] = DownloadIndicator, [ShellLayout.Settings] = HeaderSettings, [ShellLayout.Power] = HeaderPower,
-                },
+            var frameParts = new Dictionary<string, FrameworkElement>
+            {
+                [ShellLayout.Backdrop] = ShellBackdrop, [ShellLayout.Content] = ShellContent, [ShellLayout.Profile] = HeaderProfile,
+                [ShellLayout.Downloads] = DownloadIndicator, [ShellLayout.Settings] = HeaderSettings, [ShellLayout.Power] = HeaderPower,
+            };
+            var shell = ShellArrangement.Arrange(ShellFrame, frameParts,
                 new Dictionary<string, FrameworkElement>
                 {
                     [ShellLayout.Tabs] = HeaderTabs, [ShellLayout.Status] = BatteryPanel, [ShellLayout.Clock] = ClockText, [ShellLayout.Hints] = FooterHints,
                 });
+            MakeFocus(shell.Layout?.Plan, frameParts);
             _panels = new PanelStack(PanelHost, Scrim, _surfaces, FocusTopScreen);
             _settings = new SettingsSurface(this, _panels, _contributions);
             _textEntry = new TextEntry(this, _settings);
@@ -161,6 +162,8 @@ namespace Scarlett.Pages
             _tabs = _contributions.All(ShellContributions.Tabs);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
+            _homeSurface.UseRegions(_homeArranged.Layout);
+            _focus.Show(FocusOf(_homeSurface));
             _views = _tabs.Select(t => t.Value.Surface.View).ToArray();
 
             var fade = Motion.Normal;
@@ -470,7 +473,7 @@ namespace Scarlett.Pages
                 case PadButton.Menu: _gameOptions.OpenOptions(); return;
                 case PadButton.View: ToggleHomeMenu(); return;
             }
-            if (_zone != Zone.Content && ZoneInput(b)) return;
+            if (!InContent && FrameInput(b)) return;
             _surfaces.Route(b);
         }
 
@@ -557,7 +560,8 @@ namespace Scarlett.Pages
             if (ShowingTab != tab) ResetSearchCursor();
             int to = TabPlace(tab);
             _surfaces.SetBase(tab);
-            _zone = Zone.Content;
+            // The cursor goes to where the tab starts, without a sound; showing the same tab again leaves it on its search bar.
+            _focus.Show(FocusOf(tab), keep: ScreenRegions.Search);
             // A tab's view stays laid out and drawn once it has been shown: hidden on the compositor (LayerFade) and
             // out of reach of touches (TabFar) while another tab is up. Collapsing it after the slide meant every switch laid the whole tab
             // out again in one frame (100+ ms with Game Pass's and the Store's shelves at low power), and fading it with
@@ -617,7 +621,7 @@ namespace Scarlett.Pages
         private void UpdateFooter()
         {
             var hints = new List<(string, string)>();
-            if (_zone == Zone.Content && CursorOnSearch)
+            if (InContent && CursorOnSearch)
             {
                 hints.Add(SearchEditing ? ("A", L10n.Get("Done")) : ("A", L10n.Get("Type")));
                 hints.Add(("B", L10n.Get("BackToGames")));

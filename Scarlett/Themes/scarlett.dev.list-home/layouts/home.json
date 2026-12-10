@@ -3,7 +3,9 @@
   "variants": {
     "default": {
       "type": "grid",
-      "focus": { "start": "games" },
+      "focus": { "start": "games", "enter": {
+        "down": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "games" ],
+        "back": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "games" ] } },
       "margin": [48, 96, 48, 56],
       "columns": [420, "*"],
       "columnSpacing": 40,
@@ -23,10 +25,10 @@
               { "type": "text", "text": "All your games", "size": "title", "weight": "bold", "color": "textStrong" },
               { "type": "text", "text": "Open the Library to see everything Scarlett found.", "size": "body", "color": "textSecondary" } ] } ] },
           { "type": "stack", "row": 1, "orientation": "horizontal", "spacing": 12, "children": [
-            { "type": "part", "name": "home.hero.buttons", "id": "buttons", "left": "games", "down": ["strip", "dock", "games"] },
+            { "type": "part", "name": "home.hero.buttons", "id": "buttons", "left": "games", "down": ["strip", "dock", "games"], "back": "games" },
             { "type": "part", "name": "home.hero.stats", "alignY": "center" } ] },
-          { "type": "part", "name": "home.quickResume.strip", "id": "strip", "row": 2, "up": "buttons", "left": "games" },
-          { "type": "part", "name": "home.quickResume.dock", "id": "dock", "row": 3, "alignX": "left", "width": 420, "up": "buttons", "left": "games" } ] }
+          { "type": "part", "name": "home.quickResume.strip", "id": "strip", "row": 2, "up": "buttons", "left": "games", "back": "games" },
+          { "type": "part", "name": "home.quickResume.dock", "id": "dock", "row": 3, "alignX": "left", "width": 420, "up": "buttons", "left": "games", "back": "games" } ] }
       ]
     }
   }

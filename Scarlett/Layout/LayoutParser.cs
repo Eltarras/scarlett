@@ -176,9 +176,10 @@ namespace Scarlett.Layout
         {
             if (!IsObject(e, file, path, "A node", problems)) return null;
             string? type = null, id = null, name = null, focusStart = null;
+            IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> focusEnter = LayoutNode.NoMoves;
             LayoutWhen? when = null;
             var placement = new NodePlacement();
-            var moves = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+            var moves = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal);
             var properties = new Dictionary<string, LayoutValue>(StringComparer.Ordinal);
             var children = new List<LayoutNode>();
             LayoutNode? trailing = null;
@@ -206,11 +207,11 @@ namespace Scarlett.Layout
                     case "minHeight": placement = placement with { MinHeight = Value(p.Value) }; break;
                     case "maxHeight": placement = placement with { MaxHeight = Value(p.Value) }; break;
                     case LayoutNode.WhenKey: when = ParseWhen(p.Value, file, at, problems); break;
-                    case "up" or "down" or "left" or "right":
+                    case "up" or "down" or "left" or "right" or "back":
                         if (ParseMove(p.Value, file, at, problems) is { } targets) moves[p.Name] = targets;
                         break;
                     case LayoutNode.FocusKey:
-                        focusStart = ParseFocus(p.Value, file, at, problems);
+                        (focusStart, focusEnter) = ParseFocus(p.Value, file, at, problems);
                         break;
                     case LayoutNode.TrailingKey:
                         trailing = ParseNode(p.Value, file, at, problems);
@@ -248,6 +249,7 @@ namespace Scarlett.Layout
                 When = when,
                 Moves = moves,
                 FocusStart = focusStart,
+                FocusEnter = focusEnter,
                 Properties = properties,
                 Children = children,
                 Trailing = trailing,
@@ -300,39 +302,83 @@ namespace Scarlett.Layout
             return new LayoutWhen(feed, @is, path) { Field = field, Not = not };
         }
 
-        /// <summary>A named move: one node ID, or a list of them tried in order.</summary>
-        private static IReadOnlyList<string>? ParseMove(JsonElement e, string file, string path, List<LayoutProblem> problems)
+        /// <summary>
+        /// A named move: one target, or a list of them tried in order. A target is a node's ID, or an object with the
+        /// ID and a <c>when</c> the move asks of the surface's feeds (<c>{ "id": "buttons", "when": { "feed": "home.on-game" } }</c>).
+        /// </summary>
+        private static IReadOnlyList<MoveTarget>? ParseMove(JsonElement e, string file, string path, List<LayoutProblem> problems)
         {
-            if (e.ValueKind == JsonValueKind.String) return new[] { e.GetString()! };
-            if (e.ValueKind == JsonValueKind.Array)
+            if (e.ValueKind != JsonValueKind.Array)
+                return ParseTarget(e, file, path, problems) is { } single ? new[] { single } : null;
+            var targets = new List<MoveTarget>();
+            int i = 0;
+            foreach (var item in e.EnumerateArray())
             {
-                var targets = new List<string>();
-                int i = 0;
-                foreach (var item in e.EnumerateArray())
-                {
-                    if (item.ValueKind == JsonValueKind.String) targets.Add(item.GetString()!);
-                    else problems.Add(LayoutProblem.Error(file, $"{path}[{i}]", $"A move names a node by its \"id\" as text, not {Kind(item)}."));
-                    i++;
-                }
-                if (targets.Count > 0) return targets;
-                problems.Add(LayoutProblem.Error(file, path, "The move's list is empty. Name at least one node by its \"id\"."));
-                return null;
+                if (ParseTarget(item, file, $"{path}[{i}]", problems) is { } target) targets.Add(target);
+                i++;
             }
-            problems.Add(LayoutProblem.Error(file, path, $"A move names a node by its \"id\", or a list of them to try in order, not {Kind(e)}."));
+            if (targets.Count > 0) return targets;
+            if (i == 0) problems.Add(LayoutProblem.Error(file, path, "The move's list is empty. Name at least one node by its \"id\"."));
             return null;
         }
 
-        private static string? ParseFocus(JsonElement e, string file, string path, List<LayoutProblem> problems)
+        private static MoveTarget? ParseTarget(JsonElement e, string file, string path, List<LayoutProblem> problems)
         {
-            if (!IsObject(e, file, path, "\"focus\"", problems)) return null;
-            string? start = null;
+            if (e.ValueKind == JsonValueKind.String) return new MoveTarget(e.GetString()!);
+            if (e.ValueKind != JsonValueKind.Object)
+            {
+                problems.Add(LayoutProblem.Error(file, path,
+                    $"A move names a node by its \"id\" as text, or as {{ \"id\": ..., \"when\": ... }}, or a list of them to try in order, not {Kind(e)}."));
+                return null;
+            }
+            string? id = null;
+            LayoutWhen? when = null;
             foreach (var p in Properties(e, file, path, problems))
             {
-                if (p.Name == "start") start = String(p.Value, file, path + ".start", problems);
-                else problems.Add(LayoutProblem.Warning(file, path + "." + p.Name,
-                    $"\"{p.Name}\" isn't part of \"focus\", so it is ignored. \"focus\" has \"start\", the node the cursor starts on."));
+                string at = path + "." + p.Name;
+                switch (p.Name)
+                {
+                    case LayoutNode.IdKey: id = String(p.Value, file, at, problems); break;
+                    case LayoutNode.WhenKey: when = ParseWhen(p.Value, file, at, problems); break;
+                    default:
+                        problems.Add(LayoutProblem.Warning(file, at,
+                            $"\"{p.Name}\" isn't part of a move's target, so it is ignored. A target has \"id\" and, optionally, \"when\"."));
+                        break;
+                }
             }
-            return start;
+            if (id != null) return new MoveTarget(id, when);
+            problems.Add(LayoutProblem.Error(file, path + ".id", "The move's target doesn't name a node. Add its \"id\"."));
+            return null;
+        }
+
+        /// <summary>A variant's <c>focus</c>: the node the cursor starts on, and where it lands coming in from the frame, by move.</summary>
+        private static (string? Start, IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Enter) ParseFocus(JsonElement e, string file, string path,
+            List<LayoutProblem> problems)
+        {
+            if (!IsObject(e, file, path, "\"focus\"", problems)) return (null, LayoutNode.NoMoves);
+            string? start = null;
+            Dictionary<string, IReadOnlyList<MoveTarget>>? enter = null;
+            foreach (var p in Properties(e, file, path, problems))
+            {
+                string at = path + "." + p.Name;
+                switch (p.Name)
+                {
+                    case "start":
+                        start = String(p.Value, file, at, problems);
+                        break;
+                    case "enter":
+                        if (!IsObject(p.Value, file, at, "\"enter\"", problems)) break;
+                        enter = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal);
+                        foreach (var m in Properties(p.Value, file, at, problems))
+                            if (ParseMove(m.Value, file, at + "." + m.Name, problems) is { } targets) enter[m.Name] = targets;
+                        break;
+                    default:
+                        problems.Add(LayoutProblem.Warning(file, at,
+                            $"\"{p.Name}\" isn't part of \"focus\", so it is ignored. \"focus\" has \"start\", the node the cursor starts on, and \"enter\", where it lands coming in from the frame."));
+                        break;
+                }
+            }
+            return (start, enter ?? LayoutNode.NoMoves);
         }
 
         private static TemplateState? ParseState(string name, JsonElement e, string file, string path, List<LayoutProblem> problems)
