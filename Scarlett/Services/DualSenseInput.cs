@@ -167,7 +167,13 @@ namespace Scarlett.Services
         {
             if (msg == 0x00FE /* WM_INPUT_DEVICE_CHANGE */)
             {
-                if (wParam.ToInt64() == 2 /* GIDC_REMOVAL */)
+                // GIDC_ARRIVAL is 0, GIDC_REMOVAL is 1 and GIDC_REMOVAL_NOREPLACE is 2: a pad unplugged, or
+                // glitched off its USB port for a moment, sends 1. Its last reading has to go with it: Current
+                // combines every reading it holds, so one left behind with a button down (the pad's release
+                // report never lands) keeps that button down for good, and ControllerInput's priming — which
+                // waits for the reading to empty before it lets presses through — never lifts: the pad goes
+                // dead in the app while Windows and every other app still see it fine.
+                if (wParam.ToInt64() is 1 or 2 /* GIDC_REMOVAL, GIDC_REMOVAL_NOREPLACE */)
                 {
                     lock (Lock)
                     {
