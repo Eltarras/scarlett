@@ -114,7 +114,7 @@ namespace Scarlett.Tests
             // The shell has no view model yet: no feeds or actions, only parts.
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Feeds);
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Actions);
-            Assert.Equal(new[] { "game-menu", "game-page", "game-pass", "friends", "home", "library", "livingroom", "media-viewer", "settings", "shell", "store", "tour" },
+            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "library", "livingroom", "media-viewer", "settings", "shell", "store", "tour" },
                 Sorted(LayoutCatalog.Surfaces.Keys));
         }
 
