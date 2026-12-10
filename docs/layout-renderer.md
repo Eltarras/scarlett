@@ -800,3 +800,10 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   development list's walk through the manager; and the walk through the frame and Home together, for both packages,
   reaching every header button and every Required action. Built in the VM with no errors or warnings; the tests weren't
   run here, nothing was tried on screen or on a device.
+  Tried in the VM without sending a key: a developer walk (`dev-perf-run` holding `cursor`, with the frame probe
+  on) presses the directions and B in a fixed order on every tab, with the row on a game and on the Full library
+  tile, and logs where the cursor is after each press. 839 presses in each Quick Resume position land on the same
+  region, place and pick as on part A's build, which still had the zones (the Store's and Game Pass's picks follow
+  what their catalogues had loaded, and matched once both had). The walk never had Downloads showing in the header
+  and reached the Library's rail only four times. Home is still pixel for pixel main's, and the development list
+  layout draws and switches as before. Not tried on a device.
