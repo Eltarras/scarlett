@@ -669,29 +669,15 @@ namespace Scarlett.Pages
             else if (_panels.Count > 0) _panels[^1].List.RefreshValues();
         }
 
-        /// <summary>The control apps the Performance control rows were built with (choices and keep rows, by id), to tell when they changed.</summary>
-        private string? _controlChoicesShown;
-
-        private static string ControlChoicesKey() => string.Join("|", PowerService.ControlChoices.Select(app => app.Id))
+        /// <summary>The control apps on offer, by id (choices and keep rows): the Performance control rows compare it to tell when they changed.</summary>
+        internal static string ControlChoicesKey() => string.Join("|", PowerService.ControlChoices.Select(app => app.Id))
             + "#" + string.Join("|", PowerService.KeepChoices.Select(app => app.Id));
-
-        /// <summary>
-        /// While Settings is open: a control app started or stopped. Its rows follow without moving the focus: the values
-        /// and notes are read again, or the rows are built again when the Performance control list itself changed. Left
-        /// alone while a switch runs (its window is up, and Settings is built again when it ends).
-        /// </summary>
-        private void OnControlStatusChanged()
-        {
-            if (_controlSwitch.Window != null || _switchingControl || ActiveSettings is not { } settings) return;
-            if (_controlChoicesShown != null && _controlChoicesShown != ControlChoicesKey()) settings.Rebuild();
-            else settings.Refresh();
-        }
 
         /// <summary>
         /// "Also running: G-Helper. Both act on power limits and the controller (mode and button mapping)." for the
         /// control apps that run beside the one in control; null when none does.
         /// </summary>
-        private static string? AlsoRunningNote(ControlStatus status)
+        internal static string? AlsoRunningNote(ControlStatus status)
         {
             if (status.AlsoRunning.Count == 0) return null;
             var names = status.AlsoRunning.Select(app => IsKeptIn(status, app.Id) ? L10n.Format("AppKept0", app.Name) : app.Name);
@@ -709,7 +695,7 @@ namespace Scarlett.Pages
         private static bool IsKeptIn(ControlStatus status, string id) => status.Kept.Any(kept => kept.Id == id);
 
         /// <summary>The apps running beside the one in control that the user didn't choose to keep: the ones to name, turn off or ask about.</summary>
-        private static List<ControlAppState> NotKept(ControlStatus status) =>
+        internal static List<ControlAppState> NotKept(ControlStatus status) =>
             status.AlsoRunning.Where(app => !IsKeptIn(status, app.Id)).ToList();
 
         /// <summary>
@@ -741,7 +727,7 @@ namespace Scarlett.Pages
         }
 
         /// <summary>"A", "A and B", "A, B and C", in the language's own words.</summary>
-        private static string JoinNames(IEnumerable<string> names)
+        internal static string JoinNames(IEnumerable<string> names)
         {
             var list = names.ToList();
             if (list.Count <= 1) return list.Count == 0 ? "" : list[0];
@@ -988,18 +974,6 @@ namespace Scarlett.Pages
             finally { _switchingControl = false; }
             RefreshPowerViews();
         }
-
-        private PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
-        {
-            Stepper = stepper,
-            Label = (source == PowerSource.Battery ? L10n.Get("DefaultOnBattery") : L10n.Get("DefaultPluggedIn"))
-                + (PowerService.ScarlettControl ? "" : L10n.Get("ModeSuffix")),
-            Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,
-            Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
-            Enabled = PowerService.Supported,
-            Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
-            Adjust = dir => { PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir)); _homeSurface.UpdateHeroMeta(); },
-        };
 
         /// <summary>A game's power limits: one for battery, one for plugged in. Left/right changes, A resets to default.</summary>
         private void OpenGamePower(Game g)

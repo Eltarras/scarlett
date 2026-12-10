@@ -44,14 +44,15 @@ to know which screens show a setting.
 
 | Name | Payload | When it fires | Source | Thread |
 | --- | --- | --- | --- | --- |
-| `setting.changed` | `Setting`: the setting's name in `ScarlettSettingsData` | A row in Settings changed a setting and saved it. | The Settings rows (`Saved`) | UI thread |
+| `setting.changed` | `Setting`: the setting's name in `ScarlettSettingsData` | A row in Settings changed a setting and saved it. | The Settings rows (`Saved`; the power defaults after `PowerService.SetDefaultWatts` has saved) | UI thread |
 | `artwork.cleared` | none | Settings → Library → Re-download all artwork deleted the cached art. | That row | UI thread |
 
 Who follows `setting.changed`, in the order they subscribed, all before the row's own code goes on:
 
 1. The shell applies the settings (navigation sounds, the header's clock and status). Every setting.
 2. Home draws its own part again: the hero and the row for `HideHomeGameLogos`, the hero for `MinimalHomeUi`,
-   `HidePlayStats` and `QuickResumeFrameHero`, Quick Resume's cards for `HomeQuickResume` and `QuickResumeClipsWhere`.
+   `HidePlayStats` and `QuickResumeFrameHero`, Quick Resume's cards for `HomeQuickResume` and `QuickResumeClipsWhere`,
+   the hero's line for `DefaultWattsBattery` and `DefaultWattsPlugged` (Settings → Performance's power defaults).
 3. The Library builds again for `HidePlayStats`. It is made before Home, so it runs before it; the two don't touch
    each other's views.
 4. The shell again: the tabs for `HideGamePass`, `HideStore` and `HideFriends`; every screen laid out again for
