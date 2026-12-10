@@ -435,10 +435,10 @@ namespace Scarlett.Pages
             return button;
         }
 
-        private Button Choice(string label, string? description, bool selected, Action action)
+        private Button Choice(string label, string? description, bool selected, Action action, string? badge = null)
         {
             var column = new StackPanel { Spacing = 4 };
-            column.Children.Add(OnboardingPage.Text(label, TypeRamp.Subtitle, strong: true));
+            column.Children.Add(OnboardingPage.ChoiceTitle(label, badge));
             if (description != null) column.Children.Add(OnboardingPage.Text(description, TypeRamp.Body, Muted));
             var button = MakeButton(column, action);
             button.Padding = new Thickness(13, 7, 13, 7);
@@ -506,7 +506,8 @@ namespace Scarlett.Pages
         Button IFeatureStepHost.AddAction(string label, Action action, bool primary) => AddAction(label, action, primary);
         void IFeatureStepHost.AddBack() => AddBack();
         Button IFeatureStepHost.MakeButton(object content, Action action, bool primary) => MakeButton(content, action, primary);
-        Button IFeatureStepHost.Choice(string label, string? description, bool selected, Action action) => Choice(label, description, selected, action);
+        Button IFeatureStepHost.Choice(string label, string? description, bool selected, Action action, string? badge) =>
+            Choice(label, description, selected, action, badge);
         void IFeatureStepHost.SetHint(string text) => Hint.Text = text;
         void IFeatureStepHost.Next() => Next();
         void IFeatureStepHost.AddCycle(Button button, Action<int> cycle) => _cycles[button] = cycle;

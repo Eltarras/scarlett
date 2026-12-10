@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
+using Scarlett.Services.Devices;
 using Scarlett.Services.Library;
 using Scarlett.Services.Power;
 using Scarlett.Services.Sleep;
@@ -61,7 +62,8 @@ namespace Scarlett.Pages
         Button AddAction(string label, Action action, bool primary = false);
         void AddBack();
         Button MakeButton(object content, Action action, bool primary = false);
-        Button Choice(string label, string? description, bool selected, Action action);
+        /// <summary><paramref name="badge"/>: a word beside the name ("Recommended").</summary>
+        Button Choice(string label, string? description, bool selected, Action action, string? badge = null);
         void SetHint(string text);
         void Next();
         /// <summary>Left and Right on <paramref name="button"/> step its value (A steps it forward).</summary>
@@ -87,7 +89,7 @@ namespace Scarlett.Pages
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
             SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
             EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
-            ColorsId = FeatureStepIds.Colors;
+            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess;
 
         internal static readonly Step[] Catalogue =
         {
@@ -122,6 +124,10 @@ namespace Scarlett.Pages
                 steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
             // Achievements are new: whether pop-ups show over games, their style and position. Every device.
             new(AchievementPopupsId, _ => true, _ => true, steps => steps.RenderAchievementPopups(), steps => steps.ApplyAchievementPopups()),
+            // 0.2.4: Quick access in place of Game Bar, recommended. On a handheld with buttons that open Game Bar (the
+            // switch changes nothing anywhere else).
+            new(QuickAccessId, steps => steps.QuickAccessCanRun(steps._host.LivingRoom), _ => true,
+                steps => steps.RenderQuickAccess(), steps => steps.ApplyQuickAccess()),
             // Not a setting, and not a once-per-install step: the invitation to the Discord server ends every update
             // screen until "Don't ask again" (StepScreen.EveryUpdate, ScarlettSettingsData.DiscordInviteOff), and setup.
             new(DiscordId, _ => true, _ => true, steps => steps.RenderDiscord(), steps => steps.ApplyDiscord()),
@@ -197,6 +203,8 @@ namespace Scarlett.Pages
             _popupStyle = AchievementPopupLook.StyleFor(settings.AchievementPopupStyle);
             _popupPosition = AchievementPopupLook.PositionFor(settings.AchievementPopupPosition);
             _inviteOff = settings.DiscordInviteOff;
+            _quickAccess = null;
+            _quickAccessBefore = settings.QuickAccessReplacesGameBar;
             _accent = ColorChoices.Accents[ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent)];
             _highlight = ColorChoices.Highlights[ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight)];
             OpenEmulatedGames = false;
@@ -961,6 +969,99 @@ namespace Scarlett.Pages
             if (!_colorsShown) return;
             _colorsShown = false;
             Appearance.Apply();
+        }
+
+        // ── Quick access in place of Game Bar (0.2.4) ───────────────────
+
+        /// <summary>The answer; null until the page is answered, and Apply then leaves the setting alone.</summary>
+        private bool? _quickAccess;
+        /// <summary>ScarlettSettingsData.QuickAccessReplacesGameBar as it was when the screen opened.</summary>
+        private bool _quickAccessBefore;
+
+        /// <summary>
+        /// Where the switch changes something: a handheld with device buttons, the only buttons that can be set to Game
+        /// Bar (DeviceButtons.EffectiveAction). Judged by the device chosen in setup, which isn't saved until it finishes.
+        /// </summary>
+        internal bool QuickAccessCanRun(bool livingRoom) => !livingRoom && Handheld.Current.DeviceButtons?.Family != null;
+
+        /// <summary>
+        /// Quick access where a button would open Game Bar (Settings → In game), recommended: two choices, each drawn
+        /// over a game on the right as it is browsed. Game Bar is drawn as a labelled bar only. On a device whose system
+        /// button Windows still takes, one line says that button stays with Game Bar, as the Settings row does.
+        /// </summary>
+        private UIElement RenderQuickAccess()
+        {
+            var page = Heading(L10n.Get(_setup ? "SetupQuickAccessTitle" : "UpdateQuickAccessTitle"),
+                L10n.Get(_setup ? "SetupQuickAccessBody" : "UpdateQuickAccessBody"));
+            var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center };
+            var list = new StackPanel { Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+            var browse = _host.Browse;
+            int previewed = -1;
+            void ShowPreview(bool quickAccess, int index)
+            {
+                _host.BrowseFocus = index;
+                if (previewed == index) return;
+                previewed = index;
+                for (int i = 0; i < browse.Count; i++)
+                    browse[i].Button.BorderBrush = i == index ? OnboardingPage.White : OnboardingPage.Outline;
+                // A handful of shapes, so it is swapped straight away (no ShowPreviewSoon).
+                preview.Content = ShellPreview.Device(ShellPreview.OverGame(quickAccess), padding: 24);
+            }
+
+            foreach (var (on, label, detail, badge) in new[]
+            {
+                (true, L10n.Get("UseQuickAccess"), L10n.Get("UseQuickAccessDescription"), L10n.Get("Recommended")),
+                (false, L10n.Get("KeepGameBar"), L10n.Get("KeepGameBarDescription"), (string?)null),
+            })
+            {
+                int index = browse.Count;
+                var button = _host.Choice(label, detail, false, () =>
+                {
+                    _quickAccess = on;
+                    DebugLogger.Log($"{_log} Quick access in place of Game Bar: {(on ? "on" : "off")}");
+                    _host.Next();
+                }, badge);
+                void Browse()
+                {
+                    if (index < browse.Count && ReferenceEquals(browse[index].Button, button))
+                        ShowPreview(on, index);
+                }
+                button.GotFocus += (_, _) => Browse();
+                button.PointerMoved += (_, _) => Browse();
+                browse.Add((button, Browse));
+                list.Children.Add(button);
+            }
+            page.Children.Add(list);
+
+            // The system button Windows still takes (an Xbox Ally without the driver that keeps its Xbox button from
+            // Windows): read as Scarlett starts, so the line follows it if this page is up before the answer.
+            if (Handheld.Current.DeviceButtons?.SystemButton is { } systemButton)
+            {
+                var note = OnboardingPage.Text(L10n.Format("QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey)), TypeRamp.Body, OnboardingPage.Muted);
+                note.Margin = new Thickness(0, 6, 0, 0);
+                void Show() => note.Visibility = systemButton.Block is SystemButtonBlock.None or SystemButtonBlock.Checking ? Visibility.Collapsed : Visibility.Visible;
+                void Changed() => note.DispatcherQueue.TryEnqueue(Show);
+                note.Loaded += (_, _) => { systemButton.Changed -= Changed; systemButton.Changed += Changed; Show(); };
+                note.Unloaded += (_, _) => systemButton.Changed -= Changed;
+                Show();
+                page.Children.Add(note);
+            }
+
+            // The answer given on this screen, when coming back to the page; otherwise the recommended choice.
+            int start = _quickAccess == false ? 1 : 0;
+            _host.InitialFocus = browse[start].Button;
+            ShowPreview(start == 0, start);
+            var place = SettingsPlaces.Path(L10n.Get("Settings"), L10n.Get("InGame"));
+            _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Format("SettingsLayoutLater", place));
+            return OnboardingPage.Split(page, preview);
+        }
+
+        /// <summary>As the switch in Settings → In game saves it: the buttons read it when one runs, nothing else to tell.</summary>
+        private void ApplyQuickAccess()
+        {
+            if (_quickAccess is not { } on || on == _quickAccessBefore) return;
+            SettingsStore.Data.QuickAccessReplacesGameBar = on;
+            SettingsStore.Save();
         }
 
         // ── Discord ─────────────────────────────────────────────────────

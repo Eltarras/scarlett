@@ -93,7 +93,7 @@ namespace Scarlett.Tests
         {
             FeatureStepIds.EnhancedSleep, FeatureStepIds.HoldShortcuts, FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout,
             FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
-            FeatureStepIds.AchievementPopups, FeatureStepIds.Discord,
+            FeatureStepIds.AchievementPopups, FeatureStepIds.QuickAccess, FeatureStepIds.Discord,
         };
 
         /// <summary>Every 0.2.0 step, as an update from 0.2.0 has them saved.</summary>
@@ -107,14 +107,14 @@ namespace Scarlett.Tests
         private static readonly string[] AfterSleepCompat = { "sleep-animation", "hibernate" };
 
         /// <summary>
-        /// What the update screen offers someone coming from 0.2.0 or earlier: 0.2.1's steps and 0.2.2's colors (each where
-        /// it applies and is wanted: FeatureSteps; the sleep animation and Hibernate after the compatibility page turns
-        /// Enhanced sleep on), the colors first and the invitation last.
+        /// What the update screen offers someone coming from 0.2.0 or earlier: 0.2.1's steps, 0.2.2's colors and 0.2.4's
+        /// Quick access (each where it applies and is wanted: FeatureSteps; the sleep animation and Hibernate after the
+        /// compatibility page turns Enhanced sleep on), the colors first and the invitation last.
         /// </summary>
         private static readonly string[] New021 =
         {
             FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
-            FeatureStepIds.AchievementPopups, FeatureStepIds.Discord,
+            FeatureStepIds.AchievementPopups, FeatureStepIds.QuickAccess, FeatureStepIds.Discord,
         };
 
         /// <summary>0.2.1's once-per-install steps.</summary>
@@ -122,6 +122,9 @@ namespace Scarlett.Tests
 
         /// <summary>0.2.2's once-per-install steps.</summary>
         private static readonly string[] Update022 = { FeatureStepIds.Colors };
+
+        /// <summary>0.2.4's once-per-install steps.</summary>
+        private static readonly string[] Update024 = { FeatureStepIds.QuickAccess };
 
         /// <summary>Everything a 0.2.1 install has seen: 0.2.0's steps and 0.2.1's.</summary>
         private static readonly string[] Seen021 = Seen020.Concat(Update021).ToArray();
@@ -134,7 +137,7 @@ namespace Scarlett.Tests
                 new[]
                 {
                     "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "colors", "enhanced-sleep-compat",
-                    "sleep-animation", "hibernate", "achievement-popups", "discord",
+                    "sleep-animation", "hibernate", "achievement-popups", "quick-access", "discord",
                 },
                 StepIds);
             Assert.Equal(StepIds.Length, StepIds.Distinct().Count());
@@ -156,10 +159,11 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { FeatureStepIds.Discord }, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.EveryUpdate));
             Assert.Equal(AfterSleepCompat, StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.AfterSleepCompat));
             Assert.Equal(
-                StepIds.Where(id => Update021.Contains(id) || Update022.Contains(id)),
+                StepIds.Where(id => Update021.Contains(id) || Update022.Contains(id) || Update024.Contains(id)),
                 StepIds.Where(id => FeatureStepIds.ScreenOf(id) == StepScreen.Update));
             Assert.All(Update021, id => Assert.Equal(new Version(0, 2, 1), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
             Assert.All(Update022, id => Assert.Equal(new Version(0, 2, 2), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
+            Assert.All(Update024, id => Assert.Equal(new Version(0, 2, 4), FeatureStepIds.Introduced.Single(step => step.Id == id).Version));
         }
 
         [Fact]
@@ -201,10 +205,21 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheUpdateFrom021OffersTheColorsAndTheInvitation()
+        public void TheUpdateFrom021OffersTheColorsQuickAccessAndTheInvitation()
         {
-            Assert.Equal(new[] { FeatureStepIds.Colors, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, Seen021, inviteOff: false));
-            Assert.Equal(Update022, UpdateFlow.Offered(StepIds, Seen021, inviteOff: true));
+            Assert.Equal(
+                new[] { FeatureStepIds.Colors, FeatureStepIds.QuickAccess, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, Seen021, inviteOff: false));
+            Assert.Equal(Update022.Concat(Update024), UpdateFlow.Offered(StepIds, Seen021, inviteOff: true));
+        }
+
+        [Fact]
+        public void TheUpdateFrom023OffersQuickAccessOnceBeforeTheInvitation()
+        {
+            // 0.2.3 added no step, so its installs have what 0.2.2's have: everything but Quick access.
+            var seen023 = Seen021.Concat(Update022).ToArray();
+            Assert.Equal(new[] { FeatureStepIds.QuickAccess, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, seen023, inviteOff: false));
+            Assert.Equal(Update024, UpdateFlow.Offered(StepIds, seen023, inviteOff: true));
+            Assert.DoesNotContain(FeatureStepIds.QuickAccess, UpdateFlow.Offered(StepIds, seen023.Concat(Update024), inviteOff: false));
         }
 
         [Fact]
@@ -264,8 +279,11 @@ namespace Scarlett.Tests
             Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(""), inviteOff: false));
             Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.1.8"), inviteOff: false));
             Assert.Equal(
-                new[] { FeatureStepIds.Colors, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.1"), inviteOff: false));
-            Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.2"), inviteOff: false));
+                new[] { FeatureStepIds.Colors, FeatureStepIds.QuickAccess, FeatureStepIds.Discord },
+                UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.1"), inviteOff: false));
+            foreach (string from in new[] { "0.2.2", "0.2.3" })
+                Assert.Equal(new[] { FeatureStepIds.QuickAccess, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
+            Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.4"), inviteOff: false));
         }
     }
 }

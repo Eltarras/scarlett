@@ -5781,17 +5781,17 @@
     <value>Melakukan apa yang dilakukan Windows: membuka Task View.</value>
     <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
   </data>
-  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
-    <value>Buka Quick access sebagai ganti Game Bar (Eksperimental)</value>
-    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  <data name="QuickAccessReplacesGameBar" xml:space="preserve">
+    <value>Buka Quick access sebagai ganti Game Bar</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
   </data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
     <value>Tombol yang diatur untuk membuka Game Bar atau widget Command Center akan membuka Quick access, bilah samping Scarlett di atas game. Pengaturan tombol Anda tidak berubah: matikan opsi ini untuk kembali.</value>
-    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
     <value>{0}: tetap ditangani Windows dan membuka Game Bar sampai driver kontroler yang menyembunyikannya dari Windows disiapkan. Menyiapkannya dari Scarlett akan segera hadir.</value>
-    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBar on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Tombol Perangkat</value>

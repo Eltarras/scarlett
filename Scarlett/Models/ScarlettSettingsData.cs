@@ -225,7 +225,7 @@ namespace Scarlett.Models
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
-        /// Open Quick access instead of Game Bar (experimental): every button slot whose action opens Game Bar (Game Bar,
+        /// Open Quick access instead of Game Bar: every button slot whose action opens Game Bar (Game Bar,
         /// the Command Center widget, the free Xbox button's press at Windows) opens Quick access instead. Read where an
         /// action runs or is named (DeviceButtons.EffectiveAction); the saved maps are never rewritten, so turning it off
         /// puts everything back.
