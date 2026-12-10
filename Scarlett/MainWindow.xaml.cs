@@ -60,6 +60,7 @@ namespace Scarlett
         private readonly DispatcherQueueTimer _xboxButtonPoll;
         private readonly ControllerPressOrHold _xboxGesture = new();
         private bool _xboxButtonTaken;
+        private bool _xboxDown; // as last logged
         private int _xboxContextPid = -1;
         private string? _xboxContextGame;
         private bool _shuttingDown;
@@ -833,10 +834,17 @@ namespace Scarlett
             if (watch != _xboxButtonPoll.IsRunning)
             {
                 _xboxGesture.Reset();
+                _xboxDown = false;
                 if (watch) _xboxButtonPoll.Start();
                 else _xboxButtonPoll.Stop();
+                // Where the Xbox Allys' Xbox button can be read: the controller's raw reports (XInput never shows it there).
+                BackgroundGamepad.SetXboxButtonWatch(watch);
+                DebugLogger.Log($"[Input] Xbox button: {(watch ? $"watched ({ControllerInput.XboxButtonSlots()})" : "not watched")}");
             }
-            _xboxButtonTaken = watch && DeviceButtons.TakesXboxButton(settings, XboxButtonContext());
+            bool taken = watch && DeviceButtons.TakesXboxButton(settings, XboxButtonContext());
+            if (taken != _xboxButtonTaken)
+                DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} after a change of settings (map: {XboxButtonContext() ?? "outside games"})");
+            _xboxButtonTaken = taken;
         }
 
         /// <summary>
@@ -874,17 +882,66 @@ namespace Scarlett
                 DebugLogger.Log($"[Input] Xbox button: {(taken ? "Scarlett's" : "Windows'")} (map: {context ?? "outside games"})");
                 ApplyWindowsShortcuts(LivingRoomMenuOn);
             }
-            var gesture = _xboxGesture.Poll(ControllerInput.IsXboxButtonDown(), Environment.TickCount64);
-            if (gesture == ButtonGesture.None) return;
+            // Read both ways each time: the raw reports' also remembers a tap between two reads, which must be collected.
+            bool down = BackgroundGamepad.ReadXboxButton() | ControllerInput.IsXboxButtonDown();
+            if (down != _xboxDown)
+            {
+                // Each press and release as XInput reports it: says whether the button reaches Scarlett at all on this
+                // device, and what was in front then (Windows' own screen for the button, if it still opens).
+                _xboxDown = down;
+                if (down && taken) WindowsXboxOverlay.PressBegan();
+                if (down && AllyButtons.DeveloperLog) _ = WindowsXboxOverlay.TraceAsync();
+                DebugLogger.Log($"[Input] Xbox button {(down ? "down" : "up")} (map: {context ?? "outside games"}, {(taken ? "Scarlett's" : "Windows'")}, in front: {XboxButtonFrontName()})");
+            }
+            var gesture = _xboxGesture.Poll(down, Environment.TickCount64);
+            if (gesture == ButtonGesture.None || _xboxClosingWindows) return;
             // As for the other device buttons: not while asleep or on the update screen.
             if (Services.Sleep.SleepCoordinator.Active || !SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing) return;
             bool held = gesture == ButtonGesture.Hold;
             var function = held ? DeviceButtons.ForHold(settings, DeviceButtonFamily.XboxAlly, DeviceButtons.Xbox, context)
                 : DeviceButtons.ForPress(settings, DeviceButtonFamily.XboxAlly, DeviceButtons.Xbox, context, layerHeld: false);
+            DebugLogger.Log($"[Input] Xbox button {(held ? "hold" : "press")}: {(function is { } set ? (set.IsKey ? "keys" : set.Action) : "left to Windows")}");
             if (function is not { } run) return;
             if (held) Controls.SliderMotion.Click(0.6, 70); // felt in the grips the moment the hold counts
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
+            RunXboxButtonFunction(run);
+        }
+
+        private bool _xboxClosingWindows;
+
+        /// <summary>
+        /// Windows opens its own screen on the press Scarlett acts on (nothing turns that off in Xbox mode): that screen
+        /// is waited for and closed first, so what the button is set to opens over the game or Home, not under Game Bar.
+        /// </summary>
+        private async void RunXboxButtonFunction(DeviceFunction run)
+        {
+            // Game Bar itself and the widget inside it are what Windows has just opened: left as they are.
+            if (!run.IsKey && run.Action is DeviceButtons.Widget or HoldShortcuts.GameBar)
+            {
+                RunDeviceFunction(run);
+                return;
+            }
+            _xboxClosingWindows = true;
+            try { await WindowsXboxOverlay.CloseAsync(() => _xboxDown); }
+            catch (Exception ex) { DebugLogger.Log($"[XboxButton] closing Windows' screen failed: {ex.Message}"); }
+            finally { _xboxClosingWindows = false; }
+            if (_shuttingDown) return;
             RunDeviceFunction(run);
+        }
+
+        /// <summary>The program in front, for the Xbox button's log lines (a press and a release only, never per tick).</summary>
+        private static string XboxButtonFrontName()
+        {
+            int pid = GameSession.ForegroundProcessId;
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcessById(pid);
+                return process.ProcessName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return $"pid {pid}";
+            }
         }
 
         private void RunDeviceFunction(DeviceFunction function)

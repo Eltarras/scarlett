@@ -19,6 +19,9 @@ namespace Scarlett.Services
     public static partial class AllyButtons
     {
         private static bool _rawLog;
+
+        /// <summary>The developer raw button log is on (LocalState\dev-button-log existed at start).</summary>
+        internal static bool DeveloperLog => _rawLog;
         private static ushort _rawButtonPage, _rawButtonUsage;
         private static readonly IntPtr RawLogTimer = new(2);
         private static readonly Dictionary<IntPtr, RawSource> _rawSources = new();
@@ -122,6 +125,51 @@ namespace Scarlett.Services
             DebugLogger.Log($"[AllyButtons] raw {src.Tag} size={reportSize} count={count}: {string.Join(" | ", parts)}");
             return src.Buttons;
         }
+
+        // ── System keys (developer) ─────────────────────────────────────
+        // Windows turns some buttons into keys of its own before any app sees a report: a controller's Xbox button is
+        // typed as key 0x07, and a shortcut such as Win + G is typed too. With the raw log on, those keys are logged as
+        // they pass (and passed on untouched), so a press that reaches none of ASUS's collections still shows up.
+        // Typing keys are never logged: only keys no keyboard types text with, and keys pressed while Win is held.
+        private delegate IntPtr KeyboardHook(int code, IntPtr wParam, IntPtr lParam);
+        private static KeyboardHook? _systemKeyHook; // kept alive for as long as Windows calls it
+        private static IntPtr _systemKeyHookHandle;
+
+        /// <summary>On the listener's thread, which pumps messages: a low-level keyboard hook is called on its thread.</summary>
+        private static void StartSystemKeyLog()
+        {
+            _systemKeyHook = OnSystemKey;
+            _systemKeyHookHandle = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, _systemKeyHook, GetModuleHandle(null), 0);
+            DebugLogger.Log(_systemKeyHookHandle != IntPtr.Zero
+                ? "[AllyButtons] raw report log: system keys are logged too (never typing keys)"
+                : $"[AllyButtons] raw report log: system keys can't be watched: {Marshal.GetLastWin32Error()}");
+        }
+
+        private static IntPtr OnSystemKey(int code, IntPtr wParam, IntPtr lParam)
+        {
+            if (code >= 0)
+            {
+                // KBDLLHOOKSTRUCT: DWORD vkCode, scanCode, flags, time.
+                int vk = Marshal.ReadInt32(lParam), scan = Marshal.ReadInt32(lParam, 4), flags = Marshal.ReadInt32(lParam, 8);
+                bool win = (GetAsyncKeyState(0x5B) & 0x8000) != 0 || (GetAsyncKeyState(0x5C) & 0x8000) != 0;
+                if (IsSystemKey(vk) || win)
+                    DebugLogger.Log($"[AllyButtons] system key 0x{vk:X2} {((flags & 0x80) != 0 ? "up" : "down")} (scan 0x{scan:X2}, "
+                        + $"{((flags & 0x10) != 0 ? "typed by software" : "from a keyboard")}{(win ? ", Win held" : "")})");
+            }
+            return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+        }
+
+        /// <summary>
+        /// Keys no text is typed with: 0x07 (the Xbox button), Win and Menu, F13 to F24, the browser, media and launch
+        /// keys, the gamepad keys, and the vendor range above 0xE8.
+        /// </summary>
+        internal static bool IsSystemKey(int vk) =>
+            vk == 0x07 || vk is >= 0x5B and <= 0x5D || vk is >= 0x7C and <= 0x87 || vk is >= 0xA6 and <= 0xB7
+            || vk is >= 0xC3 and <= 0xDA || vk is >= 0xE9 and <= 0xFE;
+
+        [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int id, KeyboardHook hook, IntPtr module, uint thread);
+        [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
 
         /// <summary>
         /// Logs a key from the controller chip's keyboard interface (it types the keys of back-button mappings, and
