@@ -334,7 +334,7 @@ Progress (one PR per screen, each tested on the Ally before the next):
   ShellPage for the Settings step; the QR code they and the checkout draw is `PhoneCode`, in Controls. The sleep screen
   stays off the stack: it isn't ShellPage's but SleepCoordinator's own window over the game, its one input (B leaving
   download mode) is OnPad's first check, ahead of everything else, and the flow's timing stays in the coordinator.
-  ShellPage.Sleep.cs is Settings → Sleep, which moves with Settings.
+  ShellPage.Sleep.cs is Settings → Sleep, which moves with Settings (it has since: `SleepSettingsRows`).
 - **Game menu** (branch `surface-gamemenu`). The menu over a game and over Home is `GameMenuSurface`, pushed on the
   surface stack while it is open, so OnPad routes to it in place of its flag (panels still come first, and nothing opens
   over it). `GameMenuViewModel` (no XAML; linked into the tests) has where it is open (over a game or Home), its tabs in
@@ -441,8 +441,10 @@ Progress:
   fails is logged and left out). The shell registers its builders as groups, by the methods they already were:
   Performance is four (control, graphics, Lossless Scaling, power), Sleep's rows are a rail-only group of Quick Resume
   and the Sleep tile's own on the hub, stick lighting is a group of System. The builders are still in ShellPage; they
-  move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/`.
-  Quick Resume and Sleep are classes of their own (`QuickResumeSettingsRows`, `SleepSettingsRows`): Quick Resume's rows are
+  move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/Rows/`
+  (`SettingsRowsBase` has what they share: the category and group registrations, and saving a changed setting).
+  Moved so far (branch `settings-rows-home`): Home and In game (`HomeSettingsRows`, three groups, one per section;
+  `InGameSettingsRows`), Quick Resume and Sleep (`QuickResumeSettingsRows`, `SleepSettingsRows`): Quick Resume's rows are
   three groups, one per section, and the Sleep class registers the Sleep tile and both its groups, the rail's after Quick
   Resume's own. What their rows still reach in the shell beyond `IShellHost` goes through `ISettingsHost`, which shrinks
   as the shell's remaining panels move out.
