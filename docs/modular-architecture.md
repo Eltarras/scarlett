@@ -442,6 +442,10 @@ Progress:
   Performance is four (control, graphics, Lossless Scaling, power), Sleep's rows are a rail-only group of Quick Resume
   and the Sleep tile's own on the hub, stick lighting is a group of System. The builders are still in ShellPage; they
   move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/`.
+  Quick Resume and Sleep are classes of their own (`QuickResumeSettingsRows`, `SleepSettingsRows`): Quick Resume's rows are
+  three groups, one per section, and the Sleep class registers the Sleep tile and both its groups, the rail's after Quick
+  Resume's own. What their rows still reach in the shell beyond `IShellHost` goes through `ISettingsHost`, which shrinks
+  as the shell's remaining panels move out.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
   and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
   for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the

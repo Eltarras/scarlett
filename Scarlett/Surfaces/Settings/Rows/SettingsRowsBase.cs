@@ -7,10 +7,11 @@ using System.Collections.Generic;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// What the rows of Scarlett's own Settings categories work with: the shell as every screen has it, Settings itself
-    /// (to build its rows again, or open a page inside it) and the registry they register on.
+    /// What the rows of Scarlett's own Settings categories work with: the shell as every screen has it, what they still
+    /// reach in the shell beyond that, Settings itself (to build its rows again, or open a page inside it) and the registry
+    /// they register on.
     /// </summary>
-    internal sealed record SettingsRowsContext(IShellHost Host, SettingsSurface Settings, ContributionRegistry Registry);
+    internal sealed record SettingsRowsContext(IShellHost Host, ISettingsHost Shell, SettingsSurface Settings, ContributionRegistry Registry);
 
     /// <summary>
     /// One of Scarlett's own Settings categories (or a part of one): it registers its category (settings.category) and
@@ -26,12 +27,16 @@ namespace Scarlett.Surfaces
         protected SettingsRowsBase(SettingsRowsContext context)
         {
             Host = context.Host;
+            Shell = context.Shell;
             Settings = context.Settings;
             _registry = context.Registry;
         }
 
         /// <summary>The shell: toasts, confirmations, panels over the screen.</summary>
         protected IShellHost Host { get; }
+
+        /// <summary>What the rows still reach in the shell beyond <see cref="Host"/>.</summary>
+        protected ISettingsHost Shell { get; }
 
         /// <summary>Settings itself: its rows built or read again, a page opened inside it.</summary>
         protected SettingsSurface Settings { get; }

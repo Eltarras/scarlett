@@ -1,4 +1,4 @@
-using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -10,20 +10,42 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
-    // Settings → Quick Resume → Sleep (the hub: its own Sleep tile).
-    public sealed partial class ShellPage
+    /// <summary>
+    /// Settings → Sleep: Enhanced sleep and the rows under it, only where Scarlett can take over the power button. On the
+    /// hub Sleep is a tile of its own, without a "Sleep" heading over its rows; in the rail its rows are a group of Quick
+    /// Resume, after Quick Resume's own, under that heading.
+    /// </summary>
+    internal sealed class SleepSettingsRows : SettingsRowsBase
     {
+        /// <summary>The shell's thread, where a finished setup's toast and rows are shown.</summary>
+        private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
+
         /// <summary>
         /// Settings: the sleep animation previews show "Entering download mode" instead of "Going to sleep" (both screens
         /// use the chosen animation). Flipped with Y on the Enhanced sleep and Sleep animation rows; reset when Settings opens.
         /// </summary>
         private bool _sleepPreviewDownload;
 
+        public SleepSettingsRows(SettingsRowsContext context) : base(context) { }
+
+        public override void Register()
+        {
+            AddCategory(SettingsViewModel.SleepId, rail: 450, hub: 200, () => new(L10n.Get("Sleep"), "\uE708", SleepSummary),
+                visible: hub => hub);
+            AddRows("sleep", SettingsViewModel.SleepId, 0, () => SleepRows(header: false));
+            AddRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 300, () => SleepRows(), visible: hub => !hub);
+            // A setup from Settings or from first-run setup's answer; the rows live as long as the app.
+            PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
+        }
+
+        /// <summary>Settings opened: the animation previews start on "Going to sleep" again.</summary>
+        public void SettingsOpened() => _sleepPreviewDownload = false;
+
         /// <summary>The Sleep rows, only where Scarlett can take over the power button (a ROG Ally as a handheld).</summary>
         /// <param name="header">Start with a "Sleep" section heading (not wanted where Sleep is a category of its own).</param>
-        private PadRow[] SleepSettingsRows(bool header = true)
+        private PadRow[] SleepRows(bool header = true)
         {
             if (!PowerButtonService.CanRun) return Array.Empty<PadRow>();
             var d = SettingsStore.Data;
@@ -164,9 +186,9 @@ namespace Scarlett.Pages
         /// </summary>
         private void EnhancedSleepSwitched()
         {
-            DispatcherQueue.TryEnqueue(() =>
+            _dispatcher.TryEnqueue(() =>
             {
-                ActiveSettings?.Rebuild();
+                Settings.Rebuild();
                 if (SettingsStore.Data.EnhancedSleep && PowerButtonAccessService.NeedsTrace
                     && PowerButtonAccessService.State == PowerButtonAccessState.NeedsSetup) RunEnhancedSleepSetup();
             });
@@ -179,24 +201,24 @@ namespace Scarlett.Pages
         private async void RunEnhancedSleepSetup()
         {
             if (PowerButtonAccessService.SetupRunning) return;
-            ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), spinner: true, ms: 120000);
+            Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), spinner: true, ms: 120000);
             try
             {
-                if (await PowerButtonAccessService.SetupAsync() == null) ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), ms: 3000);
+                if (await PowerButtonAccessService.SetupAsync() == null) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), ms: 3000);
             }
             catch (Exception ex)
             {
                 DebugLogger.Log("[Sleep] Enhanced sleep setup crashed: " + ex.Message);
-                ShowToast(L10n.Get("EnhancedSleepSetupFailed"), ms: 6000);
+                Host.ShowToast(L10n.Get("EnhancedSleepSetupFailed"), ms: 6000);
             }
         }
 
         /// <summary>A setup for Enhanced sleep finished (from Settings or from first-run setup's answer): say how, and rebuild the rows.</summary>
-        private void OnEnhancedSleepSetupFinished(PowerButtonAccessResult result, PowerButtonAccessState state) => DispatcherQueue.TryEnqueue(() =>
+        private void OnEnhancedSleepSetupFinished(PowerButtonAccessResult result, PowerButtonAccessState state) => _dispatcher.TryEnqueue(() =>
         {
-            ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
-            ActiveSettings?.Rebuild();
-            _gameMenu.RefillTab(MenuTab.Performance);
+            Host.ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
+            Settings.Rebuild();
+            Shell.RefreshGameMenuPerformance();
         });
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>

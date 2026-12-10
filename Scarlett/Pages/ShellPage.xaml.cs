@@ -189,7 +189,6 @@ namespace Scarlett.Pages
             QuickResume.Prune();
             QuickResume.Changed += () => DispatcherQueue.TryEnqueue(() => { ClipSheet.Trim(); _homeSurface.RefreshQuickResume(); _gamePage.Refresh(); });
             PowerService.Changed += () => DispatcherQueue.TryEnqueue(_homeSurface.RefreshQuickResume);
-            Services.Sleep.PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
             Services.Downloads.DownloadManager.Init(DispatcherQueue);
             SteamCommunity.RenewSession = RenewSteamSessionAsync;
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;

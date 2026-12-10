@@ -19,10 +19,12 @@ using Windows.ApplicationModel;
 
 namespace Scarlett.Pages
 {
-    public sealed partial class ShellPage
+    public sealed partial class ShellPage : ISettingsHost
     {
         /// <summary>Settings' view while Settings is the top panel, otherwise null.</summary>
         private SettingsView? ActiveSettings => _settings.Active;
+        /// <summary>The Sleep rows, told when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
+        private SleepSettingsRows? _sleepSettings;
         private StartupTask? _livingRoomStartup;
         private DispatcherQueueTimer? _powerHandBack;
         private bool _changingStartup;
@@ -116,11 +118,6 @@ namespace Scarlett.Pages
             PushSettingsPage(p, L10n.Get("Language"), L10n.Get("RestartToChangeLanguage"));
         }
 
-        /// <summary>Home → Quick Resume → Position, in the order Settings lists them.</summary>
-        private static readonly string[] QuickResumePositions = { "row", "strip", "dock" };
-        /// <summary>Home → Gameplay clips, in the order Settings lists them.</summary>
-        private static readonly string[] ClipPlaces = { "both", "home", "menu", "off" };
-
         /// <summary>
         /// The holds first-run setup and the update screen offer, where one can work (MainWindow.HasHoldShortcut), left
         /// button first; Settings → Controller has them per map, with the presses (ControllerMap.DeviceButtonList).
@@ -173,9 +170,12 @@ namespace Scarlett.Pages
         private void RegisterSettingsCategories()
         {
             // The categories that have moved out register themselves (Scarlett/Surfaces/Settings/Rows).
-            var context = new SettingsRowsContext(this, _settings, _contributions);
+            var context = new SettingsRowsContext(this, this, _settings, _contributions);
             new HomeSettingsRows(context).Register();
             new InGameSettingsRows(context).Register();
+            new QuickResumeSettingsRows(context).Register();
+            _sleepSettings = new SleepSettingsRows(context);
+            _sleepSettings.Register();
 
             AddSettingsCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
                 () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
@@ -186,15 +186,6 @@ namespace Scarlett.Pages
 
             AddSettingsCategory(SettingsViewModel.OverlayId, rail: 300, hub: 400, () => new(L10n.Get("Overlay"), "\uE9D9", OverlaySummary));
             AddSettingsRows("overlay", SettingsViewModel.OverlayId, 0, OverlaySettingsRows);
-
-            AddSettingsCategory(SettingsViewModel.QuickResumeId, rail: 400, hub: 100,
-                () => new(L10n.Get("QuickResume"), "\uE768", QuickResumeSummary));
-            AddSettingsRows("quickResume", SettingsViewModel.QuickResumeId, 0, QuickResumeRows);
-            AddSettingsRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 100, () => SleepSettingsRows(), visible: hub => !hub);
-
-            AddSettingsCategory(SettingsViewModel.SleepId, rail: 450, hub: 200, () => new(L10n.Get("Sleep"), "\uE708", SleepSummary),
-                visible: hub => hub);
-            AddSettingsRows("sleep", SettingsViewModel.SleepId, 0, () => SleepSettingsRows(header: false));
 
             AddSettingsCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
             AddSettingsRows("library", SettingsViewModel.LibraryId, 0, LibraryRows);
@@ -291,13 +282,18 @@ namespace Scarlett.Pages
             }
         }
 
+        void ISettingsHost.RefreshGameMenuPerformance() => RefreshGameMenuPerformance();
+
+        /// <summary>Fill the in-game menu's Performance tab again, after a setup changed what it offers.</summary>
+        private void RefreshGameMenuPerformance() => _gameMenu.RefillTab(MenuTab.Performance);
+
         private void OpenSettings() => OpenSettingsAt(null);
 
         /// <summary>Open Settings at <paramref name="start"/> (a category, possibly entered), or at the top.</summary>
         private async void OpenSettingsAt(SettingsView.Position? start)
         {
             if (ActiveSettings != null) return;
-            _sleepPreviewDownload = false;
+            _sleepSettings?.SettingsOpened();
 
             var panel = _settings.Create(start);
             // Storage measures game folders only while Settings is open.
