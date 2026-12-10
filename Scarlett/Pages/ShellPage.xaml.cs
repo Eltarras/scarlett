@@ -5,6 +5,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.Layout;
+using Scarlett.Layout.Rendering;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -94,10 +96,17 @@ namespace Scarlett.Pages
             _resume = new ResumeTransition(this, _gamePage, Root);
             _libraryFeed.OwnedChanged += () => _gamePage.Refresh();
             _livingRoom = new LivingRoomPanels(this, _homeFeed, _libraryFeed);
+            // Home's parts go where Scarlett Default's layout puts them, before Home's code reads any of their sizes.
+            var heroPanel = HomeArrangement.Arrange(HomeView, new Dictionary<string, FrameworkElement>
+            {
+                [HomeLayout.Dock] = QrDock, [HomeLayout.Source] = HeroSourcePill, [HomeLayout.Title] = HeroLogoBox, [HomeLayout.Meta] = HeroMeta,
+                [HomeLayout.Friends] = HeroFriendActivity, [HomeLayout.Buttons] = HeroButtons, [HomeLayout.Stats] = HeroStats,
+                [HomeLayout.Strip] = QrStripRow, [HomeLayout.JumpLabel] = JumpLabel, [HomeLayout.Empty] = EmptyText,
+            }, RowHost);
             _homeSurface = new HomeSurface(this, _homeFeed, _friendsFeed, new HomeParts
             {
                 Root = Root, HomeView = HomeView, HeroHost = HeroHost, HeroA = HeroA, HeroB = HeroB, DockScrim = DockScrim,
-                HeroPanel = HeroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
+                HeroPanel = heroPanel, HeroSourcePill = HeroSourcePill, HeroSource = HeroSource, HeroLogoBox = HeroLogoBox,
                 HeroLogo = HeroLogo, HeroTitle = HeroTitle, HeroMeta = HeroMeta, HeroFriendActivity = HeroFriendActivity,
                 PlayButton = PlayButton, PlayLabel = PlayLabel, OptionsButton = OptionsButton, HeroStats = HeroStats, QrDock = QrDock,
                 QrDockInfo = QrDockInfo, QrDockScroll = QrDockScroll, QrDockList = QrDockList, QrDockFade = QrDockFade,

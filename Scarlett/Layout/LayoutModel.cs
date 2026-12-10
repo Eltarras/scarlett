@@ -91,7 +91,14 @@ namespace Scarlett.Layout
         public int? Column { get; init; }
         public int? RowSpan { get; init; }
         public int? ColumnSpan { get; init; }
+        /// <summary>Both axes at once: <c>topLeft</c> … <c>bottomRight</c>, <c>center</c> or <c>stretch</c>.</summary>
         public string? Align { get; init; }
+
+        /// <summary>The horizontal axis only (<c>left</c>, <c>center</c>, <c>right</c>, <c>stretch</c>); the other keeps its default.</summary>
+        public string? AlignX { get; init; }
+
+        /// <summary>The vertical axis only (<c>top</c>, <c>center</c>, <c>bottom</c>, <c>stretch</c>); the other keeps its default.</summary>
+        public string? AlignY { get; init; }
         public LayoutValue? Margin { get; init; }
         public LayoutValue? Width { get; init; }
         public LayoutValue? Height { get; init; }

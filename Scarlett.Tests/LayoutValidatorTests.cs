@@ -160,22 +160,54 @@ namespace Scarlett.Tests
             Assert.Contains("home.library", Assert.Single(problems).Message);
         }
 
-        [Fact]
-        public void QuickResumesActionsAreRequiredOnlyWithItsPart()
+        [Theory]
+        [InlineData("home.quickResume.strip")]
+        [InlineData("home.quickResume.dock")]
+        public void QuickResumesActionsAreRequiredOnlyWithEitherOfItsParts(string part)
         {
             // Without the strip or the panel, nothing of Quick Resume's is required.
             Assert.Empty(Home(Grid(Hero, Row)));
 
-            // With it but out of the cursor's way, each of its Required actions is missing.
-            var problems = Home(Grid(Hero, Row, """{ "type": "part", "name": "home.quickResume", "id": "resume" }"""));
+            // With either but out of the cursor's way, each of its Required actions is missing.
+            var problems = Home(Grid(Hero, Row, $$"""{ "type": "part", "name": "{{part}}", "id": "resume" }"""));
             Assert.All(problems, p => Assert.Equal("$.variants.default", p.Path));
             Assert.Equal(
                 new[] { "home.quick-resume.close", "home.quick-resume.next", "home.quick-resume.open", "home.quick-resume.previous" },
                 problems.Select(p => p.Message.Split('"')[1]).OrderBy(id => id));
+            Assert.All(problems, p => Assert.Contains("home.quickResume.strip or home.quickResume.dock", p.Message));
 
             // Linked in, it carries them itself.
             Assert.Empty(Home(Grid(Hero.Replace("\"down\": \"row\"", "\"down\": [\"resume\", \"row\"]"), Row,
-                """{ "type": "part", "name": "home.quickResume", "id": "resume", "up": "hero", "down": "row" }""")));
+                $$"""{ "type": "part", "name": "{{part}}", "id": "resume", "up": "hero", "down": "row" }""")));
+        }
+
+        [Fact]
+        public void ACarouselIsOnlyHomesOwnRowForNow()
+        {
+            // Home's row, as the default layout writes it, is fine.
+            Assert.Empty(Home(Grid(Hero, Row)));
+
+            // Another feed, action or template, or a property not available yet, is an error at that property.
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"home.games\"", "\"home.quick-resume\""))), "$.variants.default.children[1].items");
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"y\": \"home.close\"", "\"y\": \"home.quick-resume.close\""))), "$.variants.default.children[1].y");
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\"", "\"focusScale\": 1.1, \"tile\""))), "$.variants.default.children[1].focusScale");
+            AssertOnly(Home(Grid(Hero, Row.Replace("\"tile\": \"home-tile\"", "\"tile\": \"game-card\""))), "$.variants.default.children[1].tile");
+
+            // On any other surface it isn't available yet.
+            var problems = Validate("""
+                { "surface": "library", "variants": { "default": { "type": "carousel", "items": "library.tiles" } } }
+                """);
+            Assert.True(Has(problems, "$.variants.default.type"), string.Join("\n", problems));
+            Assert.Contains("isn't available on library yet", problems.Single(p => p.Path == "$.variants.default.type").Message);
+        }
+
+        [Fact]
+        public void AlignmentsAreCheckedPerAxis()
+        {
+            Assert.Empty(Home(Grid(Hero, Row, """{ "type": "spacer", "alignX": "left", "alignY": "bottom" }""")));
+            AssertOnly(Home(Grid(Hero, Row, """{ "type": "spacer", "alignX": "top" }""")), "$.variants.default.children[2].alignX");
+            AssertOnly(Home(Grid(Hero, Row, """{ "type": "spacer", "alignY": "left" }""")), "$.variants.default.children[2].alignY");
+            AssertOnly(Home(Grid(Hero, Row, """{ "type": "spacer", "align": "center", "alignY": "top" }""")), "$.variants.default.children[2].align");
         }
 
         [Fact]

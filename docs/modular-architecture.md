@@ -2,8 +2,8 @@
 
 Status: written 2026-12-07 as a draft for discussion. Phases 1 and 2 are built and shipped (0.2.2, 0.2.3); phase 3 is
 done apart from what its Progress notes leave for later (`home.shelf`, `gamemenu.tile`, `hud.metric` and the registry's
-change notice). Phase 4 has started: its design is agreed and its first step is built
-([layout-renderer.md](layout-renderer.md)). Phases 5 and 6 aren't started.
+change notice). Phase 4 has started: its design is agreed and its first two steps are built (Home is drawn from its layout;
+[layout-renderer.md](layout-renderer.md)). Phases 5 and 6 aren't started.
 
 This document covers the refactor that has to come first, the layers it creates, what themes and plugins can
 change at each stage, and the order to ship it in. [extension-design.md](extension-design.md) covers package
