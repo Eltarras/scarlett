@@ -292,5 +292,5 @@ What Scarlett registers on the contribution registry at startup (`Scarlett/HostA
 A Settings category without rows or a page of its own is left out, so Sleep shows on the hub only where its rows apply.
 In the rail, Sleep's rows are a group of Quick Resume (`quickResume.sleep`). A group builds its rows afresh on every
 build of Settings and returns none where they don't apply (stick lighting without the lights, the power rows where
-Scarlett can't set power); a group that fails is logged and left out. The group IDs are unique across categories. The
-groups get finer (a group per section) as the builders move out of ShellPage.
+Scarlett can't set power); a group that fails is logged and left out. The group IDs are unique across categories. A
+category's groups follow its section headers, each starting with its header.

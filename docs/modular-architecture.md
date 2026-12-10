@@ -440,10 +440,10 @@ Progress:
   category the rows of its groups, one after the other (`SettingsViewModel.Rows`, linked into the tests; a group that
   fails is logged and left out). The shell registers its builders as groups, by the methods they already were:
   Performance is four (control, graphics, Lossless Scaling, power), Sleep's rows are a rail-only group of Quick Resume
-  and the Sleep tile's own on the hub, stick lighting is a group of System. The builders are still in ShellPage; they
-  move out per category in the next steps, to classes of their own under `Scarlett/Surfaces/Settings/Rows/`
+  and the Sleep tile's own on the hub, stick lighting is a group of System. The builders then
+  moved out of ShellPage per category, to classes of their own under `Scarlett/Surfaces/Settings/Rows/`
   (`SettingsRowsBase` has what they share: the category and group registrations, and saving a changed setting).
-  Moved so far (branch `settings-rows-home`): Home and In game (`HomeSettingsRows`, three groups, one per section;
+  Moved (branches `settings-rows-home`, `-performance`, `-library`, `-system`): Home and In game (`HomeSettingsRows`, three groups, one per section;
   `InGameSettingsRows`), Quick Resume and Sleep (`QuickResumeSettingsRows`, `SleepSettingsRows`): Quick Resume's rows are
   three groups, one per section, and the Sleep class registers the Sleep tile and both its groups, the rail's after Quick
   Resume's own. Performance and Overlay (`PerformanceSettingsRows`, its four groups as they were, with the Performance
