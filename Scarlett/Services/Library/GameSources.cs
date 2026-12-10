@@ -227,6 +227,7 @@ namespace Scarlett.Services.Library
         {
             var legendary = Scarlett.Services.Downloads.Legendary.InstalledGames()
                 .ToDictionary(game => game.SourceId, StringComparer.OrdinalIgnoreCase);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var manifests = Directory.Exists(EpicManifestDir) ? Directory.EnumerateFiles(EpicManifestDir, "*.item") : Array.Empty<string>();
             foreach (var file in manifests)
             {
@@ -263,13 +264,57 @@ namespace Scarlett.Services.Library
                 {
                     DebugLogger.Log($"[Library] Epic manifest {Path.GetFileName(file)} skipped: {ex.Message}");
                 }
-                if (game != null)
+                if (game != null && seen.Add(game.SourceId))
                 {
                     legendary.Remove(game.SourceId);
                     yield return game;
                 }
             }
+            // The new Epic Games Launcher: it removes the manifests above and keeps its installs elsewhere.
+            foreach (var found in EpicNewLauncherGames())
+            {
+                if (!seen.Add(found.AppName)) continue;
+                legendary.Remove(found.AppName);
+                yield return new Game
+                {
+                    Key = "epic:" + found.AppName,
+                    Source = GameSource.Epic,
+                    SourceId = found.AppName,
+                    Name = Clean(found.Name),
+                    InstallDir = found.Dir,
+                    LaunchKind = LaunchKind.Uri,
+                    LaunchTarget = $"com.epicgames.launcher://apps/{found.Namespace}%3A{found.ItemId}%3A{found.AppName}?action=launch&silent=true",
+                    Added = Directory.Exists(found.Dir) ? ToUnix(Directory.GetCreationTimeUtc(found.Dir)) : 0,
+                };
+            }
             foreach (var game in legendary.Values) yield return game;
+        }
+
+        private static List<EpicNewLauncher.InstalledGame> EpicNewLauncherGames()
+        {
+            try
+            {
+                var games = EpicNewLauncher.InstalledGames(EpicNewLauncher.DataDir, EpicInstalledAppName, out int unfinished);
+                if (games.Count > 0 || unfinished > 0)
+                    DebugLogger.Log($"[Library] Epic: {games.Count} from the new launcher{(unfinished > 0 ? $", {unfinished} left out until the launcher finishes installing or updating" : "")}");
+                return games;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] Epic new launcher skipped: {ex.Message}");
+                return new();
+            }
+        }
+
+        /// <summary>The name the new Epic launcher gave a game in Windows' installed apps (per user), if it wrote one.</summary>
+        private static string? EpicInstalledAppName(string appName)
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\EpicGames-" + appName);
+                return key?.GetValue("DisplayName") as string;
+            }
+            catch { return null; }
         }
 
         // ── GOG ─────────────────────────────────────────────────────────────
