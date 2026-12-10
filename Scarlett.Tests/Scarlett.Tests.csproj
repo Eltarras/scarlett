@@ -36,6 +36,7 @@
     <Compile Include="../Scarlett/Services/AllyButtonGestures.cs" Link="Services/AllyButtonGestures.cs" />
     <Compile Include="../Scarlett/Services/HoldShortcuts.cs" Link="Services/HoldShortcuts.cs" />
     <Compile Include="../Scarlett/Services/DeviceButtons.cs" Link="Services/DeviceButtons.cs" />
+    <Compile Include="../Scarlett/Services/HidHideState.cs" Link="Services/HidHideState.cs" />
     <Compile Include="../Scarlett/Models/DeviceButtonSettings.cs" Link="Models/DeviceButtonSettings.cs" />
     <Compile Include="../Scarlett/Services/WidgetPress.cs" Link="Services/WidgetPress.cs" />
     <Compile Include="../Scarlett/Services/ScarlettMenu.cs" Link="Services/ScarlettMenu.cs" />

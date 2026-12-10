@@ -88,8 +88,8 @@ namespace Scarlett.Surfaces
                 Invoke = () => OpenKeyPickerFor(id, MapSlot.Primary, panel),
             });
             rows.Add(PadRow.Section(L10n.Get("WindowsAction")));
-            foreach (var action in DesktopMap.Actions)
-                rows.Add(Choice(ControllerMap.ActionName(action), Is(DesktopFunctionKind.Action) && current.Action == action,
+            foreach (var action in ControllerMap.OfferedActions(DesktopMap.Actions))
+                rows.Add(Choice(ControllerMap.ActionName(action), Is(DesktopFunctionKind.Action) && ControllerMap.DisplayedAction(current.Action) == action,
                     () => Pick(DesktopMap.Action(action))));
 
             int focus = Math.Max(0, rows.FindIndex(row => row.Value?.Invoke() is { } value && value.EndsWith("✓")));

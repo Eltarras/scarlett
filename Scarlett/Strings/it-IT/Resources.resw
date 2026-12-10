@@ -3182,16 +3182,24 @@ Menu · M    View · V</value>
     <comment>ControllerMap.DeviceButtons.cs — the Controller panel's name for the Xbox button of the ROG Xbox Ally / Xbox Ally X (top left)</comment>
   </data>
   <data name="XboxHoldWindowsDescription" xml:space="preserve">
-    <value>La pressione prolungata resta a Windows, come senza Scarlett.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
+    <value>Fa ciò che farebbe Windows: apre Visualizzazione attività.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
   </data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
-    <value>Finché vale questa scelta, Scarlett disattiva in Windows l’apertura della Game Bar con il controller e la riattiva dopo.</value>
-    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
+    <value>Apri Quick access al posto della Game Bar (sperimentale)</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+    <value>I pulsanti impostati per aprire la Game Bar o il widget Command Center aprono invece Quick access, la barra laterale di Scarlett sopra il gioco. Le impostazioni dei pulsanti restano invariate: disattiva l’opzione per tornare indietro.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+  </data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+    <value>{0}: resta a Windows e apre la Game Bar finché non è configurato il driver che lo nasconde a Windows. Presto si potrà configurare da Scarlett.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="XboxPressWindowsDescription" xml:space="preserve">
-    <value>La pressione resta a Windows, come senza Scarlett: apre la Game Bar.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+    <value>Fa ciò che farebbe Windows: apre la Game Bar. Windows non rileva il pulsante finché il driver del controller lo tiene nascosto.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
   </data>
   <data name="StickColourCustom" xml:space="preserve">
     <value>Personalizzato</value>

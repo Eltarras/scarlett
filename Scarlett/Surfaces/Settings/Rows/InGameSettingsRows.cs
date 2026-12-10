@@ -5,7 +5,10 @@ using System.Collections.Generic;
 
 namespace Scarlett.Surfaces
 {
-    /// <summary>Settings → In game: the in-game menu, whether it pauses the game, and on a living-room PC the button that opens it.</summary>
+    /// <summary>
+    /// Settings → In game: the in-game menu, whether it pauses the game, and on a living-room PC the button that opens it;
+    /// then Quick access in place of Game Bar.
+    /// </summary>
     internal sealed class InGameSettingsRows : SettingsRowsBase
     {
         public InGameSettingsRows(SettingsRowsContext context) : base(context) { }
@@ -14,6 +17,7 @@ namespace Scarlett.Surfaces
         {
             AddCategory(SettingsViewModel.InGameId, rail: 200, hub: 300, () => new(L10n.Get("InGame"), "\uE7FC", InGameSummary));
             AddRows("inGame", SettingsViewModel.InGameId, 0, InGameRows);
+            AddRows("inGame.quickAccess", SettingsViewModel.InGameId, 100, QuickAccessRows);
         }
 
         private PadRow[] InGameRows()
@@ -41,6 +45,30 @@ namespace Scarlett.Surfaces
                 IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Saved(nameof(d.InGameMenuPause)); } });
 
             return rows.ToArray();
+        }
+
+        /// <summary>
+        /// "Open Quick access instead of Game Bar" (experimental): what opens Game Bar on a button opens Quick access. The
+        /// buttons follow by themselves, reading the setting when one runs; the Controller panel names the choices by it
+        /// as it is built. On a device whose system button isn't free (an Xbox Ally without the driver that keeps its Xbox
+        /// button from Windows), one line says that button stays Windows'.
+        /// </summary>
+        private PadRow[] QuickAccessRows()
+        {
+            var d = SettingsStore.Data;
+            var systemButton = ControllerMap.SystemButton;
+            return new PadRow[]
+            {
+                new() { Label = L10n.Get("QuickAccessReplacesGameBarExperimental"), Glyph = "\uE700",
+                    Detail = L10n.Get("QuickAccessReplacesGameBarDescription"),
+                    Note = () => systemButton is { Free: false } ? L10n.Format("QuickAccessSystemButtonStaysWithWindows0", L10n.Get(systemButton.NameKey)) : null,
+                    IsOn = () => d.QuickAccessReplacesGameBar,
+                    Adjust = _ =>
+                    {
+                        d.QuickAccessReplacesGameBar = !d.QuickAccessReplacesGameBar;
+                        Saved(nameof(d.QuickAccessReplacesGameBar));
+                    } },
+            };
         }
 
         private static string[] MenuButtonOptions() => new[] { L10n.Get("MenuButtonViewAndMenu"), L10n.Get("MenuButtonXbox") };

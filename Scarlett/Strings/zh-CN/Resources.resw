@@ -5981,12 +5981,24 @@
     <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
   </data>
   <data name="XboxPressWindowsDescription" xml:space="preserve">
-    <value>短按交由 Windows 处理，与未使用 Scarlett 时相同：打开 Game Bar。</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+    <value>执行 Windows 的默认操作：打开 Game Bar。控制器驱动隐藏此按钮期间，Windows 本身无法收到它。</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
   </data>
   <data name="XboxHoldWindowsDescription" xml:space="preserve">
-    <value>长按交由 Windows 处理，与未使用 Scarlett 时相同。</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
+    <value>执行 Windows 的默认操作：打开任务视图。</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
+    <value>用 Quick access 代替 Game Bar（实验性）</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+    <value>设为打开 Game Bar 或 Command Center 小组件的按钮将改为打开 Quick access，即游戏上方的 Scarlett 侧边栏。按钮设置本身不会改变：关闭此选项即可恢复。</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+  </data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+    <value>{0}：在设置好将其对 Windows 隐藏的控制器驱动之前，仍由 Windows 处理并打开 Game Bar。即将支持在 Scarlett 中进行设置。</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>设备按键</value>
@@ -6031,10 +6043,6 @@
   <data name="DevicePressLeavesNoMenu" xml:space="preserve">
     <value>选择其他操作后，将没有按键可以打开游戏内菜单。</value>
     <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
-    <value>此设置生效期间，Scarlett 会关闭 Windows 中“允许控制器打开 Game Bar”的选项，之后再重新打开。</value>
-    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>基础映射</value>

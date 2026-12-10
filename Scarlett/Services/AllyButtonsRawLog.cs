@@ -19,9 +19,6 @@ namespace Scarlett.Services
     public static partial class AllyButtons
     {
         private static bool _rawLog;
-
-        /// <summary>The developer raw button log is on (LocalState\dev-button-log existed at start).</summary>
-        internal static bool DeveloperLog => _rawLog;
         private static ushort _rawButtonPage, _rawButtonUsage;
         private static readonly IntPtr RawLogTimer = new(2);
         private static readonly Dictionary<IntPtr, RawSource> _rawSources = new();

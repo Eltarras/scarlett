@@ -812,17 +812,25 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void WithEverythingAtDefaultScarlettLeavesTheXboxButtonAlone()
+        public void WhileTheXboxButtonIsNotFreeItsWindowsRunsNothing()
         {
-            Assert.False(DeviceButtons.XboxButtonSet(null));
-            Assert.False(DeviceButtons.TakesXboxButton(null, Game));
-            Assert.False(DeviceButtons.TakesXboxButton(null, null));
             Assert.Null(DeviceButtons.ForPress(null, DeviceButtonFamily.XboxAlly, Xbox, Game, false));
             Assert.Null(DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, Xbox, null));
-            // Other buttons' settings don't make Scarlett watch it.
-            var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Press, Of(DeviceButtons.Widget));
-            Assert.False(DeviceButtons.XboxButtonSet(s));
-            Assert.False(DeviceButtons.TakesXboxButton(s, Game));
+            Assert.Null(DeviceButtons.ForPress(null, DeviceButtonFamily.XboxAlly, Xbox, Game, false, quickAccess: true));
+        }
+
+        [Fact]
+        public void WhileTheXboxButtonIsFreeItsWindowsDoesWhatWindowsWould()
+        {
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar),
+                DeviceButtons.ForPress(null, DeviceButtonFamily.XboxAlly, Xbox, Game, false, quickAccess: false, systemButtonFree: true));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.TaskView),
+                DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, Xbox, null, quickAccess: false, systemButtonFree: true));
+            // With Quick access in place of Game Bar the press opens Quick access; the hold stays Task View.
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu),
+                DeviceButtons.ForPress(null, DeviceButtonFamily.XboxAlly, Xbox, null, false, quickAccess: true, systemButtonFree: true));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.TaskView),
+                DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, Xbox, Game, quickAccess: true, systemButtonFree: true));
         }
 
         [Fact]
@@ -866,8 +874,11 @@ namespace Scarlett.Tests
                     Assert.False(DeviceButtons.SlotExists(family, Xbox, slot));
                 Assert.DoesNotContain(Xbox, DeviceButtons.ButtonsOn(family));
             }
-            // The Xbox button is listed only while it is offered (DeviceButtons.XboxButtonOffered).
-            Assert.Equal<string>(DeviceButtons.XboxButtonOffered ? new[] { Xbox, CC, Lib } : new[] { CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly));
+            // The Xbox button is listed only while it is free (a driver keeps it from Windows' shell).
+            Assert.Equal<string>(new[] { CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly));
+            Assert.Equal<string>(new[] { CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly, systemButtonFree: false));
+            Assert.Equal<string>(new[] { Xbox, CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.XboxAlly, systemButtonFree: true));
+            Assert.Equal<string>(new[] { CC, Lib }, DeviceButtons.ButtonsOn(DeviceButtonFamily.Ally, systemButtonFree: true));
             Assert.DoesNotContain(Xbox, DeviceButtons.Buttons);
         }
 
@@ -880,13 +891,10 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void ScarlettTakesTheXboxButtonWhereItsPressIsNotWindows()
+        public void TheXboxButtonsPressFollowsTheMapInFront()
         {
             var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Press, Of(DeviceButtons.Widget));
 
-            Assert.True(DeviceButtons.XboxButtonSet(s));
-            Assert.True(DeviceButtons.TakesXboxButton(s, Game));
-            Assert.False(DeviceButtons.TakesXboxButton(s, null)); // Outside games keeps Windows
             Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Widget), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, Game, false));
             Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false));
             // The secondary layer never touches it.
@@ -899,27 +907,27 @@ namespace Scarlett.Tests
             var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Press, Of(DeviceButtons.Menu));
             s = DeviceButtons.WithGame(s, Game, Xbox, DeviceSlot.Press, Windows);
 
-            Assert.False(DeviceButtons.TakesXboxButton(s, Game));
-            Assert.True(DeviceButtons.TakesXboxButton(s, OtherGame));
+            Assert.Equal(Windows, Resolve(s, Xbox, DeviceSlot.Press, Game));
+            Assert.Equal(Of(DeviceButtons.Menu), Resolve(s, Xbox, DeviceSlot.Press, OtherGame));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar),
+                DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, Game, false, systemButtonFree: true));
             Assert.Equal(1, DeviceButtons.ChangeCount(s, true, Game));
         }
 
         [Fact]
-        public void NothingOnTheXboxButtonsPressStillTakesItFromWindows()
+        public void NothingOnTheXboxButtonsPressRunsNothing()
         {
             var s = DeviceButtons.WithBase(null, false, Xbox, DeviceSlot.Press, DeviceFunction.None);
 
-            Assert.True(DeviceButtons.TakesXboxButton(s, null));
             Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false));
+            Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false, quickAccess: true, systemButtonFree: true));
         }
 
         [Fact]
-        public void AnXboxButtonHoldRunsWithoutTakingThePress()
+        public void AnXboxButtonHoldRunsWhateverThePress()
         {
             var s = DeviceButtons.WithBase(null, false, Xbox, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
 
-            Assert.True(DeviceButtons.XboxButtonSet(s));
-            Assert.False(DeviceButtons.TakesXboxButton(s, null));
             Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.Screenshot), DeviceButtons.ForHold(s, DeviceButtonFamily.XboxAlly, Xbox, null));
             Assert.Null(DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Xbox, null, false));
         }
@@ -929,8 +937,6 @@ namespace Scarlett.Tests
         {
             var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Press, Of(DeviceButtons.Widget));
             Assert.Null(DeviceButtons.WithBase(s, true, Xbox, DeviceSlot.Press, Windows));
-            // A game map that only says Windows isn't something to watch the button for.
-            Assert.False(DeviceButtons.XboxButtonSet(DeviceButtons.WithGame(null, Game, Xbox, DeviceSlot.Hold, Windows)));
         }
 
         [Fact]
@@ -941,6 +947,96 @@ namespace Scarlett.Tests
             var s = DeviceButtons.WithBase(null, true, Xbox, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
             Assert.Null(DeviceButtons.SetupHolds(s));
             Assert.Same(s, DeviceButtons.WithSetupHolds(s, null, Saved((Xbox, HoldShortcuts.Record))));
+        }
+
+        // ── Quick access instead of Game Bar ──
+
+        [Fact]
+        public void QuickAccessStandsInForWhatOpensGameBar()
+        {
+            Assert.Equal(HoldShortcuts.QuickMenu, DeviceButtons.EffectiveAction(HoldShortcuts.GameBar, quickAccess: true));
+            Assert.Equal(HoldShortcuts.QuickMenu, DeviceButtons.EffectiveAction(DeviceButtons.Widget, quickAccess: true));
+            Assert.Equal(HoldShortcuts.QuickMenu, DeviceButtons.EffectiveAction(HoldShortcuts.QuickMenu, quickAccess: true));
+            // Everything else is itself, and with the setting off nothing changes.
+            foreach (var action in new[] { DeviceButtons.Menu, DeviceButtons.OpenLibrary, HoldShortcuts.TaskView, HoldShortcuts.Screenshot, DeviceButtons.Nothing })
+                Assert.Equal(action, DeviceButtons.EffectiveAction(action, quickAccess: true));
+            Assert.Equal(HoldShortcuts.GameBar, DeviceButtons.EffectiveAction(HoldShortcuts.GameBar, quickAccess: false));
+            Assert.Equal(DeviceButtons.Widget, DeviceButtons.EffectiveAction(DeviceButtons.Widget, quickAccess: false));
+        }
+
+        [Fact]
+        public void EffectiveLeavesKeysAndNothingAlone()
+        {
+            var key = DeviceFunction.Keyboard(CtrlA);
+            Assert.Equal(key, DeviceButtons.Effective(key, DeviceSlot.Press, true, true));
+            Assert.Equal(DeviceFunction.None, DeviceButtons.Effective(DeviceFunction.None, DeviceSlot.Press, true, true));
+            // Windows stays Windows while the button isn't free: Windows keeps it.
+            Assert.Equal(Windows, DeviceButtons.Effective(Windows, DeviceSlot.Press, true, false));
+            Assert.Equal(Windows, DeviceButtons.Effective(Windows, DeviceSlot.Hold, false, false));
+        }
+
+        [Fact]
+        public void TheSettingRunsQuickAccessWithoutRewritingTheMaps()
+        {
+            var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Hold, Of(HoldShortcuts.GameBar));
+            s = DeviceButtons.WithBase(s, true, Lib, DeviceSlot.Press, Of(DeviceButtons.Widget));
+            var before = DeviceButtons.ChangeCount(s, true, null);
+
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu), DeviceButtons.ForHold(s, DeviceButtonFamily.XboxAlly, CC, Game, quickAccess: true));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Lib, Game, false, quickAccess: true));
+            // Off again: as saved.
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar), DeviceButtons.ForHold(s, DeviceButtonFamily.XboxAlly, CC, Game));
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Widget), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, Lib, Game, false));
+            Assert.Equal(Of(HoldShortcuts.GameBar), Resolve(s, CC, DeviceSlot.Hold, Game));
+            Assert.Equal(before, DeviceButtons.ChangeCount(s, true, null));
+            // Other actions stay as they are.
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Menu), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, CC, Game, false, quickAccess: true));
+        }
+
+        [Fact]
+        public void ASecondaryThatOpensGameBarOpensQuickAccess()
+        {
+            var s = DeviceButtons.WithSecondary(null, CC, Of(HoldShortcuts.GameBar));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, CC, Game, true, quickAccess: true));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar), DeviceButtons.ForPress(s, DeviceButtonFamily.XboxAlly, CC, Game, true));
+        }
+
+        [Fact]
+        public void TheXboxButtonsWindowsIsShownAsQuickAccessOnlyWhereItOpensIt()
+        {
+            Assert.Equal(Of(HoldShortcuts.QuickMenu), DeviceButtons.Displayed(Windows, DeviceSlot.Press, quickAccess: true, systemButtonFree: true));
+            Assert.Equal(Windows, DeviceButtons.Displayed(Windows, DeviceSlot.Press, quickAccess: false, systemButtonFree: true));
+            Assert.Equal(Windows, DeviceButtons.Displayed(Windows, DeviceSlot.Hold, quickAccess: true, systemButtonFree: true));
+            Assert.Equal(Windows, DeviceButtons.Displayed(Windows, DeviceSlot.Press, quickAccess: true, systemButtonFree: false));
+            Assert.Equal(Of(HoldShortcuts.QuickMenu), DeviceButtons.Displayed(Of(DeviceButtons.Widget), DeviceSlot.Press, true, false));
+            Assert.Equal(Of(HoldShortcuts.GameBar), DeviceButtons.Displayed(Of(HoldShortcuts.GameBar), DeviceSlot.Hold, false, true));
+        }
+
+        [Fact]
+        public void ThePickersDropGameBarAndTheWidgetWhileQuickAccessReplacesThem()
+        {
+            var on = DeviceButtons.ChoicesFor(CC, DeviceSlot.Press, quickAccess: true, systemButtonFree: true);
+            Assert.False(on.Windows);
+            Assert.DoesNotContain(DeviceButtons.Widget, on.ScarlettActions);
+            Assert.DoesNotContain(HoldShortcuts.GameBar, on.WindowsActions);
+            Assert.Contains(HoldShortcuts.QuickMenu, on.WindowsActions);
+            Assert.Contains(DeviceButtons.Menu, on.ScarlettActions);
+
+            var off = DeviceButtons.ChoicesFor(CC, DeviceSlot.Press, quickAccess: false, systemButtonFree: true);
+            Assert.Equal<string>(DeviceButtons.ScarlettActions, off.ScarlettActions);
+            Assert.Equal<string>(DeviceButtons.WindowsActions, off.WindowsActions);
+
+            Assert.Equal<string>(DeviceButtons.WindowsActions, DeviceButtons.WindowsActionChoices(false));
+            Assert.DoesNotContain(HoldShortcuts.GameBar, DeviceButtons.WindowsActionChoices(true));
+        }
+
+        [Fact]
+        public void TheXboxButtonOffersWindowsExceptWherePressingItOpensQuickAccess()
+        {
+            Assert.True(DeviceButtons.ChoicesFor(Xbox, DeviceSlot.Press, quickAccess: false, systemButtonFree: true).Windows);
+            Assert.True(DeviceButtons.ChoicesFor(Xbox, DeviceSlot.Hold, quickAccess: true, systemButtonFree: true).Windows);
+            Assert.False(DeviceButtons.ChoicesFor(Xbox, DeviceSlot.Press, quickAccess: true, systemButtonFree: true).Windows);
+            Assert.False(DeviceButtons.ChoicesFor(CC, DeviceSlot.Hold, quickAccess: false, systemButtonFree: true).Windows);
         }
     }
 }

@@ -7150,15 +7150,27 @@
   </data>
   <data name="DeviceActionWindows" xml:space="preserve">
     <value>Windows</value>
-    <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
+    <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold does what Windows does with it (a press opens Game Bar, a hold Task View). Offered for the Xbox button only, which is listed only while a driver keeps it from Windows</comment>
   </data>
   <data name="XboxPressWindowsDescription" xml:space="preserve">
-    <value>Windows keeps the press, as without Scarlett: it opens Game Bar.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+    <value>Does what Windows does: opens Game Bar. Windows itself doesn’t hear the button while the controller driver keeps it hidden.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
   </data>
   <data name="XboxHoldWindowsDescription" xml:space="preserve">
-    <value>Windows keeps the long press, as without Scarlett.</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
+    <value>Does what Windows does: opens Task View.</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
+    <value>Open Quick access instead of Game Bar (experimental)</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+    <value>Buttons set to open Game Bar or the Command Center widget open Quick access instead, Scarlett’s sidebar over the game. Your button settings stay as they are: turn this off to go back.</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+  </data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+    <value>{0}: stays with Windows and opens Game Bar until the controller driver that keeps it from Windows is set up. Setting that up from Scarlett is coming.</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>Device buttons</value>
@@ -7203,10 +7215,6 @@
   <data name="DevicePressLeavesNoMenu" xml:space="preserve">
     <value>Any other choice leaves no button for the in-game menu.</value>
     <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
-    <value>While this applies, Scarlett turns off “Allow your controller to open Game Bar” in Windows and turns it back on afterwards.</value>
-    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>Base maps</value>

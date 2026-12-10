@@ -431,7 +431,7 @@ namespace Scarlett.Surfaces
             {
                 rows.Add(PadRow.Section(L10n.Get("WindowsAction")));
                 foreach (var action in ControllerMap.WindowsActions)
-                    rows.Add(Choice(ControllerMap.ActionName(action), Is(FunctionKind.WindowsAction) && current.Action == action,
+                    rows.Add(Choice(ControllerMap.ActionName(action), Is(FunctionKind.WindowsAction) && ControllerMap.DisplayedAction(current.Action) == action,
                         options.WindowsAction, () => Pick(ButtonFunction.Windows(action))));
             }
             else
@@ -576,8 +576,7 @@ namespace Scarlett.Surfaces
                     Label = label, OpensPage = true,
                     Value = () => ControllerMap.DeviceSlotText(button, slot),
                     Blocked = () => Reason(ControllerMap.DeviceSlotAvailable(button, slot)),
-                    // That press is the only button for the in-game menu on the device; the Xbox button's press turns
-                    // Game Bar's controller shortcut off.
+                    // That press is the only button for the in-game menu on the device.
                     Note = () => ControllerMap.DeviceSlotNoteKey(button, slot) is { } note ? L10n.Get(note) : null,
                     Preview = preview,
                     Invoke = () => OpenDeviceAssignPage(button, slot),
@@ -611,7 +610,7 @@ namespace Scarlett.Surfaces
 
         /// <summary>
         /// What one slot of a device button does: in a game's or app's map first "Use In games", then "Windows" (the
-        /// Xbox button only: Windows keeps it), nothing, one of Scarlett's actions, a Windows action, or a key or
+        /// Xbox button only: what Windows does with it), nothing, one of Scarlett's actions, a Windows action, or a key or
         /// combination. Never a controller button: the device buttons aren't part of the gamepad. The current choice is
         /// ticked; a pick applies and goes back to the button's menu.
         /// </summary>
@@ -627,8 +626,15 @@ namespace Scarlett.Surfaces
             var current = state.Function;
             bool own = !state.Inherited;
 
+            // As the panel names it: with "Open Quick access instead of Game Bar" on, a slot saved as Game Bar, the
+            // widget or (the Xbox button's press) Windows is ticked as Quick access, which is what it opens.
+            var shown = ControllerMap.DisplayedDeviceFunction(current, slot);
+            var choices = ControllerMap.DeviceChoicesFor(button, slot);
+
             void Pick(DeviceFunction function)
             {
+                // The choice it already shows as: nothing is rewritten (a Game Bar saved under Quick access stays Game Bar).
+                if (own && shown == function) { panel.Back?.Invoke(); return; }
                 if (!ControllerMap.SetDeviceSlot(button, slot, function)) DebugLogger.Log($"[Controller] {button} {slot} can't take {function}");
                 panel.Back?.Invoke();
             }
@@ -651,17 +657,17 @@ namespace Scarlett.Surfaces
                     panel.Back?.Invoke();
                 }));
             }
-            if (ControllerMap.DeviceOffersWindows(button))
-                rows.Add(Choice(ControllerMap.DeviceFunctionName(DeviceFunction.LeftToWindows), own && current.IsWindows,
+            if (choices.Windows)
+                rows.Add(Choice(ControllerMap.DeviceFunctionName(DeviceFunction.LeftToWindows, slot), own && shown.IsWindows,
                     () => Pick(DeviceFunction.LeftToWindows), L10n.Get(slot == DeviceSlot.Hold ? "XboxHoldWindowsDescription" : "XboxPressWindowsDescription")));
-            rows.Add(Choice(L10n.Get("Nothing"), own && current.IsNothing, () => Pick(DeviceFunction.None)));
+            rows.Add(Choice(L10n.Get("Nothing"), own && shown.IsNothing, () => Pick(DeviceFunction.None)));
             rows.Add(PadRow.Section(L10n.Get("ScarlettAction")));
-            foreach (var action in ControllerMap.DeviceScarlettActions)
-                rows.Add(Choice(ControllerMap.DeviceFunctionName(DeviceFunction.Of(action)), own && !current.IsKey && current.Action == action,
+            foreach (var action in choices.ScarlettActions)
+                rows.Add(Choice(ControllerMap.DeviceFunctionName(DeviceFunction.Of(action), slot), own && !shown.IsKey && shown.Action == action,
                     () => Pick(DeviceFunction.Of(action))));
             rows.Add(PadRow.Section(L10n.Get("WindowsAction")));
-            foreach (var action in ControllerMap.WindowsActions)
-                rows.Add(Choice(ControllerMap.ActionName(action), own && !current.IsKey && current.Action == action,
+            foreach (var action in choices.WindowsActions)
+                rows.Add(Choice(ControllerMap.ActionName(action), own && !shown.IsKey && shown.Action == action,
                     () => Pick(DeviceFunction.Of(action))));
             rows.Add(PadRow.Section(L10n.Get("KeyboardSection")));
             rows.Add(new PadRow

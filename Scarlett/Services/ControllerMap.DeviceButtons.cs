@@ -78,12 +78,24 @@ namespace Scarlett.Services
         public static DeviceButtonFamily? DeviceFamily => DeviceProfile.IsLivingRoom ? null : Handheld.Current.DeviceButtons?.Family;
 
         /// <summary>
+        /// The device's system button (the Xbox Allys' Xbox button) where Scarlett handles device buttons, or null: not
+        /// on a living-room PC, nor on a device without one.
+        /// </summary>
+        public static ISystemButton? SystemButton => DeviceFamily == null ? null : Handheld.Current.DeviceButtons?.SystemButton;
+
+        /// <summary>The system button is free for Scarlett: Windows' shell can't hear it (<see cref="ISystemButton.Free"/>).</summary>
+        public static bool SystemButtonFree => SystemButton?.Free == true;
+
+        /// <summary>"Open Quick access instead of Game Bar" (Settings → In game).</summary>
+        public static bool QuickAccessReplacesGameBar => SettingsStore.Data.QuickAccessReplacesGameBar;
+
+        /// <summary>
         /// The device buttons, the left ones first (on the Xbox Allys the Xbox button, then Armoury Crate), named as this
         /// device names them. Empty where there are none.
         /// </summary>
         public static IReadOnlyList<DeviceMapButton> DeviceButtonList() => DeviceFamily is not { } family
             ? Array.Empty<DeviceMapButton>()
-            : DeviceButtons.ButtonsOn(family)
+            : DeviceButtons.ButtonsOn(family, SystemButtonFree)
                 .Select(button => new DeviceMapButton(button, L10n.Get(DeviceButtons.NameKey(family, button)), DeviceButtons.IsLeft(family, button)))
                 .OrderByDescending(button => button.Left).ToList();
 
@@ -93,8 +105,16 @@ namespace Scarlett.Services
 
         // ------------------------------------------------------------------ slots
 
-        /// <summary>Scarlett's own actions a slot can run, in display order (name them with <see cref="DeviceFunctionName"/>).</summary>
-        public static IReadOnlyList<string> DeviceScarlettActions => DeviceButtons.ScarlettActions;
+        /// <summary>
+        /// What a slot's picker offers (DeviceButtons.ChoicesFor): Windows, Scarlett's own actions (name them with
+        /// <see cref="DeviceFunctionName"/>) and the Windows actions, as the settings now have them.
+        /// </summary>
+        public static DeviceChoices DeviceChoicesFor(string button, DeviceSlot slot) =>
+            DeviceButtons.ChoicesFor(button, slot, QuickAccessReplacesGameBar, SystemButtonFree);
+
+        /// <summary>A slot's function as the panel names and ticks it (DeviceButtons.Displayed): Quick access where it stands in for Game Bar.</summary>
+        public static DeviceFunction DisplayedDeviceFunction(DeviceFunction function, DeviceSlot slot) =>
+            DeviceButtons.Displayed(function, slot, QuickAccessReplacesGameBar, SystemButtonFree);
 
         /// <summary>
         /// Whether the panel shows the slot for a button on this device at all. The Legion buttons have a press only,
@@ -104,9 +124,6 @@ namespace Scarlett.Services
         public static bool DeviceSlotShown(string button, DeviceSlot slot) =>
             DeviceFamily is { } family && (button == DeviceButtons.Xbox ? DeviceButtons.SlotExists(family, button, slot)
                 : slot == DeviceSlot.Press || family != DeviceButtonFamily.LegionGo);
-
-        /// <summary>Whether the button's press and hold offer "Windows" (Windows keeps the button): the Xbox button only.</summary>
-        public static bool DeviceOffersWindows(string button) => button == DeviceButtons.Xbox;
 
         /// <summary>
         /// The button's hold is the device's own and can't be changed: the Ally and Ally X type Ctrl+Alt+Del on a held
@@ -209,25 +226,25 @@ namespace Scarlett.Services
             button == DeviceButtons.CommandCenter && !EditingOutside && SettingsStore.Data.InGameMenu
             && !DeviceButtons.PressOpensMenu(SettingsStore.Data.DeviceButtons, _editing?.Key ?? "")
             // The Xbox Allys' Xbox button set to the menu still opens it.
-            && !(DeviceButtons.XboxButtonOffered && DeviceFamily == DeviceButtonFamily.XboxAlly
+            && !(SystemButtonFree && DeviceFamily == DeviceButtonFamily.XboxAlly
                 && DeviceButtons.Resolve(SettingsStore.Data.DeviceButtons, DeviceButtons.Xbox, DeviceSlot.Press, _editing?.Key ?? "") is { IsKey: false, Action: DeviceButtons.Menu });
 
         /// <summary>
         /// A note under a slot in a device button's menu, as a resource key, or null: the press that leaves no button
-        /// for the in-game menu (<see cref="DevicePressLeavesNoMenu"/>), and the Xbox button's press set to anything
-        /// but Windows, which turns off Windows' "Allow your controller to open Game Bar" while it applies.
+        /// for the in-game menu (<see cref="DevicePressLeavesNoMenu"/>).
         /// </summary>
         public static string? DeviceSlotNoteKey(string button, DeviceSlot slot) =>
-            slot != DeviceSlot.Press ? null
-            : DevicePressLeavesNoMenu(button) ? "DevicePressLeavesNoMenu"
-            : button == DeviceButtons.Xbox && !GetDeviceSlot(button, slot).Function.IsWindows ? "XboxPressTurnsOffGameBar"
-            : null;
+            slot == DeviceSlot.Press && DevicePressLeavesNoMenu(button) ? "DevicePressLeavesNoMenu" : null;
 
         // ------------------------------------------------------------------ names
 
-        /// <summary>"Nothing", "Windows", "In-game menu", "Command Center widget", "Scarlett's Library", "Task View", "Ctrl + Shift + S".</summary>
-        public static string DeviceFunctionName(DeviceFunction function) =>
-            function.IsKey ? KeyName(function.Key) : function.Action switch
+        /// <summary>
+        /// "Nothing", "Windows", "In-game menu", "Command Center widget", "Scarlett's Library", "Task View", "Ctrl + Shift + S"
+        /// for a slot's saved function, named as it is displayed (<see cref="DisplayedDeviceFunction"/>): with
+        /// "Open Quick access instead of Game Bar" on, what opens Game Bar is named Quick access.
+        /// </summary>
+        public static string DeviceFunctionName(DeviceFunction saved, DeviceSlot slot = DeviceSlot.Press) =>
+            DisplayedDeviceFunction(saved, slot) is var function && function.IsKey ? KeyName(function.Key) : function.Action switch
             {
                 DeviceButtons.Menu => L10n.Get("DeviceActionMenu"),
                 DeviceButtons.Widget => L10n.Get("DeviceActionWidget"),
@@ -239,13 +256,13 @@ namespace Scarlett.Services
 
         /// <summary>What a press or hold does in the In games map, as a game's or app's "Use In games" choice names it.</summary>
         public static string DeviceInGamesText(string button, DeviceSlot slot) =>
-            DeviceFunctionName(DeviceButtons.BaseValue(SettingsStore.Data.DeviceButtons, true, button, slot));
+            DeviceFunctionName(DeviceButtons.BaseValue(SettingsStore.Data.DeviceButtons, true, button, slot), slot);
 
         /// <summary>A slot as one line in the map being edited: "In-game menu", "Task View  ·  default" (a game's map following a changed In games map).</summary>
         public static string DeviceSlotText(string button, DeviceSlot slot)
         {
             var state = GetDeviceSlot(button, slot);
-            string text = DeviceFunctionName(state.Function);
+            string text = DeviceFunctionName(state.Function, slot);
             return state.Inherited && !state.IsDefault ? text + L10n.Get("DefaultSuffixMid") : text;
         }
     }

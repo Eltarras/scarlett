@@ -50,7 +50,8 @@ namespace Scarlett.Services
         private static volatile bool _probeInput;
 
         // The Xbox Allys' Xbox button: button 11 of the controller's raw reports, the one place an app can read it
-        // (Windows keeps it from XInput and GameInput). Watched while some map uses the button.
+        // (Windows keeps it from XInput and GameInput). Watched while the button is free (a driver keeps it from Windows'
+        // shell: MainWindow.UpdateXboxButton).
         private const ushort XboxButtonUsage = 11;
         private static volatile bool _xboxInput;
         private static int _xboxDown, _xboxPressed;

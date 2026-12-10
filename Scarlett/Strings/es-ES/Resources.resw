@@ -1799,8 +1799,11 @@
   <data name="DeviceActionWidget" xml:space="preserve"><value>Widget de Command Center</value></data>
   <data name="DeviceActionLibrary" xml:space="preserve"><value>Biblioteca de Scarlett</value></data>
   <data name="DeviceActionWindows" xml:space="preserve"><value>Windows</value></data>
-  <data name="XboxPressWindowsDescription" xml:space="preserve"><value>Windows conserva la pulsación, como sin Scarlett: abre Game Bar.</value></data>
-  <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Windows conserva la pulsación larga, como sin Scarlett.</value></data>
+  <data name="XboxPressWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre Game Bar. Windows no detecta el botón mientras el controlador del mando lo mantiene oculto.</value></data>
+  <data name="XboxHoldWindowsDescription" xml:space="preserve"><value>Hace lo que haría Windows: abre la Vista de tareas.</value></data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve"><value>Abrir Quick access en lugar de Game Bar (experimental)</value></data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve"><value>Los botones configurados para abrir Game Bar o el widget de Command Center abren Quick access, la barra lateral de Scarlett sobre el juego. Tus ajustes de botones no cambian: desactívalo para volver.</value></data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve"><value>{0}: sigue con Windows y abre Game Bar hasta que se configure el controlador que lo oculta de Windows. Pronto se podrá configurar desde Scarlett.</value></data>
   <data name="DeviceButtons" xml:space="preserve"><value>Botones del dispositivo</value></data>
   <data name="DevicePress" xml:space="preserve"><value>Pulsar</value></data>
   <data name="DeviceHold" xml:space="preserve"><value>Mantener</value></data>
@@ -1812,7 +1815,6 @@
   <data name="KeyboardSection" xml:space="preserve"><value>Teclado</value></data>
   <data name="DeviceKeyTappedOnce" xml:space="preserve"><value>La tecla o combinación se pulsa una vez por pulsación.</value></data>
   <data name="DevicePressLeavesNoMenu" xml:space="preserve"><value>Cualquier otra opción deja sin botón para el menú en juego.</value></data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve"><value>Mientras esto se aplique, Scarlett desactiva “Permitir que el mando abra Game Bar” en Windows y lo vuelve a activar después.</value></data>
   <data name="BaseMaps" xml:space="preserve"><value>Mapas base</value></data>
   <data name="MapInGamesDescription" xml:space="preserve"><value>Se usa mientras un juego o app de tu biblioteca está en primer plano y no tiene mapa propio.</value></data>
   <data name="MapOutsideGamesDescription" xml:space="preserve"><value>Se usa en el inicio de Scarlett, en el escritorio y en todo lo que no está en tu biblioteca.</value></data>

@@ -225,6 +225,13 @@ namespace Scarlett.Models
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
+        /// Open Quick access instead of Game Bar (experimental): every button slot whose action opens Game Bar (Game Bar,
+        /// the Command Center widget, the free Xbox button's press at Windows) opens Quick access instead. Read where an
+        /// action runs or is named (DeviceButtons.EffectiveAction); the saved maps are never rewritten, so turning it off
+        /// puts everything back.
+        /// </summary>
+        public bool QuickAccessReplacesGameBar { get; set; }
+        /// <summary>
         /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
         /// R): press and hold per map, one secondary per button (see <see cref="Scarlett.Services.DeviceButtons"/>).
         /// Null: everything at its default. Replaced as a whole, never changed in place.
@@ -244,8 +251,8 @@ namespace Scarlett.Models
         public bool XboxButtonMenu { get; set; }
         /// <summary>
         /// Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set): for the
-        /// living-room menu button, or for the Xbox Ally's Xbox button set to something of Scarlett's. One value serves
-        /// both, since they never apply at once (WindowsControllerShortcuts.XboxButtonOff).
+        /// living-room menu button. Builds before Scarlett offered the Xbox button only while it is free turned it off for
+        /// the Xbox Ally's Xbox button too; such a value is put back as Scarlett starts (WindowsControllerShortcuts.XboxButtonOff).
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? WindowsXboxButtonBefore { get; set; }

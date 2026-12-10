@@ -386,11 +386,23 @@ namespace Scarlett.Services
 
         // ------------------------------------------------------------------ names
 
-        /// <summary>The Windows actions a secondary can run, in display order (HoldShortcuts ids; name them with <see cref="ActionName"/>).</summary>
-        public static IReadOnlyList<string> WindowsActions { get; } = HoldShortcuts.Actions.Where(a => a != HoldShortcuts.Nothing).ToArray();
+        /// <summary>
+        /// The Windows actions a secondary can run, in display order (HoldShortcuts ids; name them with <see cref="ActionName"/>):
+        /// without Game Bar while "Open Quick access instead of Game Bar" is on (DeviceButtons.WindowsActionChoices).
+        /// </summary>
+        public static IReadOnlyList<string> WindowsActions => DeviceButtons.WindowsActionChoices(QuickAccessReplacesGameBar);
 
-        /// <summary>"Task View", "Game Bar"… for a HoldShortcuts action id.</summary>
-        public static string ActionName(string action) => action switch
+        /// <summary>The actions of a list a picker offers (DeviceButtons.Offered): without Game Bar while Quick access replaces it.</summary>
+        public static IReadOnlyList<string> OfferedActions(IEnumerable<string> actions) => DeviceButtons.Offered(actions, QuickAccessReplacesGameBar);
+
+        /// <summary>A saved Windows action as a picker ticks it: Game Bar as Quick access while Quick access replaces it.</summary>
+        public static string? DisplayedAction(string? saved) => saved == null ? null : DeviceButtons.EffectiveAction(saved, QuickAccessReplacesGameBar);
+
+        /// <summary>
+        /// "Task View", "Game Bar"… for a HoldShortcuts action id, named as it runs: Game Bar is named Quick access while
+        /// "Open Quick access instead of Game Bar" is on (DeviceButtons.EffectiveAction).
+        /// </summary>
+        public static string ActionName(string action) => DeviceButtons.EffectiveAction(action, QuickAccessReplacesGameBar) switch
         {
             HoldShortcuts.TaskView => L10n.Get("HoldActionTaskView"),
             HoldShortcuts.QuickMenu => L10n.Get("HoldActionQuickMenu"),
