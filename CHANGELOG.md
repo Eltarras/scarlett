@@ -5,6 +5,16 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Scarlett speaks Spanish.** Every string of the launcher is translated; choose it in Settings → System →
+  Language, or it is used by itself when Windows is in Spanish. Translated by
+  [Sergititob96](https://github.com/Sergititob96).
+- **More of Scarlett is in Italian.** The first-run setup is now fully translated, along with some four hundred
+  more strings across the launcher. Translated by [MontAle](https://github.com/MontAle).
+- **An exact colour for the stick lights.** Settings → System → Stick lighting → Colour has a Custom option: red,
+  green and blue from 0 to 255, with the rings on screen and the real ones following as you change them. Choosing
+  Custom again opens it with the colour you last set, and the Command Center widget has a Custom choice that uses
+  that colour too. A custom colour of black turns the rings off. Contributed by
+  [MontAle](https://github.com/MontAle).
 - **With desktop controls on, a press does one thing.** In File Explorer and some other apps a press of the D-pad
   moved the selection twice, A and B could act twice and the left stick scrolled and moved the selection at once:
   Windows turns the controller into key presses of its own, and those arrived on top of what desktop controls sent.
