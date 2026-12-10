@@ -82,6 +82,7 @@ namespace Scarlett
             XboxMode.Watch();
             bool inXboxMode = XboxMode.IsOn;
             DebugLogger.Log($"[App] launched: xboxMode={inXboxMode} link={_openedFromLink}");
+            GpuPriority.Raise();
             UpdateCheck.CleanUpInstallers();
 
             bool devSkip = !inXboxMode && !_openedFromLink && (DevLoopSkipsXboxMode() || DevPreview.Active);
