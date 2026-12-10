@@ -448,7 +448,11 @@ Progress:
   three groups, one per section, and the Sleep class registers the Sleep tile and both its groups, the rail's after Quick
   Resume's own. Performance and Overlay (`PerformanceSettingsRows`, its four groups as they were, with the Performance
   control row's following of control apps while Settings is open; `OverlaySettingsRows`, three groups: the style, the
-  frame counter's setup while it is needed, what each style shows). What their rows still reach in the shell beyond
+  frame counter's setup while it is needed, what each style shows). Library, Storage and Accounts
+  (`LibrarySettingsRows`, four groups, one per section; `StorageSettingsRows`, the drives and the installed games, with
+  the order and drive filter it keeps for the session, which Downloads' Free up space resets through the shell;
+  `AccountsSettingsRows`, the accounts and the API keys), the sign-ins, text entry, Store setup, uninstalling and
+  refreshing the store lists staying the shell's. What their rows still reach in the shell beyond
   `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
   move out.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library

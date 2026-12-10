@@ -1,4 +1,4 @@
-using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -8,39 +8,53 @@ using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
-using Scarlett.Surfaces;
 using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
-    // Settings → Storage: free space on each drive, and the installed store games by size or last played, each one
-    // uninstallable from here. The order and the drive filter last for the session (no saved setting). The figures come
-    // from StorageService; the decisions (order, filter, totals, drive names) from StorageCatalog.
-    public sealed partial class ShellPage
+    /// <summary>
+    /// Settings → Storage: free space on each drive, and the installed store games by size or last played, each one
+    /// uninstallable from here, a group of rows each. The order and the drive filter last for the session (no saved
+    /// setting). The figures come from StorageService; the decisions (order, filter, totals, drive names) from
+    /// StorageCatalog. The uninstall itself is the shell's.
+    /// </summary>
+    internal sealed class StorageSettingsRows : SettingsRowsBase
     {
+        /// <summary>The shell's thread, where measured sizes refresh the open Settings view.</summary>
+        private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
+
         private static readonly StorageSort[] StorageSorts = { StorageSort.Size, StorageSort.LastPlayed, StorageSort.Name };
         private StorageSort _storageSort = StorageSort.Size;
         /// <summary>The drive the game list is narrowed to ("D:"), or null for all of them.</summary>
         private string? _storageDrive;
         private bool _storageHooked;
 
+        public StorageSettingsRows(SettingsRowsContext context) : base(context) { }
+
+        public override void Register()
+        {
+            AddCategory(SettingsViewModel.StorageId, rail: 600, hub: 900,
+                () => new(L10n.Get("Storage"), "\uEDA2", StorageSummary, Opened: MeasureStorage));
+            AddRows("storage.drives", SettingsViewModel.StorageId, 0, DriveRows);
+            AddRows("storage.installedGames", SettingsViewModel.StorageId, 100, GameRows);
+        }
+
+        /// <summary>To free up space (Downloads): the games largest first, on every drive, when Settings opens at Storage.</summary>
+        public void ShowAllLargestFirst()
+        {
+            _storageSort = StorageSort.Size;
+            _storageDrive = null;
+        }
+
         /// <summary>
         /// The games Storage lists: every installed game the uninstaller handles (Steam, Xbox, Epic, GOG), hidden ones
         /// included since they take room too. Games added by hand and emulated games are left out.
         /// </summary>
         private static List<Game> StorageGames() => LibraryService.Games.Where(Uninstaller.CanUninstall).ToList();
-
-        /// <summary>Settings → Free up space from Downloads: Storage, largest games first, on every drive.</summary>
-        private void OpenStorageToFreeSpace()
-        {
-            _storageSort = StorageSort.Size;
-            _storageDrive = null;
-            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.StorageId, null, InCategory: true, new Dictionary<string, string>()));
-        }
 
         /// <summary>The Storage page is showing: measure the games again in the background (largest known first).</summary>
         private void MeasureStorage()
@@ -57,16 +71,17 @@ namespace Scarlett.Pages
         {
             if (_storageHooked) return;
             _storageHooked = true;
-            StorageService.SizeMeasured += () => DispatcherQueue.TryEnqueue(() => ActiveSettings?.Refresh());
+            StorageService.SizeMeasured += () => _dispatcher.TryEnqueue(() => Settings.Refresh());
             // Only while Storage is the category showing: a rebuild ends a value being edited, which mustn't happen to
             // someone who has moved on to another category. (Storage's rows are then in the old order until its next rebuild.)
-            StorageService.MeasuringFinished += () => DispatcherQueue.TryEnqueue(() =>
+            StorageService.MeasuringFinished += () => _dispatcher.TryEnqueue(() =>
             {
-                if (ActiveSettings is { } settings && settings.Where().Id == SettingsViewModel.StorageId) settings.Rebuild();
+                if (Settings.Active is { } settings && settings.Where().Id == SettingsViewModel.StorageId) settings.Rebuild();
             });
         }
 
-        private PadRow[] StorageRows()
+        /// <summary>Each drive with its free space, and what the listed games take on it (storage.drives).</summary>
+        private PadRow[] DriveRows()
         {
             var drives = StorageService.Drives();
             var games = StorageGames();
@@ -83,8 +98,15 @@ namespace Scarlett.Pages
                     Note = () => StorageGamesOn(games, letter),
                 });
             }
+            return rows.ToArray();
+        }
 
-            rows.Add(PadRow.Section(L10n.Get("StorageInstalledGames")));
+        /// <summary>The installed games, with their order and drive filter (storage.installedGames).</summary>
+        private PadRow[] GameRows()
+        {
+            var drives = StorageService.Drives();
+            var games = StorageGames();
+            var rows = new List<PadRow> { PadRow.Section(L10n.Get("StorageInstalledGames")) };
             if (games.Count == 0)
             {
                 rows.Add(new PadRow { Label = L10n.Get("StorageNoGames"), Glyph = "", Fact = true, Detail = L10n.Get("StorageNoGamesDescription") });
@@ -96,7 +118,7 @@ namespace Scarlett.Pages
                 Label = L10n.Get("SortBy"), Glyph = "",
                 Options = new[] { L10n.Get("Size"), L10n.Get("LastPlayed"), L10n.Get("SortByName") },
                 Selected = () => Math.Max(0, Array.IndexOf(StorageSorts, _storageSort)),
-                Choose = i => { _storageSort = StorageSorts[i]; ActiveSettings?.Rebuild(); },
+                Choose = i => { _storageSort = StorageSorts[i]; Settings.Rebuild(); },
             });
             var gameDrives = StorageCatalog.Drives(games);
             if (_storageDrive != null && !gameDrives.Contains(_storageDrive, StringComparer.OrdinalIgnoreCase)) _storageDrive = null;
@@ -109,7 +131,7 @@ namespace Scarlett.Pages
                     Label = L10n.Get("Drive"), Glyph = "",
                     Options = options,
                     Selected = () => _storageDrive == null ? 0 : gameDrives.FindIndex(d => string.Equals(d, _storageDrive, StringComparison.OrdinalIgnoreCase)) + 1,
-                    Choose = i => { _storageDrive = i == 0 ? null : gameDrives[i - 1]; ActiveSettings?.Rebuild(); },
+                    Choose = i => { _storageDrive = i == 0 ? null : gameDrives[i - 1]; Settings.Rebuild(); },
                 });
             }
             var shown = StorageCatalog.Sort(StorageCatalog.OnDrive(games, _storageDrive), _storageSort, StorageService.SizeOf);
@@ -134,7 +156,7 @@ namespace Scarlett.Pages
                     string question = StorageService.SizeOf(game) is long bytes
                         ? L10n.Format("UninstallFrees01", game.Name, DownloadJob.Size(bytes))
                         : L10n.Format("Uninstall0", game.Name);
-                    Confirm(PanelSide.Full, question, L10n.Get("Uninstall"), () => UninstallGame(game));
+                    Host.Confirm(PanelSide.Full, question, L10n.Get("Uninstall"), () => Shell.UninstallGame(game));
                 },
             };
         }

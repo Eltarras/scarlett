@@ -1226,8 +1226,6 @@ namespace Scarlett.Pages
             PushSettingsPage(panel, L10n.Get("SignInWithABrowserCode"), L10n.Get("SignInInYourBrowserThenPasteTheCodeHere"));
         }
 
-        private static string KeyState(string? key) => SettingsStore.Clean(key) == null ? L10n.Get("NotSet") : L10n.Get("SetWithCheck");
-
         private static string AppVersion
         {
             get

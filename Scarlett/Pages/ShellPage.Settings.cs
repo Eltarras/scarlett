@@ -27,6 +27,8 @@ namespace Scarlett.Pages
         private SleepSettingsRows? _sleepSettings;
         /// <summary>The Performance rows, told when Settings opens and closes (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private PerformanceSettingsRows? _performanceSettings;
+        /// <summary>The Storage rows, set to the games largest first by <see cref="OpenStorageToFreeSpace"/> (made by <see cref="RegisterSettingsCategories"/>).</summary>
+        private StorageSettingsRows? _storageSettings;
         private StartupTask? _livingRoomStartup;
         private DispatcherQueueTimer? _powerHandBack;
         private bool _changingStartup;
@@ -181,16 +183,10 @@ namespace Scarlett.Pages
             _performanceSettings = new PerformanceSettingsRows(context);
             _performanceSettings.Register();
             new OverlaySettingsRows(context).Register();
-
-            AddSettingsCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
-            AddSettingsRows("library", SettingsViewModel.LibraryId, 0, LibraryRows);
-
-            AddSettingsCategory(SettingsViewModel.StorageId, rail: 600, hub: 900,
-                () => new(L10n.Get("Storage"), "\uEDA2", StorageSummary, Opened: MeasureStorage));
-            AddSettingsRows("storage", SettingsViewModel.StorageId, 0, StorageRows);
-
-            AddSettingsCategory(SettingsViewModel.AccountsId, rail: 700, hub: 1000, () => new(L10n.Get("Accounts"), "\uE77B", AccountsSummary));
-            AddSettingsRows("accounts", SettingsViewModel.AccountsId, 0, AccountsRows);
+            new LibrarySettingsRows(context).Register();
+            _storageSettings = new StorageSettingsRows(context);
+            _storageSettings.Register();
+            new AccountsSettingsRows(context).Register();
 
             // No rows: its page is the picture of the controller.
             AddSettingsCategory(SettingsViewModel.ControllerId, rail: 800, hub: 600,
@@ -286,6 +282,32 @@ namespace Scarlett.Pages
 
         bool ISettingsHost.ControlSwitchRunning => _controlSwitch.Window != null || _switchingControl;
 
+        void ISettingsHost.RefreshStoreLists() => RefreshStoreLists();
+
+        /// <summary>Settings → Library → Refresh store lists: the Game Pass and Store lists load again, at once on the tab showing.</summary>
+        private void RefreshStoreLists()
+        {
+            _gamePassFeed.Invalidate();
+            _storeFeed.Invalidate();
+            if (ShowingTab == _gamePassSurface) _gamePassFeed.Load(force: true);
+            if (ShowingTab == _storeSurface) _storeFeed.Load(force: true);
+        }
+
+        void ISettingsHost.UninstallGame(Game game) => UninstallGame(game);
+
+        bool ISettingsHost.EpicSignedIn => _epicSignedIn;
+
+        void ISettingsHost.EditText(string title, string hint, string? current, Action<string?> save, bool multiline) =>
+            EditText(title, hint, current, save, multiline);
+
+        void ISettingsHost.OpenEpicSignIn() => OpenEpicSignIn(null);
+
+        void ISettingsHost.OpenSteamSignIn() => OpenSteamSignIn();
+
+        void ISettingsHost.OpenXboxSignIn() => OpenXboxSignIn();
+
+        void ISettingsHost.OpenStoreSetup() => OpenStoreSetup();
+
         /// <summary>
         /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: on,
         /// set up (sign out and back in), the admin prompt declined, or not done. The rows that offered it follow the new status.
@@ -304,6 +326,13 @@ namespace Scarlett.Pages
         }
 
         private void OpenSettings() => OpenSettingsAt(null);
+
+        /// <summary>Settings → Free up space from Downloads: Storage, largest games first, on every drive.</summary>
+        private void OpenStorageToFreeSpace()
+        {
+            _storageSettings?.ShowAllLargestFirst();
+            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.StorageId, null, InCategory: true, new Dictionary<string, string>()));
+        }
 
         /// <summary>Open Settings at <paramref name="start"/> (a category, possibly entered), or at the top.</summary>
         private async void OpenSettingsAt(SettingsView.Position? start)
@@ -344,11 +373,5 @@ namespace Scarlett.Pages
 
         /// <summary>Save the layout choice and, when Settings is open in the other layout, switch it there.</summary>
         private void SetSettingsLayout(bool hub) => _settings.SetLayout(hub);
-
-        private async void OpenXboxApp()
-        {
-            if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("xbox://")))
-                ShowToast(L10n.Get("InstallTheXboxAppToSignIn"));
-        }
     }
 }
