@@ -106,6 +106,8 @@ namespace Scarlett.Pages
             {
                 Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
             });
+            // Its pages open in Settings or on the menu; its categories are registered below.
+            _controllerPages = new ControllerPages(this, _settings);
             _tour = new WelcomeTourSurface(this, _surfaces, _homeSurface, _librarySurface, _gameMenu, new WelcomeTourParts
             {
                 WelcomeTour = WelcomeTour, TourDim = TourDim, TourRing = TourRing, WelcomeTourMenuHost = WelcomeTourMenuHost,

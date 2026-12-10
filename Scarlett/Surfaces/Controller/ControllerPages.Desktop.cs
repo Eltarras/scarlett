@@ -3,39 +3,23 @@ using Scarlett.Controls;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
-using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
     /// <summary>
     /// Desktop controls in the Controller panel: the Desktop map's pages (the assign page for one of its buttons, a
-    /// group's table, and "Pointer and sticks" below the picture), and the way in from the layout card. The Desktop map is
+    /// group's table, and "Pointer and sticks" below the picture), and the rows Settings → Desktop controls shows
+    /// (<see cref="DesktopControlsSettingsRows"/>). The Desktop map is
     /// chosen in the map chooser like any other map (<see cref="ControllerMap.EditingDesktop"/>); what runs it is
     /// DesktopControlsService. Every change is a copy of the settings put in place by <see cref="ControllerMap.ChangeDesktop"/>.
     /// </summary>
-    public sealed partial class ShellPage
+    internal sealed partial class ControllerPages
     {
-        /// <summary>The place <see cref="GoTo"/> takes for Settings → Controller on the Desktop map.</summary>
-        private const string DesktopMapPlace = "desktopControls";
-
-        /// <summary>"Change the layout" on the layout card (raised on the UI thread): Scarlett to the front on the Desktop map.</summary>
-        private void OnDesktopLayoutRequested() => App.ShowTabFromRedirect(DesktopMapPlace);
-
-        /// <summary>
-        /// Settings → Controller with the Desktop map on the picture page. Called by <see cref="GoTo"/> after it closed
-        /// every panel, so Settings opens fresh (and its closing puts the map underneath back, as always).
-        /// </summary>
-        private void OpenDesktopMapSettings()
-        {
-            ControllerMap.EditingDesktop = true;
-            OpenSettingsAt(new SettingsView.Position(SettingsViewModel.ControllerId, null, true, new Dictionary<string, string>()));
-        }
-
         /// <summary>The line under "Pointer and sticks": "Off", or "Pointer 50%  ·  Scroll 50%".</summary>
-        private static string DesktopControlsSummary()
+        internal static string DesktopControlsSummary()
         {
             var settings = ControllerMap.Desktop;
             return settings.Enabled
@@ -58,7 +42,7 @@ namespace Scarlett.Pages
             // A back paddle without chip remapping: the device's own software decides what it sends.
             if (!ControllerMap.DesktopChangeable(id))
             {
-                ShowToast(L10n.Get("AssignThisButtonInYourDeviceControllerSoftware"));
+                _host.ShowToast(L10n.Get("AssignThisButtonInYourDeviceControllerSoftware"));
                 return;
             }
             string title = DesktopAssignTitle(id);
@@ -158,34 +142,6 @@ namespace Scarlett.Pages
 
         // ── Settings → Desktop controls ─────────────────────────────────
 
-        /// <summary>The row labels Settings → Desktop controls was last built with, to tell when rows came or went.</summary>
-        private string? _desktopSettingsShape;
-        private bool _desktopSettingsWatched;
-
-        /// <summary>
-        /// Settings → Desktop controls, a category of its own so the feature is easy to find: the same rows as the page
-        /// under the Desktop map's picture, plus a way to that picture. Rows come and go with aim assist and the app
-        /// lists, so a change that alters them builds Settings again (the focus stays on its row by label).
-        /// </summary>
-        private IReadOnlyList<PadRow> DesktopControlsSettingsRows()
-        {
-            var rows = DesktopControlsRows(withMapRow: true);
-            _desktopSettingsShape = Shape(rows);
-            if (!_desktopSettingsWatched)
-            {
-                _desktopSettingsWatched = true;
-                ControllerMap.Changed += () => DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (ActiveSettings is { } settings && _desktopSettingsShape != null
-                        && _desktopSettingsShape != Shape(DesktopControlsRows(withMapRow: true)))
-                        settings.Rebuild();
-                });
-            }
-            return rows;
-
-            static string Shape(List<PadRow> rows) => string.Join("\n", rows.Select(row => (row.Header ? "#" : "") + row.Label));
-        }
-
         /// <summary>"Edit the Desktop map": the controller picture on the Desktop map, as a page in Settings.</summary>
         private PadRow DesktopMapRow() => new()
         {
@@ -195,7 +151,7 @@ namespace Scarlett.Pages
             Invoke = () =>
             {
                 ControllerMap.EditingDesktop = true;
-                PushSettingsPage(NewPicturePage(inSettings: true), L10n.Get("DesktopMap"), null, wide: true);
+                _settings.OpenPage(NewPicturePage(inSettings: true), L10n.Get("DesktopMap"), null, wide: true);
             },
         };
 
@@ -204,7 +160,7 @@ namespace Scarlett.Pages
         /// withMapRow: Settings → Desktop controls, which also leads to the Desktop map's picture (the page under the
         /// picture itself does not need the way back to it).
         /// </summary>
-        private List<PadRow> DesktopControlsRows(bool withMapRow = false)
+        internal List<PadRow> DesktopControlsRows(bool withMapRow = false)
         {
             static DesktopControlsSettings Desktop() => ControllerMap.Desktop;
             // Every change is made to a copy: the settings in use are read on another thread.
@@ -342,7 +298,7 @@ namespace Scarlett.Pages
         /// Desktop controls in a game instead of its own controls, as a switch: in the game's options (≡) and below its
         /// map's picture in Settings → Controller. Kept by the game's key (DesktopControlsSettings.OnGames).
         /// </summary>
-        private static PadRow DesktopInGameRow(Game game) => new()
+        internal static PadRow DesktopInGameRow(Game game) => new()
         {
             Label = L10n.Get("DesktopInGame"),
             Detail = L10n.Get("DesktopInGameDetail"),

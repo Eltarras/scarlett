@@ -10,13 +10,13 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Scarlett.Pages
+namespace Scarlett.Surfaces
 {
     // Controller settings: stick dead zones and vibration strength on the Ally's controller chip, kept like the trigger
-    // actuation beside them (ShellPage.ControllerMaps.cs): a default and per-game values. Vibration is stepped on the
+    // actuation beside them (ControllerPages.Triggers.cs): a default and per-game values. Vibration is stepped on the
     // Adjust page under the picture; the dead zones have a page of their own (opened from there and from the stick clicks'
     // own menus), where the sticks only move the picture. Nothing is written to the chip until one is changed here.
-    public sealed partial class ShellPage
+    internal sealed partial class ControllerPages
     {
         /// <summary>Whether this Ally's controller chip takes dead zones and vibration strength from Scarlett.</summary>
         private static bool FeelAdjustable => Services.Devices.Handheld.Current.ControllerConfig?.Feel == true;
@@ -94,7 +94,7 @@ namespace Scarlett.Pages
             {
                 var hints = new List<(string, string)> { ("↑↓", L10n.Get("Move")), ("←→", L10n.Get("ChangeValue")) };
                 if (panel.List.Current?.Invoke != null) hints.Add(("A", L10n.Get("Select")));
-                if (!_gameMenu.IsOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
+                if (!_host.GameMenuOpen) hints.Add(("LB / RB", L10n.Get("SwitchCategory")));
                 hints.Add(("B", L10n.Get("Back")));
                 var array = hints.ToArray();
                 panel.SettingsHints = array;
@@ -142,7 +142,7 @@ namespace Scarlett.Pages
                 hold?.Dispose();
                 hold = null;
             }
-            panel.Loaded += (_, _) => hold ??= StickNavigation.Suspend(() => TakesController(panel));
+            panel.Loaded += (_, _) => hold ??= StickNavigation.Suspend(() => _host.TakesController(panel));
             panel.Unloaded += (_, _) => Release();
             panel.Closed += Release;
         }
@@ -180,16 +180,11 @@ namespace Scarlett.Pages
             {
                 // Followed on every frame (also while another page is over this one), so only a real crossing pulses.
                 var ring = (stickLeft ? left : right).Update(x, y, zone.Inner, zone.Outer, Environment.TickCount64);
-                if (ring == StickRing.None || !shown || FeelNote() != null || !TakesController(panel)) return;
+                if (ring == StickRing.None || !shown || FeelNote() != null || !_host.TakesController(panel)) return;
                 if (ring == StickRing.Outer) StickPulse.Pulse(stickLeft, OuterPulseStrength, OuterPulseMs);
                 else StickPulse.Pulse(stickLeft, InnerPulseStrength, InnerPulseMs);
             };
         }
-
-        /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
-        private bool TakesController(PadPanel panel) =>
-            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null
-            && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         /// <summary>One stick's inner or outer dead zone as a stepper.</summary>
         private static PadRow DeadZoneRow(Game? map, bool left, bool outer) => new PadRow

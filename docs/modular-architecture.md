@@ -457,8 +457,9 @@ Progress:
   `StickLightingSettingsRows`, its group after them; `UpdatesSettingsRows`, the updates and about), the update check,
   repair, the tour and the recent log staying the shell's. What their rows still reach in the shell beyond
   `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
-  move out. What is left of Settings in ShellPage is the Controller and Desktop controls categories, registered in
-  `RegisterSettingsCategories`, which move with the controller map editor whose pages share their rows.
+  move out. Controller and Desktop controls (`ControllerSettingsRows`, the category with the picture page as its own;
+  `DesktopControlsSettingsRows`, its one group and the rebuild when its rows come or go) are given the controller map
+  editor, whose pages share their rows, so no Settings category is registered in ShellPage any more.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
   and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
   for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the
@@ -466,6 +467,14 @@ Progress:
   everything out again, so each change does what it did, in the same order. Both events are between Scarlett's own
   screens, not offered to plugins ([host-events.md](host-events.md#between-scarletts-own-screens)). It's the bus's
   first subscriber. Settings rebuilding itself after a change is still the row's own call.
+- **Controller map editor** (branch `controller-pages`). The picture page, the label menus, the assign pages and key
+  pickers, the map chooser, triggers, sticks and vibration, gyro aiming and the Desktop map's pages moved out of
+  ShellPage into `ControllerPages` (`Scarlett/Surfaces/Controller/`, one file per part), which Settings → Controller,
+  Settings → Desktop controls and the in-game menu share. It opens its pages in Settings through `SettingsSurface` and
+  reaches the shell through `IShellHost`, which gained whether the in-game menu is open, opening a panel on it, and
+  whether a page is the one the controller drives (the panel stack, the sleep screen and the control switch are the
+  shell's); the trigger values the in-game menu shows are static on `ControllerPages` and left `IShellHost`. The way
+  in from desktop controls' layout card (`GoTo` with the Desktop map place, `OpenDesktopMapSettings`) stays the shell's.
 
 Progress:
 - **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or

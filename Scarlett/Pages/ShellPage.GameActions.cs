@@ -34,7 +34,7 @@ namespace Scarlett.Pages
             });
             // Desktop controls in place of the game's own controls: for a browser added to the Games tab, so Quick Resume can
             // switch to it. Apps have them on already (and off from the layout card).
-            AddGameAction("desktopControls", 200, g => !g.IsApp, DesktopInGameRow);
+            AddGameAction("desktopControls", 200, g => !g.IsApp, ControllerPages.DesktopInGameRow);
             // Apps get no game art.
             AddGameAction("artwork", 300, null, g => new PadRow { Label = L10n.Get("ChangeArtwork"), Detail = L10n.Get("PickCoverTileBannerOrLogo"), Glyph = "", Invoke = () => OpenArtMenu(g) });
             AddGameAction("details", 350, g => !g.IsApp, g => new PadRow { Label = L10n.Get("GameDetails"), Detail = L10n.Get("GameDetailsDescription"), Glyph = "\uE946", Invoke = () => OpenDetailsMenu(g) });
