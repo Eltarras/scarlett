@@ -70,8 +70,13 @@ ROG Ally to sleep with almost no battery drain.
   [IsThereAnyDeal](https://isthereanydeal.com) API key enables local-currency prices for more offers.
 - **In-game menu.** Use the Ally's Command Center button to open Scarlett's full-screen menu to resume,
   suspend or close a game and adjust performance, display and controller settings. The menu can pause the
-  current game while it is open. In Scarlett, Command Center or View opens the same menu as a sidebar, for power,
-  the default power limits, display, sound and Settings. The performance overlay offers four layouts and an FPS counter.
+  current game while it is open. Over other apps, and over games with the in-game menu off, Command Center opens
+  Quick access, in place of Game Bar: a card beside the game, which keeps running, opening on the game's Resume, Home,
+  Suspend and Close game, what else is open and what you played lately, with Command Center's tiles one tab along.
+  In Scarlett, Command Center or View opens the same Quick access card over Home, on what is open and what you played
+  lately, with Command Center's tiles, controller, sound, power and Settings one tab along. Command Center's tiles
+  are a board you can edit: move them, make them wide or normal, remove them and add others. The performance overlay
+  offers four layouts and an FPS counter.
 - **Ally controls.** Use Armoury Crate's performance modes or let Scarlett set separate per-game power limits
   for battery and plugged-in play. Remap controller inputs, including the back buttons. The **Scarlett
   Command Center** Game Bar widget offers power modes and quick controls for display resolution, refresh rate,
@@ -249,7 +254,10 @@ import the release certificate first if you have it).
 - Use **Settings → About → Recent log** to read or copy the latest log entries. **Settings → Updates → Repair Scarlett** downloads the latest verified installer when a compatible release is available.
 - To switch back to the Xbox home screen, go to **Gaming → Xbox mode → Choose home app** in Windows Settings
   and select **Xbox**.
-- To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett.
+- To leave Xbox mode, go to **Settings → System → Switch to desktop mode** in Scarlett (or the **System** tab of Quick
+  access). Scarlett keeps running in the background with no window, so the device buttons and Quick access still open
+  on the desktop; Quick access then offers **Back to Scarlett** (back to Xbox mode) and **Close Scarlett** (closes it
+  completely; the buttons do nothing until it is opened again). On a living-room PC the row is **Close Scarlett**.
 
 Found a bug? Please open an issue with the steps to reproduce it and your log.
 For questions and help with setup, ask on the [Scarlett Discord](https://discord.gg/aXgXAAMtWu).

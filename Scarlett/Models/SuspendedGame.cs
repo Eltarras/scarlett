@@ -10,6 +10,12 @@ namespace Scarlett.Models
         /// <summary>Process ids with their start times (so a reused id isn't mistaken for the game).</summary>
         public List<int> Pids { get; set; } = new();
         public List<long> Starts { get; set; } = new();
+        /// <summary>
+        /// The process that had the game's window when it was frozen, with its start time; 0 when there was none (or the
+        /// entry is from an older build). With that process gone the game is gone, whatever helper of it is still there.
+        /// </summary>
+        public int WindowPid { get; set; }
+        public long WindowStart { get; set; }
         public System.DateTime At { get; set; }
         /// <summary>Scarlett pressed Esc before suspending: press it again after resuming.</summary>
         public bool Paused { get; set; }

@@ -53,8 +53,24 @@ namespace Scarlett.Surfaces
         /// <summary>Back to Home.</summary>
         void GoHome();
 
-        /// <summary>The content can't move further that way: the cursor goes to the header (Up), or to the rail (Left) on a screen with one.</summary>
-        void LeaveContent(PadButton button);
+        /// <summary>
+        /// The region the cursor is on can't use <paramref name="button"/> itself (the top of the grid, the end of the
+        /// cards): the cursor goes where the named moves send it from there (docs/layout-renderer.md, section 7), and
+        /// stays when they name nowhere. A press that isn't a direction or B does nothing.
+        /// </summary>
+        void Leave(PadButton button);
+
+        /// <summary>
+        /// The region of <paramref name="surface"/> the cursor is on, by its ID, and its place there (the hero's buttons:
+        /// Play 0, Options 1); a null region when the screen isn't showing or the cursor is on the header.
+        /// </summary>
+        (string? Region, int Place) Cursor(ISurface surface);
+
+        /// <summary>
+        /// The cursor moves onto a region of the showing screen (null: where the screen starts), at a place in it, with
+        /// the ring, the footer and the sound a move has. A region moving its own pick (the next card) calls it too.
+        /// </summary>
+        void MoveCursor(string? region = null, int place = 0);
 
         /// <summary>A game by its name: its page when it's in the library, its store page otherwise.</summary>
         void OpenTitle(string title);
@@ -80,9 +96,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>The cursor is on the screen's search bar, typing or not.</summary>
         bool SearchHasCursor(ISurface surface);
-
-        /// <summary>The cursor moves onto the showing screen's search bar (Up from the top of its content).</summary>
-        void SelectSearch();
 
         /// <summary>The cursor moves onto the search bar and typing starts (Y).</summary>
         void BeginSearch();
@@ -134,26 +147,11 @@ namespace Scarlett.Surfaces
 
         void ShowToast(string text, int ms = 3000, bool spinner = false);
 
+        /// <summary>The toast goes at once (a check that showed one is over and a page follows).</summary>
+        void HideToast();
+
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
         void OpenStorageToFreeSpace();
-
-        /// <summary>
-        /// Which of the buttons above the screen's content has the cursor (Home's hero: its main button 0, Options 1), or -1
-        /// when the cursor isn't on them or the screen isn't showing.
-        /// </summary>
-        int HeroCursor(ISurface surface);
-
-        /// <summary>The screen is showing and the cursor is on its Quick Resume cards (Home's strip or panel).</summary>
-        bool StripHasCursor(ISurface surface);
-
-        /// <summary>The cursor moves onto the button above the content at that place (Home's hero).</summary>
-        void SelectHero(int index);
-
-        /// <summary>The cursor moves onto the Quick Resume card at that place.</summary>
-        void SelectStrip(int index);
-
-        /// <summary>The cursor moves back into the showing screen's content (Home's row).</summary>
-        void SelectContent();
 
         /// <summary>Shows the Library tab.</summary>
         void OpenLibrary();
@@ -173,6 +171,19 @@ namespace Scarlett.Surfaces
         /// <summary>The screen over the others closed: the one below gets the cursor back.</summary>
         void CloseOverlay(ISurface overlay);
 
+        /// <summary>
+        /// A screen opens over everything Scarlett shows, open panels included (Quick access's card over Settings): it has
+        /// the controller ahead of them until it closes, and they stay as they are under it. A panel it opens goes over it.
+        /// </summary>
+        void OpenOverPanels(ISurface overlay);
+
+        /// <summary>
+        /// Closes the panels opened over <paramref name="overlay"/> (from it), leaving those it was opened over as they are;
+        /// for a screen opened the usual way (<see cref="OpenOverlay"/>), every panel. Before <see cref="CloseOverlay"/>:
+        /// for one that isn't open (closed already), nothing closes.
+        /// </summary>
+        void ClosePanelsOver(ISurface overlay);
+
         /// <summary>What the game page's Back button names: the View all grid it was opened from, otherwise the tab.</summary>
         string BackLabel { get; }
 
@@ -187,6 +198,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>Play on the game page: starts its game (or returns to it, or resumes it), the page turning into the loading screen.</summary>
         void Launch();
+
+        /// <summary>
+        /// Starts a library game or app at once, as Play on its page does (<see cref="Launch"/>): its page opens and is
+        /// the loading screen straight away, with no second press. Scarlett is expected to be in front already.
+        /// </summary>
+        void StartGame(Game game);
 
         /// <summary>A press while the game page is the loading screen (B cancels; Y and A answer what a launcher shows).</summary>
         void LoadingScreenInput(PadButton button);
@@ -230,25 +247,43 @@ namespace Scarlett.Surfaces
         /// <summary>How long the Quick Resume screen shows before the game comes to the front.</summary>
         TimeSpan ResumeTransitionTime { get; }
 
-        /// <summary>Desktop mode: Scarlett leaves Xbox mode and closes.</summary>
+        /// <summary>
+        /// "Switch to desktop mode": Scarlett leaves Xbox mode and stays in the background for Quick access where it may
+        /// (DesktopMode); elsewhere (a living-room PC, the dev modes) it closes, as it always did.
+        /// </summary>
         void ExitToDesktop();
+
+        /// <summary>Scarlett runs in the background on the desktop, its window hidden (DesktopMode.Active).</summary>
+        bool InDesktopMode { get; }
+
+        /// <summary>What the menu's Power card offers for desktop mode (DesktopModeRules.PowerRow).</summary>
+        DesktopPowerRow DesktopModeRow { get; }
+
+        /// <summary>
+        /// Back to Scarlett from desktop mode: Windows is asked to enter Xbox mode, then Scarlett shows at Home and
+        /// <paramref name="then"/> runs. Nothing happens if the user stays on the desktop.
+        /// </summary>
+        void BackToScarlett(Action? then);
+
+        /// <summary>Scarlett closes (MainWindow.ShutDown, then the process exits).</summary>
+        void CloseScarlett();
 
         void OpenSettings();
 
         /// <summary>The controller map for a game (null: the default game map), as a panel.</summary>
         void OpenControllerMap(Game? game);
 
-        /// <summary>The controller takes trigger actuation points.</summary>
-        bool TriggersAdjustable { get; }
+        /// <summary>Scarlett's menu is open, over a game or over Home.</summary>
+        bool GameMenuOpen { get; }
 
-        /// <summary>How far each trigger is pulled before it counts as fully pressed, for a game's map (null: the default).</summary>
-        (int Left, int Right) TriggerPoints(Game? game);
+        /// <summary>A panel on Scarlett's menu while it is open (B goes back to the page before).</summary>
+        void OpenOnGameMenu(PadPanel panel);
 
-        /// <summary>A trigger's actuation point as Settings → Controller names it.</summary>
-        string TriggerValue(Game? game, bool left);
-
-        /// <summary>Moves a trigger's actuation point a step, and writes it to the controller.</summary>
-        void AdjustTrigger(Game? game, bool left, int step);
+        /// <summary>
+        /// The panel is the page the controller drives now: Settings' page on top, or the top panel on Scarlett's menu. Not
+        /// while a screen opened over the panels has the controller (<see cref="OpenOverPanels"/>).
+        /// </summary>
+        bool TakesController(PadPanel panel);
 
         /// <summary>The frame counter's one-time setup.</summary>
         void RunFpsSetup();
@@ -258,6 +293,12 @@ namespace Scarlett.Surfaces
 
         /// <summary>The panel on top, while one is open.</summary>
         FrameworkElement? TopPanel { get; }
+
+        /// <summary>The panel is on the panel stack, on top or under another.</summary>
+        bool IsPanelOpen(PadPanel panel);
+
+        /// <summary>The tab showing, under whatever is open over it.</summary>
+        ISurface ShowingTab { get; }
 
         /// <summary>The button is held down on the controller.</summary>
         bool ButtonHeld(PadButton button);
@@ -317,6 +358,16 @@ namespace Scarlett.Surfaces
 
         /// <summary>Shows the section at that place (the cursor moved onto it).</summary>
         void SelectRail(int index);
+    }
+
+    /// <summary>
+    /// A screen whose regions aren't just its content: Home's from its layout, the Library's, Game Pass's and the
+    /// Store's written in code for now (<see cref="Scarlett.Layout.ScreenRegions"/>). A screen without it is one region.
+    /// </summary>
+    internal interface IFocusSurface
+    {
+        /// <summary>The screen's regions and their moves, for the shell's one cursor.</summary>
+        Scarlett.Layout.FocusGraph Focus { get; }
     }
 
     /// <summary>A screen whose picked game ≡ Options is for (Home's hero, the tile under the cursor on the Library, Game Pass and the Store).</summary>

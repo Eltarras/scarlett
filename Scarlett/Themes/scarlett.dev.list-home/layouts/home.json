@@ -1,0 +1,35 @@
+{
+  "surface": "home",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "focus": { "start": "games", "enter": {
+        "down": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "games" ],
+        "back": [ { "id": "buttons", "when": { "feed": "home.hero" } }, "games" ] } },
+      "margin": [48, 96, 48, 56],
+      "columns": [420, "*"],
+      "columnSpacing": 40,
+      "children": [
+        { "type": "layer", "column": 0, "children": [
+          { "type": "shape", "fill": "surfaceSunken", "opacity": 0.72, "radius": "radiusLarge" },
+          { "type": "list", "id": "games", "margin": [8, 8, 8, 8], "spacing": 6, "items": "home.games", "selected": "home.selected",
+            "itemTemplate": "game-list-row", "previous": "home.previous", "next": "home.next", "activate": "home.open", "y": "home.close",
+            "right": "buttons",
+            "trailing": { "type": "grid", "margin": [12, 14, 12, 14], "children": [
+              { "type": "text", "text": "Full library", "size": "body", "weight": "semiBold", "color": "textStrong" } ] } },
+          { "type": "part", "name": "home.empty", "align": "center" } ] },
+        { "type": "grid", "column": 1, "rows": ["auto", "auto", "auto", "*"], "rowSpacing": 16, "children": [
+          { "type": "layer", "row": 0, "children": [
+            { "type": "template", "name": "game-details-pane", "data": "home.hero", "when": { "feed": "home.hero" } },
+            { "type": "stack", "spacing": 8, "when": { "feed": "home.hero", "not": true }, "children": [
+              { "type": "text", "text": "All your games", "size": "title", "weight": "bold", "color": "textStrong" },
+              { "type": "text", "text": "Open the Library to see everything Scarlett found.", "size": "body", "color": "textSecondary" } ] } ] },
+          { "type": "stack", "row": 1, "orientation": "horizontal", "spacing": 12, "children": [
+            { "type": "part", "name": "home.hero.buttons", "id": "buttons", "left": "games", "down": ["strip", "dock", "games"], "back": "games" },
+            { "type": "part", "name": "home.hero.stats", "alignY": "center" } ] },
+          { "type": "part", "name": "home.quickResume.strip", "id": "strip", "row": 2, "up": "buttons", "left": "games", "back": "games" },
+          { "type": "part", "name": "home.quickResume.dock", "id": "dock", "row": 3, "alignX": "left", "width": 420, "up": "buttons", "left": "games", "back": "games" } ] }
+      ]
+    }
+  }
+}

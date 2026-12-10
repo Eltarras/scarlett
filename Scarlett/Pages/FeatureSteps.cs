@@ -457,7 +457,7 @@ namespace Scarlett.Pages
                 for (int i = 0; i < browse.Count; i++)
                     browse[i].Button.BorderBrush = i == index ? OnboardingPage.White : OnboardingPage.Outline;
                 // A paragraph of text, so it is swapped straight away (no ShowPreviewSoon).
-                preview.Child = ShellPage.HibernateInfo(mode);
+                preview.Child = SleepSettingsRows.HibernateInfo(mode);
             }
 
             foreach (var (mode, label) in new[]

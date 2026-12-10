@@ -1,0 +1,324 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Scarlett.Controls;
+using Scarlett.HostApi;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Services.Power;
+using Scarlett.Theming;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// Settings → Performance: who controls performance and the apps kept running beside it, the AMD driver's graphics
+    /// options, Lossless Scaling, and the power defaults. Its rows follow the control apps that start or stop while
+    /// Settings is open.
+    /// </summary>
+    internal sealed class PerformanceSettingsRows : SettingsRowsBase
+    {
+        /// <summary>The control apps the Performance control rows were built with (choices and keep rows, by id), to tell when they changed.</summary>
+        private string? _controlChoicesShown;
+
+        /// <summary>The control switch: the Performance control row starts it, and its rows wait while one runs.</summary>
+        private readonly ControlSwitchFlow _controlSwitch;
+
+        public PerformanceSettingsRows(SettingsRowsContext context, ControlSwitchFlow controlSwitch) : base(context) => _controlSwitch = controlSwitch;
+
+        public override void Register()
+        {
+            AddCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
+                () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
+            AddRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
+            AddRows("performance.graphics", SettingsViewModel.PerformanceId, 100, GraphicsSettingsRows);
+            AddRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 200, LosslessScalingSettingsRows);
+            AddRows("performance.power", SettingsViewModel.PerformanceId, 300, PerformancePowerRows);
+        }
+
+        /// <summary>Settings opened: control apps that start or stop while it is open show in the Performance control row.</summary>
+        public void SettingsOpened()
+        {
+            PowerService.ControlStatusChanged -= OnControlStatusChanged;
+            PowerService.ControlStatusChanged += OnControlStatusChanged;
+        }
+
+        /// <summary>Settings closed: control apps starting or stopping no longer concern its rows.</summary>
+        public void SettingsClosed() => PowerService.ControlStatusChanged -= OnControlStatusChanged;
+
+        /// <summary>
+        /// While Settings is open: a control app started or stopped. Its rows follow without moving the focus: the values
+        /// and notes are read again, or the rows are built again when the Performance control list itself changed. Left
+        /// alone while a switch runs (its window is up, and Settings is built again when it ends).
+        /// </summary>
+        private void OnControlStatusChanged()
+        {
+            if (_controlSwitch.Running || Settings.Active is not { } settings) return;
+            if (_controlChoicesShown != null && _controlChoicesShown != ControlSwitchFlow.ControlChoicesKey()) settings.Rebuild();
+            else settings.Refresh();
+        }
+
+        /// <summary>On a living-room PC the Performance control row only stays while Scarlett still holds an Ally's power, so it can be handed back.</summary>
+        private static bool ShowDeviceControl() => PowerService.Backend != null && (!DeviceProfile.IsLivingRoom || PowerService.ScarlettControl);
+
+        /// <summary>Performance control and, under it, the apps kept running beside it (performance.control).</summary>
+        private PadRow[] PerformanceControlRows() => ShowDeviceControl() ? [PerformanceControlRow(), .. KeepAppRows()] : [];
+
+        /// <summary>The power defaults, where Scarlett can set power (performance.power).</summary>
+        private PadRow[] PerformancePowerRows()
+        {
+            if (!PowerService.Supported) return [];
+            var rows = new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("Power")),
+                // The same rows as the View-button System panel: watts under Scarlett's control, modes under Armoury Crate.
+                DefaultPowerRow(PowerSource.Battery, stepper: true),
+                DefaultPowerRow(PowerSource.Plugged, stepper: true),
+                CpuBoostRow(),
+            };
+            if (Services.Devices.Handheld.Current.Thermal?.Available == true) rows.Add(FanModeRow());
+            rows.Add(ChargeLimitRow());
+            return rows.ToArray();
+        }
+
+        /// <summary>
+        /// Who controls performance and the built-in controls: Scarlett, or one of the control apps found on the device
+        /// (the maker's first). Always a list to pick from, never a two-way switch stepped with ←/→: every switch is an
+        /// admin prompt, so getting to the app you want never goes through another one. While an app outside the list
+        /// has the device (Handheld Companion), its name shows as the value and no option is ticked. Other control apps
+        /// that run beside the one in control are named in a quiet line, with what they both act on.
+        /// </summary>
+        private PadRow PerformanceControlRow()
+        {
+            var choices = PowerService.ControlChoices;
+            _controlChoicesShown = ControlSwitchFlow.ControlChoicesKey();
+            var options = new List<string> { "Scarlett" };
+            options.AddRange(choices.Select(app => app.Name));
+            int Current()
+            {
+                if (PowerService.ScarlettControl) return 0;
+                string owner = PowerService.ControlOwner.Id;
+                for (int i = 0; i < choices.Count; i++)
+                    if (choices[i].Id == owner) return i + 1;
+                return -1;
+            }
+            // The app in control, chosen again: the switch to it runs again and turns off the switchable apps running
+            // beside it that aren't kept (one approval). Nothing to turn off: nothing happens, as for any other picker.
+            List<string> ToTurnOff(int i)
+            {
+                if (i == 0 || i != Current()) return new List<string>();
+                var status = PowerService.ControlStatus;
+                return ControlSwitchFlow.NotKept(status).Where(app => app.Scripted && app.Id != choices[i - 1].Id).Select(app => app.Name).ToList();
+            }
+            UIElement OptionPreview(int i)
+            {
+                string text = i == 0 ? L10n.Get("DeviceControlScarlettDescription")
+                    : L10n.Format("DeviceControlAppDescription", choices[i - 1].Name);
+                var preview = new StackPanel { Spacing = 10 };
+                preview.Children.Add(new TextBlock { Text = text, FontSize = TypeRamp.Subtitle, TextWrapping = TextWrapping.WrapWholeWords });
+                if (i == Current())
+                {
+                    preview.Children.Add(new TextBlock { Text = L10n.Get("DeviceControlInControlNow"), FontSize = TypeRamp.Body, Opacity = 0.7 });
+                    if (ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus) is { } also)
+                        preview.Children.Add(new TextBlock { Text = also, FontSize = TypeRamp.Body, Opacity = 0.7, TextWrapping = TextWrapping.WrapWholeWords });
+                    if (ToTurnOff(i) is { Count: > 0 } off)
+                        preview.Children.Add(new TextBlock { Text = L10n.Format("ChooseAgainToTurnOff0", ControlSwitchFlow.JoinNames(off)), FontSize = TypeRamp.Body, TextWrapping = TextWrapping.WrapWholeWords });
+                }
+                return preview;
+            }
+            return new()
+            {
+                Label = L10n.Get("PerformanceControl"), Glyph = "\uE945",
+                Detail = DeviceProfile.IsLivingRoom ? PowerService.Oem(L10n.Get("PerformanceControlLivingRoom"))
+                    : PowerService.UnavailableReason ?? PowerService.Oem(L10n.Get("PerformanceControlDescription")),
+                // Still switchable back to Armoury Crate on a device where Scarlett can't control power.
+                Enabled = PowerService.Supported || PowerService.ScarlettControl,
+                ChoiceList = true,
+                Options = options,
+                Selected = Current,
+                Value = () => PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware,
+                Note = () => ControlSwitchFlow.AlsoRunningNote(PowerService.ControlStatus),
+                // SwitchControl rebuilds Settings once the change is through.
+                Choose = i => _controlSwitch.SwitchControl(i == 0 ? null : choices[i - 1].Id),
+                ChooseAgain = i => ToTurnOff(i).Count > 0,
+                PreviewOption = OptionPreview,
+            };
+        }
+
+        /// <summary>
+        /// Under Performance control, one switch per app that can run beside the one in control on purpose (G-Helper for
+        /// its fans or lighting): kept, it is left alone by every switch and Scarlett stops asking about it.
+        /// </summary>
+        private static IEnumerable<PadRow> KeepAppRows()
+        {
+            foreach (var app in PowerService.KeepChoices)
+            {
+                string id = app.Id;
+                yield return new PadRow
+                {
+                    Label = L10n.Format("KeepAppRunning0", app.Name), Glyph = "\uE718", Indent = true,
+                    Detail = L10n.Format(app.Scripted ? "KeepAppRunningDescription0" : "KeepAppRunningUnscriptedDescription0", app.Name),
+                    IsOn = () => PowerService.IsKept(id),
+                    // SetKept raises ControlStatusChanged, which refreshes Settings (OnControlStatusChanged).
+                    Adjust = _ => PowerService.SetKept(id, !PowerService.IsKept(id)),
+                };
+            }
+        }
+
+        private static int[] ChargeLimits => Services.Devices.Handheld.ChargeLimitChoices;
+
+        /// <summary>Charge limit, through the same command the in-game menu and the Command Center widget use.</summary>
+        private static PadRow ChargeLimitRow()
+        {
+            static int Current() => SettingsStore.Data.ChargeLimit is int limit and > 0 ? limit : 100;
+            return new()
+            {
+                Label = L10n.Get("ChargeLimit"), Glyph = "",
+                Detail = L10n.Get("60Percent80Percent100PercentLowerIsKinder"),
+                Options = ChargeLimits.Select(limit => $"{limit}%").ToArray(),
+                Selected = () => Math.Max(0, Array.IndexOf(ChargeLimits, Current())),
+                // The limit is only saved once the device took it, so the row keeps showing the truth if it didn't.
+                Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "charge", ["v"] = ChargeLimits[i] }),
+                // The device can't be asked for its limit, and one set elsewhere (Armoury Crate, before Scarlett had the
+                // device) stays in force: until Scarlett sets one the row shows 100% and could be at 80%. So the option
+                // shown as current is sent again too; otherwise choosing 100% there would change nothing.
+                ChooseAgain = _ => true,
+            };
+        }
+
+        /// <summary>
+        /// "Scarlett · RSR off": who controls performance (where that can change), "G-Helper +1" while other control apps
+        /// run beside it, and RSR (where the driver has it).
+        /// </summary>
+        private static string PerformanceSummary()
+        {
+            var parts = new List<string>();
+            if (ShowDeviceControl())
+            {
+                int others = PowerService.ControlStatus.AlsoRunning.Count;
+                parts.Add((PowerService.ScarlettControl ? "Scarlett" : PowerService.OemSoftware) + (others > 0 ? $" +{others}" : ""));
+            }
+            var rsr = AmdGraphics.Read().Rsr;
+            if (rsr.Supported) parts.Add(L10n.Get(rsr.On ? "RsrOn" : "RsrOff"));
+            return string.Join(" · ", parts);
+        }
+
+        private IReadOnlyList<PadRow> GraphicsSettingsRows()
+        {
+            // Without the AMD driver's support a row can't be used ("Not available" before, now with the reason).
+            string? Unsupported(AmdGraphics.Feature f) => f.Supported ? null : L10n.Get("NotAvailableWithThisGraphicsDriver");
+            string? Needs(AmdGraphics.Feature f, string parent) => Unsupported(f) ?? (f.On ? null : L10n.Format("Needs0", L10n.Get(parent)));
+            string Amount(AmdGraphics.Feature f) => !f.Supported || !f.On || f.Max <= f.Min ? "—" : $"{100 * (f.Sharpness - f.Min) / (f.Max - f.Min)}%";
+            int Nudge(AmdGraphics.Feature f, int dir) => Math.Clamp(f.Sharpness + dir * Math.Max(1, (f.Max - f.Min) / 10), f.Min, f.Max);
+            void Report(string? error) { if (error != null) Host.ShowToast(error); }
+
+            return new List<PadRow>
+            {
+                PadRow.Section(L10n.Get("AMDRadeon")),
+                new() { Label = L10n.Get("Fsr4Upscaling"), Glyph = "",
+                    Detail = L10n.Get("Fsr4UpscalingDescription"),
+                    IsOn = () => AmdGraphics.Read().Fsr4.On, Blocked = () => Unsupported(AmdGraphics.Read().Fsr4),
+                    Adjust = _ => Report(AmdGraphics.SetFsr4(!AmdGraphics.Read().Fsr4.On)) },
+                new() { Label = L10n.Get("RSRRadeonSuperResolution"), Glyph = "",
+                    Detail = L10n.Get("RSRRadeonSuperResolutionDescription"),
+                    IsOn = () => AmdGraphics.Read().Rsr.On, Blocked = () => Unsupported(AmdGraphics.Read().Rsr),
+                    Adjust = _ => Report(AmdGraphics.SetRsr(!AmdGraphics.Read().Rsr.On, null)) },
+                new() { Label = L10n.Get("RSRSharpness"), Glyph = "",
+                    Stepper = true, Indent = true, Blocked = () => Needs(AmdGraphics.Read().Rsr, "RSRRadeonSuperResolution"),
+                    Value = () => Amount(AmdGraphics.Read().Rsr),
+                    Adjust = dir => { var f = AmdGraphics.Read().Rsr; if (f.On) Report(AmdGraphics.SetRsr(null, Nudge(f, dir))); } },
+                new() { Label = L10n.Get("FrameGenerationAFMF"), Glyph = "",
+                    Detail = L10n.Get("FrameGenerationAFMFDescription"),
+                    IsOn = () => AmdGraphics.Read().FrameGen.On, Blocked = () => Unsupported(AmdGraphics.Read().FrameGen),
+                    Adjust = _ => Report(AmdGraphics.SetFrameGen(!AmdGraphics.Read().FrameGen.On)) },
+                new() { Label = L10n.Get("ImageSharpening"), Glyph = "",
+                    Detail = L10n.Get("ImageSharpeningDescription"),
+                    IsOn = () => AmdGraphics.Read().Sharpening.On, Blocked = () => Unsupported(AmdGraphics.Read().Sharpening),
+                    Adjust = _ => Report(AmdGraphics.SetSharpening(!AmdGraphics.Read().Sharpening.On, null)) },
+                new() { Label = L10n.Get("SharpeningAmount"), Glyph = "",
+                    Stepper = true, Indent = true, Blocked = () => Needs(AmdGraphics.Read().Sharpening, "ImageSharpening"),
+                    Value = () => Amount(AmdGraphics.Read().Sharpening),
+                    Adjust = dir => { var f = AmdGraphics.Read().Sharpening; if (f.On) Report(AmdGraphics.SetSharpening(null, Nudge(f, dir))); } },
+            };
+        }
+
+        /// <summary>Settings → Performance: whether it was found, the shortcut Scarlett presses, and its own window.</summary>
+        private IReadOnlyList<PadRow> LosslessScalingSettingsRows()
+        {
+            LosslessScaling.Refresh();
+            var rows = new List<PadRow>
+            {
+                PadRow.Section("Lossless Scaling"),
+                new() { Label = L10n.Get("LosslessStatus"), Glyph = "", Fact = true,
+                    Detail = L10n.Get("LosslessStatusDescription"),
+                    Value = () => !LosslessScaling.Installed ? L10n.Get("LosslessNotFound") : L10n.Get(LosslessScaling.Running ? "Running" : "Installed") },
+            };
+            if (!LosslessScaling.Installed) return rows;
+            var shortcut = LosslessScaling.Shortcut;
+            rows.Add(new() { Label = L10n.Get("LosslessShortcut"), Glyph = "", Fact = true,
+                Detail = shortcut.Source switch
+                {
+                    LosslessShortcutSource.Settings => L10n.Get("LosslessShortcutFromSettings"),
+                    LosslessShortcutSource.Unsupported => L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""),
+                    _ => L10n.Get("LosslessShortcutDefault"),
+                },
+                Value = () => LosslessScaling.Shortcut is { Combo: not 0 } current ? ControllerMap.KeyName(current.Combo) : "—" });
+            rows.Add(new() { Label = L10n.Get("LosslessFrameGeneration"), Glyph = "\uE8B2", Fact = true,
+                Detail = L10n.Get("LosslessFrameGenerationSettingsDescription"),
+                Value = () => L10n.Get(LosslessScaling.SettingsEditable ? "LosslessFrameGenReady" : "LosslessFrameGenUnavailable") });
+            rows.Add(new() { Label = L10n.Get("LosslessOpen"), Glyph = "",
+                Detail = L10n.Get("LosslessOpenDescription"),
+                Invoke = () => LosslessScaling.Open(TimeSpan.Zero) });
+            return rows;
+        }
+
+        // Power: CPU boost and fan mode, through the same commands as the in-game menu and the Command Center widget.
+        // Like the power limits, they're Scarlett's only while it controls performance.
+
+        private static string? NeedsPerformanceControl() => PowerService.ScarlettControl ? null : L10n.Get("NeedsScarlettPerformanceControl");
+
+        private PadRow CpuBoostRow() => new()
+        {
+            Label = L10n.Get("CpuBoost"), Glyph = "",
+            Detail = L10n.Get("CpuBoostDescription"),
+            Blocked = NeedsPerformanceControl,
+            // Unreadable counts as on: Windows' plans boost unless told otherwise.
+            IsOn = () => CpuBoost.Get() ?? true,
+            Adjust = _ =>
+            {
+                if (CommandCenterBridge.Run(new JsonObject { ["t"] = "boost", ["on"] = !(CpuBoost.Get() ?? true) }) != null)
+                    Host.ShowToast(L10n.Get("CpuBoostNotChanged"));
+            },
+        };
+
+        private static PadRow FanModeRow() => new()
+        {
+            Label = L10n.Get("FanMode"), Glyph = "",
+            Detail = L10n.Get("FanModeDescription"),
+            Blocked = NeedsPerformanceControl,
+            Options = FanProfiles.Choices.Select(choice => L10n.Get(choice.Key)).ToArray(),
+            Selected = () => System.Array.FindIndex(FanProfiles.Choices, choice => choice.Id == FanProfiles.Normalize(SettingsStore.Data.FanMode)),
+            Choose = i => CommandCenterBridge.Run(new JsonObject { ["t"] = "fanMode", ["v"] = FanProfiles.Choices[i].Id }),
+        };
+
+        private static PadRow DefaultPowerRow(PowerSource source, bool stepper = false) => new()
+        {
+            Stepper = stepper,
+            Label = (source == PowerSource.Battery ? L10n.Get("DefaultOnBattery") : L10n.Get("DefaultPluggedIn"))
+                + (PowerService.ScarlettControl ? "" : L10n.Get("ModeSuffix")),
+            Detail = PowerService.Supported ? L10n.Get("OutsideGamesAndForGamesWithoutLimit") : PowerService.UnavailableReason,
+            Glyph = source == PowerSource.Battery ? "\uE859" : "\uE83E",
+            Enabled = PowerService.Supported,
+            Value = () => PowerService.Describe(PowerService.DefaultWatts(source)) + (PowerService.Source == source ? L10n.Get("NowSuffix") : ""),
+            // SetDefaultWatts saves the limit; Home, whose hero shows it, follows the change (setting.changed).
+            Adjust = dir =>
+            {
+                PowerService.SetDefaultWatts(source, PowerService.Step(PowerService.DefaultWatts(source), dir));
+                HostEvents.SettingChanged(source == PowerSource.Battery
+                    ? nameof(ScarlettSettingsData.DefaultWattsBattery) : nameof(ScarlettSettingsData.DefaultWattsPlugged));
+            },
+        };
+    }
+}

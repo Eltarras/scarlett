@@ -177,7 +177,7 @@ namespace Scarlett.Surfaces
             CloseAllPanels();
             _model.Start(CanShowTourMenu);
             _tourSkipSince = null;
-            if (!_host.HasFocus(_homeSurface)) _host.SelectContent(); // the tour starts on the game row
+            if (!_host.HasFocus(_homeSurface)) _host.MoveCursor(); // the tour starts on the game row
             WelcomeTour.Visibility = Visibility.Visible;
             _stack.ShowGuide(this);
             if (_tourTimer == null)
@@ -293,7 +293,8 @@ namespace Scarlett.Surfaces
         /// <summary>The part of the screen the current stop is about (null: dim everything).</summary>
         private FrameworkElement? TourTarget() => _model.Target switch
         {
-            WelcomeTourViewModel.RowTarget => RowHost,
+            // Under a development layout without the row, the layout's list of games stands in for it.
+            WelcomeTourViewModel.RowTarget => _homeSurface.RowStandIn ?? RowHost,
             WelcomeTourViewModel.OptionsTarget => OptionsButton,
             WelcomeTourViewModel.PanelTarget => _host.TopPanel,
             WelcomeTourViewModel.SystemTarget => HeaderPower,
@@ -301,7 +302,7 @@ namespace Scarlett.Surfaces
             WelcomeTourViewModel.TabsTarget => TabStripHost,
             WelcomeTourViewModel.LibraryTarget => LibraryView,
             WelcomeTourViewModel.QuickResumeTarget => HomeSurface.DockLayout && QrDock.Visibility == Visibility.Visible ? QrDock
-                : QrStripRow.Visibility == Visibility.Visible ? QrStripRow : RowHost,
+                : QrStripRow.Visibility == Visibility.Visible ? QrStripRow : _homeSurface.RowStandIn ?? RowHost,
             _ => null,
         };
 

@@ -1,6 +1,7 @@
 # Host events reference
 
-Status: **internal, phase 3**. The bus is built and fed, and nothing subscribes to it yet. Plugins get it in phase 6
+Status: **internal, phase 3**. The bus is built and fed. Scarlett's own screens subscribe to the two events between
+them ([below](#between-scarletts-own-screens)); nothing subscribes to the others yet. Plugins get it in phase 6
 through `scarlett.events.on(...)` (see [modular-architecture.md](modular-architecture.md#4-plugin-runtime)). Until
 phase 5 nothing here is public, so names and payloads can still change. Once they ship, a name never changes, and a
 changed payload gets a new name.
@@ -35,6 +36,35 @@ seen before takes any event, so after a restart a frozen game's first event can 
 - `device.sleep` and `device.wake` come from Enhanced sleep only. With Enhanced sleep off, Windows' own sleep isn't
   reported yet. The power notifications `OverlayService` gets (`QuickResume.OnSystemWake`) are where that would come
   from. Download mode's dark screen isn't sleep. The events fire when it ends in real sleep.
+
+## Between Scarlett's own screens
+
+Two events aren't offered to plugins (they aren't in `EventNames.All`). Settings publishes them, so its rows don't have
+to know which screens show a setting.
+
+| Name | Payload | When it fires | Source | Thread |
+| --- | --- | --- | --- | --- |
+| `setting.changed` | `Setting`: the setting's name in `ScarlettSettingsData` | A row in Settings changed a setting and saved it. | The Settings rows (`Saved`; the power defaults after `PowerService.SetDefaultWatts` has saved) | UI thread |
+| `artwork.cleared` | none | Settings → Library → Re-download all artwork deleted the cached art. | That row | UI thread |
+
+Who follows `setting.changed`, in the order they subscribed, all before the row's own code goes on:
+
+1. The shell applies the settings (navigation sounds, the header's clock and status). Every setting.
+2. Home draws its own part again: the hero and the row for `HideHomeGameLogos`, the hero for `MinimalHomeUi`,
+   `HidePlayStats` and `QuickResumeFrameHero`, Quick Resume's cards for `HomeQuickResume` and `QuickResumeClipsWhere`,
+   the hero's line for `DefaultWattsBattery` and `DefaultWattsPlugged` (Settings → Performance's power defaults).
+3. The Library builds again for `HidePlayStats`. It is made before Home, so it runs before it; the two don't touch
+   each other's views.
+4. The shell again: the tabs for `HideGamePass`, `HideStore` and `HideFriends`; every screen laid out again for
+   `HomeTileStyle`, `RecentCount`, `AchievementPopups`, `HomeQuickResume`, `HideEmulatedCartridges` and
+   `SteamGridDbApiKey` (which first forgets the art that wasn't found); the name for `ProfileName`; the update dot for
+   `UpdateNotify`; an update check for `AutoUpdate` turned on; the living room's power hand-back for `DeviceProfile`.
+
+For `artwork.cleared`, Home lets go of the hero's art and the shell lays every screen out again.
+
+A setting saved outside the Settings rows (first-run setup, the in-game menu, the Command Center widget) publishes
+neither: those places update what they change themselves, as before. `SettingsStore.Changed` still fires on every save,
+for the services that read the settings again.
 
 ## Subscribing
 

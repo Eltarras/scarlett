@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace Scarlett.Pages
 {
-    // Lossless Scaling (the player's own copy of a separate app): the in-game menu's card on the Performance tab and its
-    // rows in Settings → Performance. Shown only where it is installed; the work is in Services/LosslessScaling.cs.
+    // Lossless Scaling (the player's own copy of a separate app): the in-game menu's card on the Performance tab (its rows
+    // in Settings → Performance are PerformanceSettingsRows'). Shown only where it is installed; the work is in
+    // Services/LosslessScaling.cs.
     public sealed partial class ShellPage
     {
         /// <summary>The frame generation picked with ‹ › on the card, applied with A (each change restarts Lossless Scaling); null: none picked.</summary>
@@ -120,36 +121,6 @@ namespace Scarlett.Pages
         {
             ResumeFromMenu(unpause: false);
             LosslessScaling.Open(TimeSpan.FromMilliseconds(500));
-        }
-
-        /// <summary>Settings → Performance: whether it was found, the shortcut Scarlett presses, and its own window.</summary>
-        private IReadOnlyList<PadRow> LosslessScalingSettingsRows()
-        {
-            LosslessScaling.Refresh();
-            var rows = new List<PadRow>
-            {
-                PadRow.Section("Lossless Scaling"),
-                new() { Label = L10n.Get("LosslessStatus"), Glyph = "", Fact = true,
-                    Detail = L10n.Get("LosslessStatusDescription"),
-                    Value = () => !LosslessScaling.Installed ? L10n.Get("LosslessNotFound") : L10n.Get(LosslessScaling.Running ? "Running" : "Installed") },
-            };
-            if (!LosslessScaling.Installed) return rows;
-            var shortcut = LosslessScaling.Shortcut;
-            rows.Add(new() { Label = L10n.Get("LosslessShortcut"), Glyph = "", Fact = true,
-                Detail = shortcut.Source switch
-                {
-                    LosslessShortcutSource.Settings => L10n.Get("LosslessShortcutFromSettings"),
-                    LosslessShortcutSource.Unsupported => L10n.Format("LosslessShortcutUnsupported0", shortcut.Raw ?? ""),
-                    _ => L10n.Get("LosslessShortcutDefault"),
-                },
-                Value = () => LosslessScaling.Shortcut is { Combo: not 0 } current ? ControllerMap.KeyName(current.Combo) : "—" });
-            rows.Add(new() { Label = L10n.Get("LosslessFrameGeneration"), Glyph = "\uE8B2", Fact = true,
-                Detail = L10n.Get("LosslessFrameGenerationSettingsDescription"),
-                Value = () => L10n.Get(LosslessScaling.SettingsEditable ? "LosslessFrameGenReady" : "LosslessFrameGenUnavailable") });
-            rows.Add(new() { Label = L10n.Get("LosslessOpen"), Glyph = "",
-                Detail = L10n.Get("LosslessOpenDescription"),
-                Invoke = () => LosslessScaling.Open(TimeSpan.Zero) });
-            return rows;
         }
     }
 }

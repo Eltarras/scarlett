@@ -1,3 +1,4 @@
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
@@ -30,25 +31,28 @@ namespace Scarlett.Tests
             public int Downloads;
             public readonly Dictionary<Game, long> Played = new();
             public readonly List<string> Opened = new();
+            public readonly ContributionRegistry Registry = new();
             public readonly LibraryViewModel Model;
 
             public Harness()
             {
-                Model = new LibraryViewModel(() => LibraryCatalog.Build(Games, Hidden, Owned), () => Apps, () => Hidden, () => Achievements,
-                    () => Downloads, game => Played.TryGetValue(game, out var seconds) ? seconds : null,
-                    entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
+                // The built-ins as the app registers them; a collection's name is its resource key here.
+                LibraryCollections.Register(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Apps,
+                    () => Hidden, game => Played.TryGetValue(game, out var seconds) ? seconds : null, key => key);
+                Model = new LibraryViewModel(Registry, LibraryCollections.Point, () => LibraryCatalog.Build(Games, Hidden, Owned), () => Hidden,
+                    () => Achievements, () => Downloads, entry => Opened.Add("entry:" + entry.Name), game => Opened.Add("game:" + game.Name),
                     game => Opened.Add("achievements:" + game.Name), () => Opened.Add("recent"),
                     isApp => Opened.Add(isApp ? "add app" : "add game"), () => Opened.Add("add emulated"));
             }
 
-            /// <summary>Lays the rail out and picks a section.</summary>
-            public void Show(LibrarySection section)
+            /// <summary>Lays the rail out and picks an entry by its ID.</summary>
+            public void Show(string id)
             {
                 Model.LayOut();
-                Assert.True(Model.Run(LibraryViewModel.SelectSection, Model.Sections.ToList().IndexOf(section)));
+                Assert.True(Model.Run(LibraryViewModel.SelectSection, Model.Sections.ToList().IndexOf(id)));
             }
 
-            /// <summary>The picked section's tiles: a title or game by name, an achievement tile as "★ name", an extra by its tag.</summary>
+            /// <summary>The picked entry's tiles: a title or game by name, an achievement tile as "★ name", an extra by its tag.</summary>
             public string[] Tiles() => Model.List().Tiles.Select(tile => tile.Tag switch
             {
                 LibraryEntry entry => entry.Name,
@@ -100,9 +104,8 @@ namespace Scarlett.Tests
         {
             var h = Library();
             h.Model.LayOut();
-            Assert.Equal(new[] { LibrarySection.Installed, LibrarySection.AllGames, LibrarySection.Emulated, LibrarySection.Achievements,
-                LibrarySection.Apps, LibrarySection.Downloads, LibrarySection.Hidden }, h.Model.Sections);
-            Assert.Equal(LibrarySection.Installed, h.Model.Section);
+            Assert.Equal(new[] { "installed", "allGames", "emulated", "achievements", "apps", "downloads", "hidden" }, h.Model.Sections);
+            Assert.Equal(LibraryViewModel.Installed, h.Model.Section);
             Assert.Same(h.Model.Sections, h.Model.Read(LibraryViewModel.SectionsFeed));
         }
 
@@ -113,22 +116,22 @@ namespace Scarlett.Tests
             h.Achievements = null;
             h.Hidden.Clear();
             h.Model.LayOut();
-            Assert.Equal(new[] { LibrarySection.Installed, LibrarySection.AllGames, LibrarySection.Emulated,
-                LibrarySection.Apps, LibrarySection.Downloads }, h.Model.Sections);
+            Assert.Equal(new[] { LibraryViewModel.Installed, LibraryViewModel.AllGames, LibraryViewModel.Emulated,
+                LibraryViewModel.Apps, LibraryViewModel.Downloads }, h.Model.Sections);
         }
 
         [Fact]
         public void ThePickedSectionIsKeptAcrossALayOutAndClampedAtTheEnd()
         {
             var h = Library();
-            h.Show(LibrarySection.Apps);
+            h.Show(LibraryViewModel.Apps);
             h.Model.LayOut();
-            Assert.Equal(LibrarySection.Apps, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Apps, h.Model.Section);
 
-            h.Show(LibrarySection.Hidden);
+            h.Show(LibraryViewModel.Hidden);
             h.Hidden.Clear();
             h.Model.LayOut();
-            Assert.Equal(LibrarySection.Downloads, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Downloads, h.Model.Section);
         }
 
         [Fact]
@@ -136,21 +139,21 @@ namespace Scarlett.Tests
         {
             var h = Library();
             h.Model.LayOut();
-            h.Model.ShowNext(LibrarySection.Emulated);
-            Assert.Equal(LibrarySection.Installed, h.Model.Section);
+            h.Model.ShowNext(LibraryViewModel.Emulated);
+            Assert.Equal(LibraryViewModel.Installed, h.Model.Section);
             h.Model.LayOut();
-            Assert.Equal(LibrarySection.Emulated, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Emulated, h.Model.Section);
 
             // Asked for once: picking another section afterwards sticks.
             h.Model.Run(LibraryViewModel.NextSection);
             h.Model.LayOut();
-            Assert.Equal(LibrarySection.Achievements, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Achievements, h.Model.Section);
 
             // A section that isn't on the rail falls back to the top.
             h.Achievements = null;
-            h.Model.ShowNext(LibrarySection.Achievements);
+            h.Model.ShowNext(LibraryViewModel.Achievements);
             h.Model.LayOut();
-            Assert.Equal(LibrarySection.Installed, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Installed, h.Model.Section);
         }
 
         [Fact]
@@ -160,11 +163,11 @@ namespace Scarlett.Tests
             Assert.False(h.Model.Run(LibraryViewModel.NextSection)); // nothing laid out yet
             h.Model.LayOut();
             Assert.True(h.Model.Run(LibraryViewModel.PreviousSection));
-            Assert.Equal(LibrarySection.Hidden, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Hidden, h.Model.Section);
             Assert.True(h.Model.Run(LibraryViewModel.NextSection));
-            Assert.Equal(LibrarySection.Installed, h.Model.Section);
+            Assert.Equal(LibraryViewModel.Installed, h.Model.Section);
             Assert.True(h.Model.Run(LibraryViewModel.NextSection));
-            Assert.Equal(LibrarySection.AllGames, h.Model.Section);
+            Assert.Equal(LibraryViewModel.AllGames, h.Model.Section);
         }
 
         [Fact]
@@ -182,7 +185,7 @@ namespace Scarlett.Tests
         public void InstalledListsInstalledGamesMostRecentFirstThenAdd()
         {
             var h = Library();
-            h.Show(LibrarySection.Installed);
+            h.Show(LibraryViewModel.Installed);
             Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "add:game" }, h.Tiles());
             Assert.Equal(3, h.Model.List().Count);
         }
@@ -191,7 +194,7 @@ namespace Scarlett.Tests
         public void AllGamesAddsTheOnesOwnedOnOtherStoresAfterTheInstalledOnes()
         {
             var h = Library();
-            h.Show(LibrarySection.AllGames);
+            h.Show(LibraryViewModel.AllGames);
             Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "add:game" }, h.Tiles());
             Assert.Equal(4, h.Model.List().Count);
         }
@@ -200,7 +203,7 @@ namespace Scarlett.Tests
         public void SearchFindsOwnedGamesFromInstalledAndDropsTheAddTile()
         {
             var h = Library();
-            h.Show(LibrarySection.Installed);
+            h.Show(LibraryViewModel.Installed);
             Assert.True(h.Model.Run(LibraryViewModel.Search, "delt"));
             Assert.Equal(new[] { "Delta" }, h.Tiles());
             Assert.True(h.Model.Run(LibraryViewModel.Search, "nothing like it"));
@@ -213,7 +216,7 @@ namespace Scarlett.Tests
         public void TheStoreFilterNarrowsTheGamesAndKeepsAddOnlyForGamesAddedByHand()
         {
             var h = Library();
-            h.Show(LibrarySection.AllGames);
+            h.Show(LibraryViewModel.AllGames);
             Assert.True(h.Model.Run(LibraryViewModel.FilterStore, GameSource.Epic));
             Assert.Equal(GameSource.Epic, h.Model.Read(LibraryViewModel.StoreFeed));
             Assert.Equal(new[] { "Bravo" }, h.Tiles());
@@ -230,7 +233,7 @@ namespace Scarlett.Tests
         public void SortsByNameOrByTimePlayed()
         {
             var h = Library();
-            h.Show(LibrarySection.Installed);
+            h.Show(LibraryViewModel.Installed);
             h.Played[h.Games[2]] = 5000; // Charlie
             h.Played[h.Games[0]] = 100;  // Alpha
 
@@ -247,7 +250,7 @@ namespace Scarlett.Tests
         public void EmulatedListsOnlyEmulatedGamesWhateverTheStoreFilter()
         {
             var h = Library();
-            h.Show(LibrarySection.Emulated);
+            h.Show(LibraryViewModel.Emulated);
             h.Model.Run(LibraryViewModel.FilterStore, GameSource.Steam);
             Assert.Equal(new[] { "Mario", "Zelda", "add:emulated" }, h.Tiles());
             Assert.Equal(2, h.Model.List().Count);
@@ -257,17 +260,47 @@ namespace Scarlett.Tests
         public void AppsAreListedByNameThenAdd()
         {
             var h = Library();
-            h.Show(LibrarySection.Apps);
+            h.Show(LibraryViewModel.Apps);
             Assert.Equal(new[] { "Browser", "Discord", "add:app" }, h.Tiles());
             h.Model.Run(LibraryViewModel.Search, "disc");
             Assert.Equal(new[] { "Discord" }, h.Tiles());
         }
 
         [Fact]
+        public void AppsAreDrawnAsIconsAndEveryOtherListAsCovers()
+        {
+            var h = Library();
+            h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 4)));
+            h.Model.LayOut();
+            foreach (var id in h.Model.Sections)
+            {
+                h.Show(id);
+                Assert.Equal(id == LibraryViewModel.Apps ? LibraryTileShape.Icon : LibraryTileShape.Cover, h.Model.List().Shape);
+            }
+            // The tiles feed carries the shape with the tiles.
+            h.Show(LibraryViewModel.Apps);
+            Assert.Equal(LibraryTileShape.Icon, ((LibraryListing)h.Model.Read(LibraryViewModel.TilesFeed)!).Shape);
+        }
+
+        [Fact]
+        public void ACollectionIsDrawnInTheShapeItIsRegisteredWithWhateverItsListSays()
+        {
+            var h = Library();
+            Assert.True(h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 250, owner: "plugin.favourites"));
+            Assert.True(h.Registry.Add(LibraryCollections.Point, "tools",
+                new LibraryCollection(() => "Tools", _ => new LibraryListing(new[] { new LibraryTile(h.Apps[0]) }, 1), () => 1,
+                    Shape: LibraryTileShape.Icon), order: 450, owner: "plugin.tools"));
+            h.Show("favourites");
+            Assert.Equal(LibraryTileShape.Cover, h.Model.List().Shape);
+            h.Show("tools");
+            Assert.Equal(LibraryTileShape.Icon, h.Model.List().Shape);
+        }
+
+        [Fact]
         public void HiddenListsTheHiddenGamesWithoutAnAddTile()
         {
             var h = Library();
-            h.Show(LibrarySection.Hidden);
+            h.Show(LibraryViewModel.Hidden);
             Assert.Equal(new[] { "Old Game" }, h.Tiles());
             Assert.Equal(1, h.Model.List().Count);
         }
@@ -278,7 +311,7 @@ namespace Scarlett.Tests
             var h = Library();
             h.Achievements!.Add((h.Games[1], Summary(h.Games[1], 3, 10)));
             h.Achievements.Add((h.Games[0], Summary(h.Games[0], 1, 0)));
-            h.Show(LibrarySection.Achievements);
+            h.Show(LibraryViewModel.Achievements);
             Assert.Equal(new[] { "achievements:recent", "★ Bravo", "★ Alpha" }, h.Tiles());
             var listing = h.Model.List();
             Assert.Equal(2, listing.Count);
@@ -293,7 +326,7 @@ namespace Scarlett.Tests
         public void DownloadsListsNothingHere()
         {
             var h = Library();
-            h.Show(LibrarySection.Downloads);
+            h.Show(LibraryViewModel.Downloads);
             Assert.Empty(h.Tiles());
             Assert.Equal(0, h.Model.List().Count);
         }
@@ -305,20 +338,20 @@ namespace Scarlett.Tests
             h.Downloads = 2;
             h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 4)));
             h.Model.LayOut();
-            var counts = (Dictionary<LibrarySection, int>)h.Model.Read(LibraryViewModel.CountsFeed)!;
-            Assert.Equal(3, counts[LibrarySection.Installed]);
-            Assert.Equal(4, counts[LibrarySection.AllGames]);
-            Assert.Equal(2, counts[LibrarySection.Emulated]);
-            Assert.Equal(1, counts[LibrarySection.Achievements]);
-            Assert.Equal(2, counts[LibrarySection.Apps]);
-            Assert.Equal(2, counts[LibrarySection.Downloads]);
-            Assert.Equal(1, counts[LibrarySection.Hidden]);
+            var counts = (Dictionary<string, int>)h.Model.Read(LibraryViewModel.CountsFeed)!;
+            Assert.Equal(3, counts[LibraryViewModel.Installed]);
+            Assert.Equal(4, counts[LibraryViewModel.AllGames]);
+            Assert.Equal(2, counts[LibraryViewModel.Emulated]);
+            Assert.Equal(1, counts[LibraryViewModel.Achievements]);
+            Assert.Equal(2, counts[LibraryViewModel.Apps]);
+            Assert.Equal(2, counts[LibraryViewModel.Downloads]);
+            Assert.Equal(1, counts[LibraryViewModel.Hidden]);
 
             // Achievements counts the games as last laid out.
             h.Achievements.Add((h.Games[1], Summary(h.Games[1], 1, 4)));
-            Assert.Equal(1, h.Model.Count(LibrarySection.Achievements));
+            Assert.Equal(1, h.Model.Count(LibraryViewModel.Achievements));
             h.Model.LayOut();
-            Assert.Equal(2, h.Model.Count(LibrarySection.Achievements));
+            Assert.Equal(2, h.Model.Count(LibraryViewModel.Achievements));
         }
 
         [Fact]
@@ -326,15 +359,15 @@ namespace Scarlett.Tests
         {
             var h = Library();
             Assert.False(h.Model.HasSort); // nothing laid out yet
-            foreach (var section in new[] { LibrarySection.Installed, LibrarySection.AllGames, LibrarySection.Emulated, LibrarySection.Downloads })
+            foreach (var id in new[] { LibraryViewModel.Installed, LibraryViewModel.AllGames, LibraryViewModel.Emulated, LibraryViewModel.Downloads })
             {
-                h.Show(section);
-                Assert.True(h.Model.HasSort, section.ToString());
+                h.Show(id);
+                Assert.True(h.Model.HasSort, id);
             }
-            foreach (var section in new[] { LibrarySection.Achievements, LibrarySection.Apps, LibrarySection.Hidden })
+            foreach (var id in new[] { LibraryViewModel.Achievements, LibraryViewModel.Apps, LibraryViewModel.Hidden })
             {
-                h.Show(section);
-                Assert.False(h.Model.HasSort, section.ToString());
+                h.Show(id);
+                Assert.False(h.Model.HasSort, id);
             }
         }
 
@@ -369,7 +402,7 @@ namespace Scarlett.Tests
             // Changing a game's artwork (or renaming or hiding one) groups the titles again: every title is a new object,
             // so the tile the cursor was on is found by its key, not by the object (#89).
             var h = Library();
-            h.Show(LibrarySection.Installed);
+            h.Show(LibraryViewModel.Installed);
             var before = h.Model.List().Tiles.First(t => t.Tag is LibraryEntry { Name: "Bravo" });
             var after = h.Model.List();
             Assert.NotSame(before.Tag, after.Tiles.First(t => t.Tag is LibraryEntry { Name: "Bravo" }).Tag);
@@ -383,9 +416,9 @@ namespace Scarlett.Tests
             Assert.Null(LibraryViewModel.TileKey(42));
 
             // Apps, Hidden and Achievements list games: found by the game's key too.
-            h.Show(LibrarySection.Apps);
+            h.Show(LibraryViewModel.Apps);
             Assert.Same(h.Apps[1], h.Model.List().Find(LibraryViewModel.TileKey(h.Apps[1]))?.Tag);
-            h.Show(LibrarySection.Achievements);
+            h.Show(LibraryViewModel.Achievements);
             h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 2)));
             h.Model.LayOut();
             var tile = Assert.IsType<AchievementTile>(h.Model.List().Find(LibraryViewModel.TileKey(new AchievementTile(h.Games[0])))?.Tag);
@@ -396,10 +429,94 @@ namespace Scarlett.Tests
         public void AnEmptyLibraryOffersOnlyAdding()
         {
             var h = new Harness();
-            h.Show(LibrarySection.Installed);
+            h.Show(LibraryViewModel.Installed);
             Assert.Equal(new[] { "add:game" }, h.Tiles());
             Assert.Equal(0, h.Model.List().Count);
             Assert.Equal(new GameSource?[] { null }, h.Model.Stores());
+        }
+
+        /// <summary>A collection of one game, Bravo, that keeps the query it was last asked with.</summary>
+        private static LibraryCollection Favourites(Harness h, int count, Action<LibraryQuery>? asked = null) =>
+            new(() => "Favourites", query =>
+            {
+                asked?.Invoke(query);
+                return new LibraryListing(new[] { new LibraryTile(h.Games[1]) }, 1);
+            }, () => count);
+
+        [Fact]
+        public void ACollectionBetweenEmulatedAndAchievementsShowsThereWithItsOwnNameCountAndList()
+        {
+            var h = Library();
+            LibraryQuery? asked = null;
+            Assert.True(h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 7, query => asked = query), order: 250,
+                owner: "plugin.favourites"));
+            h.Model.LayOut();
+            Assert.Equal(new[] { "installed", "allGames", "emulated", "favourites", "achievements", "apps", "downloads", "hidden" },
+                h.Model.Sections);
+            Assert.Equal("Favourites", h.Model.Collection("favourites")!.Label());
+            Assert.Equal(7, h.Model.Count("favourites"));
+            Assert.Equal(7, ((Dictionary<string, int>)h.Model.Read(LibraryViewModel.CountsFeed)!)["favourites"]);
+
+            h.Show("favourites");
+            h.Model.Run(LibraryViewModel.Search, "bra");
+            h.Model.Run(LibraryViewModel.SortBy, LibrarySort.MostPlayed);
+            h.Model.Run(LibraryViewModel.FilterStore, GameSource.Epic);
+            Assert.Equal(new[] { "Bravo" }, h.Tiles());
+            Assert.Equal(new LibraryQuery("bra", LibrarySort.MostPlayed, GameSource.Epic), asked);
+            Assert.False(h.Model.HasSort); // it didn't say Sort and filter applies to it
+        }
+
+        [Fact]
+        public void ACollectionWithAchievementsOrderComesBeforeIt()
+        {
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 300, owner: "plugin.favourites");
+            h.Model.LayOut();
+            Assert.Equal(new[] { "installed", "allGames", "emulated", "favourites", "achievements", "apps", "downloads", "hidden" },
+                h.Model.Sections);
+        }
+
+        [Fact]
+        public void ACollectionWhosePredicateSaysNoIsLeftOut()
+        {
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 250,
+                visible: rail => rail.Hidden == 0, owner: "plugin.favourites");
+            h.Model.LayOut();
+            Assert.DoesNotContain("favourites", h.Model.Sections);
+
+            // Asked about the rail as it is laid out: with nothing hidden it shows, and Hidden doesn't.
+            h.Hidden.Clear();
+            h.Model.LayOut();
+            Assert.Contains("favourites", h.Model.Sections);
+            Assert.DoesNotContain(LibraryViewModel.Hidden, h.Model.Sections);
+        }
+
+        [Fact]
+        public void ACollectionRemovedWithItsOwnerIsGoneAtTheNextLayOutAndThePlaceStaysOnTheRail()
+        {
+            var h = Library();
+            h.Registry.Add(LibraryCollections.Point, "favourites", Favourites(h, 1), order: 700, owner: "plugin.favourites");
+            h.Show("favourites");
+            Assert.Equal(7, h.Model.Index);
+
+            Assert.Equal(1, h.Registry.RemoveOwner("plugin.favourites"));
+            h.Model.LayOut();
+            Assert.DoesNotContain("favourites", h.Model.Sections);
+            Assert.Equal(7, h.Model.Sections.Count);
+            Assert.Equal(6, h.Model.Index);
+            Assert.Equal(LibraryViewModel.Hidden, h.Model.Section);
+        }
+
+        [Fact]
+        public void AnEntryAskedForThatIsNotOnTheRailPicksTheFirst()
+        {
+            var h = Library();
+            h.Show(LibraryViewModel.Apps);
+            h.Model.ShowNext("favourites");
+            h.Model.LayOut();
+            Assert.Equal(0, h.Model.Index);
+            Assert.Equal(LibraryViewModel.Installed, h.Model.Section);
         }
     }
 }

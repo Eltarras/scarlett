@@ -875,14 +875,6 @@
     <value>让游戏保持运行</value>
     <comment>OnboardingPage.xaml.cs</comment>
   </data>
-  <data name="LeaveXboxModeAndCloseScarlett" xml:space="preserve">
-    <value>退出 Xbox 模式并关闭 Scarlett</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="LeaveXboxModeAndCloseScarlett2" xml:space="preserve">
-    <value>退出 Xbox 模式并关闭 Scarlett。</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
   <data name="LetArmouryCrateControlPerformance" xml:space="preserve">
     <value>让 Armoury Crate 控制性能</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -1882,10 +1874,6 @@
   <data name="SwitchToDesktopMode2" xml:space="preserve">
     <value>切换到桌面模式？</value>
     <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="DesktopModeGameKeepsRunning0" xml:space="preserve">
-    <value>{0} 会继续在桌面上运行，不会丢失任何内容。Scarlett 会关闭。</value>
-    <comment>ShellPage.GameMenu.cs — desktop mode from the menu over a game; {0} is the game</comment>
   </data>
   <data name="System" xml:space="preserve">
     <value>系统</value>
@@ -3126,8 +3114,8 @@
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
   <data name="FrameRateLimitDescription" xml:space="preserve">
-    <value>在 AMD 显卡驱动中设置，对所有游戏生效。上限越低越省电、越凉爽。</value>
-    <comment>ShellPage.GameMenu.cs</comment>
+    <value>开启游戏配置时，此游戏使用自己的上限；关闭时使用默认上限。上限越低越省电、越凉爽。</value>
+    <comment>GameMenuSurface.cs</comment>
   </data>
   <data name="LosslessScaleThisGame" xml:space="preserve">
     <value>缩放此游戏</value>
@@ -5977,12 +5965,24 @@
     <comment>ControllerMap.DeviceButtons.cs — Controller panel: the Xbox button's press or hold is left to Windows (a press opens Game Bar), as without Scarlett. Offered for the Xbox button only</comment>
   </data>
   <data name="XboxPressWindowsDescription" xml:space="preserve">
-    <value>短按交由 Windows 处理，与未使用 Scarlett 时相同：打开 Game Bar。</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's press assign page: under the Windows choice</comment>
+    <value>执行 Windows 的默认操作：打开 Game Bar。控制器驱动隐藏此按钮期间，Windows 本身无法收到它。</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's press assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Windows can't hear it and Scarlett does what Windows would</comment>
   </data>
   <data name="XboxHoldWindowsDescription" xml:space="preserve">
-    <value>长按交由 Windows 处理，与未使用 Scarlett 时相同。</value>
-    <comment>ShellPage.ControllerPanel.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice</comment>
+    <value>执行 Windows 的默认操作：打开任务视图。</value>
+    <comment>ControllerPages.cs — Controller panel, the Xbox button's hold assign page: under the Windows choice. The button is only listed while a driver keeps it from Windows, so Scarlett does what Windows would on a long press: Task View</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarExperimental" xml:space="preserve">
+    <value>用 Quick access 代替 Game Bar（实验性）</value>
+    <comment>InGameSettingsRows.cs — Settings → In game: a switch, marked as experimental like GyroAimingExperimental. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
+    <value>设为打开 Game Bar 或 Command Center 小组件的按钮将改为打开 Quick access，即游戏上方的 Scarlett 侧边栏。按钮设置本身不会改变：关闭此选项即可恢复。</value>
+    <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBarExperimental: what the switch does</comment>
+  </data>
+  <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
+    <value>{0}：在设置好将其对 Windows 隐藏的控制器驱动之前，仍由 Windows 处理并打开 Game Bar。即将支持在 Scarlett 中进行设置。</value>
+    <comment>InGameSettingsRows.cs — a line under QuickAccessReplacesGameBarExperimental on a device whose system button Windows still takes; {0} is the button's name (DeviceButtonXbox). The driver is HidHide; setting it up from Scarlett is planned</comment>
   </data>
   <data name="DeviceButtons" xml:space="preserve">
     <value>设备按键</value>
@@ -6027,10 +6027,6 @@
   <data name="DevicePressLeavesNoMenu" xml:space="preserve">
     <value>选择其他操作后，将没有按键可以打开游戏内菜单。</value>
     <comment>ShellPage.ControllerPanel.cs — note under the Command Center press in a device button's menu: that press is the only way to open the in-game menu on the device</comment>
-  </data>
-  <data name="XboxPressTurnsOffGameBar" xml:space="preserve">
-    <value>此设置生效期间，Scarlett 会关闭 Windows 中“允许控制器打开 Game Bar”的选项，之后再重新打开。</value>
-    <comment>ShellPage.ControllerPanel.cs — note under the Xbox button's press in its menu when the press is set to anything but Windows: Scarlett turns off the Windows setting "Allow your controller to open Game Bar" (Settings → Gaming → Game Bar) while that press applies</comment>
   </data>
   <data name="BaseMaps" xml:space="preserve">
     <value>基础映射</value>
@@ -6225,5 +6221,59 @@
   </data>
   <data name="DesktopCardOffInGame" xml:space="preserve">
     <value>在此游戏中关闭</value>
+  </data>
+  <data name="QuickAccessRecent" xml:space="preserve">
+    <value>最近</value>
+  </data>
+  <data name="QuickAccessListsEmpty" xml:space="preserve">
+    <value>你打开的游戏和应用会显示在这里。</value>
+  </data>
+  <data name="QuickAccessAppClosesRightAway" xml:space="preserve">
+    <value>应用会立即关闭，所有未保存的内容都会丢失。</value>
+  </data>
+  <data name="BackToScarlett" xml:space="preserve">
+    <value>返回 Scarlett</value>
+  </data>
+  <data name="BackToScarlettDescription" xml:space="preserve">
+    <value>返回 Xbox 模式，以 Scarlett 作为主屏幕</value>
+  </data>
+  <data name="CloseScarlett" xml:space="preserve">
+    <value>关闭 Scarlett</value>
+  </data>
+  <data name="CloseScarlettQuestion" xml:space="preserve">
+    <value>关闭 Scarlett？</value>
+  </data>
+  <data name="CloseScarlettDescription" xml:space="preserve">
+    <value>在再次打开 Scarlett 之前，控制器按钮和 Quick access 将无法使用。</value>
+  </data>
+  <data name="QuickAccessDesktop" xml:space="preserve">
+    <value>桌面</value>
+  </data>
+  <data name="DesktopModeStayed" xml:space="preserve">
+    <value>仍保持 Xbox 模式。</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning" xml:space="preserve">
+    <value>退出 Xbox 模式；Scarlett 会继续运行以提供 Quick access</value>
+  </data>
+  <data name="DesktopModeKeepsScarlettRunning2" xml:space="preserve">
+    <value>退出 Xbox 模式。Scarlett 会在后台继续运行，因此在桌面上仍可打开 Quick access。</value>
+  </data>
+  <data name="DesktopModeKeepsGameRunning0" xml:space="preserve">
+    <value>{0} 会继续在桌面上运行，不会丢失任何内容。</value>
+  </data>
+  <data name="CommandCenterEdit" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="CommandCenterAddTile" xml:space="preserve">
+    <value>添加磁贴</value>
+  </data>
+  <data name="CommandCenterResetQuestion" xml:space="preserve">
+    <value>要重置控制中心吗？</value>
+  </data>
+  <data name="CommandCenterResetDescription" xml:space="preserve">
+    <value>磁贴会恢复为初始的磁贴、顺序和大小。</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>添加</value>
   </data>
 </root>

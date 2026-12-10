@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
@@ -8,8 +9,8 @@ namespace Scarlett.Surfaces
 {
     /// <summary>
     /// The contribution points the shell fills from the registry (docs/modular-architecture.md, "Contribution registry"), with
-    /// what their contributions carry. Scarlett's own tabs, Settings categories and ≡ Options rows are registered on them at
-    /// startup (ShellPage), the way plugins' will be.
+    /// what their contributions carry. Scarlett's own tabs, Settings categories and rows, ≡ Options rows, Library collections
+    /// and the game page's buttons are registered on them at startup, the way plugins' will be.
     /// </summary>
     internal static class ShellContributions
     {
@@ -17,11 +18,27 @@ namespace Scarlett.Surfaces
         public static readonly ContributionPoint<NavTab, ScarlettSettingsData> Tabs = new(ShellTabs.PointId);
 
         /// <summary>Settings' categories. Visible for the layout (true: the hub's tiles; false: the rail).</summary>
-        public static readonly ContributionPoint<SettingsCategoryContribution<SettingsView.Category>, bool> SettingsCategories =
+        public static readonly ContributionPoint<SettingsCategoryContribution<SettingsCategoryHead>, bool> SettingsCategories =
             new(SettingsViewModel.PointId);
+
+        /// <summary>The groups of rows of Settings' categories. Visible for the layout, as the categories are.</summary>
+        public static readonly ContributionPoint<SettingsRowGroup<PadRow>, bool> SettingsRows = new(SettingsViewModel.RowsPointId);
 
         /// <summary>The rows of ≡ Options above its details. Visible for what it's open for.</summary>
         public static readonly ContributionPoint<GameAction, GameActionTarget> GameActions = new("game.action");
+
+        /// <summary>
+        /// The Library rail's collections. Visible for the rail's context (how many games and apps are hidden). Declared beside
+        /// the Library's model so the tests reach it.
+        /// </summary>
+        public static readonly ContributionPoint<LibraryCollection, LibraryRailContext> LibraryCollections =
+            Scarlett.Surfaces.LibraryCollections.Point;
+
+        /// <summary>
+        /// The game page's buttons after the main one, each with its element on the page. Visible for the copy picked and
+        /// whether it downloads.
+        /// </summary>
+        public static readonly ContributionPoint<GamePageAction<Border>, GamePageState> GamePageActions = new(GamePageViewModel.PointId);
     }
 
     /// <summary>
@@ -34,6 +51,19 @@ namespace Scarlett.Surfaces
     /// ("GAME\nPASS"), for a tab that no plain symbol says and whose own mark isn't Scarlett's to use.
     /// </param>
     internal sealed record NavTab(ISurface Surface, string Label, string Glyph, string? Words = null);
+
+    /// <summary>
+    /// settings.category: what a Settings category shows apart from its rows (settings.rows): its name, its icon and the
+    /// line under its name on the hub.
+    /// </summary>
+    /// <param name="Summary">The line under the name on the hub's tile, read each time it's drawn.</param>
+    /// <param name="CustomPage">For a category without rows: the page it opens (Controller's picture of the controller).</param>
+    /// <param name="Opened">
+    /// Called whenever the category's page is shown (again after a rebuild), for work only worth doing once someone looks
+    /// at it (Storage measures game folders then). Must be cheap to call again.
+    /// </param>
+    internal sealed record SettingsCategoryHead(string Name, string Glyph, Func<string>? Summary = null,
+        Func<PadPanel>? CustomPage = null, Action? Opened = null);
 
     /// <summary>
     /// What ≡ Options is open for: a game of the library, or a game of a store with the copy installed and its download, if

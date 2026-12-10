@@ -46,7 +46,7 @@ namespace Scarlett.Tests
             // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "home.games", "home.hero", "home.quick-resume", "home.quick-resume.in-row", "home.quick-resume.placement",
+                new[] { "home.games", "home.hero", "home.on-game", "home.quick-resume", "home.quick-resume.in-row", "home.quick-resume.placement",
                     "home.quick-resume.selected", "home.selected" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
@@ -233,6 +233,91 @@ namespace Scarlett.Tests
             Assert.False(h.Model.Run(HomeViewModel.Close));
             Assert.True(h.Model.Run(HomeViewModel.Open));
             Assert.Equal(new[] { "library" }, h.Done);
+        }
+
+        /// <summary>Every feed's value, lists as their games, to tell which feeds a call changed.</summary>
+        private static Dictionary<string, object?> Snapshot(HomeViewModel model)
+        {
+            var values = new Dictionary<string, object?>();
+            foreach (var id in model.FeedIds)
+            {
+                var value = model.Read(id);
+                values[id] = value is IReadOnlyList<Game> games ? games.ToArray() : value;
+            }
+            return values;
+        }
+
+        private static bool SameValue(object? a, object? b) =>
+            a is Game[] x && b is Game[] y ? x.Length == y.Length && x.Zip(y).All(p => ReferenceEquals(p.First, p.Second)) : Equals(a, b);
+
+        [Fact]
+        public void FeedChangedNamesEachChangedFeedOnceAndNothingElse()
+        {
+            var h = Home();
+            var told = new List<string>();
+            h.Model.FeedChanged += told.Add;
+
+            void Check(string what, Action call)
+            {
+                var before = Snapshot(h.Model);
+                told.Clear();
+                call();
+                var after = Snapshot(h.Model);
+                var changed = h.Model.FeedIds.Where(id => !SameValue(before[id], after[id])).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+                Assert.True(told.Count == told.Distinct().Count(), $"{what}: a feed was announced twice: {string.Join(", ", told)}");
+                Assert.True(changed.SequenceEqual(told.OrderBy(id => id, StringComparer.Ordinal)),
+                    $"{what}: changed {string.Join(", ", changed)}; announced {string.Join(", ", told)}");
+            }
+
+            Check("next", () => h.Model.Run(HomeViewModel.Next));
+            Check("next again", () => h.Model.Run(HomeViewModel.Next));
+            Check("previous", () => h.Model.Run(HomeViewModel.Previous));
+            Check("select the Library tile", () => h.Model.Run(HomeViewModel.Select, h.Model.Games.Count));
+            Check("next at the end", () => h.Model.Run(HomeViewModel.Next));
+            Check("select the first", () => h.Model.Run(HomeViewModel.Select, 0));
+            Check("open", () => h.Model.Run(HomeViewModel.Open));
+            Check("close", () => h.Model.Run(HomeViewModel.Close));
+            Check("library", () => h.Model.Run(HomeViewModel.OpenLibrary));
+            Check("Quick Resume next", () => h.Model.Run(HomeViewModel.QuickResumeNext));
+            Check("Quick Resume previous", () => h.Model.Run(HomeViewModel.QuickResumePrevious));
+            Check("Quick Resume select", () => h.Model.Run(HomeViewModel.QuickResumeSelect, 1));
+            Check("Quick Resume open", () => h.Model.Run(HomeViewModel.QuickResumeOpen));
+            Check("Quick Resume close", () => h.Model.Run(HomeViewModel.QuickResumeClose));
+            Check("hero from Quick Resume", () => h.Model.HeroFromQuickResume = true);
+            Check("hero from Quick Resume again", () => h.Model.HeroFromQuickResume = true);
+            Check("hero from the row", () => h.Model.HeroFromQuickResume = false);
+            Check("refresh with nothing new", () => h.Model.Refresh());
+            Check("show Quick Resume", () => h.Model.ShowQuickResume(new[] { h.Recent[4] }));
+            Check("show the same Quick Resume", () => h.Model.ShowQuickResume(new[] { h.Recent[4] }));
+            h.Placement = QuickResumePlacement.Strip;
+            Check("refresh with Quick Resume moved to the strip", () => h.Model.Refresh());
+            h.Recent.Insert(0, Game("Foxtrot"));
+            Check("refresh with a new game", () => h.Model.Refresh());
+            h.Recent.Clear();
+            h.QuickResume.Clear();
+            Check("refresh with nothing", () => h.Model.Refresh());
+        }
+
+        [Fact]
+        public void OnGameSaysTheRowsPickIsAGameWithoutAllocating()
+        {
+            // The cursor's moves read it on a press (Up from the row and the strip), so each answer is one boxed value.
+            var h = Home();
+            Assert.Equal(true, h.Model.Read(HomeViewModel.OnGameFeed));
+            Assert.Same(h.Model.Read(HomeViewModel.OnGameFeed), h.Model.Read(HomeViewModel.OnGameFeed));
+            h.Model.Run(HomeViewModel.Select, h.Model.Games.Count);
+            Assert.False(h.Model.OnGame);
+            Assert.Equal(false, h.Model.Read(HomeViewModel.OnGameFeed));
+            Assert.Same(h.Model.Read(HomeViewModel.OnGameFeed), h.Model.Read(HomeViewModel.OnGameFeed));
+        }
+
+        [Fact]
+        public void NothingIsNotedWithoutAListener()
+        {
+            // No subscriber: the calls behave as before and nothing is announced to anyone.
+            var h = Home();
+            Assert.True(h.Model.Run(HomeViewModel.Next));
+            Assert.Equal(1, h.Model.Index);
         }
     }
 }

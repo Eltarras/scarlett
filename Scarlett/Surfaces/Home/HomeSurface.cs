@@ -7,6 +7,9 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
+using Scarlett.HostApi;
+using Scarlett.Layout;
+using Scarlett.Layout.Rendering;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
@@ -34,6 +37,10 @@ namespace Scarlett.Surfaces
         public required Grid HeroHost;
         public required Image HeroA, HeroB;
         public required UIElement DockScrim;
+        /// <summary>
+        /// The stack Home fits the hero's lines in: Scarlett Default's <c>hero</c> stack, drawn again with each layout
+        /// (<see cref="HomeSurface.UseLayout"/>), or a stack out of the tree under a layout that has none for Home to fit.
+        /// </summary>
         public required StackPanel HeroPanel;
         public required Border HeroSourcePill;
         public required TextBlock HeroSource;
@@ -66,7 +73,7 @@ namespace Scarlett.Surfaces
     /// shell keeps the cursor: on Home it can also be on the hero's buttons or the Quick Resume cards. The game page, the
     /// resume screen, ≡ Options and the panels are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class HomeSurface : ISurface, IOptionsSurface
+    internal sealed class HomeSurface : ISurface, IOptionsSurface, IFocusSurface
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -156,6 +163,22 @@ namespace Scarlett.Surfaces
         private readonly List<GameRunState> _qrStates = new();
         private string? _qrMembers;
 
+        // The cursor's regions on Home, from the layout drawn now (Scarlett Default's or a development theme's).
+        /// <summary>The layout drawn now, whichever it is; null only when not even the last resort could be drawn.</summary>
+        private RenderedLayout? _drawn;
+        /// <summary>Which of its regions are the games, the hero's buttons and Quick Resume's cards.</summary>
+        private HomeRegions _regions = new(HomeLayout.LastResort());
+
+        // Home drawn from a layout other than Scarlett Default's (a development theme, docs/layout-renderer.md "The proof").
+        // All null or false under Scarlett Default.
+        /// <summary>The layout drawn now when it isn't Scarlett Default's; null under Scarlett Default.</summary>
+        private RenderedLayout? _layout;
+        /// <summary>Its main region: the list of games (with <see cref="_layout"/>).</summary>
+        private RenderedRegion? _main;
+        /// <summary>The layout leaves the row out: the row's code builds no tiles, and the panel fits its place in the layout.</summary>
+        private bool _rowAway;
+        private bool _dockSizeHooked;
+
         public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, HomeParts ui)
         {
             _host = host;
@@ -189,6 +212,44 @@ namespace Scarlett.Surfaces
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
             Palette.Changed += OnColorsChanged;
+            HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting));
+            HostEvents.Bus.Subscribe<ArtworkCleared>(_ => ForgetHeroArt());
+        }
+
+        /// <summary>
+        /// A setting Home shows was changed in Settings (setting.changed): the part of Home it changes is drawn again. The
+        /// shell lays everything out again after this where a setting changes what Home lists (ShellPage.Settings.cs).
+        /// </summary>
+        private void OnSettingChanged(string setting)
+        {
+            switch (setting)
+            {
+                case nameof(ScarlettSettingsData.HideHomeGameLogos):
+                    ForgetHero();
+                    BuildRecentRow();
+                    break;
+                case nameof(ScarlettSettingsData.MinimalHomeUi):
+                    UpdateJumpLabel();
+                    UpdateHero();
+                    break;
+                case nameof(ScarlettSettingsData.HidePlayStats):
+                    ForgetHero();
+                    UpdateHeroMeta();
+                    break;
+                // The hero's line shows the default power limit.
+                case nameof(ScarlettSettingsData.DefaultWattsBattery):
+                case nameof(ScarlettSettingsData.DefaultWattsPlugged):
+                    UpdateHeroMeta();
+                    break;
+                case nameof(ScarlettSettingsData.HomeQuickResume):
+                case nameof(ScarlettSettingsData.QuickResumeClipsWhere):
+                    RebuildQuickResume();
+                    break;
+                case nameof(ScarlettSettingsData.QuickResumeFrameHero):
+                    ForgetHero();
+                    UpdateHero();
+                    break;
+            }
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -237,28 +298,69 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton b)
         {
-            int hero = _host.HeroCursor(this);
+            if (_layout != null) return LayoutInput(b);
+            int hero = HeroPlace;
             if (hero >= 0) return HeroInput(b, hero);
-            if (_host.StripHasCursor(this)) return StripInput(b);
+            if (StripHasCursor) return StripInput(b);
             HomeInput(b);
             return true;
         }
 
+        /// <summary>Home's regions for the shell's one cursor, from the layout drawn now.</summary>
+        public FocusGraph Focus { get; private set; } = null!;
+
+        /// <summary>The region is Quick Resume's strip or panel (the shell tells Home when the cursor goes there).</summary>
+        public bool IsQuickResume(string? region) => _regions.IsQuickResume(region);
+
+        /// <summary>Which of the hero's buttons has the cursor (Play 0, Options 1), or -1 when it isn't on them.</summary>
+        private int HeroPlace
+        {
+            get
+            {
+                var (region, place) = _host.Cursor(this);
+                return region != null && region == _regions.Buttons ? place : -1;
+            }
+        }
+
+        /// <summary>The cursor is on Quick Resume's cards (the strip or the panel).</summary>
+        private bool StripHasCursor => _regions.IsQuickResume(_host.Cursor(this).Region);
+
+        /// <summary>The region the cards are in now: the panel or the strip, by Home's setting.</summary>
+        private string? CardsRegion => DockLayout ? _regions.Dock : _regions.Strip;
+
+        /// <summary>
+        /// Takes its regions from the layout drawn now: which are the games, the buttons and the cards, and the graph the
+        /// shell's cursor moves on. A region shows while its element and everything around it does; a move's <c>when</c>
+        /// reads Home's feeds; the buttons have two places while Options shows.
+        /// </summary>
+        internal void UseRegions(RenderedLayout? drawn)
+        {
+            _drawn = drawn;
+            var plan = drawn?.Plan ?? HomeLayout.LastResort();
+            _regions = new HomeRegions(plan);
+            Focus = FocusGraph.FromPlan(plan, start: _regions.Main,
+                showing: id => _drawn?.Region(id) is not { } region || region.IsShowing,
+                holds: when => when.Feed != null && LayoutValues.Shows(when.Is, when.Not, _model.Read(when.Feed)),
+                places: id => id == _regions.Buttons && OptionsButton.Visibility == Visibility.Visible ? 2 : 1);
+        }
+
         public void AddHints(List<(string Glyph, string Label)> hints)
         {
-            if (_host.StripHasCursor(this)) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
+            if (StripHasCursor) { hints.Add(("A", PlayLabel.Text)); hints.Add(("Y", L10n.Get("CloseGame"))); return; }
             hints.Add(("A", _model.OnGame ? PlayLabel.Text : "Open"));
             if (_model.Selected is Game selected && HomeFeed.RunState(selected) != GameRunState.Closed) hints.Add(("Y", L10n.Get("CloseGame")));
         }
 
         public void RefreshFocus()
         {
-            int hero = _host.HeroCursor(this);
+            int hero = HeroPlace;
             PlayButton.BorderBrush = hero == 0 ? Palette.AccentBrush : NoRing;
             OptionsButton.BorderBrush = hero == 1 ? RingBrush : NoRing;
 
             RefreshStripRing();
             UpdateRowRing();
+            // Under another layout its main region shows the cursor itself (a list's pick in its focused state).
+            _layout?.ShowCursor(_host.HasFocus(this) ? _main : null);
         }
 
         // ── Asked for by the shell ──────────────────────────────────────
@@ -286,6 +388,8 @@ namespace Scarlett.Surfaces
             _rowSnap = true;
             if (home)
             {
+                // Play, Resume or Return to game: what ended outside Scarlett since is dropped before Home shows it.
+                HomeFeed.ConfirmOpen();
                 RefreshQuickResumeUi();
                 if (_homeDirty) RebuildHome();
                 UpdateHero();
@@ -381,6 +485,12 @@ namespace Scarlett.Surfaces
             }
             _tiles.Clear();
             EmptyText.Visibility = _model.Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            // A layout without the row: no tiles are built for it (RowHost isn't in the tree); the hero still follows.
+            if (_rowAway)
+            {
+                UpdateHero();
+                return;
+            }
 
             for (int gi = 0; gi < _model.Games.Count; gi++)
             {
@@ -832,6 +942,8 @@ namespace Scarlett.Surfaces
             FrameProbe.AddWorkSince("art", t);
 
             if (data.HideHomeGameLogos) return;
+            // A layout that doesn't place the hero's title shows no logo: nothing is decoded for it.
+            if (_layout != null && HeroLogoBox.Parent == null) return;
             var logo = await Task.Run(() => ArtworkService.GetAsync(g, ArtKind.Logo));
             if (request != _heroRequest || logo == null) return;
             try
@@ -872,18 +984,9 @@ namespace Scarlett.Surfaces
                     _model.Run(HomeViewModel.Open); break; // the game by its state, or the Library from the "Full library" tile
                 case PadButton.Y:
                     _model.Run(HomeViewModel.Close); break;
-                case PadButton.Up when StripVisible && !DockLayout:
-                    _host.SelectStrip(_model.QuickResumeIndex); break;
                 case PadButton.Up:
-                    SelectAboveRow(); break;
+                    _host.Leave(b); break; // the strip, the hero's buttons on a game, otherwise the header
             }
-        }
-
-        /// <summary>Up from the row or the strip: the hero's main button when a game is picked, otherwise the header.</summary>
-        private void SelectAboveRow()
-        {
-            if (_model.OnGame) _host.SelectHero(0);
-            else _host.LeaveContent(PadButton.Up);
         }
 
         /// <summary>The cursor is on the hero's buttons: Play (or Resume, Return to game) at 0 and Options at 1.</summary>
@@ -891,12 +994,10 @@ namespace Scarlett.Surfaces
         {
             switch (b)
             {
-                case PadButton.Left when index > 0: _host.SelectHero(0); break;
-                case PadButton.Right when index == 0 && OptionsButton.Visibility == Visibility.Visible: _host.SelectHero(1); break;
-                case PadButton.Right when DockLayout && StripVisible: _host.SelectStrip(_model.QuickResumeIndex); break; // to the panel
-                case PadButton.Up: _host.LeaveContent(PadButton.Up); break;
-                case PadButton.Down when StripVisible && !DockLayout: _host.SelectStrip(_model.QuickResumeIndex); break;
-                case PadButton.Down or PadButton.B: _host.SelectContent(); break;
+                case PadButton.Left when index > 0: _host.MoveCursor(_regions.Buttons, 0); break;
+                case PadButton.Right when index == 0 && OptionsButton.Visibility == Visibility.Visible: _host.MoveCursor(_regions.Buttons, 1); break;
+                // Off the buttons by the layout's moves: the panel, the header, the strip or the row.
+                case PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
                 case PadButton.Y when HeroGame is Game closing:
                     CloseGameWithWarning(closing); break;
                 case PadButton.A:
@@ -1321,7 +1422,7 @@ namespace Scarlett.Surfaces
                 UpdateJumpLabel();
                 CompactHero(false);
                 _model.HeroFromQuickResume = false;
-                if (_host.StripHasCursor(this)) _host.SelectContent();
+                if (StripHasCursor) _host.MoveCursor(_regions.Main);
                 return;
             }
             QrStrip.Visibility = dock ? Visibility.Collapsed : Visibility.Visible;
@@ -1330,7 +1431,6 @@ namespace Scarlett.Surfaces
             DockScrim.Opacity = dock ? 1 : 0;
             if (dock) FitDock();
             CompactHero(!dock); // the panel sits beside the hero, so it doesn't need the room
-            UpdateJumpLabel();
             var host = dock ? QrDockList : QrStrip;
             if (dock)
             {
@@ -1386,14 +1486,17 @@ namespace Scarlett.Surfaces
                 int index = _qrCards.Count;
                 card.Tapped += (_, _) =>
                 {
-                    if (_host.StripHasCursor(this) && _model.QuickResumeIndex == index) StripActivate();
-                    else { _model.Run(HomeViewModel.QuickResumeSelect, index); _host.SelectStrip(index); }
+                    if (StripHasCursor && _model.QuickResumeIndex == index) StripActivate();
+                    else { _model.Run(HomeViewModel.QuickResumeSelect, index); _host.MoveCursor(CardsRegion); }
                 };
                 _qrCards.Add((g, card));
                 if (sheet != null && sheetBrush != null) _qrClips[card] = (thumb, sheetBrush, sheet);
                 _qrStates.Add(state);
                 host.Children.Add(card);
             }
+            // The heading's rule counts the cards, so it is settled once they are in: asked earlier it saw none and
+            // showed the heading above a strip that was only being built again.
+            UpdateJumpLabel();
             RefreshStripRing();
         }
 
@@ -1452,13 +1555,13 @@ namespace Scarlett.Surfaces
             {
                 if (_model.QuickResumeInRow == 0) return;
                 _model.Run(HomeViewModel.Select, 0);
-                _host.SelectContent();
+                _host.MoveCursor(_regions.Main);
             }
             else
             {
                 if (_qrCards.Count == 0) return;
                 _model.Run(HomeViewModel.QuickResumeSelect, 0);
-                _host.SelectStrip(0);
+                _host.MoveCursor(CardsRegion);
             }
         }
 
@@ -1472,14 +1575,14 @@ namespace Scarlett.Surfaces
         /// painted again (everything else here uses the shared brushes, which follow by themselves).</summary>
         private void OnColorsChanged()
         {
-            bool strip = _host.StripHasCursor(this);
+            bool strip = StripHasCursor;
             for (int i = 0; i < _qrCards.Count && i < _qrStates.Count; i++)
                 if (!(strip && i == _model.QuickResumeIndex)) _qrCards[i].Card.BorderBrush = RestBorder(_qrStates[i]);
         }
 
         private void RefreshStripRing()
         {
-            bool strip = _host.StripHasCursor(this);
+            bool strip = StripHasCursor;
             for (int i = 0; i < _qrCards.Count; i++)
             {
                 bool on = strip && i == _model.QuickResumeIndex;
@@ -1506,6 +1609,11 @@ namespace Scarlett.Surfaces
 
         private void FitDock()
         {
+            if (_rowAway)
+            {
+                FitDockInPlace();
+                return;
+            }
             try
             {
                 var rowTop = RowHost.TransformToVisual(HomeView).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
@@ -1538,15 +1646,14 @@ namespace Scarlett.Surfaces
                 switch (b)
                 {
                     case PadButton.Up:
-                        if (_model.Run(HomeViewModel.QuickResumePrevious)) _host.SelectStrip(_model.QuickResumeIndex);
-                        else _host.LeaveContent(PadButton.Up);
+                        if (_model.Run(HomeViewModel.QuickResumePrevious)) _host.MoveCursor(_regions.Dock);
+                        else _host.Leave(b);
                         break;
                     case PadButton.Down:
-                        if (_model.Run(HomeViewModel.QuickResumeNext)) _host.SelectStrip(_model.QuickResumeIndex);
-                        else _host.SelectContent();
+                        if (_model.Run(HomeViewModel.QuickResumeNext)) _host.MoveCursor(_regions.Dock);
+                        else _host.Leave(b);
                         break;
-                    case PadButton.Left: _host.SelectHero(OptionsButton.Visibility == Visibility.Visible ? 1 : 0); break;
-                    case PadButton.B: _host.SelectContent(); break;
+                    case PadButton.Left or PadButton.B: _host.Leave(b); break;
                     case PadButton.A: StripActivate(); break;
                     case PadButton.Y: StripClose(); break;
                     case PadButton.X: StripForceClose(); break;
@@ -1556,13 +1663,12 @@ namespace Scarlett.Surfaces
             switch (b)
             {
                 case PadButton.Left:
-                    if (_model.Run(HomeViewModel.QuickResumePrevious)) _host.SelectStrip(_model.QuickResumeIndex);
+                    if (_model.Run(HomeViewModel.QuickResumePrevious)) _host.MoveCursor(_regions.Strip);
                     break;
                 case PadButton.Right:
-                    if (_model.Run(HomeViewModel.QuickResumeNext)) _host.SelectStrip(_model.QuickResumeIndex);
+                    if (_model.Run(HomeViewModel.QuickResumeNext)) _host.MoveCursor(_regions.Strip);
                     break;
-                case PadButton.Up: SelectAboveRow(); break;
-                case PadButton.Down or PadButton.B: _host.SelectContent(); break;
+                case PadButton.Up or PadButton.Down or PadButton.B: _host.Leave(b); break;
                 case PadButton.A: StripActivate(); break;
                 case PadButton.Y: StripClose(); break;
                 case PadButton.X: StripForceClose(); break;
@@ -1596,10 +1702,13 @@ namespace Scarlett.Surfaces
         /// <summary>The main action for a game, by its state: return to it, resume it, or start it.</summary>
         private async Task PlayByStateAsync(Game g)
         {
+            HomeFeed.ConfirmOpen(); // ended since Home showed it: started as usual below
             switch (HomeFeed.RunState(g))
             {
                 case GameRunState.Running:
-                    _feed.ReturnToRunning(g);
+                    if (_feed.TryReturnToRunning(g)) break;
+                    DebugLogger.Log($"[Home] {g.Name} has no window left: opening its page to start it");
+                    _host.OpenGame(g);
                     break;
                 case GameRunState.Suspended:
                     _feed.SuspendRunningOtherThan(g);
@@ -1663,5 +1772,179 @@ namespace Scarlett.Surfaces
         }
 
         private static string Ago(long unix) => RelativeTime.Ago(unix);
+
+        // ── Another layout (development themes) ────────────────────────
+
+        /// <summary>Home's model, for a layout drawn from its feeds and actions.</summary>
+        internal HomeViewModel Model => _model;
+
+        /// <summary>
+        /// Under a layout without the row, the element that stands in for it where the welcome tour points at the row
+        /// (the layout's list of games); null under Scarlett Default, where the tour points at the row itself.
+        /// </summary>
+        internal FrameworkElement? RowStandIn => _rowAway ? _main?.Element : null;
+
+        /// <summary>
+        /// Home is now drawn from <paramref name="arranged"/> (the shell drew it again for a development theme switch).
+        /// Home takes its new hero stack, and under a layout other than Scarlett Default's its regions and moves; the
+        /// row's tiles let go of their art, and Home is built again for the new layout: Scarlett Default's row from
+        /// scratch, or just the hero for a layout that leaves the row out.
+        /// </summary>
+        internal void UseLayout(ArrangedHome arranged)
+        {
+            bool other = !arranged.ScarlettDefaults && arranged.Layout != null;
+            _layout = other ? arranged.Layout : null;
+            UseRegions(arranged.Layout);
+            _main = other && _regions.Main != null ? _layout!.Region(_regions.Main) : null;
+            _rowAway = other && RowHost.Parent == null;
+            _ui.HeroPanel = arranged.Hero;
+            if (_rowAway && !_dockSizeHooked)
+            {
+                // The panel's list fits the place the layout gives the panel, which changes as the lines above it do.
+                _dockSizeHooked = true;
+                QrDock.SizeChanged += (_, _) => { if (_rowAway && QrDock.Visibility == Visibility.Visible) FitDock(); };
+            }
+
+            StopHomeRowMotion();
+            foreach (var t in _tiles)
+            {
+                RowCanvas.Children.Remove(t.Root);
+                CloseTile(t);
+            }
+            _tiles.Clear();
+            _labelsAt = default;
+            _rowSnap = true;
+            ForgetHero();
+            FitHero();
+            if (QrDock.Visibility == Visibility.Visible) FitDock();
+            _homeDirty = true;
+            if (_homePresenting)
+            {
+                RebuildHome();
+                RefreshStripRing();
+            }
+        }
+
+        /// <summary>
+        /// Where the cursor is on Home, to put it back once Home is drawn again: the ID of the region it is on, its place
+        /// there (the hero's buttons), and the game it is on (its focus ID).
+        /// </summary>
+        internal (string? Region, int Place, string? Item) SaveCursor()
+        {
+            var (region, place) = _host.Cursor(this);
+            return (region, place, FocusId);
+        }
+
+        /// <summary>
+        /// Where the cursor goes after Home was drawn again: on the same game, in the region with the same ID when the
+        /// new layout has it showing, otherwise where the layout starts; on the hero's buttons, at the same place while
+        /// it is there.
+        /// </summary>
+        internal FocusSpot RestoreCursor(string? regionId, int place, string? item)
+        {
+            string? region = regionId != null && Focus.Region(regionId) != null && Focus.Takes(new MoveTarget(regionId)) ? regionId : null;
+            region ??= Focus.Start ?? _regions.Main ?? "";
+            bool cards = _regions.IsQuickResume(region);
+            if (cards && _model.QuickResume.Count == 0)
+            {
+                region = _regions.Main ?? region;
+                cards = false;
+            }
+
+            if (item != null)
+            {
+                if (cards)
+                {
+                    int card = -1;
+                    for (int i = 0; i < _model.QuickResume.Count; i++)
+                        if (_model.QuickResume[i].Key == item) card = i;
+                    if (card >= 0 && card != _model.QuickResumeIndex) _model.Run(HomeViewModel.QuickResumeSelect, card);
+                }
+                else
+                {
+                    int tile = item == HomeViewModel.LibraryTileId ? _model.Games.Count : -1;
+                    for (int i = 0; i < _model.Games.Count && tile < 0; i++)
+                        if (_model.Games[i].Key == item) tile = i;
+                    if (tile >= 0 && tile != _model.Index) _model.Run(HomeViewModel.Select, tile);
+                }
+            }
+            if (region != _regions.Buttons || place >= Focus.Places(region)) place = 0;
+            return new FocusSpot(false, region, place);
+        }
+
+        /// <summary>
+        /// A press while Home is drawn from a layout other than Scarlett Default's. The main region (the list of games)
+        /// runs the presses along its axis through its bound actions; the buttons and Quick Resume keep Home's own
+        /// handling inside them. A press a region can't use goes where the layout's named moves say (through the
+        /// shell's cursor), and on from the frame's content when the layout names none: Up to the header.
+        /// </summary>
+        private bool LayoutInput(PadButton b)
+        {
+            var (from, hero) = _host.Cursor(this);
+            if (from == null) return true;
+            bool move = Scarlett.Layout.FocusManager.MoveOf(b) != null;
+            if (from == _regions.Buttons)
+            {
+                // Between Play and Options as today; A, Y and the rest as today.
+                if (b == PadButton.Left && hero > 0) { _host.MoveCursor(from, 0); return true; }
+                if (b == PadButton.Right && hero == 0 && OptionsButton.Visibility == Visibility.Visible) { _host.MoveCursor(from, 1); return true; }
+                if (!move) return HeroInput(b, hero);
+            }
+            else if (_regions.IsQuickResume(from))
+            {
+                // Along the cards as today; A, Y and X as today.
+                string? step = _regions.Inside(from, b);
+                if (step == null && !move) return StripInput(b);
+                if (step != null && _model.Run(step == "next" ? HomeViewModel.QuickResumeNext : HomeViewModel.QuickResumePrevious))
+                {
+                    _host.MoveCursor(from);
+                    return true;
+                }
+            }
+            else if (from == _regions.Main && _main != null)
+            {
+                string? step = _regions.Inside(from, b);
+                if (step != null && _main.Run(step))
+                {
+                    OnHomeFocusChanged();
+                    return true;
+                }
+                if (step == null && !move)
+                {
+                    switch (b)
+                    {
+                        case PadButton.A: _main.Run("activate"); break;
+                        case PadButton.Y: _main.Run("y"); break;
+                        case PadButton.X: _main.Run("x"); break;
+                    }
+                    return true;
+                }
+            }
+            _host.Leave(b);
+            return true;
+        }
+
+        /// <summary>
+        /// The panel under a layout without the row: its list gets the height the panel's place in the layout leaves
+        /// below its heading, and scrolls when there are more games than that.
+        /// </summary>
+        private void FitDockInPlace()
+        {
+            if (QrDock.Parent == null || QrDock.ActualHeight <= 0) return; // laid out later: its SizeChanged fits it then
+            try
+            {
+                double listTop = QrDockScroll.TransformToVisual(QrDock).TransformPoint(new Point(0, 0)).Y;
+                QrDockScroll.MaxHeight = Math.Max(80, QrDock.ActualHeight - listTop);
+            }
+            catch (ArgumentException) { return; } // not in the tree yet
+            if (!_fadeHooked)
+            {
+                _fadeHooked = true;
+                QrDockScroll.ViewChanged += (_, _) => UpdateDockFade();
+                QrDockScroll.SizeChanged += (_, _) => UpdateDockFade();
+                QrDockList.SizeChanged += (_, _) => UpdateDockFade();
+            }
+            UpdateDockFade();
+        }
     }
 }

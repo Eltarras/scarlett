@@ -10,7 +10,7 @@ namespace Scarlett.Surfaces
     /// The control switch's progress window (<see cref="ControlSwitchWindow"/>) while a switch runs or shows why it failed:
     /// the surface stack's modal layer, so it takes every press ahead of the welcome tour, the panels and the screens (the
     /// sleep screen and Sleep when idle's notice still come first, in OnPad). It goes over everything in the shell but the
-    /// toast. What a switch does and the prompts that start one are the shell's (ShellPage.Panels.cs).
+    /// toast. What a switch does and the prompts that start one are <see cref="ControlSwitchFlow"/>'s.
     /// </summary>
     internal sealed class ControlSwitchSurface : IStackedSurface
     {

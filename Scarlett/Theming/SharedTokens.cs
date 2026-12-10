@@ -88,9 +88,27 @@ namespace Scarlett.Theming
             public static double SidebarMinWidth { get; internal set; } = 400;
             public static double SidebarMaxWidth { get; internal set; } = 520;
             public static double SidebarInset { get; internal set; } = 18;
+            /// <summary>Quick access is a card: how far it sits in from the screen's edges.</summary>
+            public static double QuickCardMargin { get; internal set; } = 12;
             public static double ResumeHeight { get; internal set; } = 64;
+            /// <summary>The game's art across the top of Quick access's Game tab.</summary>
+            public static double QuickBannerHeight { get; internal set; } = 132;
+            /// <summary>The picture's height on a row of Quick access's Recent list (16:9), smaller than an Open now row's.</summary>
+            public static double QuickRecentThumbHeight { get; internal set; } = 40;
+            /// <summary>An app's icon in Quick access: a tile of the Apps row, and the picture of an app's row in its lists.</summary>
+            public static double QuickAppIconSize { get; internal set; } = 52;
+            /// <summary>A tile of the card's Apps row: its icon over its name, this wide.</summary>
+            public static double QuickAppTileWidth { get; internal set; } = 76;
+            /// <summary>The round running / suspended mark at the end of a row of Quick access's Open now list.</summary>
+            public static double QuickStateMarkSize { get; internal set; } = 10;
             public static double ActionTileHeight { get; internal set; } = 104;
             public static double QuickTileGap { get; internal set; } = 10;
+            /// <summary>The card's Wide Power tile: the mode over the watts and their slider (a Normal row of tiles is shorter).</summary>
+            public static double QuickPowerTileHeight { get; internal set; } = 140;
+            /// <summary>A Wide slider tile's thumb (and the height of its track).</summary>
+            public static double QuickSliderKnobSize { get; internal set; } = 14;
+            /// <summary>A Wide slider tile's bar, under its thumb.</summary>
+            public static double QuickSliderBarHeight { get; internal set; } = 6;
             public static double BoardMinColumn { get; internal set; } = 340;
             public static double BoardMaxColumn { get; internal set; } = 520;
             public static double BoardColumnGap { get; internal set; } = 20;

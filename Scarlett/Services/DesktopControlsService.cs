@@ -34,6 +34,8 @@ namespace Scarlett.Services
     /// 100 ms pass), so an idle controller beside a film playing for two hours costs almost nothing.
     /// Nothing is ever left held down: every key and mouse button goes up when desktop controls turn off, the window in
     /// front changes, the in-game menu opens, sleep starts or the thread stops. Everything fails soft.
+    /// Windows turns the controller into keys of its own as well, which File Explorer and other apps act on; while
+    /// desktop controls are on those are held back for the window in front (GamepadKeyMute), so a press does one thing.
     /// </summary>
     internal sealed class DesktopControlsService : IDisposable
     {
@@ -67,7 +69,8 @@ namespace Scarlett.Services
         internal static DesktopAppState? LastApp => Volatile.Read(ref _appState);
 
         private readonly DispatcherQueue _dispatcher;
-        private readonly DispatcherQueueTimer _maintenance, _turnOn, _introTimer;
+        private readonly DispatcherQueueTimer _maintenance, _turnOn, _introTimer, _gameBar;
+        private bool _keysPass;
         private readonly Func<bool> _menuOpen;
         private bool _disposed;
         private string _state = "";
@@ -81,7 +84,8 @@ namespace Scarlett.Services
         private (string App, string? Path, bool CountsAsGame, string? GameKey, string? GameName)? _last;
         private int _resolvedPid = -1;
         private Game? _resolvedGame;
-        private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Programs' names for people, by path (or file name), as <see cref="FriendlyName"/> found them: read once each.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase);
         private Thread? _output;
         /// <summary>Bumped to start or stop the output thread: a thread runs while this still has the value it started with.</summary>
         private int _outputGeneration;
@@ -106,8 +110,13 @@ namespace Scarlett.Services
             _introTimer.IsRepeating = false;
             _introTimer.Interval = TimeSpan.FromMilliseconds(IntroCardMs);
             _introTimer.Tick += (_, _) => { if (_cardIntro) CloseCard(); };
+            // While Game Bar is on screen: it says nothing when it leaves, its widget only stops reporting.
+            _gameBar = dispatcher.CreateTimer();
+            _gameBar.Interval = TimeSpan.FromMilliseconds(250);
+            _gameBar.Tick += (_, _) => Refresh();
             SettingsStore.Changed += OnSettingsChanged;
             ForegroundMonitor.Changed += OnForegroundChanged;
+            CommandCenterBridge.GameBarShown += Refresh;
             PowerService.ControlStatusChanged += Refresh;
             Refresh();
         }
@@ -155,6 +164,7 @@ namespace Scarlett.Services
             if (!settings.Enabled)
             {
                 _maintenance.Stop();
+                _gameBar.Stop();
                 TurnOff("turned off in Settings");
                 PublishAppState(settings);
                 return;
@@ -162,6 +172,13 @@ namespace Scarlett.Services
             if (!_maintenance.IsRunning) _maintenance.Start();
 
             var (window, foregroundPid, facts) = Gather(menu);
+            if (facts.GameBarOnScreen)
+            {
+                if (!_gameBar.IsRunning) _gameBar.Start();
+                // Coming back from Game Bar is no news: no pill for it.
+                _pillQuietUntil = Math.Max(_pillQuietUntil, Environment.TickCount64 + 2500);
+            }
+            else _gameBar.Stop();
             var decision = DesktopControls.Decide(settings, facts);
             // What the toggle acts on: the app or game in front (a game also while the in-game menu is open over it);
             // nothing for a game that can't be kept; the one before otherwise (Scarlett, Game Bar, the lock screen or
@@ -191,6 +208,17 @@ namespace Scarlett.Services
             var snapshot = BuildSnapshot(settings, window, foregroundPid, decision.App);
             var current = _snapshot;
             if (current == null || !current.SameAs(snapshot)) _snapshot = snapshot;
+            // Game Bar takes the same keys, and only its widget tells Scarlett when it comes up: without the widget
+            // running they pass, as they did before, rather than leave Game Bar without the controller.
+            bool keysPass = !CommandCenterBridge.WidgetRunning;
+            if (keysPass != _keysPass)
+            {
+                _keysPass = keysPass;
+                DebugLogger.Log(keysPass
+                    ? "[Desktop] Windows' controller keys pass: the Command Center widget isn't running, so Game Bar coming up can't be told"
+                    : "[Desktop] Windows' controller keys are held back");
+            }
+            GamepadKeyMute.Set(keysPass ? IntPtr.Zero : window);
             if (current == null) TurnOn(settings);
             // With the window's class: what tells one of an app's windows from another (File Explorer, the desktop, a switcher).
             Announce($"on for {decision.App} [{facts.WindowClass}]{(decision.Reason != decision.App ? $" ({decision.Reason})" : "")}");
@@ -224,6 +252,7 @@ namespace Scarlett.Services
             _turnOn.Stop();
             bool wasOn = _snapshot != null;
             _snapshot = null;
+            GamepadKeyMute.Set(IntPtr.Zero);
             StopOutput();
             BackgroundGamepad.SetDesktopActive(false);
             GameControllerMapping.SetDesktop(false);
@@ -304,10 +333,10 @@ namespace Scarlett.Services
         }
 
         /// <summary>An app's name for people: the program's file description ("Microsoft Edge"), else its file name without ".exe".</summary>
-        private string FriendlyName(string app, string? path)
+        private static string FriendlyName(string app, string? path)
         {
             string key = path ?? app;
-            if (_names.TryGetValue(key, out var known)) return known;
+            if (Names.TryGetValue(key, out var known)) return known;
             string name = "";
             try
             {
@@ -315,8 +344,34 @@ namespace Scarlett.Services
             }
             catch { }
             if (name.Length == 0) name = app.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app[..^4] : app;
-            _names[key] = name;
+            Names[key] = name;
             return name;
+        }
+
+        /// <summary>
+        /// The process a window belongs to, for people and for the library: a Store app's frame (ApplicationFrameHost)
+        /// counts as the app inside it. 0 when there is none.
+        /// </summary>
+        internal static int WindowProcessId(IntPtr window)
+        {
+            if (window == IntPtr.Zero) return 0;
+            GetWindowThreadProcessId(window, out uint raw);
+            int pid = (int)raw;
+            if (ClassName(window) == "ApplicationFrameWindow" && HostedProcess(window) is int hosted) pid = hosted;
+            return pid;
+        }
+
+        /// <summary>
+        /// The name for people of the program a window belongs to, as the desktop controls pill names it ("Microsoft
+        /// Edge"); null when it can't be read (no window, a protected process). Quick access's header over a program
+        /// outside the library. UI thread or any.
+        /// </summary>
+        internal static string? ProgramName(IntPtr window)
+        {
+            int pid = WindowProcessId(window);
+            if (pid <= 4 || pid == Environment.ProcessId || ProgramPath(pid) is not { Length: > 0 } path) return null;
+            var name = FriendlyName(Path.GetFileName(path), path);
+            return name.Length > 0 ? name : null;
         }
 
         // ------------------------------------------------------------------ the layout card
@@ -429,6 +484,7 @@ namespace Scarlett.Services
                 ControllerHolder = GyroAimService.ControllerHolder,
                 ScarlettInFront = scarlett,
                 MenuOpen = menu,
+                GameBarOnScreen = CommandCenterBridge.GameBarOnScreen,
                 KnownGame = game?.Name,
                 KnownGameKey = game?.Key,
                 ProcessId = appPid,
@@ -1414,8 +1470,10 @@ namespace Scarlett.Services
             _disposed = true;
             SettingsStore.Changed -= OnSettingsChanged;
             ForegroundMonitor.Changed -= OnForegroundChanged;
+            CommandCenterBridge.GameBarShown -= Refresh;
             PowerService.ControlStatusChanged -= Refresh;
             _maintenance.Stop();
+            _gameBar.Stop();
             _introTimer.Stop();
             TurnOff("Scarlett is closing");
             DesktopControlsOverlay.HideAll();

@@ -1,0 +1,15 @@
+{
+  "name": "game-list-row",
+  "root": { "type": "layer", "children": [
+    { "type": "shape", "id": "back", "fill": "#00000000", "stroke": "#00000000", "strokeWidth": 2, "radius": "radiusMedium" },
+    { "type": "grid", "margin": [8, 6, 12, 6], "columns": [40, "*"], "columnSpacing": 12, "children": [
+      { "type": "image", "column": 0, "field": "art.cover", "width": 40, "height": 54, "radius": "radiusSmall" },
+      { "type": "stack", "column": 1, "alignY": "center", "spacing": 2, "children": [
+        { "type": "text", "id": "title", "field": "title", "size": "body", "weight": "semiBold", "color": "textSecondary", "wrap": "none" },
+        { "type": "text", "id": "state", "field": "subtitle", "size": "label", "color": "textTertiary", "wrap": "none" },
+        { "type": "text", "field": "badge", "size": "caption", "weight": "bold", "color": "accent", "when": { "field": "badge" } } ] } ] } ] },
+  "states": {
+    "selected": { "duration": "durationFast", "set": { "back": { "fill": "surfaceRaised" }, "title": { "color": "text" } } },
+    "focused": { "duration": "durationFast", "set": { "back": { "stroke": "focusRing" }, "title": { "color": "textStrong" }, "state": { "color": "textSecondary" } } }
+  }
+}

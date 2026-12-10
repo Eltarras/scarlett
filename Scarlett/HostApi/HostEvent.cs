@@ -18,6 +18,10 @@ namespace Scarlett.HostApi
         {
             GameStarted, GameExited, GameSuspended, GameResumed, LibraryChanged, DeviceSleep, DeviceWake,
         };
+
+        // Between Scarlett's own screens only: not in All, so not offered to plugins.
+        public const string SettingChanged = "setting.changed";
+        public const string ArtworkCleared = "artwork.cleared";
     }
 
     /// <summary>An event on the host's bus. Each kind of event is its own record, carrying its stable name.</summary>
@@ -44,4 +48,17 @@ namespace Scarlett.HostApi
     /// <summary>Scarlett is running again after <see cref="DeviceSleep"/>.</summary>
     /// <param name="Slept">False when Windows didn't sleep after all (the screen never went off and Scarlett gave up).</param>
     public sealed record DeviceWake(bool Slept) : HostEvent(EventNames.DeviceWake);
+
+    /// <summary>
+    /// Between Scarlett's own screens (not offered to plugins): a setting was changed in Settings and saved. The screens
+    /// that show it follow by themselves, so Settings doesn't have to know which they are.
+    /// </summary>
+    /// <param name="Setting">The setting's name in ScarlettSettingsData ("HidePlayStats").</param>
+    internal sealed record SettingChanged(string Setting) : HostEvent(EventNames.SettingChanged);
+
+    /// <summary>
+    /// Between Scarlett's own screens (not offered to plugins): every cached piece of game art was deleted, to be
+    /// downloaded again. What a screen holds on to of the old art is out of date.
+    /// </summary>
+    internal sealed record ArtworkCleared() : HostEvent(EventNames.ArtworkCleared);
 }

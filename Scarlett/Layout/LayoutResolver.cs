@@ -1,0 +1,560 @@
+using System;
+using System.Collections.Generic;
+
+namespace Scarlett.Layout
+{
+    /// <summary>Where a node sits across its parent's slot. Left out of a plan, the element keeps its own default (stretch).</summary>
+    internal enum PlanAlignX { Left, Center, Right, Stretch }
+
+    /// <summary>Where a node sits down its parent's slot. Left out of a plan, the element keeps its own default (stretch).</summary>
+    internal enum PlanAlignY { Top, Center, Bottom, Stretch }
+
+    internal enum PlanOrientation { Vertical, Horizontal }
+
+    /// <summary>A margin in pixels: left, top, right, bottom.</summary>
+    internal readonly record struct PlanThickness(double Left, double Top, double Right, double Bottom);
+
+    internal enum PlanLengthKind { Auto, Star, Pixels }
+
+    /// <summary>A grid row's or column's length: <c>auto</c>, a share of what is left (<c>*</c>, <c>2*</c>) or pixels.</summary>
+    internal readonly record struct PlanLength(PlanLengthKind Kind, double Value);
+
+    internal enum PlanValueKind { Number, Color, Token, Word, Text }
+
+    /// <summary>
+    /// One of a generic node's own values as the plan keeps it: a number, a color literal (ARGB), a token's name (looked
+    /// up in the current tokens when the node is built), one of a property's words, or literal text.
+    /// </summary>
+    internal readonly record struct PlanValue(PlanValueKind Kind, double Number = 0, string? Text = null, uint Argb = 0)
+    {
+        public static PlanValue Of(double number) => new(PlanValueKind.Number, number);
+
+        public static PlanValue Color(uint argb) => new(PlanValueKind.Color, Argb: argb);
+
+        public static PlanValue Token(string name) => new(PlanValueKind.Token, Text: name);
+
+        public static PlanValue Word(string word) => new(PlanValueKind.Word, Text: word);
+
+        public static PlanValue Literal(string text) => new(PlanValueKind.Text, Text: text);
+    }
+
+    /// <summary>A node's <c>when</c>, resolved: the feed (or, in a template, the item field) it compares, the value it is compared with, and whether the answer is turned round.</summary>
+    internal sealed record PlanWhen(string? Feed, string? Field, LayoutValue? Is, bool Not);
+
+    /// <summary>
+    /// A node's place in its parent with every value resolved to a number or an alignment. A null field wasn't written,
+    /// so the renderer leaves that property at the element's own value.
+    /// </summary>
+    internal sealed record PlanPlacement
+    {
+        public static readonly PlanPlacement None = new();
+
+        public int? Row { get; init; }
+        public int? Column { get; init; }
+        public int? RowSpan { get; init; }
+        public int? ColumnSpan { get; init; }
+        public PlanAlignX? AlignX { get; init; }
+        public PlanAlignY? AlignY { get; init; }
+        public PlanThickness? Margin { get; init; }
+        public double? Width { get; init; }
+        public double? Height { get; init; }
+        public double? MinWidth { get; init; }
+        public double? MaxWidth { get; init; }
+        public double? MinHeight { get; init; }
+        public double? MaxHeight { get; init; }
+    }
+
+    /// <summary>
+    /// One node of a resolved layout: its type, its ID, the part or template it places (by name), its place in its parent,
+    /// a container's own values (a stack's orientation and spacing, a grid's rows, columns and spacings) as numbers, and
+    /// a generic node's bindings and values. A carousel's bindings aren't kept: for now it is always its surface's own
+    /// row, which the surface supplies.
+    /// </summary>
+    internal sealed record PlanNode(string Type, string Path)
+    {
+        private static readonly IReadOnlyDictionary<string, string> NoBinds = new Dictionary<string, string>();
+        private static readonly IReadOnlyDictionary<string, PlanValue> NoStyle = new Dictionary<string, PlanValue>();
+
+        public string? Id { get; init; }
+        public string? Name { get; init; }
+        public PlanPlacement Placement { get; init; } = PlanPlacement.None;
+        public PlanOrientation? Orientation { get; init; }
+        public double? Spacing { get; init; }
+        public IReadOnlyList<PlanLength>? Rows { get; init; }
+        public IReadOnlyList<PlanLength>? Columns { get; init; }
+        public double? RowSpacing { get; init; }
+        public double? ColumnSpacing { get; init; }
+
+        /// <summary>The room a container (or the shell's hints) keeps inside its own edges; null leaves the element's own.</summary>
+        public PlanThickness? Padding { get; init; }
+        public IReadOnlyList<PlanNode> Children { get; init; } = Array.Empty<PlanNode>();
+
+        /// <summary>Shows the node only while this holds; null when it always shows.</summary>
+        public PlanWhen? When { get; init; }
+
+        /// <summary>Feeds and actions by the property that binds them (<c>feed</c>, <c>items</c>, <c>selected</c>, <c>data</c>, <c>activate</c>, <c>next</c>…).</summary>
+        public IReadOnlyDictionary<string, string> Binds { get; init; } = NoBinds;
+
+        /// <summary>The item field a text or an image shows.</summary>
+        public string? Field { get; init; }
+
+        /// <summary>A generic node's own values by property name (<c>size</c>, <c>color</c>, <c>text</c>, <c>radius</c>…).</summary>
+        public IReadOnlyDictionary<string, PlanValue> Style { get; init; } = NoStyle;
+
+        /// <summary>The named moves by name (<c>up</c>, <c>down</c>, <c>left</c>, <c>right</c>, <c>back</c>), as written.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves { get; init; } = LayoutNode.NoMoves;
+
+        /// <summary>The template a <c>template</c> node places or a <c>list</c> draws each item with.</summary>
+        public string? Template { get; init; }
+
+        /// <summary>A list's node after its items.</summary>
+        public PlanNode? Trailing { get; init; }
+
+        /// <summary>The node is a region the cursor can be on.</summary>
+        public bool TakesCursor { get; init; }
+
+        /// <summary>This node and every node under it (a list's trailing node too), parents before their children.</summary>
+        public List<PlanNode> DescendantsAndSelf()
+        {
+            var all = new List<PlanNode>();
+            Collect(this, all);
+            return all;
+        }
+
+        private static void Collect(PlanNode node, List<PlanNode> into)
+        {
+            into.Add(node);
+            for (int i = 0; i < node.Children.Count; i++) Collect(node.Children[i], into);
+            if (node.Trailing != null) Collect(node.Trailing, into);
+        }
+    }
+
+    /// <summary>A property change of a template's visual state, on the node with the ID <see cref="Target"/>.</summary>
+    internal sealed record PlanStateChange(string Target, string Property, PlanValue Value);
+
+    /// <summary>A template's visual state: what it changes and over how long (null: at once).</summary>
+    internal sealed record PlanState(string Name, PlanValue? Duration, IReadOnlyList<PlanStateChange> Changes);
+
+    /// <summary>A template resolved for drawing: its tree and its states, in the order they apply.</summary>
+    internal sealed record TemplatePlan(string Name, string File, PlanNode Root, IReadOnlyList<PlanState> States);
+
+    /// <summary>
+    /// A region of a resolved layout: a node the cursor can be on, its named moves, the actions its buttons run (button
+    /// → action: <c>activate</c>, <c>x</c>, <c>y</c>, <c>menu</c>, and a list's <c>previous</c> and <c>next</c>) and every
+    /// action it carries (a part's own too).
+    /// </summary>
+    internal sealed record PlanRegion(string? Id, string Type, string? Name, string Path, IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves,
+        IReadOnlyDictionary<string, string> Buttons, IReadOnlyList<string> Carries);
+
+    /// <summary>A variant of a surface's layout resolved for drawing: the file it came from, its tree, the templates it draws and its regions.</summary>
+    internal sealed record LayoutPlan(string File, string Surface, string Variant, PlanNode Root)
+    {
+        /// <summary>The templates the layout draws from JSON, by name, nested ones included.</summary>
+        public IReadOnlyDictionary<string, TemplatePlan> Templates { get; init; } = new Dictionary<string, TemplatePlan>();
+
+        /// <summary>The region the cursor starts on, by ID.</summary>
+        public string? FocusStart { get; init; }
+
+        /// <summary>Where the cursor lands coming in from the frame, by the move's name (<c>focus.enter</c>); a move not named lands on the start.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> FocusEnter { get; init; } = LayoutNode.NoMoves;
+
+        /// <summary>The regions in the layout, in the tree's order.</summary>
+        public IReadOnlyList<PlanRegion> Regions { get; init; } = Array.Empty<PlanRegion>();
+
+        /// <summary>The node with this ID, or null.</summary>
+        public PlanNode? Find(string id)
+        {
+            foreach (var node in Root.DescendantsAndSelf())
+                if (node.Id == id) return node;
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Turns a validated variant of a layout into a <see cref="LayoutPlan"/>: every length, margin and alignment as a
+    /// number or an enum, a generic node's values as numbers, colors, words or token names, the templates it draws and
+    /// its regions with their moves and actions, so the XAML renderer only applies values and the tests can hold a layout
+    /// to exact numbers. Anything that can't be drawn (a node type not drawn yet, a template that is built in or missing,
+    /// a token where a place's pixels go) is reported as an error with the file and path, never skipped silently.
+    /// </summary>
+    internal static class LayoutResolver
+    {
+        /// <summary>The node types the renderer draws so far.</summary>
+        public static readonly IReadOnlyList<string> Drawn = new[]
+        {
+            "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "text", "image", "shape", "scroll",
+            "button", "template", "list",
+        };
+
+        /// <summary>
+        /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
+        /// and the shell's tab strip, status area, clock and hints.
+        /// </summary>
+        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints" };
+
+        private static readonly HashSet<string> DrawnTypes = new(Drawn, StringComparer.Ordinal);
+
+        /// <summary>The generic nodes whose own values are kept in <see cref="PlanNode.Style"/> (tokens allowed, looked up when built).</summary>
+        private static readonly HashSet<string> Styled = new(StringComparer.Ordinal) { "text", "image", "shape", "button" };
+
+        /// <summary>
+        /// Resolves one variant; null when the file has no such variant. <paramref name="templates"/> are the theme's
+        /// templates from JSON, which <c>template</c> and <c>list</c> nodes draw. Problems are added to <paramref name="problems"/>.
+        /// </summary>
+        public static LayoutPlan? Resolve(LayoutFile layout, string variant, List<LayoutProblem> problems,
+            IReadOnlyDictionary<string, TemplateFile>? templates = null)
+        {
+            if (!layout.Variants.TryGetValue(variant, out var root))
+            {
+                problems.Add(LayoutProblem.Error(layout.File, "$.variants", $"The layout has no \"{variant}\" variant."));
+                return null;
+            }
+            LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface);
+            var resolution = new Resolution(surface, templates, problems);
+            var tree = resolution.Node(root, null, inTemplate: false);
+            return new LayoutPlan(layout.File, layout.Surface, variant, tree)
+            {
+                Templates = resolution.Plans,
+                FocusStart = root.FocusStart,
+                FocusEnter = root.FocusEnter,
+                Regions = RegionsOf(tree, surface),
+            };
+        }
+
+        /// <summary>The state of one resolution: the parts placed so far and the templates resolved or being resolved.</summary>
+        private sealed class Resolution
+        {
+            private readonly SurfaceSpec? _surface;
+            private readonly IReadOnlyDictionary<string, TemplateFile>? _templates;
+            private readonly List<LayoutProblem> _problems;
+            private readonly Dictionary<string, string> _parts = new(StringComparer.Ordinal);
+            private readonly HashSet<string> _resolving = new(StringComparer.Ordinal);
+
+            public readonly Dictionary<string, TemplatePlan> Plans = new(StringComparer.Ordinal);
+
+            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, List<LayoutProblem> problems)
+            {
+                _surface = surface;
+                _templates = templates;
+                _problems = problems;
+            }
+
+            public PlanNode Node(LayoutNode node, string? parentType, bool inTemplate)
+            {
+                void Error(string path, string message) => _problems.Add(LayoutProblem.Error(node.File, path, message));
+
+                if (!DrawnTypes.Contains(node.Type))
+                    Error(node.Path + ".type", $"Scarlett doesn't draw a \"{node.Type}\" yet. The node types drawn so far are {List(Drawn)}.");
+                if (node.Type == "part" && node.Name != null)
+                {
+                    if (_parts.TryGetValue(node.Name, out var first))
+                        Error(node.Path + ".name", $"\"{node.Name}\" is already placed at {first}. A part is one element, so it can be placed once.");
+                    else
+                        _parts[node.Name] = node.Path;
+                }
+
+                LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec);
+                var result = new PlanNode(node.Type, node.Path)
+                {
+                    Id = node.Id,
+                    Name = node.Name,
+                    Placement = Placement(node, parentType, Error),
+                    When = node.When is { } when ? new PlanWhen(when.Feed, when.Field, when.Is, when.Not) : null,
+                    Moves = node.Moves,
+                    Field = node.Text("field"),
+                    TakesCursor = !inTemplate && _surface != null && LayoutValidator.TakesCursor(node, _surface),
+                };
+                if (spec != null)
+                {
+                    Dictionary<string, string>? binds = null;
+                    Dictionary<string, PlanValue>? style = null;
+                    foreach (var (name, value) in node.Properties)
+                    {
+                        if (!spec.Properties.TryGetValue(name, out var property)) continue;
+                        if (property.Kind is PropertyKind.Feed or PropertyKind.Action)
+                        {
+                            if (value.IsString) (binds ??= new Dictionary<string, string>(StringComparer.Ordinal))[name] = value.Text!;
+                        }
+                        else if (Styled.Contains(node.Type) && StyleValue(value, property.Kind) is PlanValue planValue)
+                        {
+                            (style ??= new Dictionary<string, PlanValue>(StringComparer.Ordinal))[name] = planValue;
+                        }
+                    }
+                    if (binds != null) result = result with { Binds = binds };
+                    if (style != null) result = result with { Style = style };
+                }
+
+                switch (node.Type)
+                {
+                    case "stack":
+                        result = result with { Orientation = Orientation(node), Spacing = Number(node, "spacing", Error) };
+                        break;
+                    case "grid":
+                        result = result with
+                        {
+                            Rows = Lengths(node, "rows", Error),
+                            Columns = Lengths(node, "columns", Error),
+                            RowSpacing = Number(node, "rowSpacing", Error),
+                            ColumnSpacing = Number(node, "columnSpacing", Error),
+                        };
+                        break;
+                    case "scroll":
+                        result = result with { Orientation = Orientation(node) };
+                        break;
+                    case "template":
+                        if (node.Name != null) Template(node.Name, node.File, node.Path + ".name");
+                        result = result with { Template = node.Name };
+                        break;
+                    case "list":
+                        string? itemTemplate = node.Text("itemTemplate");
+                        if (itemTemplate != null) Template(itemTemplate, node.File, node.Path + ".itemTemplate");
+                        else Error(node.Path + ".itemTemplate", "A \"list\" draws each item with a template. Name it with \"itemTemplate\".");
+                        result = result with
+                        {
+                            Orientation = Orientation(node),
+                            Spacing = Number(node, "spacing", Error),
+                            Template = itemTemplate,
+                            Trailing = node.Trailing != null ? Node(node.Trailing, node.Type, inTemplate) : null,
+                        };
+                        break;
+                }
+
+                // A container's padding (and the shell's hints'), in pixels like a margin.
+                if (spec != null && spec.Properties.ContainsKey("padding") && node.Properties.TryGetValue("padding", out var padding))
+                    result = result with { Padding = Thickness(padding, node.Path + ".padding", Error) };
+
+                if (node.Children.Count > 0)
+                {
+                    var children = new PlanNode[node.Children.Count];
+                    for (int i = 0; i < children.Length; i++) children[i] = Node(node.Children[i], node.Type, inTemplate);
+                    result = result with { Children = children };
+                }
+                return result;
+            }
+
+            /// <summary>Resolves a template a node draws from JSON, once, reporting one that is built in, missing or places itself.</summary>
+            private void Template(string name, string file, string path)
+            {
+                if (Plans.ContainsKey(name)) return;
+                if (_resolving.Contains(name))
+                {
+                    _problems.Add(LayoutProblem.Error(file, path, $"The template \"{name}\" places itself, so it would never end. Take the \"template\" node out of it."));
+                    return;
+                }
+                if (_templates == null || !_templates.TryGetValue(name, out var template) || template.Root == null)
+                {
+                    bool builtIn = Contains(LayoutCatalog.BuiltInTemplates, name);
+                    _problems.Add(LayoutProblem.Error(file, path, builtIn
+                        ? $"\"{name}\" is drawn by Scarlett's own control, so it can't be drawn here. Define a template of your own in theme.json's \"templates\"."
+                        : $"There's no template named \"{name}\" to draw. Define it in theme.json's \"templates\"."));
+                    return;
+                }
+
+                _resolving.Add(name);
+                var root = Node(template.Root, null, inTemplate: true);
+                _resolving.Remove(name);
+
+                var types = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var node in template.Root.DescendantsAndSelf())
+                    if (node.Id != null) types.TryAdd(node.Id, node.Type);
+                var states = new List<PlanState>();
+                foreach (var stateName in LayoutCatalog.States)
+                {
+                    if (!template.States.TryGetValue(stateName, out var state)) continue;
+                    var changes = new List<PlanStateChange>();
+                    foreach (var change in state.Changes)
+                    {
+                        if (!types.TryGetValue(change.Target, out var type) || !LayoutCatalog.NodeTypes.TryGetValue(type, out var spec)) continue;
+                        if (!spec.Properties.TryGetValue(change.Property, out var property)) continue;
+                        if (!LayoutCatalog.StateProperties.Contains(change.Property)) continue;
+                        if (StyleValue(change.Value, property.Kind) is PlanValue value) changes.Add(new PlanStateChange(change.Target, change.Property, value));
+                    }
+                    PlanValue? duration = state.Duration != null ? StyleValue(state.Duration, PropertyKind.Duration) : null;
+                    states.Add(new PlanState(stateName, duration, changes));
+                }
+                Plans[name] = new TemplatePlan(name, template.File, root, states);
+            }
+        }
+
+        /// <summary>A generic node's value kept as written: a number, a color literal or a token, a word, or text.</summary>
+        internal static PlanValue? StyleValue(LayoutValue value, PropertyKind kind)
+        {
+            switch (kind)
+            {
+                case PropertyKind.Color:
+                    if (!value.IsString) return null;
+                    return LayoutValues.TryParseColor(value.Text, out uint argb) ? PlanValue.Color(argb) : PlanValue.Token(value.Text!);
+                case PropertyKind.Number or PropertyKind.TypeSize or PropertyKind.Radius or PropertyKind.Duration:
+                    if (value.IsNumber) return PlanValue.Of(value.Number);
+                    return value.IsString ? PlanValue.Token(value.Text!) : null;
+                case PropertyKind.Word:
+                    return value.IsString ? PlanValue.Word(value.Text!) : null;
+                case PropertyKind.Text:
+                    return value.IsString ? PlanValue.Literal(value.Text!) : null;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// The regions in a resolved tree, in order: the nodes marked as taking the cursor, with their moves and the
+        /// actions they carry. The last-resort plans written in code get theirs here too.
+        /// </summary>
+        public static List<PlanRegion> RegionsOf(PlanNode root, SurfaceSpec? surface)
+        {
+            var regions = new List<PlanRegion>();
+            Regions(root, surface, regions);
+            return regions;
+        }
+
+        /// <summary>The regions in a tree, in order. A template's or a list's trailing nodes aren't regions of their own.</summary>
+        private static void Regions(PlanNode node, SurfaceSpec? surface, List<PlanRegion> into)
+        {
+            if (node.TakesCursor)
+            {
+                var buttons = new Dictionary<string, string>(StringComparer.Ordinal);
+                var carries = new List<string>();
+                if (LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec))
+                    foreach (var (name, action) in node.Binds)
+                        if (spec.Properties.TryGetValue(name, out var property) && property.Kind == PropertyKind.Action)
+                        {
+                            buttons[name] = action;
+                            carries.Add(action);
+                        }
+                if (node.Type == "part" && node.Name != null && surface != null && surface.Parts.TryGetValue(node.Name, out var part))
+                    carries.AddRange(part.Carries);
+                into.Add(new PlanRegion(node.Id, node.Type, node.Name, node.Path, node.Moves, buttons, carries));
+            }
+            for (int i = 0; i < node.Children.Count; i++) Regions(node.Children[i], surface, into);
+        }
+
+        private static PlanOrientation? Orientation(LayoutNode node) => node.Text("orientation") switch
+        {
+            "horizontal" => PlanOrientation.Horizontal,
+            "vertical" => PlanOrientation.Vertical,
+            _ => null,
+        };
+
+        private static PlanPlacement Placement(LayoutNode node, string? parentType, Action<string, string> error)
+        {
+            var p = node.Placement;
+            if ((p.Row ?? p.Column ?? p.RowSpan ?? p.ColumnSpan) != null && parentType != "grid")
+                error(node.Path, "\"row\", \"column\", \"rowSpan\" and \"columnSpan\" place a node in a grid, and this node's parent isn't one. Leave them out.");
+            if (p == NodePlacement.None) return PlanPlacement.None;
+
+            PlanAlignX? x = null;
+            PlanAlignY? y = null;
+            if (p.Align != null)
+            {
+                x = p.Align switch
+                {
+                    "topLeft" or "left" or "bottomLeft" => PlanAlignX.Left,
+                    "top" or "center" or "bottom" => PlanAlignX.Center,
+                    "topRight" or "right" or "bottomRight" => PlanAlignX.Right,
+                    "stretch" => PlanAlignX.Stretch,
+                    _ => null,
+                };
+                y = p.Align switch
+                {
+                    "topLeft" or "top" or "topRight" => PlanAlignY.Top,
+                    "left" or "center" or "right" => PlanAlignY.Center,
+                    "bottomLeft" or "bottom" or "bottomRight" => PlanAlignY.Bottom,
+                    "stretch" => PlanAlignY.Stretch,
+                    _ => null,
+                };
+            }
+            if (p.AlignX != null)
+                x = p.AlignX switch { "left" => PlanAlignX.Left, "center" => PlanAlignX.Center, "right" => PlanAlignX.Right, "stretch" => PlanAlignX.Stretch, _ => null };
+            if (p.AlignY != null)
+                y = p.AlignY switch { "top" => PlanAlignY.Top, "center" => PlanAlignY.Center, "bottom" => PlanAlignY.Bottom, "stretch" => PlanAlignY.Stretch, _ => null };
+
+            var placement = new PlanPlacement
+            {
+                Row = p.Row,
+                Column = p.Column,
+                RowSpan = p.RowSpan,
+                ColumnSpan = p.ColumnSpan,
+                AlignX = x,
+                AlignY = y,
+                Margin = p.Margin != null ? Thickness(p.Margin, node.Path + "." + LayoutNode.MarginKey, error) : null,
+                Width = Size(p.Width, node.Path + ".width", error),
+                Height = Size(p.Height, node.Path + ".height", error),
+                MinWidth = Size(p.MinWidth, node.Path + ".minWidth", error),
+                MaxWidth = Size(p.MaxWidth, node.Path + ".maxWidth", error),
+                MinHeight = Size(p.MinHeight, node.Path + ".minHeight", error),
+                MaxHeight = Size(p.MaxHeight, node.Path + ".maxHeight", error),
+            };
+            // Nothing that sets a value: the same as no placement, so a root drawn into its host is still recognised.
+            return placement == new PlanPlacement() ? PlanPlacement.None : placement;
+        }
+
+        // ── Values ───────────────────────────────────────────────────────────
+
+        private static double? Number(LayoutNode node, string property, Action<string, string> error) =>
+            node.Properties.TryGetValue(property, out var value) ? Size(value, node.Path + "." + property, error) : null;
+
+        /// <summary>
+        /// A place's size or margin, or a container's spacing, in pixels. These are written as numbers for now: a token
+        /// there is reported. (A generic node's own values take tokens, looked up when it is built.)
+        /// </summary>
+        private static double? Size(LayoutValue? value, string path, Action<string, string> error)
+        {
+            if (value == null) return null;
+            if (value.IsNumber && value.Number >= 0) return value.Number;
+            error(path, value.IsString
+                ? $"A place, a margin or a container's spacing is written in pixels for now, so the token \"{value.Text}\" can't be used here. Write the number."
+                : $"This must be a number of pixels, not {value.Describe()}.");
+            return null;
+        }
+
+        private static PlanThickness? Thickness(LayoutValue value, string path, Action<string, string> error)
+        {
+            if (value.Kind != ValueKind.Array)
+                return Size(value, path, error) is double all ? new PlanThickness(all, all, all, all) : null;
+            var sides = new double[value.Items.Count];
+            for (int i = 0; i < sides.Length; i++)
+            {
+                if (Size(value.Items[i], $"{path}[{i}]", error) is not double side) return null;
+                sides[i] = side;
+            }
+            switch (sides.Length)
+            {
+                case 2: return new PlanThickness(sides[0], sides[1], sides[0], sides[1]);
+                case 4: return new PlanThickness(sides[0], sides[1], sides[2], sides[3]);
+                default:
+                    error(path, "A margin is one value, or a list of two (sides, then top and bottom) or four (left, top, right, bottom).");
+                    return null;
+            }
+        }
+
+        private static IReadOnlyList<PlanLength>? Lengths(LayoutNode node, string property, Action<string, string> error)
+        {
+            if (!node.Properties.TryGetValue(property, out var value)) return null;
+            string path = node.Path + "." + property;
+            if (value.Kind != ValueKind.Array)
+            {
+                error(path, $"This is a list of lengths, such as [\"*\", \"auto\"], not {value.Describe()}.");
+                return null;
+            }
+            var lengths = new List<PlanLength>(value.Items.Count);
+            for (int i = 0; i < value.Items.Count; i++)
+            {
+                var item = value.Items[i];
+                if (item.IsString && item.Text == "auto") lengths.Add(new PlanLength(PlanLengthKind.Auto, 1));
+                else if (item.IsString && LayoutValues.TryParseStar(item.Text, out double share)) lengths.Add(new PlanLength(PlanLengthKind.Star, share));
+                else if (Size(item, $"{path}[{i}]", error) is double pixels) lengths.Add(new PlanLength(PlanLengthKind.Pixels, pixels));
+                else return null;
+            }
+            return lengths;
+        }
+
+        private static bool Contains(IEnumerable<string> names, string name)
+        {
+            foreach (var n in names)
+                if (n == name) return true;
+            return false;
+        }
+
+        private static string List(IEnumerable<string> names) => "\"" + string.Join("\", \"", names) + "\"";
+    }
+}

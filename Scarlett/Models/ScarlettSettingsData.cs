@@ -105,6 +105,9 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? StickLightingWay { get; set; }
+        /// <summary>Last exact stick colour chosen (e.g. "custom:12,240,100"), kept when switching to a palette colour.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? LastCustomStickColour { get; set; }
         /// <summary>
         /// The Windows Dynamic Lighting values Scarlett turned off to set the stick lights directly, put back when it
         /// stops (DynamicLightingSwitch). Null: Scarlett has nothing of Windows' to put back.
@@ -190,6 +193,13 @@ namespace Scarlett.Models
         /// <summary>Per-game limits (W) per power source. 0 = Armoury Crate; missing = use the default.</summary>
         public Dictionary<string, int> GameWattsBattery { get; set; } = new();
         public Dictionary<string, int> GameWattsPlugged { get; set; } = new();
+        /// <summary>
+        /// The frame rate limit (FPS, 0 = off) outside games and for games without their own. Null until one is chosen in
+        /// Scarlett: the graphics driver's own value is left alone until then (FrameLimit).
+        /// </summary>
+        public int? DefaultFrameLimit { get; set; }
+        /// <summary>Frame rate limits (FPS, 0 = off) of games with Game profile on, by game key. Missing = use DefaultFrameLimit.</summary>
+        public Dictionary<string, int> GameFrameLimit { get; set; } = new();
         /// <summary>Performance overlay drawn over games: off / minimal / row / compact / full.</summary>
         public string OverlayStyle { get; set; } = "off";
         /// <summary>top-left / top / top-right / bottom-left / bottom-right.</summary>
@@ -215,6 +225,13 @@ namespace Scarlett.Models
         /// <summary>Press Esc when the menu opens (pauses most games) and again on Resume.</summary>
         public bool InGameMenuPause { get; set; } = true;
         /// <summary>
+        /// Open Quick access instead of Game Bar (experimental): every button slot whose action opens Game Bar (Game Bar,
+        /// the Command Center widget, the free Xbox button's press at Windows) opens Quick access instead. Read where an
+        /// action runs or is named (DeviceButtons.EffectiveAction); the saved maps are never rewritten, so turning it off
+        /// puts everything back.
+        /// </summary>
+        public bool QuickAccessReplacesGameBar { get; set; }
+        /// <summary>
         /// What the device buttons do (the Ally's Command Center / Armoury Crate / Library, the Legion Go's Legion L and
         /// R): press and hold per map, one secondary per button (see <see cref="Scarlett.Services.DeviceButtons"/>).
         /// Null: everything at its default. Replaced as a whole, never changed in place.
@@ -234,8 +251,8 @@ namespace Scarlett.Models
         public bool XboxButtonMenu { get; set; }
         /// <summary>
         /// Windows' "controller opens Game Bar" value from before Scarlett turned it off (-1: it wasn't set): for the
-        /// living-room menu button, or for the Xbox Ally's Xbox button set to something of Scarlett's. One value serves
-        /// both, since they never apply at once (WindowsControllerShortcuts.XboxButtonOff).
+        /// living-room menu button. Builds before Scarlett offered the Xbox button only while it is free turned it off for
+        /// the Xbox Ally's Xbox button too; such a value is put back as Scarlett starts (WindowsControllerShortcuts.XboxButtonOff).
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? WindowsXboxButtonBefore { get; set; }
@@ -260,6 +277,13 @@ namespace Scarlett.Models
         public Dictionary<string, string> CpuBoostBefore { get; set; } = new();
         /// <summary>Fan mode under Scarlett control: "auto" (or missing) leaves the fans to the power limit's mode; "silent", "performance" or "turbo" holds that profile.</summary>
         public string? FanMode { get; set; }
+        /// <summary>
+        /// Quick access's Command Center tab: its tiles in the player's order, each with its size (Wide: the card's whole
+        /// width), every one placed, also those that only show beside a game or app (CommandCenterBoard). Null: the default
+        /// board. One list: the settings are the device's own. IDs a later Scarlett doesn't know are skipped as it loads.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<CommandCenterTile>? CommandCenterTiles { get; set; }
         /// <summary>How Home shows Quick Resume: "strip" (above the row), "row" (grouped at the start of the row) or "dock" (panel beside the hero).</summary>
         public string HomeQuickResume { get; set; } = "row";
         /// <summary>The Home tile theme ID (see <see cref="HomeTheme"/>).</summary>
@@ -282,6 +306,15 @@ namespace Scarlett.Models
         public int QuickResumeClipOffset { get; set; } = 10;
         /// <summary>Home's hero shows a suspended game's frozen frame (blurred) instead of its art.</summary>
         public bool QuickResumeFrameHero { get; set; }
+    }
+
+    /// <summary>A tile placed on Quick access's Command Center board (ScarlettSettingsData.CommandCenterTiles).</summary>
+    public sealed class CommandCenterTile
+    {
+        /// <summary>The tile's ID (GameMenuEntries.Tiles: "power", "bright", "vol"…).</summary>
+        public string Id { get; set; } = "";
+        /// <summary>Across both of the card's columns; otherwise one.</summary>
+        public bool Wide { get; set; }
     }
 
     /// <summary>

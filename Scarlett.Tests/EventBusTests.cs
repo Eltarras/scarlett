@@ -12,6 +12,33 @@ namespace Scarlett.Tests
         private static readonly GameInfo Celeste = GameInfo.From(new Game { Key = "steam:504230", Source = GameSource.Steam, SourceId = "504230", Name = "Celeste" });
 
         [Fact]
+        public void TheEventsBetweenScarlettsOwnScreensArentOfferedToPlugins()
+        {
+            Assert.Equal("setting.changed", new SettingChanged("HidePlayStats").Name);
+            Assert.Equal("artwork.cleared", new ArtworkCleared().Name);
+            Assert.DoesNotContain(EventNames.SettingChanged, EventNames.All);
+            Assert.DoesNotContain(EventNames.ArtworkCleared, EventNames.All);
+        }
+
+        [Fact]
+        public void AChangedSettingReachesTheShellThenTheScreensThenTheShellAgain()
+        {
+            // The order Settings relies on: the settings applied, the screens' own parts, then what is laid out again.
+            var bus = new EventBus();
+            var calls = new List<string>();
+            bus.Subscribe<SettingChanged>(e => calls.Add("apply " + e.Setting));
+            bus.Subscribe<SettingChanged>(e => { if (e.Setting == "HomeQuickResume") calls.Add("home"); });
+            bus.Subscribe<SettingChanged>(e => { if (e.Setting == "HidePlayStats") calls.Add("library"); });
+            bus.Subscribe<SettingChanged>(e => { if (e.Setting == "HomeQuickResume") calls.Add("rebuild"); });
+
+            bus.Publish(new SettingChanged("HomeQuickResume"));
+            calls.Add("back in Settings");
+            bus.Publish(new SettingChanged("Clock24h"));
+
+            Assert.Equal(new[] { "apply HomeQuickResume", "home", "rebuild", "back in Settings", "apply Clock24h" }, calls);
+        }
+
+        [Fact]
         public void TheEventNamesNeverChange()
         {
             // Plugins subscribe by these names (phase 6): a renamed event would silently stop every plugin that uses it.

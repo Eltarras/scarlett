@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Scarlett.Controls;
 using Scarlett.HostApi;
 using Scarlett.Models;
+using Scarlett.Layout;
 using Scarlett.Services;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
@@ -56,6 +57,9 @@ namespace Scarlett.Pages
         /// <summary>The control switch's progress window, the surface stack's modal layer while it is up.</summary>
         private readonly ControlSwitchSurface _controlSwitch;
 
+        /// <summary>The control switch and the prompts that start one, which ≡ Options, Settings → Performance and MainWindow reach.</summary>
+        private readonly ControlSwitchFlow _controlSwitchFlow;
+
         /// <summary>The living room's own menus (Quick settings, Running games, a checkout on the phone), which the game menu and Settings open.</summary>
         private readonly LivingRoomPanels _livingRoom;
 
@@ -65,8 +69,23 @@ namespace Scarlett.Pages
         /// <summary>Settings, a panel on <see cref="_panels"/>: the shell opens it and builds its categories' rows.</summary>
         private readonly SettingsSurface _settings;
 
+        /// <summary>The controller map editor: Settings → Controller and Desktop controls, and the in-game menu's controller map.</summary>
+        private readonly ControllerPages _controllerPages;
+
+        /// <summary>≡ Options and what its rows open, which the header, the game page, Library → Achievements and Settings → Storage reach.</summary>
+        private readonly GameOptionsPanels _gameOptions;
+
         /// <summary>The welcome tour, the surface stack's guide while it runs; the shell reaches it through the members below.</summary>
         private readonly WelcomeTourSurface _tour;
+
+        /// <summary>The text entry page, which ≡ Options, adding games and Settings → Accounts open.</summary>
+        private readonly TextEntry _textEntry;
+
+        /// <summary>Adding games, apps and emulated games, which the Library, Settings, ≡ Options and MainWindow reach.</summary>
+        private readonly AddGamePanels _addGame;
+
+        /// <summary>The store sign-ins and Store setup, which Settings → Accounts and getting a store game reach.</summary>
+        private readonly SignInPanels _signIn;
 
         /// <summary>
         /// What Scarlett's screens and (from phase 6) plugins contribute: the tabs, the Settings categories, the rows of
@@ -127,10 +146,10 @@ namespace Scarlett.Pages
         internal Game? GameMenuGame => _gameMenu.MenuGame;
 
         /// <summary>The menu over a game (the Command Center button, Legion R, View + Menu, the keyboard shortcut).</summary>
-        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, bool preferKeyboard, MenuBackdrop? backdrop = null, long pressedAt = 0)
+        internal void OpenGameMenu(Game g, IntPtr hwnd, bool paused, bool allowFreeze, MenuPresentation presentation, MenuBackdrop? backdrop = null, long pressedAt = 0)
         {
             HideWelcomeTour();
-            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, preferKeyboard, backdrop, pressedAt);
+            _gameMenu.OpenGameMenu(g, hwnd, paused, allowFreeze, presentation, backdrop, pressedAt);
         }
 
         /// <summary>The menu over Home (<see cref="GameMenuSurface.OpenHomeMenu"/>), while Scarlett is up and the tour lets it open.</summary>
@@ -139,6 +158,8 @@ namespace Scarlett.Pages
             if (!_shellActive || _gameMenu.TourPreviewShowing) return;
             // The tour holds most presses back, so the menu would trap them: it opens only at the stop that teaches it.
             if (TourActive && _tour.Stop != TourStop.System) return;
+            // That stop teaches the System tab: the menu opens there (elsewhere it opens on its Game tab).
+            if (TourActive) tab ??= MenuTab.System;
             _gameMenu.OpenHomeMenu(tab);
         }
 
@@ -147,6 +168,41 @@ namespace Scarlett.Pages
         {
             if (HomeMenuOpen) _gameMenu.CloseHomeMenu();
             else if (!_gameMenu.IsOpen) OpenHomeMenu();
+        }
+
+        /// <summary>The quick menu is open: the sidebar beside a game or app that keeps running.</summary>
+        internal bool QuickMenuOpen => _gameMenu.QuickOpen;
+
+        /// <summary>
+        /// The quick menu over <paramref name="target"/> (the window in front; <paramref name="game"/> its library game,
+        /// if any): <see cref="GameMenuSurface.OpenQuickMenu"/>. False when it can't open now (Scarlett's shell isn't up,
+        /// the tour runs, another menu is open, or its window failed): the caller falls back.
+        /// </summary>
+        internal bool OpenQuickMenu(IntPtr target, Game? game)
+        {
+            if (!_shellActive || _gameMenu.TourPreviewShowing || TourActive || _gameMenu.IsOpen)
+            {
+                DebugLogger.Log($"[QuickMenu] not opening: shell active={_shellActive}, tour={TourActive || _gameMenu.TourPreviewShowing}, menu open={_gameMenu.IsOpen}");
+                return false;
+            }
+            return _gameMenu.OpenQuickMenu(target, game);
+        }
+
+        /// <summary>Close the quick menu (<see cref="GameMenuSurface.CloseQuickMenu"/>).</summary>
+        internal void CloseQuickMenu(string why, bool giveBack) => _gameMenu.CloseQuickMenu(why, giveBack);
+
+        /// <summary>The quick menu's Full menu row (Y) asks for the full in-game menu over this game, in front of it.</summary>
+        internal event Action<Game, IntPtr>? FullMenuRequested
+        {
+            add => _gameMenu.FullMenuRequested += value;
+            remove => _gameMenu.FullMenuRequested -= value;
+        }
+
+        /// <summary>The quick menu couldn't take the focus and closed: the game (null: none) and window it was over, for the fallback.</summary>
+        internal event Action<Game?, IntPtr>? QuickMenuFailed
+        {
+            add => _gameMenu.QuickMenuFailed += value;
+            remove => _gameMenu.QuickMenuFailed -= value;
         }
 
         /// <summary>Back to the game: give it the screen again and unpause it (over Home, the menu just closes).</summary>
@@ -181,17 +237,45 @@ namespace Scarlett.Pages
         /// <summary>The Command Center button while the tour asks for it: the tour shows its preview of the menu.</summary>
         internal bool TryOpenTourMenu() => _tour.TryOpenTourMenu();
 
+        // ── Adding emulated games, as MainWindow asks for it ──
+
+        /// <summary>The update screen's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGames"/>).</summary>
+        internal void OpenAddEmulatedGames() => _addGame.OpenAddEmulatedGames();
+
+        /// <summary>First-run setup's "Look for emulated games" (<see cref="AddGamePanels.OpenAddEmulatedGamesAfterTour"/>).</summary>
+        internal void OpenAddEmulatedGamesAfterTour() => _addGame.OpenAddEmulatedGamesAfterTour();
+
+        // ── The control switch, as MainWindow asks for it ──
+
+        /// <summary>Living-room PCs leave power to Windows: give an Ally's power control back to Armoury Crate (<see cref="ControlSwitchFlow.HandPowerBackForLivingRoom"/>).</summary>
+        internal void HandPowerBackForLivingRoom() => _controlSwitchFlow.HandPowerBackForLivingRoom();
+
+        /// <summary>
+        /// Steam's sign-in read from Scarlett's browser, for the friends feed (<see cref="SignInPanels.LoadSteamSessionAsync"/>).
+        /// The feed is made before the sign-ins, which refresh it; it reads the sign-in only when it refreshes, after start.
+        /// </summary>
+        private Task LoadSteamSessionAsync() => _signIn.LoadSteamSessionAsync();
+
         // ── What the shell offers its screens ──
 
         bool IShellHost.IsShowing(ISurface surface) => ShowingTab == surface;
 
-        bool IShellHost.HasFocus(ISurface surface) => _zone == Zone.Content && ShowingTab == surface;
+        bool IShellHost.HasFocus(ISurface surface) => InContent && ShowingTab == surface;
 
         void IShellHost.UpdateFooter() => UpdateFooter();
 
         void IShellHost.GoHome() => ShowTab(_homeSurface);
 
-        void IShellHost.LeaveContent(PadButton button) => LeaveContent(button);
+        void IShellHost.Leave(PadButton button) => Leave(button);
+
+        (string? Region, int Place) IShellHost.Cursor(ISurface surface) =>
+            ShowingTab == surface && !_focus.Cursor.InFrame ? (_focus.Cursor.Region, _focus.Cursor.Place) : (null, 0);
+
+        void IShellHost.MoveCursor(string? region, int place)
+        {
+            if (region != null) CursorTo(new FocusSpot(false, region, place));
+            else if (_focus.Start is { } start) CursorTo(start);
+        }
 
         void IShellHost.OpenTitle(string title)
         {
@@ -212,11 +296,9 @@ namespace Scarlett.Pages
 
         void IShellHost.RefreshFocus() => RefreshFocusVisuals();
 
-        bool IShellHost.CursorInContent => _zone == Zone.Content && !CursorOnSearch;
+        bool IShellHost.CursorInContent => InContent && !CursorOnSearch;
 
-        bool IShellHost.SearchHasCursor(ISurface surface) => _zone == Zone.Content && CursorOnSearch && ShowingTab == surface;
-
-        void IShellHost.SelectSearch() => SelectSearch();
+        bool IShellHost.SearchHasCursor(ISurface surface) => InContent && CursorOnSearch && ShowingTab == surface;
 
         void IShellHost.BeginSearch() => BeginSearch();
 
@@ -232,19 +314,19 @@ namespace Scarlett.Pages
 
         bool IShellHost.PageOrMenuOpen => _gamePage.IsOpen || _gameMenu.IsOpen;
 
-        bool IShellHost.RailHasCursor(ISurface surface) => _zone == Zone.Rail && ShowingTab == surface;
+        bool IShellHost.RailHasCursor(ISurface surface) => _focus.On(ScreenRegions.Rail) && ShowingTab == surface;
 
         void IShellHost.OpenEntry(LibraryEntry entry) => _gamePage.OpenEntry(entry);
 
         void IShellHost.OpenGame(Game game) => _gamePage.OpenGame(game);
 
-        void IShellHost.OpenAchievements(Game game) => OpenAchievementsFromLibrary(game);
+        void IShellHost.OpenAchievements(Game game) => _gameOptions.OpenAchievementsFromLibrary(game);
 
-        void IShellHost.OpenRecentUnlocks() => OpenRecentUnlocks();
+        void IShellHost.OpenRecentUnlocks() => _gameOptions.OpenRecentUnlocks();
 
-        void IShellHost.OpenAddProgram(bool isApp) => OpenAddPicker(isApp);
+        void IShellHost.OpenAddProgram(bool isApp) => _addGame.OpenAddPicker(isApp);
 
-        void IShellHost.OpenAddEmulated() => OpenAddEmulated();
+        void IShellHost.OpenAddEmulated() => _addGame.OpenAddEmulated();
 
         void IShellHost.OpenPanel(PadPanel panel) => Push(panel);
 
@@ -252,21 +334,13 @@ namespace Scarlett.Pages
 
         void IShellHost.ShowToast(string text, int ms, bool spinner) => ShowToast(text, spinner, ms);
 
+        void IShellHost.HideToast() => Toast.Opacity = 0;
+
         void IShellHost.OpenStorageToFreeSpace() => OpenStorageToFreeSpace();
-
-        int IShellHost.HeroCursor(ISurface surface) => _zone == Zone.Hero && ShowingTab == surface ? _zoneIndex : -1;
-
-        bool IShellHost.StripHasCursor(ISurface surface) => _zone == Zone.Strip && ShowingTab == surface;
-
-        void IShellHost.SelectHero(int index) => SetZone(Zone.Hero, index);
-
-        void IShellHost.SelectStrip(int index) => SetZone(Zone.Strip, index);
-
-        void IShellHost.SelectContent() => SetZone(Zone.Content);
 
         void IShellHost.OpenLibrary() => ShowTab(_librarySurface);
 
-        void IShellHost.OpenOptions() => OpenOptions();
+        void IShellHost.OpenOptions() => _gameOptions.OpenOptions();
 
         Task IShellHost.ResumeSuspendedAsync(Game game) => _resume.ResumeSuspendedAsync(game);
 
@@ -276,6 +350,15 @@ namespace Scarlett.Pages
 
         void IShellHost.CloseOverlay(ISurface overlay) => _surfaces.Remove(overlay);
 
+        void IShellHost.OpenOverPanels(ISurface overlay) => _surfaces.PushOverPanels(overlay);
+
+        // Only for an overlay that is open: asked for one that has closed already (the card, hidden again by a late
+        // message after it opened a page), there is nothing over it, and the panels open now are not its to close.
+        void IShellHost.ClosePanelsOver(ISurface overlay)
+        {
+            if (_surfaces.Contains(overlay)) _panels.CloseAbove(_surfaces.PanelsUnder(overlay));
+        }
+
         // The tab names are the same strings the page's Back button names its tab by.
         string IShellHost.BackLabel => _catalogBehindGame != null ? L10n.Get("Back") : _tabs[TabPlace(ShowingTab)].Value.Label;
 
@@ -284,6 +367,12 @@ namespace Scarlett.Pages
         bool IShellHost.Launching => _launch.Launching;
 
         void IShellHost.Launch() => _launch.Launch();
+
+        void IShellHost.StartGame(Game game)
+        {
+            _gamePage.OpenGame(game);
+            if (_gamePage.LaunchGame?.Key == game.Key) _launch.Launch();
+        }
 
         void IShellHost.LoadingScreenInput(PadButton button) => _launch.HandleInput(button);
 
@@ -313,23 +402,39 @@ namespace Scarlett.Pages
 
         void IShellHost.ExitToDesktop() => ExitToDesktopRequested?.Invoke(this, EventArgs.Empty);
 
+        bool IShellHost.InDesktopMode => Services.DesktopMode.Active;
+
+        DesktopPowerRow IShellHost.DesktopModeRow => Services.DesktopMode.PowerRow;
+
+        void IShellHost.BackToScarlett(Action? then) => _ = Services.DesktopMode.ReturnAsync(ShellTabs.Home, then);
+
+        void IShellHost.CloseScarlett() => Services.DesktopMode.Quit();
+
+        /// <summary>A message in the shell's toast, for MainWindow (desktop mode's "stayed in Xbox mode").</summary>
+        internal void ShowShellToast(string text) => ShowToast(text);
+
         void IShellHost.OpenSettings() => OpenSettings();
 
-        void IShellHost.OpenControllerMap(Game? game) => OpenControllerMap(game);
+        void IShellHost.OpenControllerMap(Game? game) => _controllerPages.OpenControllerMap(game);
 
-        bool IShellHost.TriggersAdjustable => TriggersAdjustable;
+        bool IShellHost.GameMenuOpen => _gameMenu.IsOpen;
 
-        (int Left, int Right) IShellHost.TriggerPoints(Game? game) => TriggerPoints(game);
+        void IShellHost.OpenOnGameMenu(PadPanel panel) => Push(panel, _gameMenu.Overlay);
 
-        string IShellHost.TriggerValue(Game? game, bool left) => TriggerValue(game, left);
-
-        void IShellHost.AdjustTrigger(Game? game, bool left, int step) => AdjustTrigger(game, left, step);
+        /// <summary>Whether <paramref name="panel"/> is the page the controller drives now: Settings' page on top, or the in-game menu's top panel.</summary>
+        bool IShellHost.TakesController(PadPanel panel) =>
+            !Services.Sleep.SleepCoordinator.Active && _controlSwitch.Window == null && !_surfaces.PanelsCovered
+            && _panels.Count > 0 && (_panels[^1] == panel || ActiveSettings?.ActivePage == panel);
 
         void IShellHost.RunFpsSetup() => RunFpsSetup();
 
         bool IShellHost.ShellVisible => Visibility == Visibility.Visible;
 
         FrameworkElement? IShellHost.TopPanel => _panels.Count > 0 ? _panels[^1] : null;
+
+        bool IShellHost.IsPanelOpen(PadPanel panel) => _panels.Contains(panel);
+
+        ISurface IShellHost.ShowingTab => ShowingTab;
 
         bool IShellHost.ButtonHeld(PadButton button) => _input.IsHeld(button);
 

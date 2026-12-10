@@ -128,7 +128,45 @@ namespace Scarlett.Services
 
         public const ushort VkEscape = 0x1B;
 
+        // The quick menu's window and the window it opened over, while it is open (zero otherwise). One object, swapped
+        // whole, so a reader on another thread never sees one half of an old pair.
+        private sealed record QuickMenuWindows(IntPtr Sidebar, IntPtr Over);
+        private static volatile QuickMenuWindows? _quickMenu;
+
+        /// <summary>
+        /// The quick menu opened (<paramref name="sidebar"/> its window, <paramref name="over"/> what it opened over, zero
+        /// for nothing), or closed (both zero). While its window has the focus, <see cref="PlayerForeground"/> sees through it.
+        /// </summary>
+        internal static void SetQuickMenu(IntPtr sidebar, IntPtr over) =>
+            _quickMenu = sidebar == IntPtr.Zero ? null : new QuickMenuWindows(sidebar, over);
+
+        /// <summary>
+        /// The window the player is playing: the one in front, or while the quick menu's sidebar has the focus, the window
+        /// it opened over (the game keeps running and drawing beside it). For "what is the player playing" questions
+        /// (power, the frame counter, the overlay, play time); checks of whether a window really has the focus, or may be
+        /// sent a key, read the window in front itself (<see cref="IsForeground"/>, LaunchMonitor.Foreground).
+        /// </summary>
+        internal static IntPtr PlayerForeground
+        {
+            get
+            {
+                var front = GetForegroundWindow();
+                return _quickMenu is { } quick && front != IntPtr.Zero && front == quick.Sidebar ? quick.Over : front;
+            }
+        }
+
+        /// <summary>The process of <see cref="PlayerForeground"/>: the game under the quick menu while it is open.</summary>
         internal static int ForegroundProcessId
+        {
+            get
+            {
+                GetWindowThreadProcessId(PlayerForeground, out var pid);
+                return (int)pid;
+            }
+        }
+
+        /// <summary>The process of the window really in front, even when that is the quick menu's own (Scarlett).</summary>
+        internal static int ActualForegroundProcessId
         {
             get
             {

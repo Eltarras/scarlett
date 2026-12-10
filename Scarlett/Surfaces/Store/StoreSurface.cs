@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -23,8 +24,11 @@ namespace Scarlett.Surfaces
     /// buying is the only hand-off to a store (checkout). The view for <see cref="StoreViewModel"/>; the games come
     /// from <see cref="StoreFeed"/>.
     /// </summary>
-    internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface
+    internal sealed class StoreSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface
     {
+        /// <summary>Its content and its search box above it, which always shows.</summary>
+        public FocusGraph Focus { get; } = ScreenRegions.Searchable();
+
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
         private readonly IShellHost _host;
@@ -97,11 +101,7 @@ namespace Scarlett.Surfaces
                 case PadButton.B: _host.GoHome(); break;
                 default:
                     // Up from the top shelf reaches the search box, like the Library and Game Pass.
-                    if (!_shelves.Handle(button))
-                    {
-                        if (button == PadButton.Up) _host.SelectSearch();
-                        else _host.LeaveContent(button);
-                    }
+                    if (!_shelves.Handle(button)) _host.Leave(button);
                     break;
             }
             return true;
@@ -232,7 +232,7 @@ namespace Scarlett.Surfaces
             _shelves.SetShelves(shelves, _feed.Loaded ? L10n.Get("CouldnTLoadTheStoreCheckConnection") : L10n.Get("Loading"), Badge);
         }
 
-        private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count) };
+        private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };
 
         /// <summary>Price (lowest across stores) or your status for a game tile.</summary>
         private string? Badge(StoreItem tile)

@@ -1,0 +1,385 @@
+using Scarlett.Layout;
+using Scarlett.Models;
+using Scarlett.Surfaces;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Xunit;
+
+namespace Scarlett.Tests
+{
+    /// <summary>
+    /// The generic half of the layout renderer, free of XAML: generic nodes and templates as the resolver plans them,
+    /// <c>when</c>, item fields, token values and the reachability walk (docs/layout-renderer.md).
+    /// </summary>
+    public sealed class LayoutGenericTests
+    {
+        private const string File = "layouts/test.json";
+
+        private static TemplateFile ParseTemplate(string name, string root, string states = "{}")
+        {
+            var problems = new List<LayoutProblem>();
+            var template = LayoutParser.ParseTemplate($"templates/{name}.json", $$"""{ "name": "{{name}}", "root": {{root}}, "states": {{states}} }""", problems);
+            Assert.Empty(problems);
+            return template!;
+        }
+
+        private static readonly TemplateFile Card = ParseTemplate("card",
+            """
+            { "type": "stack", "children": [
+              { "type": "image", "id": "art", "field": "art.cover", "radius": "radiusMedium", "width": 120, "height": 160 },
+              { "type": "text", "id": "title", "field": "title", "size": "label", "opacity": 0.7 },
+              { "type": "text", "field": "badge", "when": { "field": "badge" } } ] }
+            """,
+            """
+            { "focused": { "duration": "durationFast", "set": { "title": { "opacity": 1, "color": "accent" } } },
+              "selected": { "set": { "title": { "weight": "semiBold" } } },
+              "pressed": { "set": { "art": { "opacity": 0.8 } } } }
+            """);
+
+        private static (LayoutPlan? Plan, List<LayoutProblem> Problems) Resolve(string variant, params TemplateFile[] templates)
+        {
+            var parsed = new List<LayoutProblem>();
+            var layout = LayoutParser.ParseLayout(File, $$"""{ "surface": "home", "variants": { "default": {{variant}} } }""", parsed);
+            Assert.Empty(parsed);
+            var problems = new List<LayoutProblem>();
+            var plan = LayoutResolver.Resolve(layout!, LayoutFile.DefaultVariant, problems, templates.ToDictionary(t => t.Name, StringComparer.Ordinal));
+            return (plan, problems);
+        }
+
+        private static List<LayoutProblem> Validate(string variant, params TemplateFile[] templates)
+        {
+            var parsed = new List<LayoutProblem>();
+            var layout = LayoutParser.ParseLayout(File, $$"""{ "surface": "home", "variants": { "default": {{variant}} } }""", parsed);
+            Assert.Empty(parsed);
+            var all = LayoutCatalog.BuiltInTemplates.Concat(templates.Select(t => t.Name)).ToList();
+            return LayoutValidator.ValidateLayout(layout!, all, templates.Select(t => t.Name).ToList());
+        }
+
+        private static string Report(IEnumerable<LayoutProblem> problems) => string.Join("\n", problems);
+
+        // ── Plans ────────────────────────────────────────────────────────────
+
+        [Fact]
+        public void GenericNodesKeepTheirValuesTokensAndBindings()
+        {
+            var (plan, problems) = Resolve("""
+                { "type": "layer", "children": [
+                  { "type": "text", "id": "label", "text": "Hello", "size": "title", "weight": "bold", "color": "#80FF0000", "maxLines": 2 },
+                  { "type": "image", "id": "hero", "feed": "home.hero", "field": "art.wide", "placeholder": "artPlaceholder" },
+                  { "type": "shape", "fill": "surface", "stroke": "accent", "strokeWidth": 2, "radius": 8 },
+                  { "type": "scroll", "orientation": "horizontal", "children": [ { "type": "spacer" } ] } ] }
+                """);
+            Assert.Empty(problems);
+            var text = plan!.Find("label")!;
+            Assert.Equal(PlanValue.Literal("Hello"), text.Style["text"]);
+            Assert.Equal(PlanValue.Token("title"), text.Style["size"]);
+            Assert.Equal(PlanValue.Word("bold"), text.Style["weight"]);
+            Assert.Equal(PlanValue.Color(0x80FF0000), text.Style["color"]);
+            Assert.Equal(PlanValue.Of(2), text.Style["maxLines"]);
+
+            var image = plan.Find("hero")!;
+            Assert.Equal("home.hero", image.Binds["feed"]);
+            Assert.Equal("art.wide", image.Field);
+            Assert.Equal(PlanValue.Token("artPlaceholder"), image.Style["placeholder"]);
+
+            var shape = plan.Root.Children[2];
+            Assert.Equal(PlanValue.Token("accent"), shape.Style["stroke"]);
+            Assert.Equal(PlanValue.Of(8), shape.Style["radius"]);
+            Assert.Equal(PlanOrientation.Horizontal, plan.Root.Children[3].Orientation);
+        }
+
+        [Fact]
+        public void AListIsARegionWithItsTemplateTrailingNodeMovesAndActions()
+        {
+            var (plan, problems) = Resolve("""
+                { "type": "layer", "focus": { "start": "games" }, "children": [
+                  { "type": "list", "id": "games", "items": "home.games", "selected": "home.selected", "itemTemplate": "card",
+                    "orientation": "horizontal", "spacing": 12, "previous": "home.previous", "next": "home.next", "activate": "home.open",
+                    "up": "more", "trailing": { "type": "text", "text": "Full library" } },
+                  { "type": "button", "id": "more", "text": "More", "activate": "home.library", "down": "games" } ] }
+                """, Card);
+            Assert.Empty(problems);
+            var list = plan!.Find("games")!;
+            Assert.Equal("card", list.Template);
+            Assert.Equal(12.0, list.Spacing);
+            Assert.Equal(("home.games", "home.selected"), (list.Binds["items"], list.Binds["selected"]));
+            Assert.Equal("text", list.Trailing!.Type);
+            Assert.True(list.TakesCursor);
+            Assert.Equal("games", plan.FocusStart);
+
+            Assert.Equal(new[] { "games", "more" }, plan.Regions.Select(r => r.Id));
+            var region = plan.Regions[0];
+            Assert.Equal(new[] { "more" }, region.Moves["up"].Select(t => t.Id));
+            Assert.Equal("home.next", region.Buttons["next"]);
+            Assert.Equal("home.library", plan.Regions[1].Buttons["activate"]);
+            Assert.True(plan.Templates.ContainsKey("card"));
+        }
+
+        [Fact]
+        public void ATemplatesStatesAreInTheCatalogsOrderWithTheirDurations()
+        {
+            var (plan, problems) = Resolve("""{ "type": "template", "name": "card", "data": "home.hero" }""", Card);
+            Assert.Empty(problems);
+            var card = plan!.Templates["card"];
+            Assert.Equal(new[] { "selected", "focused", "pressed" }, card.States.Select(s => s.Name));
+            var focused = card.States[1];
+            Assert.Equal(PlanValue.Token("durationFast"), focused.Duration);
+            Assert.Contains(new PlanStateChange("title", "opacity", PlanValue.Of(1)), focused.Changes);
+            Assert.Contains(new PlanStateChange("title", "color", PlanValue.Token("accent")), focused.Changes);
+            Assert.Equal("home.hero", plan.Root.Binds["data"]);
+            Assert.Equal(LayoutCatalog.AnimatedStateProperty, "opacity");
+            Assert.Contains("opacity", LayoutCatalog.StateProperties);
+        }
+
+        [Fact]
+        public void AMissingBuiltInOrSelfPlacingTemplateIsAnError()
+        {
+            var (_, problems) = Resolve("""{ "type": "list", "items": "home.games", "itemTemplate": "nowhere" }""");
+            Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.itemTemplate");
+
+            (_, problems) = Resolve("""{ "type": "list", "items": "home.games", "itemTemplate": "home-tile" }""");
+            Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.itemTemplate" && p.Message.Contains("own control"));
+
+            var loop = ParseTemplate("loop", """{ "type": "stack", "children": [ { "type": "template", "name": "loop" } ] }""");
+            (_, problems) = Resolve("""{ "type": "template", "name": "loop", "data": "home.hero" }""", loop);
+            Assert.Contains(problems, p => p.IsError && p.Message.Contains("places itself"));
+        }
+
+        // ── Validation ───────────────────────────────────────────────────────
+
+        [Fact]
+        public void GenericNodesAreCheckedForWhatTheyShow()
+        {
+            // An image never names a file, and needs a field.
+            Assert.Contains(Validate("""{ "type": "image", "source": "C:/art.png", "field": "art.cover", "feed": "home.hero" }"""),
+                p => p.IsError && p.Path == "$.variants.default.source");
+            Assert.Contains(Validate("""{ "type": "image", "feed": "home.hero" }"""), p => p.IsError);
+            // A text shows one thing.
+            Assert.Contains(Validate("""{ "type": "text", "text": "a", "feed": "home.selected" }"""), p => p.IsError);
+            // A field needs an item: a template's, or one a feed of one item gives.
+            Assert.Contains(Validate("""{ "type": "text", "field": "title" }"""), p => p.IsError);
+            Assert.DoesNotContain(Validate("""{ "type": "text", "feed": "home.hero", "field": "title" }"""), p => p.IsError);
+            // A field of the wrong kind.
+            Assert.Contains(Validate("""{ "type": "image", "feed": "home.hero", "field": "title" }"""), p => p.IsError);
+            // A list's items are a feed of items, and its template one drawn from JSON.
+            Assert.Contains(Validate("""{ "type": "list", "items": "home.selected", "itemTemplate": "card" }""", Card), p => p.IsError);
+            Assert.Contains(Validate("""{ "type": "list", "items": "home.games", "itemTemplate": "home-tile" }"""), p => p.IsError);
+            Assert.DoesNotContain(Validate("""{ "type": "list", "items": "home.games", "itemTemplate": "card" }""", Card), p => p.IsError);
+            // A scroll scrolls one child.
+            Assert.Contains(Validate("""{ "type": "scroll", "children": [ { "type": "spacer" }, { "type": "spacer" } ] }"""), p => p.IsError);
+        }
+
+        [Fact]
+        public void AWhenIsCheckedAgainstItsFeedsWords()
+        {
+            Assert.DoesNotContain(Validate("""{ "type": "spacer", "when": { "feed": "home.quick-resume.placement", "is": "dock" } }"""), p => p.IsError);
+            Assert.Contains(Validate("""{ "type": "spacer", "when": { "feed": "home.quick-resume.placement", "is": "sideways" } }"""),
+                p => p.IsError && p.Path.StartsWith("$.variants.default.when", StringComparison.Ordinal));
+            // An item's field is only in a template.
+            Assert.Contains(Validate("""{ "type": "spacer", "when": { "field": "badge" } }"""), p => p.IsError);
+        }
+
+        [Fact]
+        public void ATemplateMayNotHoldAButtonYet()
+        {
+            var problems = new List<LayoutProblem>();
+            var template = LayoutParser.ParseTemplate("templates/t.json",
+                """{ "name": "t", "root": { "type": "stack", "children": [ { "type": "button", "text": "Go" } ] } }""", problems);
+            Assert.Empty(problems);
+            Assert.Contains(LayoutValidator.ValidateTemplate(template!, LayoutCatalog.BuiltInTemplates, new[] { "t" }), p => p.IsError);
+        }
+
+        [Fact]
+        public void PressedAndDisabledAreParsedAndValidated()
+        {
+            var problems = new List<LayoutProblem>();
+            var template = LayoutParser.ParseTemplate("templates/t.json",
+                """
+                { "name": "t", "root": { "type": "text", "id": "label", "text": "a" },
+                  "states": { "pressed": { "set": { "label": { "opacity": 0.5 } } }, "disabled": { "set": { "label": { "color": "textDim" } } } } }
+                """, problems);
+            Assert.Empty(problems);
+            Assert.Empty(LayoutValidator.ValidateTemplate(template!, LayoutCatalog.BuiltInTemplates, new[] { "t" }));
+        }
+
+        // ── Reachability ─────────────────────────────────────────────────────
+
+        private const string Hero = """{ "type": "part", "name": "home.hero.buttons", "id": "hero", "down": "row" }""";
+
+        private const string Row = """
+            { "type": "carousel", "id": "row", "items": "home.games", "previous": "home.previous", "next": "home.next",
+              "activate": "home.open", "y": "home.close", "tile": "home-tile", "up": "hero" }
+            """;
+
+        [Fact]
+        public void ARegionNoNamedMoveLeadsToIsAWarning()
+        {
+            var problems = Validate($$"""
+                { "type": "layer", "focus": { "start": "row" }, "children": [ {{Hero}}, {{Row}},
+                  { "type": "button", "id": "lost", "text": "Lost" } ] }
+                """);
+            var warning = Assert.Single(problems);
+            Assert.False(warning.IsError);
+            Assert.Equal("$.variants.default.children[2]", warning.Path);
+            Assert.Contains("\"lost\"", warning.Message);
+
+            // Linked in, it is reached.
+            Assert.Empty(Validate($$"""
+                { "type": "layer", "focus": { "start": "row" }, "children": [ {{Hero.Replace("\"down\": \"row\"", "\"down\": \"row\", \"up\": \"found\"")}}, {{Row}},
+                  { "type": "button", "id": "found", "text": "Found", "down": "hero" } ] }
+                """));
+        }
+
+        [Fact]
+        public void ARequiredActionOnlyOnAnUnreachableRegionNamesIt()
+        {
+            var problems = Validate($$"""
+                { "type": "layer", "focus": { "start": "row" }, "children": [ {{Row.Replace(", \"up\": \"hero\"", "")}}, {{Hero}} ] }
+                """);
+            var error = Assert.Single(problems);
+            Assert.True(error.IsError);
+            Assert.Equal("$.variants.default", error.Path);
+            Assert.Contains("home.library", error.Message);
+            Assert.Contains("\"hero\"", error.Message);
+        }
+
+        // ── when ─────────────────────────────────────────────────────────────
+
+        [Fact]
+        public void AWhenComparesAValueOrAsksIfThereIsOne()
+        {
+            Assert.True(LayoutValues.Shows(null, false, 3));
+            Assert.False(LayoutValues.Shows(null, false, 0));
+            Assert.False(LayoutValues.Shows(null, false, ""));
+            Assert.False(LayoutValues.Shows(null, false, null));
+            Assert.False(LayoutValues.Shows(null, false, Array.Empty<Game>()));
+            Assert.True(LayoutValues.Shows(null, true, Array.Empty<Game>()));
+            Assert.True(LayoutValues.Shows(null, false, QuickResumePlacement.Row));
+
+            Assert.True(LayoutValues.Shows(LayoutValue.Of("strip"), false, QuickResumePlacement.Strip));
+            Assert.False(LayoutValues.Shows(LayoutValue.Of("strip"), false, QuickResumePlacement.Dock));
+            Assert.True(LayoutValues.Shows(LayoutValue.Of("strip"), true, QuickResumePlacement.Dock));
+            Assert.True(LayoutValues.Shows(LayoutValue.Of(2), false, 2));
+            Assert.True(LayoutValues.Shows(LayoutValue.Of(true), false, true));
+        }
+
+        [Fact]
+        public void ColorsAndStarsAreReadWithoutPatterns()
+        {
+            Assert.True(LayoutValues.TryParseColor("#102030", out uint rgb));
+            Assert.Equal(0xFF102030u, rgb);
+            Assert.True(LayoutValues.TryParseColor("#80aabbcc", out uint argb));
+            Assert.Equal(0x80AABBCCu, argb);
+            Assert.False(LayoutValues.TryParseColor("#12345", out _));
+            Assert.False(LayoutValues.TryParseColor("102030", out _));
+            Assert.False(LayoutValues.TryParseColor("#GG0000", out _));
+
+            Assert.True(LayoutValues.TryParseStar("*", out double one));
+            Assert.Equal(1, one);
+            Assert.True(LayoutValues.TryParseStar("2.5*", out double share));
+            Assert.Equal(2.5, share);
+            Assert.False(LayoutValues.TryParseStar("auto", out _));
+        }
+
+        // ── Item fields ──────────────────────────────────────────────────────
+
+        private static GameProjection Projection() => new(
+            store: g => "Steam", subtitle: g => "Last played 2 days ago", lastPlayed: g => "Last played 2 days ago", playTime: g => "12 hours",
+            badge: g => null);
+
+        [Fact]
+        public void AGamesFieldsAreAClosedListOfKnownKinds()
+        {
+            Assert.Equal(
+                new[] { "art.cover", "art.logo", "art.square", "art.wide", "badge", "installed", "lastPlayed", "playTime", "store", "subtitle", "title" },
+                GameProjection.Fields.OrderBy(f => f, StringComparer.Ordinal));
+
+            var game = new Game
+            {
+                Key = "steam:1", Source = GameSource.Steam, SourceId = "1", Name = "Alpha", InstallDir = @"C:\Games\Alpha",
+                LaunchTarget = @"C:\Games\Alpha\alpha.exe", LocalCover = @"C:\Art\alpha.png",
+            };
+            var projection = Projection();
+            foreach (var field in GameProjection.Fields)
+            {
+                switch (LayoutCatalog.ItemFieldKinds[field])
+                {
+                    case ItemFieldKind.Text:
+                        string text = projection.Text(game, field);
+                        Assert.False(Path.IsPathRooted(text), $"{field} gives a path: {text}");
+                        Assert.DoesNotContain("://", text);
+                        Assert.DoesNotContain(game.Key, text);
+                        Assert.DoesNotContain(game.LaunchTarget, text);
+                        break;
+                    case ItemFieldKind.Art:
+                        Assert.NotNull(projection.Art(game, field));
+                        break;
+                    case ItemFieldKind.Flag:
+                        Assert.True(projection.Flag(game, field));
+                        break;
+                }
+            }
+            Assert.Equal("Alpha", projection.Text(game, "title"));
+            Assert.Equal("", projection.Text(game, "badge"));
+            Assert.Equal(ItemArt.Wide, projection.Art(game, "art.wide"));
+            // Not a game, or not a field: nothing.
+            Assert.Equal("", projection.Text("not a game", "title"));
+            Assert.Equal("", projection.Text(game, "launchTarget"));
+            Assert.Null(projection.Art(game, "title"));
+        }
+
+        // ── Token values ─────────────────────────────────────────────────────
+
+        [Fact]
+        public void TokenValuesKeepOnlyValidEntriesAndSayWhichApplyNow()
+        {
+            var problems = new List<LayoutProblem>();
+            var theme = LayoutParser.ParseTheme("theme.json", """
+                {
+                  "colors": { "accent": "#FF3366", "accentDim": "#40FF3366", "surface": "#101010", "bogus": "#000000", "text": "red" },
+                  "radii": { "radiusMedium": 10 },
+                  "type": { "title": "big" }
+                }
+                """, problems);
+            Assert.DoesNotContain(problems, p => p.IsError && p.Path == "$");
+            var values = TokenValues.From(theme!.Tokens);
+            Assert.Equal(0xFFFF3366u, values.Color("accent"));
+            Assert.Equal(0x40FF3366u, values.Color("accentDim"));
+            Assert.Null(values.Color("bogus"));
+            Assert.Null(values.Color("text"));
+            Assert.Equal(new[] { "radiusMedium", "surface" }, values.NotAppliedYet());
+            Assert.Equal(new[] { "accent", "accentMuted", "accentDim", "focusRing" }, TokenValues.AppliedNow);
+            Assert.True(TokenValues.IsAppliedNow("focusRing"));
+            Assert.False(TokenValues.IsAppliedNow("surface"));
+            Assert.Same(TokenValues.None, TokenValues.From(new Dictionary<string, IReadOnlyDictionary<string, LayoutValue>>()));
+        }
+
+        // ── Loading ──────────────────────────────────────────────────────────
+
+        [Theory]
+        [InlineData("scarlett.default", true)]
+        [InlineData("example.midnight-2", true)]
+        [InlineData("a.b.c", true)]
+        [InlineData("midnight", false)]
+        [InlineData("Example.Midnight", false)]
+        [InlineData("example..midnight", false)]
+        [InlineData(".example", false)]
+        [InlineData("example.", false)]
+        [InlineData("example.mid night", false)]
+        [InlineData("", false)]
+        public void APackageIdIsALowercaseReverseDnsName(string id, bool valid) => Assert.Equal(valid, ThemeLoader.IsPackageId(id));
+
+        [Fact]
+        public void BuildingHomeTimesEachStage()
+        {
+            var timings = new LayoutTimings();
+            var result = HomeLayout.Build(new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder()), timings);
+            Assert.NotNull(result.Plan);
+            Assert.True(timings.Read >= 0 && timings.Parse + timings.Validate + timings.Resolve > 0);
+            Assert.Equal(0, timings.Draw);
+            Assert.StartsWith("read ", timings.ToString());
+        }
+    }
+}

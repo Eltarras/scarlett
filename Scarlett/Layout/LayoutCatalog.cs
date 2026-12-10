@@ -1,0 +1,570 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Scarlett.Layout
+{
+    /// <summary>The three kinds of node a layout is made of (docs/layout-renderer.md, "What a layout is made of").</summary>
+    internal enum NodeKind { Basic, Smart, Part }
+
+    /// <summary>What a property's value must be.</summary>
+    internal enum PropertyKind
+    {
+        /// <summary>A feed ID of the layout's surface.</summary>
+        Feed,
+        /// <summary>An action ID of the layout's surface.</summary>
+        Action,
+        /// <summary>A template name: one of the theme's or a built-in one.</summary>
+        Template,
+        /// <summary>A number, or a measure token.</summary>
+        Number,
+        /// <summary>A grid length: <c>auto</c>, <c>*</c>, <c>2*</c>, a number, or a measure token.</summary>
+        Length,
+        /// <summary>A list of grid lengths.</summary>
+        Lengths,
+        /// <summary>A margin: one number or measure token for every side, or a list of two (sides, top and bottom) or four (left, top, right, bottom).</summary>
+        Thickness,
+        /// <summary>A color literal (<c>#RRGGBB</c> or <c>#AARRGGBB</c>), or a color token.</summary>
+        Color,
+        /// <summary>A font size in pixels, or a type token.</summary>
+        TypeSize,
+        /// <summary>A corner radius in pixels, or a radius token.</summary>
+        Radius,
+        /// <summary>A duration in milliseconds, or a duration token.</summary>
+        Duration,
+        /// <summary>One of a few words.</summary>
+        Word,
+        /// <summary>Free text, shown as written.</summary>
+        Text,
+        /// <summary>A field of the item a template is drawn for (<see cref="LayoutCatalog.ItemFields"/>).</summary>
+        Field,
+    }
+
+    /// <summary>The kinds of design token (docs/design-tokens.md), by what a token's value is.</summary>
+    internal enum TokenKind { Color, TypeSize, Radius, Duration, Measure }
+
+    /// <summary>
+    /// What a feed's value is, as far as a layout's generic nodes care: a list of items (a <c>list</c> draws it), one
+    /// item or none (a <c>template</c> draws it), the place picked in a list, or any other value (a <c>text</c> shows it
+    /// and a <c>when</c> compares it).
+    /// </summary>
+    internal enum FeedShape { Value, Items, Item, Index }
+
+    /// <summary>What an item field gives: text a <c>text</c> shows, a yes or no a <c>when</c> tests, or art an <c>image</c> shows.</summary>
+    internal enum ItemFieldKind { Text, Flag, Art }
+
+    /// <summary>A property a node type knows, with the kind of value it takes and, for a word, the words.</summary>
+    internal sealed record PropertySpec(string Name, PropertyKind Kind, IReadOnlyList<string>? Words = null);
+
+    /// <summary>
+    /// A node type: its kind, whether it can hold children, whether it takes the cursor (is a focus region) and the
+    /// properties it knows besides the ones every node has.
+    /// </summary>
+    internal sealed record NodeTypeSpec(string Type, NodeKind Kind, bool HoldsChildren, bool TakesCursor, IReadOnlyDictionary<string, PropertySpec> Properties)
+    {
+        /// <summary>
+        /// Where a node type can be used for now, when not everywhere: surface → the only value each of its properties
+        /// may have there (null: any value). A property the surface's entry doesn't list isn't available there yet. Null
+        /// means the type is available on every surface with any of its properties' values.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>>? Availability { get; init; }
+    }
+
+    /// <summary>
+    /// A surface's action. <see cref="Required"/> actions must be on a region the cursor can reach; one with
+    /// <see cref="RequiredWith"/> only while any of those parts is in the layout (the contract's "with the strip or
+    /// panel").
+    /// </summary>
+    internal sealed record ActionSpec(string Id, bool Required = false, IReadOnlyList<string>? RequiredWith = null);
+
+    /// <summary>
+    /// A part of a surface that Scarlett builds itself: whether it takes the cursor, the surface's actions it carries
+    /// itself (its own buttons run them) and the parameters a layout can set on it.
+    /// </summary>
+    internal sealed record PartSpec(string Name, bool TakesCursor, IReadOnlyList<string> Carries, IReadOnlyDictionary<string, PropertySpec> Parameters)
+    {
+        /// <summary>
+        /// Named in the design, but not placed by a layout yet: it comes with a step of its own and stays where Scarlett
+        /// puts it until then. A layout that places it is told so, and nothing demands it.
+        /// </summary>
+        public bool Later { get; init; }
+    }
+
+    /// <summary>What a layout for one surface may refer to: its feeds, its actions and its parts.</summary>
+    internal sealed record SurfaceSpec(string Id, IReadOnlyList<string> Feeds, IReadOnlyList<ActionSpec> Actions, IReadOnlyDictionary<string, PartSpec> Parts)
+    {
+        private readonly HashSet<string> _feeds = new(Feeds, StringComparer.Ordinal);
+        private readonly HashSet<string> _actions = ActionIds(Actions);
+
+        public bool HasFeed(string id) => _feeds.Contains(id);
+
+        public bool HasAction(string id) => _actions.Contains(id);
+
+        private static HashSet<string> ActionIds(IReadOnlyList<ActionSpec> actions)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var action in actions) ids.Add(action.Id);
+            return ids;
+        }
+    }
+
+    /// <summary>
+    /// Everything a theme's layouts and templates may refer to: the node types and their properties, each surface's
+    /// feeds, actions and parts, the token names by kind, the built-in templates, the item fields and the visual states.
+    /// The feeds and actions are docs/surface-contracts.md's; the tests hold them to the view models. Names only:
+    /// applying token values comes with the renderer.
+    /// </summary>
+    internal static class LayoutCatalog
+    {
+        // ── Node types ───────────────────────────────────────────────────────
+
+        private static readonly string[] Orientations = { "vertical", "horizontal" };
+
+        /// <summary>
+        /// The alignments a node can take in its parent with <c>align</c>, which sets both axes: a corner or an edge's
+        /// middle (<c>top</c> is centred horizontally, <c>left</c> vertically), <c>center</c>, or <c>stretch</c> on both.
+        /// </summary>
+        public static readonly IReadOnlyList<string> Alignments =
+            new[] { "topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight", "stretch" };
+
+        /// <summary>The alignments <c>alignX</c> takes, for the horizontal axis only.</summary>
+        public static readonly IReadOnlyList<string> HorizontalAlignments = new[] { "left", "center", "right", "stretch" };
+
+        /// <summary>The alignments <c>alignY</c> takes, for the vertical axis only.</summary>
+        public static readonly IReadOnlyList<string> VerticalAlignments = new[] { "top", "center", "bottom", "stretch" };
+
+        /// <summary>
+        /// The fields of an item a template is drawn for, with what each gives (docs/layout-renderer.md, "Item fields"):
+        /// the game's name, its state line, its art by shape, its Quick Resume badge, whether it is installed, the store
+        /// it comes from, its time played and when it was played last. No field gives a path, a launch target or an
+        /// account ID.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, ItemFieldKind> ItemFieldKinds = new Dictionary<string, ItemFieldKind>(StringComparer.Ordinal)
+        {
+            ["title"] = ItemFieldKind.Text,
+            ["subtitle"] = ItemFieldKind.Text,
+            ["art.cover"] = ItemFieldKind.Art,
+            ["art.wide"] = ItemFieldKind.Art,
+            ["art.square"] = ItemFieldKind.Art,
+            ["art.logo"] = ItemFieldKind.Art,
+            ["badge"] = ItemFieldKind.Text,
+            ["installed"] = ItemFieldKind.Flag,
+            ["store"] = ItemFieldKind.Text,
+            ["playTime"] = ItemFieldKind.Text,
+            ["lastPlayed"] = ItemFieldKind.Text,
+        };
+
+        /// <summary>The item fields' names, in the order the docs list them.</summary>
+        public static readonly IReadOnlyList<string> ItemFields =
+            new[] { "title", "subtitle", "art.cover", "art.wide", "art.square", "art.logo", "art.icon", "badge", "installed", "store", "playTime", "lastPlayed" };
+
+        /// <summary>
+        /// The shape of each feed a generic node can draw from; a feed not listed is a <see cref="FeedShape.Value"/>.
+        /// Only Home's feeds are listed so far: each surface's are added when its screen is drawn from a layout.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, FeedShape> FeedShapes = new Dictionary<string, FeedShape>(StringComparer.Ordinal)
+        {
+            ["home.games"] = FeedShape.Items,
+            ["home.selected"] = FeedShape.Index,
+            ["home.hero"] = FeedShape.Item,
+            ["home.quick-resume"] = FeedShape.Items,
+            ["home.quick-resume.selected"] = FeedShape.Index,
+        };
+
+        /// <summary>The words a feed whose value is one of a few can have, as a <c>when</c>'s <c>is</c> names them.</summary>
+        public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> FeedWords = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            ["home.quick-resume.placement"] = new[] { "row", "strip", "dock" },
+        };
+
+        /// <summary>The shape of a feed's value.</summary>
+        public static FeedShape ShapeOf(string feed) => FeedShapes.TryGetValue(feed, out var shape) ? shape : FeedShape.Value;
+
+        private static PropertySpec P(string name, PropertyKind kind) => new(name, kind);
+
+        private static PropertySpec W(string name, params string[] words) => new(name, PropertyKind.Word, words);
+
+        /// <summary>The buttons a focusable node can bind: A, and optionally X, Y and ≡.</summary>
+        private static readonly PropertySpec[] Buttons =
+            { P("activate", PropertyKind.Action), P("x", PropertyKind.Action), P("y", PropertyKind.Action), P("menu", PropertyKind.Action) };
+
+        /// <summary>The moves a smart primitive runs itself inside its region.</summary>
+        private static readonly PropertySpec[] Steps = { P("previous", PropertyKind.Action), P("next", PropertyKind.Action) };
+
+        private static NodeTypeSpec Node(string type, NodeKind kind, bool children, bool cursor, params IEnumerable<PropertySpec>[] groups) =>
+            new(type, kind, children, cursor, groups.SelectMany(g => g).ToDictionary(p => p.Name, StringComparer.Ordinal));
+
+        private static PropertySpec[] Props(params PropertySpec[] specs) => specs;
+
+        /// <summary>A container's room inside its own edges, as a margin is written: one number, two or four.</summary>
+        private static readonly PropertySpec Padding = P("padding", PropertyKind.Thickness);
+
+        /// <summary>
+        /// For a smart primitive that is for now only the shell's own element, placed where the layout puts it with none
+        /// of its properties available (or only the ones listed, with any value).
+        /// </summary>
+        private static Dictionary<string, IReadOnlyDictionary<string, string?>> ShellOnly(params string[] anyValue)
+        {
+            var values = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var name in anyValue) values[name] = null;
+            return new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal) { ["shell"] = values };
+        }
+
+        /// <summary>Every node type by its name.</summary>
+        public static readonly IReadOnlyDictionary<string, NodeTypeSpec> NodeTypes = new[]
+        {
+            // Basic primitives.
+            Node("grid", NodeKind.Basic, true, false,
+                Props(P("rows", PropertyKind.Lengths), P("columns", PropertyKind.Lengths), P("rowSpacing", PropertyKind.Number), P("columnSpacing", PropertyKind.Number),
+                    Padding)),
+            Node("stack", NodeKind.Basic, true, false, Props(W("orientation", Orientations), P("spacing", PropertyKind.Number), Padding)),
+            Node("layer", NodeKind.Basic, true, false, Props(Padding)),
+            // Scrolls its one child in one direction.
+            Node("scroll", NodeKind.Basic, true, false, Props(W("orientation", Orientations))),
+            // Shows a literal ("text"), a feed's value ("feed"), or a text field of an item ("field": the template's item,
+            // or the one a "feed" of one item gives).
+            Node("text", NodeKind.Basic, false, false,
+                Props(P("text", PropertyKind.Text), P("feed", PropertyKind.Feed), P("field", PropertyKind.Field), P("size", PropertyKind.TypeSize),
+                    W("weight", "regular", "medium", "semiBold", "bold", "display"), P("color", PropertyKind.Color), P("opacity", PropertyKind.Number),
+                    W("textAlign", "left", "center", "right"), W("wrap", "none", "wrap"), P("maxLines", PropertyKind.Number))),
+            // Shows an art field of an item, on "placeholder" until it is in. "source" is listed only so a layout that
+            // names a file is told it can't: a layout never gives a path.
+            Node("image", NodeKind.Basic, false, false,
+                Props(P("source", PropertyKind.Text), P("feed", PropertyKind.Feed), P("field", PropertyKind.Field),
+                    W("stretch", "none", "fill", "uniform", "uniformToFill"), P("radius", PropertyKind.Radius), P("opacity", PropertyKind.Number),
+                    P("placeholder", PropertyKind.Color))),
+            Node("shape", NodeKind.Basic, false, false,
+                Props(P("fill", PropertyKind.Color), P("stroke", PropertyKind.Color), P("strokeWidth", PropertyKind.Number),
+                    P("radius", PropertyKind.Radius), P("opacity", PropertyKind.Number))),
+            Node("spacer", NodeKind.Basic, false, false),
+            // A region the cursor can be on, drawn as its children (and "text") with the highlight's ring around it while
+            // it has the cursor; "radius" is the ring's corners.
+            Node("button", NodeKind.Basic, true, true, Buttons, Props(P("text", PropertyKind.Text), P("radius", PropertyKind.Radius))),
+            // Places a component template for one item: the value of "data", a feed of one item (or, inside a template,
+            // the template's own item when "data" is left out). The template is its "name".
+            Node("template", NodeKind.Basic, false, false, Props(P("data", PropertyKind.Feed))),
+
+            // Smart primitives: each wraps a control Scarlett already has, with its motion and controller input.
+            // For now the carousel is only Home's row, drawn by Home's own code with Home's own feeds and actions and
+            // the built-in tile; binding it to any feed comes later.
+            Node("carousel", NodeKind.Smart, false, true,
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template), P("focusScale", PropertyKind.Number)),
+                Steps, Buttons) with
+            {
+                Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
+                {
+                    ["home"] = new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        ["items"] = "home.games", ["selected"] = "home.selected", ["previous"] = "home.previous", ["next"] = "home.next",
+                        ["activate"] = "home.open", ["y"] = "home.close", ["tile"] = "home-tile",
+                    },
+                },
+            },
+            Node("coverGrid", NodeKind.Smart, false, true,
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
+            Node("shelves", NodeKind.Smart, false, true, Props(P("items", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
+            // A list of items drawn with a template each, and an optional "trailing" node after them that is picked when
+            // "selected" equals the number of items (Home's Full library place).
+            Node("list", NodeKind.Smart, false, true,
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template), W("orientation", Orientations),
+                    P("spacing", PropertyKind.Number)),
+                Steps, Buttons),
+            Node("padList", NodeKind.Smart, false, true,
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template)), Steps, Buttons),
+            Node("rail", NodeKind.Smart, false, true,
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("activate", PropertyKind.Action)), Steps),
+            Node("searchBar", NodeKind.Smart, false, true, Props(P("search", PropertyKind.Action), P("typed", PropertyKind.Action), P("placeholder", PropertyKind.Text))),
+            // The tabs: LB / RB switch them wherever the cursor is, so the strip isn't a region of its own. For now the
+            // tab strip, the clock, the status area and the hints are only the shell's own elements (LB, the tabs' icons
+            // with their dot and RB; the clock; the battery; the footer's hints), drawn by the shell's code and placed by
+            // its layout like a part: binding them to a feed or styling them comes later. The hints take a padding, the
+            // room they keep inside their own edges.
+            Node("tabStrip", NodeKind.Smart, false, false, Props(P("items", PropertyKind.Feed))) with { Availability = ShellOnly() },
+            Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
+            Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
+            Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color), Padding))
+                with { Availability = ShellOnly("padding") },
+
+            // A part of a surface, by its "name"; its parameters are the part's own (PartSpec.Parameters).
+            Node("part", NodeKind.Part, false, false),
+        }.ToDictionary(n => n.Type, StringComparer.Ordinal);
+
+        // ── Surfaces ─────────────────────────────────────────────────────────
+
+        private static ActionSpec Required(string id) => new(id, true);
+
+        private static ActionSpec Optional(string id) => new(id);
+
+        private static PartSpec Part(string name, bool cursor = false, params string[] carries) =>
+            new(name, cursor, carries, new Dictionary<string, PropertySpec>(StringComparer.Ordinal));
+
+        private static PartSpec Later(string name) => Part(name) with { Later = true };
+
+        private static SurfaceSpec Surface(string id, string[] feeds, ActionSpec[] actions, params PartSpec[] parts) =>
+            new(id, feeds, actions, parts.ToDictionary(p => p.Name, StringComparer.Ordinal));
+
+        /// <summary>Quick Resume's two parts: the strip above the row and the panel beside the hero. Each shows itself only when the player's setting picks it.</summary>
+        public const string QuickResumeStrip = "home.quickResume.strip", QuickResumeDock = "home.quickResume.dock";
+
+        private static readonly string[] QuickResumeParts = { QuickResumeStrip, QuickResumeDock };
+
+        private static readonly string[] QuickResumeActions =
+        {
+            "home.quick-resume.previous", "home.quick-resume.next", "home.quick-resume.select", "home.quick-resume.open", "home.quick-resume.close",
+        };
+
+        private static readonly string[] GamePageFeeds =
+        {
+            "gamepage.title", "gamepage.copies", "gamepage.copy", "gamepage.main-button", "gamepage.actions", "gamepage.zone",
+            "gamepage.action", "gamepage.media", "gamepage.media.selected",
+        };
+
+        // The game page's actions and, in the media viewer, which of them are Required there.
+        private static ActionSpec[] GamePageActions(bool viewer) => new[]
+        {
+            new ActionSpec("gamepage.primary", !viewer),
+            new ActionSpec("gamepage.options", !viewer),
+            // "Yes, with more than one copy" and "Yes, while it downloads" depend on the game, not on the layout.
+            new ActionSpec("gamepage.store", !viewer),
+            new ActionSpec("gamepage.download.pause", !viewer),
+            new ActionSpec("gamepage.download.cancel", !viewer),
+            new ActionSpec("gamepage.activate", !viewer),
+            new ActionSpec("gamepage.previous", !viewer),
+            new ActionSpec("gamepage.next", !viewer),
+            new ActionSpec("gamepage.up", !viewer),
+            new ActionSpec("gamepage.down", !viewer),
+            Optional("gamepage.copy.select"),
+            Optional("gamepage.media.select"),
+            // "Yes, with media": the media viewer steps through it, and the page does whenever the game has any.
+            Required("gamepage.media.previous"),
+            Required("gamepage.media.next"),
+        };
+
+        /// <summary>
+        /// Every surface by its ID. The parts are filled for Home and the shell (docs/layout-renderer.md, "Parts per
+        /// screen"); the other surfaces' parts are added as each surface is converted to its layout, so a layout for
+        /// one of them can use smart and basic primitives only until then.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, SurfaceSpec> Surfaces = new[]
+        {
+            // The frame around every tab. It has no view model yet, so no feeds or actions; its header buttons are its
+            // regions, and so is the content, where the showing tab's own regions are (a move into it lands in the tab,
+            // and a move a tab doesn't name goes on from it). The backdrop holds the plain backdrop, the ambient wash and
+            // Home's hero art, which sits behind every tab; the content holds the tabs' views. The tab strip, the battery, the clock and the hints are the smart
+            // primitives "tabStrip", "statusArea", "clock" and "hints", which are the shell's own for now. The overlays
+            // and the toast stay where Scarlett puts them until their own steps.
+            Surface("shell", Array.Empty<string>(), Array.Empty<ActionSpec>(),
+                Part("shell.backdrop"), Part("shell.content", cursor: true), Part("shell.profile"), Part("shell.downloads", cursor: true),
+                Part("shell.settings", cursor: true), Part("shell.power", cursor: true), Later("shell.overlays"), Later("shell.toast")),
+
+            Surface("home",
+                new[]
+                {
+                    "home.games", "home.selected", "home.on-game", "home.hero", "home.quick-resume.in-row", "home.quick-resume.placement",
+                    "home.quick-resume", "home.quick-resume.selected",
+                },
+                new[]
+                {
+                    Required("home.previous"), Required("home.next"), Optional("home.select"), Required("home.open"), Required("home.close"),
+                    Required("home.library"),
+                    // Required with the strip or the panel: while either Quick Resume part is in the layout.
+                    new ActionSpec("home.quick-resume.previous", true, QuickResumeParts),
+                    new ActionSpec("home.quick-resume.next", true, QuickResumeParts),
+                    Optional("home.quick-resume.select"),
+                    new ActionSpec("home.quick-resume.open", true, QuickResumeParts),
+                    new ActionSpec("home.quick-resume.close", true, QuickResumeParts),
+                },
+                Part(QuickResumeDock, true, QuickResumeActions),
+                Part("home.hero.source"), Part("home.hero.title"), Part("home.hero.meta"), Part("home.hero.friends"),
+                // Play (or Resume) and Options: A plays or opens the Library from the Full library tile, Y closes the game.
+                Part("home.hero.buttons", true, "home.open", "home.close", "home.library"),
+                Part("home.hero.stats"),
+                Part(QuickResumeStrip, true, QuickResumeActions),
+                Part("home.jumpLabel"), Part("home.empty")),
+
+            Surface("library",
+                new[] { "library.sections", "library.section", "library.counts", "library.tiles", "library.sort", "library.store", "library.stores" },
+                new[]
+                {
+                    Required("library.section.previous"), Required("library.section.next"), Optional("library.section.select"),
+                    Required("library.open"), Required("library.sort.set"), Optional("library.store.set"), Optional("library.search"),
+                }),
+
+            Surface("game-pass",
+                new[] { "gamepass.loading", "gamepass.front", "gamepass.shelves", "gamepass.search.results" },
+                new[] { Required("gamepass.open"), Required("gamepass.all"), Optional("gamepass.search") }),
+
+            Surface("store",
+                new[] { "store.loading", "store.front", "store.sections", "store.search.status" },
+                new[] { Required("store.open"), Optional("store.search"), Optional("store.search.typed") }),
+
+            Surface("friends",
+                new[] { "friends.people", "friends.playing", "friends.online", "friends.offline", "friends.filters", "friends.filter", "friends.selected" },
+                new[]
+                {
+                    Required("friends.select.previous"), Required("friends.select.next"), Optional("friends.select"), Required("friends.play"),
+                    Optional("friends.profile"), Optional("friends.filter.previous"), Optional("friends.filter.next"), Optional("friends.filter.set"),
+                }),
+
+            // The game page with its loading screen, which shows behind it (LaunchViewModel).
+            Surface("game-page",
+                GamePageFeeds.Concat(new[] { "launch.stage", "launch.progress", "launch.prompt", "launch.prompt.button", "launch.window" }).ToArray(),
+                GamePageActions(viewer: false).Concat(new[]
+                {
+                    // "With a prompt", "when offered" and "while it shows" depend on the launch, not on the layout.
+                    Required("launch.cancel"), Required("launch.prompt.previous"), Required("launch.prompt.next"),
+                    Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
+                }).ToArray()),
+
+            // The media viewer is drawn from the game page's model; there only stepping through the media is Required.
+            Surface("media-viewer", GamePageFeeds, GamePageActions(viewer: true)),
+
+            Surface("settings",
+                new[] { "settings.layout", "settings.categories", "settings.category" },
+                new[] { Required("settings.category.previous"), Required("settings.category.next"), Optional("settings.category.select") }),
+
+            Surface("game-menu",
+                new[]
+                {
+                    "gamemenu.context", "gamemenu.tabs", "gamemenu.tab", "gamemenu.cursor", "gamemenu.actions", "gamemenu.tiles",
+                    "gamemenu.switch-to", "gamemenu.power-mode",
+                    // Quick access, the card: its Game tab's sections and the lists in them.
+                    "gamemenu.game.sections", "gamemenu.open-now", "gamemenu.recent", "gamemenu.apps",
+                },
+                new[]
+                {
+                    // "Yes, over a game" depends on where the menu is open, not on the layout.
+                    Required("gamemenu.resume"), Required("gamemenu.home"), Required("gamemenu.suspend"), Required("gamemenu.close-game"),
+                    Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
+                    Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
+                    Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
+                    Optional("gamemenu.open-now.running.select"), Optional("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
+                }),
+
+            // Tokens only in the first theme release, so nothing is required of a layout yet.
+            Surface("livingroom",
+                new[] { "livingroom.quick-settings", "livingroom.running-games", "livingroom.running-game.actions", "livingroom.display" },
+                new[]
+                {
+                    "livingroom.quick-settings.open", "livingroom.running-games.open", "livingroom.running-game.open", "livingroom.audio-output",
+                    "livingroom.launcher-display", "livingroom.wifi", "livingroom.bluetooth", "livingroom.controllers", "livingroom.game.return",
+                    "livingroom.game.ask-close", "livingroom.game.force-close", "livingroom.display.select", "livingroom.checkout.open",
+                }.Select(Optional).ToArray()),
+
+            Surface("tour",
+                new[] { "tour.stops", "tour.stop", "tour.progress", "tour.target", "tour.button" },
+                new[] { Optional("tour.next"), Optional("tour.open-menu"), Optional("tour.skip") }),
+        }.ToDictionary(s => s.Id, StringComparer.Ordinal);
+
+        private static Dictionary<string, SurfaceSpec>? _partOwners;
+
+        /// <summary>The surface a part belongs to, or null for a name that is no surface's part.</summary>
+        public static SurfaceSpec? SurfaceOfPart(string part)
+        {
+            if (_partOwners == null)
+            {
+                var owners = new Dictionary<string, SurfaceSpec>(StringComparer.Ordinal);
+                foreach (var surface in Surfaces.Values)
+                    foreach (var name in surface.Parts.Keys) owners[name] = surface;
+                _partOwners = owners;
+            }
+            return _partOwners.TryGetValue(part, out var owner) ? owner : null;
+        }
+
+        // ── Templates, variants and states ───────────────────────────────────
+
+        /// <summary>
+        /// The templates Scarlett Default lists, drawn by Scarlett's own controls unless a package defines a template of
+        /// the same name.
+        /// </summary>
+        public static readonly IReadOnlyList<string> BuiltInTemplates = new[] { "home-tile", "game-card", "pad-row", "panel", "toast", "empty-state" };
+
+        /// <summary>The variants a layout can have: <c>default</c> (required) and <c>tv</c> (a living-room PC).</summary>
+        public static readonly IReadOnlyList<string> Variants = new[] { LayoutFile.DefaultVariant, LayoutFile.TvVariant };
+
+        public const string Focused = "focused", Selected = "selected", Pressed = "pressed", Disabled = "disabled";
+
+        /// <summary>
+        /// A template's visual states, in the order they are applied: a later one's change wins over an earlier one's on
+        /// the same property. Scarlett sets <c>focused</c> and <c>selected</c>; <c>pressed</c> and <c>disabled</c> are read
+        /// and checked but not set yet.
+        /// </summary>
+        public static readonly IReadOnlyList<string> States = new[] { Selected, Focused, Pressed, Disabled };
+
+        /// <summary>The properties a state can change, and of those the one that moves over the state's duration; the rest change at once.</summary>
+        public static readonly IReadOnlySet<string> StateProperties =
+            new HashSet<string>(StringComparer.Ordinal) { "opacity", "color", "size", "weight", "text", "fill", "stroke", "strokeWidth", "radius" };
+
+        /// <summary>The one property a state change animates (over the state's duration, on the compositor); every other one switches at once.</summary>
+        public const string AnimatedStateProperty = "opacity";
+
+        // ── Tokens ───────────────────────────────────────────────────────────
+
+        /// <summary>The <c>theme.json</c> section each kind of token is set in.</summary>
+        public static readonly IReadOnlyDictionary<string, TokenKind> TokenSections = new Dictionary<string, TokenKind>(StringComparer.Ordinal)
+        {
+            ["colors"] = TokenKind.Color,
+            ["type"] = TokenKind.TypeSize,
+            ["radii"] = TokenKind.Radius,
+            ["durations"] = TokenKind.Duration,
+            ["measures"] = TokenKind.Measure,
+        };
+
+        private static readonly string[] ColorTokens =
+        {
+            "background", "backgroundPlain", "surfaceSunken", "surface", "surfaceRaised", "surfaceFocused", "artPlaceholder", "gameBarChrome",
+            "divider", "border", "text", "textStrong", "textBody", "textSecondary", "textTertiary", "textDim", "textOnLight", "textOnAccent",
+            "overlayLight", "shade", "black", "focusRing", "focusFill", "accent", "accentMuted", "accentDim", "xboxGreen", "buttonPrimary",
+            "selection", "danger", "dangerText", "warning", "callout",
+        };
+
+        private static readonly string[] TypeTokens =
+        {
+            "caption", "label", "bodySmall", "body", "bodyLarge", "subtitle", "titleSmall", "title", "titleLarge", "headline", "spotlight",
+            "display", "hero", "heroLarge",
+        };
+
+        private static readonly string[] RadiusTokens = { "radiusSmall", "radiusMedium", "radiusLarge", "radiusXL", "radiusXXL", "focusRingRadius" };
+
+        private static readonly string[] DurationTokens = { "durationQuick", "durationFast", "durationNormal", "durationSlow" };
+
+        // Plain numbers: ring widths, letter spacing, the Home row's speeds, effects and the shared components' measurements
+        // (Theming/SharedTokens.cs and Tokens.cs), the components' named by their Metrics class.
+        private static readonly string[] MeasureTokens =
+        {
+            "focusRingWidth", "focusRingWidthLarge", "ringGap", "overlineSpacing", "tileSpeed", "ringSpeed", "scrollSpeed", "motionScale",
+            "menuBlur", "menuBlurRecorded", "heroFrost", "cardGlowResting", "cardGlowFocused",
+            "homeRow.focusHeight", "homeRow.wideTileHeight", "homeRow.tileSquare", "homeRow.portraitTileHeight", "homeRow.tileGap",
+            "homeRow.rowLeft", "homeRow.ringPad", "homeRow.cartridgeLift", "homeRow.groupGap",
+            "shelf.tileWidth", "shelf.tileHeight", "shelf.coverWidth", "shelf.coverHeight", "shelf.tileGap", "shelf.bleed", "shelf.glowTop",
+            "shelf.glowBottom",
+            "coverGrid.cardInsets", "coverGrid.sideBleed", "coverGrid.topBleed", "coverGrid.tileMinWidth", "coverGrid.iconSize",
+            "coverGrid.iconTileHeight",
+            "list.rowHeight", "list.headerHeight", "list.indentWidth",
+            "settings.railPlainRow", "settings.railSummaryRow", "settings.railMinRow", "settings.railMaxRow", "settings.hubCompactRow",
+            "libraryRail.row", "libraryRail.gap", "libraryRail.header",
+            "gameMenu.pad", "gameMenu.railWidth", "gameMenu.topBarHeight", "gameMenu.railTopLine", "gameMenu.footerHeight",
+            "gameMenu.sidebarMinWidth", "gameMenu.sidebarMaxWidth", "gameMenu.sidebarInset", "gameMenu.resumeHeight",
+            "gameMenu.actionTileHeight", "gameMenu.quickTileGap", "gameMenu.boardMinColumn", "gameMenu.boardMaxColumn",
+            "gameMenu.boardColumnGap", "gameMenu.boardCardGap", "gameMenu.cardPadX", "gameMenu.cardPadY", "gameMenu.settingsDetailHeight",
+            "gameMenu.settingsTopPad", "gameMenu.quickAppIconSize", "gameMenu.quickAppTileWidth", "gameMenu.quickPowerTileHeight",
+            "gameMenu.quickSliderKnobSize", "gameMenu.quickSliderBarHeight",
+            "achievementPopup.edge", "achievementPopup.side",
+            "keyPicker.keySize", "keyPicker.gap",
+        };
+
+        /// <summary>Every token name with its kind.</summary>
+        public static readonly IReadOnlyDictionary<string, TokenKind> Tokens = TokenTable();
+
+        private static Dictionary<string, TokenKind> TokenTable()
+        {
+            var tokens = new Dictionary<string, TokenKind>(StringComparer.Ordinal);
+            foreach (var name in ColorTokens) tokens.Add(name, TokenKind.Color);
+            foreach (var name in TypeTokens) tokens.Add(name, TokenKind.TypeSize);
+            foreach (var name in RadiusTokens) tokens.Add(name, TokenKind.Radius);
+            foreach (var name in DurationTokens) tokens.Add(name, TokenKind.Duration);
+            foreach (var name in MeasureTokens) tokens.Add(name, TokenKind.Measure);
+            return tokens;
+        }
+    }
+}

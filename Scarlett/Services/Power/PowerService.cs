@@ -229,6 +229,7 @@ namespace Scarlett.Services.Power
             LibraryService.Changed += () => dispatcher.TryEnqueue(RefreshGameCatalog);
             QuickResume.Changed += () => dispatcher.TryEnqueue(() => { SelectRunningGame(); OnForegroundChanged(); });
             RefreshGameCatalog();
+            FrameLimit.Start();
             if (!HardwareSupported) return;
             _timer = dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(2);
@@ -602,12 +603,18 @@ namespace Scarlett.Services.Power
         public static int EffectiveWatts(Game? g, PowerSource s) =>
             g != null && GameWatts(g, s) is int w && w >= 0 ? w : DefaultWatts(s);
 
+        /// <summary>Game profile is on for this game: it has a limit of its own for either power source.</summary>
+        public static bool HasProfile(Game g) => GameWatts(g, PowerSource.Battery) >= 0 || GameWatts(g, PowerSource.Plugged) >= 0;
+
         public static void SetGameWatts(Game g, PowerSource s, int watts)
         {
             if (watts < 0) GameMap(s).Remove(g.Key);
             else GameMap(s)[g.Key] = watts;
+            // The frame rate limit is part of the game's profile: it goes with it, and the one that applies now may be another.
+            if (!HasProfile(g)) FrameLimit.Forget(g);
             SettingsStore.Save();
             Reapply();
+            FrameLimit.Apply();
         }
 
         public static void SetDefaultWatts(PowerSource s, int watts)
@@ -787,9 +794,87 @@ namespace Scarlett.Services.Power
         private static (Game Game, string? Directory, IReadOnlyList<string> Programs)[] _gameCatalog = Array.Empty<(Game, string?, IReadOnlyList<string>)>();
         private static HashSet<string> _gameKeys = new();
         private static readonly Dictionary<int, (Process Process, Game[] Games)> Running = new();
-        internal static Game[] RunningGames() => Running.Values.SelectMany(entry => entry.Games)
-            .Where(game => _gameKeys.Contains(game.Key) && !QuickResume.IsSuspended(game.Key))
-            .DistinctBy(game => game.Key).OrderByDescending(game => game.LastPlayed).ToArray();
+
+        /// <summary>
+        /// The library games running now. Each process is checked first through the handle Scarlett already holds on it
+        /// (<see cref="DropGone"/>), so a game that ended since (its exit not handled yet) isn't listed. UI thread; read when
+        /// Quick access's Game tab is built, not polled.
+        /// </summary>
+        internal static Game[] RunningGames()
+        {
+            DropGone();
+            return Running.Values.SelectMany(entry => entry.Games)
+                .Where(game => _gameKeys.Contains(game.Key) && !QuickResume.IsSuspended(game.Key))
+                .DistinctBy(game => game.Key).OrderByDescending(game => game.LastPlayed).ToArray();
+        }
+
+        /// <summary>
+        /// Drops the running games whose processes have ended, read through the handles Scarlett holds on them (one call
+        /// each, no scan): their exit events normally do it, this covers one not handled yet. Called where running is read
+        /// for display or acted on (Quick access's lists, Home's Play / Return to game, a press that would switch to a
+        /// game), never on a timer. UI thread.
+        /// </summary>
+        internal static void DropGone()
+        {
+            List<int>? gone = null;
+            foreach (var (pid, entry) in Running)
+            {
+                bool exited;
+                try { exited = entry.Process.HasExited; }
+                catch (Exception) { exited = false; } // not readable: the scan and the exit event decide, as before
+                if (exited) (gone ??= new()).Add(pid);
+            }
+            if (gone == null) return;
+            foreach (var pid in gone)
+            {
+                DebugLogger.Log($"[Running] dropped {string.Join(", ", Running[pid].Games.Select(g => g.Name))} (process {pid}): process gone");
+                RemoveRunning(pid);
+            }
+            SelectRunningGame();
+        }
+        /// <summary>
+        /// Every library app with how its processes are recognised, as games are (<see cref="_gameCatalog"/>): the same
+        /// scan finds them, so knowing which apps run costs no timer or scan of its own.
+        /// </summary>
+        private static (Game Game, string? Directory, IReadOnlyList<string> Programs)[] _appCatalog = Array.Empty<(Game, string?, IReadOnlyList<string>)>();
+        private static HashSet<string> _appKeys = new();
+        /// <summary>Library apps' processes as the last scan found them, with what each was when found (to tell it still runs).</summary>
+        private static Dictionary<int, (string? Path, string? Family, Game[] Apps)> _runningAppProcesses = new();
+
+        /// <summary>
+        /// The library apps running now, as the game scan last found them (every 15 s), by name. A process found then is
+        /// checked to be still running and still the same program before its app counts (DescribeProcess reads an ended
+        /// process as nothing, even while something still holds it open), so an app closed since isn't listed, and its
+        /// process is forgotten until the next scan finds it again. UI thread; for Quick access's Resume list, read when
+        /// its Game tab is built, not polled.
+        /// </summary>
+        internal static Game[] RunningApps()
+        {
+            var found = new List<Game>();
+            var confirmed = new HashSet<string>();
+            List<int>? gone = null;
+            foreach (var (pid, entry) in _runningAppProcesses)
+            {
+                var apps = entry.Apps.Where(app => _appKeys.Contains(app.Key) && !confirmed.Contains(app.Key)).ToArray();
+                if (apps.Length == 0) continue;
+                var (path, family) = DescribeProcess(pid);
+                bool same = (entry.Path != null && string.Equals(path, entry.Path, StringComparison.OrdinalIgnoreCase))
+                    || (entry.Path == null && entry.Family != null && string.Equals(family, entry.Family, StringComparison.OrdinalIgnoreCase));
+                if (!same)
+                {
+                    (gone ??= new()).Add(pid);
+                    continue;
+                }
+                foreach (var app in apps)
+                    if (confirmed.Add(app.Key)) found.Add(app);
+            }
+            if (gone != null)
+                foreach (var pid in gone)
+                    if (_runningAppProcesses.Remove(pid, out var entry))
+                        DebugLogger.Log($"[Running] dropped {string.Join(", ", entry.Apps.Select(a => a.Name))} (process {pid}): process gone");
+            return found.OrderBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        }
+
         private static readonly ConcurrentDictionary<int, ProcessDescription> Descriptions = new();
         private readonly record struct ProcessDescription(string Name, string? Path, string? Family, long Expires);
         private static bool _scanning, _scanAgain;
@@ -799,6 +884,8 @@ namespace Scarlett.Services.Power
         {
             _gameCatalog = LibraryService.Games.Select(game => (game, GameIdentity.Folder(game), GameIdentity.Programs(game))).ToArray();
             _gameKeys = _gameCatalog.Select(entry => entry.Game.Key).ToHashSet();
+            _appCatalog = LibraryService.Apps.Select(app => (app, GameIdentity.Folder(app), GameIdentity.Programs(app))).ToArray();
+            _appKeys = _appCatalog.Select(entry => entry.Game.Key).ToHashSet();
             SelectRunningGame();
             ScanRunningGames();
             OnForegroundChanged();
@@ -809,9 +896,11 @@ namespace Scarlett.Services.Power
             if (_scanning) { _scanAgain = true; return; }
             _scanning = true;
             var catalog = _gameCatalog;
+            var appCatalog = _appCatalog;
             try
             {
-                if (catalog.Length == 0) return;
+                if (catalog.Length == 0 && appCatalog.Length == 0) return;
+                var appMatches = new Dictionary<int, (string? Path, string? Family, Game[] Apps)>();
                 var found = await Task.Run(() =>
                 {
                     var matches = new Dictionary<int, Game[]>();
@@ -826,13 +915,17 @@ namespace Scarlett.Services.Power
                             var (path, family) = DescribeCached(process);
                             var games = MatchGames(path, family, catalog);
                             if (games.Length > 0) matches.Add(pid, games);
+                            // Library apps, from the same description of the process (Quick access's Resume list).
+                            var apps = MatchApps(path, family, appCatalog);
+                            if (apps.Length > 0) appMatches.Add(pid, (path, family, apps));
                         }
                     }
                     foreach (var pid in Descriptions.Keys)
                         if (!alive.Contains(pid)) Descriptions.TryRemove(pid, out _);
                     return matches;
                 });
-                if (catalog != _gameCatalog) return;
+                if (catalog != _gameCatalog || appCatalog != _appCatalog) return;
+                _runningAppProcesses = appMatches;
                 // Exited handlers remove dead processes. A foreground probe may have added a newer
                 // process during this scan, so an absent PID is only removed if its handle has exited.
                 foreach (var pid in Running.Keys.Where(pid => !found.ContainsKey(pid)).ToArray())
@@ -875,6 +968,13 @@ namespace Scarlett.Services.Power
             // Emulated games share their emulator: of those, only the one started last is the one running.
             return Emulators.RunningOnly(catalog.Where(entry => LaunchIdentity.Matches(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
                 .Select(entry => entry.Game)).ToArray();
+        }
+
+        private static Game[] MatchApps(string? path, string? family, (Game Game, string? Directory, IReadOnlyList<string> Programs)[] catalog)
+        {
+            if (catalog.Length == 0 || (path == null && family == null)) return Array.Empty<Game>();
+            return catalog.Where(entry => LaunchIdentity.Matches(entry.Game, entry.Directory, entry.Programs, path, family, exactManual: true))
+                .Select(entry => entry.Game).ToArray();
         }
 
         private static void WatchGame(int pid, Game[] games, (Game Game, string? Directory, IReadOnlyList<string> Programs)[] catalog)
@@ -987,12 +1087,19 @@ namespace Scarlett.Services.Power
             return (path, family);
         }
 
+        /// <summary>
+        /// The program a process runs (its path, and its package family for a packaged one), or nothing when it can't be
+        /// read or has ended: an ended process stays readable while anything holds a handle to it (Scarlett's scan, Gaming
+        /// Services, Game Bar…), so its exit code is read too (OpenNowRules.Ended), and one that has ended is nothing.
+        /// </summary>
         private static (string? Path, string? Family) DescribeProcess(int pid)
         {
             var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, (uint)pid);
             if (h == IntPtr.Zero) return (null, null);
             try
             {
+                bool codeRead = GetExitCodeProcess(h, out uint code);
+                if (OpenNowRules.Ended(codeRead, code)) return (null, null);
                 string? path = null, family = null;
                 var sb = new StringBuilder(1024);
                 int len = sb.Capacity;
@@ -1009,6 +1116,7 @@ namespace Scarlett.Services.Power
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
+        [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr h, out uint code);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetPackageFamilyName(IntPtr h, ref uint len, StringBuilder name);
     }

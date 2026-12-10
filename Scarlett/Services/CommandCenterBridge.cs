@@ -40,6 +40,18 @@ namespace Scarlett.Services
         /// <summary>Raised by the "menu" command: acts like a Command Center button press.</summary>
         public static event Action? MenuRequested;
 
+        /// <summary>
+        /// Game Bar came on screen: the widget says hello the moment Game Bar shows it, whichever tab is up. Raised on
+        /// the UI thread. Windows itself gives no sign of it: Game Bar doesn't become the window in front.
+        /// </summary>
+        internal static event Action? GameBarShown;
+
+        private static long _widgetLookedAt = long.MinValue;
+        private static bool _widgetRunning;
+
+        /// <summary>Raised by the "quickmenu" action (any thread): Scarlett's quick menu over what is in front, or closed.</summary>
+        public static event Action? QuickMenuRequested;
+
         public static void Start(DispatcherQueue ui)
         {
             try
@@ -65,6 +77,34 @@ namespace Scarlett.Services
             _timer.Start();
             ProcessCommands();
             DebugLogger.Log($"[Widget] bridge ready at {_dir}");
+        }
+
+        /// <summary>
+        /// Game Bar is on screen, as far as the widget tells: it reports every second while Game Bar is up and stops
+        /// when Game Bar hides, so this stays true for up to <see cref="WidgetPress.ReportFreshMs"/> after it closed.
+        /// </summary>
+        internal static bool GameBarOnScreen => WidgetPress.GameBarShowing((DateTime.UtcNow - LastWidgetHeartbeat).TotalMilliseconds);
+
+        /// <summary>
+        /// The widget's program is running, so Game Bar coming on screen will be heard of (<see cref="GameBarShown"/>).
+        /// Game Bar starts it with itself. Looked up at most every 5 s. UI thread.
+        /// </summary>
+        internal static bool WidgetRunning
+        {
+            get
+            {
+                long now = Environment.TickCount64;
+                if (_widgetLookedAt != long.MinValue && now - _widgetLookedAt < 5000) return _widgetRunning;
+                _widgetLookedAt = now;
+                try
+                {
+                    var found = System.Diagnostics.Process.GetProcessesByName("ScarlettWidget");
+                    _widgetRunning = found.Length > 0;
+                    foreach (var p in found) p.Dispose();
+                }
+                catch { _widgetRunning = false; }
+                return _widgetRunning;
+            }
         }
 
         /// <summary>Whether the widget is open: it touched widget-alive within the last 5 s.</summary>
@@ -119,7 +159,13 @@ namespace Scarlett.Services
             string type = (string?)c["t"] ?? "";
             // The widget says hello as it opens, only to wake this watcher: ProcessCommands then writes the state at once
             // instead of on the next tick. Nothing to do, log or clear.
-            if (type == "hello") return;
+            if (type == "hello")
+            {
+                _widgetRunning = true;
+                _widgetLookedAt = Environment.TickCount64;
+                GameBarShown?.Invoke();
+                return;
+            }
             DebugLogger.Log($"[Widget] {c.ToJsonString()}");
             _lastError = null;
             switch (type)
@@ -220,7 +266,10 @@ namespace Scarlett.Services
                     OverlayService.Changed();
                     break;
                 }
-                case "gfx": // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp"
+                // AMD driver features: rsr / fsr4 / framegen / sharpen / frtc, with "on" and/or "sharp". The frame rate limit
+                // (frtc, with "fps") is kept by Scarlett for the running game or as the default (FrameLimit); "scope":
+                // "default" asks for the default whatever is running.
+                case "gfx":
                 {
                     bool? on = c["on"] is JsonValue ov && ov.TryGetValue<bool>(out var ob) ? ob : null;
                     int? sharp = (int?)c["sharp"];
@@ -230,7 +279,9 @@ namespace Scarlett.Services
                         "fsr4" => on is bool f4 ? AmdGraphics.SetFsr4(f4) : null,
                         "framegen" => on is bool f ? AmdGraphics.SetFrameGen(f) : null,
                         "sharpen" => AmdGraphics.SetSharpening(on, sharp),
-                        "frtc" => AmdGraphics.SetFrameLimit(on, (int?)c["fps"]),
+                        // On without a rate is the driver's last one, as before.
+                        "frtc" => on == null && c["fps"] == null ? null
+                            : FrameLimit.Set(on == false ? 0 : (int?)c["fps"] ?? AmdGraphics.Read().FrameLimit.Fps, (string?)c["scope"] == "default"),
                         _ => null,
                     };
                     break;
@@ -255,14 +306,15 @@ namespace Scarlett.Services
             return new JsonObject
             {
                 ["rsr"] = F(g.Rsr), ["fsr4"] = F(g.Fsr4), ["framegen"] = F(g.FrameGen), ["sharpen"] = F(g.Sharpening),
-                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max },
+                // "on" and "fps" are what the driver has now (the running game's limit, or the default); "def" is the default.
+                ["frtc"] = new JsonObject { ["sup"] = l.Supported, ["on"] = l.On, ["fps"] = l.Fps, ["min"] = l.Min, ["max"] = l.Max, ["def"] = FrameLimit.Default(l) },
             };
         }
 
         // ── Stick lighting ──────────────────────────────────────────────
 
         /// <summary>
-        /// A change to the stick lighting, as the Settings rows make it (ShellPage.StickLighting.cs): from what is shown
+        /// A change to the stick lighting, as the Settings rows make it (StickLightingSettingsRows): from what is shown
         /// (the defaults before the first change), saved, then written. Refused, like the rows, while another app has the lights.
         /// </summary>
         private static string? SetLighting(JsonObject c)
@@ -275,7 +327,13 @@ namespace Scarlett.Services
             var next = (d.StickLighting ?? new StickLighting()).Copy();
             if ((bool?)c["on"] is bool on) next.On = on;
             if ((int?)c["brightness"] is int level) next.Brightness = Math.Clamp(level, 1, StickLightingReports.MaxLevel);
-            if ((string?)c["colour"] is string colour) next.Colour = StickLightingReports.ColourOf(colour).Id;
+            if ((string?)c["colour"] is string colour)
+            {
+                var normalized = StickLightingReports.ColourOf(colour).Id;
+                next.Colour = normalized;
+                if (StickLightingReports.IsCustom(normalized))
+                    d.LastCustomStickColour = normalized;
+            }
             if ((string?)c["effect"] is string effect) next.Effect = StickLightingReports.Effects[StickLightingReports.EffectIndex(effect)].Id;
             d.StickLighting = next;
             SettingsStore.Save();
@@ -294,6 +352,7 @@ namespace Scarlett.Services
             {
                 ["on"] = l.On, ["brightness"] = StickLightingReports.Level(l),
                 ["colour"] = StickLightingReports.ColourOf(l.Colour).Id,
+                ["lastCustomColour"] = SettingsStore.Data.LastCustomStickColour ?? StickLightingReports.CustomId(255, 255, 255),
                 ["effect"] = StickLightingReports.Effects[StickLightingReports.EffectIndex(l.Effect)].Id,
                 ["set"] = saved != null, // false: Scarlett has never written them (Settings says so)
                 ["heldBy"] = held?.Name, ["heldInControl"] = held?.InControl,
@@ -422,6 +481,8 @@ namespace Scarlett.Services
                 case "desktop": DesktopControlsService.Toggle(); break;
                 case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
+                // Scarlett's quick menu over what is in front: MainWindow decides where it goes, on the UI thread.
+                case "quickmenu": QuickMenuRequested?.Invoke(); break;
             }
         }
 

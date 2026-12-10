@@ -1,3 +1,4 @@
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
@@ -45,13 +46,22 @@ namespace Scarlett.Tests
             public readonly HashSet<StoreItem> Downloading = new();
             public bool Launching;
             public readonly List<string> Pressed = new();
+            public readonly ContributionRegistry Registry = new();
+            /// <summary>The buttons' point; an element is the button's ID, as the page's would be its XAML element.</summary>
+            public readonly ContributionPoint<GamePageAction<string>, GamePageState> Point = new(GamePageViewModel.PointId);
             public readonly GamePageViewModel Model;
 
+            /// <summary>The page's model with the built-in buttons registered as the app registers them; pressing one notes its ID.</summary>
             public Harness()
             {
+                GamePageViewModel.AddBuiltInButtons(Registry, Point, Button(GamePageViewModel.ChooseStore), Button(GamePageViewModel.Options),
+                    Button(GamePageViewModel.PauseDownload), Button(GamePageViewModel.CancelDownload));
                 Model = new GamePageViewModel(() => Entries, game => Suspended.Contains(game.Key), item => Downloading.Contains(item),
-                    () => Launching, Pressed.Add);
+                    () => Launching, () => Pressed.Add(GamePageViewModel.Primary), GamePageViewModel.Buttons(Registry, Point));
             }
+
+            /// <summary>A button whose element is its ID and whose press is noted.</summary>
+            public GamePageAction<string> Button(string id) => new(id, () => Pressed.Add(id));
 
             /// <summary>The copies as "store state" (state: Installed, Owned, GamePass, NotOwned).</summary>
             public string[] Copies() => Model.Copies.Select(c => $"{c.Source} {c.State}").ToArray();
@@ -211,6 +221,71 @@ namespace Scarlett.Tests
             h.Launching = true;
             Assert.False(h.Model.Downloading);
             Assert.Equal(new[] { "gamepage.primary", "gamepage.store", "gamepage.options" }, h.Model.Actions);
+        }
+
+        [Fact]
+        public void TheBuiltInButtonsAreRegisteredAHundredApart()
+        {
+            var h = new Harness();
+            Assert.Equal("gamepage.action", GamePageViewModel.PointId);
+            Assert.Equal(new[] { ("gamepage.store", 100), ("gamepage.options", 200), ("gamepage.download.pause", 300), ("gamepage.download.cancel", 400) },
+                h.Registry.All(h.Point).Select(c => (c.Id, c.Order)));
+        }
+
+        [Fact]
+        public void ARegisteredButtonShowsByItsOrderAndIsPressed()
+        {
+            var h = new Harness();
+            h.Registry.Add(h.Point, "plugin.share", h.Button("plugin.share"), 150, owner: "plugin");
+            h.Model.Open(Entry("Hades", new[] { Game("Hades") }), null, null);
+
+            Assert.Equal(new[] { "gamepage.primary", "gamepage.store", "plugin.share", "gamepage.options" }, h.Model.Actions);
+            Assert.True(h.Model.Run(GamePageViewModel.Next));
+            Assert.True(h.Model.Run(GamePageViewModel.Next));
+            Assert.Equal("plugin.share", h.Model.FocusId);
+            Assert.True(h.Model.Run(GamePageViewModel.Activate));
+            Assert.Equal(new[] { "plugin.share" }, h.Pressed);
+        }
+
+        [Fact]
+        public void AButtonWhosePredicateSaysNoIsLeftOut()
+        {
+            var h = new Harness();
+            h.Registry.Add(h.Point, "plugin.never", h.Button("plugin.never"), 150, _ => false, owner: "plugin");
+            h.Model.Open(Entry("Hades", new[] { Game("Hades") }), null, null);
+
+            Assert.Equal(new[] { "gamepage.primary", "gamepage.store", "gamepage.options" }, h.Model.Actions);
+        }
+
+        [Fact]
+        public void WhileItDownloadsOnlyPauseCancelAndButtonsShownThenShow()
+        {
+            var h = new Harness();
+            h.Registry.Add(h.Point, "plugin.speed", h.Button("plugin.speed"), 350, state => state.Downloading, owner: "plugin");
+            h.Registry.Add(h.Point, "plugin.share", h.Button("plugin.share"), 150, owner: "plugin");
+            var owned = Item("Celeste", GameSource.Epic);
+            h.Model.Open(Entry("Celeste", owned: new[] { owned }), null, null);
+            Assert.Equal(new[] { "gamepage.primary", "gamepage.store", "plugin.share", "gamepage.options" }, h.Model.Actions);
+
+            h.Downloading.Add(owned);
+            Assert.Equal(new GamePageState(h.Model.Current, true), h.Model.State);
+            Assert.Equal(new[] { "plugin.share", "gamepage.download.pause", "plugin.speed", "gamepage.download.cancel" }, h.Model.Actions);
+            Assert.False(h.Model.Run(GamePageViewModel.Primary));
+            Assert.False(h.Model.Run(GamePageViewModel.Options));
+            Assert.True(h.Model.Run(GamePageViewModel.PauseDownload));
+            Assert.Equal(new[] { "gamepage.download.pause" }, h.Pressed);
+        }
+
+        [Fact]
+        public void PressingAButtonThatIsNotShowingIsRefused()
+        {
+            var h = new Harness();
+            h.Model.Open(Entry("Hades", new[] { Game("Hades") }), null, null);
+
+            Assert.False(h.Model.Run(GamePageViewModel.PauseDownload));
+            Assert.False(h.Model.Run(GamePageViewModel.CancelDownload));
+            Assert.True(h.Model.Run(GamePageViewModel.Options));
+            Assert.Equal(new[] { "gamepage.options" }, h.Pressed);
         }
 
         [Fact]

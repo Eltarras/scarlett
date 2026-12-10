@@ -1,4 +1,6 @@
+using Scarlett.HostApi;
 using Scarlett.Models;
+using Scarlett.Services;
 using Scarlett.Services.Library;
 using System;
 using System.Collections.Generic;
@@ -6,9 +8,6 @@ using System.Linq;
 
 namespace Scarlett.Surfaces
 {
-    /// <summary>A section of the Library's rail, top to bottom.</summary>
-    internal enum LibrarySection { Installed, AllGames, Emulated, Achievements, Apps, Downloads, Hidden }
-
     /// <summary>A game's tile in Library → Achievements (it opens the game's achievements rather than the game).</summary>
     internal sealed record AchievementTile(Game Game);
 
@@ -20,9 +19,18 @@ namespace Scarlett.Surfaces
     /// <param name="Achievements">For an <see cref="AchievementTile"/>: how far along the game is.</param>
     internal sealed record LibraryTile(object Tag, AchievementGameSummary? Achievements = null);
 
-    /// <summary>What a section lists: its tiles in order, and how many games or apps matched (not counting the extra tiles).</summary>
+    /// <summary>
+    /// How a collection's tiles are drawn: <see cref="Cover"/>, its art in a cover's shape (the game lists);
+    /// <see cref="Icon"/>, each one's own icon alone with its name under it (Apps). Contract words <c>cover</c> and <c>icon</c>.
+    /// </summary>
+    internal enum LibraryTileShape { Cover, Icon }
+
+    /// <summary>What a rail entry lists: its tiles in order, and how many games or apps matched (not counting the extra tiles).</summary>
     internal sealed record LibraryListing(IReadOnlyList<LibraryTile> Tiles, int Count)
     {
+        /// <summary>How the tiles are drawn: the collection's <see cref="LibraryCollection.Shape"/> (covers for the fixed pages).</summary>
+        public LibraryTileShape Shape { get; init; }
+
         /// <summary>
         /// The tile with this key (<see cref="LibraryViewModel.TileKey"/>), or null. Titles are grouped afresh whenever the
         /// library changes, so after a rebuild the cursor finds its tile again by key, not by the object it was on.
@@ -30,10 +38,29 @@ namespace Scarlett.Surfaces
         public LibraryTile? Find(string? key) => key == null ? null : Tiles.FirstOrDefault(tile => LibraryViewModel.TileKey(tile.Tag) == key);
     }
 
+    /// <summary>What a collection is asked to list with: the search bar's text, the sort and the store filter (null for every store).</summary>
+    internal sealed record LibraryQuery(string Search, LibrarySort Sort, GameSource? Store);
+
     /// <summary>
-    /// The Library page's model: the rail's sections (Achievements only while time played shows, Hidden only when
-    /// something is hidden) with one picked, the sort and the store filter, the search, and what the picked section lists.
-    /// Downloads is a section here, but its list is the downloads' own (the view keeps it).
+    /// library.collection: a list of games or apps in the Library's rail.
+    /// </summary>
+    /// <param name="Label">The rail's name for it, read each time the rail is drawn.</param>
+    /// <param name="List">What it lists for a query: its tiles in order and how many games or apps matched.</param>
+    /// <param name="Count">The count the rail shows next to it.</param>
+    /// <param name="Sorted">Sort and filter applies to it.</param>
+    /// <param name="Shape">How its tiles are drawn: covers unless it says icons.</param>
+    internal sealed record LibraryCollection(Func<string> Label, Func<LibraryQuery, LibraryListing> List, Func<int> Count,
+        bool Sorted = false, LibraryTileShape Shape = LibraryTileShape.Cover);
+
+    /// <summary>What the Library's rail is laid out for, the context collections' visibility is asked about: how many games and apps are hidden.</summary>
+    internal sealed record LibraryRailContext(int Hidden);
+
+    /// <summary>
+    /// The Library page's model: the rail's entries, by ID, with one picked, the sort and the store filter, the search, and
+    /// what the picked entry lists. The rail is the collections registered on <c>library.collection</c> that show for it
+    /// (Hidden only when something is hidden), with two fixed pages among them by their order: Achievements (only while
+    /// time played shows), which lists the games with unlocks, and Downloads, whose list is the downloads' own (the view
+    /// keeps it).
     /// </summary>
     internal sealed class LibraryViewModel : SurfaceModel
     {
@@ -60,48 +87,58 @@ namespace Scarlett.Surfaces
             _ => null,
         };
 
+        /// <summary>The contribution point's ID.</summary>
+        public const string PointId = "library.collection";
+
+        /// <summary>The rail's entries' IDs: the built-in collections and the two fixed pages (Achievements and Downloads).</summary>
+        public const string Installed = "installed", AllGames = "allGames", Emulated = "emulated", Achievements = "achievements",
+            Apps = "apps", Downloads = "downloads", Hidden = "hidden";
+
+        /// <summary>Where the fixed pages go among the collections, as order hints: a collection with the same hint comes first.</summary>
+        public const int AchievementsOrder = 300, DownloadsOrder = 500;
+
         /// <summary>The sorts, in the order Sort and filter lists them.</summary>
         public static readonly LibrarySort[] Sorts = { LibrarySort.Recent, LibrarySort.Alphabetical, LibrarySort.MostPlayed };
 
+        private readonly ContributionRegistry _registry;
+        private readonly ContributionPoint<LibraryCollection, LibraryRailContext> _point;
         private readonly Func<IReadOnlyList<LibraryEntry>> _entries;
-        private readonly Func<IEnumerable<Game>> _apps;
         private readonly Func<IReadOnlyList<Game>> _hidden;
         private readonly Func<List<(Game Game, AchievementGameSummary Summary)>?> _achievements;
         private readonly Func<int> _downloads;
-        private readonly Func<Game, long?> _secondsPlayed;
         private readonly Action<LibraryEntry> _openEntry;
         private readonly Action<Game> _openGame, _openAchievements;
         private readonly Action _openRecentUnlocks, _addEmulated;
         private readonly Action<bool> _addProgram;
 
-        private LibrarySection? _pending;
+        private string? _pending;
         private List<(Game Game, AchievementGameSummary Summary)>? _achievementGames;
         /// <summary>How many games Library → Achievements showed when the rail was last laid out (the rail's count).</summary>
         private int _achievementCount;
 
-        /// <param name="entries">Every title in the library with its copies (LibraryFeed).</param>
-        /// <param name="apps">The apps that aren't hidden.</param>
-        /// <param name="hidden">The hidden games and apps.</param>
+        /// <param name="registry">Where the rail's collections are registered (<see cref="LibraryCollections.Register"/> for the built-ins).</param>
+        /// <param name="point">The collections' point, <c>library.collection</c>.</param>
+        /// <param name="entries">Every title in the library with its copies (LibraryFeed), for the stores Sort and filter offers.</param>
+        /// <param name="hidden">The hidden games and apps, for the rail's context.</param>
         /// <param name="achievements">The games with unlocks in the record, the latest first; null while time played and achievements are hidden.</param>
         /// <param name="downloads">How many downloads there are.</param>
-        /// <param name="secondsPlayed">A game's time played, for Most played.</param>
         /// <param name="openEntry">Opens a title's page.</param>
         /// <param name="openGame">Opens a game's or app's page (Apps and Hidden list games, not titles).</param>
         /// <param name="openAchievements">Opens a game's achievements.</param>
         /// <param name="openRecentUnlocks">Opens the newest unlocks across every game.</param>
         /// <param name="addProgram">Adds a game (false) or an app (true).</param>
         /// <param name="addEmulated">Adds emulated games.</param>
-        public LibraryViewModel(Func<IReadOnlyList<LibraryEntry>> entries, Func<IEnumerable<Game>> apps, Func<IReadOnlyList<Game>> hidden,
-            Func<List<(Game Game, AchievementGameSummary Summary)>?> achievements, Func<int> downloads, Func<Game, long?> secondsPlayed,
-            Action<LibraryEntry> openEntry, Action<Game> openGame, Action<Game> openAchievements, Action openRecentUnlocks,
+        public LibraryViewModel(ContributionRegistry registry, ContributionPoint<LibraryCollection, LibraryRailContext> point,
+            Func<IReadOnlyList<LibraryEntry>> entries, Func<IReadOnlyList<Game>> hidden,
+            Func<List<(Game Game, AchievementGameSummary Summary)>?> achievements, Func<int> downloads, Action<LibraryEntry> openEntry, Action<Game> openGame, Action<Game> openAchievements, Action openRecentUnlocks,
             Action<bool> addProgram, Action addEmulated)
         {
+            _registry = registry;
+            _point = point;
             _entries = entries;
-            _apps = apps;
             _hidden = hidden;
             _achievements = achievements;
             _downloads = downloads;
-            _secondsPlayed = secondsPlayed;
             _openEntry = openEntry;
             _openGame = openGame;
             _openAchievements = openAchievements;
@@ -111,7 +148,7 @@ namespace Scarlett.Surfaces
 
             AddFeed(SectionsFeed, () => Sections);
             AddFeed(SectionFeed, () => Section);
-            AddFeed(CountsFeed, () => Sections.ToDictionary(section => section, section => Count(section)));
+            AddFeed(CountsFeed, () => Sections.ToDictionary(id => id, id => Count(id)));
             AddFeed(TilesFeed, () => List());
             AddFeed(SortFeed, () => Sort);
             AddFeed(StoreFeed, () => StoreFilter);
@@ -145,42 +182,65 @@ namespace Scarlett.Surfaces
             AddAction(Open, OpenTile);
         }
 
-        /// <summary>The rail's sections, top to bottom, as last laid out.</summary>
-        public IReadOnlyList<LibrarySection> Sections { get; private set; } = Array.Empty<LibrarySection>();
+        /// <summary>The rail's entries' IDs, top to bottom, as last laid out.</summary>
+        public IReadOnlyList<string> Sections { get; private set; } = Array.Empty<string>();
 
-        /// <summary>The picked section's place on the rail.</summary>
+        /// <summary>The picked entry's place on the rail.</summary>
         public int Index { get; private set; }
 
-        /// <summary>The picked section; null before the rail is laid out.</summary>
-        public LibrarySection? Section => Index >= 0 && Index < Sections.Count ? Sections[Index] : null;
+        /// <summary>The picked entry's ID; null before the rail is laid out.</summary>
+        public string? Section => Index >= 0 && Index < Sections.Count ? Sections[Index] : null;
 
         public LibrarySort Sort { get; private set; } = LibrarySort.Recent;
 
         /// <summary>The store the game lists are narrowed to, or null for every store.</summary>
         public GameSource? StoreFilter { get; private set; }
 
-        /// <summary>What the search bar holds; empty lists the section as it is.</summary>
+        /// <summary>What the search bar holds; empty lists the entry as it is.</summary>
         public string Query { get; private set; } = "";
 
-        /// <summary>Sorting and the store filter apply to the game lists (not Apps, Hidden or Achievements).</summary>
-        public bool HasSort => Section is LibrarySection section && section is not (LibrarySection.Apps or LibrarySection.Hidden or LibrarySection.Achievements);
+        /// <summary>
+        /// Sorting and the store filter apply to the picked entry: a collection that says so (the game lists, not Apps or
+        /// Hidden) and Downloads, but not Achievements.
+        /// </summary>
+        public bool HasSort => Section switch
+        {
+            null or Achievements => false,
+            Downloads => true,
+            string id => Collection(id)?.Sorted ?? false,
+        };
 
-        /// <summary>The next time the rail is laid out, it picks this section (where something just added landed).</summary>
-        public void ShowNext(LibrarySection section) => _pending = section;
+        /// <summary>The collection registered with this ID, or null (a fixed page, or nothing).</summary>
+        public LibraryCollection? Collection(string id) => _registry.Find(_point, id)?.Value;
 
-        /// <summary>Lays the rail out again from the library as it is now, keeping the picked place (or the one asked for).</summary>
+        /// <summary>The next time the rail is laid out, it picks this entry (where something just added landed).</summary>
+        public void ShowNext(string id) => _pending = id;
+
+        /// <summary>
+        /// Lays the rail out again from the registry and the library as they are now, keeping the picked place (or the one
+        /// asked for): the collections that show, with the fixed pages put in by their order hints.
+        /// </summary>
         public void LayOut()
         {
             // Achievements go with time played: hidden together (Settings → Home → Time played and achievements).
             _achievementGames = _achievements();
             _achievementCount = _achievementGames?.Count ?? 0;
-            var sections = new List<LibrarySection> { LibrarySection.Installed, LibrarySection.AllGames, LibrarySection.Emulated };
-            if (_achievementGames != null) sections.Add(LibrarySection.Achievements);
-            sections.Add(LibrarySection.Apps);
-            sections.Add(LibrarySection.Downloads);
-            if (_hidden().Count > 0) sections.Add(LibrarySection.Hidden);
+            var fixedPages = new List<(string Id, int Order)>();
+            if (_achievementGames != null) fixedPages.Add((Achievements, AchievementsOrder));
+            fixedPages.Add((Downloads, DownloadsOrder));
+
+            var sections = new List<string>();
+            int next = 0;
+            foreach (var collection in _registry.Visible(_point, new LibraryRailContext(_hidden().Count)))
+            {
+                // A fixed page's ID belongs to the page, so a collection can't take its place.
+                if (collection.Id is Achievements or Downloads) continue;
+                while (next < fixedPages.Count && fixedPages[next].Order < collection.Order) sections.Add(fixedPages[next++].Id);
+                sections.Add(collection.Id);
+            }
+            while (next < fixedPages.Count) sections.Add(fixedPages[next++].Id);
             Sections = sections;
-            if (_pending is LibrarySection requested)
+            if (_pending is string requested)
             {
                 Index = Math.Max(0, sections.IndexOf(requested));
                 _pending = null;
@@ -188,18 +248,25 @@ namespace Scarlett.Surfaces
             Index = Math.Clamp(Index, 0, sections.Count - 1);
         }
 
-        /// <summary>The count the rail shows next to a section. Achievements counts the games as last laid out.</summary>
-        public int Count(LibrarySection section) => section switch
+        /// <summary>
+        /// The count the rail shows next to an entry. Achievements counts the games as last laid out; a collection that
+        /// can't count is logged and counts 0.
+        /// </summary>
+        public int Count(string id)
         {
-            LibrarySection.Apps => _apps().Count(),
-            LibrarySection.Hidden => _hidden().Count,
-            LibrarySection.Downloads => _downloads(),
-            LibrarySection.Installed => _entries().Count(LibraryCatalog.InInstalledView),
-            LibrarySection.AllGames => _entries().Count(e => !e.Emulated),
-            LibrarySection.Emulated => _entries().Count(e => e.Emulated),
-            LibrarySection.Achievements => _achievementCount,
-            _ => 0,
-        };
+            switch (id)
+            {
+                case Downloads: return _downloads();
+                case Achievements: return _achievementCount;
+            }
+            if (_registry.Find(_point, id) is not { } collection) return 0;
+            try { return collection.Value.Count(); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] {collection.Owner}'s collection {collection.Id} couldn't count: {ex.Message}");
+                return 0;
+            }
+        }
 
         /// <summary>The stores Sort and filter offers: every store (null) first, then each one a title in the library is from.</summary>
         public List<GameSource?> Stores()
@@ -211,66 +278,42 @@ namespace Scarlett.Surfaces
             return stores;
         }
 
-        /// <summary>What the picked section lists now, searched, filtered and sorted. Downloads lists nothing here.</summary>
+        /// <summary>
+        /// What the picked entry lists now, searched, filtered and sorted (Installed's before the rail is laid out), in its
+        /// collection's tile shape. Downloads lists nothing here; a collection that can't list is logged and lists nothing.
+        /// </summary>
         public LibraryListing List()
         {
             string query = Query;
-            var tiles = new List<LibraryTile>();
-            int count;
-            switch (Section)
+            string id = Section ?? Installed;
+            switch (id)
             {
-                case LibrarySection.Downloads:
-                    count = 0;
-                    break;
-                case LibrarySection.Hidden:
+                case Downloads:
+                    return new LibraryListing(Array.Empty<LibraryTile>(), 0);
+                case Achievements:
                 {
-                    var hidden = _hidden().Where(g => LibraryCatalog.MatchesSearch(g.Name, query)).ToList();
-                    tiles.AddRange(hidden.Select(g => new LibraryTile(g)));
-                    count = hidden.Count;
-                    break;
-                }
-                case LibrarySection.Apps:
-                {
-                    var apps = _apps().Where(g => LibraryCatalog.MatchesSearch(g.Name, query))
-                        .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-                    tiles.AddRange(apps.Select(g => new LibraryTile(g)));
-                    if (query.Length == 0) tiles.Add(new LibraryTile(AddAppTag));
-                    count = apps.Count;
-                    break;
-                }
-                case LibrarySection.Achievements:
+                    var tiles = new List<LibraryTile>();
                     if (query.Length == 0) tiles.Add(new LibraryTile(RecentUnlocksTag));
-                    count = 0;
+                    int count = 0;
                     foreach (var (g, s) in _achievementGames ?? new())
                     {
                         if (!LibraryCatalog.MatchesSearch(g.Name, query)) continue;
                         tiles.Add(new LibraryTile(new AchievementTile(g), s));
                         count++;
                     }
-                    break;
-                case LibrarySection.Emulated:
-                {
-                    var shown = LibraryCatalog.FilterAndSort(
-                        _entries().Where(e => e.Emulated), query, true, null, Sort, _secondsPlayed).ToList();
-                    tiles.AddRange(shown.Select(e => new LibraryTile(e)));
-                    if (query.Length == 0) tiles.Add(new LibraryTile(AddEmulatedTag));
-                    count = shown.Count;
-                    break;
-                }
-                default:
-                {
-                    var shown = LibraryCatalog.FilterAndSort(
-                        _entries().Where(e => !e.Emulated), query, Section == LibrarySection.AllGames, StoreFilter, Sort, _secondsPlayed).ToList();
-                    tiles.AddRange(shown.Select(e => new LibraryTile(e)));
-                    if (query.Length == 0 && StoreFilter is (null or GameSource.Manual)) tiles.Add(new LibraryTile(AddGameTag));
-                    count = shown.Count;
-                    break;
+                    return new LibraryListing(tiles, count);
                 }
             }
-            return new LibraryListing(tiles, count);
+            if (_registry.Find(_point, id) is not { } collection) return new LibraryListing(Array.Empty<LibraryTile>(), 0);
+            try { return collection.Value.List(new LibraryQuery(query, Sort, StoreFilter)) with { Shape = collection.Value.Shape }; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Library] {collection.Owner}'s collection {collection.Id} couldn't list: {ex.Message}");
+                return new LibraryListing(Array.Empty<LibraryTile>(), 0);
+            }
         }
 
-        /// <summary>LT and RT: the section above or below, round the ends.</summary>
+        /// <summary>LT and RT: the entry above or below, round the ends.</summary>
         private bool Step(int delta)
         {
             if (Sections.Count == 0) return false;

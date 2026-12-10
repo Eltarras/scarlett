@@ -2,90 +2,131 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Scarlett.Layout;
 using Scarlett.Services;
 using Scarlett.Surfaces;
 using Scarlett.Theming;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Scarlett.Pages
 {
-    // Controller focus outside the main content: header icons, Home's hero buttons and Quick Resume cards (HomeSurface
-    // handles presses there) and the left-hand rails.
+    // The one cursor (docs/layout-renderer.md, section 7). The focus manager holds the frame's regions (the header's
+    // buttons, from shell.json) and the showing tab's (Home's from its layout, the other tabs' from ScreenRegions), and
+    // answers where a move goes. Here the shell puts the cursor where it answers, with the ring, the footer and the
+    // sound, and handles the presses on the header and the Library's rail. Inside a tab's own regions the tab handles
+    // the presses and asks for a move (IShellHost.Leave) when it can't use one.
     // LB/RB still switch tabs; the tab names themselves are never focused.
     public sealed partial class ShellPage
     {
-        private enum Zone { Content, Header, Hero, Rail, Strip }
+        private FocusManager _focus = null!;
 
-        private Zone _zone = Zone.Content;
-        private int _zoneIndex;
+        /// <summary>The frame's regions' elements by region ID (the header's buttons and the content).</summary>
+        private readonly Dictionary<string, FrameworkElement> _frameParts = new(StringComparer.Ordinal);
+
+        /// <summary>The header's buttons in their order, for <see cref="KeepHeaderPlace"/>.</summary>
+        private Border[] HeaderButtons => new[] { DownloadIndicator, HeaderSettings, HeaderPower };
 
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
-        private List<Border> HeaderItems() =>
-            new[] { DownloadIndicator, HeaderSettings, HeaderPower }.Where(b => b.Visibility == Visibility.Visible).ToList();
-
-        private void SetZone(Zone zone, int index = 0)
+        /// <summary>
+        /// Makes the cursor: the frame's regions are the arranged layout's (or the last resort's), each showing while its
+        /// element is visible. Called once, as soon as the frame is arranged.
+        /// </summary>
+        private void MakeFocus(LayoutPlan? framePlan, IReadOnlyDictionary<string, FrameworkElement> frameParts)
         {
-            _zone = zone;
-            _zoneIndex = index;
+            var plan = framePlan ?? ShellLayout.LastResort();
+            foreach (var region in plan.Regions)
+                if (region.Id != null && region.Name != null && frameParts.TryGetValue(region.Name, out var element)) _frameParts[region.Id] = element;
+            _focus = new FocusManager(FocusGraph.FromPlan(plan,
+                showing: id => !_frameParts.TryGetValue(id, out var element) || element.Visibility == Visibility.Visible));
+        }
+
+        /// <summary>A tab's regions: its own when it has more than its content, otherwise the one region every plain tab has.</summary>
+        private static FocusGraph FocusOf(ISurface tab) => tab is IFocusSurface focus ? focus.Focus : ScreenRegions.Plain;
+
+        /// <summary>
+        /// The cursor is on the showing tab's content as the shell has always counted it: where the tab starts, or its
+        /// search bar (which then has the cursor, typing or not).
+        /// </summary>
+        private bool InContent
+        {
+            get
+            {
+                var at = _focus.Cursor;
+                if (at.InFrame) return false;
+                return at.Region == _focus.Screen?.Start || (at.Region == ScreenRegions.Search && ShowingTab is ISearchable);
+            }
+        }
+
+        /// <summary>
+        /// Puts the cursor on <paramref name="spot"/>: the rings are drawn again, Home hears where it went (its hero
+        /// follows Quick Resume's cards while the cursor is on them, and the row's pick once it is back on the row), the
+        /// footer follows and the move sounds. Onto a search bar Home isn't told, as it never was.
+        /// </summary>
+        private void CursorTo(FocusSpot spot)
+        {
+            _focus.Put(spot);
             RefreshFocusVisuals();
-            _homeSurface.CursorMoved(zone == Zone.Strip, zone == Zone.Content);
+            bool search = !spot.InFrame && spot.Region == ScreenRegions.Search && ShowingTab is ISearchable;
+            if (!search)
+            {
+                bool toStrip = !spot.InFrame && ShowingTab == _homeSurface && _homeSurface.IsQuickResume(spot.Region);
+                bool toContent = !spot.InFrame && spot.Region == _focus.Screen?.Start;
+                _homeSurface.CursorMoved(toStrip, toContent);
+            }
             UpdateFooter();
             UiSound.Play(ElementSoundKind.Focus);
         }
 
+        /// <summary>The region the cursor is on can't use the press: the cursor goes where the named moves say, or stays.</summary>
+        private void Leave(PadButton b)
+        {
+            if (FocusManager.MoveOf(b) is string move && _focus.Find(move) is { } to) CursorTo(to);
+        }
+
         private void RefreshFocusVisuals()
         {
-            var header = HeaderItems();
-            if (_zone == Zone.Header) _zoneIndex = System.Math.Clamp(_zoneIndex, 0, header.Count - 1);
-            foreach (var b in new[] { DownloadIndicator, HeaderSettings, HeaderPower })
-                b.BorderBrush = _zone == Zone.Header && header.IndexOf(b) == _zoneIndex ? RingBrush : NoRing;
+            var at = _focus.Cursor;
+            foreach (var (id, element) in _frameParts)
+                if (element is Border button) button.BorderBrush = at.InFrame && at.Region == id ? RingBrush : NoRing;
 
             foreach (var tab in _tabs) tab.Value.Surface.RefreshFocus();
         }
 
-        /// <summary>Handles input while focus is outside the content. Returns true if used.</summary>
-        private bool ZoneInput(PadButton b)
+        /// <summary>Handles input while the cursor is on the header or the Library's rail. Returns true if used.</summary>
+        private bool FrameInput(PadButton b)
         {
-            switch (_zone)
+            var at = _focus.Cursor;
+            if (at.InFrame)
             {
-                case Zone.Header:
+                if (b == PadButton.A)
                 {
-                    var items = HeaderItems();
-                    switch (b)
-                    {
-                        case PadButton.Left when _zoneIndex > 0: SetZone(Zone.Header, _zoneIndex - 1); break;
-                        case PadButton.Right when _zoneIndex < items.Count - 1: SetZone(Zone.Header, _zoneIndex + 1); break;
-                        case PadButton.Down or PadButton.B: SetZone(ShowingTab == _homeSurface && _homeSurface.HeroGame != null ? Zone.Hero : Zone.Content); break;
-                        case PadButton.A:
-                            var target = items[_zoneIndex];
-                            SetZone(Zone.Content);
-                            if (target == DownloadIndicator) ShowDownloads();
-                            else if (target == HeaderSettings) OpenSettings();
-                            else OpenHomeMenu();
-                            break;
-                    }
-                    return true;
+                    // The header's button opens what it stands for; the cursor goes back to where the tab starts first.
+                    var target = _frameParts.GetValueOrDefault(at.Region);
+                    if (_focus.Start is { } start) CursorTo(start);
+                    if (target == DownloadIndicator) ShowDownloads();
+                    else if (target == HeaderSettings) OpenSettings();
+                    else OpenHomeMenu(MenuTab.System); // the header's power button
                 }
-                case Zone.Rail:
-                {
-                    // Only a screen with a rail (the Library) has one: switching tabs puts the cursor back in the content.
-                    if (ShowingTab is not IRailSurface rail) return false;
-                    int index = rail.RailIndex;
-                    switch (b)
-                    {
-                        case PadButton.Up when index > 0: SelectRail(rail, index - 1); break;
-                        case PadButton.Up: SetZone(Zone.Header, HeaderItems().Count - 1); break;
-                        case PadButton.Down when index < rail.RailCount - 1: SelectRail(rail, index + 1); break;
-                        case PadButton.Right or PadButton.A: SetZone(Zone.Content); break;
-                        case PadButton.B: SetZone(Zone.Content); ShowTab(_homeSurface); break;
-                    }
-                    return true;
-                }
+                else Leave(b);
+                return true;
             }
-            return false;
+            if (at.Region != ScreenRegions.Rail) return false;
+            // Only a screen with a rail (the Library) has one: switching tabs puts the cursor back in the content.
+            if (ShowingTab is not IRailSurface rail) return false;
+            int index = rail.RailIndex;
+            switch (b)
+            {
+                case PadButton.Up when index > 0: SelectRail(rail, index - 1); break;
+                case PadButton.Down when index < rail.RailCount - 1: SelectRail(rail, index + 1); break;
+                // A goes into the section as Right does.
+                case PadButton.A: Leave(PadButton.Right); break;
+                case PadButton.B: Leave(PadButton.B); ShowTab(_homeSurface); break;
+                default: Leave(b); break;
+            }
+            return true;
         }
 
         private void SelectRail(IRailSurface rail, int index)
@@ -95,11 +136,34 @@ namespace Scarlett.Pages
             UiSound.Play(ElementSoundKind.Focus);
         }
 
-        /// <summary>Called when content can't move further: hop to the rail (left, on a screen with one) or header (up).</summary>
-        private void LeaveContent(PadButton b)
+        /// <summary>
+        /// The downloads button came or went with the cursor on the header. The cursor stays at the same place along the
+        /// header's buttons, so it is now on the button next to the one it was on (or the last); as before, the rings
+        /// aren't drawn again until the next move. This keeps what the header did when it counted its buttons by place.
+        /// </summary>
+        private void KeepHeaderPlace(bool downloadsWasShowing)
         {
-            if (b == PadButton.Left && ShowingTab is IRailSurface) SetZone(Zone.Rail);
-            else if (b == PadButton.Up) SetZone(Zone.Header, HeaderItems().Count - 1);
+            var at = _focus.Cursor;
+            if (!at.InFrame) return;
+            var buttons = HeaderButtons;
+            int place = 0, count = 0;
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                bool shown = buttons[i] == DownloadIndicator ? downloadsWasShowing : buttons[i].Visibility == Visibility.Visible;
+                if (!shown) continue;
+                if (_frameParts.GetValueOrDefault(at.Region) == buttons[i]) place = count;
+                count++;
+            }
+            int seen = 0;
+            Border? last = null;
+            foreach (var button in buttons)
+            {
+                if (button.Visibility != Visibility.Visible) continue;
+                last = button;
+                if (seen++ == place) break;
+            }
+            foreach (var (id, element) in _frameParts)
+                if (element == last) { _focus.Put(new FocusSpot(true, id)); return; }
         }
     }
 }

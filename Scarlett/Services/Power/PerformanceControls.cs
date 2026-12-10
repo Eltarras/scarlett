@@ -79,6 +79,20 @@ namespace Scarlett.Services.Power
             steps.Insert(0, 0);
             return steps;
         }
+
+        /// <summary>
+        /// The limit Scarlett writes to the driver (0 = off), or null to leave the driver alone: nothing has been chosen
+        /// in Scarlett yet (<paramref name="defaultLimit"/> is null). <paramref name="gameLimit"/> is the running game's
+        /// own limit, null for a game without one, with Game profile off, or with no game running.
+        /// </summary>
+        public static int? Target(int? gameLimit, int? defaultLimit) => defaultLimit == null ? null : gameLimit ?? defaultLimit;
+
+        /// <summary>
+        /// The default after a limit is chosen: the new one when it was chosen as the default (<paramref name="forGame"/>
+        /// false). A limit for a game leaves the default as it is, and the first of them keeps what the driver has
+        /// (<paramref name="driver"/>, 0 = off) as the default, so the game's limit ends with the game.
+        /// </summary>
+        public static int DefaultAfter(int? defaultLimit, int driver, int chosen, bool forGame) => forGame ? defaultLimit ?? driver : chosen;
     }
 
     /// <summary>

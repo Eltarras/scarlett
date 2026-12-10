@@ -5,6 +5,70 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center
+  (or the button you set as the menu button) opens Scarlett's own card beside the game, which keeps running:
+  **Game** (resume, suspend, close, and what else is open), **Command Center**, **Controller** and **System**. The
+  same card opens over Home on Command Center or View, in place of the side menu, and over the desktop in desktop
+  mode.
+  - **Resume, Recent and Apps.** The Game tab lists the games and apps that are open or suspended, the four games
+    you played last, and your apps in a row of their own. Apps show as their own icons, here and in Library → Apps.
+  - **Command Center is a board of tiles you can edit.** Each setting is there once. Every tile comes in two sizes,
+    half the card or the whole width; a wide Brightness or Volume tile has a slider, and the Power tile has the mode
+    on top and the watt slider under it. **Edit** at the bottom moves tiles, changes their size, removes them and
+    adds others (resolution, RSR sharpness, power draw, CPU boost, fan mode, charge limit, overlay position);
+    **Reset to default** puts the board back.
+  - **Desktop mode keeps Scarlett running in the background**, with no window, so the device buttons and Quick
+    access still work on the desktop; the card offers **Back to Scarlett** and **Close Scarlett**.
+  - Quick access opens over Settings without closing it, and Settings opened from the card beside a game goes back
+    to the game when you leave it.
+- **A game or app closed outside Scarlett is no longer shown as open.** Scarlett checks that it is still there when
+  it lists or starts it, and starting one that was gone no longer waits half a minute first.
+- **The Xbox app's icon is white on green again** in Scarlett, as its tiles used to be.
+- **Scarlett speaks Spanish.** Every string of the launcher is translated; choose it in Settings → System →
+  Language, or it is used by itself when Windows is in Spanish. Translated by
+  [Sergititob96](https://github.com/Sergititob96).
+- **More of Scarlett is in Italian.** The first-run setup is now fully translated, along with some four hundred
+  more strings across the launcher. Translated by [MontAle](https://github.com/MontAle).
+- **An exact colour for the stick lights.** Settings → System → Stick lighting → Colour has a Custom option: red,
+  green and blue from 0 to 255, with the rings on screen and the real ones following as you change them. Choosing
+  Custom again opens it with the colour you last set, and the Command Center widget has a Custom choice that uses
+  that colour too. A custom colour of black turns the rings off. Contributed by
+  [MontAle](https://github.com/MontAle).
+- **With desktop controls on, a press does one thing.** In File Explorer and some other apps a press of the D-pad
+  moved the selection twice, A and B could act twice and the left stick scrolled and moved the selection at once:
+  Windows turns the controller into key presses of its own, and those arrived on top of what desktop controls sent.
+  Scarlett now holds Windows' controller keys back for the window desktop controls are on for, so only your Desktop
+  map applies there. Where desktop controls step aside (Game Bar, Start, games, Scarlett itself, or an app you
+  turned them off in) the controller works as before. Desktop controls now also step aside while Game Bar is open
+  over an app: until now the pointer and keys kept going to the app behind it. Reported by Oye.5ive on Discord.
+- **Scarlett no longer closes by itself shortly after starting, now and then.** With a Steam account linked,
+  Scarlett reads Steam's sign-in from a hidden browser at start and every six hours. It closed that browser at a
+  moment the browser was still using it, which ended Scarlett about once in twenty times; Windows then started it
+  again. The browser is now closed a moment later.
+- **Each game keeps its own frame rate limit.** The frame rate limit in the in-game menu was one setting for the
+  whole device, so a limit set in one game carried over to every other game and outside games. It now follows
+  **Game profile** like the power limit: with Game profile on, the limit you set is kept for that game and comes back
+  when the game does; with it off, and in the menu over Home, you are setting the default for everything else. The
+  Command Center widget's FPS limit tile does the same. The row sits with the power limits now, under Game profile.
+  A limit set in AMD's own software is left alone until you choose one in Scarlett. Reported by C on Discord.
+- **Epic games show up again after moving to the new Epic Games Launcher.** The new launcher, the one Fortnite now
+  asks for, removes the old one and the list of installed games Scarlett read from it, so every Epic game left the
+  Library and the Store offered to install games that were already there. Scarlett now also reads the new launcher's
+  own list, and notices when it installs or removes a game. A game the launcher is still downloading or updating
+  appears once that is done, as before. Reported by huuuman on Discord.
+- **The Library no longer opens empty.** Opened a little while after Scarlett started, the Library could show no
+  games at all, or only a few, until you changed its section or left the tab and came back. Scarlett lays the
+  tabs out ahead of time so that the first switch is quick, and the Library's grid made no tiles while it was
+  hidden. It now does, and a grid that comes back without its tiles makes them at once.
+- **Covers no longer wait on each other.** Owned Epic games you haven't installed came without a cover, so each
+  was searched for by name on every start, and every other cover on screen waited behind those searches. They now
+  get Epic's own cover, covers already downloaded wait for nothing, a name that finds nothing is remembered for
+  three days rather than searched for again, and the Store's and Game Pass's "View all" tiles no longer search
+  for a cover.
+- **Epic sign-in no longer offers a choice that cannot work.** "Use the Epic Games Launcher" takes over the sign-in
+  the old launcher remembered. The new Epic Games Launcher has none to take over, so in the first-run setup and in
+  Settings that choice always ended in "No Epic Games Launcher sign-in found". It is now only offered when there is
+  such a sign-in on the device; otherwise signing in on Epic's website, inside Scarlett, comes first.
 - **PlayStation controllers.** A DualSense or DualSense Edge — over USB or Bluetooth — now works with Scarlett.
   It drives the interface like any other controller (Cross is A, Circle is B, Square is X, Triangle is Y, L1 and
   R1 the bumpers, Create and Options stand in for View and Menu, the D-pad and sticks navigate), on every device

@@ -66,6 +66,18 @@
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="Scarlett.Changelog.md" Link="CHANGELOG.md" />
   </ItemGroup>
 
+  <!-- Scarlett Default, the theme package Home's layout is drawn from (Layout\Rendering\HomeArrangement.cs). It is embedded,
+       each file named by the prefix and its path in the package, so it can't be missing or edited on disk. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Themes\scarlett.default\**\*.json" LogicalName="Scarlett.Themes.scarlett.default/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- A development-only theme, Home as a list with a details pane (docs/layout-renderer.md, "The proof"). Debug builds
+       only: a dev-theme file in LocalState applies it (Services\DevPreview.cs). Never offered to players. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <EmbeddedResource Include="Themes\scarlett.dev.list-home\**\*.json" LogicalName="Scarlett.Themes.scarlett.dev.list-home/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- Cartridge and case drawings for emulated games (drawn by scripts\cartridges.py). -->
   <ItemGroup>
     <Content Include="Assets\Cartridges\*.png" CopyToOutputDirectory="PreserveNewest" />

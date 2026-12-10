@@ -29,26 +29,44 @@ namespace Scarlett.Surfaces
     /// The screens on top of each other: a tab at the bottom, anything opened over it above (the game page, its media
     /// viewer, the game menu), and the panels over everything while one is open. Input goes to the top and falls through
     /// until one uses it. A guide (the welcome tour) sees each press before all of them, and a modal window (the control
-    /// switch's progress) before the guide.
+    /// switch's progress) before the guide. A screen can also be opened over the panels (<see cref="PushOverPanels"/>:
+    /// Quick access's card over Settings): it has the presses ahead of the panels open under it, and a panel opened after
+    /// it (from it) is above it again, until that panel closes.
     /// </summary>
     internal sealed class SurfaceStack
     {
         private readonly List<IStackedSurface> _over = new();
+        /// <summary>
+        /// For each screen in <see cref="_over"/>, how many panels were open under it when it was opened over them
+        /// (<see cref="PushOverPanels"/>); 0 for a screen opened the usual way, which the panels cover. Never more than
+        /// the panels open now: closing panels lowers it.
+        /// </summary>
+        private readonly List<int> _panelsUnder = new();
+        /// <summary>How many panels are open (as the panel layer last said): 0 while none is.</summary>
+        private int _panelDepth;
 
         /// <summary>The tab showing.</summary>
         public IStackedSurface? Base { get; private set; }
 
         /// <summary>
         /// The panels (Settings, ≡ Options, confirmations, pickers and the other side panels) while one is open: above every
-        /// screen, whatever opens after them, so they have the controller first. One opened from the game menu sits over the
-        /// menu, and the menu has the controller again once it closes. Null while no panel is open.
+        /// screen, whatever opens after them, so they have the controller first, but for a screen opened over them
+        /// (<see cref="PushOverPanels"/>). One opened from the game menu sits over the menu, and the menu has the controller
+        /// again once it closes. Null while no panel is open.
         /// </summary>
         public IStackedSurface? Panels { get; private set; }
 
-        /// <summary>The screen on top of the others, under the panels.</summary>
+        /// <summary>The screen on top of the others (under the panels, unless it was opened over them).</summary>
         private IStackedSurface? TopScreen => _over.Count > 0 ? _over[^1] : Base;
 
-        public IStackedSurface? Top => Panels ?? TopScreen;
+        /// <summary>What has the presses first: the panels, or a screen opened over the panels open now.</summary>
+        public IStackedSurface? Top => PanelsCovered ? TopScreen : Panels ?? TopScreen;
+
+        /// <summary>
+        /// A screen was opened over the panels open now (<see cref="PushOverPanels"/>), and no panel was opened over it since:
+        /// it has the presses, and the panels under it don't.
+        /// </summary>
+        public bool PanelsCovered => Panels != null && _panelsUnder.Count > 0 && _panelsUnder[^1] > 0 && _panelsUnder[^1] >= _panelDepth;
 
         /// <summary>
         /// The guide while it runs (the welcome tour), over everything: it sees each press before the panels, the screens and
@@ -85,11 +103,29 @@ namespace Scarlett.Surfaces
         /// A screen opens over the others (under the panels, when one is open). One already open stays where it is (a game
         /// page opened again for another game).
         /// </summary>
-        public void Push(IStackedSurface surface)
+        public void Push(IStackedSurface surface) => Push(surface, 0);
+
+        /// <summary>
+        /// A screen opens over everything, the panels open now included (Quick access's card over Settings): it has the
+        /// presses ahead of them, and they stay as they are under it. A panel opened after it goes over it, as panels do,
+        /// and it has the presses again once that panel closes. With no panel open it is the same as <see cref="Push"/>.
+        /// One already open stays where it is.
+        /// </summary>
+        public void PushOverPanels(IStackedSurface surface) => Push(surface, Panels != null ? _panelDepth : 0);
+
+        private void Push(IStackedSurface surface, int panelsUnder)
         {
             if (_over.Contains(surface)) return;
             _over.Add(surface);
+            _panelsUnder.Add(panelsUnder);
             surface.Activate();
+        }
+
+        /// <summary>How many panels <paramref name="surface"/> was opened over that are still open (0: none, or not open over panels).</summary>
+        public int PanelsUnder(IStackedSurface surface)
+        {
+            int i = _over.IndexOf(surface);
+            return i < 0 ? 0 : _panelsUnder[i];
         }
 
         /// <summary>
@@ -99,17 +135,35 @@ namespace Scarlett.Surfaces
         public void Remove(IStackedSurface surface)
         {
             bool top = _over.Count > 0 && ReferenceEquals(_over[^1], surface);
-            if (!_over.Remove(surface)) return;
+            int i = _over.IndexOf(surface);
+            if (i < 0) return;
+            _over.RemoveAt(i);
+            _panelsUnder.RemoveAt(i);
             surface.Deactivate();
             if (top) TopScreen?.RefreshFocus();
         }
 
-        /// <summary>The first panel opened: the panels go over every screen.</summary>
-        public void OpenPanels(IStackedSurface panels)
+        /// <summary>
+        /// A panel opened (<paramref name="depth"/>: how many are open now). The first one: the panels go over every screen.
+        /// A later one goes over a screen opened over the panels too.
+        /// </summary>
+        public void OpenPanels(IStackedSurface panels, int depth = 1)
         {
+            _panelDepth = depth < 1 ? 1 : depth;
             if (ReferenceEquals(Panels, panels)) return;
             Panels = panels;
             panels.Activate();
+        }
+
+        /// <summary>
+        /// A panel closed and <paramref name="depth"/> are still open: a screen opened over more panels than that is over
+        /// those that are left (it has the presses again once the panel opened over it has closed).
+        /// </summary>
+        public void PanelClosed(int depth)
+        {
+            _panelDepth = depth < 0 ? 0 : depth;
+            for (int i = 0; i < _panelsUnder.Count; i++)
+                if (_panelsUnder[i] > _panelDepth) _panelsUnder[i] = _panelDepth;
         }
 
         /// <summary>
@@ -120,6 +174,7 @@ namespace Scarlett.Surfaces
         {
             if (!ReferenceEquals(Panels, panels)) return;
             Panels = null;
+            PanelClosed(0);
             panels.Deactivate();
         }
 
@@ -170,12 +225,24 @@ namespace Scarlett.Surfaces
             return Guide?.HandleInput(button) == true;
         }
 
-        /// <summary>The press goes to the panels first, then to the top screen, then down. True when one used it.</summary>
+        /// <summary>
+        /// The press goes to the panels first, then to the top screen, then down; a screen opened over the panels open now
+        /// (<see cref="PushOverPanels"/>) has it before them. True when one used it.
+        /// </summary>
         public bool Route(PadButton button)
         {
-            if (Panels?.HandleInput(button) == true) return true;
+            bool panelsAsked = Panels == null;
             for (int i = _over.Count - 1; i >= 0; i--)
+            {
+                // The panels sit under the screens opened over every panel open now, and over the rest.
+                if (!panelsAsked && _panelsUnder[i] < _panelDepth)
+                {
+                    panelsAsked = true;
+                    if (Panels!.HandleInput(button)) return true;
+                }
                 if (_over[i].HandleInput(button)) return true;
+            }
+            if (!panelsAsked && Panels!.HandleInput(button)) return true;
             return Base?.HandleInput(button) ?? false;
         }
     }
