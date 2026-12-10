@@ -45,6 +45,15 @@ namespace Scarlett.Services.Library
 
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
         private static readonly SemaphoreSlim Gate = new(4, 4);
+        // Finding art by a title's name is searches and then a download, and can take many seconds. It has a queue of
+        // its own (as many at once as before), so a cover whose address is known never waits behind one that is being
+        // searched for.
+        private static readonly SemaphoreSlim NameGate = new(4, 4);
+        // Drawing cartridges and cases is processor work: two at a time, however many tiles ask at once.
+        private static readonly SemaphoreSlim DrawGate = new(2, 2);
+        // Requests that got no answer (no connection, a timeout, a server error, an empty reply). A miss is only
+        // remembered when this hasn't moved during the lookup: a request that failed says nothing about the game.
+        private static int _failedRequests;
         private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> InFlight = new();
         private static readonly ConcurrentDictionary<string, int?> SgdbIds = new();
         private static readonly ConcurrentDictionary<int, string?> SteamIdsForSgdb = new();
@@ -160,8 +169,9 @@ namespace Scarlett.Services.Library
             string prefix = Safe(game.Key) + (art == null ? "_cartname_" : "_cart_");
             string file = Path.Combine(CacheDir, prefix + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(drawn)), 0, 6) + ".png");
             if (File.Exists(file)) return file;
-            return await InFlight.GetOrAdd(file, f => new Lazy<Task<string?>>(() => Task.Run(() =>
+            return await InFlight.GetOrAdd(file, f => new Lazy<Task<string?>>(() => Task.Run(async () =>
             {
+                await DrawGate.WaitAsync();
                 try
                 {
                     foreach (var old in Directory.EnumerateFiles(CacheDir, prefix + "*")) TryDelete(old);
@@ -173,7 +183,7 @@ namespace Scarlett.Services.Library
                     DebugLogger.Log($"[Art] cartridge for {game.Key} failed: {ex.Message}");
                     return null;
                 }
-                finally { InFlight.TryRemove(f, out _); }
+                finally { DrawGate.Release(); InFlight.TryRemove(f, out _); }
             }))).Value;
         }
 
@@ -276,30 +286,58 @@ namespace Scarlett.Services.Library
             var file = Path.Combine(CacheDir, Safe(cacheKey + "_sgdb"));
             if (File.Exists(file)) return file;
             if (string.IsNullOrWhiteSpace(title)) return null;
+            // Nothing was found by this name lately: it isn't searched for again on every start. Some stores' owned games
+            // come with no art address at all (Epic's), so each one is found by name or not at all.
+            if (RecentlyMissed(file + ".miss")) return null;
+            return await InFlight.GetOrAdd(file, f => new Lazy<Task<string?>>(() => FindByNameAsync(title, kind, f))).Value;
+        }
+
+        /// <summary>Art for a store title found by its name: Steam's, then SteamGridDB's. One search per file at a time.</summary>
+        private static async Task<string?> FindByNameAsync(string title, ArtKind kind, string file)
+        {
             try
             {
-                await Gate.WaitAsync();
+                await NameGate.WaitAsync();
                 try
                 {
+                    int failedBefore = Volatile.Read(ref _failedRequests);
                     var probe = new Game { Name = title, Source = GameSource.Manual, Key = "store:" + title };
                     if (await DownloadSteamArtAsync(await SteamAppIdAsync(probe), kind, file)) return file;
-                    if (ApiKey == null) return null;
-                    foreach (var choice in (await SgdbListAsync(probe, kind)).Take(3))
-                        if (await DownloadAsync(choice.Url, file)) return file;
-                    // A wide slot can use a hero, a tall one a wide grid, rather than nothing
-                    var alt = kind == ArtKind.Cover ? ArtKind.Landscape : ArtKind.Hero;
-                    foreach (var choice in (await SgdbListAsync(probe, alt)).Take(2))
-                        if (await DownloadAsync(choice.Url, file)) return file;
+                    if (ApiKey != null)
+                    {
+                        foreach (var choice in (await SgdbListAsync(probe, kind)).Take(3))
+                            if (await DownloadAsync(choice.Url, file)) return file;
+                        // A wide slot can use a hero, a tall one a wide grid, rather than nothing
+                        var alt = kind == ArtKind.Cover ? ArtKind.Landscape : ArtKind.Hero;
+                        foreach (var choice in (await SgdbListAsync(probe, alt)).Take(2))
+                            if (await DownloadAsync(choice.Url, file)) return file;
+                    }
+                    RememberMiss(file + ".miss", failedBefore);
                     return null;
                 }
-                finally { Gate.Release(); }
+                finally { NameGate.Release(); }
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Art] store fallback for {title} failed: {ex.Message}");
                 return null;
             }
+            finally { InFlight.TryRemove(file, out _); }
         }
+
+        private static bool RecentlyMissed(string miss) => File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry;
+
+        /// <summary>
+        /// Notes that nothing was found, so it isn't looked for again for a while (<see cref="MissRetry"/>), unless a request
+        /// failed since <paramref name="failedBefore"/> was read: then the answer isn't known, and the next start asks again.
+        /// </summary>
+        private static void RememberMiss(string miss, int failedBefore)
+        {
+            if (Volatile.Read(ref _failedRequests) != failedBefore) return;
+            try { File.WriteAllText(miss, ""); } catch { }
+        }
+
+        private static void RequestFailed() => Interlocked.Increment(ref _failedRequests);
 
         public static void ClearMisses()
         {
@@ -399,9 +437,9 @@ namespace Scarlett.Services.Library
                         && CopyLocal(scraped, file + "_local")) return file + "_local";
 
                     var miss = file + ".miss";
-                    bool recentlyMissed = File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry;
-                    if (!recentlyMissed)
+                    if (!RecentlyMissed(miss))
                     {
+                        int failedBefore = Volatile.Read(ref _failedRequests);
                         if (!landscape && await XboxArtUrlAsync(game, kind) is string xbox && await DownloadAsync(xbox, file))
                             return file;
 
@@ -409,7 +447,7 @@ namespace Scarlett.Services.Library
                             && CopyLocal(steamLocal, file)) return file;
                         if (await DownloadSteamOrCommunityArtAsync(game, kind, file)) return file;
                         if (kind == ArtKind.Cover && game.Source == GameSource.Emulated && await DownloadLibretroBoxArtAsync(game, file)) return file;
-                        File.WriteAllText(miss, "");
+                        RememberMiss(miss, failedBefore);
                     }
 
                     if (landscape)
@@ -510,9 +548,10 @@ namespace Scarlett.Services.Library
             if (kind == ArtKind.Landscape && game.LocalLandscape is string header && CopyLocal(header, file)) return file;
             if (LocalSource(game, kind) is string local && CopyLocal(local, file)) return file;
             var miss = file + ".miss";
-            if (File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < MissRetry) return null;
+            if (RecentlyMissed(miss)) return null;
+            int failedBefore = Volatile.Read(ref _failedRequests);
             if (await DownloadSteamArtAsync(game.SourceId, kind, file)) return file;
-            File.WriteAllText(miss, "");
+            RememberMiss(miss, failedBefore);
             return null;
         }
 
@@ -705,6 +744,7 @@ namespace Scarlett.Services.Library
             catch (Exception ex)
             {
                 SteamTitleMatches.TryRemove(title, out _);
+                RequestFailed();
                 DebugLogger.Log($"[Art] Steam title lookup failed: {ex.Message}");
                 return null;
             }
@@ -830,6 +870,8 @@ namespace Scarlett.Services.Library
                 using var res = await Http.SendAsync(req);
                 if (!res.IsSuccessStatusCode)
                 {
+                    // "Not found" is an answer; anything else (too many requests, a server error) isn't.
+                    if (res.StatusCode != System.Net.HttpStatusCode.NotFound) RequestFailed();
                     DebugLogger.Log($"[Art] SGDB {(int)res.StatusCode} for {url}");
                     return null;
                 }
@@ -837,6 +879,7 @@ namespace Scarlett.Services.Library
             }
             catch (Exception ex)
             {
+                RequestFailed();
                 DebugLogger.Log($"[Art] SGDB request failed: {ex.Message}");
                 return null;
             }
@@ -860,7 +903,11 @@ namespace Scarlett.Services.Library
             try
             {
                 using var res = await Http.GetAsync(url);
-                if (!res.IsSuccessStatusCode) return false;
+                if (!res.IsSuccessStatusCode)
+                {
+                    if ((int)res.StatusCode is 429 or >= 500) RequestFailed();
+                    return false;
+                }
                 var tmp = file + ".tmp";
                 await using (var fs = File.Create(tmp))
                     await res.Content.CopyToAsync(fs);
@@ -869,6 +916,7 @@ namespace Scarlett.Services.Library
             }
             catch (Exception ex)
             {
+                RequestFailed();
                 DebugLogger.Log($"[Art] download {url} failed: {ex.Message}");
                 return false;
             }

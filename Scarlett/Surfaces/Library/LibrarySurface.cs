@@ -75,6 +75,7 @@ namespace Scarlett.Surfaces
             _sortHint = sortHint;
             _sortText = sortText;
             _grid = grid;
+            _grid.LogName = "library";
             _downloadsScroll = downloadsScroll;
             _downloadsList = downloadsList;
             LibraryCollections.Register(registry, ShellContributions.LibraryCollections, () => feed.Entries,

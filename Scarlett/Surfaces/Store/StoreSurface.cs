@@ -232,7 +232,7 @@ namespace Scarlett.Surfaces
             _shelves.SetShelves(shelves, _feed.Loaded ? L10n.Get("CouldnTLoadTheStoreCheckConnection") : L10n.Get("Loading"), Badge);
         }
 
-        private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count) };
+        private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };
 
         /// <summary>Price (lowest across stores) or your status for a game tile.</summary>
         private string? Badge(StoreItem tile)

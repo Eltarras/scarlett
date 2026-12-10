@@ -284,6 +284,7 @@ namespace Scarlett.Services.Library
             var targets = new List<(string dir, string filter)>();
             foreach (var d in GameSources.SteamAppsFolders()) targets.Add((d, "appmanifest_*.acf"));
             targets.Add((GameSources.EpicManifestDir, "*.item"));
+            targets.Add((EpicNewLauncher.DataDir, EpicNewLauncher.InstallLog));
             foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
                 targets.Add((Path.Combine(drive.RootDirectory.FullName, "XboxGames"), "*"));
 
