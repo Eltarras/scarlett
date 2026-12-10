@@ -236,12 +236,44 @@ namespace Scarlett.Controls
         private void Resume()
         {
             if (!_active) return;
+            AskForTiles();
             TimeCovers();
             foreach (var item in _realized.Values) item.ShowArtwork();
             if (_bringPending) QueueBringIntoView();
             Kick();
             UpdateGlowFocus();
             QueuePlaceGlows();
+        }
+
+        // Which tiles exist goes by what XAML last took to be in view, and that goes by where the grid was when it was
+        // last drawn. A grid whose list was set while its tab was off to the side (ShellPage.TabFar) has no tiles, and
+        // isn't told when the tab comes back: it stayed empty until its list changed. So a grid that comes back with
+        // less than a row measures again on the frames that follow, until XAML has drawn it in its place (the frame
+        // the tab comes back in is too early) and the tiles are there.
+        private int _tileFrames;
+        private const int TileFrames = 30;
+
+        private bool MissingTiles => _realized.Count < Math.Min(_items.Count, Math.Max(1, Columns));
+
+        private void AskForTiles()
+        {
+            if (_tileFrames > 0 || !MissingTiles) return;
+            _tileFrames = TileFrames;
+            CompositionTarget.Rendering += OnTileFrame;
+        }
+
+        private void OnTileFrame(object? sender, object e)
+        {
+            if (_active && IsLoaded && MissingTiles && --_tileFrames > 0)
+            {
+                Repeater.InvalidateMeasure();
+                return;
+            }
+            int asked = TileFrames - _tileFrames;
+            if (LogName != null && _active && asked > 0)
+                DebugLogger.Log($"[Art] {LogName}: {_realized.Count} of {_items.Count} tiles after asking again for {asked} frames");
+            _tileFrames = 0;
+            CompositionTarget.Rendering -= OnTileFrame;
         }
 
         private void Suspend(bool keepArtwork = false)

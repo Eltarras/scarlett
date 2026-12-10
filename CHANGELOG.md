@@ -37,11 +37,14 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   Library and the Store offered to install games that were already there. Scarlett now also reads the new launcher's
   own list, and notices when it installs or removes a game. A game the launcher is still downloading or updating
   appears once that is done, as before. Reported by huuuman on Discord.
-- **The Library's covers come up at once.** Opening the Library could leave its tiles empty for a long time,
-  most of all with Epic games you own but haven't installed. Those came without a cover, so each was searched for
-  by name on every start, and every other cover on screen waited behind those searches. Owned Epic games now get
-  Epic's own cover, covers already downloaded no longer wait for anything, a name that finds nothing is remembered
-  for three days rather than searched for again, and the Store's and Game Pass's "View all" tiles no longer search
+- **The Library no longer opens empty.** Opened a little while after Scarlett started, the Library could show no
+  games at all, or only a few, until you changed its section or left the tab and came back. Scarlett lays the
+  tabs out ahead of time so that the first switch is quick, and the Library's grid made no tiles while it was
+  hidden. It now does, and a grid that comes back without its tiles makes them at once.
+- **Covers no longer wait on each other.** Owned Epic games you haven't installed came without a cover, so each
+  was searched for by name on every start, and every other cover on screen waited behind those searches. They now
+  get Epic's own cover, covers already downloaded wait for nothing, a name that finds nothing is remembered for
+  three days rather than searched for again, and the Store's and Game Pass's "View all" tiles no longer search
   for a cover.
 
 ## 0.2.3 (2026-12-09)
