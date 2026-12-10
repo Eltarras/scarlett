@@ -446,8 +446,11 @@ Progress:
   Moved so far (branch `settings-rows-home`): Home and In game (`HomeSettingsRows`, three groups, one per section;
   `InGameSettingsRows`), Quick Resume and Sleep (`QuickResumeSettingsRows`, `SleepSettingsRows`): Quick Resume's rows are
   three groups, one per section, and the Sleep class registers the Sleep tile and both its groups, the rail's after Quick
-  Resume's own. What their rows still reach in the shell beyond `IShellHost` goes through `ISettingsHost`, which shrinks
-  as the shell's remaining panels move out.
+  Resume's own. Performance and Overlay (`PerformanceSettingsRows`, its four groups as they were, with the Performance
+  control row's following of control apps while Settings is open; `OverlaySettingsRows`, three groups: the style, the
+  frame counter's setup while it is needed, what each style shows). What their rows still reach in the shell beyond
+  `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
+  move out.
 - **A changed setting, by event** (branch `settings-changed`). The Settings rows no longer call into Home, the Library
   and the frame. A row saves its setting and publishes `setting.changed` with the setting's name (`artwork.cleared`
   for Re-download all artwork); Home and the Library subscribe as they are made and draw their own part again, and the

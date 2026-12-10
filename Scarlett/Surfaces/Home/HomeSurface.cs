@@ -214,6 +214,11 @@ namespace Scarlett.Surfaces
                     ForgetHero();
                     UpdateHeroMeta();
                     break;
+                // The hero's line shows the default power limit.
+                case nameof(ScarlettSettingsData.DefaultWattsBattery):
+                case nameof(ScarlettSettingsData.DefaultWattsPlugged):
+                    UpdateHeroMeta();
+                    break;
                 case nameof(ScarlettSettingsData.HomeQuickResume):
                 case nameof(ScarlettSettingsData.QuickResumeClipsWhere):
                     RebuildQuickResume();

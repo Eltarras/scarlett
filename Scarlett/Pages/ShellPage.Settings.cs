@@ -25,6 +25,8 @@ namespace Scarlett.Pages
         private SettingsView? ActiveSettings => _settings.Active;
         /// <summary>The Sleep rows, told when Settings opens (made by <see cref="RegisterSettingsCategories"/>).</summary>
         private SleepSettingsRows? _sleepSettings;
+        /// <summary>The Performance rows, told when Settings opens and closes (made by <see cref="RegisterSettingsCategories"/>).</summary>
+        private PerformanceSettingsRows? _performanceSettings;
         private StartupTask? _livingRoomStartup;
         private DispatcherQueueTimer? _powerHandBack;
         private bool _changingStartup;
@@ -176,16 +178,9 @@ namespace Scarlett.Pages
             new QuickResumeSettingsRows(context).Register();
             _sleepSettings = new SleepSettingsRows(context);
             _sleepSettings.Register();
-
-            AddSettingsCategory(SettingsViewModel.PerformanceId, rail: 100, hub: 500,
-                () => new(L10n.Get("Performance"), "\uE945", PerformanceSummary));
-            AddSettingsRows("performance.control", SettingsViewModel.PerformanceId, 0, PerformanceControlRows);
-            AddSettingsRows("performance.graphics", SettingsViewModel.PerformanceId, 100, GraphicsSettingsRows);
-            AddSettingsRows("performance.losslessScaling", SettingsViewModel.PerformanceId, 200, LosslessScalingSettingsRows);
-            AddSettingsRows("performance.power", SettingsViewModel.PerformanceId, 300, PerformancePowerRows);
-
-            AddSettingsCategory(SettingsViewModel.OverlayId, rail: 300, hub: 400, () => new(L10n.Get("Overlay"), "\uE9D9", OverlaySummary));
-            AddSettingsRows("overlay", SettingsViewModel.OverlayId, 0, OverlaySettingsRows);
+            _performanceSettings = new PerformanceSettingsRows(context);
+            _performanceSettings.Register();
+            new OverlaySettingsRows(context).Register();
 
             AddSettingsCategory(SettingsViewModel.LibraryId, rail: 500, hub: 800, () => new(L10n.Get("Library"), "\uE8F1", LibrarySummary));
             AddSettingsRows("library", SettingsViewModel.LibraryId, 0, LibraryRows);
@@ -287,6 +282,27 @@ namespace Scarlett.Pages
         /// <summary>Fill the in-game menu's Performance tab again, after a setup changed what it offers.</summary>
         private void RefreshGameMenuPerformance() => _gameMenu.RefillTab(MenuTab.Performance);
 
+        void ISettingsHost.SwitchControl(string? target) => SwitchControl(target);
+
+        bool ISettingsHost.ControlSwitchRunning => _controlSwitch.Window != null || _switchingControl;
+
+        /// <summary>
+        /// Run the frame counter's setup (Settings → Overlay, the in-game menu's overlay card) and say how it went: on,
+        /// set up (sign out and back in), the admin prompt declined, or not done. The rows that offered it follow the new status.
+        /// </summary>
+        private async void RunFpsSetup()
+        {
+            if (FpsService.SetupRunning) return;
+            ShowToast(L10n.Get("ApproveAdminPromptFrameCounter"), spinner: true, ms: 120000);
+            FpsSetupResult? result;
+            try { result = await FpsService.SetupAsync(); }
+            catch (Exception ex) { DebugLogger.Log("[FPS] setup crashed: " + ex.Message); result = FpsSetupResult.Failed; }
+            if (result is not FpsSetupResult r) return;
+            ShowToast(CommandCenterBridge.FpsSetupMessage(r) ?? L10n.Get("FrameCounterSetUpSignOutOrRestart"), ms: 6000);
+            ActiveSettings?.Rebuild();
+            RefreshGameMenuPerformance();
+        }
+
         private void OpenSettings() => OpenSettingsAt(null);
 
         /// <summary>Open Settings at <paramref name="start"/> (a category, possibly entered), or at the top.</summary>
@@ -299,9 +315,8 @@ namespace Scarlett.Pages
             // Storage measures game folders only while Settings is open.
             panel.Closed += StorageService.CancelPending;
             // Control apps that start or stop while Settings is open show in the Performance control row.
-            PowerService.ControlStatusChanged -= OnControlStatusChanged;
-            PowerService.ControlStatusChanged += OnControlStatusChanged;
-            panel.Closed += () => PowerService.ControlStatusChanged -= OnControlStatusChanged;
+            _performanceSettings?.SettingsOpened();
+            panel.Closed += () => _performanceSettings?.SettingsClosed();
             // The Desktop map is only ever chosen in Settings: leaving Settings goes back to the map underneath.
             panel.Closed += () => ControllerMap.EditingDesktop = false;
             Push(panel);
