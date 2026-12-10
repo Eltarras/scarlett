@@ -243,7 +243,7 @@ Feeds:
 | `gamemenu.power-mode` | The power mode LT / RT step through, when Scarlett controls power (over a game on the Game tab; on the card on Command Center, over Home the default's). |
 | `gamemenu.game.sections` | The card's Game tab sections in order: `header`, `actions`, `open` (headed "Resume"), `recent`, `apps` beside a game or app (`quick`); `open`, `recent`, `apps` over Home, and `empty` (one muted line, "Games and apps you open show up here.") while every list is empty; none over a game. |
 | `gamemenu.open-now` | The card only (`quick`, `home`): the library games and apps open now besides the one in front (every one over Home), each a row (key, name, kind `game` / `app`, state `Running` / `Suspended`, when suspended): running ones by name, then suspended ones, latest first. |
-| `gamemenu.recent` | The card only (`quick`, `home`): library games played lately that are not open (not running, not suspended, not in front) and not hidden, newest first by last played, at most six (`GameMenuViewModel.RecentCap`). Home's Jump back in is unchanged. |
+| `gamemenu.recent` | The card only (`quick`, `home`): library games played lately that are not open (not running, not suspended, not in front) and not hidden, newest first by last played, at most four (`GameMenuViewModel.RecentCap`). Home's Jump back in is unchanged. |
 | `gamemenu.apps` | The card only (`quick`, `home`): library apps used lately that are not open, not in front and not hidden, newest first, at most eight (`GameMenuViewModel.AppsCap`): the Apps row, side by side. Rows as `gamemenu.recent`'s, kind `app`. |
 
 Actions:

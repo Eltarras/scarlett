@@ -43,7 +43,7 @@ namespace Scarlett.Surfaces
             AppsSection = "apps", EmptySection = "empty";
 
         /// <summary>The most games the card's Recent list shows.</summary>
-        public const int RecentCap = 6;
+        public const int RecentCap = 4;
 
         /// <summary>The most apps the card's Apps row shows.</summary>
         public const int AppsCap = 8;
