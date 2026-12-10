@@ -701,6 +701,10 @@
     <value>Nothing</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldActionQuickMenu" xml:space="preserve">
+    <value>Quick menu</value>
+    <comment>ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's quick menu, a sidebar over the running game or app</comment>
+  </data>
   <data name="HoldActionRecord" xml:space="preserve">
     <value>Record what happened</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -798,7 +802,7 @@
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuDescription" xml:space="preserve">
-    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use the Game Bar widget over games. Scarlett’s menu stays available from Home.</value>
+    <value>By default, Command Center opens Scarlett’s full-screen menu over a game. Turn this off to use the quick menu over games instead. Scarlett’s menu stays available from Home.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
   <data name="InGameMenuOnly" xml:space="preserve">
@@ -7526,5 +7530,9 @@
   <data name="Program0NowStartsWith1" xml:space="preserve">
     <value>{0} now starts with {1}</value>
     <comment>ShellPage.Panels.cs — {0}: the game or app, {1}: the program picked for it</comment>
+  </data>
+  <data name="QuickMenuFullMenu" xml:space="preserve">
+    <value>Full menu</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — the quick menu's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
   </data>
 </root>

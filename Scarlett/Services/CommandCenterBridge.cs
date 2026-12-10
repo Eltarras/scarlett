@@ -49,6 +49,9 @@ namespace Scarlett.Services
         private static long _widgetLookedAt = long.MinValue;
         private static bool _widgetRunning;
 
+        /// <summary>Raised by the "quickmenu" action (any thread): Scarlett's quick menu over what is in front, or closed.</summary>
+        public static event Action? QuickMenuRequested;
+
         public static void Start(DispatcherQueue ui)
         {
             try
@@ -478,6 +481,8 @@ namespace Scarlett.Services
                 case "desktop": DesktopControlsService.Toggle(); break;
                 case "sleep": if (!Sleep.SleepCoordinator.Request()) PowerActions.Sleep(); break;
                 case "scarlett": App.ShowTabFromRedirect("home"); break;
+                // Scarlett's quick menu over what is in front: MainWindow decides where it goes, on the UI thread.
+                case "quickmenu": QuickMenuRequested?.Invoke(); break;
             }
         }
 

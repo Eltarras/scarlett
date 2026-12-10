@@ -94,7 +94,7 @@ namespace Scarlett
 
             _hwnd = WindowNative.GetWindowHandle(this);
             _keyboardShortcuts = new LivingRoomHotkeys(_hwnd,
-                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(openWidgetInLauncher: false, keyboard: true)),
+                () => DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: false, keyboard: true)),
                 () => DispatcherQueue.TryEnqueue(ReturnLivingRoomHome));
             App.MainHwnd = _hwnd;
             int square = DwmSquareCorners;
@@ -149,6 +149,9 @@ namespace Scarlett
             AllyButtons.Held += OnAllyButtonHeld;
             AllyButtons.HasHold = HasHoldShortcut;
             CommandCenterBridge.MenuRequested += OnWidgetMenuRequested;
+            CommandCenterBridge.QuickMenuRequested += () => DispatcherQueue.TryEnqueue(() => RunQuickMenuAction("bridge action"));
+            ShellPageControl.FullMenuRequested += (game, hwnd) => OpenGameMenu(game, hwnd, preferKeyboard: false);
+            ShellPageControl.QuickMenuFailed += OnQuickMenuFailed;
             AllyButtons.Start();
             Services.Sleep.SleepCoordinator.Init(DispatcherQueue);
             Services.Sleep.Hibernation.Init();
@@ -288,7 +291,7 @@ namespace Scarlett
                 : _menuPress.Poll(ControllerInput.IsMenuChordDown());
             if (!pressed) return;
             PointerHider.ControllerUsed(); // the menu opened with the controller shows no mouse pointer
-            HandleMenuRequest(openWidgetInLauncher: false);
+            HandleMenuRequest(quickMenuOutside: false);
         }
 
         private void FinishOnboarding()
@@ -737,14 +740,14 @@ namespace Scarlett
             // On a Legion Go the two Legion buttons belong to Legion Space while it runs: it opens itself on them,
             // and Scarlett taking the screen right after would fight it. They are Scarlett's once it is in control.
             if (Handheld.Current.DeviceButtons?.OemOwnsButtonsWhileOemInControl == true && !PowerService.ScarlettControl) return;
-            // With Scarlett in charge of performance, the Command Center button opens Scarlett's Command Center
-            // widget in Game Bar (which also sits in Armoury Crate's old spot, left of Home). The same while a
-            // third-party app has the device and Armoury Crate is off: the widget is still Scarlett's, and it says
-            // who is in control. With Armoury Crate running beside that app, the button is Armoury Crate's.
+            // With Scarlett in charge of performance, the Command Center button opens Scarlett's menu: the in-game menu
+            // over a game, the menu over Home, or the quick menu over anything else (ScarlettMenu.Decide). The same while
+            // a third-party app has the device and Armoury Crate is off. With Armoury Crate running beside that app,
+            // the button is Armoury Crate's.
             if (code == AllyButtons.CommandCenterPress && !DeviceProfile.IsLivingRoom
                 && (PowerService.ScarlettControl || (PowerService.ThirdPartyHasButtons && !ArmouryCrateServices.Running)))
             {
-                DispatcherQueue.TryEnqueue(() => HandleMenuRequest(openWidgetInLauncher: true));
+                DispatcherQueue.TryEnqueue(() => HandleMenuRequest(quickMenuOutside: true));
                 return;
             }
 
@@ -792,6 +795,9 @@ namespace Scarlett
         /// </summary>
         private string? DeviceButtonContext()
         {
+            // The quick menu's own window is in front, but the game or app beside it is what the player is in: the
+            // foreground seam (GameSession.ForegroundProcessId) sees through the sidebar to it, library game or not.
+            if (ShellPageControl.QuickMenuOpen) return PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key;
             if (ShellPageControl.GameMenuOpen) return ShellPageControl.GameMenuGame?.Key;
             if (GameSession.IsForeground(_hwnd)) return null;
             return PowerService.GameOrAppForForegroundProcess(GameSession.ForegroundProcessId)?.Key;
@@ -954,8 +960,8 @@ namespace Scarlett
             switch (function.Action)
             {
                 case DeviceButtons.Menu:
-                    // Scarlett's menu over Home or a game, with the Command Center widget as a fallback.
-                    HandleMenuRequest(openWidgetInLauncher: true);
+                    // Scarlett's menu over Home or a game, with the quick menu over anything else.
+                    HandleMenuRequest(quickMenuOutside: true);
                     break;
                 case DeviceButtons.Widget:
                     if (UpdatePageControl.IsShowing) return;
@@ -1015,6 +1021,11 @@ namespace Scarlett
         /// <summary>Run a HoldShortcuts action on the UI thread, minding the in-game menu.</summary>
         private void RunHoldAction(string action)
         {
+            if (action == HoldShortcuts.QuickMenu)
+            {
+                RunQuickMenuAction("action");
+                return;
+            }
             // A screenshot over the in-game menu: the game resumes and the shot follows once the menu has faded, so it
             // shows the game rather than the menu or a pause screen.
             if (action == HoldShortcuts.Screenshot && ShellPageControl.GameMenuOpen)
@@ -1024,14 +1035,92 @@ namespace Scarlett
                 return;
             }
             // Over the in-game menu: the menu closes and the game stays paused, as for the Command Center widget. Over
-            // Home the menu just closes (ResumeFromMenu has no game to resume there).
+            // Home the menu just closes (ResumeFromMenu has no game to resume there), and the quick menu hands the game
+            // its focus back.
             if (ShellPageControl.GameMenuOpen) ShellPageControl.ResumeFromMenu(unpause: false);
             CommandCenterBridge.RunAction(action);
         }
 
+        /// <summary>
+        /// The quick menu as a Windows action (a hold, a device button, a secondary function, a Desktop map button, the
+        /// widget): it toggles over a game or app; with Scarlett in front it is the menu over Home; over the full
+        /// in-game menu it does nothing (QuickMenu.ForAction).
+        /// </summary>
+        private void RunQuickMenuAction(string why)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
+            bool quickOpen = ShellPageControl.QuickMenuOpen;
+            bool fullOpen = ShellPageControl.GameMenuOverGame && !quickOpen;
+            bool scarlettInFront = GameSession.IsForeground(_hwnd);
+            var step = QuickMenu.ForAction(quickOpen, fullOpen, scarlettInFront);
+            DebugLogger.Log($"[QuickMenu] {why}: {step} (quick open={quickOpen}, full menu open={fullOpen}, Scarlett in front={scarlettInFront})");
+            switch (step)
+            {
+                case QuickMenuStep.Close:
+                    ShellPageControl.CloseQuickMenu(why, giveBack: true);
+                    break;
+                case QuickMenuStep.HomeMenu:
+                    if (ShellPageControl.TryOpenTourMenu()) return;
+                    if (ShellPageControl.HomeMenuOpen) ShellPageControl.ResumeFromMenu(); // closes it, as the menu button does
+                    else ShellPageControl.OpenHomeMenu();
+                    break;
+                case QuickMenuStep.Sidebar:
+                    OpenQuickMenu(why);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// The quick menu over the window in front, or what stands in for it: the full menu over a recognised game in
+        /// exclusive full screen (where no window shows over it) while the in-game menu is on; the Command Center widget
+        /// when Scarlett's own window is in front of nothing it could open over (a game's loading screen). Not while
+        /// Scarlett is starting up, updating, shutting down or putting the device to sleep.
+        /// </summary>
+        private void OpenQuickMenu(string why)
+        {
+            if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown || Services.Sleep.SleepCoordinator.Active)
+            {
+                DebugLogger.Log($"[QuickMenu] {why}: not now (setup, the update page, shutting down or sleep)");
+                return;
+            }
+            var target = LaunchMonitor.Foreground;
+            int pid = GameSession.ActualForegroundProcessId;
+            if (target == IntPtr.Zero || pid == Environment.ProcessId)
+            {
+                DebugLogger.Log($"[QuickMenu] {why}: nothing to open over (foreground 0x{target.ToInt64():X}, pid {pid}); the widget instead");
+                OpenWidget();
+                return;
+            }
+            var game = PowerService.GameForForegroundProcess(pid);
+            bool inGameMenu = SettingsStore.Data.InGameMenu;
+            bool exclusive = game != null && GameSession.ExclusiveFullScreen();
+            if (QuickMenu.Presentation(exclusive, game != null, inGameMenu) == QuickMenuStep.FullMenu)
+            {
+                DebugLogger.Log($"[QuickMenu] {why}: {game!.Name} is in exclusive full screen, opening the full menu instead");
+                OpenGameMenu(game, target, preferKeyboard: false);
+                return;
+            }
+            DebugLogger.Log($"[QuickMenu] {why}: opening over {ProcessName(pid)} ({game?.Name ?? "not a library game"})");
+            if (!ShellPageControl.OpenQuickMenu(target, game)) OnQuickMenuFailed(game, target);
+        }
+
+        /// <summary>The sidebar couldn't open or take the focus: the full menu over a recognised game (in-game menu on), else the widget.</summary>
+        private void OnQuickMenuFailed(Game? game, IntPtr window)
+        {
+            if (_shuttingDown) return;
+            var step = QuickMenu.Fallback(game != null, SettingsStore.Data.InGameMenu);
+            DebugLogger.Log($"[QuickMenu] fallback: {step}");
+            if (step == QuickMenuStep.FullMenu && game != null && LaunchMonitor.IsAlive(window))
+            {
+                LaunchMonitor.BringToFront(window);
+                OpenGameMenu(game, window, preferKeyboard: false);
+            }
+            else OpenWidget();
+        }
+
         private void OnWidgetMenuRequested()
         {
-            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(openWidgetInLauncher: false);
+            if (DeviceProfile.IsLivingRoom) HandleMenuRequest(quickMenuOutside: false);
             else OnAllyButton(AllyButtons.CommandCenterPress);
         }
 
@@ -1042,7 +1131,7 @@ namespace Scarlett
             App.ForceForeground();
         }
 
-        private void HandleMenuRequest(bool openWidgetInLauncher, bool keyboard = false)
+        private void HandleMenuRequest(bool quickMenuOutside, bool keyboard = false)
         {
             if (!SettingsStore.Data.OnboardingCompleted || UpdatePageControl.IsShowing || _shuttingDown) return;
             bool scarlettInFront = GameSession.IsForeground(_hwnd);
@@ -1056,13 +1145,13 @@ namespace Scarlett
                 game = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
                 if (target != LaunchMonitor.Foreground) game = null;
             }
-            switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, openWidgetInLauncher))
+            switch (ScarlettMenu.Decide(menuOpen, starting, inGameMenu, game != null, scarlettInFront, quickMenuOutside))
             {
-                // Over Home the menu just closes; over a game the game resumes.
+                // Over Home the menu just closes; over a game the game resumes; the quick menu hands the game its focus back.
                 case MenuRequestStep.CloseMenu: ShellPageControl.ResumeFromMenu(); break;
                 case MenuRequestStep.OpenGameMenu: OpenGameMenu(game!, target, preferKeyboard: keyboard); break;
                 case MenuRequestStep.OpenHomeMenu: ShellPageControl.OpenHomeMenu(); break;
-                case MenuRequestStep.OpenWidget: OpenWidget(); break;
+                case MenuRequestStep.OpenQuickMenu: OpenQuickMenu("menu button"); break;
                 case MenuRequestStep.ReturnHome: ReturnLivingRoomHome(); break;
             }
         }
@@ -1255,32 +1344,35 @@ namespace Scarlett
             try
             {
                 long pressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
-                // The performance overlay steps aside first: the menu hides it anyway, and it would be in the copy of the
-                // game that goes behind the menu.
+                // The performance overlay steps aside first: the menu hides it anyway, and in Scarlett's window it would
+                // be in the copy of the game that goes behind the menu.
                 bool overlay = OverlayService.Showing;
                 if (overlay) OverlayService.HideForMenu(true);
                 bool pause = SettingsStore.Data.InGameMenuPause;
                 MenuBackdrop? backdrop;
-                (paused, allowFreeze, backdrop) = await Task.Run<(bool, bool, MenuBackdrop?)>(() =>
+                MenuPresentation presentation;
+                (paused, allowFreeze, backdrop, presentation) = await Task.Run<(bool, bool, MenuBackdrop?, MenuPresentation)>(() =>
                 {
-                    if (!GameSession.IsForeground(hwnd)) return (false, false, null);
+                    if (!GameSession.IsForeground(hwnd)) return (false, false, null, MenuPresentation.InScarlett);
                     bool freeze = pause && QuickResume.Blocker(game) == null;
-                    // A game that is frozen under the overlay is copied after the freeze, with the menu already up
-                    // (GameMenuSurface.CopyFrozenGameAsync): the copy is then the very frame left on screen, and nothing waits
-                    // for it here. Every other way the menu opens puts something else on screen first (Scarlett's own
-                    // window, or the game's pause screen after Escape), so the copy is taken now.
-                    if (freeze && !preferKeyboard && !GameSession.ExclusiveFullScreen()) return (false, true, null);
-                    if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
-                    var copy = MenuBackdrop.Capture(hwnd);
-                    if (!pause) return (false, false, copy);
-                    if (freeze) return (false, true, copy);
+                    var shown = ScarlettMenu.Presentation(freeze, GameSession.ExclusiveFullScreen(), preferKeyboard);
+                    // Over the game, in a window of its own, the game itself shows through the menu: nothing is copied.
+                    // Scarlett's window covers the game, so the copy that goes behind the menu there is taken now, before
+                    // anything else is on screen (the game's pause screen after Escape).
+                    MenuBackdrop? copy = null;
+                    if (shown == MenuPresentation.InScarlett)
+                    {
+                        if (overlay) System.Threading.Thread.Sleep(50); // the overlay's thread hides it, then a frame is drawn without it
+                        copy = MenuBackdrop.Capture(hwnd);
+                    }
+                    if (!pause || freeze) return (false, freeze, copy, shown);
                     // A game played with desktop controls (a browser) has no pause: Esc would leave full screen.
-                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy);
+                    if (DesktopControlsService.OnInGame(game.Key)) return (false, false, copy, shown);
                     GameSession.TapKey(GameSession.VkEscape);
-                    return (true, false, copy);
+                    return (true, false, copy, shown);
                 });
                 if (!GameSession.IsForeground(hwnd)) return;
-                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, preferKeyboard, backdrop, pressedAt);
+                ShellPageControl.OpenGameMenu(game, hwnd, paused, allowFreeze, presentation, backdrop, pressedAt);
                 opened = true;
             }
             catch (Exception ex)

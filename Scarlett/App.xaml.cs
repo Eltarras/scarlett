@@ -228,23 +228,43 @@ namespace Scarlett
             {
                 IntPtr hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
                 if (hwnd == IntPtr.Zero) return;
+                TakeForeground(hwnd, KeepOnTop);
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[App] taking the foreground failed: {ex.Message}");
+            }
+        }
 
+        /// <summary>
+        /// Bring one of Scarlett's windows to the foreground (the main window, or the in-game menu's window over a game). A
+        /// window that stays topmost (<paramref name="keepOnTop"/>) is left in the topmost band after the fallback. True
+        /// when it is the foreground window afterwards, as far as Windows says straight away.
+        /// </summary>
+        internal static bool TakeForeground(IntPtr hwnd, bool keepOnTop)
+        {
+            try
+            {
+                if (hwnd == IntPtr.Zero) return false;
                 if (!IsWindowVisible(hwnd)) ShowWindow(hwnd, 5 /* SW_SHOW */);
                 if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
 
                 keybd_event(VkAlt, 0, 0, UIntPtr.Zero);
                 keybd_event(VkAlt, 0, KeyUp, UIntPtr.Zero);
-                if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return;
+                if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return true;
 
                 SetWindowPos(hwnd, Topmost, 0, 0, 0, 0, NoMove | NoSize | Show);
-                if (!KeepOnTop) SetWindowPos(hwnd, NotTopmost, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
+                if (!keepOnTop) SetWindowPos(hwnd, NotTopmost, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
                 BringWindowToTop(hwnd);
                 SetForegroundWindow(hwnd);
-                DebugLogger.Log($"[App] foreground after fallback: {GetForegroundWindow() == hwnd}");
+                bool front = GetForegroundWindow() == hwnd;
+                DebugLogger.Log($"[App] foreground after fallback: {front}");
+                return front;
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[App] taking the foreground failed: {ex.Message}");
+                return false;
             }
         }
     }

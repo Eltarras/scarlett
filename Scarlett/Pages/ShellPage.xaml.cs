@@ -362,7 +362,7 @@ namespace Scarlett.Pages
 
         public void Deactivate()
         {
-            if (HomeMenuOpen) _gameMenu.HideGameMenu();
+            if (HomeMenuOpen || QuickMenuOpen) _gameMenu.HideGameMenu();
             _shellActive = false;
             RefreshPresentation();
             CloseAllPanels();
@@ -389,7 +389,9 @@ namespace Scarlett.Pages
             // The loading screen is up while something else (the game, Xbox's launch screen, a launcher) has the focus:
             // only the controller's raw reports reach Scarlett then, so B (cancel) and Y (show the window) still work.
             bool loadingOverGame = _launch.LoadingOverGame;
-            bool menuOverGame = _gameMenu.IsOpen && !_gameMenu.InShell && _gameMenu.OwnsFocus;
+            // The quick menu reads the controller the whole time it is open, whichever window has the focus: raw input
+            // reaches Scarlett either way, and XInput too once its window is in front (one press, counted once).
+            bool menuOverGame = _gameMenu.IsOpen && !_gameMenu.InShell && (_gameMenu.QuickOpen || _gameMenu.OwnsFocus);
             _input.UseBackgroundController(_shellActive && (loadingOverGame || menuOverGame));
             if (_shellActive && (launcher || loadingOverGame || menuOverGame)) _input.Start();
             else _input.Stop();

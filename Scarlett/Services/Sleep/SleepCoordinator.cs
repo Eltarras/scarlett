@@ -256,7 +256,8 @@ namespace Scarlett.Services.Sleep
             var jobStates = DownloadManager.Jobs.Select(job => job.State.ToString()).ToList();
             bool download = SleepModeDecision.IsDownloadMode(jobStates, SettingsStore.Data.DownloadMode, PowerService.Source == PowerSource.Plugged);
             bool pauseDownloads = !download && SleepModeDecision.IsDownloadMode(jobStates);
-            var frontWindow = LaunchMonitor.Foreground;
+            // Through the quick menu's sidebar, if it is up: the game beside it is the one to freeze and bring back.
+            var frontWindow = GameSession.PlayerForeground;
             var frontGame = PowerService.GameForForegroundProcess(GameSession.ForegroundProcessId);
             var cancel = _cancel = new CancellationTokenSource();
             var sleepNow = _sleepNow = new CancellationTokenSource();

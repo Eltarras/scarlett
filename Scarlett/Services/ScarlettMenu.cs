@@ -12,10 +12,30 @@ namespace Scarlett.Services
     /// </summary>
     internal enum MenuLayout { TopBar, SideRail }
 
+    /// <summary>How the menu over a game is shown (GameMenuSurface), decided as it opens (<see cref="ScarlettMenu.Presentation"/>).</summary>
+    internal enum MenuPresentation
+    {
+        /// <summary>
+        /// The game is frozen, under the menu's own window, which never takes the focus: the game's last frame shows
+        /// through the menu, darkened.
+        /// </summary>
+        OverFrozenGame,
+        /// <summary>
+        /// The game is not frozen and shows through the menu, still running (or paused by its own Escape): the menu's
+        /// window takes the focus, so the game stops reading the controller while it is open.
+        /// </summary>
+        OverRunningGame,
+        /// <summary>
+        /// In Scarlett's own window, brought to the front, over a blurred copy of the game: for a game in exclusive full
+        /// screen, which no window can be shown over.
+        /// </summary>
+        InScarlett,
+    }
+
     /// <summary>What a press of the menu button (Command Center, Legion R, View + Menu, the keyboard shortcut) does now.</summary>
     internal enum MenuRequestStep
     {
-        /// <summary>Scarlett's menu is open: the press closes it (over a game, the game resumes).</summary>
+        /// <summary>Scarlett's menu is open (the full menu, over Home, or the quick menu): the press closes it (over a game, the game resumes).</summary>
         CloseMenu,
         /// <summary>A game is starting and the press came from the device's own button: wait for the game.</summary>
         Ignore,
@@ -23,8 +43,8 @@ namespace Scarlett.Services
         OpenGameMenu,
         /// <summary>Scarlett itself is in front: the menu opens over Home, without a game.</summary>
         OpenHomeMenu,
-        /// <summary>Scarlett's Command Center widget in Game Bar.</summary>
-        OpenWidget,
+        /// <summary>The quick menu (QuickMenu): a sidebar over whatever is in front, which keeps running. It took the Command Center widget's place.</summary>
+        OpenQuickMenu,
         /// <summary>Another app is in front on a living-room PC: back to Scarlett's Home.</summary>
         ReturnHome,
     }
@@ -52,6 +72,22 @@ namespace Scarlett.Services
 
         /// <summary>The value saved for a layout.</summary>
         public static string LayoutValue(MenuLayout layout) => layout == MenuLayout.SideRail ? SideRailValue : TopBarValue;
+
+        /// <summary>
+        /// How the menu over a game is shown. A game in exclusive full screen hides every window over it, so the menu goes
+        /// in Scarlett's window. Otherwise it goes in a window of its own over the game, which shows through it: frozen
+        /// under a window that leaves the game the focus when the menu pauses by freezing, or running under one that
+        /// takes the focus (the pause setting off, a game paused with Escape, or the menu asked for from the keyboard,
+        /// whose keys must reach the menu).
+        /// </summary>
+        /// <param name="freeze">The pause setting is on and the game can be frozen.</param>
+        /// <param name="exclusiveFullScreen">The game holds the display in exclusive full screen.</param>
+        /// <param name="preferKeyboard">The menu was asked for from the keyboard (a living-room PC's shortcut).</param>
+        public static MenuPresentation Presentation(bool freeze, bool exclusiveFullScreen, bool preferKeyboard)
+        {
+            if (exclusiveFullScreen) return MenuPresentation.InScarlett;
+            return freeze && !preferKeyboard ? MenuPresentation.OverFrozenGame : MenuPresentation.OverRunningGame;
+        }
 
         /// <summary>A quick tile's percent (brightness, volume) after a press: 5 a step, within 0–100.</summary>
         public static int StepPercent(int current, int dir) => Math.Clamp(current + 5 * Math.Sign(dir), 0, 100);
@@ -118,21 +154,22 @@ namespace Scarlett.Services
         /// What a menu button press does, in this order: an open menu closes; while a game starts, a press from the
         /// device's button waits (the launch screen is up) and other presses do what they did before the menu came to
         /// Home; a recognized game in front gets the menu when the in-game menu is on; Scarlett in front gets the menu
-        /// over Home, whatever the setting and the device; anything else opens the widget or, on a living-room PC, goes Home.
+        /// over Home, whatever the setting and the device; anything else (another game, an app, the desktop) gets the
+        /// quick menu or, on a living-room PC, goes Home.
         /// </summary>
-        /// <param name="openWidgetInLauncher">The press came from the device's Command Center button (the widget is its fallback).</param>
+        /// <param name="quickMenuOutside">The press came from the device's Command Center button (the quick menu is its fallback).</param>
         public static MenuRequestStep Decide(bool menuOpen, bool gameStarting, bool inGameMenu, bool gameInFront,
-            bool scarlettInFront, bool openWidgetInLauncher)
+            bool scarlettInFront, bool quickMenuOutside)
         {
             if (menuOpen) return MenuRequestStep.CloseMenu;
             if (gameStarting)
             {
-                if (openWidgetInLauncher) return inGameMenu ? MenuRequestStep.Ignore : MenuRequestStep.OpenWidget;
+                if (quickMenuOutside) return inGameMenu ? MenuRequestStep.Ignore : MenuRequestStep.OpenQuickMenu;
                 return scarlettInFront ? MenuRequestStep.Ignore : MenuRequestStep.ReturnHome;
             }
             if (inGameMenu && gameInFront) return MenuRequestStep.OpenGameMenu;
             if (scarlettInFront) return MenuRequestStep.OpenHomeMenu;
-            return openWidgetInLauncher ? MenuRequestStep.OpenWidget : MenuRequestStep.ReturnHome;
+            return quickMenuOutside ? MenuRequestStep.OpenQuickMenu : MenuRequestStep.ReturnHome;
         }
     }
 }

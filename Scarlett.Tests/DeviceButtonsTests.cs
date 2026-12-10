@@ -35,9 +35,9 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void CommandCenterHoldIsGameBarEverywhere()
+        public void CommandCenterHoldIsTheQuickMenuEverywhere()
         {
-            Assert.Equal(Of(HoldShortcuts.GameBar), DeviceButtons.Default(CC, DeviceSlot.Hold));
+            Assert.Equal(Of(HoldShortcuts.QuickMenu), DeviceButtons.Default(CC, DeviceSlot.Hold));
         }
 
         [Fact]
@@ -70,8 +70,8 @@ namespace Scarlett.Tests
             Assert.Equal(Of(DeviceButtons.Menu), Resolve(null, CC, DeviceSlot.Press, null));
             Assert.Equal(Of(DeviceButtons.OpenLibrary), Resolve(null, Lib, DeviceSlot.Press, Game));
             Assert.Equal(Of(DeviceButtons.OpenLibrary), Resolve(null, Lib, DeviceSlot.Press, null));
-            Assert.Equal(Of(HoldShortcuts.GameBar), Resolve(null, CC, DeviceSlot.Hold, Game));
-            Assert.Equal(Of(HoldShortcuts.GameBar), Resolve(null, CC, DeviceSlot.Hold, null));
+            Assert.Equal(Of(HoldShortcuts.QuickMenu), Resolve(null, CC, DeviceSlot.Hold, Game));
+            Assert.Equal(Of(HoldShortcuts.QuickMenu), Resolve(null, CC, DeviceSlot.Hold, null));
             Assert.Equal(Of(HoldShortcuts.TaskView), Resolve(null, Lib, DeviceSlot.Hold, Game));
             Assert.Equal(Of(HoldShortcuts.TaskView), Resolve(null, Lib, DeviceSlot.Hold, null));
         }
@@ -224,8 +224,8 @@ namespace Scarlett.Tests
         [Fact]
         public void AHoldWithNothingSetRunsItsDefault()
         {
-            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, CC, Game));
-            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, CC, null));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, CC, Game));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, CC, null));
             Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.TaskView), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, Lib, Game));
             Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.TaskView), DeviceButtons.ForHold(null, DeviceButtonFamily.Ally, Lib, null));
         }
@@ -246,7 +246,7 @@ namespace Scarlett.Tests
             Assert.Null(DeviceButtons.ForHold(null, DeviceButtonFamily.Ally, CC, Game));
             Assert.Null(DeviceButtons.ForHold(null, DeviceButtonFamily.Ally, CC, null));
             Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.TaskView), DeviceButtons.ForHold(null, DeviceButtonFamily.Ally, Lib, Game));
-            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.GameBar), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, CC, Game));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.QuickMenu), DeviceButtons.ForHold(null, DeviceButtonFamily.XboxAlly, CC, Game));
         }
 
         [Fact]
@@ -681,7 +681,7 @@ namespace Scarlett.Tests
         [Fact]
         public void AnOldHoldEqualToTheDefaultWritesNothing()
         {
-            Assert.Null(DeviceButtons.Migrate(null, Saved((CC, HoldShortcuts.GameBar), (Lib, HoldShortcuts.TaskView)), null));
+            Assert.Null(DeviceButtons.Migrate(null, Saved((CC, HoldShortcuts.QuickMenu), (Lib, HoldShortcuts.TaskView)), null));
         }
 
         [Fact]
@@ -744,7 +744,7 @@ namespace Scarlett.Tests
 
             Assert.NotNull(holds);
             Assert.Equal(HoldShortcuts.Screenshot, HoldShortcuts.ActionFor(Lib, holds));
-            Assert.Equal(HoldShortcuts.GameBar, HoldShortcuts.ActionFor(CC, holds));
+            Assert.Equal(HoldShortcuts.QuickMenu, HoldShortcuts.ActionFor(CC, holds));
         }
 
         [Fact]
@@ -765,7 +765,7 @@ namespace Scarlett.Tests
 
             Assert.Equal(Of(HoldShortcuts.Keyboard), Resolve(s, Lib, DeviceSlot.Hold, Game));
             Assert.Equal(Of(HoldShortcuts.Keyboard), Resolve(s, Lib, DeviceSlot.Hold, null));
-            Assert.Equal(Of(HoldShortcuts.GameBar), Resolve(s, CC, DeviceSlot.Hold, Game));
+            Assert.Equal(Of(HoldShortcuts.QuickMenu), Resolve(s, CC, DeviceSlot.Hold, Game));
         }
 
         [Fact]

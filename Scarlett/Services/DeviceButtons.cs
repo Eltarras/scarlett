@@ -165,8 +165,9 @@ namespace Scarlett.Services
         // ------------------------------------------------------------------ reading
 
         /// <summary>
-        /// What a slot does until changed. Command Center opens Scarlett's menu, with the widget as a fallback, and
-        /// opens Game Bar on a hold. Library: Scarlett's Library, Task View on a hold. The Xbox button: Windows, for both,
+        /// What a slot does until changed. Command Center opens Scarlett's menu, with the quick menu over anything that
+        /// isn't a game with the in-game menu, and opens the quick menu on a hold. Library: Scarlett's Library, Task View
+        /// on a hold. The Xbox button: Windows, for both,
         /// so Scarlett behaves as it did before the button had a setting. No secondary.
         /// </summary>
         internal static DeviceFunction Default(string button, DeviceSlot slot) => slot switch

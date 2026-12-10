@@ -1,0 +1,355 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Scarlett.Controls;
+using Scarlett.Models;
+using Scarlett.Services;
+using Scarlett.Theming;
+using System;
+using System.Threading.Tasks;
+
+namespace Scarlett.Surfaces
+{
+    /// <summary>
+    /// The quick menu: Scarlett's sidebar over a running game or app, which keeps running and drawing beside it (nothing
+    /// is paused, frozen or copied, and the performance overlay stays up, moved clear of it). It is the Home sidebar's
+    /// frame (BuildSidebarFrame) in a window of its own at the left of the game's display, which takes the focus as Game
+    /// Bar does, so the game stops reading the controller while it is open. Tabs: Performance (the Power tile and the
+    /// quick tiles), Controller and System, as in the menu over Home; a Full menu row (Y) hands over to the full in-game
+    /// menu over a library game. It is this surface's third presentation and shares its state (<see cref="_menuOpen"/>,
+    /// the model's tabs and cursor, the rows and tiles) with the other two: one menu is open at a time. MainWindow decides
+    /// when it opens (QuickMenu.ForAction, ScarlettMenu.Decide); the shell checks it may (ShellPage.OpenQuickMenu).
+    /// </summary>
+    internal sealed partial class GameMenuSurface
+    {
+        /// <summary>The menu is the quick menu (the model's context): the rows below read it by this name.</summary>
+        private bool _menuQuick => _model.Quick;
+
+        private GameSurfaceWindow? _quickWindow;
+        // Set once the sidebar's window is seen in front after opening: losing the focus only closes it from then on.
+        private bool _quickFocused;
+        // Counts openings and closings, so a check or message from an earlier one does nothing.
+        private int _quickGeneration;
+        private bool _quickForegroundWatched;
+        /// <summary>Where the Full menu row goes, above the clock and the hints (BuildSidebarFrame).</summary>
+        private Grid? _quickFullMenuHost;
+
+        /// <summary>How long after taking the focus the sidebar checks that it really is in front.</summary>
+        private const int QuickFocusCheckMs = 200;
+        /// <summary>How long the Full menu row waits for the game to be in front again before the full menu opens over it.</summary>
+        private const int QuickHandOverMs = 500;
+
+        /// <summary>The quick menu is open.</summary>
+        public bool QuickOpen => _menuOpen && _menuQuick;
+
+        /// <summary>The Full menu row (Y) asks for the full in-game menu over this game, in front of it.</summary>
+        public event Action<Game, IntPtr>? FullMenuRequested;
+
+        /// <summary>
+        /// The sidebar could not take the focus and has closed: the game (null: not a library game) and window it was
+        /// over, for MainWindow's fallback (QuickMenu.Fallback).
+        /// </summary>
+        public event Action<Game?, IntPtr>? QuickMenuFailed;
+
+        /// <summary>The quick menu shows its Performance tab: the quick tiles, two across.</summary>
+        private bool QuickMenuTilesShown => _menuQuick && _model.Tab == MenuTab.Performance;
+
+        /// <summary>
+        /// Open the quick menu over <paramref name="target"/> (the window in front), <paramref name="game"/> being the
+        /// library game it belongs to, if any. False when it can't open now (another menu, the tour's preview, or the
+        /// window failed): the caller falls back. Taking the focus is checked a moment later; if it didn't hold, the
+        /// sidebar closes and <see cref="QuickMenuFailed"/> says so.
+        /// </summary>
+        public bool OpenQuickMenu(IntPtr target, Game? game)
+        {
+            if (_menuOpen || _tourMenuShowing) return false;
+            CloseAllPanels(); // panels take presses before the menu
+            try
+            {
+                var (display, pixelsPerUnit, _) = GameSurfaceWindow.Measure(target);
+                _menuSidebarWidth = QuickMenu.SidebarWidth(pixelsPerUnit > 0 ? display.Width / pixelsPerUnit : double.NaN, SidebarMinWidth, SidebarMaxWidth);
+                if (_quickWindow == null)
+                {
+                    _quickWindow = new GameSurfaceWindow(activating: true);
+                    _quickWindow.Deactivated += OnQuickWindowDeactivated;
+                }
+                WireMenuKeys();
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[QuickMenu] its window is unavailable: {ex.Message}");
+                return false;
+            }
+
+            _menuGame = game;
+            _menuHwnd = target;
+            _menuPaused = false;
+            _menuAllowFreeze = false;
+            _model.OpenQuick(game?.Key ?? "", QuickMenu.OffersFullMenu(game != null, SettingsStore.Data.InGameMenu));
+            _menuClose = "";
+            _menuState = null;
+            _homeMenuClosing = null;
+            _menuInShell = false;
+            _menuSeeThrough = false;
+            _menuOpenId++;
+            _menuPressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            _quickFocused = false;
+            int generation = ++_quickGeneration;
+            _menuOpen = true;
+            _host.OpenOverlay(this);
+            var window = _quickWindow;
+            // Before the focus moves: what the player is playing stays the game beside the sidebar throughout.
+            GameSession.SetQuickMenu(window.Handle, target);
+            GameControllerMapping.MenuContextChanged();
+            try
+            {
+                BuildGameMenu(shown: true);
+                // The full menu's windows may still hold the overlay from the last time over a game.
+                ClearMenuWindows();
+                GameMenuOverlay.Background = Paint(Palette.Clear);
+                Root.Children.Remove(Toast);
+                if (!GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
+                PlaceToast(overSidebar: true);
+                window.Content = GameMenuOverlay;
+                var bounds = window.ShowSidebar(target, _menuSidebarWidth);
+                OverlayService.SetSidebarInset(bounds.Width);
+                // Asked for plainly first: TakeForeground taps Alt to be allowed the focus, and that tap reaches the game
+                // or app in front, so it is kept for when Windows refuses the plain request.
+                LaunchMonitor.BringToFront(window.Handle);
+                bool front = GameSession.IsForeground(window.Handle) || App.TakeForeground(window.Handle, keepOnTop: true);
+                GameMenuOverlay.Focus(FocusState.Programmatic);
+                RefreshPresentation();
+                _menuTimer ??= CreateMenuTimer();
+                _menuTimer.Start();
+                RefreshMenuState();
+                if (!_quickForegroundWatched)
+                {
+                    ForegroundMonitor.Changed += OnQuickForegroundChanged;
+                    _quickForegroundWatched = true;
+                }
+                UiSound.Play(ElementSoundKind.Show);
+                DebugLogger.Log($"[QuickMenu] opened over {(game?.Name ?? "a window outside the library")} (0x{target.ToInt64():X}): "
+                    + $"{bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}, {_menuSidebarWidth:0} units wide, in front at once={front}");
+                _ = CheckQuickFocusAsync(generation, front);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[QuickMenu] opening failed: {ex}");
+                HideGameMenu();
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Shortly after opening: is the sidebar really in front? Windows can refuse a window the focus (or another app
+        /// takes it back). If it isn't, the game would go on reading the controller under a menu that also reads it, so
+        /// the sidebar closes and MainWindow falls back (the full menu, or the widget).
+        /// </summary>
+        private async Task CheckQuickFocusAsync(int generation, bool frontAtOnce)
+        {
+            await Task.Delay(QuickFocusCheckMs);
+            if (generation != _quickGeneration || !QuickOpen || _quickWindow is not { } window) return;
+            bool front = GameSession.IsForeground(window.Handle);
+            DebugLogger.Log($"[QuickMenu] focus after {QuickFocusCheckMs} ms: in front={front} (at once={frontAtOnce}, "
+                + $"foreground 0x{LaunchMonitor.Foreground.ToInt64():X}, pid {GameSession.ActualForegroundProcessId})");
+            if (front)
+            {
+                _quickFocused = true;
+                RefreshPresentation();
+                return;
+            }
+            var game = _menuGame;
+            var over = _menuHwnd;
+            DebugLogger.Log("[QuickMenu] could not take the focus: closing it for the fallback");
+            HideGameMenu();
+            QuickMenuFailed?.Invoke(game, over);
+        }
+
+        // WM_ACTIVATE (inactive) arrives inside the window's message: look once it has returned.
+        private void OnQuickWindowDeactivated()
+        {
+            int generation = _quickGeneration;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (generation == _quickGeneration) QuickMenuLostFocus("deactivated");
+            });
+        }
+
+        private void OnQuickForegroundChanged()
+        {
+            if (QuickOpen) QuickMenuLostFocus("foreground changed");
+        }
+
+        /// <summary>
+        /// Something else has the focus (the Start menu, a notification, another app, the game clicked): the sidebar closes
+        /// and leaves the focus where it went. True when it closed. Not before its own focus was confirmed, and not while
+        /// Windows has nothing in front for a moment, mid-switch.
+        /// </summary>
+        private bool QuickMenuLostFocus(string why)
+        {
+            if (!QuickOpen || !_quickFocused || _quickWindow is not { } window || _menuResuming) return false;
+            var front = LaunchMonitor.Foreground;
+            if (front == IntPtr.Zero || front == window.Handle) return false;
+            DebugLogger.Log($"[QuickMenu] lost the focus ({why}) to 0x{front.ToInt64():X} (pid {GameSession.ActualForegroundProcessId}): closing");
+            CloseQuickMenu("focus lost", giveBack: false);
+            return true;
+        }
+
+        /// <summary>
+        /// Close the quick menu (B, the button again, focus lost…). With <paramref name="giveBack"/>, the window it opened
+        /// over gets the focus again, if the sidebar had it and that window is still there; otherwise the focus stays
+        /// wherever it is.
+        /// </summary>
+        public void CloseQuickMenu(string why, bool giveBack)
+        {
+            if (!QuickOpen) return;
+            var over = _menuHwnd;
+            bool hadFocus = _quickWindow != null && GameSession.IsForeground(_quickWindow.Handle);
+            bool back = giveBack && hadFocus && over != IntPtr.Zero && LaunchMonitor.IsAlive(over);
+            DebugLogger.Log($"[QuickMenu] closing ({why}); focus back to 0x{over.ToInt64():X}: {back}");
+            // While the sidebar still has the focus, Windows lets Scarlett hand it on; once it is hidden it may not.
+            if (back) LaunchMonitor.BringToFront(over);
+            HideGameMenu();
+            if (back && !GameSession.IsForeground(over))
+            {
+                LaunchMonitor.BringToFront(over);
+                DebugLogger.Log($"[QuickMenu] focus back after closing: {GameSession.IsForeground(over)}");
+            }
+            UiSound.Play(ElementSoundKind.Hide);
+        }
+
+        /// <summary>The window side of closing, from HideGameMenu: hidden, the overlay and the foreground seam let go.</summary>
+        private void HideQuickMenuWindow()
+        {
+            _quickGeneration++;
+            _quickFocused = false;
+            if (_quickForegroundWatched)
+            {
+                ForegroundMonitor.Changed -= OnQuickForegroundChanged;
+                _quickForegroundWatched = false;
+            }
+            GameSession.SetQuickMenu(IntPtr.Zero, IntPtr.Zero);
+            OverlayService.SetSidebarInset(0);
+            if (_quickWindow != null)
+            {
+                _quickWindow.Hide();
+                _quickWindow.Content = null;
+            }
+            _quickFullMenuHost = null;
+        }
+
+        /// <summary>Scarlett is closing: the quick menu's window goes (CloseGameMenuWindow has closed the menu already).</summary>
+        private void DisposeQuickWindow()
+        {
+            _quickWindow?.Dispose();
+            _quickWindow = null;
+        }
+
+        /// <summary>Put the sidebar back at the left of the game's display, as wide as it should be there (after a display mode change).</summary>
+        private void PlaceQuickMenu()
+        {
+            if (!QuickOpen || _quickWindow == null) return;
+            try
+            {
+                var (display, pixelsPerUnit, _) = GameSurfaceWindow.Measure(_menuHwnd);
+                double width = QuickMenu.SidebarWidth(pixelsPerUnit > 0 ? display.Width / pixelsPerUnit : double.NaN, SidebarMinWidth, SidebarMaxWidth);
+                if (Math.Abs(width - _menuSidebarWidth) > 0.5)
+                {
+                    _menuSidebarWidth = width;
+                    if (_menuSidebar != null) _menuSidebar.Width = width;
+                    FitMenuList();
+                    PlaceToast(overSidebar: true);
+                }
+                var bounds = _quickWindow.ShowSidebar(_menuHwnd, _menuSidebarWidth);
+                OverlayService.SetSidebarInset(bounds.Width);
+                DebugLogger.Log($"[QuickMenu] placed again: {bounds.Width}x{bounds.Height} px at {bounds.X},{bounds.Y}");
+            }
+            catch (Exception ex) { DebugLogger.Log($"[QuickMenu] could not place it again: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// The Full menu row (Y): the sidebar closes, the game gets the focus back, and once it is in front (or after
+        /// about half a second) MainWindow opens the full in-game menu over it, which pauses it as usual.
+        /// </summary>
+        private async void QuickMenuFullMenu()
+        {
+            if (!QuickOpen || !_model.OffersFullMenu || _menuGame is not { } game) return;
+            var over = _menuHwnd;
+            if (!LaunchMonitor.IsAlive(over)) over = GameSession.MainWindow(game);
+            CloseQuickMenu("full menu", giveBack: true);
+            if (over == IntPtr.Zero)
+            {
+                DebugLogger.Log($"[QuickMenu] full menu: {game.Name} has no window any more");
+                return;
+            }
+            LaunchMonitor.BringToFront(over);
+            int waited = 0;
+            while (!GameSession.IsForeground(over) && waited < QuickHandOverMs)
+            {
+                await Task.Delay(50);
+                waited += 50;
+            }
+            DebugLogger.Log($"[QuickMenu] full menu for {game.Name}: game in front={GameSession.IsForeground(over)} after {waited} ms");
+            FullMenuRequested?.Invoke(game, over);
+        }
+
+        /// <summary>
+        /// Home from the quick menu (its System tab's Home row, and rows that open one of Scarlett's pages): Scarlett comes
+        /// to the front first, while the sidebar still has the focus to hand on, and the game keeps running behind it.
+        /// </summary>
+        private void QuickMenuGoHome()
+        {
+            DebugLogger.Log("[QuickMenu] going Home; the game keeps running");
+            LaunchMonitor.BringToFront(App.MainHwnd);
+            ReturnHomeFromGameMenu();
+        }
+
+        /// <summary>A controller map from the menu: over Home and the full menu it opens on top; the quick menu goes Home first (it is too narrow).</summary>
+        private void MenuOpenControllerMap(Game? game)
+        {
+            if (_menuQuick) OpenFromMenu(() => OpenControllerMap(game));
+            else OpenControllerMap(game);
+        }
+
+        /// <summary>The quick menu's frame: the Home sidebar's, in its own window, opaque and still.</summary>
+        private void BuildQuickSidebar(Grid visuals) => BuildSidebarFrame(visuals, quick: true);
+
+        /// <summary>The quick menu's Performance tab: the quick tiles two across, Power over the whole width, then Refresh rate.</summary>
+        private void BuildQuickPerformanceTab()
+        {
+            var tiles = BuildQuickTileGrid(2, refreshRate: true);
+            tiles.Width = MenuListWidth;
+            tiles.HorizontalAlignment = HorizontalAlignment.Left;
+            tiles.Margin = new Thickness(0, 6, 0, 24);
+            _menuBody!.Children.Add(new ScrollViewer { Content = tiles, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+        }
+
+        /// <summary>The Full menu row at the foot of every tab, where it is offered: last in the focus order, and Y from anywhere.</summary>
+        private void AddQuickFullMenuRow()
+        {
+            if (_quickFullMenuHost == null) return;
+            _quickFullMenuHost.Children.Clear();
+            if (!_model.OffersFullMenu) return;
+            var g = new Grid { ColumnSpacing = 10 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            var glyph = PadPanel.Glyph("Y");
+            glyph.VerticalAlignment = VerticalAlignment.Center;
+            g.Children.Add(glyph);
+            var label = new TextBlock
+            {
+                Text = L10n.Get("QuickMenuFullMenu"), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            Grid.SetColumn(label, 1);
+            g.Children.Add(label);
+            var row = new Border
+            {
+                CornerRadius = Shape.CornerLarge, Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 8, 0, 0),
+                Background = Paint(Palette.LightAt(Theming.Opacity.Subtle)), Child = g,
+            };
+            _quickFullMenuHost.Children.Add(row);
+            AddItem(row, int.MaxValue, 0, () => _model.Run(GameMenuViewModel.FullMenu)).Title = label.Text;
+        }
+    }
+}

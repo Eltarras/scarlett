@@ -8,8 +8,9 @@ using System.Text.Json.Nodes;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// Scarlett's menu's model: where it is open (over a game, with every tab, or over Home, without the Game tab), its tabs
-    /// in order and the one showing, the cursor on that tab, the Game tab's buttons (Resume, Home, Suspend, Close game), the
+    /// Scarlett's menu's model: where it is open (over a game, with every tab; over Home, without the Game tab; or as the
+    /// quick menu, a sidebar beside a game or app that keeps running, without the Game tab), its tabs in order and the one
+    /// showing, the cursor on that tab, the Game tab's buttons (Resume, Home, Suspend, Close game), the
     /// quick tiles beside them for this device, the suspended games it offers to switch to, and the power mode LT / RT step
     /// through. The settings tabs' cards, the window the menu shows in over a game and how a press moves the cursor on
     /// screen are the view's (GameMenuSurface).
@@ -27,14 +28,16 @@ namespace Scarlett.Surfaces
         // Actions
         public const string PreviousTab = "gamemenu.tab.previous", NextTab = "gamemenu.tab.next", SelectTab = "gamemenu.tab.select",
             Select = "gamemenu.select", SwitchTo = "gamemenu.switch-to.select", PowerDown = "gamemenu.power.previous",
-            PowerUp = "gamemenu.power.next", Close = "gamemenu.close";
+            PowerUp = "gamemenu.power.next", Close = "gamemenu.close", FullMenu = "gamemenu.full-menu";
 
         /// <summary>Where the menu is open, as <see cref="ContextFeed"/> says it.</summary>
-        public const string OverGameContext = "game", OverHomeContext = "home";
+        public const string OverGameContext = "game", OverHomeContext = "home", QuickContext = "quick";
 
         // The quick tiles, as TilesFeed lists them (the Game tab is built from these).
         public const string PowerTile = "power", BrightnessTile = "bright", VolumeTile = "vol", OverlayTile = "ov",
             RsrTile = "rsr", Fsr4Tile = "fsr4", FrameGenTile = "afmf";
+        /// <summary>The quick menu's own tile, after the others: the display's refresh rate, whose list A opens.</summary>
+        public const string RefreshRateTile = "hz";
 
         private static readonly string[] GameButtons = { Resume, Home, Suspend, CloseGame };
 
@@ -55,19 +58,21 @@ namespace Scarlett.Surfaces
             _power = power;
             _press = press;
 
-            AddFeed(ContextFeed, () => OverHome ? OverHomeContext : OverGameContext);
+            AddFeed(ContextFeed, () => OverHome ? OverHomeContext : Quick ? QuickContext : OverGameContext);
             AddFeed(TabsFeed, () => Tabs);
             AddFeed(TabFeed, () => Tab);
             AddFeed(CursorFeed, () => Cursor);
             AddFeed(ActionsFeed, () => Actions);
             AddFeed(TilesFeed, () => Tiles);
-            AddFeed(SwitchToFeed, () => OverHome ? new List<SuspendedGame>() : SwitchTargets(_gameKey));
+            AddFeed(SwitchToFeed, () => !FullOverGame ? new List<SuspendedGame>() : SwitchTargets(_gameKey));
             AddFeed(PowerModeFeed, () => _state() is { } st && GameMenuState.Bool(st, "scarlett") != false ? GameMenuState.MenuMode(st) : null);
 
+            // The quick menu has Home (its System tab's Home row) but none of the Game tab's other buttons.
             foreach (var button in GameButtons)
-                AddAction(button, _ => !OverHome && Press(button));
-            AddAction(SwitchTo, arg => !OverHome && arg is string key && key.Length > 0 && Press(SwitchTo, key));
+                AddAction(button, _ => (FullOverGame || (Quick && button == Home)) && Press(button));
+            AddAction(SwitchTo, arg => FullOverGame && arg is string key && key.Length > 0 && Press(SwitchTo, key));
             AddAction(Close, _ => Press(Close));
+            AddAction(FullMenu, _ => Quick && OffersFullMenu && Press(FullMenu));
             AddAction(PreviousTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, -1)));
             AddAction(NextTab, _ => SetTab(ScarlettMenu.Next(Tabs, Tab, +1)));
             AddAction(SelectTab, arg => arg is MenuTab tab && Tabs.Contains(tab) && SetTab(tab));
@@ -83,6 +88,18 @@ namespace Scarlett.Surfaces
 
         /// <summary>Open over Home, with no game: no Game tab, and power changes are the defaults.</summary>
         public bool OverHome { get; private set; }
+
+        /// <summary>
+        /// Open as the quick menu (QuickMenu): a sidebar beside a game or app that keeps running, without the Game tab. A
+        /// library game under it may have none (its key is empty then).
+        /// </summary>
+        public bool Quick { get; private set; }
+
+        /// <summary>The quick menu offers the full menu over the game under it (its Full menu row, and Y): QuickMenu.OffersFullMenu.</summary>
+        public bool OffersFullMenu { get; private set; }
+
+        /// <summary>The full menu over a game: the Game tab and its buttons are there.</summary>
+        private bool FullOverGame => !OverHome && !Quick;
 
         /// <summary>The tabs in order, left to right.</summary>
         public IReadOnlyList<MenuTab> Tabs { get; private set; } = ScarlettMenu.Tabs(home: false);
@@ -105,14 +122,17 @@ namespace Scarlett.Surfaces
         /// <summary>How many things on the tab take the cursor (as last built).</summary>
         public int ItemCount { get; private set; }
 
-        /// <summary>The Game tab's buttons over a game, in order; none over Home.</summary>
-        public IReadOnlyList<string> Actions => OverHome ? Array.Empty<string>() : GameButtons;
+        /// <summary>The Game tab's buttons over a game, in order; none over Home or in the quick menu.</summary>
+        public IReadOnlyList<string> Actions => FullOverGame ? GameButtons : Array.Empty<string>();
 
         /// <summary>The quick tiles the Game tab was last built with (<see cref="PickTiles"/>).</summary>
         public IReadOnlyList<string> Tiles { get; private set; } = Array.Empty<string>();
 
-        /// <summary>LT / RT step the power mode: over a game, on the Game tab, where Scarlett controls the power.</summary>
-        public bool TriggersStepPower => _power() && !OverHome && Tab == MenuTab.Game;
+        /// <summary>
+        /// LT / RT step the power mode where Scarlett controls the power: over a game, on the Game tab; in the quick menu,
+        /// on Performance (its Power tile).
+        /// </summary>
+        public bool TriggersStepPower => _power() && (Quick ? Tab == MenuTab.Performance : !OverHome && Tab == MenuTab.Game);
 
         /// <summary>The logical ID of what has the cursor: the tab and the place on it.</summary>
         public string FocusId => $"gamemenu.{Tab.ToString().ToLowerInvariant()}:{Cursor}";
@@ -127,6 +147,18 @@ namespace Scarlett.Surfaces
             Open(home: true, asked is MenuTab tab && tabs.Contains(tab) ? tab : ScarlettMenu.Opening(home: true), "");
         }
 
+        /// <summary>
+        /// Opened as the quick menu, over <paramref name="gameKey"/> (empty: not a library game): its tabs, on Performance.
+        /// <paramref name="fullMenu"/>: it offers the full menu over that game.
+        /// </summary>
+        public void OpenQuick(string gameKey, bool fullMenu)
+        {
+            Open(home: false, QuickMenu.Opening, gameKey);
+            Quick = true;
+            OffersFullMenu = fullMenu;
+            Tabs = QuickMenu.Tabs;
+        }
+
         /// <summary>The tour's preview: the menu as it is over a game, on the Game tab.</summary>
         public void Preview(string gameKey) => Open(home: false, MenuTab.Game, gameKey);
 
@@ -134,6 +166,8 @@ namespace Scarlett.Surfaces
         public void Closed()
         {
             OverHome = false;
+            Quick = false;
+            OffersFullMenu = false;
             _gameKey = "";
         }
 
@@ -148,8 +182,9 @@ namespace Scarlett.Surfaces
         /// The quick tiles beside the Game tab's buttons, in order: Power (where Scarlett controls it), Brightness (where the
         /// device has a screen whose brightness is reported), Volume and Overlay always, then the graphics driver's RSR, FSR 4.1
         /// and AFMF where it has them. A living-room PC has neither brightness nor those (it may have any graphics card).
+        /// The quick menu adds Refresh rate after them (<paramref name="refreshRate"/>): it has no Screen card to change it.
         /// </summary>
-        public IReadOnlyList<string> PickTiles(GameMenuDevice device)
+        public IReadOnlyList<string> PickTiles(GameMenuDevice device, bool refreshRate = false)
         {
             var ids = new List<string>();
             if (device.Power) ids.Add(PowerTile);
@@ -162,6 +197,7 @@ namespace Scarlett.Surfaces
                 if (device.Fsr4) ids.Add(Fsr4Tile);
                 if (device.FrameGen) ids.Add(FrameGenTile);
             }
+            if (refreshRate) ids.Add(RefreshRateTile);
             Tiles = ids;
             return ids;
         }
@@ -173,6 +209,8 @@ namespace Scarlett.Surfaces
         private void Open(bool home, MenuTab tab, string gameKey)
         {
             OverHome = home;
+            Quick = false;
+            OffersFullMenu = false;
             Tabs = ScarlettMenu.Tabs(home);
             Tab = tab;
             Cursor = 0;
