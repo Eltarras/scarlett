@@ -427,9 +427,9 @@ Progress:
   categories (`settings.category`, visible for the layout; the order hint places a category in the rail and a hub order
   among the tiles, Sleep shows on the hub only, and the category switch and the two order lists are gone) and the rows of
   ≡ Options (`game.action`, visible for what the menu is open for: a library game, or a store game with its installed copy
-  and its download; what each row does stays in the shell, and the details under the rows aren't contributions). Adding a
-  built-in tab, Settings category or ≡ Options row is one registration call, with no switch to edit; a new tab's view still
-  needs its place in the frame's XAML. The surface contracts and the built-in contributions' IDs are written down in
+  and its download; the details under the rows aren't contributions). Adding a built-in tab, Settings category or
+  ≡ Options row is one registration call, with no switch to edit; a new tab's view still needs its place in the frame's
+  XAML. The surface contracts and the built-in contributions' IDs are written down in
   [surface-contracts.md](surface-contracts.md). Still to come: `home.shelf`, `gamemenu.tile` and `hud.metric`, the game
   page's buttons as game actions, `library.collection`, and a notice from the registry so the shell
   rebuilds what's showing when a plugin's contributions come or go (phase 6).
@@ -451,11 +451,11 @@ Progress:
   frame counter's setup while it is needed, what each style shows). Library, Storage and Accounts
   (`LibrarySettingsRows`, four groups, one per section; `StorageSettingsRows`, the drives and the installed games, with
   the order and drive filter it keeps for the session, which Downloads' Free up space resets through the shell;
-  `AccountsSettingsRows`, the accounts and the API keys), the sign-ins, text entry, Store setup, uninstalling and
-  refreshing the store lists staying the shell's. System and Updates and about (`SystemSettingsRows`, the colours and the
-  device, with the Language page and the living-room startup task, which it looks up when Settings opens;
-  `StickLightingSettingsRows`, its group after them; `UpdatesSettingsRows`, the updates and about), the update check,
-  repair, the tour and the recent log staying the shell's. What their rows still reach in the shell beyond
+  `AccountsSettingsRows`, the accounts and the API keys), the sign-ins, text entry, Store setup and refreshing the
+  store lists staying the shell's (Storage uninstalls through ≡ Options' panels, below). System and Updates and about
+  (`SystemSettingsRows`, the colours and the device, with the Language page and the living-room startup task, which it
+  looks up when Settings opens; `StickLightingSettingsRows`, its group after them; `UpdatesSettingsRows`, the updates
+  and about), the update check, repair, the tour and the recent log staying the shell's. What their rows still reach in the shell beyond
   `IShellHost` goes through `ISettingsHost` (the control switch among it), which shrinks as the shell's remaining panels
   move out. Controller and Desktop controls (`ControllerSettingsRows`, the category with the picture page as its own;
   `DesktopControlsSettingsRows`, its one group and the rebuild when its rows come or go) are given the controller map
@@ -475,6 +475,15 @@ Progress:
   whether a page is the one the controller drives (the panel stack, the sleep screen and the control switch are the
   shell's); the trigger values the in-game menu shows are static on `ControllerPages` and left `IShellHost`. The way
   in from desktop controls' layout card (`GoTo` with the Desktop map place, `OpenDesktopMapSettings`) stays the shell's.
+- **≡ Options** (branch `game-options`). ≡ Options and what its rows open (power limits, artwork and its pickers, game
+  details, launch options, rename, hide, uninstall, achievements and the newest unlocks, refreshing art and the one-time
+  Xbox tile art offer) moved out of ShellPage into `GameOptionsPanels` (`Scarlett/Surfaces/GameOptions/`, one file per
+  part), which registers the built-in `game.action` rows with their IDs, order hints and predicates as they were.
+  It is given the registry, `SettingsSurface`, the game page, Home, the library feed, the loading screen and the tour, and
+  reaches the shell through `IShellHost`, which gained whether a panel is on the stack, the tab showing, text entry,
+  Change program's picker and the control switch's toggle; Settings → Storage is given it and uninstalls through it, so
+  `ISettingsHost.UninstallGame` is gone. The panel stack, text entry, adding games, launching, getting a store game,
+  the achievement toast and the control switch stay the shell's.
 
 Progress:
 - **Events and GameInfo** (branch `phase3-events`, alongside the phase 2 moves since it doesn't touch ShellPage or

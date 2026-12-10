@@ -4,7 +4,6 @@ using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
 using Scarlett.Surfaces;
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -93,15 +92,11 @@ namespace Scarlett.Pages
             }
         }
 
-        private static Game? InstalledFor(StoreItem s) => LibraryService.Games.FirstOrDefault(g =>
-            (s.Source == GameSource.Xbox && g.StoreId != null && g.StoreId.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) ||
-            (s.Source != GameSource.Xbox && g.Source == s.Source && g.SourceId == s.Id));
-
         /// <summary>Play it if installed, show its download if one is running, otherwise download it in Scarlett.</summary>
         private async Task GetStoreItemAsync(StoreItem s)
         {
-            if (InstalledFor(s) is Game installed) { _gamePage.OpenGame(installed); return; }
-            if (DownloadManager.Find(s) is DownloadJob job && job.Active) { OpenOptions(); return; }
+            if (GameOptionsPanels.InstalledFor(s) is Game installed) { _gamePage.OpenGame(installed); return; }
+            if (DownloadManager.Find(s) is DownloadJob job && job.Active) { _gameOptions.OpenOptions(); return; }
             if (s.Source == GameSource.Epic)
             {
                 try { _epicSignedIn = await Legendary.IsSignedInAsync(); }

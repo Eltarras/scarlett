@@ -1,4 +1,3 @@
-using Scarlett.Models;
 using System;
 
 namespace Scarlett.Surfaces
@@ -20,9 +19,6 @@ namespace Scarlett.Surfaces
 
         /// <summary>The Game Pass and Store lists load again: at once on the tab showing, the other when it is next shown.</summary>
         void RefreshStoreLists();
-
-        /// <summary>Uninstall a game once it was confirmed, with the toasts saying how it goes; Settings is built again after.</summary>
-        void UninstallGame(Game game);
 
         /// <summary>An Epic account is signed in, as last checked (when Settings opened, or by a sign-in).</summary>
         bool EpicSignedIn { get; }

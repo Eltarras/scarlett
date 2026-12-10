@@ -20,10 +20,13 @@ namespace Scarlett.Surfaces
     /// Settings → Storage: free space on each drive, and the installed store games by size or last played, each one
     /// uninstallable from here, a group of rows each. The order and the drive filter last for the session (no saved
     /// setting). The figures come from StorageService; the decisions (order, filter, totals, drive names) from
-    /// StorageCatalog. The uninstall itself is the shell's.
+    /// StorageCatalog. The uninstall itself is ≡ Options' (<see cref="GameOptionsPanels.UninstallGame"/>).
     /// </summary>
     internal sealed class StorageSettingsRows : SettingsRowsBase
     {
+        /// <summary>≡ Options' panels, which uninstall a game with the toasts saying how it goes.</summary>
+        private readonly GameOptionsPanels _gameOptions;
+
         /// <summary>The shell's thread, where measured sizes refresh the open Settings view.</summary>
         private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
 
@@ -33,7 +36,7 @@ namespace Scarlett.Surfaces
         private string? _storageDrive;
         private bool _storageHooked;
 
-        public StorageSettingsRows(SettingsRowsContext context) : base(context) { }
+        public StorageSettingsRows(SettingsRowsContext context, GameOptionsPanels gameOptions) : base(context) => _gameOptions = gameOptions;
 
         public override void Register()
         {
@@ -156,7 +159,7 @@ namespace Scarlett.Surfaces
                     string question = StorageService.SizeOf(game) is long bytes
                         ? L10n.Format("UninstallFrees01", game.Name, DownloadJob.Size(bytes))
                         : L10n.Format("Uninstall0", game.Name);
-                    Host.Confirm(PanelSide.Full, question, L10n.Get("Uninstall"), () => Shell.UninstallGame(game));
+                    Host.Confirm(PanelSide.Full, question, L10n.Get("Uninstall"), () => _gameOptions.UninstallGame(game));
                 },
             };
         }

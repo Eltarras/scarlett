@@ -27,7 +27,7 @@ namespace Scarlett.Pages
     /// ≡ opens options for the selected game; View opens the System panel (power + settings).
     /// This file holds the frame and input routing; see ShellPage.Panels.cs, and Scarlett/Surfaces for the tabs, the game
     /// page, the loading screen, the Quick Resume screen, the game menu, the living room's menus, the panel stack, the
-    /// Settings root, the welcome tour and the control switch's window moved out.
+    /// Settings root, the welcome tour, ≡ Options with what its rows open, and the control switch's window moved out.
     /// </summary>
     public sealed partial class ShellPage : UserControl
     {
@@ -117,11 +117,13 @@ namespace Scarlett.Pages
                 TabStripHost = TabStripHost, LibraryView = LibraryView, QrDock = QrDock, QrStripRow = QrStripRow,
             });
             _tour.Finished += OnWelcomeTourFinished;
+            // ≡ Options and what its rows open; Settings → Storage uninstalls through it. Its rows are registered below.
+            _gameOptions = new GameOptionsPanels(this, _contributions, _settings, _gamePage, _homeSurface, _libraryFeed, _launch, _tour);
             // After the screens are made, so what the shell lays out again comes after what they did themselves.
             FollowChangedSettings();
             RegisterTabs();
             RegisterSettingsCategories();
-            RegisterGameActions();
+            _gameOptions.RegisterGameActions();
             _tabs = _contributions.All(ShellContributions.Tabs);
             // Home is the tab from the start: ShowTab brings it up once the rest is ready.
             _surfaces.SetBase(_homeSurface);
@@ -173,7 +175,7 @@ namespace Scarlett.Pages
             _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
             _updateTimer.Start();
 
-            _clock.Tick += (_, _) => { UpdateStatus(); OfferArtworkRefresh(); };
+            _clock.Tick += (_, _) => { UpdateStatus(); _gameOptions.OfferArtworkRefresh(); };
             KeyDown += OnKeyDown;
             // Placed once the icons have a size (and again when a tab is hidden or shown), without the slide.
             TabStrip.SizeChanged += (_, _) => PlaceTabDot(animate: false);
@@ -231,7 +233,7 @@ namespace Scarlett.Pages
             _ = LibraryService.RefreshAsync(); // pick up anything installed or played meanwhile
             _ = AnnounceUpdateAsync();
             ShowWelcomeTourIfNeeded();
-            DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
+            DispatcherQueue.TryEnqueue(_gameOptions.OfferArtworkRefresh);
             // The checks need different states, and share one ask per session: never two panels at once.
             _ = CheckArmouryCrateAsync();
             _ = CheckGHelperControllerModeAsync();
@@ -410,7 +412,7 @@ namespace Scarlett.Pages
             {
                 case PadButton.LB: SwitchTab(-1); return;
                 case PadButton.RB: SwitchTab(+1); return;
-                case PadButton.Menu: OpenOptions(); return;
+                case PadButton.Menu: _gameOptions.OpenOptions(); return;
                 case PadButton.View: ToggleHomeMenu(); return;
             }
             if (_zone != Zone.Content && ZoneInput(b)) return;
@@ -526,7 +528,7 @@ namespace Scarlett.Pages
             tab.Activate();
             t = Lap("tab:activate", t);
             ShowWelcomeTourIfNeeded();
-            DispatcherQueue.TryEnqueue(OfferArtworkRefresh);
+            DispatcherQueue.TryEnqueue(_gameOptions.OfferArtworkRefresh);
             t = Lap("tab:tour", t);
             _homeSurface.LayoutRow();
             Lap("tab:homerow", t);
@@ -608,7 +610,7 @@ namespace Scarlett.Pages
 
         private void PrevTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(-1);
         private void NextTab_Tapped(object sender, TappedRoutedEventArgs e) => SwitchTab(+1);
-        private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => OpenOptions();
+        private void OptionsButton_Tapped(object sender, TappedRoutedEventArgs e) => _gameOptions.OpenOptions();
         private void Settings_Tapped(object sender, TappedRoutedEventArgs e) => OpenSettings();
         private void Power_Tapped(object sender, TappedRoutedEventArgs e) => OpenHomeMenu();
         private void Scrim_Tapped(object sender, TappedRoutedEventArgs e) => CloseAllPanels();
@@ -693,7 +695,5 @@ namespace Scarlett.Pages
             }
             else BatteryPanel.Visibility = Visibility.Collapsed;
         }
-
-        private static string Ago(long unix) => RelativeTime.Ago(unix);
     }
 }
