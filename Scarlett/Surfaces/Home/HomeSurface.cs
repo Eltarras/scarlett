@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Library;
@@ -189,6 +190,39 @@ namespace Scarlett.Surfaces
             RowHost.ManipulationDelta += RowHost_ManipulationDelta;
             PlayButton.Tapped += (_, _) => HomeInput(PadButton.A);
             Palette.Changed += OnColorsChanged;
+            HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting));
+            HostEvents.Bus.Subscribe<ArtworkCleared>(_ => ForgetHeroArt());
+        }
+
+        /// <summary>
+        /// A setting Home shows was changed in Settings (setting.changed): the part of Home it changes is drawn again. The
+        /// shell lays everything out again after this where a setting changes what Home lists (ShellPage.Settings.cs).
+        /// </summary>
+        private void OnSettingChanged(string setting)
+        {
+            switch (setting)
+            {
+                case nameof(ScarlettSettingsData.HideHomeGameLogos):
+                    ForgetHero();
+                    BuildRecentRow();
+                    break;
+                case nameof(ScarlettSettingsData.MinimalHomeUi):
+                    UpdateJumpLabel();
+                    UpdateHero();
+                    break;
+                case nameof(ScarlettSettingsData.HidePlayStats):
+                    ForgetHero();
+                    UpdateHeroMeta();
+                    break;
+                case nameof(ScarlettSettingsData.HomeQuickResume):
+                case nameof(ScarlettSettingsData.QuickResumeClipsWhere):
+                    RebuildQuickResume();
+                    break;
+                case nameof(ScarlettSettingsData.QuickResumeFrameHero):
+                    ForgetHero();
+                    UpdateHero();
+                    break;
+            }
         }
 
         // ShellPage.xaml's elements, by their names there.

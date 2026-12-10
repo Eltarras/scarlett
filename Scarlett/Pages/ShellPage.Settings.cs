@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -241,6 +242,62 @@ namespace Scarlett.Pages
         /// </summary>
         private void AddSettingsRows(string id, string category, int order, Func<IReadOnlyList<PadRow>> rows, Func<bool, bool>? visible = null) =>
             _contributions.Add(ShellContributions.SettingsRows, id, new SettingsRowGroup<PadRow>(category, _ => rows()), order, visible);
+
+        /// <summary>
+        /// A setting changed in Settings (setting.changed) is applied here first: this is subscribed before the screens
+        /// are made, and handlers run in the order they subscribed. Called by the constructor.
+        /// </summary>
+        private void ApplyChangedSettings() => HostEvents.Bus.Subscribe<SettingChanged>(_ => ApplySettings());
+
+        /// <summary>
+        /// What the shell does for a setting changed in Settings, after the screens have followed it themselves (Home and
+        /// the Library subscribe as they are made; this is subscribed after them): the frame's own parts (the tabs, the
+        /// name, the update dot), and laying every screen out again where a setting changes what they list. Called by
+        /// the constructor.
+        /// </summary>
+        private void FollowChangedSettings()
+        {
+            HostEvents.Bus.Subscribe<SettingChanged>(e => OnSettingChanged(e.Setting));
+            // Home has let go of the hero's art by now.
+            HostEvents.Bus.Subscribe<ArtworkCleared>(_ => Rebuild());
+        }
+
+        private void OnSettingChanged(string setting)
+        {
+            switch (setting)
+            {
+                case nameof(ScarlettSettingsData.HideGamePass):
+                case nameof(ScarlettSettingsData.HideStore):
+                case nameof(ScarlettSettingsData.HideFriends):
+                    ApplyVisibleTabs();
+                    break;
+                // What Home and the Library list, or how: laid out again.
+                case nameof(ScarlettSettingsData.HomeTileStyle):
+                case nameof(ScarlettSettingsData.RecentCount):
+                case nameof(ScarlettSettingsData.AchievementPopups):
+                case nameof(ScarlettSettingsData.HomeQuickResume):
+                case nameof(ScarlettSettingsData.HideEmulatedCartridges):
+                    Rebuild();
+                    break;
+                // Art that wasn't found without a key is looked for again.
+                case nameof(ScarlettSettingsData.SteamGridDbApiKey):
+                    ArtworkService.ClearMisses();
+                    Rebuild();
+                    break;
+                case nameof(ScarlettSettingsData.ProfileName):
+                    ApplyProfileName();
+                    break;
+                case nameof(ScarlettSettingsData.UpdateNotify):
+                    UpdateUpdateDot();
+                    break;
+                case nameof(ScarlettSettingsData.AutoUpdate):
+                    if (SettingsStore.Data.AutoUpdate) _ = AnnounceUpdateAsync();
+                    break;
+                case nameof(ScarlettSettingsData.DeviceProfile):
+                    ScheduleLivingRoomPowerHandBack();
+                    break;
+            }
+        }
 
         private void OpenSettings() => OpenSettingsAt(null);
 

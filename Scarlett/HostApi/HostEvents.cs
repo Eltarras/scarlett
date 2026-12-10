@@ -6,8 +6,9 @@ namespace Scarlett.HostApi
 {
     /// <summary>
     /// The launcher's event bus and the calls its sources make to feed it: LaunchMonitor, QuickResume, LibraryService and
-    /// the sleep coordinator each publish through one of these at the point where the change already happens. Nothing
-    /// subscribes yet; built-ins and plugins (phase 6) will. Events are built only when something listens, so a source
+    /// the sleep coordinator each publish through one of these at the point where the change already happens, and so
+    /// does Settings for a changed setting, which Scarlett's own screens follow. Nothing subscribes to the others yet;
+    /// built-ins and plugins (phase 6) will. Events are built only when something listens, so a source
     /// pays nothing for them until then. Threads and order: docs/host-events.md.
     /// </summary>
     internal static class HostEvents
@@ -61,6 +62,16 @@ namespace Scarlett.HostApi
 
         /// <summary>device.wake: running again after <see cref="DeviceSleep"/>, or Windows didn't sleep. UI thread.</summary>
         public static void DeviceWake(bool slept) => Bus.Publish(() => new DeviceWake(slept));
+
+        /// <summary>
+        /// setting.changed: a setting was changed in Settings and saved. UI thread. Handlers run before this returns, in
+        /// the order they subscribed: the shell's own first, then the screens', then what the shell lays out again.
+        /// </summary>
+        /// <param name="setting">The setting's name in ScarlettSettingsData.</param>
+        public static void SettingChanged(string setting) => Bus.Publish(() => new SettingChanged(setting));
+
+        /// <summary>artwork.cleared: the cached game art was deleted (Settings → Library → Re-download all artwork). UI thread.</summary>
+        public static void ArtworkCleared() => Bus.Publish(() => new ArtworkCleared());
 
         private static GameInfo Project(Game game) => GameInfo.From(game, PlayStats.SecondsPlayed(game));
 

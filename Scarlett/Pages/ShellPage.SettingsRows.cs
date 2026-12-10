@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
+using Scarlett.HostApi;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -24,10 +25,15 @@ namespace Scarlett.Pages
     // device profile or power control follow it. Next to each group, the summary line its category shows.
     public sealed partial class ShellPage
     {
-        private void SaveAndApply()
+        /// <summary>
+        /// A setting was changed: it's saved, and the screens that show it follow by themselves (setting.changed; the shell
+        /// applies the settings first, ShellPage.Settings.cs).
+        /// </summary>
+        /// <param name="setting">The setting's name in ScarlettSettingsData.</param>
+        private static void Saved(string setting)
         {
             SettingsStore.Save();
-            ApplySettings();
+            HostEvents.SettingChanged(setting);
         }
 
         // ── Home ────────────────────────────────────────────────────────
@@ -42,37 +48,37 @@ namespace Scarlett.Pages
                     PreviewDetail = L10n.Get("ThemeDescription"),
                     Options = HomeTheme.All.Select(theme => theme.Title).ToArray(),
                     Selected = () => Array.IndexOf(HomeTheme.All, HomeTheme.FromId(d.HomeTileStyle)),
-                    Choose = i => { d.HomeTileStyle = HomeTheme.All[i].Id; SaveAndApply(); Rebuild(); },
+                    Choose = i => { d.HomeTileStyle = HomeTheme.All[i].Id; Saved(nameof(d.HomeTileStyle)); },
                     Preview = () => HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
                     PreviewOption = i => HomePreview(d.HomeQuickResume, HomeTheme.All[i]) },
                 new() { Label = L10n.Get("GameLogos"), Glyph = "",
                     Detail = L10n.Get("GameLogosDescription"),
                     IsOn = () => !d.HideHomeGameLogos,
-                    Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; SaveAndApply(); _homeSurface.ForgetHero(); _homeSurface.BuildRecentRow(); } },
+                    Adjust = _ => { d.HideHomeGameLogos = !d.HideHomeGameLogos; Saved(nameof(d.HideHomeGameLogos)); } },
                 new() { Label = L10n.Get("MinimalUi"), Glyph = "",
                     Detail = L10n.Get("MinimalUiDescription"),
                     IsOn = () => d.MinimalHomeUi,
-                    Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; SaveAndApply(); _homeSurface.UpdateJumpLabel(); _homeSurface.UpdateHero(); } },
+                    Adjust = _ => { d.MinimalHomeUi = !d.MinimalHomeUi; Saved(nameof(d.MinimalHomeUi)); } },
                 new() { Label = L10n.Get("TimePlayedAndAchievements"), Glyph = "",
                     PreviewDetail = L10n.Get("TimePlayedAndAchievementsDescription"),
                     IsOn = () => !d.HidePlayStats,
-                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; SaveAndApply(); _homeSurface.ForgetHero(); _homeSurface.UpdateHeroMeta(); _librarySurface.Build(); ActiveSettings?.Rebuild(); } },
+                    Adjust = _ => { d.HidePlayStats = !d.HidePlayStats; Saved(nameof(d.HidePlayStats)); ActiveSettings?.Rebuild(); } },
                 .. AchievementPopupRows(),
                 new() { Label = L10n.Get("Clock"), Glyph = "", Detail = L10n.Get("ChooseTheTimeFormatInTheLauncherHeader"),
                     Options = new[] { L10n.Get("Text12Hour"), L10n.Get("Text24Hour") },
                     Selected = () => d.Clock24h ? 1 : 0,
-                    Choose = i => { d.Clock24h = i == 1; SaveAndApply(); } },
+                    Choose = i => { d.Clock24h = i == 1; Saved(nameof(d.Clock24h)); } },
                 PadRow.Section(L10n.Get("Tabs")),
                 new() { Label = L10n.Get("GamePassPage"), Glyph = "",
-                    IsOn = () => !d.HideGamePass, Adjust = _ => { d.HideGamePass = !d.HideGamePass; SaveAndApply(); ApplyVisibleTabs(); } },
+                    IsOn = () => !d.HideGamePass, Adjust = _ => { d.HideGamePass = !d.HideGamePass; Saved(nameof(d.HideGamePass)); } },
                 new() { Label = L10n.Get("StorePage"), Glyph = "",
-                    IsOn = () => !d.HideStore, Adjust = _ => { d.HideStore = !d.HideStore; SaveAndApply(); ApplyVisibleTabs(); } },
+                    IsOn = () => !d.HideStore, Adjust = _ => { d.HideStore = !d.HideStore; Saved(nameof(d.HideStore)); } },
                 new() { Label = L10n.Get("FriendsPage"), Glyph = "",
-                    IsOn = () => !d.HideFriends, Adjust = _ => { d.HideFriends = !d.HideFriends; SaveAndApply(); ApplyVisibleTabs(); } },
+                    IsOn = () => !d.HideFriends, Adjust = _ => { d.HideFriends = !d.HideFriends; Saved(nameof(d.HideFriends)); } },
                 PadRow.Section(L10n.Get("JumpBackIn")),
                 new() { Label = L10n.Get("GamesShown"), Glyph = "", Detail = L10n.Get("GamesShownDescription"), Stepper = true,
                     Value = () => d.RecentCount.ToString(),
-                    Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); SaveAndApply(); Rebuild(); } },
+                    Adjust = dir => { d.RecentCount = Math.Clamp(d.RecentCount + dir, 3, 30); Saved(nameof(d.RecentCount)); } },
             ];
         }
 
@@ -92,7 +98,7 @@ namespace Scarlett.Pages
                     Detail = L10n.Get("AchievementPopupsDescription"),
                     Options = new[] { L10n.Get("Off"), L10n.Get("AchievementPopupsAuto"), L10n.Get("AchievementPopupsAlways") },
                     Selected = () => Array.IndexOf(modes, AchievementPopupRule.ModeFor(d.AchievementPopups)),
-                    Choose = i => { d.AchievementPopups = modes[i]; SettingsStore.Save(); Rebuild(); } },
+                    Choose = i => { d.AchievementPopups = modes[i]; Saved(nameof(d.AchievementPopups)); } },
                 // Style and position only while there are pop-ups to show.
                 .. (AchievementPopupRule.ModeFor(d.AchievementPopups) == AchievementPopupRule.Off ? [] : AchievementPopupLookRows()),
             ];
@@ -285,16 +291,16 @@ namespace Scarlett.Pages
                     Choose = i =>
                     {
                         d.XboxButtonMenu = i == 1;
-                        SaveAndApply();
+                        Saved(nameof(d.XboxButtonMenu));
                         ActiveSettings?.Rebuild();
                     } });
             rows.Add(new() { Label = L10n.Get("InGameMenu"), Glyph = "",
                 Detail = DeviceProfile.IsLivingRoom ? L10n.Format("LivingRoomGameMenuShortcut", MenuButtonName) : L10n.Get("InGameMenuDescription"),
-                IsOn = () => d.InGameMenu, Adjust = _ => { d.InGameMenu = !d.InGameMenu; SaveAndApply(); } });
+                IsOn = () => d.InGameMenu, Adjust = _ => { d.InGameMenu = !d.InGameMenu; Saved(nameof(d.InGameMenu)); } });
             rows.Add(new() { Label = L10n.Get("PauseWhenTheMenuOpens"), Glyph = "", Indent = true,
                 Detail = L10n.Get("PauseWhenTheMenuOpensDescription"),
                 Note = () => d.InGameMenu ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("InGameMenu")),
-                IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; SaveAndApply(); } });
+                IsOn = () => d.InGameMenuPause, Adjust = _ => { d.InGameMenuPause = !d.InGameMenuPause; Saved(nameof(d.InGameMenuPause)); } });
 
             return rows.ToArray();
         }
@@ -333,27 +339,27 @@ namespace Scarlett.Pages
             [
                 new() { Label = L10n.Get("SuspendWhenSwitchingGames"), Glyph = "",
                     Detail = L10n.Get("SuspendWhenSwitchingGamesDescription"),
-                    IsOn = () => d.AutoSuspendOnSwitch, Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; SaveAndApply(); } },
+                    IsOn = () => d.AutoSuspendOnSwitch, Adjust = _ => { d.AutoSuspendOnSwitch = !d.AutoSuspendOnSwitch; Saved(nameof(d.AutoSuspendOnSwitch)); } },
                 .. ControllerReconnectRows(),
                 PadRow.Section(L10n.Get("OnHome")),
                 new() { Label = L10n.Get("Position"), Glyph = "",
                     PreviewDetail = L10n.Get("PositionDescription"),
                     Options = QuickResumePositionLabels(),
                     Selected = () => Math.Max(0, Array.IndexOf(QuickResumePositions, d.HomeQuickResume)),
-                    Choose = i => { d.HomeQuickResume = QuickResumePositions[i]; SaveAndApply(); _homeSurface.RebuildQuickResume(); Rebuild(); },
+                    Choose = i => { d.HomeQuickResume = QuickResumePositions[i]; Saved(nameof(d.HomeQuickResume)); },
                     Preview = () => HomePreview(d.HomeQuickResume, HomeTheme.FromId(d.HomeTileStyle)),
                     PreviewOption = i => HomePreview(QuickResumePositions[i], HomeTheme.FromId(d.HomeTileStyle)) },
                 new() { Label = L10n.Get("Background"), Glyph = "",
                     Detail = L10n.Get("BackgroundDescription"),
                     Options = new[] { L10n.Get("FrozenFrame"), L10n.Get("GameArt") },
                     Selected = () => d.QuickResumeFrameHero ? 0 : 1,
-                    Choose = i => { d.QuickResumeFrameHero = i == 0; SaveAndApply(); _homeSurface.ForgetHero(); _homeSurface.UpdateHero(); } },
+                    Choose = i => { d.QuickResumeFrameHero = i == 0; Saved(nameof(d.QuickResumeFrameHero)); } },
                 PadRow.Section(L10n.Get("Clips")),
                 new() { Label = L10n.Get("GameplayClips"), Glyph = "",
                     Detail = L10n.Get("GameplayClipsDescription"),
                     Options = ClipPlaceLabels(),
                     Selected = () => Math.Max(0, Array.IndexOf(ClipPlaces, d.QuickResumeClipsWhere)),
-                    Choose = i => { d.QuickResumeClipsWhere = ClipPlaces[i]; SaveAndApply(); _homeSurface.RebuildQuickResume(); } },
+                    Choose = i => { d.QuickResumeClipsWhere = ClipPlaces[i]; Saved(nameof(d.QuickResumeClipsWhere)); } },
                 new() { Label = L10n.Get("ClipStarts"), Glyph = "", Stepper = true, Indent = true,
                     Detail = L10n.Get("ClipStartsDescription"),
                     Note = () => d.ClipsRecord ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("GameplayClips")),
@@ -363,7 +369,7 @@ namespace Scarlett.Pages
                         var order = new[] { 0, 5, 10, 15, 20, 30 };
                         int i = Math.Max(0, Array.IndexOf(order, d.QuickResumeClipOffset));
                         d.QuickResumeClipOffset = order[Math.Clamp(i + dir, 0, order.Length - 1)];
-                        SaveAndApply();
+                        Saved(nameof(d.QuickResumeClipOffset));
                     } },
             ];
         }
@@ -433,7 +439,7 @@ namespace Scarlett.Pages
                 Adjust = dir =>
                 {
                     if (!d.DisabledSources.Remove(name)) d.DisabledSources.Add(name);
-                    SaveAndApply();
+                    Saved(nameof(d.DisabledSources));
                     _ = LibraryService.ForceRefreshAsync();
                 },
             };
@@ -452,13 +458,13 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("EmulatedCartridges"), Glyph = "",
                     Detail = L10n.Get("EmulatedCartridgesDescription"),
                     IsOn = () => !d.HideEmulatedCartridges,
-                    Adjust = _ => { d.HideEmulatedCartridges = !d.HideEmulatedCartridges; SaveAndApply(); Rebuild(); } },
+                    Adjust = _ => { d.HideEmulatedCartridges = !d.HideEmulatedCartridges; Saved(nameof(d.HideEmulatedCartridges)); } },
                 PadRow.Section(L10n.Get("Maintenance")),
                 new() { Label = L10n.Get("RefreshLibraryNow"), Glyph = "", Detail = L10n.Get("ScanYourSourcesForChanges"),
                     Invoke = () => { _ = LibraryService.ForceRefreshAsync(); ShowToast(L10n.Get("RefreshingLibrary")); } },
                 new() { Label = L10n.Get("ReDownloadAllArtwork"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("ReDownloadAllArtworkDescription"),
-                    Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); _homeSurface.ForgetHeroArt(); Rebuild(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
+                    Invoke = () => Confirm(PanelSide.Full, L10n.Get("DeleteAllCachedArtworkAndDownloadItAgain"), L10n.Get("ReDownload"), () => { ArtworkService.ClearAll(); HostEvents.ArtworkCleared(); ShowToast(L10n.Get("DownloadingArtwork")); }) },
                 new() { Label = L10n.Get("RefreshStoreLists"), Glyph = "", Detail = L10n.Get("ReloadTheStoreAndGamePassListings"),
                     Invoke = () => { _gamePassFeed.Invalidate(); _storeFeed.Invalidate(); if (ShowingTab == _gamePassSurface) _gamePassFeed.Load(force: true); if (ShowingTab == _storeSurface) _storeFeed.Load(force: true); ShowToast(L10n.Get("StoreListsWillRefresh")); } },
                 new() { Label = L10n.Get("EpicInstallFolder"), Glyph = "", Fact = true, Value = () => Legendary.InstallBase },
@@ -484,7 +490,7 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("YourName"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("YourNameDescription"),
                     Value = () => d.ProfileName ?? Environment.UserName,
-                    Invoke = () => EditText(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; SaveAndApply(); ApplyProfileName(); }) },
+                    Invoke = () => EditText(L10n.Get("YourName"), Environment.UserName, d.ProfileName, v => { d.ProfileName = v; Saved(nameof(d.ProfileName)); }) },
                 new() { Label = L10n.Get("EpicGamesAccount"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("EpicGamesAccountDescription"),
                     Value = () => _epicSignedIn ? L10n.Get("SignedIn") : L10n.Get("NotSignedIn"), Invoke = () => OpenEpicSignIn(null) },
@@ -504,11 +510,11 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("SteamGridDBAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("SteamGridDBAPIKeyDescription"),
                     Value = () => KeyState(d.SteamGridDbApiKey),
-                    Invoke = () => EditText(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; SaveAndApply(); ArtworkService.ClearMisses(); Rebuild(); }) },
+                    Invoke = () => EditText(L10n.Get("SteamGridDBAPIKey"), "steamgriddb.com → Preferences → API", d.SteamGridDbApiKey, v => { d.SteamGridDbApiKey = v; Saved(nameof(d.SteamGridDbApiKey)); }) },
                 new() { Label = L10n.Get("IsThereAnyDealAPIKey"), Glyph = "", OpensPage = true,
                     Detail = L10n.Get("LookUpEpicAndGOGPricesInYourCurrency"),
                     Value = () => KeyState(d.IsThereAnyDealKey),
-                    Invoke = () => EditText(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; SaveAndApply(); }) },
+                    Invoke = () => EditText(L10n.Get("IsThereAnyDealAPIKey"), "isthereanydeal.com → Apps → API key", d.IsThereAnyDealKey, v => { d.IsThereAnyDealKey = v; Saved(nameof(d.IsThereAnyDealKey)); }) },
             ];
         }
 
@@ -565,10 +571,10 @@ namespace Scarlett.Pages
                     Choose = i =>
                     {
                         d.DeviceProfile = DeviceProfile.All[i].Id;
-                        SaveAndApply();
+                        // The shell hands power back on a living-room PC once the profile stops changing.
+                        Saved(nameof(d.DeviceProfile));
                         // Categories and rows follow the profile (living-room rows, power, hold shortcuts, the controller).
                         ActiveSettings?.Rebuild();
-                        ScheduleLivingRoomPowerHandBack();
                     } },
                 new() { Label = L10n.Get("Language"), Glyph = "", OpensPage = true, Detail = L10n.Get("LanguageDescription"),
                     Value = () => AppLanguage.Override is { Length: > 0 } tag ? AppLanguage.Name(tag) : L10n.Get("WindowsDefaultLanguage"),
@@ -576,7 +582,7 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("InterfaceSize"), Glyph = "",
                     Detail = DeviceProfile.IsLivingRoom ? L10n.Get("InterfaceSizeLivingRoomDescription") : L10n.Get("InterfaceSizeDescription"),
                     Value = () => $"{d.InterfaceSize}%", Stepper = true,
-                    Adjust = dir => { d.InterfaceSize = InterfaceScale.Step(d.InterfaceSize, dir); SaveAndApply(); } },
+                    Adjust = dir => { d.InterfaceSize = InterfaceScale.Step(d.InterfaceSize, dir); Saved(nameof(d.InterfaceSize)); } },
                 new() { Label = L10n.Get("SettingsLayout"), Glyph = "", Detail = L10n.Get("SettingsLayoutDescription"),
                     Options = new[] { L10n.Get("Sidebar"), L10n.Get("Tiles") },
                     Selected = () => SettingsHubLayout ? 1 : 0,
@@ -590,7 +596,7 @@ namespace Scarlett.Pages
                     PreviewOption = i => GameMenuSchematic.Draw(i == 1),
                     Choose = i => GameMenuSurface.SaveGameMenuLayout(i == 1 ? MenuLayout.SideRail : MenuLayout.TopBar) },
                 new() { Label = L10n.Get("NavigationSounds"), Glyph = "", Detail = L10n.Get("NavigationSoundsDescription"),
-                    IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; SaveAndApply(); } },
+                    IsOn = () => d.Sounds, Adjust = _ => { d.Sounds = !d.Sounds; Saved(nameof(d.Sounds)); } },
                 DeviceProfile.IsLivingRoom
                     ? new() { Label = L10n.Get("StartScarlettAtSignIn"), Glyph = "",
                         Detail = L10n.Get("StartScarlettAtSignInDescription"), Enabled = _livingRoomStartup != null,
@@ -632,10 +638,10 @@ namespace Scarlett.Pages
                 new() { Label = L10n.Get("RepairScarlett"), Glyph = "", Invoke = RepairScarlett },
                 new() { Label = L10n.Get("UpdateMessages"), Glyph = "",
                     Detail = L10n.Get("UpdateMessagesDescription"),
-                    IsOn = () => d.UpdateNotify, Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; SaveAndApply(); UpdateUpdateDot(); } },
+                    IsOn = () => d.UpdateNotify, Adjust = _ => { d.UpdateNotify = !d.UpdateNotify; Saved(nameof(d.UpdateNotify)); } },
                 new() { Label = L10n.Get("InstallUpdatesAutomatically"), Glyph = "",
                     Detail = L10n.Get("InstallUpdatesAutomaticallyDescription"),
-                    IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; SaveAndApply(); if (d.AutoUpdate) _ = AnnounceUpdateAsync(); } },
+                    IsOn = () => d.AutoUpdate, Adjust = dir => { d.AutoUpdate = !d.AutoUpdate; Saved(nameof(d.AutoUpdate)); } },
                 new() { Label = L10n.Get("WhatSNew"), Glyph = "", Detail = L10n.Get("OpenTheReleaseNotesOnGitHub"),
                     Invoke = () => _ = OpenUriAsync(UpdateCheck.ReleasesPage) },
                 .. DriverUpdateRows(),
