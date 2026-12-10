@@ -927,6 +927,14 @@ namespace Scarlett
                 RunDeviceFunction(run);
                 return;
             }
+            if (WindowsXboxOverlay.Way() == "nowait")
+            {
+                // Developer: a driver is keeping the button from Windows. Run at once; the look for Windows' screen only logs.
+                RunDeviceFunction(run);
+                try { await WindowsXboxOverlay.CloseAsync(() => _xboxDown); }
+                catch (Exception ex) { DebugLogger.Log($"[XboxButton] looking for Windows' screen failed: {ex.Message}"); }
+                return;
+            }
             _xboxClosingWindows = true;
             try { await WindowsXboxOverlay.CloseAsync(() => _xboxDown); }
             catch (Exception ex) { DebugLogger.Log($"[XboxButton] closing Windows' screen failed: {ex.Message}"); }

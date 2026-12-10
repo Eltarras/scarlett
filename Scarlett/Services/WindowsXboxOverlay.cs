@@ -33,6 +33,22 @@ namespace Scarlett.Services
         }
 
         /// <summary>
+        /// Developer: how Windows' screen is closed, one word in LocalState\dev-xbox-close, read at each press: wing (the
+        /// default), close, none, or nowait (the button's function runs at once and Windows' screen is only looked for,
+        /// for trying a driver that keeps the button from Windows).
+        /// </summary>
+        internal static string Way()
+        {
+            try
+            {
+                var file = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-xbox-close");
+                if (System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Trim().ToLowerInvariant() is { Length: > 0 } named) return named;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+            return "wing";
+        }
+
+        /// <summary>
         /// Wait for Windows' screen for the Xbox button and close it. Returns once it is gone, or once it is clear none
         /// came. <paramref name="buttonDown"/> says whether the button is still held: Windows may open its screen for a
         /// long press only when its own hold time is up or on release.
@@ -66,13 +82,7 @@ namespace Scarlett.Services
             // Win + G is Game Bar's own switch. Never a key meant for the window in front, such as Escape: Game Bar
             // shows without coming to the front, so the game or Home would get it. A developer can name another way
             // in LocalState\dev-xbox-close (wing, close or none), read at each press.
-            string way = "wing";
-            try
-            {
-                var file = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "dev-xbox-close");
-                if (System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Trim().ToLowerInvariant() is { Length: > 0 } named) way = named;
-            }
-            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+            string way = Way();
             long sent = Environment.TickCount64;
             switch (way)
             {

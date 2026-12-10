@@ -69,7 +69,7 @@ namespace Scarlett.Services
         /// there) and Game Bar opened all the same. While off, the Controller panel doesn't list the button, Scarlett
         /// doesn't watch it and Windows' Game Bar setting is left alone, whatever an earlier build saved for it.
         /// </summary>
-        internal const bool XboxButtonOffered = false;
+        internal const bool XboxButtonOffered = true; // trial build: on to try the button with a driver hiding the controller from Windows' shell
 
         /// <summary>
         /// A value only the Xbox button's slots can have, and their default: Windows keeps the button (a press opens
