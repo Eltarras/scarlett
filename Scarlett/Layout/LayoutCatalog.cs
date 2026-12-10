@@ -428,6 +428,8 @@ namespace Scarlett.Layout
                 {
                     "gamemenu.context", "gamemenu.tabs", "gamemenu.tab", "gamemenu.cursor", "gamemenu.actions", "gamemenu.tiles",
                     "gamemenu.switch-to", "gamemenu.power-mode",
+                    // Quick access, the card: its Game tab's sections and the lists in them.
+                    "gamemenu.game.sections", "gamemenu.open-now", "gamemenu.recent", "gamemenu.apps",
                 },
                 new[]
                 {
@@ -436,6 +438,7 @@ namespace Scarlett.Layout
                     Required("gamemenu.close"), Required("gamemenu.tab.previous"), Required("gamemenu.tab.next"), Optional("gamemenu.tab.select"),
                     Optional("gamemenu.select"), Optional("gamemenu.switch-to.select"), Optional("gamemenu.power.previous"),
                     Optional("gamemenu.power.next"), Optional("gamemenu.back-to-scarlett"),
+                    Optional("gamemenu.open-now.running.select"), Optional("gamemenu.recent.start"), Optional("gamemenu.full-menu"),
                 }),
 
             // Tokens only in the first theme release, so nothing is required of a layout yet.
