@@ -28,6 +28,7 @@ namespace Scarlett.Tests
         [Fact]
         public void TheFlagOnlyMovesWhenThePadDoes()
         {
+            PadFace.Reset();
             int changes = 0;
             void Watch() => changes++;
             PadFace.Changed += Watch;
@@ -48,6 +49,58 @@ namespace Scarlett.Tests
             {
                 PadFace.Changed -= Watch;
             }
+        }
+
+        [Fact]
+        public void TheFacesFollowThePadLastTouched()
+        {
+            PadFace.Reset();
+            PadFace.Set(true); // a PlayStation pad is connected: its faces, as they always were
+            Assert.True(PadFace.PlayStation);
+
+            int changes = 0;
+            void Watch() => changes++;
+            PadFace.Changed += Watch;
+            try
+            {
+                PadFace.Used(false); // the Xbox pad beside it is touched: its faces take over
+                Assert.False(PadFace.PlayStation);
+                Assert.Equal(1, changes);
+
+                PadFace.Set(true); // the PlayStation pad is still connected: the touched pad's faces stay
+                Assert.False(PadFace.PlayStation);
+                Assert.Equal(1, changes);
+
+                PadFace.Used(true); // the PlayStation pad is touched too: its faces come back
+                Assert.True(PadFace.PlayStation);
+                Assert.Equal(2, changes);
+            }
+            finally
+            {
+                PadFace.Changed -= Watch;
+            }
+        }
+
+        [Fact]
+        public void TheTouchedPadKeepsItsFacesWhenTheOtherLeaves()
+        {
+            PadFace.Reset();
+            PadFace.Used(true); // the PlayStation pad was touched last...
+            Assert.True(PadFace.PlayStation);
+
+            PadFace.Set(false); // ...and it is the one unplugged: the faces fall back to the pad that stays
+            Assert.False(PadFace.PlayStation);
+        }
+
+        [Fact]
+        public void UntilOneIsTouchedTheConnectedPadSpellsTheFaces()
+        {
+            PadFace.Reset();
+            PadFace.Set(true);  // nothing touched yet: the connected pad's faces, as before
+            Assert.True(PadFace.PlayStation);
+
+            PadFace.Set(false); // it left with nothing ever touched: the other kind's faces
+            Assert.False(PadFace.PlayStation);
         }
     }
 }

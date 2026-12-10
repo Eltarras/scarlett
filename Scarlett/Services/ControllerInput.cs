@@ -107,11 +107,13 @@ namespace Scarlett.Services
                     used |= InUse(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.RightX / 32768.0, state.RightY / 32768.0,
                         state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
                     AddReading(b, state.LeftX / 32768.0, state.LeftY / 32768.0, state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
+                    NoteUsed(false, b, state.LeftTrigger / 255.0, state.RightTrigger / 255.0);
                 }
                 // XInput only reaches the app in front, and the game is in front: the controller's raw HID reports do reach us.
                 // (BackgroundGamepad tells UserActivity about them itself.)
                 var raw = BackgroundGamepad.Current;
                 AddReading(raw.Buttons, raw.X, raw.Y, raw.LeftTrigger, raw.RightTrigger);
+                NoteUsed(false, raw.Buttons, raw.LeftTrigger, raw.RightTrigger);
             }
             else
             {
@@ -120,11 +122,13 @@ namespace Scarlett.Services
                     var r = pad.GetCurrentReading();
                     used |= InUse(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.RightThumbstickX, r.RightThumbstickY, r.LeftTrigger, r.RightTrigger);
                     AddReading(r.Buttons, r.LeftThumbstickX, r.LeftThumbstickY, r.LeftTrigger, r.RightTrigger);
+                    NoteUsed(false, r.Buttons, r.LeftTrigger, r.RightTrigger);
                 }
             }
             // A PlayStation pad (DualSenseInput's raw HID reports, whatever is in front; it tells UserActivity itself).
             var dualsense = DualSenseInput.Current;
             AddReading(dualsense.Buttons, dualsense.X, dualsense.Y, dualsense.LeftTrigger, dualsense.RightTrigger);
+            NoteUsed(true, dualsense.Buttons, dualsense.LeftTrigger, dualsense.RightTrigger);
             // Sleep when idle: any use of the controller counts, the right stick and small movements too.
             if (used) UserActivity.Note();
 
@@ -190,6 +194,17 @@ namespace Scarlett.Services
         internal static bool InUse(GamepadButtons b, double lx, double ly, double rx, double ry, double lt, double rt) =>
             b != GamepadButtons.None || lt > ActivityTrigger || rt > ActivityTrigger
             || Math.Abs(lx) > ActivityStick || Math.Abs(ly) > ActivityStick || Math.Abs(rx) > ActivityStick || Math.Abs(ry) > ActivityStick;
+
+        /// <summary>
+        /// A controller showed a button or a trigger squeezed: the button faces become that pad's
+        /// (PadFace), whichever kind it is — the prompts follow the pad being used, not whichever is
+        /// connected. Sticks are left out — a pad at rest can drift, and drift must not take the faces
+        /// from the pad in use — and a trigger counts past the same pull that presses LT and RT.
+        /// </summary>
+        private static void NoteUsed(bool playStation, GamepadButtons b, double lt, double rt)
+        {
+            if (b != GamepadButtons.None || lt > TriggerThreshold || rt > TriggerThreshold) PadFace.Used(playStation);
+        }
 
         private static bool IsDirection(PadButton b) =>
             b is PadButton.Up or PadButton.Down or PadButton.Left or PadButton.Right;
