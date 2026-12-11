@@ -246,6 +246,7 @@ namespace Scarlett.Tests
                 ["afmf"] = TileCategory.Graphics, ["lossless"] = TileCategory.Graphics,
                 ["ov"] = TileCategory.Overlay, ["ovpos"] = TileCategory.Overlay,
                 ["vol"] = TileCategory.System, ["charge"] = TileCategory.System, ["desk"] = TileCategory.System,
+                ["builtin"] = TileCategory.System,
                 ["wifi"] = TileCategory.Connections, ["bt"] = TileCategory.Connections, ["plane"] = TileCategory.Connections,
                 ["winset"] = TileCategory.Connections,
             };
