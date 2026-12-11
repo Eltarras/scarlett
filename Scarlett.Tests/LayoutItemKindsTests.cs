@@ -352,7 +352,7 @@ namespace Scarlett.Tests
                 At_(Validate(Layout("library", LibraryList.Replace("game-row", "store-tile")))).Single(p => p.IsError).Message);
 
             // A template placed inside one is read for the same item.
-            Assert.Contains("reads \"name\" (in \"friend-row\")",
+            Assert.Contains("the template \"nested\" reads \"art.avatar\" (in \"friend-row\"), \"name\" (in \"friend-row\")",
                 At_(Validate(Layout("library", LibraryList.Replace("game-row", "nested")))).Single(p => p.IsError).Message);
 
             // A template node for the friend picked, and a text reading a field of it.
