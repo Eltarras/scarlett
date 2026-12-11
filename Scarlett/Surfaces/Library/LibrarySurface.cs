@@ -138,10 +138,182 @@ namespace Scarlett.Surfaces
         {
             if (!_dirty || !_host.LauncherIsActive || _host.IsShowing(this)) return;
             _dirty = false;
+            _warmNext = WarmPiece.Start;
             try { BuildCore(); }
             catch (Exception ex) { DebugLogger.Log($"[CRASH/library] {ex}"); }
             // Not on screen: as for a tab you have switched away from, what was decoded for it stays.
             _grid.SetActive(false, keepArtwork: true);
+        }
+
+        // ── Built ahead in pieces ───────────────────────────────────────
+        //
+        // Building the page in one go behind Home took 50 ms in the VM (several frames at 7 W), and a press that came
+        // meanwhile waited for all of it. The shell's warm-up (WarmStep) now builds it in pieces a frame or so apart, each a
+        // few ms: the lists of games and the record's achievements read off the UI thread, the model laid out, the titles
+        // grouped, the rail's counts, the rail, the listing, its tiles (made and kept a couple of ms at a time, so the grid
+        // finds them kept), and last the grid given its tiles. The page stays out of date (_dirty) until the last piece,
+        // so a tab shown partway is built in one go as it shows, exactly as without the warm-up. Every change that makes
+        // the page out of date (Build, ShowNext, LeaveDownloads) is counted (_changes): pieces begun before one start over.
+
+        private enum WarmPiece { Start, Data, LayOut, Titles, Counts, Rail, List, Items, Grid }
+
+        // About this much of the UI thread for a piece that works through a list (the rail's counts, the tiles).
+        private const double WarmPieceMs = 2;
+        // The lists and achievements read off the UI thread are waited for at most this long, then read as a build reads them.
+        private const long WarmDataWaitMs = 2000;
+
+        private WarmPiece _warmNext;
+        private int _changes, _warmFor;
+        private Task<KeptAchievements?>? _warmData;
+        private long _warmDataAt;
+        /// <summary>How many times this round read ahead (once more when a press held the rest back until what was read is stale).</summary>
+        private int _warmDataReads;
+        /// <summary>The last piece only waited for what is read off the UI thread (timed as warm:library:wait).</summary>
+        private bool _warmWaited;
+        private int _warmCount, _warmTile;
+        private LibraryListing? _warmListing;
+        private string? _warmFocusKey;
+
+        public bool WarmStep()
+        {
+            if (!_dirty || !_host.LauncherIsActive || _host.IsShowing(this))
+            {
+                _warmNext = WarmPiece.Start;
+                return false;
+            }
+            if (_warmNext == WarmPiece.Start || _warmFor != _changes)
+            {
+                _warmFor = _changes;
+                _warmNext = WarmPiece.Data;
+                _warmData = null;
+                _warmDataReads = 0;
+                _warmListing = null;
+            }
+            long t = FrameProbe.Stamp();
+            var piece = _warmNext;
+            _warmWaited = false;
+            bool more;
+            try { more = BuildPiece(); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[CRASH/library] {ex}");
+                // As a build that failed in one go: not tried again until something changes.
+                _dirty = false;
+                _warmNext = WarmPiece.Start;
+                more = false;
+            }
+            // Not on screen: as for a tab you have switched away from, what was decoded for it stays.
+            _grid.SetActive(false, keepArtwork: true);
+            FrameProbe.AddWorkSince(_warmWaited ? "warm:library:wait" : "warm:library:" + piece.ToString().ToLowerInvariant(), t);
+            return more;
+        }
+
+        /// <summary>The next piece of the page built ahead (<see cref="_warmNext"/>). Returns whether there is more.</summary>
+        private bool BuildPiece()
+        {
+            switch (_warmNext)
+            {
+                case WarmPiece.Data:
+                {
+                    // The lists of games are made again after a library change (names looked up in the registry and Steam's
+                    // files), and the achievements read the record and the accounts' files: both away from the UI thread.
+                    bool achievements = !SettingsStore.Data.HidePlayStats;
+                    long plays = System.Threading.Interlocked.Read(ref _playVersion), at = Environment.TickCount64;
+                    _warmDataAt = at;
+                    _warmDataReads++;
+                    _warmData = Task.Run<KeptAchievements?>(() =>
+                    {
+                        var games = LibraryService.Games;
+                        _ = LibraryService.Hidden;
+                        return achievements ? new KeptAchievements(games, plays, at, AchievementGamesIn(games)) : null;
+                    });
+                    _warmNext = WarmPiece.LayOut;
+                    return true;
+                }
+                case WarmPiece.LayOut:
+                {
+                    if (_warmData is { IsCompleted: false } && Environment.TickCount64 - _warmDataAt < WarmDataWaitMs)
+                    {
+                        _warmWaited = true;
+                        return true;
+                    }
+                    if (_warmData is { IsCompletedSuccessfully: true, Result: { } read })
+                    {
+                        // A press held this piece back until the achievements read are about to be read again anyway:
+                        // read them again ahead (once), rather than on the UI thread as the model lays out.
+                        if (Environment.TickCount64 - read.At > AchievementRecheckMs / 2 && _warmDataReads < 2)
+                        {
+                            _warmNext = WarmPiece.Data;
+                            return true;
+                        }
+                        // Kept as AchievementGamesInLibrary keeps its own, so laying out finds it (unless the games or the
+                        // record changed meanwhile: then it reads them again itself, as it always did).
+                        _keptAchievements = read;
+                    }
+                    else if (_warmData is { IsFaulted: true } failed) DebugLogger.Log($"[Library] reading ahead failed: {failed.Exception?.GetBaseException().Message}");
+                    _warmData = null;
+                    LayOutModel();
+                    _warmNext = WarmPiece.Titles;
+                    return true;
+                }
+                case WarmPiece.Titles:
+                    _ = _feed.Entries; // grouped once per library change
+                    _warmCount = 0;
+                    _warmNext = WarmPiece.Counts;
+                    return true;
+                case WarmPiece.Counts:
+                {
+                    // The built-in collections keep their counts (LibraryListingMemo), so the rail finds them counted. A
+                    // plugin's collection isn't counted here: its code would run twice.
+                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var sections = _model.Sections;
+                    while (_warmCount < sections.Count)
+                    {
+                        string id = sections[_warmCount++];
+                        if (_model.IsBuiltIn(id)) _model.Count(id);
+                        if (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds >= WarmPieceMs) break;
+                    }
+                    if (_warmCount >= sections.Count) _warmNext = WarmPiece.Rail;
+                    return true;
+                }
+                case WarmPiece.Rail:
+                    if (!BuildHead())
+                    {
+                        WarmBuilt(); // Downloads: its list was drawn with the rail
+                        return false;
+                    }
+                    _warmNext = WarmPiece.List;
+                    return true;
+                case WarmPiece.List:
+                    (_warmListing, _warmFocusKey) = ListGrid();
+                    _warmTile = 0;
+                    _warmNext = WarmPiece.Items;
+                    return true;
+                case WarmPiece.Items:
+                {
+                    var listing = _warmListing!;
+                    _warmTile = KeepItems(_model.Section ?? LibraryViewModel.Installed, listing, listing.Shape == LibraryTileShape.Icon, _warmTile, WarmPieceMs);
+                    if (_warmTile >= listing.Tiles.Count) _warmNext = WarmPiece.Grid;
+                    return true;
+                }
+                case WarmPiece.Grid:
+                    BuildGrid(_warmListing!, _warmFocusKey);
+                    WarmBuilt();
+                    // A download's count that changed after the rail was drawn (written in place only once the page is built).
+                    UpdateDownloadsCount();
+                    return false;
+                default:
+                    _warmNext = WarmPiece.Start;
+                    return false;
+            }
+        }
+
+        /// <summary>The last piece is through: the page is up to date.</summary>
+        private void WarmBuilt()
+        {
+            _dirty = false;
+            _warmNext = WarmPiece.Start;
+            _warmListing = null;
         }
 
         public bool HandleInput(PadButton b)
@@ -206,6 +378,7 @@ namespace Scarlett.Surfaces
         public void Build()
         {
             _dirty = true;
+            _changes++;
             if (!_host.IsShowing(this)) _host.WarmSoon(this);
             if (!_host.IsShowing(this) || !_host.LauncherIsActive || _host.PageOrMenuOpen) return;
             _dirty = false;
@@ -224,6 +397,7 @@ namespace Scarlett.Surfaces
         {
             _model.ShowNext(id);
             _dirty = true;
+            _changes++;
         }
 
         /// <summary>Back to the games when Downloads is in view (the Library button goes to the games).</summary>
@@ -232,6 +406,7 @@ namespace Scarlett.Surfaces
             if (!InDownloads) return;
             _model.Run(LibraryViewModel.SelectSection, 0);
             _dirty = true;
+            _changes++;
         }
 
         /// <summary>
@@ -429,9 +604,30 @@ namespace Scarlett.Surfaces
 
         private void BuildCore()
         {
-            long started = FrameProbe.Stamp(), t = started;
+            long started = FrameProbe.Stamp();
+            LayOutModel();
+            if (BuildHead())
+            {
+                var (listing, focusKey) = ListGrid();
+                BuildGrid(listing, focusKey);
+            }
+            FrameProbe.AddWorkSince("lib:build", started);
+        }
+
+        /// <summary>The model lays the rail out again from the registry and the library as they are now.</summary>
+        private void LayOutModel()
+        {
+            long t = FrameProbe.Stamp();
             _model.LayOut();
             FrameProbe.AddWorkSince("lib:layout", t);
+        }
+
+        /// <summary>
+        /// The rail, and the grid or Downloads in its place, for the picked entry. Returns whether the grid follows (it
+        /// doesn't in Downloads, whose list is drawn here).
+        /// </summary>
+        private bool BuildHead()
+        {
             // What the view does specially goes by the entry's ID; a collection it doesn't know is drawn as Installed is.
             var section = _model.Section ?? LibraryViewModel.Installed;
             BuildRail();
@@ -443,23 +639,31 @@ namespace Scarlett.Surfaces
             _sortHint.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
             _search.Visibility = downloads ? Visibility.Collapsed : Visibility.Visible;
             _host.UpdateFooter();
-            if (downloads)
-            {
-                BuildDownloads();
-                FrameProbe.AddWorkSince("lib:build", started);
-                return;
-            }
+            if (!downloads) return true;
+            BuildDownloads();
+            return false;
+        }
 
+        /// <summary>What the picked entry lists now, and the key of the tile the cursor is on (it stays on it).</summary>
+        private (LibraryListing Listing, string? FocusKey) ListGrid()
+        {
             string? focusKey = LibraryViewModel.TileKey(_grid.Current?.Tag);
-            string query = _model.Query;
-            t = FrameProbe.Stamp();
+            long t = FrameProbe.Stamp();
             var listing = _model.List();
             FrameProbe.AddWorkSince("lib:list", t);
+            return (listing, focusKey);
+        }
+
+        /// <summary>The grid's tiles for <paramref name="listing"/>, the line above it, and X Sort and filter's words.</summary>
+        private void BuildGrid(LibraryListing listing, string? focusKey)
+        {
+            var section = _model.Section ?? LibraryViewModel.Installed;
+            string query = _model.Query;
             bool icons = listing.Shape == LibraryTileShape.Icon;
             // Cartridges and cases come wide and tall: the Emulated list uses square cells so both fit.
             bool cellsChanged = LayOutCells(icons ? GridCells.Icons
                 : section == LibraryViewModel.Emulated && !SettingsStore.Data.HideEmulatedCartridges ? GridCells.Squares : GridCells.Covers);
-            t = FrameProbe.Stamp();
+            long t = FrameProbe.Stamp();
             var items = Items(section, listing, icons);
             FrameProbe.AddWorkSince("lib:items", t);
             // The titles may be new objects (a change to the library groups them again): the cursor stays on the same one by its key.
@@ -487,7 +691,6 @@ namespace Scarlett.Surfaces
             // X Sort and filter shows where X opens it.
             _sortHint.Visibility = _model.HasSort ? Visibility.Visible : Visibility.Collapsed;
             SetText(_sortText, SortName(_model.Sort) + (_model.StoreFilter is GameSource sfx && section != LibraryViewModel.Emulated ? "  ·  " + StoreName(sfx) : ""));
-            FrameProbe.AddWorkSince("lib:build", started);
         }
 
         private static void SetText(TextBlock block, string text)
@@ -550,24 +753,12 @@ namespace Scarlett.Surfaces
         /// <summary>The grid's tiles for a listing, kept ones where they show the same thing.</summary>
         private List<CoverItem> Items(string section, LibraryListing listing, bool icons)
         {
-            var entries = _feed.Entries;
-            bool cartridges = !SettingsStore.Data.HideEmulatedCartridges;
-            if (!ReferenceEquals(entries, _keptItemsEntries) || cartridges != _keptItemsCartridges || _keptItems.Count > MaxKeptItems)
-            {
-                _keptItems.Clear();
-                _keptItemsEntries = entries;
-                _keptItemsCartridges = cartridges;
-            }
+            FollowKeptItems();
             var items = new List<CoverItem>(listing.Tiles.Count);
             var used = new HashSet<CoverItem>(listing.Tiles.Count);
             foreach (var tile in listing.Tiles)
             {
-                var key = KeyOf(section, tile, icons);
-                if (!_keptItems.TryGetValue(key, out var item) || !Keepable(item))
-                {
-                    item = icons ? IconItem(section, tile) : Cover(section, tile);
-                    _keptItems[key] = item;
-                }
+                var item = KeptItem(section, tile, icons);
                 // A tile listed twice gets an object of its own the second time: the grid finds a tapped tile by its object.
                 if (!used.Add(item))
                 {
@@ -577,6 +768,48 @@ namespace Scarlett.Surfaces
                 items.Add(item);
             }
             return items;
+        }
+
+        /// <summary>The kept tiles go when the titles are grouped again or the cartridges setting changes (see above), or past a few thousand.</summary>
+        private void FollowKeptItems()
+        {
+            var entries = _feed.Entries;
+            bool cartridges = !SettingsStore.Data.HideEmulatedCartridges;
+            if (!ReferenceEquals(entries, _keptItemsEntries) || cartridges != _keptItemsCartridges || _keptItems.Count > MaxKeptItems)
+            {
+                _keptItems.Clear();
+                _keptItemsEntries = entries;
+                _keptItemsCartridges = cartridges;
+            }
+        }
+
+        /// <summary>The kept tile for <paramref name="tile"/>, made and kept when there is none that can be shown again.</summary>
+        private CoverItem KeptItem(string section, LibraryTile tile, bool icons)
+        {
+            var key = KeyOf(section, tile, icons);
+            if (!_keptItems.TryGetValue(key, out var item) || !Keepable(item))
+            {
+                item = icons ? IconItem(section, tile) : Cover(section, tile);
+                _keptItems[key] = item;
+            }
+            return item;
+        }
+
+        /// <summary>
+        /// Makes and keeps a listing's tiles from <paramref name="from"/> on, for about <paramref name="budgetMs"/>, so that
+        /// <see cref="Items"/> finds them kept; returns where it stopped (the listing's length when it got through).
+        /// </summary>
+        private int KeepItems(string section, LibraryListing listing, bool icons, int from, double budgetMs)
+        {
+            FollowKeptItems();
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            int at = from;
+            while (at < listing.Tiles.Count)
+            {
+                KeptItem(section, listing.Tiles[at++], icons);
+                if (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds >= budgetMs) break;
+            }
+            return at;
         }
 
         /// <summary>A kept tile can be shown again unless its art was looked for and not found (then it's looked for again).</summary>
@@ -672,6 +905,18 @@ namespace Scarlett.Surfaces
             long plays = System.Threading.Interlocked.Read(ref _playVersion), now = Environment.TickCount64;
             if (_keptAchievements is { } kept && ReferenceEquals(kept.Games, games) && kept.Plays == plays && now - kept.At < AchievementRecheckMs)
                 return kept.Shown;
+            var shown = AchievementGamesIn(games);
+            _keptAchievements = new KeptAchievements(games, plays, now, shown);
+            return shown;
+        }
+
+        /// <summary>
+        /// The record's games among <paramref name="games"/>, the latest first. Touches no view and nothing of this page
+        /// but what it is given: the warm-up runs it off the UI thread (the record and the lists of games lock themselves;
+        /// the accounts it looks for read a few files).
+        /// </summary>
+        private static List<(Game Game, AchievementGameSummary Summary)> AchievementGamesIn(IReadOnlyList<Game> games)
+        {
             var byKey = new Dictionary<string, Game>();
             foreach (var g in games)
                 if (PlayStats.AchievementKey(g) is string key) byKey.TryAdd(key, g);
@@ -679,7 +924,6 @@ namespace Scarlett.Surfaces
             var seen = new HashSet<string>();
             foreach (var s in PlayStats.AchievementGames())
                 if (byKey.TryGetValue(s.GameKey, out var g) && seen.Add(s.GameKey)) shown.Add((g, s));
-            _keptAchievements = new KeptAchievements(games, plays, now, shown);
             return shown;
         }
 

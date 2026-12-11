@@ -55,7 +55,11 @@ namespace Scarlett.Surfaces
             feed.Changed += () =>
             {
                 if (_host.IsShowing(this)) Show();
-                else _host.WarmSoon(this);
+                else
+                {
+                    _changes++; // a build ahead under way starts over
+                    _host.WarmSoon(this);
+                }
             };
         }
 
@@ -79,6 +83,104 @@ namespace Scarlett.Surfaces
         public void Warm()
         {
             if (!IsBuilt()) Build();
+        }
+
+        // ── Built ahead in pieces ───────────────────────────────────────
+        //
+        // Building the page behind Home took 25–36 ms in the VM in one go (more with a long list, and several frames at
+        // 7 W), and a press that came meanwhile waited for all of it. The shell's warm-up (WarmStep) builds it in pieces a
+        // frame or so apart instead: whether it needs building (the friends' key), the frame (chips, the empty list, the
+        // spotlight) put in the page, the list's lines a couple of ms at a time (each lot laid out in its own frame), and
+        // last the spotlight and the selection. The page doesn't count as built (_builtKey) until the last piece, so a tab
+        // shown partway is built in one go as it shows (Show), exactly as without the warm-up. The friends changing
+        // (_changes) starts the pieces over; a build in one go overtakes them.
+
+        private enum WarmPiece { Start, Key, Frame, Rows, Finish }
+
+        // About this much of the UI thread for each lot of the list's lines.
+        private const double WarmPieceMs = 2;
+
+        private WarmPiece _warmNext;
+        private int _changes, _warmFor;
+        private string? _warmKey;
+        private StackPanel? _warmList;
+        private List<FriendLine>? _warmLines;
+        private int _warmLine;
+
+        public bool WarmStep()
+        {
+            if (_host.IsShowing(this))
+            {
+                _warmNext = WarmPiece.Start;
+                return false;
+            }
+            if (_warmNext == WarmPiece.Start || _warmFor != _changes)
+            {
+                _warmFor = _changes;
+                _warmNext = WarmPiece.Key;
+            }
+            long t = FrameProbe.Stamp();
+            var piece = _warmNext;
+            bool more;
+            try { more = BuildPiece(); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[CRASH/friends] {ex}");
+                more = false;
+            }
+            if (!more)
+            {
+                _warmNext = WarmPiece.Start;
+                _warmList = null;
+                _warmLines = null;
+            }
+            FrameProbe.AddWorkSince("warm:friends:" + piece.ToString().ToLowerInvariant(), t);
+            return more;
+        }
+
+        /// <summary>The next piece of the page built ahead (<see cref="_warmNext"/>). Returns whether there is more.</summary>
+        private bool BuildPiece()
+        {
+            switch (_warmNext)
+            {
+                case WarmPiece.Key:
+                    _warmKey = BuiltKey();
+                    if (_warmKey == _builtKey && _view.Children.Count > 0) return false; // built from the friends as they are
+                    _warmNext = WarmPiece.Frame;
+                    return true;
+                case WarmPiece.Frame:
+                {
+                    _model.Refresh();
+                    _builtKey = null; // partway: showing the tab now builds it in one go
+                    var (root, list) = NewFrame();
+                    _view.Children.Clear();
+                    _view.Children.Add(root);
+                    _warmList = list;
+                    _warmLines = Lines();
+                    _warmLine = 0;
+                    _warmNext = WarmPiece.Rows;
+                    return true;
+                }
+                case WarmPiece.Rows:
+                {
+                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var lines = _warmLines!;
+                    while (_warmLine < lines.Count)
+                    {
+                        _warmList!.Children.Add(Line(lines[_warmLine++]));
+                        if (System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds >= WarmPieceMs) break;
+                    }
+                    if (_warmLine >= lines.Count) _warmNext = WarmPiece.Finish;
+                    return true;
+                }
+                case WarmPiece.Finish:
+                    ShowSpotlight();
+                    RefreshFocus();
+                    _builtKey = _warmKey;
+                    return false;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>
@@ -220,8 +322,25 @@ namespace Scarlett.Surfaces
 
         private void Build()
         {
+            _warmNext = WarmPiece.Start; // overtakes a build ahead under way
             _model.Refresh();
+            var (root, list) = NewFrame();
+            foreach (var line in Lines()) list.Children.Add(Line(line));
 
+            _view.Children.Clear();
+            _view.Children.Add(root);
+
+            ShowSpotlight();
+            RefreshFocus();
+            _builtKey = BuiltKey();
+        }
+
+        /// <summary>
+        /// The page's frame: the filter chips over the list (empty: the caller fills it, see <see cref="Lines"/>) on the left,
+        /// the spotlight on the right. The rows of the page before are let go.
+        /// </summary>
+        private (Grid Root, StackPanel List) NewFrame()
+        {
             var root = new Grid { ColumnSpacing = 28 };
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(430) });
             root.ColumnDefinitions.Add(new ColumnDefinition());
@@ -235,19 +354,6 @@ namespace Scarlett.Surfaces
             _statuses.Clear();
             _ringRow = _fillRow = -1; // the new rows have neither
             var list = new StackPanel { Spacing = 2, Padding = new Thickness(0, 0, 8, 8) };
-            void Section(string title, IReadOnlyList<Person> group, bool green = false)
-            {
-                if (group.Count == 0) return;
-                list.Children.Add(new TextBlock
-                {
-                    Text = $"{title} · {group.Count}", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(12, 10, 0, 4),
-                    Foreground = green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
-                });
-                foreach (var p in group) list.Children.Add(FriendRow(p));
-            }
-            Section(L10n.Get("PlayingNow"), _model.Playing, green: true);
-            Section(L10n.Get("Online"), _model.Online);
-            Section(L10n.Get("Offline"), _model.Offline);
             _scroll = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollMode = ScrollMode.Enabled };
             Grid.SetRow(_scroll, 1);
             left.Children.Add(_scroll);
@@ -256,14 +362,34 @@ namespace Scarlett.Surfaces
             _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
             Grid.SetColumn(_spotlight, 1);
             root.Children.Add(_spotlight);
-
-            _view.Children.Clear();
-            _view.Children.Add(root);
-
-            ShowSpotlight();
-            RefreshFocus();
-            _builtKey = BuiltKey();
+            return (root, list);
         }
+
+        /// <summary>A line of the list: a group's header (its title, green for those playing) or a friend's row.</summary>
+        private readonly record struct FriendLine(string Header, bool Green, Person? Person);
+
+        /// <summary>The list's lines in order: playing, online and offline, each a header and its friends (a group with none is left out).</summary>
+        private List<FriendLine> Lines()
+        {
+            var lines = new List<FriendLine>();
+            void Section(string title, IReadOnlyList<Person> group, bool green = false)
+            {
+                if (group.Count == 0) return;
+                lines.Add(new FriendLine($"{title} · {group.Count}", green, null));
+                foreach (var p in group) lines.Add(new FriendLine("", false, p));
+            }
+            Section(L10n.Get("PlayingNow"), _model.Playing, green: true);
+            Section(L10n.Get("Online"), _model.Online);
+            Section(L10n.Get("Offline"), _model.Offline);
+            return lines;
+        }
+
+        /// <summary>A line's view: the header's words, or the friend's row (which <see cref="_rows"/> takes in).</summary>
+        private FrameworkElement Line(FriendLine line) => line.Person is { } p ? FriendRow(p) : new TextBlock
+        {
+            Text = line.Header, FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold, Margin = new Thickness(12, 10, 0, 4),
+            Foreground = line.Green ? Palette.AccentBrush : new SolidColorBrush(Palette.TextSecondary),
+        };
 
         private Border FriendRow(Person p)
         {

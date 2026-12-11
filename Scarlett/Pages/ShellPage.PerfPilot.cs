@@ -41,7 +41,18 @@ namespace Scarlett.Pages
         {
             // What Scarlett builds ahead while idle (tabs, the menu over Home, Options) is held back during a walk: wait for
             // it first, as a user would have, so the walk measures what they get. At most 60 s.
-            for (int waited = 0; waited < 60000 && (_warmTimer is { IsRunning: true } || _warmAgain.Count > 0); waited += 500) await Wait(500);
+            // In a VM Windows may not count Scarlett in front, which pauses the warm-up: the walk runs what is left itself,
+            // a piece every 50 ms, as the idle timer would.
+            _perfWarming = true;
+            try
+            {
+                for (int waited = 0; waited < 60000 && (_warmStep < _views.Length * 2 || _warmMore != null || _warmAgain.Count > 0); waited += 50)
+                {
+                    WarmNextTab();
+                    await Wait(50);
+                }
+            }
+            finally { _perfWarming = false; }
             await Wait(3000); // the menu's own steps run a few frames apart after the shell asked
             _perfRunning = true;
             DebugLogger.Log("[Frame] walk start");
