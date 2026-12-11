@@ -265,10 +265,12 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheLegionGoIgnoresAStoredSecondary()
+        public void TheLegionGoRunsAStoredSecondaryAndTheGoSHasNone()
         {
+            // The Go has buttons that can hold the layer (Secondary function role); the Go S has none, so its press runs.
             var s = DeviceButtons.WithSecondary(null, CC, Of(HoldShortcuts.Screenshot));
-            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Menu), DeviceButtons.ForPress(s, DeviceButtonFamily.LegionGo, CC, Game, layerHeld: true));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.Screenshot), DeviceButtons.ForPress(s, DeviceButtonFamily.LegionGo, CC, Game, layerHeld: true));
+            Assert.Equal<DeviceFunction?>(Of(DeviceButtons.Menu), DeviceButtons.ForPress(s, DeviceButtonFamily.LegionGoS, CC, Game, layerHeld: true));
         }
 
         // ------------------------------------------------------------------ hold
@@ -283,12 +285,12 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheLegionGoHasNoHolds()
+        public void TheLegionGoHoldsNothingUntilAHoldIsSet()
         {
             var s = DeviceButtons.WithBase(null, true, CC, DeviceSlot.Hold, Of(HoldShortcuts.Screenshot));
             Assert.Null(DeviceButtons.ForHold(null, DeviceButtonFamily.LegionGo, CC, Game));
             Assert.Null(DeviceButtons.ForHold(null, DeviceButtonFamily.LegionGo, Lib, null));
-            Assert.Null(DeviceButtons.ForHold(s, DeviceButtonFamily.LegionGo, CC, Game));
+            Assert.Equal<DeviceFunction?>(Of(HoldShortcuts.Screenshot), DeviceButtons.ForHold(s, DeviceButtonFamily.LegionGo, CC, Game));
         }
 
         [Fact]

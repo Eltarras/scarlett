@@ -658,12 +658,13 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.Fsr4Tile, TileCategory.Graphics, 500, c => c.Device.Fsr4 && !c.Device.LivingRoom),
             Tile(GameMenuViewModel.FrameGenTile, TileCategory.Graphics, 600, c => c.Device.FrameGen && !c.Device.LivingRoom),
             // The card's Command Center tab only. The frame rate limit is one of the full menu's Performance rows, there
-            // only where Scarlett controls the power. Desktop controls are about what is in front: not over Home.
+            // only where Scarlett controls the power.
             Tile(GameMenuViewModel.FrameLimitTile, TileCategory.Performance, 700, c => c.Card && c.Device.Power && c.Device.FrameLimit),
+            // The player's own Lossless Scaling, beside a library game only (it acts on the game in front).
+            Tile(GameMenuViewModel.LosslessTile, TileCategory.Graphics, 800, c => c.Beside && c.Device.Lossless && c.Device.LibraryGame, size: TileSize.Wide),
+            // Desktop controls are about what is in front: not over Home.
             Tile(GameMenuViewModel.DesktopControlsTile, TileCategory.System, 900, c => c.Beside && c.Device.DesktopControls),
             Tile(GameMenuViewModel.RefreshRateTile, TileCategory.Display, 1000, c => c.Card),
-            // The player's own Lossless Scaling, beside a library game only (it acts on the game in front).
-            Tile(GameMenuViewModel.LosslessTile, TileCategory.Graphics, 1050, c => c.Beside && c.Device.Lossless && c.Device.LibraryGame, size: TileSize.Wide),
             // The card's board only, when added: each a settings row of the full menu's Performance or System tab, where
             // the device has it.
             Tile(GameMenuViewModel.ResolutionTile, TileCategory.Display, 1100, c => c.Card),

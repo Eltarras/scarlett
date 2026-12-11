@@ -182,9 +182,10 @@ namespace Scarlett.Tests
         [Fact]
         public void HandingBackTurnsFullFanSpeedOffOnlyWhenScarlettTurnedItOn()
         {
-            Assert.DoesNotContain("0x04020000", Change(enabled: true));
-            Assert.Contains("SetFeatureValue([uint32]0x04020000, [uint32]0)",
-                LegionScripts.ChangeScript(true, "user", HelperPath, "", Slot, fullFanOff: true));
+            // The helper itself (written out by the handoff) has its own full-speed request, so look for the handoff's line.
+            const string fanOff = "LENOVO_OTHER_METHOD | Select-Object -First 1).SetFeatureValue([uint32]0x04020000, [uint32]0)";
+            Assert.DoesNotContain(fanOff, Change(enabled: true));
+            Assert.Contains(fanOff, LegionScripts.ChangeScript(true, "user", HelperPath, Helper, Slot, fullFanOff: true));
         }
 
         [Theory]
@@ -287,14 +288,21 @@ namespace Scarlett.Tests
 
         private static string Run(string command)
         {
-            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(command));
-            using var process = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -EncodedCommand " + encoded)
+            // From a file: the helper script has outgrown a command line (32,767 characters, -EncodedCommand doubles it).
+            string file = Path.Combine(Path.GetTempPath(), "scarlett-run-" + Guid.NewGuid().ToString("N") + ".ps1");
+            File.WriteAllText(file, command, new System.Text.UTF8Encoding(true));
+            try
             {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            })!;
-            string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-            process.WaitForExit();
-            return output.Trim();
+                using var process = Process.Start(new ProcessStartInfo("powershell.exe",
+                    "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + file + "\"")
+                {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                })!;
+                string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                return output.Trim();
+            }
+            finally { File.Delete(file); }
         }
     }
 }
