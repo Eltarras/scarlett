@@ -150,7 +150,32 @@ namespace Scarlett.Layout
     /// action it carries (a part's own too).
     /// </summary>
     internal sealed record PlanRegion(string? Id, string Type, string? Name, string Path, IReadOnlyDictionary<string, IReadOnlyList<MoveTarget>> Moves,
-        IReadOnlyDictionary<string, string> Buttons, IReadOnlyList<string> Carries);
+        IReadOnlyDictionary<string, string> Buttons, IReadOnlyList<string> Carries)
+    {
+        /// <summary>
+        /// A region the renderer draws itself (a button, a list, a carousel drawn from its tile;
+        /// <see cref="LayoutCatalog.IsGeneric"/>): its bound actions run when the layout's host presses them.
+        /// </summary>
+        public bool Generic { get; init; }
+
+        /// <summary>
+        /// The button (<c>activate</c>, <c>x</c>, <c>y</c>, <c>menu</c>) a press of A, X, Y or ≡ runs on a generic region,
+        /// or null when the press isn't one of those or the region binds nothing to it.
+        /// </summary>
+        public string? ButtonFor(Scarlett.Services.PadButton press)
+        {
+            if (!Generic) return null;
+            string? button = press switch
+            {
+                Scarlett.Services.PadButton.A => "activate",
+                Scarlett.Services.PadButton.X => "x",
+                Scarlett.Services.PadButton.Y => "y",
+                Scarlett.Services.PadButton.Menu => "menu",
+                _ => null,
+            };
+            return button != null && Buttons.ContainsKey(button) ? button : null;
+        }
+    }
 
     /// <summary>A variant of a surface's layout resolved for drawing: the file it came from, its tree, the templates it draws and its regions.</summary>
     internal sealed record LayoutPlan(string File, string Surface, string Variant, PlanNode Root)
@@ -451,16 +476,21 @@ namespace Scarlett.Layout
             {
                 var buttons = new Dictionary<string, string>(StringComparer.Ordinal);
                 var carries = new List<string>();
+                string? items = node.Binds.GetValueOrDefault("items");
+                bool generic = surface != null && LayoutCatalog.IsGeneric(node.Type, surface.Id, items);
+                // A generic region's actions are carried only where something presses them; elsewhere they are kept as
+                // its buttons but run nowhere, so nothing counts them as reachable.
+                bool runs = surface == null || LayoutCatalog.RunsBoundActions(node.Type, surface.Id, items);
                 if (LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec))
                     foreach (var (name, action) in node.Binds)
                         if (spec.Properties.TryGetValue(name, out var property) && property.Kind == PropertyKind.Action)
                         {
                             buttons[name] = action;
-                            carries.Add(action);
+                            if (runs) carries.Add(action);
                         }
                 if (node.Type == "part" && node.Name != null && surface != null && surface.Parts.TryGetValue(node.Name, out var part))
                     carries.AddRange(part.Carries);
-                into.Add(new PlanRegion(node.Id, node.Type, node.Name, node.Path, node.Moves, buttons, carries));
+                into.Add(new PlanRegion(node.Id, node.Type, node.Name, node.Path, node.Moves, buttons, carries) { Generic = generic });
             }
             for (int i = 0; i < node.Children.Count; i++) Regions(node.Children[i], surface, into);
         }

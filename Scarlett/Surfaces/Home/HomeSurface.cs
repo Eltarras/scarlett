@@ -73,7 +73,7 @@ namespace Scarlett.Surfaces
     /// shell keeps the cursor: on Home it can also be on the hero's buttons or the Quick Resume cards. The game page, the
     /// resume screen, ≡ Options and the panels are the shell's, reached through <see cref="IShellHost"/>.
     /// </summary>
-    internal sealed class HomeSurface : ISurface, IOptionsSurface, IFocusSurface
+    internal sealed class HomeSurface : ISurface, IOptionsSurface, IFocusSurface, ILayoutSurface
     {
         private static SolidColorBrush RingBrush => Palette.FocusRingBrush;
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -311,6 +311,9 @@ namespace Scarlett.Surfaces
         /// <summary>Home's regions for the shell's one cursor, from the layout drawn now.</summary>
         public FocusGraph Focus { get; private set; } = null!;
 
+        /// <summary>The layout drawn now when it isn't Scarlett Default's: its buttons and lists run what they bind to A, X, Y and ≡ through the shell.</summary>
+        public RenderedLayout? Drawn => _layout;
+
         /// <summary>The region is Quick Resume's strip or panel (the shell tells Home when the cursor goes there).</summary>
         public bool IsQuickResume(string? region) => _regions.IsQuickResume(region);
 
@@ -363,9 +366,13 @@ namespace Scarlett.Surfaces
 
             RefreshStripRing();
             UpdateRowRing();
-            // Under another layout its main region shows the cursor itself (a list's pick in its focused state), and so
-            // does a carousel or list of Quick Resume's games the layout draws in the strip's place.
-            _layout?.ShowCursor(_host.HasFocus(this) ? _main : StripHasCursor ? _layout!.Region(_host.Cursor(this).Region!) : null);
+            // Under another layout a region it draws itself shows the cursor itself: the main list's pick in its focused
+            // state, a carousel or list of Quick Resume's games in the strip's place, a button's ring.
+            if (_layout != null)
+            {
+                string? at = _host.Cursor(this).Region;
+                _layout.ShowCursor(_host.HasFocus(this) ? _main : at != null && _layout.Region(at) is { Plan.Generic: true } drawn ? drawn : null);
+            }
         }
 
         // ── Asked for by the shell ──────────────────────────────────────
@@ -1887,10 +1894,12 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>
-        /// A press while Home is drawn from a layout other than Scarlett Default's. The main region (the list of games)
-        /// runs the presses along its axis through its bound actions; the buttons and Quick Resume keep Home's own
-        /// handling inside them. A press a region can't use goes where the layout's named moves say (through the
-        /// shell's cursor), and on from the frame's content when the layout names none: Up to the header.
+        /// A press while Home is drawn from a layout other than Scarlett Default's. A region the layout draws itself (the
+        /// list of games, a button) runs the presses along its axis through its bound <c>previous</c> and <c>next</c>;
+        /// A, X, Y and ≡ on it were run by the shell when it binds them (<see cref="RenderedLayout.Press"/>), so here they
+        /// do nothing. The hero's buttons and Quick Resume keep Home's own handling inside them. A press a region can't use
+        /// goes where the layout's named moves say (through the shell's cursor), and on from the frame's content when the
+        /// layout names none: Up to the header.
         /// </summary>
         private bool LayoutInput(PadButton b)
         {
@@ -1915,22 +1924,26 @@ namespace Scarlett.Surfaces
                     return true;
                 }
             }
-            else if (from == _regions.Main && _main != null)
+            else if (_layout!.Region(from) is { } drawn && (drawn.Plan.Generic || from == _regions.Main))
             {
                 string? step = _regions.Inside(from, b);
-                if (step != null && _main.Run(step))
+                if (step != null && drawn.Run(step))
                 {
-                    OnHomeFocusChanged();
+                    if (from == _regions.Main) OnHomeFocusChanged();
+                    else _host.MoveCursor(from);
                     return true;
                 }
                 if (step == null && !move)
                 {
-                    switch (b)
-                    {
-                        case PadButton.A: _main.Run("activate"); break;
-                        case PadButton.Y: _main.Run("y"); break;
-                        case PadButton.X: _main.Run("x"); break;
-                    }
+                    // Home's own row placed by another layout isn't one the layout draws, so the shell left its A, X
+                    // and Y to Home: they run its bound actions here, as before.
+                    if (!drawn.Plan.Generic)
+                        switch (b)
+                        {
+                            case PadButton.A: drawn.Run("activate"); break;
+                            case PadButton.Y: drawn.Run("y"); break;
+                            case PadButton.X: drawn.Run("x"); break;
+                        }
                     return true;
                 }
             }

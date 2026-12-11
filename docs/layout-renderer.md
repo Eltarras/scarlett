@@ -827,6 +827,17 @@ tiles and rows byte-for-byte what they are, and still lets a theme redesign any 
 
 - A focusable node names the actions its buttons run: `activate` for A, and optionally `x`, `y`, `menu`.
   Smart primitives also name their moves (`previous`, `next`).
+- Who presses them. A part and a control a screen supplies (Home's row, the Library's rail, grid and search bar, the
+  shelves, a panel's list) run their own actions. A region the renderer draws itself (a `button`, a `list`, a
+  `carousel` drawn from its tile: `LayoutCatalog.IsGeneric`) runs what it binds through the surface's model: with the
+  cursor on it, A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` from the shell (`RenderedLayout.Press`, before ≡
+  would open Options), and the presses along a list's or carousel's axis its `previous` and `next` from the screen
+  (Home's `LayoutInput`). A press it binds nothing to is the screen's, as before. This works on a surface whose cursor
+  is the launcher's and that hands the shell its drawing (`ILayoutSurface`): Home today, under a theme's layout; a tab
+  joins when it is drawn from a theme's layout and hands its drawing over (and is added to
+  `LayoutCatalog.RunsGenericActions`). The game page, Settings and the in-game menu have input of their own: each would
+  need its input code to ask its drawn layout the same way (`Press` with the region it has the cursor on), which none
+  does, so a generic region there runs nothing.
 - LB / RB, ≡, View, B and the Settings and power buttons stay global. A layout can't unbind them. Where a region
   has no use of its own for B (Home's buttons and Quick Resume, the Library's rail, the header), it sends B on as the
   `back` move (section 7).
@@ -903,7 +914,9 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   is a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too)
   from `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the
   one taken. A Required action no reached region carries is an error at the variant, which names the regions that
-  carry it if no move leads to them. Any other region no move leads to is a warning at its path. A variant with no
+  carry it if no move leads to them. A generic region's bound actions count only on a surface where something presses
+  them (`LayoutCatalog.RunsBoundActions`, section 6): a button binding a Friends action carries nothing yet, so the
+  walk reports that action out of reach. Any other region no move leads to is a warning at its path. A variant with no
   start, or one that isn't spatial and has several regions and no named moves, is left to the on-screen check, with a
   warning when it has Required actions. A spatial variant is checked here only for what it names (each target a
   region); what the named moves don't reach is walked after drawing. The moves that go on from the frame aren't in a
@@ -1069,7 +1082,7 @@ The generic nodes, as the renderer draws them:
 - `shape` is a `Border` with its fill, stroke and corners. `scroll` scrolls its one child in one direction, with no
   scroll bar.
 - `button` draws its children and its `text` with the highlight's ring around them while it has the cursor; its
-  actions run through its region.
+  actions run through its region (section 6, "Who presses them").
 - `template` draws its template for the item its `data` feed gives, again whenever that feed changes, keeping its
   states.
 - `list` draws a template per item in a scroll, again when its items feed changes; when its selected feed changes it

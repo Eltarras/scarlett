@@ -864,7 +864,10 @@ namespace Scarlett.Layout
             return spec.TakesCursor;
         }
 
-        /// <summary>The actions a region runs: those its properties bind, and a part's own.</summary>
+        /// <summary>
+        /// The actions a region runs: those its properties bind, and a part's own. A generic region's bound actions count
+        /// only on a surface where something presses them (<see cref="LayoutCatalog.RunsBoundActions"/>).
+        /// </summary>
         internal static IEnumerable<string> Carries(LayoutNode node, SurfaceSpec surface)
         {
             if (!LayoutCatalog.NodeTypes.TryGetValue(node.Type, out var spec)) yield break;
@@ -874,6 +877,7 @@ namespace Scarlett.Layout
                     foreach (var action in part.Carries) yield return action;
                 yield break;
             }
+            if (!LayoutCatalog.RunsBoundActions(node.Type, surface.Id, node.Text("items"))) yield break;
             foreach (var (name, value) in node.Properties)
                 if (spec.Properties.TryGetValue(name, out var property) && property.Kind == PropertyKind.Action && value.IsString)
                     yield return value.Text!;

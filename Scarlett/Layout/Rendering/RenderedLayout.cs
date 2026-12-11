@@ -67,6 +67,19 @@ namespace Scarlett.Layout.Rendering
         public RenderedRegion? Region(string id) => _regionsById.TryGetValue(id, out var region) ? region : null;
 
         /// <summary>
+        /// A press of A, X, Y or ≡ with the cursor on <paramref name="regionId"/>: when that is a region the layout draws
+        /// itself (a button, a list, a carousel from its tile) and it binds an action to the press, the action runs on the
+        /// surface's model and the press is used (true), whether or not the action had anything to do. Anything else is
+        /// left to the screen (false). Allocates nothing.
+        /// </summary>
+        public bool Press(string? regionId, Scarlett.Services.PadButton press)
+        {
+            if (regionId == null || Region(regionId) is not { } region || region.Plan.ButtonFor(press) is not string button) return false;
+            region.Run(button);
+            return true;
+        }
+
+        /// <summary>
         /// Shows the cursor on <paramref name="region"/> (null: on none of this layout's regions): a button's ring, and a
         /// list's picked item in its template's <c>focused</c> state. Parts and smart primitives draw their own focus.
         /// </summary>
