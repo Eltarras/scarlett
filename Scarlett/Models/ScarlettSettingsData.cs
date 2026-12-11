@@ -259,6 +259,9 @@ namespace Scarlett.Models
         /// <summary>The same for Windows' "View + Menu as Guide button in apps".</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? WindowsViewAndMenuBefore { get; set; }
+        /// <summary>The same for Windows' swipe in from the left screen edge, off while Scarlett's own opens Quick access (WindowsLeftEdgeSwipe).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? WindowsLeftEdgeBefore { get; set; }
         /// <summary>Games frozen by Quick Resume (kept so a restarted Scarlett can still resume them).</summary>
         public List<SuspendedGame> Suspended { get; set; } = new();
         /// <summary>Games the user marked as "can't suspend" (online / anti-cheat).</summary>

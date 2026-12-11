@@ -191,6 +191,12 @@ namespace Scarlett.Pages
         /// <summary>Close the quick menu (<see cref="GameMenuSurface.CloseQuickMenu"/>).</summary>
         internal void CloseQuickMenu(string why, bool giveBack) => _gameMenu.CloseQuickMenu(why, giveBack);
 
+        /// <summary>The quick menu keeps its place without the focus for this long (<see cref="GameMenuSurface.HoldQuickFocus"/>).</summary>
+        internal void HoldQuickFocus(int ms) => _gameMenu.HoldQuickFocus(ms);
+
+        /// <summary>The open quick menu asks for the focus again (<see cref="GameMenuSurface.RetakeQuickFocus"/>).</summary>
+        internal void RetakeQuickFocus() => _gameMenu.RetakeQuickFocus();
+
         /// <summary>The quick menu's Full menu row (Y) asks for the full in-game menu over this game, in front of it.</summary>
         internal event Action<Game, IntPtr>? FullMenuRequested
         {

@@ -33,6 +33,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     kept the focus after it was closed, and every press after that flashed Quick access and opened Game Bar again.
     With Game Bar on screen the press closes it, and where its closed frame still holds the focus the menu opens
     over Home.
+  - **A swipe in from the left edge of the screen opens Quick access**, where Windows opens Game Bar in Xbox mode,
+    while **Open Quick access instead of Game Bar** is on; a swipe back to the left closes it. Scarlett turns
+    Windows' own left edge swipe (**Settings → Bluetooth & devices → Touch**) off meanwhile, so only one of the two
+    opens, and puts it back when the switch goes off or Scarlett closes. With the switch off the swipe is Windows'
+    and opens Game Bar as before. On handhelds whose touch screen Scarlett can read; not yet on displays that are
+    turned from the panel's own orientation.
 - **A game or app closed outside Scarlett is no longer shown as open.** Scarlett checks that it is still there when
   it lists or starts it, and starting one that was gone no longer waits half a minute first.
 - **The Xbox app's icon is white on green again** in Scarlett, as its tiles used to be.

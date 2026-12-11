@@ -3184,7 +3184,7 @@ Menu · M    View · V</value>
     <comment>InGameSettingsRows.cs — Settings → In game: a switch. Quick access is Scarlett's sidebar over a game (the HoldActionQuickMenu action); Game Bar is Windows' own overlay</comment>
   </data>
   <data name="QuickAccessReplacesGameBarDescription" xml:space="preserve">
-    <value>I pulsanti impostati per aprire la Game Bar o il widget Command Center aprono invece Quick access, la barra laterale di Scarlett sopra il gioco. Le impostazioni dei pulsanti restano invariate: disattiva l’opzione per tornare indietro.</value>
+    <value>I pulsanti impostati per aprire la Game Bar o il widget Command Center aprono invece Quick access, la barra laterale di Scarlett sopra il gioco. Le impostazioni dei pulsanti restano invariate: disattiva l’opzione per tornare indietro. Su un touchscreen, anche uno scorrimento dal bordo sinistro apre Quick access.</value>
     <comment>InGameSettingsRows.cs — under QuickAccessReplacesGameBar: what the switch does</comment>
   </data>
   <data name="QuickAccessSystemButtonStaysWithWindows0" xml:space="preserve">
