@@ -44,6 +44,16 @@ namespace Scarlett.Services
         private static readonly List<double> PressLatency = new(), PressWork = new();
         private static double _markAt, _pressWork = -1;
         private static bool _markFrameStarted;
+        // Garbage collection pauses, counted as work for the frame they land before (any thread's collection stops this one).
+        private static TimeSpan _lastPause;
+        private static int _lastGen2;
+        private static readonly List<string> GcNotes = new();
+        private static long _allocatedAtSegment, _uiAllocatedAtSegment;
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+        [ThreadStatic] private static Dictionary<long, long>? _allocAt;
+        private static readonly Dictionary<string, long> Allocated = new();
+        private static int _uiThread;
+        private static FrameProbeGcReasons? _gcReasons;
 
         internal static bool Enabled { get; private set; }
 
@@ -62,6 +72,9 @@ namespace Scarlett.Services
             _context = context;
             Clock.Start();
             _queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            _uiThread = Environment.CurrentManagedThreadId;
+            FrameProbeGcReasons.UiOsThread = GetCurrentThreadId();
+            _gcReasons = new FrameProbeGcReasons();
             CompositionTarget.Rendering += OnFrame;
             CompositionTarget.Rendered += OnDrawn;
             DebugLogger.Log("[Frame] probe on");
@@ -91,6 +104,20 @@ namespace Scarlett.Services
                 // Logged with the segment, so writing the log doesn't land in the frames being measured.
                 if (dt > 25 && Hitches.Count < 40) Hitches.Add(FormattableString.Invariant($"[Frame] hitch {dt:F1} ms at {now / 1000:F2} s in {_segment} ({_context?.Invoke()})"));
             }
+            var pause = GC.GetTotalPauseDuration();
+            double paused = (pause - _lastPause).TotalMilliseconds;
+            _lastPause = pause;
+            int gen2 = GC.CollectionCount(2);
+            if (paused > 0.05)
+            {
+                // Named by the last collection's kind: its generation, background (bg) or blocking, compacting (c) or not.
+                var gc = GC.GetGCMemoryInfo();
+                AddWork(FormattableString.Invariant($"gc{gc.Generation}{(gc.Concurrent ? "bg" : "")}{(gc.Compacted ? "c" : "")}"), paused);
+                if (gen2 != _lastGen2 && GcNotes.Count < 12)
+                    GcNotes.Add(FormattableString.Invariant(
+                        $"[Frame] gc gen2 in {_segment}: pause {paused:F1} ms, heap {gc.HeapSizeBytes / 1048576.0:F0} MB, promoted {gc.PromotedBytes / 1048576.0:F0} MB, memory load {gc.MemoryLoadBytes / 1048576.0:F0} of {gc.TotalAvailableMemoryBytes / 1048576.0:F0} MB (high at {gc.HighMemoryLoadThresholdBytes / 1048576.0:F0}), concurrent {gc.Concurrent}, compacted {gc.Compacted}"));
+            }
+            _lastGen2 = gen2;
             int after = _after < After ? _after++ : -1;
             if (after >= 0 && _last > 0) (AfterGap[after] ??= new()).Add(now - _last);
             _last = now;
@@ -166,11 +193,23 @@ namespace Scarlett.Services
             list.Add(ms);
         }
 
-        internal static long Stamp() => Enabled ? Stopwatch.GetTimestamp() : 0;
+        internal static long Stamp()
+        {
+            if (!Enabled) return 0;
+            long stamp = Stopwatch.GetTimestamp();
+            var at = _allocAt ??= new();
+            if (at.Count > 4096) at.Clear();
+            at[stamp] = GC.GetAllocatedBytesForCurrentThread();
+            return stamp;
+        }
 
         internal static void AddWorkSince(string name, long stamp)
         {
-            if (Enabled && stamp != 0) AddWork(name, Stopwatch.GetElapsedTime(stamp).TotalMilliseconds);
+            if (!Enabled || stamp == 0) return;
+            AddWork(name, Stopwatch.GetElapsedTime(stamp).TotalMilliseconds);
+            // What the piece of work allocated on this thread (laps inside it are counted in it too).
+            if (_allocAt != null && _allocAt.Remove(stamp, out long before) && Environment.CurrentManagedThreadId == _uiThread)
+                Allocated[name] = (Allocated.TryGetValue(name, out long sum) ? sum : 0) + GC.GetAllocatedBytesForCurrentThread() - before;
         }
 
         /// <summary>Logs the current segment's numbers and starts counting again.</summary>
@@ -179,6 +218,20 @@ namespace Scarlett.Services
             if (!Enabled) return;
             foreach (var line in Hitches) DebugLogger.Log(line);
             Hitches.Clear();
+            foreach (var line in GcNotes) DebugLogger.Log(line);
+            GcNotes.Clear();
+            long allocated = GC.GetTotalAllocatedBytes();
+            if (_allocatedAtSegment > 0)
+                DebugLogger.Log(FormattableString.Invariant(
+                    $"[Frame] {_segment} memory: allocated {(allocated - _allocatedAtSegment) / 1048576.0:F1} MB ({(GC.GetAllocatedBytesForCurrentThread() - _uiAllocatedAtSegment) / 1048576.0:F1} on the UI thread), heap {GC.GetGCMemoryInfo().HeapSizeBytes / 1048576.0:F0} MB, collections gen0/1/2 {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}"));
+            _allocatedAtSegment = allocated;
+            _uiAllocatedAtSegment = GC.GetAllocatedBytesForCurrentThread();
+            if (_gcReasons?.Take() is { Length: > 0 } reasons) DebugLogger.Log($"[Frame] {_segment} collections: {reasons}");
+            if (_gcReasons?.TakeAllocations() is { Length: > 0 } types) DebugLogger.Log($"[Frame] {_segment} allocated types: {types}");
+            var heavy = Allocated.Where(a => a.Value >= 256 * 1024).OrderByDescending(a => a.Value).Take(16).ToList();
+            if (heavy.Count > 0)
+                DebugLogger.Log(FormattableString.Invariant($"[Frame] {_segment} allocated by: {string.Join(", ", heavy.Select(a => FormattableString.Invariant($"{a.Key} {a.Value / 1048576.0:F1} MB")))}"));
+            Allocated.Clear();
             if (Frames.Count < 2) { Frames.Clear(); Busy.Clear(); Work.Clear(); _vsyncMisses = 0; return; }
             var sorted = Frames.OrderBy(x => x).ToArray();
             double P(double q) => sorted[Math.Min(sorted.Length - 1, (int)Math.Floor(q * sorted.Length))];

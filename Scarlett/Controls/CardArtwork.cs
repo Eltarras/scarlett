@@ -80,10 +80,12 @@ namespace Scarlett.Controls
                     await ArtPixelSizes.LoadAsync(path);
                     if (request.IsCancellationRequested) return;
                 }
+                long t = FrameProbe.Stamp();
                 _path = path;
                 _resolved = true;
                 ApplyImage();
                 Resolved?.Invoke();
+                FrameProbe.AddWorkSince("art:apply", t);
             }
             catch (OperationCanceledException) when (request.IsCancellationRequested) { }
             catch (Exception ex) { DebugLogger.Log($"[Art] card artwork failed: {ex.Message}"); }
@@ -103,6 +105,7 @@ namespace Scarlett.Controls
                 try
                 {
                     var image = new BitmapImage();
+                    FrameProbe.AddWork("img:new", 0);
                     if (FillSize(_path) is (int width, int height))
                     {
                         if (width > 0) image.DecodePixelWidth = width;
