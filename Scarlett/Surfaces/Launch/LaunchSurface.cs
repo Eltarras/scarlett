@@ -142,6 +142,7 @@ namespace Scarlett.Surfaces
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
             bool saidMinimized = false;
+            bool steppedAside = false;
             LaunchMonitor? monitor = null;
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
@@ -241,27 +242,45 @@ namespace Scarlett.Surfaces
                                 saidMinimized = true;
                             }
                             LaunchMonitor.BringToFront(minimized);
-                        }
-                        if (_loadingPageIndex >= 0)
-                        {
-                            if (_loadingSurface?.IsOnScreen == true)
+                            // Step the loading screen out of the game's way without ending the launch: a topmost
+                            // loading screen covering the game's window makes the game minimize itself again rather
+                            // than start underneath it, and the restoring above and the minimize loop (Cyberpunk 2077
+                            // switches to full screen behind a covered window). The game then finishes starting and
+                            // the hand-over comes as usual.
+                            steppedAside = true;
+                            if (_loadingSurface?.IsOnScreen == true) _loadingSurface.StepBehind(minimized);
+                            else
                             {
-                                LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
-                                continue;
+                                App.KeepOnTop = false;
+                                LaunchMonitor.SetTopmost(hwnd, false);
+                                LaunchMonitor.LockForeground(false);
                             }
-                            RestoreLoadingPage();
-                            SetMainLoadingTopmost(hwnd);
                         }
-                        LaunchMonitor.KeepLoadingAboveCover(hwnd);
-                        var foreground = LaunchMonitor.Foreground;
-                        if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
+                        // With the loading screen stepped aside, nothing re-covers the game: raising it again would
+                        // send the game back to its taskbar.
+                        if (!steppedAside)
                         {
-                            // Xbox mode hides inactive apps even when they are topmost. Recover once
-                            // for each launcher that actually covered us, then keep focus during startup.
-                            DebugLogger.Log($"[Launch] {g.Name}: restoring the loading screen after a launcher covered it");
-                            LaunchMonitor.BringToFront(hwnd);
-                            if (LaunchMonitor.Foreground != hwnd) App.ForceForeground();
-                            LaunchMonitor.LockForeground(true);
+                            if (_loadingPageIndex >= 0)
+                            {
+                                if (_loadingSurface?.IsOnScreen == true)
+                                {
+                                    LaunchMonitor.KeepLoadingAboveCover(_loadingSurface.Handle);
+                                    continue;
+                                }
+                                RestoreLoadingPage();
+                                SetMainLoadingTopmost(hwnd);
+                            }
+                            LaunchMonitor.KeepLoadingAboveCover(hwnd);
+                            var foreground = LaunchMonitor.Foreground;
+                            if (LaunchMonitor.IsCloaked(hwnd) && monitor.OtherWindows.Contains(foreground) && coveredBy.Add(foreground))
+                            {
+                                // Xbox mode hides inactive apps even when they are topmost. Recover once
+                                // for each launcher that actually covered us, then keep focus during startup.
+                                DebugLogger.Log($"[Launch] {g.Name}: restoring the loading screen after a launcher covered it");
+                                LaunchMonitor.BringToFront(hwnd);
+                                if (LaunchMonitor.Foreground != hwnd) App.ForceForeground();
+                                LaunchMonitor.LockForeground(true);
+                            }
                         }
                     }
                 }
