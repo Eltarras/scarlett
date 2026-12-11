@@ -63,7 +63,7 @@ namespace Scarlett.Layout.Rendering
             RenderedLayout? drawn = null;
             if (!ReferenceEquals(theme, scarlettDefault))
             {
-                if (theme.Theme == null || theme.HasErrors) kept = "the package couldn't be loaded";
+                if (theme.Theme == null || theme.HasErrors) kept = "the package has errors";
                 else if (ShellLayout.IsScarlettDefaults(theme.Theme)) kept = "the package has no shell.json";
                 else
                 {
