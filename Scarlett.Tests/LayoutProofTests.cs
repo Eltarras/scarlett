@@ -57,10 +57,12 @@ namespace Scarlett.Tests
             // Everything else is inherited: Scarlett Default's built-in templates are still built in.
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
 
-            // A different accent, through the tokens applied now; no token it sets waits for a later step.
+            // A different accent, applied live; its other values (ThemeTokenValuesTests) apply at start-up, over the
+            // ones it inherits from Scarlett Default.
             var tokens = TokenValues.From(theme.Tokens);
             Assert.Equal(0xFFFFB547u, tokens.Color("accent"));
-            Assert.Empty(tokens.NotAppliedYet());
+            Assert.Equal(0xFF120E1Au, tokens.Color("background"));
+            Assert.Equal(0xFF0A0A0Au, TokenValues.From(theme.Packages[1].Definition.Tokens).Color("background"));
         }
 
         [Fact]
