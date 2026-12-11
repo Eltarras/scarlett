@@ -1696,3 +1696,25 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   and the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here,
   nothing was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars
   into the cache).
+- **Phase 4 closing, part C: small gaps between the design and the code** (branch `layout-close-c`, one commit each).
+  Nothing a player sees or does changes under Scarlett Default: its layouts write numbers, use no generic region, and
+  Home hands the shell no drawing under it, so a press of A, X, Y or ≡ costs one type check more. Of the five reported
+  gaps, all were true. A measure token in a margin, a size, a spacing, a padding or a grid length, which the validator
+  took and the resolver refused, is now read from the theme's values over its bases' when the plan is built
+  (`LoadedTheme.Values`, asked for only when a layout writes one), with an error naming the kind of a token that isn't
+  a measure. A generic region (`LayoutCatalog.IsGeneric`: a `button`, a `list`, a `carousel` drawn from its tile) runs
+  what it binds: A, X, Y and ≡ from the shell (`RenderedLayout.Press`, `ILayoutSurface`), before ≡ would open Options,
+  and the steps along a list or carousel from Home, for every one of them, a drawn Quick Resume strip included (it ran
+  Home's own strip actions before; the development strip now binds X as that did). This is Home's under a theme's
+  layout only (`LayoutCatalog.RunsGenericActions`); a tab joins when it is drawn from a theme's layout and hands its
+  drawing over, and the game page, Settings and the in-game menu would need their own input code to ask their drawn
+  layout. The reachability walk and the on-screen check count a generic region's actions only where they run. A `text`
+  (and a button's own text) with no `size` or `color` takes `body` and `text` rather than WinUI's defaults (the
+  development theme's texts all name both, so it draws as before). surface-contracts.md writes Quick Resume's
+  placement words as a `when` compares them. Tests: measure tokens resolved in every place they go and from the package
+  over its base, the errors for another kind, an unknown name and no value, Scarlett Default giving every measure; the
+  text defaults' tokens; a generic region's press-to-button map, a part's none, which regions run their actions where,
+  reachability refusing a Friends button's actions, every list and carousel on Home stepping along its axis, and the
+  development strip binding every press Home's strip answered. Built in the VM with no errors or new warnings; the tests
+  weren't run here, nothing was tried on screen or on a device. Not yet seen: a button's ring and its actions on Home
+  under the development theme, and ≡ on a list that binds `menu`.
