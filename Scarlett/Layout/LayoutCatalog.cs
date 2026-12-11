@@ -294,13 +294,18 @@ namespace Scarlett.Layout
             },
             // For now the cover grid, the rail and the search bar are only the Library's own controls (its CoverGrid, its rail
             // of sections and its CatalogSearchBar), drawn by its own code with its own feeds and actions, and the search bar
-            // also the Store's: binding them to any feed comes later.
+            // also the Store's and Game Pass's: binding them to any feed comes later.
             Node("coverGrid", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons)
                 with { Availability = LibraryOnly(("items", "library.tiles"), ("activate", "library.open"), ("x", "library.sort.set")) },
-            // For now the shelves are only the Store's own ShelfView, drawn by its own code with its own feed and action.
+            // For now the shelves are only the Store's and Game Pass's own ShelfViews, each drawn by its own code with its own
+            // feed and actions.
             Node("shelves", NodeKind.Smart, false, true, Props(P("items", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons)
-                with { Availability = OwnControl(("store", new[] { ("items", "store.sections"), ("activate", "store.open") })) },
+                with
+                {
+                    Availability = OwnControl(("store", new[] { ("items", "store.sections"), ("activate", "store.open") }),
+                        ("game-pass", new[] { ("items", "gamepass.shelves"), ("activate", "gamepass.open"), ("x", "gamepass.all") })),
+                },
             // A list of items drawn with a template each, and an optional "trailing" node after them that is picked when
             // "selected" equals the number of items (Home's Full library place). "cursor" says how the cursor travels
             // along it (ListCursors), and when it is left out the theme's "listCursor" does.
@@ -322,7 +327,8 @@ namespace Scarlett.Layout
                 {
                     // The Store's is its own box in a frame: typing searches once it pauses, Enter searches at once.
                     Availability = OwnControl(("library", new[] { ("typed", "library.search") }),
-                        ("store", new[] { ("search", "store.search"), ("typed", "store.search.typed") })),
+                        ("store", new[] { ("search", "store.search"), ("typed", "store.search.typed") }),
+                        ("game-pass", new[] { ("typed", "gamepass.search") })),
                 },
             // The tabs: LB / RB switch them wherever the cursor is, so the strip isn't a region of its own. For now the
             // tab strip, the clock, the status area and the hints are only the shell's own elements (LB, the tabs' icons
@@ -444,9 +450,14 @@ namespace Scarlett.Layout
                 },
                 Part("library.count"), Part("library.sort"), Part("library.downloads")),
 
+            // Game Pass's search bar and shelves are the smart primitives "searchBar" and "shelves", its own controls for now.
+            // Its parts: the title, the count beside it, the All games button, the search results' grid, which shows in the
+            // shelves' place while something is searched (the cursor is then on the shelves' region), and the loading
+            // spinner over the whole tab.
             Surface("game-pass",
                 new[] { "gamepass.loading", "gamepass.front", "gamepass.shelves", "gamepass.search.results" },
-                new[] { Required("gamepass.open"), Required("gamepass.all"), Optional("gamepass.search") }),
+                new[] { Required("gamepass.open"), Required("gamepass.all"), Optional("gamepass.search") },
+                Part("gamepass.title"), Part("gamepass.count"), Part("gamepass.allGames"), Part("gamepass.results"), Part("gamepass.loading")),
 
             // The Store's search bar and shelves are the smart primitives "searchBar" and "shelves", its own controls for now.
             // Its parts: the title and the status line beside it (what the search is doing, or what the Store is).

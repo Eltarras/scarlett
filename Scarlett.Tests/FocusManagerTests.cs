@@ -9,8 +9,8 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// The one cursor (docs/layout-renderer.md, section 7) fed Scarlett Default's frame, Home and the Library, and the
-    /// code-defined regions of the other tabs, makes the moves the shell's own code made before the focus manager. The expected moves
+    /// The one cursor (docs/layout-renderer.md, section 7) fed Scarlett Default's frame, Home, the Library, Game Pass and
+    /// the Store, and the code-defined regions of the other tabs, makes the moves the shell's own code made before the focus manager. The expected moves
     /// here were written down from that code (ShellPage.Focus.cs's zones, ShellPage.Search.cs, HomeSurface's HomeInput,
     /// HeroInput and StripInput, and the Library's, Game Pass's, the Store's and Friends' input) before it was removed:
     /// for each press a region can't use itself, where the cursor went, in every state that changes the answer.
@@ -58,6 +58,17 @@ namespace Scarlett.Tests
 
         /// <summary>The Store's regions as StoreSurface gives them to the cursor, from Scarlett Default's <c>store.json</c>.</summary>
         internal static FocusGraph StoreGraph() => StoreLayout.Focus(DefaultStore());
+
+        internal static LayoutPlan DefaultGamePass()
+        {
+            var package = new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder());
+            var result = GamePassLayout.Build(package, id => id == ThemeLoader.DefaultId ? package : null);
+            Assert.Empty(result.Problems.Select(p => p.ToString()));
+            return result.Plan!;
+        }
+
+        /// <summary>Game Pass's regions as GamePassSurface gives them to the cursor, from Scarlett Default's <c>game-pass.json</c>.</summary>
+        internal static FocusGraph GamePassGraph() => GamePassLayout.Focus(DefaultGamePass());
 
         /// <summary>
         /// What Home's moves depend on: where Quick Resume goes, whether it has games, whether the row's pick is a game
@@ -279,7 +290,7 @@ namespace Scarlett.Tests
         {
             "library" => LibraryGraph(searchShowing: true),
             "store" => StoreGraph(),
-            _ => ScreenRegions.Searchable(),
+            _ => GamePassGraph(),
         };
 
         [Theory]
@@ -320,7 +331,7 @@ namespace Scarlett.Tests
         {
             var home = HomeGraph(DefaultHome(), State("Strip", true, true, false));
             var library = LibraryGraph(searchShowing: true);
-            var gamePass = ScreenRegions.Searchable();
+            var gamePass = GamePassGraph();
             var focus = Cursor(home);
             Assert.Equal(OnScreen("row"), focus.Cursor);
 

@@ -19,8 +19,11 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface
     {
-        /// <summary>Its content and its search bar above it, which always shows.</summary>
-        public FocusGraph Focus { get; } = ScreenRegions.Searchable();
+        /// <summary>
+        /// Its shelves (where the cursor stays while the search results show in their place) and its search bar above
+        /// them, which always shows, as its layout names them.
+        /// </summary>
+        public FocusGraph Focus { get; }
 
         private readonly IShellHost _host;
         private readonly GamePassFeed _feed;
@@ -35,12 +38,14 @@ namespace Scarlett.Surfaces
         private readonly ProgressRing _loadingSpinner;
         private readonly FrontBlock _front = new();
 
-        /// <param name="view">The tab's page (ShellPage.xaml), with its header, search bar, shelves and search results.</param>
+        /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: its header, search bar, shelves and search results.</param>
         /// <param name="store">The Store's games, which a Game Pass game joins when its page opens.</param>
         /// <param name="allGames">The header's All games button.</param>
+        /// <param name="layout">The plan the view was arranged from (Scarlett Default's <c>game-pass.json</c>, or its last resort), whose regions the cursor moves between.</param>
         public GamePassSurface(IShellHost host, GamePassFeed feed, StoreFeed store, Grid view, TextBlock count, UIElement allGames,
-            CatalogSearchBar search, ShelfView shelves, CoverGrid results, FrameworkElement loading, ProgressRing loadingSpinner)
+            CatalogSearchBar search, ShelfView shelves, CoverGrid results, FrameworkElement loading, ProgressRing loadingSpinner, LayoutPlan layout)
         {
+            Focus = GamePassLayout.Focus(layout);
             _host = host;
             _feed = feed;
             _store = store;
@@ -56,6 +61,7 @@ namespace Scarlett.Surfaces
                 () => LibraryService.Games, UnifiedStore.Key, OpenGamePassItem, OpenGamePassGrid);
             feed.Changed += () =>
             {
+                _model.CatalogChanged();
                 // Loading: the front and the count step aside and the spinner shows. Loaded: the shelves fill in.
                 if (_feed.Loading)
                 {

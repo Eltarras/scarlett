@@ -12,7 +12,7 @@ namespace Scarlett.Tests
     /// Holds Scarlett Default's Store layout to today's Store: the numbers ShellPage.xaml had before the Store was drawn
     /// from the layout, in the same containers and order, with every part and smart primitive placed once, the regions the
     /// shell's code reads by ID, and no problems; the last-resort arrangement to the same; the moves the old code made
-    /// (ScreenRegions.Searchable, as FocusManagerTests holds them); and the walk through the frame and the Store.
+    /// (the old ScreenRegions.Searchable, as FocusManagerTests holds them too); and the walk through the frame and the Store.
     /// </summary>
     public sealed class StoreLayoutTests
     {
@@ -199,7 +199,7 @@ namespace Scarlett.Tests
         [InlineData(false)]
         public void TheMovesAreTheOldCodes(bool downloads)
         {
-            // ScreenRegions.Searchable, as the Store had it: Up from the shelves onto the box, which always shows; Down and
+            // The old ScreenRegions.Searchable, as the Store had it: Up from the shelves onto the box, which always shows; Down and
             // B back; Up from the box to the header's last button; nothing else leaves the shelves but Up.
             var focus = FocusManagerTests.Cursor(FocusManagerTests.StoreGraph(), downloads);
             var main = new FocusSpot(false, ScreenRegions.Main);
@@ -283,6 +283,9 @@ namespace Scarlett.Tests
         {
             var problems = Validate("friends", """{ "type": "layer", "children": [ { "type": "shelves" } ] }""");
             Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.children[0].type" && p.Message.Contains("store", StringComparison.Ordinal));
+            // Each screen's shelves take only its own feed: the Store's can't show Game Pass's.
+            problems = Validate("store", """{ "type": "layer", "children": [ { "type": "shelves", "items": "gamepass.shelves" } ] }""");
+            Assert.Contains(problems, p => p.IsError && p.Path == "$.variants.default.children[0].items");
         }
 
         [Fact]

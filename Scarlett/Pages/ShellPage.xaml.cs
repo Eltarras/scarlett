@@ -89,8 +89,20 @@ namespace Scarlett.Pages
             _homeFeed = new HomeFeed(text => ShowToast(text));
             _gamePassFeed = new GamePassFeed();
             _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
+            // Game Pass's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
+            var gamePass = SurfaceArrangement.Arrange(GamePassLayout.Surface, shell.ScarlettDefault, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
+                new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [GamePassLayout.Title] = GpTitleText, [GamePassLayout.Count] = GpCountText, [GamePassLayout.AllGames] = GpAllGames,
+                        [GamePassLayout.Results] = GpSearchResults, [GamePassLayout.Loading] = GpLoading,
+                    },
+                    Smart = new Dictionary<string, FrameworkElement> { [GamePassLayout.Search] = GamePassSearch, [GamePassLayout.Shelves] = GpShelves },
+                    Dispatcher = DispatcherQueue,
+                });
             _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
-                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner);
+                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner, gamePass?.Plan ?? GamePassLayout.LastResort());
             // The Store's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
             var store = SurfaceArrangement.Arrange(StoreLayout.Surface, shell.ScarlettDefault, StoreLayout.Resolve, StoreLayout.LastResort, StoreView,
                 new SurfaceBinding

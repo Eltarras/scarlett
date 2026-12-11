@@ -110,7 +110,7 @@ Actions:
 | `gamepass.all` | | Open every game in a grid. | Yes |
 | `gamepass.search` | text | Filter the catalog. | No |
 
-Moving along and between shelves is the `carousel` primitive's own, so actions take the tile they act on.
+Moving along and between shelves is the `shelves` primitive's own, so actions take the tile they act on.
 
 ## Store (`store`)
 

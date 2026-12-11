@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "friends", "game-menu", "home", "library", "quick-access", "shell", "store" }, Sorted(theme.Layouts.Keys));
+            Assert.Equal(new[] { "friends", "game-menu", "game-pass", "home", "library", "quick-access", "shell", "store" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // Every token section, holding the compiled values (ThemeTokenValuesTests).
@@ -233,7 +233,7 @@ namespace Scarlett.Tests
         public void TheRailSearchBarAndCoverGridAreOnlyTheLibrarysOwnForNow()
         {
             // Each is the Library's own control, drawn by its code, with its own feeds and actions as the only values. The
-            // search bar is also the Store's own (StoreLayoutTests).
+            // search bar is also the Store's and Game Pass's own (StoreLayoutTests, GamePassLayoutTests).
             var library = LayoutCatalog.Surfaces["library"];
             var expected = new Dictionary<string, string[]>
             {
@@ -245,7 +245,7 @@ namespace Scarlett.Tests
             {
                 var spec = LayoutCatalog.NodeTypes[type];
                 Assert.True(spec.TakesCursor);
-                Assert.Equal(type == "searchBar" ? new[] { "library", "store" } : new[] { "library" }, Sorted(spec.Availability!.Keys));
+                Assert.Equal(type == "searchBar" ? new[] { "game-pass", "library", "store" } : new[] { "library" }, Sorted(spec.Availability!.Keys));
                 Assert.Equal(values, Sorted(spec.Availability["library"].Select(kv => $"{kv.Key}={kv.Value}")));
                 Assert.All(spec.Availability["library"].Values, only => Assert.True(library.HasFeed(only!) || library.HasAction(only!), only));
                 Assert.Contains(type, LayoutResolver.Supplied);

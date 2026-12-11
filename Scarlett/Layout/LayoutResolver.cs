@@ -195,7 +195,7 @@ namespace Scarlett.Layout
         /// <summary>
         /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
         /// the shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid (the
-        /// search bar also the Store's), and the Store's shelves.
+        /// search bar also the Store's and Game Pass's), and the Store's and Game Pass's shelves.
         /// </summary>
         public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid", "shelves" };
 
