@@ -107,21 +107,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Downloads the database and builds the index, with a toast while it runs (a few minutes) and when done.</summary>
-        private async void UpdateLaunchBoxMetadata()
-        {
-            Host.ShowToast(L10n.Get("UpdatingLaunchBoxMetadata"), NoticeKind.Working);
-            try
-            {
-                long games = await GameMetadataService.UpdateLaunchBoxIndexAsync();
-                Host.ShowToast(L10n.Format("LaunchBoxMetadataUpdated0", games));
-                GameMetadataService.NotifyLaunchBoxChanged();
-            }
-            catch (Exception ex)
-            {
-                DebugLogger.Log($"[Metadata] LaunchBox database update failed: {ex.Message}");
-                Host.ShowToast(L10n.Get("LaunchBoxMetadataUpdateFailed"), NoticeKind.Error);
-            }
-        }
+        private void UpdateLaunchBoxMetadata() => _ = GameMetadataService.UpdateLaunchBoxWithNoticesAsync(Host.ShowToast);
 
         /// <summary>Scanning the sources again, the artwork, the store lists, and where Epic games are installed (library.maintenance).</summary>
         private PadRow[] MaintenanceRows()

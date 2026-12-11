@@ -50,6 +50,8 @@ namespace Scarlett.Services.Devices
         string DescriptionKey { get; }
         /// <summary>Choose a preset: every level takes its values. Saved, and the limit in force follows.</summary>
         void SetPreset(string preset);
+        /// <summary>The watts each level would take from <paramref name="preset"/>, lowest level first, before any is set apart (for a preview).</summary>
+        IReadOnlyList<int> PresetWatts(string preset);
         /// <summary>The watts a level stands for now, or null for an id that isn't one of the levels.</summary>
         int? Watts(string level);
         /// <summary>The lowest and highest watts a level can be set to: the device's range, between its neighbours'.</summary>

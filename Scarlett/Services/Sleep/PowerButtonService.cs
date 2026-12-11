@@ -102,6 +102,19 @@ namespace Scarlett.Services.Sleep
             _stateFolder is { } folder && DaemonRunning() ? PowerButtonProtocol.ReadDaemonState(folder) : PowerButtonDaemonState.Unknown;
 
         /// <summary>
+        /// A daemon has heard the power button before and saved where its presses come from, so the next one takes the
+        /// button as soon as it starts: Enhanced sleep's set-up is done here. False when that can't be read.
+        /// </summary>
+        public static bool SourceSaved
+        {
+            get
+            {
+                try { return _stateFolder is { } folder && File.Exists(Path.Combine(folder, PowerButtonProtocol.SourceFileName)); }
+                catch { return false; }
+            }
+        }
+
+        /// <summary>
         /// Windows has just allowed this sign-in to read its power events (PowerButtonAccessService): a daemon that was
         /// refused them, or failed to start them, is replaced at once rather than at its next recheck (a minute). The
         /// stop says bye like any other, which gives the button back to Windows first; the new daemon listens as usual.
