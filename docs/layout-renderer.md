@@ -1,10 +1,13 @@
 # Phase 4 design: layout renderer and focus manager
 
-Status: agreed 2026-12-10 (the five decisions below, as recommended). Steps 1 to 3, parts A and B of step 4 and step 5
-are built (see [Progress](#progress)): Home, the Library and the frame around every screen are arranged from Scarlett
-Default's layouts, the cursor moves by the layouts' named moves through one focus manager, with nothing on screen or
-under the controller changed, and in Debug builds a development theme draws Home as a list whose cursor glides, and the
-frame with the header at the bottom, and switches with Scarlett Default while Scarlett runs. It fills in phase 4 of
+Status: agreed 2026-12-10 (the five decisions below, as recommended). Every step of the order of work is built, and
+so are the three parts that close the phase (see [Progress](#progress)): the frame and every screen are arranged from
+the active theme's layouts, Scarlett Default's unless a development theme is named, with a last resort in code for
+each; the cursor moves by the layouts' named moves through one focus manager, with nothing on screen or under the
+controller changed; a variant can be chosen for a living-room PC (`tv`) and can move spatially; a theme's layout is
+checked on screen; and in Debug builds a development theme draws Home as a list whose cursor glides, the frame with
+the header at the bottom and its own Library and panels, and switches the frame and Home with Scarlett Default while
+Scarlett runs. Screenshots against phase 3 and the timings on the Ally are still to be taken. It fills in phase 4 of
 [modular-architecture.md](modular-architecture.md#phase-4-layout-renderer-and-focus-manager-zero-visual-change) and
 keeps what that plan and [extension-design.md](extension-design.md) already decided: themes are data, the first theme
 release supports full layout reskins, and Scarlett Default is a theme package like any other.
@@ -44,9 +47,9 @@ Also agreed: nothing on the controller reaches a development layout (the combina
 
 | Area | State | What it means for phase 4 |
 | --- | --- | --- |
-| Views | Hand-built. `ShellPage.xaml` holds the frame and most screens' elements (556 lines, 142 named elements), handed to each surface as a parts object (`HomeParts`, `GamePageParts`). The surfaces fill and update them in code. | A layout can't place anything yet: positions are fixed in XAML. |
-| View models | Every screen has one, free of XAML and tested, with feeds and actions under stable IDs ([surface-contracts.md](surface-contracts.md)). The views use the typed properties, not the IDs. | The contract a layout binds to exists. Nothing reads it by ID yet. |
-| Change notice | None. A view runs an action on its model and then redraws what it knows changed. | A renderer needs the model to say which feeds changed. |
+| Views | Before phase 4, hand-built: `ShellPage.xaml` held the frame and most screens' elements (556 lines, 142 named elements), handed to each surface as a parts object (`HomeParts`, `GamePageParts`), and positions were fixed in XAML. Now the XAML still declares the pieces, but where each goes comes from a layout: every screen's pieces are parts or smart primitives the renderer places (sections 2 and 3). The surfaces still fill and update them in code. | A layout places every piece; inside a part nothing changed. |
+| View models | Every screen has one, free of XAML and tested, with feeds and actions under stable IDs ([surface-contracts.md](surface-contracts.md)). Before phase 4 nothing read them by ID; now the validator checks a layout against them, and a drawn layout on Home or one of four tabs reads its feeds and runs its actions by ID. The views still use the typed properties. | The contract a layout binds to is read. Home, the Library, the Store, Game Pass and Friends hand their models to a drawn layout; the other screens don't yet (section 4). |
+| Change notice | Before phase 4 none: a view ran an action on its model and then redrew what it knew changed. Now every model but the in-game menu's raises `FeedChanged` (section 4). | Generic nodes and templates redraw from the notice. |
 | Motion | The Home row runs on the compositor (`HomeRowMotion`): a press starts an animation or two and no later frame needs the UI thread. Tab switching and the shelves were tuned recently. | This code must keep running as it is, inside whatever the renderer builds. |
 | Focus | Before step 4, part B the shell kept one cursor as zones (`Content`, `Header`, `Hero`, `Rail`, `Strip`), with the moves between them written by hand. Now the focus manager holds the regions and the moves come from the layouts (section 7); each screen still keeps its own pick in its model. | A layout that moves a piece takes its moves with it. |
 | Tokens | Static properties (`Palette`, `TypeRamp`, `Shape`, `Motion`), meant to be loaded before the shell is built. | A package's tokens can be applied at startup without touching the views. |
@@ -99,12 +102,12 @@ The place in the parent, as the renderer applies it:
   content) or, for a part, what its XAML says.
 
 `when` is a comparison with one feed, nothing more: with `is`, the feed equals that value; without it, the feed has a
-value that isn't empty, false or zero. `"not": true` turns the answer round (`{ "feed": "home.quick-resume", "not":
-true }` shows a node while Quick Resume is empty). A word feed such as `home.quick-resume.placement` is compared by
-its word (`row`, `strip`, `dock`), and the validator rejects any other word. Inside a template, `field` takes the
-place of `feed` and compares a text or flag field of the template's item (`{ "field": "badge" }`: the item has a
-badge). A node hidden by its `when` is collapsed, so it takes no room; a part or the row keeps its own visibility and
-is hidden by a frame around it instead, so the two never fight. Layouts have no expressions, loops or scripts. A part or a `template` node
+value that isn't empty, false or zero. `"not": true` turns the answer round (`{ "feed": "home.quick-resume", "not": true
+}` shows a node while Quick Resume is empty). A word feed such as `home.quick-resume.placement` is compared by its word
+(`row`, `strip`, `dock`), and the validator rejects any other word. Inside a template, `field` takes the place of `feed`
+and compares a text or flag field of the template's item (`{ "field": "badge" }`: the item has a badge). A node hidden
+by its `when` is collapsed, so it takes no room; a part or the row keeps its own visibility and is hidden by a frame
+around it instead, so the two never fight. Layouts have no expressions, loops or scripts. A part or a `template` node
 names what it places with `name`; every other property is the node type's own (the catalog below).
 
 A layout has a `default` variant and may have a `tv` one, used when the device profile is Living-room PC. More
@@ -289,8 +292,8 @@ shares and what it needs, with 6 of padding at each side. The grid and Downloads
 - `rail` is the Library's rail as a whole (`LibRailPanel`: the LT RT Section line, the sections and the indicator that
   glides to the picked one), `searchBar` its `CatalogSearchBar` and `coverGrid` its `CoverGrid`. For now each is only
   the Library's own control, drawn by its own code, and takes only the Library's own feeds and actions
-  (`NodeTypeSpec.Availability`, as the carousel is Home's row); the Store and Game Pass open them up when they are
-  converted.
+  (`NodeTypeSpec.Availability`, as the carousel is Home's row). The Store and Game Pass, converted in step 6, kept
+  `coverGrid` and `rail` the Library's and gave `searchBar` an entry of their own each (`LayoutCatalog.OwnControl`).
 - Achievements and Downloads are fixed pages inside the Library, as before: Achievements lists its games in the grid,
   Downloads shows its own list (`library.downloads`) in the grid's place, and the Library's code switches between them.
   While Downloads shows, the cursor is on the grid's region (`main`), and the Library's code drives the list, as it did.
@@ -319,60 +322,6 @@ Down and B from the header into the grid. Nothing else moves the cursor out of a
           { "type": "part", "name": "friends.filters", "alignY": "center" },
           { "type": "part", "name": "friends.list", "id": "main", "row": 1 } ] },
         { "type": "part", "name": "friends.spotlight", "column": 1 }
-### Scarlett Default's Store, as it is written
-
-```json
-{
-  "surface": "store",
-  "variants": {
-    "default": {
-      "type": "grid",
-      "rows": [44, "*"],
-      "rowSpacing": 10,
-      "focus": { "start": "main" },
-      "children": [
-        { "type": "grid", "columns": ["*", 360], "columnSpacing": 18, "children": [
-          { "type": "grid", "columns": ["auto", "*"], "columnSpacing": 12, "alignY": "center", "children": [
-            { "type": "part", "name": "store.title", "alignY": "top" },
-            { "type": "part", "name": "store.status", "column": 1, "alignY": "top" } ] },
-          { "type": "searchBar", "id": "search", "column": 1, "width": 360, "search": "store.search", "typed": "store.search.typed",
-            "down": "main", "back": "main" } ] },
-        { "type": "shelves", "id": "main", "row": 1, "items": "store.sections", "activate": "store.open", "up": "search" }
-### Scarlett Default's game page, media viewer and loading screen, as written
-
-```json
-{
-  "surface": "game-page",
-  "variants": {
-    "default": {
-      "type": "layer",
-      "focus": { "start": "buttons" },
-      "children": [
-        { "type": "part", "name": "gamepage.art" },
-        { "type": "part", "name": "gamepage.back", "align": "topLeft", "margin": [56, 26, 0, 0] },
-        { "type": "part", "name": "gamepage.title", "align": "topLeft", "margin": [72, 100, 0, 0], "width": 680 },
-        { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0],
-          "down": ["media", "about"] },
-        { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
-        { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
-        { "type": "grid", "alignY": "bottom", "margin": [72, 0, 56, 56], "columns": [460, "*"], "columnSpacing": 40, "children": [
-          { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
-          { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
-        { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] }
-### Scarlett Default's Settings and side panels, as they are written
-
-```json
-{
-  "surface": "settings",
-  "variants": {
-    "default": {
-      "type": "grid",
-      "columns": ["auto", "*"],
-      "focus": { "start": "rail" },
-      "children": [
-        { "type": "part", "name": "settings.rail", "id": "rail", "width": 236, "margin": [0, 0, 18, 0], "right": "page" },
-        { "type": "part", "name": "settings.page", "id": "page", "column": 1, "left": "rail", "back": ["rail", "hub"] },
-        { "type": "part", "name": "settings.hub", "id": "hub", "column": 1 }
       ]
     }
   }
@@ -392,10 +341,10 @@ panel. In it, the chips in a row as tall as they need, centred down it, 12 over 
 - The tab is built in code, not in ShellPage.xaml, and only when it is first shown or warmed, so it is arranged then:
   the first time its page is built, `FriendsSurface` makes the three parts (a horizontal stack for the chips, a grid
   that holds the list's scroll, and the panel with its corners and colour) and arranges them with
-  `SurfaceArrangement.Arrange`, logged once as `[Layout] friends: … ms`. Every build after that fills the same parts
+  `SurfaceArrangement.Draw`, logged once as `[Layout] friends: … ms`. Every build after that fills the same parts
   again: the chips and the panel's contents are made again, and so is the list's scroll, which starts at the top and
-  scrolls to the pick as before. The layout is resolved when the tab is made, since the cursor needs its regions before
-  the tab is first shown, so the log line's resolve shows as 0.
+  scrolls to the pick as before. The layout is resolved when the tab is made (`LayoutSources.Resolve`, section 8),
+  since the cursor needs its regions before the tab is first shown, so the log line's resolve shows as 0.
 - Its one region is the list (`main`, `FriendsLayout.Focus`). It names no moves, as the tab made none: Up from the
   first friend goes on to the header's last button, Down past the last friend and Left and Right go nowhere, B goes
   Home by the tab's own code, and the header's Down and B come back to the list. The list carries every action the
@@ -405,58 +354,31 @@ panel. In it, the chips in a row as tall as they need, centred down it, 12 over 
   keeps them; a piece that its code made again on every build (here the list's scroll) goes inside a part that is
   kept, so the layout is drawn once and nothing about the piece changes.
 
-### Scarlett Default's in-game menu and Quick access, as they are written
-
-The menu builds its view each time it opens (over a game, beside one as Quick access, or over Home), so these layouts
-are resolved once, when the shell is built, and drawn each time the menu builds its view, at the moment its code made
-the same containers before, never while it is shown (`MenuArrangement`; `[Layout] game-menu: … ms` and
-`[Layout] quick-access: … ms` are logged once). Neither binds a feed, so nothing is subscribed while the menu is open.
-Quick access's card is a surface of its own, `quick-access`, drawn from the in-game menu's model as the media viewer is
-from the game page's, because it is arranged differently and a part belongs to one surface only; its parts are named
-`quickaccess.*`.
+### Scarlett Default's Store, as it is written
 
 ```json
-{ "surface": "game-menu", "variants": { "default": {
-  "type": "grid", "rows": ["auto", "*"], "focus": { "start": "page" },
-  "children": [
-    { "type": "part", "name": "gamemenu.tabs" },
-    { "type": "part", "name": "gamemenu.page", "id": "page", "row": 1 } ] } } }
+{
+  "surface": "store",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": [44, "*"],
+      "rowSpacing": 10,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "columns": ["*", 360], "columnSpacing": 18, "children": [
+          { "type": "grid", "columns": ["auto", "*"], "columnSpacing": 12, "alignY": "center", "children": [
+            { "type": "part", "name": "store.title", "alignY": "top" },
+            { "type": "part", "name": "store.status", "column": 1, "alignY": "top" } ] },
+          { "type": "searchBar", "id": "search", "column": 1, "width": 360, "search": "store.search", "typed": "store.search.typed",
+            "down": "main", "back": "main" } ] },
+        { "type": "shelves", "id": "main", "row": 1, "items": "store.sections", "activate": "store.open", "up": "search" }
+      ]
+    }
+  }
+}
 ```
 
-```json
-{ "surface": "quick-access", "variants": { "default": {
-  "type": "grid", "rows": ["auto", "*", "auto", "auto"], "focus": { "start": "page" },
-  "children": [
-    { "type": "part", "name": "quickaccess.tabs", "margin": [0, 0, 0, 10] },
-    { "type": "part", "name": "quickaccess.page", "id": "page", "row": 1 },
-    { "type": "part", "name": "quickaccess.fullMenu", "row": 2 },
-    { "type": "part", "name": "quickaccess.foot", "row": 3, "margin": [0, 12, 0, 0] } ] } } }
-```
-
-- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → System → Menu
-  layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
-  battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
-  `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
-  `auto` and `*` and the tokens go on working (a layout could name them as measure tokens now, but Scarlett Default's
-  keeps the arrangement it was converted with). The side rail (layout
-  C) is still arranged by the menu's code; with variants by setting (or a `when` on a word feed for the menu layout) it
-  could be a second arrangement of the same two parts, the bar in a column as wide as the rail instead of a row.
-- **The card** (`layouts/quickaccess.json`) is the inside of Quick access's panel, beside a game or app and over Home
-  alike: the tab strip 10 over the page (the tab's rows), the Full menu row (beside a game or app when it is offered,
-  an empty place otherwise) and the foot (the clock and battery beside the hints, under its hairline) 12 under what is
-  above it. The panel itself (its width from the screen, its corners, its slide), its padding (the
-  `gameMenu.sidebarInset` token) and the dim part over Home (`quickaccess.homeDim`) stay the card's code.
-- **Regions.** The menu's cursor moves on screen among the page's items (Up, Down, Left and Right to the nearest one),
-  and LB / RB, B, Y, LT / RT and View are the menu's own buttons wherever it is, so each layout has one region, the page
-  (`page`), where the cursor starts, carrying every action. There is no move between regions to name, and the check
-  (`GameMenuLayout.Check`, `QuickAccessLayout.Check`) refuses any other node that takes the cursor, since the menu's
-  code would never give it one.
-- **What stays in code.** Everything inside the page is built per tab, as the tab is shown: the Game tab's sections in
-  the model's order (`GameMenuEntries.Sections`), Command Center's board, the settings tabs. The pieces the design names
-  inside it (`gamemenu.tileGrid`; the card's header, actions, list headings, lists, rows, apps row and tiles, pictures,
-  empty line, board, tiles and edit row) are in the catalog as `Later`: several are drawn once per item, which a part
-  can't be, and placing the sections from a layout would draw it on every tab switch and repeat the order the model's
-  entries already give.
 This is the package's `layouts/store.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is `StoreView`
 (the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In that row, in
 columns of what is left and 360, 18 apart, are the title and the status line beside it (each at the top of its column,
@@ -478,27 +400,102 @@ the shelves, Up from it Power; Down and B from the header into the shelves. Noth
 region: Left, Right and Down past the last shelf go nowhere, and B on the shelves is the Store's own (it clears a
 search, or goes Home).
 
-### Scarlett Default's Game Pass, as it is written
+### Scarlett Default's game page, media viewer and loading screen, as written
 
 ```json
 {
-  "surface": "game-pass",
+  "surface": "game-page",
+  "variants": {
+    "default": {
+      "type": "layer",
+      "focus": { "start": "buttons" },
+      "children": [
+        { "type": "part", "name": "gamepage.art" },
+        { "type": "part", "name": "gamepage.back", "align": "topLeft", "margin": [56, 26, 0, 0] },
+        { "type": "part", "name": "gamepage.title", "align": "topLeft", "margin": [72, 100, 0, 0], "width": 680 },
+        { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0],
+          "down": ["media", "about"] },
+        { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
+        { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
+        { "type": "grid", "alignY": "bottom", "margin": [72, 0, 56, 56], "columns": [460, "*"], "columnSpacing": 40, "children": [
+          { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
+          { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
+        { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] }
+      ]
+    }
+  }
+}
+```
+
+This is the package's `layouts/game-page.json`, with exactly the numbers ShellPage.xaml had. The root `layer` is
+`GamePageOverlay` itself, so its fade, its hit testing and its trip into a window of its own over a starting game
+(`LaunchSurface`) work on the same element. Back to front: the art with its two scrims (one part, `GpArtLayer`, as the
+shell's backdrop is: the art's own code and sizing are untouched), Back, the title block (the chips, the logo or the
+name, the status line: one part with its own spacing), the buttons, the download in their place, the loading screen's
+place, the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The
+buttons are one part whatever registers on `gamepage.action`; while the copy downloads its Pause and Cancel live in
+`gamepage.download`, and the cursor is still on the buttons' region, as it was. The page's code shows and hides each
+part as before; where it hid `GpDetails` for the loading screen it now hides the description and the media themselves,
+which draws the same.
+
+The game page isn't a tab: while it is open it has the controller, and the launcher's one cursor isn't asked. Its rows
+are the layout's regions all the same (`GamePageLayout.Focus`, a small graph the page's model owns), and its model's
+`gamepage.up` and `gamepage.down` go where the layout's named moves say (`GamePageLayout.Next`), in place of the old
+hand-written jumps. The media's row counts as showing only while the game has media. Written down from the old code and
+held by the tests:
+
+| From | Up | Down |
+| --- | --- | --- |
+| The buttons | nothing | the media, or the description without media |
+| The media | the buttons | the description |
+| The description | the media, or the buttons without media | nothing (it scrolls) |
+
+Inside a row nothing changed: Left and Right along the buttons and the media, Up and Down scrolling the description, B
+closing the page, ≡, X and Y as before. No move names Back or B: closing is the page's. The parts that take the cursor
+carry what their buttons run (`gamepage.buttons` the page's buttons and their stepping, `gamepage.media` the media's).
+
+The media viewer (`layouts/media-viewer.json`) is a `layer` that is `MediaViewer`: its stage (`mediaviewer.stage`, the
+picture and the trailer's host, one region `stage` carrying the stepping through the media) filling it, and its hint
+bar at the bottom right, 40 in at each side and 24 up, placed as `hints`. The loading screen (`layouts/launch.json`) is a
+surface of its own, `launch`, drawn inside the game page's `gamepage.launch` (`GpLaunch`, a grid now): a `stack` 12
+apart of `launch.stage` (the stage line), `launch.progress` (its bar), `launch.prompt` (a relayed prompt with its
+buttons, 8 further down) and `launch.hint` (the line about a launcher's window). It has the controller as a whole, so
+its one region is the prompt, which carries all six of its actions (B cancels and Y shows a launcher's window whether a
+prompt shows or not; the model decides each press, as before). Its feeds and actions were the game page's in the catalog
+before; they are `launch`'s now (surface-contracts.md).
+
+`hints` is available on the game page and the media viewer as each one's own hint bar, only placed (no property). The
+last resorts (`GamePageLayout.LastResort`, `MediaViewerLayout.LastResort`, `LaunchLayout.LastResort`) are the layouts'
+arrangements exactly, as the Library's is. All three are arranged in the shell's constructor, before the game page is
+made (`SurfaceArrangement.Arrange`), and log `[Layout] game-page`, `media-viewer` and `launch` lines. Each takes the
+start's theme's own layout where it has a usable one (section 8); a development switch doesn't draw them again.
+
+For the recipe below, a screen that isn't a tab: step 5 hands the plan to the screen's model or view instead of making
+an `IFocusSurface`; step 6 has no `ScreenRegions` entry to delete, and the moves to write down are the screen's own
+jumps between its areas; the screen asks its own graph (`FocusGraph.FromPlan` and the first showing target of the named
+move) rather than the focus manager, and nothing goes on to the frame. A part that is also the host of another
+surface's layout (`gamepage.launch`) must be a `Grid`, since a layout is drawn into a grid.
+
+### Scarlett Default's Settings and side panels, as they are written
+
+```json
+{
+  "surface": "settings",
   "variants": {
     "default": {
       "type": "grid",
-      "rows": [44, "*"],
-      "rowSpacing": 10,
-      "focus": { "start": "main" },
+      "columns": ["auto", "*"],
+      "focus": { "start": "rail" },
       "children": [
-        { "type": "grid", "columns": ["*", "auto", 360], "columnSpacing": 18, "children": [
-          { "type": "stack", "orientation": "horizontal", "spacing": 12, "children": [
-            { "type": "part", "name": "gamepass.title", "alignY": "center" },
-            { "type": "part", "name": "gamepass.count" } ] },
-          { "type": "part", "name": "gamepass.allGames", "column": 1, "alignY": "center" },
-          { "type": "searchBar", "id": "search", "column": 2, "width": 360, "typed": "gamepass.search", "down": "main", "back": "main" } ] },
-        { "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" },
-        { "type": "part", "name": "gamepass.results", "row": 1 },
-        { "type": "part", "name": "gamepass.loading", "rowSpan": 2, "align": "center" }
+        { "type": "part", "name": "settings.rail", "id": "rail", "width": 236, "margin": [0, 0, 18, 0], "right": "page" },
+        { "type": "part", "name": "settings.page", "id": "page", "column": 1, "left": "rail", "back": ["rail", "hub"] },
+        { "type": "part", "name": "settings.hub", "id": "hub", "column": 1 }
+      ]
+    }
+  }
+}
+```
+
 This is the package's `layouts/settings.json`: the frame around Settings' categories and their pages, below Settings'
 own head ("Settings", the hub's device and its page head with Back, the breadcrumb and LB / RB, which stay
 `SettingsView`'s, as a tab's margins stay its view's). The root `grid` is a grid of `SettingsView`'s second row. Before,
@@ -546,6 +543,108 @@ and spacing, the preview's column still set to nothing by the code for a wide pa
 }
 ```
 
+This is the package's `layouts/panel.json`, with exactly the numbers `PadPanel` set: the root `grid` is the panel
+itself, in rows as tall as they need but the list's; the title (eyebrow and title, 16 in and 20 over the next row), the
+extra content some panels have above the list (a text box, a code), the list (`padList`, the panel's own `PadList`,
+placed like a part with none of its properties available) and the hints (16 in, 12 under the list). A panel's side and
+width are its own, given by whoever opens it, and so are its padding, background and slide, which follow the side; the
+layout arranges what is inside. Settings is a panel too: its view is the panel's body.
+
+- A panel has one region, its list, where the cursor starts; panels have no moves between regions.
+- Panels open many times and stack, and Settings builds one per category on every build, so the plan is resolved once,
+  when the shell is built (`PanelArrangement`, logged as `[Layout] panel: … ms`), and every panel draws itself from it
+  as it is built, with the same calls it made before: rows from lengths worked out once, and each piece's place through
+  its typed property. Nothing more is allocated per panel than before. That is why a panel isn't drawn by the
+  renderer, whose bookkeeping (the drawn layout's tables, the parts' dictionaries) would be new on every panel, and why
+  for now a panel's layout is one grid holding its four pieces directly (`PanelLayout.Check`): the panel's code puts a
+  body in the list's place (with the list's placement) and, in an embedded page whose list is hidden, gives the extra
+  content's row the room, so the two need rows of their own. A panel built before the shell (none is, today) gets the
+  last resort, which is the same arrangement.
+
+A recipe note from this step: a screen that is not a tab takes its regions as above, in a graph it owns, and a screen
+drawn many times is resolved once at start-up and drawn from the plan each time, by its own code where the renderer's
+bookkeeping would be new work on every opening.
+
+### Scarlett Default's in-game menu and Quick access, as they are written
+
+The menu builds its view each time it opens (over a game, beside one as Quick access, or over Home), so these layouts
+are resolved once, when the shell is built, and drawn each time the menu builds its view, at the moment its code made
+the same containers before, never while it is shown (`MenuArrangement`; `[Layout] game-menu: … ms` and
+`[Layout] quick-access: … ms` are logged once). Neither binds a feed, so nothing is subscribed while the menu is open.
+Quick access's card is a surface of its own, `quick-access`, drawn from the in-game menu's model as the media viewer is
+from the game page's, because it is arranged differently and a part belongs to one surface only; its parts are named
+`quickaccess.*`.
+
+```json
+{ "surface": "game-menu", "variants": { "default": {
+  "type": "grid", "rows": ["auto", "*"], "focus": { "start": "page" },
+  "children": [
+    { "type": "part", "name": "gamemenu.tabs" },
+    { "type": "part", "name": "gamemenu.page", "id": "page", "row": 1 } ] } } }
+```
+
+```json
+{ "surface": "quick-access", "variants": { "default": {
+  "type": "grid", "rows": ["auto", "*", "auto", "auto"], "focus": { "start": "page" },
+  "children": [
+    { "type": "part", "name": "quickaccess.tabs", "margin": [0, 0, 0, 10] },
+    { "type": "part", "name": "quickaccess.page", "id": "page", "row": 1 },
+    { "type": "part", "name": "quickaccess.fullMenu", "row": 2 },
+    { "type": "part", "name": "quickaccess.foot", "row": 3, "margin": [0, 12, 0, 0] } ] } } }
+```
+
+- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → System → Menu
+  layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
+  battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
+  `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
+  `auto` and `*` and the tokens go on working (a layout could name them as measure tokens now, but Scarlett Default's
+  keeps the arrangement it was converted with). The side rail (layout C) is still arranged by the menu's code; with
+  variants by setting (or a `when` on a word feed for the menu layout) it could be a second arrangement of the same two
+  parts, the bar in a column as wide as the rail instead of a row.
+- **The card** (`layouts/quickaccess.json`) is the inside of Quick access's panel, beside a game or app and over Home
+  alike: the tab strip 10 over the page (the tab's rows), the Full menu row (beside a game or app when it is offered,
+  an empty place otherwise) and the foot (the clock and battery beside the hints, under its hairline) 12 under what is
+  above it. The panel itself (its width from the screen, its corners, its slide), its padding (the
+  `gameMenu.sidebarInset` token) and the dim part over Home (`quickaccess.homeDim`) stay the card's code.
+- **Regions.** The menu's cursor moves on screen among the page's items (Up, Down, Left and Right to the nearest one),
+  and LB / RB, B, Y, LT / RT and View are the menu's own buttons wherever it is, so each layout has one region, the page
+  (`page`), where the cursor starts, carrying every action. There is no move between regions to name, and the check
+  (`GameMenuLayout.Check`, `QuickAccessLayout.Check`) refuses any other node that takes the cursor, since the menu's
+  code would never give it one.
+- **What stays in code.** Everything inside the page is built per tab, as the tab is shown: the Game tab's sections in
+  the model's order (`GameMenuEntries.Sections`), Command Center's board, the settings tabs. The pieces the design names
+  inside it (`gamemenu.tileGrid`; the card's header, actions, list headings, lists, rows, apps row and tiles, pictures,
+  empty line, board, tiles and edit row) are in the catalog as `Later`: several are drawn once per item, which a part
+  can't be, and placing the sections from a layout would draw it on every tab switch and repeat the order the model's
+  entries already give.
+
+### Scarlett Default's Game Pass, as it is written
+
+```json
+{
+  "surface": "game-pass",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": [44, "*"],
+      "rowSpacing": 10,
+      "focus": { "start": "main" },
+      "children": [
+        { "type": "grid", "columns": ["*", "auto", 360], "columnSpacing": 18, "children": [
+          { "type": "stack", "orientation": "horizontal", "spacing": 12, "children": [
+            { "type": "part", "name": "gamepass.title", "alignY": "center" },
+            { "type": "part", "name": "gamepass.count" } ] },
+          { "type": "part", "name": "gamepass.allGames", "column": 1, "alignY": "center" },
+          { "type": "searchBar", "id": "search", "column": 2, "width": 360, "typed": "gamepass.search", "down": "main", "back": "main" } ] },
+        { "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" },
+        { "type": "part", "name": "gamepass.results", "row": 1 },
+        { "type": "part", "name": "gamepass.loading", "rowSpan": 2, "align": "center" }
+      ]
+    }
+  }
+}
+```
+
 This is the package's `layouts/game-pass.json`, with exactly the numbers ShellPage.xaml had. The root `grid` is
 `GamePassView` (the tab's view, which keeps its own margins in the XAML): a row 44 high over the shelves, 10 apart. In
 that row, in columns of what is left, what it needs and 360, 18 apart, are the title and the count (in a row, 12 apart,
@@ -583,96 +682,26 @@ What the Store and Game Pass add to "Converting a screen" below:
   changes the model makes itself).
 - **A smart primitive shared by two screens** keeps one entry per surface in `Availability`, each with that screen's own
   values (`LayoutCatalog.OwnControl`); each screen supplies its own control.
-This is the package's `layouts/game-page.json`, with exactly the numbers ShellPage.xaml had. The root `layer` is
-`GamePageOverlay` itself, so its fade, its hit testing and its trip into a window of its own over a starting game
-(`LaunchSurface`) work on the same element. Back to front: the art with its two scrims (one part, `GpArtLayer`, as the
-shell's backdrop is: the art's own code and sizing are untouched), Back, the title block (the chips, the logo or the
-name, the status line: one part with its own spacing), the buttons, the download in their place, the loading screen's
-place, the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The
-buttons are one part whatever registers on `gamepage.action`; while the copy downloads its Pause and Cancel live in
-`gamepage.download`, and the cursor is still on the buttons' region, as it was. The page's code shows and hides each
-part as before; where it hid `GpDetails` for the loading screen it now hides the description and the media themselves,
-which draws the same.
-
-The game page isn't a tab: while it is open it has the controller, and the launcher's one cursor isn't asked. Its rows
-are the layout's regions all the same (`GamePageLayout.Focus`, a small graph the page's model owns), and its model's
-`gamepage.up` and `gamepage.down` go where the layout's named moves say (`GamePageLayout.Next`), in place of the old
-hand-written jumps. The media's row counts as showing only while the game has media. Written down from the old code and
-held by the tests:
-
-| From | Up | Down |
-| --- | --- | --- |
-| The buttons | nothing | the media, or the description without media |
-| The media | the buttons | the description |
-| The description | the media, or the buttons without media | nothing (it scrolls) |
-
-Inside a row nothing changed: Left and Right along the buttons and the media, Up and Down scrolling the description, B
-closing the page, ≡, X and Y as before. No move names Back or B: closing is the page's. The parts that take the cursor
-carry what their buttons run (`gamepage.buttons` the page's buttons and their stepping, `gamepage.media` the media's).
-
-The media viewer (`layouts/media-viewer.json`) is a `layer` that is `MediaViewer`: its stage (`mediaviewer.stage`, the
-picture and the trailer's host, one region `stage` carrying the stepping through the media) filling it, and its hint
-bar at the bottom right, 40 in at each side and 24 up, placed as `hints`. The loading screen (`layouts/launch.json`) is a
-surface of its own, `launch`, drawn inside the game page's `gamepage.launch` (`GpLaunch`, a grid now): a `stack` 12
-apart of `launch.stage` (the stage line), `launch.progress` (its bar), `launch.prompt` (a relayed prompt with its
-buttons, 8 further down) and `launch.hint` (the line about a launcher's window). It has the controller as a whole, so
-its one region is the prompt, which carries all six of its actions (B cancels and Y shows a launcher's window whether a
-prompt shows or not; the model decides each press, as before). Its feeds and actions were the game page's in the catalog
-before; they are `launch`'s now (surface-contracts.md).
-
-`hints` is available on the game page and the media viewer as each one's own hint bar, only placed (no property). The
-last resorts (`GamePageLayout.LastResort`, `MediaViewerLayout.LastResort`, `LaunchLayout.LastResort`) are the layouts'
-arrangements exactly, as the Library's is. All three are arranged in the shell's constructor, before the game page is
-made (`SurfaceArrangement.Arrange`), and log `[Layout] game-page`, `media-viewer` and `launch` lines; a development
-switch leaves them on Scarlett Default's.
-
-For the recipe below, a screen that isn't a tab: step 5 hands the plan to the screen's model or view instead of making
-an `IFocusSurface`; step 6 has no `ScreenRegions` entry to delete, and the moves to write down are the screen's own
-jumps between its areas; the screen asks its own graph (`FocusGraph.FromPlan` and the first showing target of the named
-move) rather than the focus manager, and nothing goes on to the frame. A part that is also the host of another
-surface's layout (`gamepage.launch`) must be a `Grid`, since a layout is drawn into a grid.
-This is the package's `layouts/panel.json`, with exactly the numbers `PadPanel` set: the root `grid` is the panel
-itself, in rows as tall as they need but the list's; the title (eyebrow and title, 16 in and 20 over the next row), the
-extra content some panels have above the list (a text box, a code), the list (`padList`, the panel's own `PadList`,
-placed like a part with none of its properties available) and the hints (16 in, 12 under the list). A panel's side and
-width are its own, given by whoever opens it, and so are its padding, background and slide, which follow the side; the
-layout arranges what is inside. Settings is a panel too: its view is the panel's body.
-
-- A panel has one region, its list, where the cursor starts; panels have no moves between regions.
-- Panels open many times and stack, and Settings builds one per category on every build, so the plan is resolved once,
-  when the shell is built (`PanelArrangement`, logged as `[Layout] panel: … ms`), and every panel draws itself from it
-  as it is built, with the same calls it made before: rows from lengths worked out once, and each piece's place through
-  its typed property. Nothing more is allocated per panel than before. That is why a panel isn't drawn by the
-  renderer, whose bookkeeping (the drawn layout's tables, the parts' dictionaries) would be new on every panel, and why
-  for now a panel's layout is one grid holding its four pieces directly (`PanelLayout.Check`): the panel's code puts a
-  body in the list's place (with the list's placement) and, in an embedded page whose list is hidden, gives the extra
-  content's row the room, so the two need rows of their own. A panel built before the shell (none is, today) gets the
-  last resort, which is the same arrangement.
-
-A recipe note from this step: a screen that is not a tab takes its regions as above, in a graph it owns, and a screen
-drawn many times is resolved once at start-up and drawn from the plan each time, by its own code where the renderer's
-bookkeeping would be new work on every opening.
 
 ### 3. Parts per screen
 
-Named from what is on screen today. Each row is one part or smart primitive a layout can place.
+Named from what is on screen today. Each row is one surface of the catalog (`LayoutCatalog.Surfaces`) with the parts
+and smart primitives a layout can place on it. The catalog's other two surfaces, `livingroom` and `tour`, have feeds and
+actions but no parts: they take tokens only.
 
 | Surface | Parts and smart primitives |
 | --- | --- |
 | Shell | `shell.backdrop` (Home's backdrop with the hero's art, the plain backdrop, the ambient wash), `shell.content` (where the showing tab goes: the tabs' views), `shell.profile` (the avatar and the name), `tabStrip` (LB, the tabs' icons and RB, one piece), `shell.downloads`, `statusArea` (the battery), `clock`, `shell.settings`, `shell.power`, `hints` (the footer's). `shell.overlays` and `shell.toast` are named but come with steps of their own: no layout places them yet |
 | Home | `home.quickResume.dock`, `home.hero.source`, `home.hero.title` (logo or name), `home.hero.meta`, `home.hero.friends`, `home.hero.buttons` (Play and Options), `home.hero.stats`, `home.quickResume.strip`, `home.jumpLabel`, `carousel` on `home.games`, `home.empty` |
 | Library | `rail` on `library.sections`, `searchBar`, `library.sort`, `library.count`, `coverGrid` on `library.tiles`, `library.downloads` |
-| Game Pass | `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `coverGrid` for search results, `gamepass.loading` |
-| Store | `rail`, `store.title`, `store.status`, `searchBar`, `shelves` |
-| Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked) |
 | Game Pass | `gamepass.title`, `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `gamepass.results` (the search results in the shelves' place: a part, not a `coverGrid`, see "Scarlett Default's Game Pass"), `gamepass.loading` |
 | Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
-| Friends | `friends.list`, `friends.empty` |
+| Friends | `friends.filters` (LT, the service chips, RT), `friends.list` (the sections and rows), `friends.spotlight` (the picked friend's game and who they are, or the message while nobody is picked; the design's `friends.empty` is this panel's own message) |
 | Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.media`, `gamepage.description`, `hints` |
 | Media viewer | `mediaviewer.stage`, `hints` |
 | Loading screen | `launch.stage`, `launch.progress`, `launch.prompt` (a relayed prompt and its buttons), `launch.hint` |
-| Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
-| Side panels | `panel` (title, `padList`, hints) with its side and width as parameters |
+| Settings | `settings.rail` or `settings.hub` (each shows in its own Settings layout), `settings.page` (rows and preview) |
+| Side panels | `panel.title` (eyebrow and title), `panel.extra` (the content some panels have above the list), `padList` (the panel's list), `panel.hints`; a panel's side, width, padding, background and slide are its own, given by whoever opens it, not parameters |
 | In-game menu | `gamemenu.tabs` (the top bar), `gamemenu.page` (the tab's contents and the hints); `gamemenu.tileGrid` (the full menu's Game tab) named for later |
 | Quick access | the card (`quick-access`: the `quick` context beside a game or app and the `home` context over Home, drawn alike): `quickaccess.tabs`, `quickaccess.page` (the tab's rows), `quickaccess.fullMenu` (`quick` only), `quickaccess.foot`; named for later: `quickaccess.homeDim` (`home` only), `quickaccess.game.header`, `quickaccess.game.actions`, `quickaccess.listHeading`, `quickaccess.openNow`, `quickaccess.recent`, `quickaccess.listRow` (both lists' rows, Recent's compact), `quickaccess.appsRow`, `quickaccess.appTile`, `quickaccess.rowPicture` (rows' and tiles' pictures), `quickaccess.listsEmpty` (over Home, while every list is empty), `quickaccess.tileBoard` (Command Center: `quickaccess.quickTile` by ID at Normal or Wide, `quickaccess.sliderTile` and `quickaccess.powerSliderTile` for Wide sliders and Power, `quickaccess.editPanel` beside the card while the board is edited, with the tiles to add under their headings and Reset to default) |
 
@@ -686,8 +715,10 @@ split into smaller ones later without breaking layouts that use the large one.
   `SurfaceModel.Read`.
 - **Change notice.** `SurfaceModel` has `FeedChanged(id)`. Each model raises it for the feeds an action or an
   outside change touched. Parts keep redrawing themselves as they do today; the notice is what generic primitives and
-  templates redraw from. The tests hold each model to it (an action that changes a feed says so). Home's model raises
-  it now (step 3, part A); the others get it in the step that converts their screen. Home's raises it synchronously,
+  templates redraw from. The tests hold each model to it (an action that changes a feed says so). Home's model raised
+  it first (step 3, part A), and every other model got it in the step that converted its screen: the Library's, Game
+  Pass's, the Store's, Friends', the game page's, the loading screen's and Settings' raise it now. The in-game menu's
+  doesn't yet, as no layout of the menu or of Quick access binds a feed (step 10). Home's raises it synchronously,
   once per changed feed per call, for every action, `Refresh`, `ShowQuickResume` and the `HeroFromQuickResume`
   setter, after the call has changed everything. A list feed counts as changed when it holds other games, not when
   it was only built again. With no subscriber nothing is noted, so a press costs what it did. The placement feed
@@ -696,14 +727,16 @@ split into smaller ones later without breaking layouts that use the large one.
   as it is, so they are compared by value (the tiles by their keys, progress and shape) and announced when an action
   or a lay-out finds them changed. Since the library has already changed when `LayOut` is called, the comparison is
   with the values as last told, kept only while something listens (the rail, its counts, the picked entry's listing
-  and the stores), not with the library as it is at the call.
-  or a lay-out finds them changed. Game Pass's and the Store's models raise it too (step 6), for every action that
-  changes a feed, Game Pass's `Build`, the Store's `PickFront` and each step of a search (the status line as it goes,
-  the rows when it finds). Their loading feeds and the feeds read from the catalog change in the feed objects, outside
-  the models, so the shell's code tells each model when its feed changed (`CatalogChanged`, `ShelvesChanged`), and the
-  model compares every feed with the value it last announced, kept only while something listens. When nothing was kept
-  yet (something started listening since the last change), such a call announces every feed once. The front, the
-  shelves, the rows and the results are compared by the games they show.
+  and the stores), not with the library as it is at the call. Game Pass's and the Store's models raise it too (step
+  6), for every action that changes a feed, Game Pass's `Build`, the Store's `PickFront` and each step of a search
+  (the status line as it goes, the rows when it finds). Their loading feeds and the feeds read from the catalog change
+  in the feed objects, outside the models, so the shell's code tells each model when its feed changed
+  (`CatalogChanged`, `ShelvesChanged`), and the model compares every feed with the value it last announced, kept only
+  while something listens. When nothing was kept yet (something started listening since the last change), such a call
+  announces every feed once. The front, the shelves, the rows and the results are compared by the games they show.
+  Friends' model raises it for every action and `Refresh`, its lists compared by the friends in them (step 7); the
+  game page's and the loading screen's (step 8, the loading screen's view bracketing its own changes to the prompt and
+  the window) and Settings' (step 9) for theirs.
 - **Item fields.** A template is drawn for one item of a feed. Every feed of items, or of one item, says what its
   items are (`LayoutCatalog.FeedItems`), and each kind of item has its own fields (`LayoutCatalog.FieldsOf`): a
   template binds to them by name. A name gives the same kind of value in every kind that has it (`title` is text,
@@ -768,14 +801,24 @@ split into smaller ones later without breaking layouts that use the large one.
   field the items haven't got is an error at the node that draws them, which names the fields they have. The
   projection is `IItemProjection` (`GameProjection` for games, made in the app by `GameFields.Create`); an art field gives
   an `ArtSource` (a library game's art by shape, or a picture by its address and cache key), never a path.
+- **Which screens hand their items over.** Home, the Library, the Store, Game Pass and Friends hand a drawn layout
+  their model and their items' fields (`SurfaceBinding.Model`, and `Items`, made only when a node first reads a field
+  through `SurfaceBinding.ItemsFrom`: the Library's `GameFields.ForLibrary`, the Store's and Game Pass's own
+  `StoreProjection`, Friends' `FriendProjection`). Closing part B left that wiring to later; the tabs got it when they
+  handed over their drawing (Progress, last bullet). The other screens (the game page, the media viewer, the loading
+  screen, Settings, the panels and the menus) still draw their layouts with no model and no projection, so a node that
+  reads a feed or a field there is refused when it is drawn and the screen draws its last resort (section 8).
 - **Actions on an item.** A `list` or a drawn `carousel` runs its buttons' actions with nothing, so the action acts on
   what the model has picked (Home's `home.open`, Friends' `friends.play`), or, for an action that takes the item it
   acts on (`library.open`, `store.open`, `gamepass.open`; `ActionSpec.Takes`), with its own pick: the item at its
   `selected` feed's place in its `items` feed, read when the button is pressed. An action that takes a place, text or
   anything else is an error on a list's button, and so is one that takes an item of another kind; `previous` and
-  `next` take nothing. An action that takes the item on a list with no `selected` feed is a warning, since there is no
-  pick to give: the Library, the Store and Game Pass keep their picks in their own controls, so they have no place feed
-  yet.
+  `next` take nothing. A list or carousel with no `selected` feed keeps its own pick (`ListPick`), since the Library,
+  the Store and Game Pass keep their picks in their own controls and have no place feed: it starts on the first item,
+  steps one item at a time along its axis and stops at the ends, stays on the same item (by its focus ID, `ItemKeys`)
+  when the items change, otherwise at the same place moved back onto the last item, and hands that item to an action
+  that takes one. A list picks among the 30 it draws. Its `previous` and `next` are then never run, so binding either
+  without `selected` is a warning.
 - **No paths or launch targets.** A field never gives a file path, a launch argument or an account ID. An action
   bound on an item runs on that item's own identity, held by Scarlett.
 
@@ -799,9 +842,9 @@ milliseconds) and `set`, the properties it changes by node `id`:
 
 States, as drawn:
 
-- `selected` is on while the item is the one its list's `selected` feed picks; `focused` while it is picked and the
-  list has the cursor (and, for a `template` inside a `button`, while the button has it). `pressed` and `disabled`
-  are parsed and validated, but nothing turns them on yet.
+- `selected` is on while the item is the one its list picks (at its `selected` feed's place, or its own pick); `focused`
+  while it is picked and the list has the cursor (and, for a `template` inside a `button`, while the button has it).
+  `pressed` and `disabled` are parsed and validated, but nothing turns them on yet.
 - Several states can be on at once. Each property follows the last state in the order `selected`, `focused`,
   `pressed`, `disabled` that is on and sets it; with none on, it is back at the value the template gave it.
 - A state may change `opacity`, `color`, `size`, `weight`, `text`, `fill`, `stroke`, `strokeWidth` and `radius` of
@@ -819,25 +862,28 @@ States, as drawn:
 
 Scarlett Default's templates (`home-tile`, `game-card`, `pad-row`, `panel`, `toast`, `empty-state`) are listed in
 its package under their names but drawn by today's controls, not from JSON: `theme.json` maps each template name to
-its file, or to `"builtIn"` for one of these. A theme replaces one by defining a
-template with the same name; the control then draws its items from the theme's template. This keeps the default
-tiles and rows byte-for-byte what they are, and still lets a theme redesign any of them.
+its file, or to `"builtIn"` for one of these. A theme replaces one by defining a template with the same name; the
+control then draws its items from the theme's template. This keeps the default tiles and rows byte-for-byte what they
+are, and still lets a theme redesign any of them. As built, the loader merges such a replacement (a file in place of
+`"builtIn"`, and back), but no control draws a theme's template in place of its own yet: the template can only be drawn
+by the theme's own `template` nodes, lists and carousels.
 
 ### 6. Actions and input
 
 - A focusable node names the actions its buttons run: `activate` for A, and optionally `x`, `y`, `menu`.
   Smart primitives also name their moves (`previous`, `next`).
 - Who presses them. A part and a control a screen supplies (Home's row, the Library's rail, grid and search bar, the
-  shelves, a panel's list) run their own actions. A region the renderer draws itself (a `button`, a `list`, a
-  `carousel` drawn from its tile: `LayoutCatalog.IsGeneric`) runs what it binds through the surface's model: with the
-  cursor on it, A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` from the shell (`RenderedLayout.Press`, before ≡
-  would open Options), and the presses along a list's or carousel's axis its `previous` and `next` from the screen
-  (Home's `LayoutInput`). A press it binds nothing to is the screen's, as before. This works on a surface whose cursor
-  is the launcher's and that hands the shell its drawing (`ILayoutSurface`): Home today, under a theme's layout; a tab
-  joins when it is drawn from a theme's layout and hands its drawing over (and is added to
-  `LayoutCatalog.RunsGenericActions`). The game page, Settings and the in-game menu have input of their own: each would
-  need its input code to ask its drawn layout the same way (`Press` with the region it has the cursor on), which none
-  does, so a generic region there runs nothing.
+  shelves, a panel's list) run their own actions. A region the renderer draws itself (a `button`, a `list`, a `carousel`
+  drawn from its tile: `LayoutCatalog.IsGeneric`) runs what it binds through the surface's model: with the cursor on it,
+  A, X, Y and ≡ run its `activate`, `x`, `y` and `menu` from the shell (`RenderedLayout.Press`, before ≡ would open
+  Options), and the presses along a list's or carousel's axis its `previous` and `next` from the screen
+  (`DrawnRegions.Press`, from Home's `LayoutInput` and each tab's own input). A press it binds nothing to is the
+  screen's, as before. This works on a surface whose cursor is the launcher's and that hands the shell its drawing
+  (`ILayoutSurface`, listed in `LayoutCatalog.RunsGenericActions`): Home, the Library, the Store, Game Pass and Friends,
+  under a theme's layout. Under Scarlett Default's no tab draws a generic region, so a tab's press costs a null check,
+  and a press of A, X, Y or ≡ a type check and one getter call. The game page, Settings and the in-game menu have input
+  of their own: each would need its input code to ask its drawn layout the same way (`Press` with the region it has the
+  cursor on), which none does, so a generic region there runs nothing.
 - LB / RB, ≡, View, B and the Settings and power buttons stay global. A layout can't unbind them. Where a region
   has no use of its own for B (Home's buttons and Quick Resume, the Library's rail, the header), it sends B on as the
   `back` move (section 7).
@@ -879,16 +925,13 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   follows), the footer's hints follow, and the move sounds. Showing a tab puts the cursor where the tab starts without
   a sound; showing the same tab again leaves it on its search bar. A search bar keeps its own path (A to type, the
   keyboard) and leaves by its moves.
-- **A screen without a layout.** Game Pass, the Store and the other tabs join through regions written in
-  code (`ScreenRegions`, scaffolding until each has its layout): the content (`main`) everywhere; the search bar
-  (`search`) above it on Game Pass and the Store (Up from the top onto it, Down and B back). A tab offers them as
-  `IFocusSurface`; one that doesn't is one region, `main`. The Library's regions come from its layout since step 5,
-  with the same IDs (`LibraryLayout.Focus`), and the Friends tab's since step 7 (`FriendsLayout.Focus`).
-- **A screen without a layout.** Friends and the other tabs join through regions written in code (`ScreenRegions`,
-  scaffolding until each has its layout): the content (`main`). A tab offers its regions as `IFocusSurface`; one that
-  doesn't is one region, `main`. The Library's regions come from its layout since step 5, and Game Pass's and the
-  Store's (the content, and the search bar above it: Up from the top onto it, Down and B back) since step 6, with the
-  same IDs (`LibraryLayout.Focus`, `GamePassLayout.Focus`, `StoreLayout.Focus`).
+- **A screen without a layout.** Before each tab had its layout, the tabs joined through regions written in code
+  (`ScreenRegions`): the content (`main`) everywhere, and the search bar (`search`) above it on Game Pass and the Store
+  (Up from the top onto it, Down and B back). Every tab of Scarlett's own takes its regions from its layout now, with
+  the same IDs: the Library's since step 5 (`LibraryLayout.Focus`), Game Pass's and the Store's since step 6
+  (`GamePassLayout.Focus`, `StoreLayout.Focus`) and Friends' since step 7 (`FriendsLayout.Focus`). A tab offers them as
+  `IFocusSurface`; one that doesn't, a plugin's page or another plain tab, is one region, `main`
+  (`ScreenRegions.Plain`).
 - **Restoring.** The cursor is saved as a region ID, its place, and the item's focus ID (the IDs the view models
   already have), so it survives a rebuild and a theme change: a development switch puts it back on the same game in
   the region with the same ID when the new layout has it showing, otherwise where the layout starts.
@@ -905,32 +948,40 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   The rectangles are asked for only when a spatial move is made: the graph's `bounds` answer (each region's element in
   window coordinates, `LayoutBounds.Of`) is called for the cursor's region and every other showing region once, which
   allocates one transform object per region on that press and nothing else; a press a named move answers asks nothing.
-  The frame and Home give their graphs the answer, as they are the screens a theme can draw now. The other tabs and
-  the screens that aren't tabs (the game page, Settings, the in-game menu) keep named moves only: they are drawn from
-  Scarlett Default alone, and the latter read their moves through their own code (`GamePageLayout.Next`,
-  `SettingsLayout.Move`), so a spatial rule there would mean changing their input handling.
+  As built, the frame and Home give their graphs the answer (`ShellPage.Focus`, `HomeSurface`), and so does a tab
+  (the Library, the Store, Game Pass, Friends) whose layout draws a generic region (`DrawnRegions.Focus`, which also
+  reads a move's `when` from the tab's feeds). A tab whose layout draws none, as every Scarlett Default tab layout,
+  builds its graph with no `bounds` and no `when`, so its `spatial` is read and does nothing there. The screens that
+  aren't tabs (the game page, Settings, the in-game menu) keep named moves only: they read their moves through their
+  own code (`GamePageLayout.Next`, `SettingsLayout.Move`), so a spatial rule there would mean changing their input
+  handling.
 - **Reachability.** Before a layout is used, the validator walks the named moves and checks that every action the
-  contract marks Required is on a region the cursor can reach, in each variant. It checks that each target and entry
-  is a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too)
-  from `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the
-  one taken. A Required action no reached region carries is an error at the variant, which names the regions that
-  carry it if no move leads to them. A generic region's bound actions count only on a surface where something presses
-  them (`LayoutCatalog.RunsBoundActions`, section 6): a button binding a Friends action carries nothing yet, so the
-  walk reports that action out of reach. Any other region no move leads to is a warning at its path. A variant with no
-  start, or one that isn't spatial and has several regions and no named moves, is left to the on-screen check, with a
-  warning when it has Required actions. A spatial variant is checked here only for what it names (each target a
-  region); what the named moves don't reach is walked after drawing. The moves that go on from the frame aren't in a
-  surface's file; the tests walk the frame and the tab together. Scarlett Default's shell and Home, and the development
-  theme's Home, pass with no problems.
+  contract marks Required is on a region the cursor can reach, in each variant. It checks that each target and entry is
+  a region and that a target's `when` compares one of the surface's feeds, then follows every move (`back` too) from
+  `focus.start` and from every place `focus.enter` lands; every target of a list counts, as any of them may be the one
+  taken. A Required action no reached region carries is an error at the variant, which names the regions that carry it
+  if no move leads to them. A generic region's bound actions count only on a surface where something presses them
+  (`LayoutCatalog.RunsBoundActions`, section 6): on Home and the four tabs they count; a button binding a game page
+  action carries nothing yet, so the walk reports that action out of reach. Any other region no move leads to is a
+  warning at its path. A variant with no start, or one that isn't spatial and has several regions and no named moves, is
+  left to the on-screen check, with a warning when it has Required actions. A spatial variant is checked here only for
+  what it names (each target a region); what the named moves don't reach is walked after drawing. The moves that go on
+  from the frame aren't in a surface's file; the tests walk the frame and the tab together. Scarlett Default's shell and
+  Home, and the development theme's Home, pass with no problems.
 - **The on-screen check** (step 11, `LayoutGeometry`, rectangles in and problems out, tested). Once a theme's layout is
-  drawn and laid out, it is measured (`LayoutBounds.Check`): every showing region that
-  carries an action the contract marks Required must have a rectangle that isn't empty and lies inside the host
+  drawn and laid out, it is measured (`LayoutBounds.Check`): every showing region that carries an action the contract
+  marks Required must have a rectangle that isn't empty and lies inside the host
   (half a pixel allowed), and in a spatial variant the walk from the start and every entry, by every named move's
-  showing targets and the spatial rule over the measured rectangles, must reach each of them. A failure is an error at
+  showing targets and the spatial rule over the measured rectangles, must reach each of them. The walk takes the
+  spatial rule from the variant, not from the screen, so on a screen that measures but doesn't move spatially (the game
+  page, the media viewer, the loading screen, a tab whose layout draws no generic region) a spatial variant can pass
+  with a region only the spatial rule reaches, which the cursor then can't. A failure is an error at
   the region's path, logged, and the package is drawn again with Scarlett Default's layout for that surface, as a
-  switch to a package whose layout can't be used is: the frame keeps Scarlett Default's (`ShellArrangement.ArrangeTheme`,
-  the log saying its shell.json failed the on-screen check) and Home draws Scarlett Default's
-  (`HomeArrangement.ArrangeTheme`'s fallback). A theme is still drawn when it is applied, a development theme named at
+  switch to a package whose layout can't be used is: the frame keeps Scarlett Default's
+  (`ShellArrangement.ArrangeTheme`, the log saying its shell.json failed the on-screen check) and Home draws Scarlett
+  Default's (`HomeArrangement.ArrangeTheme`'s fallback). That holds for the frame and Home, which can be drawn again; a
+  screen arranged once at start-up only logs a failure and keeps its layout until the next start (section 8, "A
+  screen's on-screen check"). A theme is still drawn when it is applied, a development theme named at
   start in the shell's constructor, before the first frame; the check follows, once per arrangement, on the dispatcher:
   the frame's once the frame has a size, Home's once Home has come on screen and set its regions for the layout, so
   what Home's code shows and hides is measured as the player sees it. It never runs per frame or on a feed change, and
@@ -945,40 +996,41 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   package is validated on every build and CI run.
 - The validator reports by file and JSON path, with a sentence the author can act on. Errors: unknown node types,
   surfaces, feeds, actions, templates and tokens (a token of the wrong kind too), parts used on the wrong surface,
-  children under a node that holds none, a duplicate `id` in a variant, a move or `focus.start` that points at no
-  node or at one that doesn't take the cursor, a `when` on an unknown feed, a missing `default` variant, a Required
-  action no region the cursor reaches carries, and the limits: depth 12, 400 nodes per variant, 60 per template
-  (`LayoutLimits`). Warnings: a property the node type doesn't know (so a newer optional field doesn't break an older
-  Scarlett), an unknown variant, state or token section. A variant that isn't spatial and has no named moves at all, or one without
+  children under a node that holds none, a duplicate `id` in a variant, a move or `focus.start` that points at no node
+  or at one that doesn't take the cursor, a `when` on an unknown feed, a missing `default` variant, a Required action no
+  region the cursor reaches carries, and the limits: depth 12, 400 nodes per variant, 60 per template (`LayoutLimits`).
+  Warnings: a property the node type doesn't know (so a newer optional field doesn't break an older Scarlett), an
+  unknown variant, state or token section. A variant that isn't spatial and has no named moves at all, or one without
   `focus.start`, is left to the on-screen check with a warning; a spatial variant is walked on screen (section 7, "The
   on-screen check"). `spatial` that isn't true or false is an error; `focus` anywhere but a variant's root is a warning.
-- A Required action is one the contract marks Yes. Where the contract ties it to something a layout can leave out,
-  it is required only while that is in the layout: Quick Resume's actions while `home.quickResume.strip` or
-  `home.quickResume.dock` is. Conditions on
-  the game or the moment ("with more than one copy", "while it downloads", "over a game") count as always. The
-  media viewer is drawn from the game page's model and only stepping through the media is required there.
+- A Required action is one the contract marks Yes. Where the contract ties it to something a layout can leave out, it is
+  required only while that is in the layout: Quick Resume's actions while `home.quickResume.strip` or
+  `home.quickResume.dock` is. Conditions on the game or the moment ("with more than one copy", "while it downloads",
+  "over a game") count as always. The media viewer is drawn from the game page's model and only stepping through the
+  media is required there.
 - The loader reads a package through a small file interface (relative path in, bytes out, at most 512 KiB a file;
   JSON nests at most 64 deep), so the tests load from memory or the repository's folder. The app reads Scarlett
   Default from its own assembly: the package's files are embedded resources named `Scarlett.Themes.scarlett.default/`
   and their path in the package (`EmbeddedPackageFiles`), so the package can't be missing or edited on disk and
-  costs no file search at startup. It refuses paths that leave
-  the package (`..`, `.`, empty segments, rooted paths, drive letters, backslashes) and links. A package inherits the
+  costs no file search at startup. It refuses paths that leave the package (`..`, `.`, empty segments, rooted paths,
+  drive letters, backslashes) and links. A package inherits the
   layouts, templates and tokens it doesn't define from its `base`, `scarlett.default` when it names none; Scarlett
   Default has no base, and a chain is at most four packages long.
 - A surface with no layout in the active package, or whose layout fails (on screen too, for a theme's frame and Home),
-  uses Scarlett Default's. The loader decides
-  the first: a package inherits every layout it doesn't define from its base, and every chain of bases ends at
-  Scarlett Default, so a package without `shell.json` (the development theme, for one) gets Scarlett Default's
-  `layouts/shell.json`, named `scarlett.default/layouts/shell.json` in its problems. If Scarlett
-  Default's own can't be used (a load, validation or drawing error), each problem is logged once under `[Layout]` and
-  the surface is arranged by a last-resort rule in code, so it still works: for Home, the panel at the top right, the
-  hero's lines at the top left, the strip, label and row at the bottom and the empty text in the middle, with none of
-  the layout's margins (`HomeLayout.LastResort`); for the shell and the Library, exactly Scarlett Default's arrangement,
-  numbers included, since a frame without its paddings and heights would overlap the tabs and a Library without its
-  columns would put the rail over the grid (`ShellLayout.LastResort`, `LibraryLayout.LastResort`, held to the layouts by
-  the tests). The shell's own check (`ShellLayout.Check`) needs every part and smart primitive of the
-  frame placed exactly once: one left out would leave that piece off the screen. The tests make this practically a build failure: Scarlett Default
-  must load, validate and resolve with no problems, and its Home must place every Home part and the row once.
+  uses Scarlett Default's. The loader decides the first: a package inherits every layout it doesn't define from its
+  base, and every chain of bases ends at Scarlett Default, so a package without `shell.json` (the development theme,
+  for one) gets Scarlett Default's `layouts/shell.json`, named `scarlett.default/layouts/shell.json` in its problems.
+  If Scarlett Default's own can't be used (a load, validation or drawing error), each problem is logged once under
+  `[Layout]` and the surface is arranged by a last-resort rule in code, so it still works: for Home, the panel at the
+  top right, the hero's lines at the top left, the strip, label and row at the bottom and the empty text in the
+  middle, with none of the layout's margins (`HomeLayout.LastResort`); for the shell and every other screen, exactly
+  Scarlett Default's arrangement, numbers included, since a frame without its paddings and heights would overlap the
+  tabs and a Library without its columns would put the rail over the grid (`ShellLayout.LastResort`,
+  `LibraryLayout.LastResort` and each screen's own, held to the layouts by the tests). The shell's own check
+  (`ShellLayout.Check`) needs every part and smart primitive of the frame placed exactly once: one left out would
+  leave that piece off the screen; every other screen's `Check` holds its layout to the same, and to the region IDs
+  and the start its code reads. The tests make this practically a build failure: Scarlett Default must load, validate
+  and resolve with no problems, and its Home must place every Home part and the row once.
 - The package's token sections are applied to the static tokens before the shell is built ("Token values" below).
   For Scarlett Default the values are the compiled ones, and a test holds the two equal.
 - **An error costs only what it is in** (`ThemeLoadResult`, `ThemeLoader.ScopeOf`). An error in a layout file, or at
@@ -1012,12 +1064,12 @@ Scarlett. Import, ZIP handling, the theme picker and recovery are phase 5 and fo
   would sit on that path; the validator's walk of their named moves stands for it.
 
 A package is a folder with `manifest.json` (as [extension-design.md](extension-design.md#package-format-and-lifecycle)
-has it, `kind` `theme`), the `theme.json` it names, and the files that names. `theme.json` has `apiVersion`, an
-optional `base`, an optional `listCursor` (`glide` or `snap`: how the cursor travels inside the theme's lists that
-don't say; inherited from the base, `glide` when no package in the chain says; any other value is an error), the token sections by kind (`colors`, `type`, `radii`, `durations`, `measures`, each token name to
-its value), `templates` (name to file, or `"builtIn"`) and `layouts` (surface to file). This replaces the draft in
-modular-architecture.md, whose sections (`typography`, `shape`, `motion`) and list of template files came before the
-token names were settled:
+has it, `kind` `theme`), the `theme.json` it names, and the files that names. `theme.json` has `apiVersion`, an optional
+`base`, an optional `listCursor` (`glide` or `snap`: how the cursor travels inside the theme's lists that don't say;
+inherited from the base, `glide` when no package in the chain says; any other value is an error), the token sections by
+kind (`colors`, `type`, `radii`, `durations`, `measures`, each token name to its value), `templates` (name to file, or
+`"builtIn"`) and `layouts` (surface to file). This replaces the draft in modular-architecture.md, whose sections
+(`typography`, `shape`, `motion`) and list of template files came before the token names were settled:
 
 ```json
 {
@@ -1035,8 +1087,8 @@ the shared components' measurements are named by their group (`homeRow.focusHeig
 property takes a size or a color it takes either a literal (a number, `#RRGGBB`, `#AARRGGBB`) or a token of the right
 kind; a grid length is also `auto`, `*` or `2*`.
 
-The catalog (`Scarlett/Layout/LayoutCatalog.cs`) is the reference for what a layout may use until the authoring
-reference is written (step 11):
+The catalog (`Scarlett/Layout/LayoutCatalog.cs`) is the reference for what a layout may use; the authoring reference
+written from it in step 11 is [theme-authoring.md](theme-authoring.md). In short:
 
 | Node | Holds children | Takes the cursor | Its own properties |
 | --- | --- | --- | --- |
@@ -1056,16 +1108,19 @@ reference is written (step 11):
 | `list` | no | yes | `items` (a feed of items, section 4), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
 | `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only a side panel's own list (`PadList`), placed like a part: none of its properties is available yet |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
-| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's and the Store's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
+| `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's, the Store's and Game Pass's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
 | `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
 | `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is. `hints` is also the game page's and the media viewer's own hint bar there, only placed |
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 
-Parts are filled for Home, the shell and the Library. Of the shell's, the header's Downloads, Settings and Power take
-the cursor; of Home's, the hero's buttons and both Quick Resume parts do; none of the Library's do (`library.count`,
-`library.sort`, `library.downloads`). The Store's and Game Pass's don't either. A part the design names but no layout places yet
-(`shell.overlays`, `shell.toast`) is marked `Later` in the catalog: a layout that places it is told so, and nothing
-demands it. The other surfaces' parts are added as each is converted. A node type limited to some surfaces for now
+Parts are filled for every surface but `livingroom` and `tour`, which take tokens only (section 3). Of the shell's,
+the header's Downloads, Settings and Power take the cursor; of Home's, the hero's buttons and both Quick Resume parts
+do; none of the Library's do (`library.count`, `library.sort`, `library.downloads`), nor the Store's or Game Pass's.
+Elsewhere the parts that are a screen's regions take it (`friends.list`, `gamepage.buttons`, `gamepage.media`,
+`gamepage.description`, `mediaviewer.stage`, `launch.prompt`, `settings.rail`, `settings.page`, `settings.hub`,
+`gamemenu.page`, `quickaccess.page`). A part the design names but no layout places yet (`shell.overlays`,
+`shell.toast`, `gamemenu.tileGrid` and the card's finer pieces) is marked `Later` in the catalog: a layout that places
+it is told so, and nothing demands it. A node type limited to some surfaces for now
 says so in the catalog (`NodeTypeSpec.Availability`: surface to the only value each property may have there, or any
 value where it names none).
 
@@ -1081,22 +1136,23 @@ A layout is drawn in two steps, once, when its surface is built:
   rows, columns and spacings, each `when`, the feeds and actions each node binds, the generic nodes' own values
   (numbers, colors, token names, words, text), the templates it draws with their states in order, the regions with
   their moves and actions, and where the cursor starts. The tests hold Scarlett Default's Home to today's numbers
-  through it. What isn't drawn yet is an error with the file and path, never skipped (a carousel drawn from a template
-  whose root has no `width` too): the smart primitives other
-  than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), the Library's own
-  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token that isn't a
-  measure (or has no value) where a place, a container's spacing or a padding goes, a grid place outside a grid, a
-  part placed twice, a template that is missing, built in or places itself. A measure token there is read from the
-  theme's values (`LoadedTheme.Values`, asked for only when a layout writes one), so the plan holds pixels.
+  through it. Every node type of the catalog is drawn now (`LayoutResolver.Drawn`). What can't be drawn is an error
+  with the file and path, never skipped: a carousel drawn from a template whose root has no `width`, a token that
+  isn't a measure (or has no value) where a place, a container's spacing or a padding goes, a grid place outside a
+  grid, a part placed twice, a template that is missing, built in or places itself. A measure token there is read from
+  the theme's values (`LoadedTheme.Values`, asked for only when a layout writes one), so the plan holds pixels. One
+  more is found only while drawing: on a surface that hands the renderer no model or no item fields (every one but
+  Home and the four tabs, section 4), a node that reads a feed or a field is an error, and the screen draws its last
+  resort.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
   declared it; Home's row (a carousel on Home's games, `LayoutCatalog.IsHomeRow`) is the element the surface supplies
-  (Home's `RowHost`, drawn by Home's row code as before),
-  and so are the shell's tab strip, status area, clock and hints, the Library's rail, search bar and grid, and the
-  Store's and Game Pass's search bars and shelves (`LayoutResolver.Supplied`). It sets only what the
-  plan gives, padding included. A root `layer` or `grid` with no place, padding or `when` of its own is the host
-  itself (`HomeView`, `ShellFrame`), so the tree has no extra level. Code that needs a container gets it by its node `id` (Home's
-  code fits the `hero` stack to the screen).
+  (Home's `RowHost`, drawn by Home's row code as before), and so are the shell's tab strip, status area, clock and
+  hints, the Library's rail, search bar and grid, the Store's and Game Pass's search bars and shelves, the game page's
+  and the media viewer's hint bars and a panel's list (`LayoutResolver.Supplied`). It sets only what the plan gives,
+  padding included. A root `layer` or `grid` with no place, padding or `when` of its own is the host itself
+  (`HomeView`, `ShellFrame`, a tab's view), so the tree has no extra level. Code that needs a container gets it by its
+  node `id` (Home's code fits the `hero` stack to the screen).
 
 The generic nodes, as the renderer draws them:
 
@@ -1154,12 +1210,12 @@ properties their XAML had (alignment, margin, size, grid cell), so another layou
 before anything reads where the frame's pieces are, and logs `[Layout] shell: … ms (read …, parse …, validate …,
 resolve …, draw …)`. It loads and validates Scarlett Default once (`ArrangedShell.ScarlettDefault`), and
 `HomeArrangement` then resolves Home from that same load, before Home's code reads any size, logging `[Layout] home:
-… ms` with its own resolve and draw (its read, parse and validate are the shell's, so they show as 0). The Library is
-arranged the same way just before its surface is made (`SurfaceArrangement.Arrange`, for a screen drawn once from
-Scarlett Default), logging `[Layout] library: … ms`; a development switch draws the frame and Home again, not the
-Library. The load's
-problems are logged once, by the shell. Nothing in the layout code runs per frame; generic nodes run only when a feed
-they show changes, and the frame binds none.
+… ms` with its own resolve and draw (its read, parse and validate are the shell's, so they show as 0). Every other
+screen is arranged once at start-up from the active theme (`LayoutSources`, section 8): the Library just before its
+surface is made (`SurfaceArrangement.Arrange`, logging `[Layout] library: … ms`, or `[Layout] library from <theme>: …
+ms` when the theme's own layout is used), and the others as section 2 says for each. A development switch draws the
+frame and Home again, not the other screens. The load's problems are logged once, by the shell. Nothing in the layout
+code runs per frame; generic nodes run only when a feed they show changes, and the frame binds none.
 
 ### Token values
 
@@ -1179,7 +1235,7 @@ screen two ways (choice 9, step 4, part C):
   where each token is kept, read when a generic node is built and written here; durations are kept in milliseconds and
   the Home row's speeds per second, both before `Motion.Scale`, and `focusRingRadius` follows `radiusMedium` and
   `ringGap` until a theme gives it a value of its own. A token that already has the value isn't written. The theme is
-  the one `dev-theme` names (Debug builds only, a package that loads with no errors); for Scarlett Default, or with no
+  the one `dev-theme` names (Debug builds only, a package that isn't rejected); for Scarlett Default, or with no
   file, nothing at all is done, as its values are the compiled ones, so its start-up does no more than before.
 - **A switch while Scarlett runs** changes the layout and the accent family at once, as before, and logs once how
   many of the theme's other values differ from the ones in use: `[Layout] tokens: <id> gives N other token values
@@ -1269,9 +1325,11 @@ The package as written (`Scarlett/Themes/scarlett.dev.list-home/`, embedded in D
 players; the tests read it from the repository):
 
 - `theme.json`: base `scarlett.default`, an amber accent family (`accent`, `accentMuted`, `accentDim`; the highlight
-  stays the player's), the templates `game-list-row`, `game-details-pane` and `game-carousel-tile`, `layouts/shell.json`,
-  `layouts/home.json`, `layouts/library.json` and `layouts/panel.json`. No `listCursor`, so its list glides, the default. Everything else is inherited. Its texts are
-  plain English: a development package holds no translated strings.
+  stays the player's), the templates `game-list-row`, `game-details-pane`, `game-carousel-tile` and
+  `store-game-tile`, `layouts/shell.json`, `layouts/home.json`, `layouts/library.json`, `layouts/store.json` and
+  `layouts/panel.json`. No `listCursor`, so its list glides, the default. Everything else (the other screens' layouts,
+  the other templates, the other tokens) is inherited. Its texts are plain English: a development package holds no
+  translated strings.
 - `layouts/shell.json` (choice 10): Scarlett Default's frame with the header at the bottom (`alignY` `bottom`, the same
   72 high and 40 of padding) and the footer's hints at the top right. Its moves: the content Down to Power (so a move a
   tab doesn't name goes on from the content to the header by Down, and Up from the top of a tab goes nowhere); the
@@ -1300,6 +1358,11 @@ players; the tests read it from the repository):
   `rail`); Right from the grid's last column goes to the rail, and Left, B and Right from the rail back to the grid
   (A on the rail goes in as Right does, which is the shell's code). Down past the grid's bottom goes on to the header
   below; Left from its first column goes nowhere.
+- `layouts/store.json`: Scarlett Default's Store with a row between the search bar and the shelves: a `carousel`
+  `games` on `store.games` drawn with `store-game-tile`, 14 apart, shown only while there are games, with A bound to
+  `store.open`. It binds no `selected`, so it keeps its own pick and A opens the picked game. The search bar's Down
+  goes to the carousel when it shows, otherwise to the shelves; the carousel's Up goes to the search bar and Down to
+  the shelves, and the shelves' Up to the carousel or the search bar.
 - `layouts/panel.json`: every side panel (Settings' pages too) with its hints in a row of their own above the list,
   12 over it, instead of under it. The extra content and the list keep rows of their own, as `PanelLayout.Check` needs.
 - `game-list-row`: a small cover, the game's name, its state line (`subtitle`) and its Quick Resume badge, over a
@@ -1309,6 +1372,8 @@ players; the tests read it from the repository):
 - `game-carousel-tile`: 176 by 99, the wide art under a shade with the name and the Quick Resume badge;
   `selected` lifts the shade and brightens the name, `focused` brightens it further (the carousel's ring is the
   highlight).
+- `store-game-tile`: 240 by 135, a store game's wide art under a shade with its name and its price (shown while it has
+  one); `selected` lifts the shade and brightens the name, `focused` brightens it further.
 
 Under it Home's own code keeps the hero's art (behind everything, as now), the buttons' labels, the stats and Quick
 Resume following the game picked, now also when the list moves the selection. The row's code does nothing while the
@@ -1407,30 +1472,34 @@ warm-up and its focus code, and the tests that hold its moves.
 
 ## Order of work
 
-One pull request per step, each tested on the Ally before the next, as in phase 2.
+One pull request per step, each tested on the Ally before the next, as in phase 2. Every step below is built, and so
+are the three parts that close the phase (item shapes for the other screens' feeds, small gaps between the design and
+the code, and every screen following the active theme); [Progress](#progress) has each one, in the order they were
+built.
 
-1. **Format, loader and validator.** The node model, the parser, the validator's file checks and the Scarlett
+1. **Format, loader and validator** (built). The node model, the parser, the validator's file checks and the Scarlett
    Default package's folder, with tests. No existing file changes and nothing on screen uses it yet.
-2. **Home from its layout.** The resolver and the renderer for `layer`, `stack`, `grid`, `spacer`, parts and Home's
-   `carousel`, Home's XAML cut into its parts, Scarlett Default embedded in the app. Home is drawn from Scarlett
+2. **Home from its layout** (built). The resolver and the renderer for `layer`, `stack`, `grid`, `spacer`, parts and
+   Home's `carousel`, Home's XAML cut into its parts, Scarlett Default embedded in the app. Home is drawn from Scarlett
    Default's `home.json`. Screenshots identical; frame times compared.
-3. **The proof**, in two parts. **Part A** (generic, nothing a player sees changes): `FeedChanged` on Home's model,
-   drawing `when`, the other basic primitives (`text`, `image`, `shape`, `scroll`, `button`, `template`), `list`,
+3. **The proof** (built), in two parts. **Part A** (generic, nothing a player sees changes): `FeedChanged` on Home's
+   model, drawing `when`, the other basic primitives (`text`, `image`, `shape`, `scroll`, `button`, `template`), `list`,
    templates from JSON with states, item fields for games, token values from the package (the accent family and the
-   highlight applied), the object a surface hands the renderer and what it returns, reachability by named moves, and
-   the startup timings. **Part B**: the development theme, `dev-theme`, Home following a layout other than Scarlett
-   Default, the live switch and driving the cursor through the rendered regions. This is the checkpoint: if fidelity
-   or frame times fall short here, the approach is revisited before any other screen is converted. Moved to later
-   steps: `FeedChanged` for the other models (each with its screen), the `carousel` on any feed (with the shelves of
-   Store and Game Pass), the other token values (step 4), the focus manager and the shell's zones (step 4), spatial
-   moves (step 11).
-4. **The shell.** Header, tabs, footer and backdrop from `shell.json`; the focus manager replaces the shell's zones.
-5. **Library.** 6. **Store and Game Pass.** 7. **Friends.** 8. **Game page, media viewer and loading screen.**
-9. **Settings frame and side panels.** 10. **In-game menu.**
-11. **Finish.** The `tv` variants, the off-screen reachability check, `home.shelf` for the Home row and Quick
+   highlight applied), the object a surface hands the renderer and what it returns, reachability by named moves, and the
+   startup timings. **Part B**: the development theme, `dev-theme`, Home following a layout other than Scarlett Default,
+   the live switch and driving the cursor through the rendered regions. This is the checkpoint: if fidelity or frame
+   times fall short here, the approach is revisited before any other screen is converted. Moved to later steps:
+   `FeedChanged` for the other models (each with its screen), the `carousel` on any feed (with the shelves of Store and
+   Game Pass), the other token values (step 4), the focus manager and the shell's zones (step 4), spatial moves (step
+   11).
+4. **The shell** (built). Header, tabs, footer and backdrop from `shell.json`; the focus manager replaces the shell's
+   zones.
+5. **Library** (built). 6. **Store and Game Pass** (built). 7. **Friends** (built). 8. **Game page, media viewer and
+   loading screen** (built). 9. **Settings frame and side panels** (built). 10. **In-game menu** (built).
+11. **Finish** (built). The `tv` variants, the off-screen reachability check, `home.shelf` for the Home row and Quick
     Resume, and the first draft of the authoring reference (node types, parts and their parameters, fields). Built:
     the `tv` variant chosen per device, spatial moves, the on-screen check and `home.shelf` (the code); the authoring
-    reference is written on its own.
+    reference's first draft is [theme-authoring.md](theme-authoring.md).
 
 ## What phase 4 leaves out
 
@@ -1487,22 +1556,22 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   named moves. Startup: the log line has each stage's time; regular expressions in the loader, validator and resolver
   are gone, as are LINQ and repeated tables on the load path. Part B (the development theme and the switch) is next.
 - **Step 3, part B: the proof** (branch `layout-proof`). Nothing a player sees or does changes under Scarlett Default:
-  without a `dev-theme` file Home's path is today's, with a null check per press (`HandleInput`, `RefreshFocus`) and
-  one per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) is embedded in
+  without a `dev-theme` file Home's path is today's, with a null check per press (`HandleInput`, `RefreshFocus`) and one
+  per rebuild, logo load and dock fit. The development package `scarlett.dev.list-home` (section 10) is embedded in
   Debug builds only. `HomeArrangement` draws Home from any bundled package (`ArrangeTheme`, `HomeLayout.BuildTheme`,
   `HomeLayout.CheckOther`: a layout other than Scarlett Default's needs exactly one place for its games, and no hero
-  stack), falling back to Scarlett Default. `HomeCursor` (replaced by the focus manager in step 4, part B) maps a layout's regions onto the shell's zones and decides
-  each press a region can't use; `HomeSurface` uses it only under another layout (`LayoutInput`, `UseLayout`,
-  `SaveCursor`, `RestoreCursor`). `dev-theme`, F9 and the watched file switch live (section 9).
-  Part A's renderer now gives the surface's own elements back their XAML place on `Dispose`, as a second layout needs.
-  Tests: the package loads, validates, resolves and passes the reachability walk with no problems; every Required
-  action is in reach in each Quick Resume position; the walk through the list, the buttons, Quick Resume and the header
-  gives the moves the layout names; Scarlett Default's moves fed to `HomeCursor` are today's except the two in
-  section 2. Tried in the VM (screenshots, no input): the list layout draws in each Quick Resume position, applies in
-  10 to 16 ms in a Debug build, and Scarlett Default drawn again after it matches main's Home pixel for pixel apart
-  from the clock and the "suspended ... ago" text. Two faults that only a screen showed were fixed on the way. An
-  element reports no parent until the shell is on screen, so taking a layout down before then left its parts inside
-  the old containers and the next layout couldn't be drawn; a drawn layout now empties the containers it made
+  stack), falling back to Scarlett Default. `HomeCursor` (replaced by the focus manager in step 4, part B) maps a
+  layout's regions onto the shell's zones and decides each press a region can't use; `HomeSurface` uses it only under
+  another layout (`LayoutInput`, `UseLayout`, `SaveCursor`, `RestoreCursor`). `dev-theme`, F9 and the watched file
+  switch live (section 9). Part A's renderer now gives the surface's own elements back their XAML place on `Dispose`, as
+  a second layout needs. Tests: the package loads, validates, resolves and passes the reachability walk with no
+  problems; every Required action is in reach in each Quick Resume position; the walk through the list, the buttons,
+  Quick Resume and the header gives the moves the layout names; Scarlett Default's moves fed to `HomeCursor` are today's
+  except the two in section 2. Tried in the VM (screenshots, no input): the list layout draws in each Quick Resume
+  position, applies in 10 to 16 ms in a Debug build, and Scarlett Default drawn again after it matches main's Home pixel
+  for pixel apart from the clock and the "suspended ... ago" text. Two faults that only a screen showed were fixed on
+  the way. An element reports no parent until the shell is on screen, so taking a layout down before then left its parts
+  inside the old containers and the next layout couldn't be drawn; a drawn layout now empties the containers it made
   (`RenderedLayout.Containers`), also when drawing fails part-way. And `BuildStrip` settled the "Jump back in" heading
   before its cards were in, which showed the heading above the strip after a switch; it is settled after them now. The
   cursor and the switch by button or key are not tried yet, nor anything on a device.
@@ -1533,30 +1602,29 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   Default: every press takes the cursor where it went before, with the same sound, hints and rings. The shell's zones
   (`Zone`, `SetZone`, `ZoneInput`, `LeaveContent`), `HomeCursor` and the `SelectHero`, `SelectStrip`, `SelectContent`,
   `SelectSearch`, `HeroCursor` and `StripHasCursor` members of `IShellHost` are gone; `FocusManager` (section 7) holds
-  the frame's regions and the showing tab's and answers every move between them from the named moves, and the shell
-  puts the cursor there (`ShellPage.Focus.cs`). Screens ask with `IShellHost.Leave`, move within or onto a region with
+  the frame's regions and the showing tab's and answers every move between them from the named moves, and the shell puts
+  the cursor there (`ShellPage.Focus.cs`). Screens ask with `IShellHost.Leave`, move within or onto a region with
   `MoveCursor`, and read where the cursor is with `Cursor`. Scarlett Default's Home is driven by it, as is the
-  development list, through `HomeRegions` (which regions are the games, the buttons and the cards, and each one's
-  axis). The format gained `back`, a target with its own `when`, and `focus.enter`; `shell.content` takes the cursor;
-  Home has a new feed, `home.on-game` (surface-contracts.md). The shell's and Home's last-resort plans carry the
-  layouts' regions, moves, start and entries, held equal to them by the tests. The Library, Game Pass, the Store,
-  Friends and the other tabs join through `ScreenRegions`. `RenderedLayout.Move` is gone. One thing is kept on
-  purpose from the old code: when Downloads appears or goes with the cursor on the header, the cursor keeps its place
-  along the buttons (so it is on the neighbouring button) and the rings aren't drawn again until the next move, as
-  before; the old code could then also run past the last button, which can't happen now. Tests: every move from every
-  region of Home in every state (Quick Resume position, games in it or not, on a game or the Full library tile, the
-  hero on a card or not) against the moves written down from the old code; the header with and without Downloads; the
-  Library's grid, rail and search bar; the search bars of Game Pass and the Store; a plain tab; tab switches; the
-  development list's walk through the manager; and the walk through the frame and Home together, for both packages,
-  reaching every header button and every Required action. Built in the VM with no errors or warnings; the tests weren't
-  run here, nothing was tried on screen or on a device.
-  Tried in the VM without sending a key: a developer walk (`dev-perf-run` holding `cursor`, with the frame probe
-  on) presses the directions and B in a fixed order on every tab, with the row on a game and on the Full library
-  tile, and logs where the cursor is after each press. 839 presses in each Quick Resume position land on the same
-  region, place and pick as on part A's build, which still had the zones (the Store's and Game Pass's picks follow
-  what their catalogues had loaded, and matched once both had). The walk never had Downloads showing in the header
-  and reached the Library's rail only four times. Home is still pixel for pixel main's, and the development list
-  layout draws and switches as before. Not tried on a device.
+  development list, through `HomeRegions` (which regions are the games, the buttons and the cards, and each one's axis).
+  The format gained `back`, a target with its own `when`, and `focus.enter`; `shell.content` takes the cursor; Home has
+  a new feed, `home.on-game` (surface-contracts.md). The shell's and Home's last-resort plans carry the layouts'
+  regions, moves, start and entries, held equal to them by the tests. The Library, Game Pass, the Store, Friends and the
+  other tabs join through `ScreenRegions`. `RenderedLayout.Move` is gone. One thing is kept on purpose from the old
+  code: when Downloads appears or goes with the cursor on the header, the cursor keeps its place along the buttons (so
+  it is on the neighbouring button) and the rings aren't drawn again until the next move, as before; the old code could
+  then also run past the last button, which can't happen now. Tests: every move from every region of Home in every state
+  (Quick Resume position, games in it or not, on a game or the Full library tile, the hero on a card or not) against the
+  moves written down from the old code; the header with and without Downloads; the Library's grid, rail and search bar;
+  the search bars of Game Pass and the Store; a plain tab; tab switches; the development list's walk through the
+  manager; and the walk through the frame and Home together, for both packages, reaching every header button and every
+  Required action. Built in the VM with no errors or warnings; the tests weren't run here. Afterwards it was tried in
+  the VM without sending a key: a developer walk (`dev-perf-run` holding `cursor`, with the frame probe on) presses the
+  directions and B in a fixed order on every tab, with the row on a game and on the Full library tile, and logs where
+  the cursor is after each press. 839 presses in each Quick Resume position land on the same region, place and pick as
+  on part A's build, which still had the zones (the Store's and Game Pass's picks follow what their catalogues had
+  loaded, and matched once both had). The walk never had Downloads showing in the header and reached the Library's rail
+  only four times. Home is still pixel for pixel main's, and the development list layout draws and switches as before.
+  Not tried on a device.
 - **Step 4, part B, second half: cursor motion in lists and the development frame** (branch `focus-motion`). Nothing a
   player sees or does changes under Scarlett Default: its screens use no `list`, and its frame is drawn as part A
   draws it. The format gained `list`'s `cursor` and theme.json's `listCursor` (`glide` or `snap`, choice 8; glide by
@@ -1597,23 +1665,24 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   screen or on a device.
 - **Step 5: the Library from its layout** (branch `layout-library`). Nothing a player sees or does changes: the Library
   is arranged at start-up from Scarlett Default's `layouts/library.json` (as written in "Scarlett Default's Library"
-  above) instead of being fixed in ShellPage.xaml. Its pieces stay named elements, now direct children of
-  `LibraryView` with their own look (the rail as a whole is `LibRailPanel`); what placed them (the two columns, the row
-  above the grid, the search bar's width and margins, Sort and filter's alignment, the grid's and Downloads' row) is
-  the layout's. `LibraryView` stays the tab's view, so its fades, its shift aside, the warm-up and the grid making its
-  tiles while the tab is hidden work on the same elements as before. The catalog gained the Library's parts
-  (`library.count`, `library.sort`, `library.downloads`) and `rail`, `searchBar` and `coverGrid` as the Library's own
-  controls (`Availability`); the resolver and renderer place them as supplied elements. The Library's regions and
-  moves come from the layout (`LibraryLayout.Focus`) and `ScreenRegions.Library` is gone. The Library's model raises
-  `FeedChanged`. Generalised from the shell and Home: `SurfaceLayout.ResolveChecked`, `Placed` and `CheckPlacedOnce`,
-  `LastResortPlan` (the shell's last resort is written with it now) and `SurfaceArrangement` for screens drawn once
-  from Scarlett Default (the frame and Home keep their own drawing, since a development switch draws them again);
-  Home's own plumbing is unchanged. A development switch leaves the Library on Scarlett Default's layout. "Converting a screen" above is the recipe. Tests: the layout
-  resolves to the XAML's former numbers, every piece is placed once, the last resort equals it and passes the check,
-  the check's errors, the old Library and search bar move tests (and the development frame's) read through the layout, the walk through the frame
-  and the Library reaches every header button and Required action, the development theme gets Scarlett Default's
-  Library, the catalog and validator entries, and the model's change notice. Built in the VM with no errors or new
-  warnings; the tests weren't run here, nothing was tried on screen or on a device.
+  above) instead of being fixed in ShellPage.xaml. Its pieces stay named elements, now direct children of `LibraryView`
+  with their own look (the rail as a whole is `LibRailPanel`); what placed them (the two columns, the row above the
+  grid, the search bar's width and margins, Sort and filter's alignment, the grid's and Downloads' row) is the layout's.
+  `LibraryView` stays the tab's view, so its fades, its shift aside, the warm-up and the grid making its tiles while the
+  tab is hidden work on the same elements as before. The catalog gained the Library's parts (`library.count`,
+  `library.sort`, `library.downloads`) and `rail`, `searchBar` and `coverGrid` as the Library's own controls
+  (`Availability`); the resolver and renderer place them as supplied elements. The Library's regions and moves come from
+  the layout (`LibraryLayout.Focus`) and `ScreenRegions.Library` is gone. The Library's model raises `FeedChanged`.
+  Generalised from the shell and Home: `SurfaceLayout.ResolveChecked`, `Placed` and `CheckPlacedOnce`, `LastResortPlan`
+  (the shell's last resort is written with it now) and `SurfaceArrangement` for screens drawn once from Scarlett Default
+  (the frame and Home keep their own drawing, since a development switch draws them again); Home's own plumbing is
+  unchanged. A development switch leaves the Library on Scarlett Default's layout. "Converting a screen" above is the
+  recipe. Tests: the layout resolves to the XAML's former numbers, every piece is placed once, the last resort equals it
+  and passes the check, the check's errors, the old Library and search bar move tests (and the development frame's) read
+  through the layout, the walk through the frame and the Library reaches every header button and Required action, the
+  development theme gets Scarlett Default's Library, the catalog and validator entries, and the model's change notice.
+  Built in the VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on a
+  device.
 - **Step 7: Friends from its layout** (branch `layout-friends`). Nothing a player sees or does changes: the Friends tab
   is arranged from Scarlett Default's `layouts/friends.json` (as written in "Scarlett Default's Friends" above) instead
   of `FriendsSurface` placing its pieces itself. Its parts are `friends.filters`, `friends.list` and `friends.spotlight`
@@ -1681,21 +1750,22 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   without media against the old code's table, also through the model; the development theme gets Scarlett Default's
   three; the catalog's parts and `hints`; each model's change notice. Built in the VM with no errors or new warnings;
   the tests weren't run here, nothing was tried on screen or on a device.
-- **Step 9: the Settings frame and the side panels from their layouts** (branch `layout-settings`). Nothing a player sees or
-  does changes: Settings' frame and every side panel are arranged from Scarlett Default's `layouts/settings.json` and
-  `layouts/panel.json` (as written in "Scarlett Default's Settings and side panels" above) instead of by `SettingsView`'s
-  and `PadPanel`'s own code. Settings' rail, page (rows and preview, now a grid of its own with the same columns) and
-  hub tiles are parts drawn into a grid under its head, each layout handing an empty collapsed element for the other's
-  piece; its moves between the rail, the page and the tiles come from the layout through a graph Settings owns
-  (`SettingsLayout.Focus`, `Move`), and `SettingsViewModel` raises `FeedChanged`. A panel's title, extra content, list
-  and hints are placed from the plan resolved once (`PanelArrangement`), with the calls `PadPanel` made before; its
-  margins and rows moved to the layout, its side, width and padding stayed its own. The catalog gained Settings' parts,
-  the `panel` surface with its parts, and `padList` as the panels' own (`Availability`); the resolver and renderer
-  place `padList` as a supplied element. Tests: both layouts resolve to the old numbers in the old order, every piece is
-  placed once, the last resorts equal the layouts and pass the checks, the checks' errors, Settings' moves against the
-  ones written down from the old code in both layouts, the panel's rows and list place, the development theme inherits
-  both, the catalog and validator entries, and the model's change notice. Built in the VM with no errors or new
-  warnings; the tests weren't run here, nothing was tried on screen or on a device.
+- **Step 9: the Settings frame and the side panels from their layouts** (branch `layout-settings`). Nothing a player
+  sees or does changes: Settings' frame and every side panel are arranged from Scarlett Default's
+  `layouts/settings.json` and `layouts/panel.json` (as written in "Scarlett Default's Settings and side panels" above)
+  instead of by `SettingsView`'s and `PadPanel`'s own code. Settings' rail, page (rows and preview, now a grid of its
+  own with the same columns) and hub tiles are parts drawn into a grid under its head, each layout handing an empty
+  collapsed element for the other's piece; its moves between the rail, the page and the tiles come from the layout
+  through a graph Settings owns (`SettingsLayout.Focus`, `Move`), and `SettingsViewModel` raises `FeedChanged`. A
+  panel's title, extra content, list and hints are placed from the plan resolved once (`PanelArrangement`), with the
+  calls `PadPanel` made before; its margins and rows moved to the layout, its side, width and padding stayed its own.
+  The catalog gained Settings' parts, the `panel` surface with its parts, and `padList` as the panels' own
+  (`Availability`); the resolver and renderer place `padList` as a supplied element. Tests: both layouts resolve to the
+  old numbers in the old order, every piece is placed once, the last resorts equal the layouts and pass the checks, the
+  checks' errors, Settings' moves against the ones written down from the old code in both layouts, the panel's rows and
+  list place, the development theme inherits both, the catalog and validator entries, and the model's change notice.
+  Built in the VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on a
+  device.
 - **Phase 4: the `carousel` on any feed of games** (branch `layout-carousel`). Nothing a player sees or does changes
   under Scarlett Default: Home's row is the carousel on Home's games (`LayoutCatalog.IsHomeRow`: on Home, `items`
   `home.games` or none), supplied by Home and drawn by Home's row code exactly as before; the renderer's only new step
@@ -1727,8 +1797,9 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   rectangles only when such a move is made; no Scarlett Default layout sets it. The validator checks a spatial variant
   only for what it names, and a theme's frame and Home are checked on screen once laid out (`LayoutGeometry`,
   `LayoutBounds.Check`), the frame once it has a size and Home once it is on screen with its regions set, falling back
-  to Scarlett Default's on a failure; a development theme named at start is still drawn in the shell's constructor. `home.shelf` has Home's four built-in shelves (`HomeShelves`), which Home's model
-  and surface ask instead of deciding inline (modular-architecture.md, surface-contracts.md). Tests: the variant per
+  to Scarlett Default's on a failure; a development theme named at start is still drawn in the shell's constructor.
+  `home.shelf` has Home's four built-in shelves (`HomeShelves`), which Home's model and surface ask instead of
+  deciding inline (modular-architecture.md, surface-contracts.md). Tests: the variant per
   device and layout, Scarlett Default arranged alike on both devices with its last resorts, the development frame's
   `tv` variant, both variants validated; the spatial rule on rectangles, through the focus manager (named first, hidden
   regions passed over, `back` never, on to the frame, off without `spatial`), the development `tv` frame along its
@@ -1736,31 +1807,32 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   Home at 1280 by 720; the shelves' IDs, order, owner and visibility. Built in the VM with no errors or new warnings;
   the tests weren't run here, nothing was tried on screen or on a device. Not yet seen: the on-screen check on a real
   screen, its fallback redrawing a surface after the first frame, and the spatial header on a living-room PC.
-- **Phase 4 closing, part B: item shapes for the other screens' feeds** (branch `layout-close-b`). Nothing a player
-  sees or does changes: Scarlett Default's layouts still use each screen's own control, and nothing new runs unless a
-  layout binds the new shapes. The catalog says what the items of every feed of items are (`FeedItems`: games, store
-  games or friends) and each kind's fields (`FieldsOf`, section 4); `art.icon` is a game field with a reader (an app's
-  icon, `ArtKind.Icon`), so the field list and the kinds can't disagree again (the catalog's old `ItemFields` list is
-  gone). The Library's tiles are games (`LibraryListing` is the list of its tiles, so nothing is copied;
-  `LibraryTileProjection`, `GameFields.ForLibrary`); the Store and Game Pass expose their featured block
-  (`store.front`, `gamepass.front`, whose records are now the lists of their games) and one flat feed each of the games
-  their rows show (`store.games`, `gamepass.games`, read from the rows as they are read), with Game Pass's search
-  results, as store games (`StoreProjection`, made by each tab: `StoreSurface.Items`, `GamePassSurface.Items`); a feed
-  per shelf doesn't fit the contract, whose IDs are fixed. Friends are a new kind (`FriendProjection`,
-  `FriendsSurface.Items`), with a new place feed, `friends.selected.place`, for a list's pick. Art comes from an
-  `ArtSource` (a game's art by shape, or a picture by address and cache key), loaded by the same `ArtSlot`. The
-  validator checks a template's fields against the items each `list`, drawn `carousel` and `template` node draws it for,
-  in one error naming the fields those items have, and a list's actions against what they take (`ActionSpec.Takes`);
-  `store.open` takes a store game and `library.open` a tile too, and a list or carousel runs an action that takes its
-  item with its pick (`RenderedRegion.Run`). The models announce their new feeds (`FeedChanged`) only while something
-  listens. Wiring each tab's projection into the binding a non-default layout of that tab is drawn with is left to
-  that work. Tests: the catalog's kinds and fields, each new shape validated, resolved and read from a model's items,
-  and the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here,
-  nothing was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars
-  into the cache).
+- **Phase 4 closing, part B: item shapes for the other screens' feeds** (branch `layout-close-b`). Nothing a player sees
+  or does changes: Scarlett Default's layouts still use each screen's own control, and nothing new runs unless a layout
+  binds the new shapes. The catalog says what the items of every feed of items are (`FeedItems`: games, store games or
+  friends) and each kind's fields (`FieldsOf`, section 4); `art.icon` is a game field with a reader (an app's icon,
+  `ArtKind.Icon`), so the field list and the kinds can't disagree again (the catalog's old `ItemFields` list is gone).
+  The Library's tiles are games (`LibraryListing` is the list of its tiles, so nothing is copied;
+  `LibraryTileProjection`, `GameFields.ForLibrary`); the Store and Game Pass expose their featured block (`store.front`,
+  `gamepass.front`, whose records are now the lists of their games) and one flat feed each of the games their rows show
+  (`store.games`, `gamepass.games`, read from the rows as they are read), with Game Pass's search results, as store
+  games (`StoreProjection`, made by each tab: `StoreSurface.Items`, `GamePassSurface.Items`); a feed per shelf doesn't
+  fit the contract, whose IDs are fixed. Friends are a new kind (`FriendProjection`, `FriendsSurface.Items`), with a new
+  place feed, `friends.selected.place`, for a list's pick. Art comes from an `ArtSource` (a game's art by shape, or a
+  picture by address and cache key), loaded by the same `ArtSlot`. The validator checks a template's fields against the
+  items each `list`, drawn `carousel` and `template` node draws it for, in one error naming the fields those items have,
+  and a list's actions against what they take (`ActionSpec.Takes`); `store.open` takes a store game and `library.open` a
+  tile too, and a list or carousel runs an action that takes its item with its pick (`RenderedRegion.Run`). The models
+  announce their new feeds (`FeedChanged`) only while something listens. Wiring each tab's projection into the binding a
+  non-default layout of that tab is drawn with is left to that work (done since: see "the tabs hand over their drawing"
+  below). Tests: the catalog's kinds and fields, each new shape validated, resolved and read from a model's items, and
+  the refusals with their messages. Built in the VM with no errors or new warnings; the tests weren't run here, nothing
+  was tried on screen or on a device. Not yet seen: any of the new art loading (store art by address, avatars into the
+  cache).
 - **Phase 4 closing, part C: small gaps between the design and the code** (branch `layout-close-c`, one commit each).
   Nothing a player sees or does changes under Scarlett Default: its layouts write numbers, use no generic region, and
-  Home hands the shell no drawing under it, so a press of A, X, Y or ≡ costs one type check more. Of the five reported
+  Home hands the shell no drawing under it, so a press of A, X, Y or ≡ costs one type check more (on the tabs, since
+  they hand over their drawing, also one getter call: see the last bullet). Of the five reported
   gaps, all were true. A measure token in a margin, a size, a spacing, a padding or a grid length, which the validator
   took and the resolver refused, is now read from the theme's values over its bases' when the plan is built
   (`LoadedTheme.Values`, asked for only when a layout writes one), with an error naming the kind of a token that isn't
