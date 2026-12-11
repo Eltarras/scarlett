@@ -153,6 +153,7 @@ namespace Scarlett.Pages
                 Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
                 // The menu builds its view each time it opens: its layout is resolved once here and drawn then.
                 MenuLayout = MenuArrangement.Resolve(GameMenuLayout.Surface, shell.ScarlettDefault, GameMenuLayout.Resolve, GameMenuLayout.LastResort, DispatcherQueue),
+                CardLayout = MenuArrangement.Resolve(QuickAccessLayout.Surface, shell.ScarlettDefault, QuickAccessLayout.Resolve, QuickAccessLayout.LastResort, DispatcherQueue),
             });
             // Its pages open in Settings or on the menu; its categories are registered below.
             _controllerPages = new ControllerPages(this, _settings);

@@ -188,5 +188,136 @@ namespace Scarlett.Tests
             Assert.False(menu.Parts[GameMenuLayout.Tabs].TakesCursor);
             Assert.Empty(menu.Parts[GameMenuLayout.Tabs].Carries);
         }
+
+
+        // ── Quick access, the card ───────────────────────────────────────────
+
+        internal static LayoutPlan DefaultCard()
+        {
+            var result = QuickAccessLayout.Build(Find(ThemeLoader.DefaultId)!, Find);
+            Assert.Empty(result.Problems.Select(p => p.ToString()));
+            return result.Plan!;
+        }
+
+        [Fact]
+        public void ScarlettDefaultsCardLoadsValidatesAndResolvesWithNoProblems()
+        {
+            var plan = DefaultCard();
+            Assert.Equal("layouts/quickaccess.json", plan.File);
+            Assert.Equal(("quick-access", "default"), (plan.Surface, plan.Variant));
+            Assert.Empty(plan.Templates);
+        }
+
+        [Fact]
+        public void TheCardsInsideIsArrangedAsItsCodeDidIt()
+        {
+            var root = DefaultCard().Root;
+
+            // The card's own grid (its padding stays the card's): four rows, the page's taking the rest.
+            Assert.Equal("grid", root.Type);
+            Assert.Equal(PlanPlacement.None, root.Placement);
+            Assert.Null(root.Padding);
+            Assert.Null(root.When);
+            Assert.Equal(new[] { Auto, Star, Auto, Auto }, root.Rows);
+            Assert.Null(root.Columns);
+            Assert.Null(root.RowSpacing);
+            Assert.Equal(4, root.Children.Count);
+
+            // The tab strip 10 over the page, the Full menu row, and the foot 12 under what is above it.
+            Assert.Equal(new PlanPlacement { Margin = new PlanThickness(0, 0, 0, 10) }, Child(root, 0, "part", QuickAccessLayout.Tabs).Placement);
+            Assert.Equal(new PlanPlacement { Row = 1 }, Child(root, 1, "part", QuickAccessLayout.Page).Placement);
+            Assert.Equal(new PlanPlacement { Row = 2 }, Child(root, 2, "part", QuickAccessLayout.FullMenu).Placement);
+            Assert.Equal(new PlanPlacement { Row = 3, Margin = new PlanThickness(0, 12, 0, 0) }, Child(root, 3, "part", QuickAccessLayout.Foot).Placement);
+            Assert.All(root.DescendantsAndSelf(), n => Assert.True(n.Orientation == null && n.Spacing == null && n.When == null && n.Padding == null));
+        }
+
+        [Fact]
+        public void TheCardsPageIsItsOneRegionAndCarriesEveryRequiredAction()
+        {
+            var plan = DefaultCard();
+            Assert.Equal(QuickAccessLayout.PageRegion, plan.FocusStart);
+            Assert.Empty(plan.FocusEnter);
+            var region = Assert.Single(plan.Regions);
+            Assert.Equal((QuickAccessLayout.PageRegion, "part", QuickAccessLayout.Page), (region.Id, region.Type, region.Name));
+            // No move between regions: the Full menu row is one of the page's items to the card's cursor (and Y from anywhere).
+            Assert.Empty(region.Moves);
+            var surface = LayoutCatalog.Surfaces[QuickAccessLayout.Surface];
+            Assert.All(surface.Actions.Where(a => a.Required), a => Assert.Contains(a.Id, region.Carries));
+        }
+
+        [Fact]
+        public void EveryCardPartIsPlacedExactlyOnce()
+        {
+            var placed = QuickAccessLayout.Placed(DefaultCard());
+            Assert.Equal(QuickAccessLayout.Parts.Count, placed.Count);
+            Assert.All(placed, kv => Assert.True(kv.Value == 1, $"{kv.Key} is placed {kv.Value} times"));
+            Assert.All(QuickAccessLayout.Placed(QuickAccessLayout.LastResort()), kv => Assert.True(kv.Value == 1, $"{kv.Key} is placed {kv.Value} times as a last resort"));
+        }
+
+        [Fact]
+        public void TheCardsLastResortIsTheLayout()
+        {
+            AssertLastResort(DefaultCard(), QuickAccessLayout.LastResort(), QuickAccessLayout.Check);
+        }
+
+        [Fact]
+        public void TheDevelopmentThemeGetsScarlettDefaultsCard()
+        {
+            var result = QuickAccessLayout.Build(Find(DevId)!, Find);
+            Assert.Empty(result.Problems.Select(p => p.ToString()));
+            Assert.Equal("scarlett.default/layouts/quickaccess.json", result.Plan!.File);
+            AssertSame(DefaultCard().Root, result.Plan.Root);
+        }
+
+        [Fact]
+        public void TheCardIsResolvedFromTheShellsLoad()
+        {
+            var loaded = ThemeLoader.LoadAndValidate(Find(ThemeLoader.DefaultId)!, Find);
+            Assert.Empty(loaded.Problems);
+            var card = QuickAccessLayout.Resolve(loaded);
+            Assert.Empty(card.Problems);
+            Assert.Equal("layouts/quickaccess.json", card.Plan!.File);
+        }
+
+        [Fact]
+        public void ACardPlanThatLeavesOutAPartOrStartsElsewhereCantBeUsed()
+        {
+            var at = "$.variants.default";
+            var plan = new LayoutPlan("layouts/quickaccess.json", "quick-access", "default", new PlanNode("grid", at)
+            {
+                Children = new[]
+                {
+                    new PlanNode("part", at + ".children[0]") { Name = QuickAccessLayout.Page, Id = "page", TakesCursor = true },
+                    new PlanNode("part", at + ".children[1]") { Name = QuickAccessLayout.Tabs },
+                },
+            }) { FocusStart = "tabs" };
+            var problems = new List<LayoutProblem>();
+            QuickAccessLayout.Check(plan, problems);
+            Assert.All(problems, p => Assert.True(p.IsError));
+            // The Full menu row and the foot left out, and the start.
+            Assert.Equal(3, problems.Count);
+            Assert.Contains(problems, p => p.Message.Contains(QuickAccessLayout.FullMenu, StringComparison.Ordinal));
+            Assert.Contains(problems, p => p.Message.Contains(QuickAccessLayout.Foot, StringComparison.Ordinal));
+            Assert.Contains(problems, p => p.Path == at + ".focus.start");
+        }
+
+        [Fact]
+        public void TheCardsPartsAreTheOnesItsLayoutPlaces()
+        {
+            var card = LayoutCatalog.Surfaces[QuickAccessLayout.Surface];
+            Assert.Equal(QuickAccessLayout.Parts.OrderBy(k => k, StringComparer.Ordinal),
+                card.Parts.Values.Where(p => !p.Later).Select(p => p.Name).OrderBy(k => k, StringComparer.Ordinal));
+            // What is built per tab or per item, and the dim part over Home outside the card, is named for later.
+            Assert.Equal(17, card.Parts.Values.Count(p => p.Later));
+            Assert.All(card.Parts.Keys, name => Assert.StartsWith("quickaccess.", name, StringComparison.Ordinal));
+            Assert.True(card.Parts[QuickAccessLayout.Page].TakesCursor);
+            Assert.Equal(card.Actions.Select(a => a.Id).OrderBy(a => a, StringComparer.Ordinal),
+                card.Parts[QuickAccessLayout.Page].Carries.OrderBy(a => a, StringComparer.Ordinal));
+            Assert.All(card.Parts.Values.Where(p => p.Name != QuickAccessLayout.Page), p => Assert.False(p.TakesCursor));
+            // The card is drawn from the in-game menu's model: the same feeds and actions.
+            var menu = LayoutCatalog.Surfaces[GameMenuLayout.Surface];
+            Assert.Equal(menu.Feeds, card.Feeds);
+            Assert.Equal(menu.Actions, card.Actions);
+        }
     }
 }

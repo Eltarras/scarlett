@@ -149,6 +149,7 @@
     <Compile Include="../Scarlett/Layout/LibraryLayout.cs" Link="Layout/LibraryLayout.cs" />
     <Compile Include="../Scarlett/Layout/FriendsLayout.cs" Link="Layout/FriendsLayout.cs" />
     <Compile Include="../Scarlett/Layout/GameMenuLayout.cs" Link="Layout/GameMenuLayout.cs" />
+    <Compile Include="../Scarlett/Layout/QuickAccessLayout.cs" Link="Layout/QuickAccessLayout.cs" />
     <Compile Include="../Scarlett/Layout/ItemFields.cs" Link="Layout/ItemFields.cs" />
     <Compile Include="../Scarlett/Layout/LayoutValues.cs" Link="Layout/LayoutValues.cs" />
     <Compile Include="../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />

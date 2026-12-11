@@ -471,6 +471,18 @@ namespace Scarlett.Layout
             Surface("game-menu", GameMenuFeeds(), GameMenuActions(),
                 Part("gamemenu.tabs"), Part("gamemenu.page", true, GameMenuActionIds()), Later("gamemenu.tileGrid")),
 
+            // Quick access, the card, beside a game or app and over Home: drawn from the in-game menu's model, as the
+            // media viewer is from the game page's, so it has the same feeds and actions. Its tab strip, its page (the
+            // tab's rows), the Full menu row (beside a game or app only) and its foot are its parts; the page is its one
+            // region, as on the full menu. The other pieces are built per tab or per item, in code, and are named for later.
+            Surface("quick-access", GameMenuFeeds(), GameMenuActions(),
+                Part("quickaccess.tabs"), Part("quickaccess.page", true, GameMenuActionIds()), Part("quickaccess.fullMenu"),
+                Part("quickaccess.foot"), Later("quickaccess.homeDim"), Later("quickaccess.game.header"), Later("quickaccess.game.actions"),
+                Later("quickaccess.listHeading"), Later("quickaccess.openNow"), Later("quickaccess.recent"), Later("quickaccess.listRow"),
+                Later("quickaccess.appsRow"), Later("quickaccess.appTile"), Later("quickaccess.rowPicture"), Later("quickaccess.listsEmpty"),
+                Later("quickaccess.tileBoard"), Later("quickaccess.quickTile"), Later("quickaccess.sliderTile"),
+                Later("quickaccess.powerSliderTile"), Later("quickaccess.addTile"), Later("quickaccess.editRow")),
+
             // Tokens only in the first theme release, so nothing is required of a layout yet.
             Surface("livingroom",
                 new[] { "livingroom.quick-settings", "livingroom.running-games", "livingroom.running-game.actions", "livingroom.display" },

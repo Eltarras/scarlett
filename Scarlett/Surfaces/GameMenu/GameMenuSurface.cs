@@ -37,6 +37,8 @@ namespace Scarlett.Surfaces
         public required Grid WelcomeTour;
         /// <summary>Where the full menu's tab bar and page go over a game (Scarlett Default's <c>gamemenu.json</c>), drawn each time the menu is built.</summary>
         public required MenuArrangement MenuLayout;
+        /// <summary>Where Quick access's tab strip, page, Full menu row and foot go inside the card (Scarlett Default's <c>quickaccess.json</c>), drawn each time it is built.</summary>
+        public required MenuArrangement CardLayout;
     }
 
     /// <summary>
@@ -2665,31 +2667,23 @@ namespace Scarlett.Surfaces
         private void BuildSidebarFrame(Grid visuals)
         {
             bool window = _menuInQuickWindow;
+            // The card's inside, set in from its edges; where the tab strip, the page, the Full menu row and the foot go
+            // in it is the card's layout (Scarlett Default's quickaccess.json: one under the other).
             var layout = new Grid { Padding = new Thickness(SidebarInset, 22, SidebarInset, 18) };
-            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            layout.RowDefinitions.Add(new RowDefinition());
-            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             var strip = SidebarTabStrip();
-            layout.Children.Add(strip);
-
             _menuBody = new Grid();
-            Grid.SetRow(_menuBody, 1);
-            layout.Children.Add(_menuBody);
 
-            // The Full menu row in its own window (FillMenuRows puts it in, when it is offered), then the foot: clock and
-            // battery (ApplyMenuState fills them in) beside the hints.
-            if (window)
-            {
-                _quickFullMenuHost = new Grid();
-                Grid.SetRow(_quickFullMenuHost, 2);
-                layout.Children.Add(_quickFullMenuHost);
-            }
+            // The Full menu row in its own window (FillMenuRows puts it in, when it is offered); over Home its place stays
+            // empty. Then the foot: clock and battery (ApplyMenuState fills them in) beside the hints.
+            var fullMenu = new Grid();
+            if (window) _quickFullMenuHost = fullMenu;
             _menuStatus = new TextBlock { FontWeight = TypeRamp.Medium };
             var foot = QuickSidebarFoot(_menuStatus, SidebarHints());
-            Grid.SetRow(foot, 3);
-            layout.Children.Add(foot);
+            _ui.CardLayout.Draw(layout, new Dictionary<string, FrameworkElement>
+            {
+                [QuickAccessLayout.Tabs] = strip, [QuickAccessLayout.Page] = _menuBody, [QuickAccessLayout.FullMenu] = fullMenu, [QuickAccessLayout.Foot] = foot,
+            });
 
             _menuSidebar = new Border
             {
@@ -2736,7 +2730,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private FrameworkElement SidebarTabStrip()
         {
-            var strip = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            // The layout sets it apart from the page (quickaccess.json).
+            var strip = new Grid();
             strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             strip.ColumnDefinitions.Add(new ColumnDefinition());
             strip.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

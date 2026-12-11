@@ -268,6 +268,9 @@ Actions:
 
 Focus ID: `gamemenu.` and the tab's ID, then `:` and the cursor's place (`gamemenu.performance:0`).
 
+Quick access's card is laid out as a surface of its own, `quick-access` (docs/layout-renderer.md), drawn from this
+model with the same feeds and actions, as the media viewer is drawn from the game page's.
+
 The tabs, the Game tab's buttons and the quick tiles are the menu's built-in entries (`GameMenuEntries`, in
 `GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
 `controller` 200, `system` 300; buttons `gamemenu.resume` 0, `gamemenu.home` 100 (`gamemenu.back-to-scarlett` shares
