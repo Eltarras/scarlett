@@ -1,6 +1,6 @@
 # Phase 5 design: theme packages
 
-Status: written 2026-12-11 as a plan for discussion; nothing is built. It fills in phase 5 of
+Status: written 2026-12-11 as a plan for discussion; the owner agreed with every recommendation on 2026-12-12. Steps 1 to 4 are built (see Progress). It fills in phase 5 of
 [modular-architecture.md](modular-architecture.md#phase-5-theme-packages) and follows what
 [extension-design.md](extension-design.md) and [layout-renderer.md](layout-renderer.md) already decided: themes are
 data only and run no code, the first theme release supports full layout reskins of every screen, extensions are
@@ -347,6 +347,11 @@ After phase 4: step 9 (format and renderer files) runs beside step 7 (shell, `Ma
 11 follow 7 and touch different files, so they can run together; step 10 follows 9.
 
 ## Decisions for the owner
+
+**Agreed 2026-12-12: all eight as recommended** ("Agree with all eight"). One detail for decision 5, my choice: on a
+living-room PC, pressing View and ≡ together already opens the menu. There the menu opens as before, and holding both
+for three seconds still opens the recovery panel, which closes the menu. Before the hold is built it is checked
+against the device buttons' holds, as the risks table says.
 
 | # | Choice | Recommended | The other way |
 | --- | --- | --- | --- |
