@@ -11,6 +11,8 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   now you can look at the list from the card. Hidden achievements stay hidden until you unlock them.
 - **Epic achievements in your language.** Their names and descriptions follow Scarlett's language, where Epic
   has the game in it.
+- **The power line follows your language.** "on battery", "plugged in" and the Silent / Performance / Turbo
+  names on Home and the game page were always English.
 
 ## 0.2.5 (2026-12-11)
 
