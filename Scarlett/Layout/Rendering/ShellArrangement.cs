@@ -53,13 +53,14 @@ namespace Scarlett.Layout.Rendering
         /// <summary>
         /// Draws the frame into <paramref name="frame"/> again (the layout drawn before is disposed first) from
         /// <paramref name="theme"/>, a package already loaded and validated, whose load problems are logged by the caller:
-        /// its own <c>shell.json</c>, or Scarlett Default's when it has none or its own can't be resolved, drawn or pass the
-        /// on-screen check, with
+        /// its own <c>shell.json</c>, or Scarlett Default's when it has none, its own can't be resolved or drawn, or it
+        /// failed the on-screen check after it was last drawn (<paramref name="failedOnScreen"/>), with
         /// <see cref="ArrangedShell.Kept"/> saying which. Development only: Scarlett Default's frame is drawn at start-up by
         /// <see cref="Arrange"/>. Problems go to <paramref name="problems"/>.
         /// </summary>
         public static ArrangedShell ArrangeTheme(ThemeLoadResult theme, ThemeLoadResult scarlettDefault, Grid frame,
-            IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart, List<LayoutProblem> problems)
+            IReadOnlyDictionary<string, FrameworkElement> parts, IReadOnlyDictionary<string, FrameworkElement> smart, List<LayoutProblem> problems,
+            bool failedOnScreen = false)
         {
             var timings = new LayoutTimings();
             var binding = Binding(frame, parts, smart);
@@ -69,6 +70,7 @@ namespace Scarlett.Layout.Rendering
             {
                 if (theme.Theme == null || theme.HasErrors) kept = "the package has errors";
                 else if (ShellLayout.IsScarlettDefaults(theme.Theme)) kept = "the package has no shell.json";
+                else if (failedOnScreen) kept = "its shell.json failed the on-screen check";
                 else
                 {
                     var result = ShellLayout.Resolve(theme, timings);
@@ -77,11 +79,6 @@ namespace Scarlett.Layout.Rendering
                     long drawing = Stopwatch.GetTimestamp();
                     if (result.Plan != null) drawn = LayoutRenderer.TryRender(result.Plan, frame, binding, problems);
                     timings.AddDraw(drawing);
-                    if (drawn != null && !HomeArrangement.OnScreen(drawn, frame, problems))
-                    {
-                        drawn.Dispose();
-                        drawn = null;
-                    }
                     if (drawn == null) kept = "its shell.json couldn't be used";
                     else DebugLogger.Log($"[Layout] shell ({theme.Theme.Id}): {timings}");
                 }

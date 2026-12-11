@@ -180,7 +180,8 @@ namespace Scarlett.Layout.Rendering
 
         /// <summary>
         /// The on-screen check of a theme's layout just drawn into <paramref name="host"/> (<see cref="LayoutGeometry"/>):
-        /// lays the host out once, now, measures the layout's regions and the host, and returns the problems found. Null
+        /// lays out what changed since the last layout pass (nothing, as the shell runs it after one), measures the
+        /// layout's regions and the host, and returns the problems found. Null
         /// when the host has no size yet, so nothing can be told. Run once per arrangement of a layout that isn't
         /// Scarlett Default's; it allocates the list of regions and a transform per region.
         /// </summary>

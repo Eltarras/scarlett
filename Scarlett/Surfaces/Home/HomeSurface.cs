@@ -382,6 +382,12 @@ namespace Scarlett.Surfaces
         public static bool RowLayout => HomeFeed.Placement == QuickResumePlacement.Row;
         public static bool DockLayout => HomeFeed.Placement == QuickResumePlacement.Dock;
 
+        /// <summary>Home came on screen and brought its row, hero and Quick Resume up to date (the on-screen check of a theme waits for it).</summary>
+        internal event Action? Presented;
+
+        /// <summary>Whether Home is on screen with nothing over it.</summary>
+        internal bool Presenting => _homePresenting;
+
         /// <summary>
         /// Home is on screen with nothing over it, or no longer: the row and the hero are brought up to date, or their
         /// motion, clips and pending art stop.
@@ -400,6 +406,7 @@ namespace Scarlett.Surfaces
                 UpdateHero();
                 RefreshStripRing();
                 LayoutHomeRow();
+                Presented?.Invoke();
             }
             else
             {

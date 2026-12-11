@@ -57,16 +57,17 @@ namespace Scarlett.Layout.Rendering
         /// Draws Home from <paramref name="loaded"/>, a bundled package already loaded and validated with its bases (the
         /// frame is drawn from the same load): its own Home layout, bound to Home's <paramref name="model"/> and its games'
         /// fields, or Scarlett Default's when the package inherits it. When its layout can't be loaded, validated,
-        /// drawn or pass the on-screen check (<see cref="OnScreen"/>), Scarlett Default's is drawn instead and the result has no theme; every problem, the load's first, goes
-        /// to <paramref name="problems"/>.
+        /// drawn, or it failed the on-screen check after it was last drawn (<paramref name="failedOnScreen"/>, see
+        /// <see cref="OnScreen"/>), Scarlett Default's is drawn instead and the result has no theme; every problem, the
+        /// load's first, goes to <paramref name="problems"/>.
         /// </summary>
         public static ArrangedHome ArrangeTheme(ThemeLoadResult loaded, Grid homeView, IReadOnlyDictionary<string, FrameworkElement> parts, FrameworkElement row,
-            SurfaceModel model, IItemProjection items, List<LayoutProblem> problems)
+            SurfaceModel model, IItemProjection items, List<LayoutProblem> problems, bool failedOnScreen = false)
         {
             var timings = new LayoutTimings();
             var result = HomeLayout.ResolveTheme(loaded, timings);
             problems.AddRange(result.Problems);
-            if (result.Plan == null) return Fallback(loaded.Device, homeView, parts, row, problems, timings);
+            if (result.Plan == null || failedOnScreen) return Fallback(loaded.Device, homeView, parts, row, problems, timings);
 
             if (HomeLayout.IsScarlettDefaults(result.Plan, result.Theme!))
             {
@@ -87,11 +88,6 @@ namespace Scarlett.Layout.Rendering
             long drawing = Stopwatch.GetTimestamp();
             var drawn = LayoutRenderer.TryRender(result.Plan, homeView, binding, problems);
             timings.AddDraw(drawing);
-            if (drawn != null && !OnScreen(drawn, homeView, problems))
-            {
-                drawn.Dispose();
-                drawn = null;
-            }
             if (drawn == null) return Fallback(loaded.Device, homeView, parts, row, problems, timings);
             DebugLogger.Log($"[Layout] home ({result.Theme!.Id}): {timings}");
             // Home's code fits only Scarlett Default's hero stack; another layout's is its own, so Home gets one out of the tree.
@@ -101,8 +97,8 @@ namespace Scarlett.Layout.Rendering
         /// <summary>
         /// The on-screen check of a theme's layout just drawn into <paramref name="host"/> (<see cref="LayoutBounds.Check"/>):
         /// true when it passes, or when the host isn't laid out yet and nothing can be told (said in the log); its problems
-        /// go to <paramref name="problems"/>. The frame's and Home's arrangements from a theme run it; Scarlett Default's
-        /// layouts are held by the tests instead.
+        /// go to <paramref name="problems"/>. The shell runs it once per arrangement of a theme's frame or Home, after the
+        /// surface is laid out (ShellPage.DevTheme.cs); Scarlett Default's layouts are held by the tests instead.
         /// </summary>
         internal static bool OnScreen(RenderedLayout drawn, FrameworkElement host, List<LayoutProblem> problems)
         {
