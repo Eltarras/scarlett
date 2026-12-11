@@ -5,6 +5,15 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Download mode can turn the screen off.** After a one-time set-up with one administrator approval, download mode
+  switches the screen off completely while your downloads continue. Until now it showed a black screen at the lowest
+  brightness, and it still does without the set-up. The set-up installs a virtual display driver (the open-source
+  [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver)), which Scarlett keeps switched
+  off except while download mode has the screen dark; your screen may flicker once while it runs. If you already use
+  download mode, the update screen offers it (**Set up now** or **Not now**). It is also **Turn the screen off**
+  under **Download mode** in Settings, with **Remove the screen-off set-up** beside it: remove it there before
+  uninstalling Scarlett, which Windows can't clean up after.
+
 ## 0.2.4 (2026-12-11)
 
 - **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center
