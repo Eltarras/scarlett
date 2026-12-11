@@ -91,7 +91,10 @@ The place in the parent, as the renderer applies it:
   `stretch`) and `alignY` (`top`, `center`, `bottom`, `stretch`) set one axis and leave the other at its default;
   they can't be given with `align`.
 - `margin` is one number for every side, two (sides, then top and bottom) or four (left, top, right, bottom).
-- `width`, `height` and their limits are pixels.
+- `width`, `height` and their limits are pixels. Each of these numbers, a margin's sides included, can be a measure
+  token instead (`"margin": ["homeRow.rowLeft", 0]`), and so can a container's spacing and padding and a grid's
+  lengths: the resolver reads it from the theme's values (its own over its bases', ending in Scarlett Default's) once,
+  when the plan is built. A token of another kind there is an error. Scarlett Default's layouts write numbers.
 - Whatever a node doesn't give keeps the element's own value: WinUI's default (stretch, no margin, sized by its
   content) or, for a part, what its XAML says.
 
@@ -434,7 +437,8 @@ from the game page's, because it is arranged differently and a part belongs to o
   layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
   battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
   `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
-  `auto` and `*` and the tokens go on working: a layout can't name a token where a place goes yet. The side rail (layout
+  `auto` and `*` and the tokens go on working (a layout could name them as measure tokens now, but Scarlett Default's
+  keeps the arrangement it was converted with). The side rail (layout
   C) is still arranged by the menu's code; with variants by setting (or a `when` on a word feed for the menu layout) it
   could be a second arrangement of the same two parts, the bar in a column as wide as the rail instead of a row.
 - **The card** (`layouts/quickaccess.json`) is the inside of Quick access's panel, beside a game or app and over Home
@@ -1024,7 +1028,7 @@ says so in the catalog (`NodeTypeSpec.Availability`: surface to the only value e
 value where it names none).
 
 `padding` is the room a container (or the shell's hints) keeps inside its own edges, written as a margin is (one
-number, two or four) and in pixels for now, like a margin. The renderer sets it only when a node gives it.
+number, two or four, each pixels or a measure token). The renderer sets it only when a node gives it.
 
 ### Drawing a layout
 
@@ -1038,10 +1042,10 @@ A layout is drawn in two steps, once, when its surface is built:
   through it. What isn't drawn yet is an error with the file and path, never skipped (a carousel drawn from a template
   whose root has no `width` too): the smart primitives other
   than `carousel`, `list`, the shell's own four (`tabStrip`, `statusArea`, `clock`, `hints`), the Library's own
-  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token where a place,
-  a container's spacing or a padding goes (those stay pixels until the shell
-  is drawn from its layout), a grid place outside a grid, a part placed twice, a template that is missing, built in
-  or places itself.
+  three (`rail`, `searchBar`, `coverGrid`) and `shelves` (the Store's and Game Pass's own), a token that isn't a
+  measure (or has no value) where a place, a container's spacing or a padding goes, a grid place outside a grid, a
+  part placed twice, a template that is missing, built in or places itself. A measure token there is read from the
+  theme's values (`LoadedTheme.Values`, asked for only when a layout writes one), so the plan holds pixels.
 - **Rendering** (`Layout/Rendering/LayoutRenderer`, XAML) applies the plan: layers and grids become `Grid`s, stacks
   `StackPanel`s, spacers empty `Border`s; a part is the surface's own element, moved out of wherever ShellPage.xaml
   declared it; Home's row (a carousel on Home's games, `LayoutCatalog.IsHomeRow`) is the element the surface supplies
@@ -1320,8 +1324,8 @@ warm-up and its focus code, and the tests that hold its moves.
     the code made the containers that placed them (`MenuArrangement.Draw`), and the layout is resolved once when the
     shell is built (`MenuArrangement.Resolve`), not on the opening path. Every part must be handed over on every drawing,
     even where it shows nothing (the card's Full menu row over Home is an empty grid), or the drawing fails. A size or
-    padding that is a token today stays on the part or the host (a layout can't name a token in a place yet), so the
-    layout gives `auto` there and the token keeps working.
+    padding that is a token today stayed on the part or the host when the menu was converted, so the layout gives
+    `auto` there and the token keeps working; a layout can now name a measure token in a place instead.
 
 ## Order of work
 

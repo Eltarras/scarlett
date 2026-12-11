@@ -183,8 +183,9 @@ namespace Scarlett.Layout
     /// Turns a validated variant of a layout into a <see cref="LayoutPlan"/>: every length, margin and alignment as a
     /// number or an enum, a generic node's values as numbers, colors, words or token names, the templates it draws and
     /// its regions with their moves and actions, so the XAML renderer only applies values and the tests can hold a layout
-    /// to exact numbers. Anything that can't be drawn (a node type not drawn yet, a template that is built in or missing,
-    /// a token where a place's pixels go) is reported as an error with the file and path, never skipped silently.
+    /// to exact numbers. A measure token where a place, a spacing or a padding goes is read here, once, from the theme's
+    /// token values. Anything that can't be drawn (a node type not drawn yet, a template that is built in or missing, a
+    /// token of another kind where pixels go) is reported as an error with the file and path, never skipped silently.
     /// </summary>
     internal static class LayoutResolver
     {
@@ -207,17 +208,21 @@ namespace Scarlett.Layout
 
         private static readonly HashSet<string> DrawnTypes = new(Drawn, StringComparer.Ordinal);
 
+        private static readonly Func<TokenValues> NoTokens = () => TokenValues.None;
+
         /// <summary>The generic nodes whose own values are kept in <see cref="PlanNode.Style"/> (tokens allowed, looked up when built).</summary>
         private static readonly HashSet<string> Styled = new(StringComparer.Ordinal) { "text", "image", "shape", "button" };
 
         /// <summary>
         /// Resolves one variant; null when the file has no such variant. <paramref name="templates"/> are the theme's
         /// templates from JSON, which <c>template</c> and <c>list</c> nodes draw; <paramref name="listCursor"/> is how the
-        /// cursor travels inside a list that doesn't say (the theme's <c>listCursor</c>). Problems are added to
-        /// <paramref name="problems"/>.
+        /// cursor travels inside a list that doesn't say (the theme's <c>listCursor</c>); <paramref name="tokens"/> gives the
+        /// theme's token values over Scarlett Default's (<see cref="LoadedTheme.Values"/>), asked for only when a measure
+        /// token is written where a place, a spacing or a padding goes, so a layout written in numbers (Scarlett
+        /// Default's) never reads them. Problems are added to <paramref name="problems"/>.
         /// </summary>
         public static LayoutPlan? Resolve(LayoutFile layout, string variant, List<LayoutProblem> problems,
-            IReadOnlyDictionary<string, TemplateFile>? templates = null, string listCursor = LayoutCatalog.Glide)
+            IReadOnlyDictionary<string, TemplateFile>? templates = null, string listCursor = LayoutCatalog.Glide, Func<TokenValues>? tokens = null)
         {
             if (!layout.Variants.TryGetValue(variant, out var root))
             {
@@ -225,7 +230,7 @@ namespace Scarlett.Layout
                 return null;
             }
             LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface);
-            var resolution = new Resolution(surface, templates, problems, listCursor);
+            var resolution = new Resolution(surface, templates, problems, listCursor, tokens ?? NoTokens);
             var tree = resolution.Node(root, null, inTemplate: false);
             return new LayoutPlan(layout.File, layout.Surface, variant, tree)
             {
@@ -246,15 +251,18 @@ namespace Scarlett.Layout
             private readonly Dictionary<string, string> _parts = new(StringComparer.Ordinal);
             private readonly HashSet<string> _resolving = new(StringComparer.Ordinal);
             private readonly string _listCursor;
+            private readonly Func<TokenValues> _tokens;
 
             public readonly Dictionary<string, TemplatePlan> Plans = new(StringComparer.Ordinal);
 
-            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, List<LayoutProblem> problems, string listCursor)
+            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, List<LayoutProblem> problems, string listCursor,
+                Func<TokenValues> tokens)
             {
                 _surface = surface;
                 _templates = templates;
                 _problems = problems;
                 _listCursor = listCursor;
+                _tokens = tokens;
             }
 
             public PlanNode Node(LayoutNode node, string? parentType, bool inTemplate)
@@ -276,7 +284,7 @@ namespace Scarlett.Layout
                 {
                     Id = node.Id,
                     Name = node.Name,
-                    Placement = Placement(node, parentType, Error),
+                    Placement = Placement(node, parentType, _tokens, Error),
                     When = node.When is { } when ? new PlanWhen(when.Feed, when.Field, when.Is, when.Not) : null,
                     Moves = node.Moves,
                     Field = node.Text("field"),
@@ -305,15 +313,15 @@ namespace Scarlett.Layout
                 switch (node.Type)
                 {
                     case "stack":
-                        result = result with { Orientation = Orientation(node), Spacing = Number(node, "spacing", Error) };
+                        result = result with { Orientation = Orientation(node), Spacing = Number(node, "spacing", _tokens, Error) };
                         break;
                     case "grid":
                         result = result with
                         {
-                            Rows = Lengths(node, "rows", Error),
-                            Columns = Lengths(node, "columns", Error),
-                            RowSpacing = Number(node, "rowSpacing", Error),
-                            ColumnSpacing = Number(node, "columnSpacing", Error),
+                            Rows = Lengths(node, "rows", _tokens, Error),
+                            Columns = Lengths(node, "columns", _tokens, Error),
+                            RowSpacing = Number(node, "rowSpacing", _tokens, Error),
+                            ColumnSpacing = Number(node, "columnSpacing", _tokens, Error),
                         };
                         break;
                     case "scroll":
@@ -330,7 +338,7 @@ namespace Scarlett.Layout
                         result = result with
                         {
                             Orientation = Orientation(node),
-                            Spacing = Number(node, "spacing", Error),
+                            Spacing = Number(node, "spacing", _tokens, Error),
                             Template = itemTemplate,
                             Trailing = node.Trailing != null ? Node(node.Trailing, node.Type, inTemplate) : null,
                             Glides = (node.Text("cursor") ?? _listCursor) == LayoutCatalog.Glide,
@@ -344,13 +352,13 @@ namespace Scarlett.Layout
                         else Error(node.Path + ".tile", "A carousel draws each game with a template. Name it with \"tile\".");
                         if (tile != null && Plans.TryGetValue(tile, out var tilePlan) && tilePlan.Root.Placement.Width == null)
                             Error(node.Path + ".tile", $"The template \"{tile}\" gives its root no \"width\". A carousel's tiles are all as wide as their template's root says, so it can tell which are in view without building the rest.");
-                        result = result with { Spacing = Number(node, "spacing", Error), Template = tile };
+                        result = result with { Spacing = Number(node, "spacing", _tokens, Error), Template = tile };
                         break;
                 }
 
-                // A container's padding (and the shell's hints'), in pixels like a margin.
+                // A container's padding (and the shell's hints'), in pixels or measure tokens like a margin.
                 if (spec != null && spec.Properties.ContainsKey("padding") && node.Properties.TryGetValue("padding", out var padding))
-                    result = result with { Padding = Thickness(padding, node.Path + ".padding", Error) };
+                    result = result with { Padding = Thickness(padding, node.Path + ".padding", _tokens, Error) };
 
                 if (node.Children.Count > 0)
                 {
@@ -464,7 +472,7 @@ namespace Scarlett.Layout
             _ => null,
         };
 
-        private static PlanPlacement Placement(LayoutNode node, string? parentType, Action<string, string> error)
+        private static PlanPlacement Placement(LayoutNode node, string? parentType, Func<TokenValues> tokens, Action<string, string> error)
         {
             var p = node.Placement;
             if ((p.Row ?? p.Column ?? p.RowSpan ?? p.ColumnSpan) != null && parentType != "grid")
@@ -505,13 +513,13 @@ namespace Scarlett.Layout
                 ColumnSpan = p.ColumnSpan,
                 AlignX = x,
                 AlignY = y,
-                Margin = p.Margin != null ? Thickness(p.Margin, node.Path + "." + LayoutNode.MarginKey, error) : null,
-                Width = Size(p.Width, node.Path + ".width", error),
-                Height = Size(p.Height, node.Path + ".height", error),
-                MinWidth = Size(p.MinWidth, node.Path + ".minWidth", error),
-                MaxWidth = Size(p.MaxWidth, node.Path + ".maxWidth", error),
-                MinHeight = Size(p.MinHeight, node.Path + ".minHeight", error),
-                MaxHeight = Size(p.MaxHeight, node.Path + ".maxHeight", error),
+                Margin = p.Margin != null ? Thickness(p.Margin, node.Path + "." + LayoutNode.MarginKey, tokens, error) : null,
+                Width = Size(p.Width, node.Path + ".width", tokens, error),
+                Height = Size(p.Height, node.Path + ".height", tokens, error),
+                MinWidth = Size(p.MinWidth, node.Path + ".minWidth", tokens, error),
+                MaxWidth = Size(p.MaxWidth, node.Path + ".maxWidth", tokens, error),
+                MinHeight = Size(p.MinHeight, node.Path + ".minHeight", tokens, error),
+                MaxHeight = Size(p.MaxHeight, node.Path + ".maxHeight", tokens, error),
             };
             // Nothing that sets a value: the same as no placement, so a root drawn into its host is still recognised.
             return placement == new PlanPlacement() ? PlanPlacement.None : placement;
@@ -519,31 +527,53 @@ namespace Scarlett.Layout
 
         // ── Values ───────────────────────────────────────────────────────────
 
-        private static double? Number(LayoutNode node, string property, Action<string, string> error) =>
-            node.Properties.TryGetValue(property, out var value) ? Size(value, node.Path + "." + property, error) : null;
+        private static double? Number(LayoutNode node, string property, Func<TokenValues> tokens, Action<string, string> error) =>
+            node.Properties.TryGetValue(property, out var value) ? Size(value, node.Path + "." + property, tokens, error) : null;
 
         /// <summary>
-        /// A place's size or margin, or a container's spacing, in pixels. These are written as numbers for now: a token
-        /// there is reported. (A generic node's own values take tokens, looked up when it is built.)
+        /// A place's size or margin, a container's spacing or padding, or a grid length, in pixels: a number, or a measure
+        /// token (theme.json's <c>measures</c>) read from <paramref name="tokens"/> now, so the plan holds the number and
+        /// the renderer never looks a token up for a place. (A generic node's own values keep their token names and are
+        /// looked up when the node is built.)
         /// </summary>
-        private static double? Size(LayoutValue? value, string path, Action<string, string> error)
+        private static double? Size(LayoutValue? value, string path, Func<TokenValues> tokens, Action<string, string> error)
         {
             if (value == null) return null;
             if (value.IsNumber && value.Number >= 0) return value.Number;
-            error(path, value.IsString
-                ? $"A place, a margin or a container's spacing is written in pixels for now, so the token \"{value.Text}\" can't be used here. Write the number."
-                : $"This must be a number of pixels, not {value.Describe()}.");
+            if (!value.IsString)
+            {
+                error(path, $"This must be a number of pixels or a measure token, not {value.Describe()}.");
+                return null;
+            }
+            string name = value.Text!;
+            if (!LayoutCatalog.Tokens.TryGetValue(name, out var kind))
+                error(path, $"\"{name}\" isn't a token. A place, a margin, a spacing or a padding is a number of pixels or a measure token (theme.json's \"measures\").");
+            else if (kind != TokenKind.Measure)
+                error(path, $"\"{name}\" is a {KindName(kind)} token, so it can't give a place, a margin, a spacing or a padding. Use a measure token (theme.json's \"measures\") or a number of pixels.");
+            else if (tokens().Numbers.TryGetValue(name, out double pixels))
+                return pixels;
+            else
+                error(path, $"The measure token \"{name}\" has no value in this theme or any theme it builds on. Give it one in theme.json's \"measures\", or write the number.");
             return null;
         }
 
-        private static PlanThickness? Thickness(LayoutValue value, string path, Action<string, string> error)
+        private static string KindName(TokenKind kind) => kind switch
+        {
+            TokenKind.Color => "color",
+            TokenKind.TypeSize => "type size",
+            TokenKind.Radius => "radius",
+            TokenKind.Duration => "duration",
+            _ => "measure",
+        };
+
+        private static PlanThickness? Thickness(LayoutValue value, string path, Func<TokenValues> tokens, Action<string, string> error)
         {
             if (value.Kind != ValueKind.Array)
-                return Size(value, path, error) is double all ? new PlanThickness(all, all, all, all) : null;
+                return Size(value, path, tokens, error) is double all ? new PlanThickness(all, all, all, all) : null;
             var sides = new double[value.Items.Count];
             for (int i = 0; i < sides.Length; i++)
             {
-                if (Size(value.Items[i], $"{path}[{i}]", error) is not double side) return null;
+                if (Size(value.Items[i], $"{path}[{i}]", tokens, error) is not double side) return null;
                 sides[i] = side;
             }
             switch (sides.Length)
@@ -556,7 +586,7 @@ namespace Scarlett.Layout
             }
         }
 
-        private static IReadOnlyList<PlanLength>? Lengths(LayoutNode node, string property, Action<string, string> error)
+        private static IReadOnlyList<PlanLength>? Lengths(LayoutNode node, string property, Func<TokenValues> tokens, Action<string, string> error)
         {
             if (!node.Properties.TryGetValue(property, out var value)) return null;
             string path = node.Path + "." + property;
@@ -571,7 +601,7 @@ namespace Scarlett.Layout
                 var item = value.Items[i];
                 if (item.IsString && item.Text == "auto") lengths.Add(new PlanLength(PlanLengthKind.Auto, 1));
                 else if (item.IsString && LayoutValues.TryParseStar(item.Text, out double share)) lengths.Add(new PlanLength(PlanLengthKind.Star, share));
-                else if (Size(item, $"{path}[{i}]", error) is double pixels) lengths.Add(new PlanLength(PlanLengthKind.Pixels, pixels));
+                else if (Size(item, $"{path}[{i}]", tokens, error) is double pixels) lengths.Add(new PlanLength(PlanLengthKind.Pixels, pixels));
                 else return null;
             }
             return lengths;
