@@ -29,10 +29,11 @@ namespace Scarlett.Tests
                 Assert.Equal("Super Nintendo Entertainment System", match.Platform);
                 Assert.Equal("https://images.launchbox-app.com/00112233-4455-6677-8899-aabbccddeeff.jpg", match.ImageUrl);
 
-                var exact = LaunchBoxMetadataIndex.FindExact(path, "Super Metroid!", "snes");
-                Assert.Equal(match.Id, exact?.Id);
-                Assert.Null(LaunchBoxMetadataIndex.FindExact(path, "Super Metroid", null));
-                Assert.Null(LaunchBoxMetadataIndex.FindExact(path, "Super Metroid", "n64"));
+                var exact = LaunchBoxMetadataIndex.FindExact(path, "Super Metroid!");
+                Assert.Equal("43", exact?.Id);
+                Assert.Equal("Windows", exact?.Platform);
+                Assert.Equal(exact, LaunchBoxMetadataIndex.FindExact(path, "Super Metroid"));
+                Assert.Null(LaunchBoxMetadataIndex.FindExact(path, "Super Metroid Redux"));
 
                 var art = Assert.Single(LaunchBoxMetadataIndex.SearchArtwork(path, "Super Metroid", new[] { 1 }));
                 Assert.Equal("Box front", art.Kind);
@@ -106,7 +107,7 @@ namespace Scarlett.Tests
 
                 Assert.Equal(1, LaunchBoxMetadataIndex.BuildFromArchive(archivePath, indexPath));
                 Assert.Equal("42", Assert.Single(LaunchBoxMetadataIndex.Search(indexPath, "Metroid 3")).Id);
-                var match = LaunchBoxMetadataIndex.FindExact(indexPath, "Super Metroid", "snes");
+                var match = LaunchBoxMetadataIndex.FindExact(indexPath, "Super Metroid");
                 Assert.NotNull(match);
                 Assert.Equal("https://images.launchbox-app.com/00112233-4455-6677-8899-aabbccddeeff.jpg", match!.ImageUrl);
                 var details = LaunchBoxMetadataIndex.Fetch(indexPath, match.Id);
@@ -138,8 +139,8 @@ namespace Scarlett.Tests
                     INSERT INTO meta VALUES ('schema', '1');
                     INSERT INTO platforms VALUES (1, 'Super Nintendo Entertainment System');
                     INSERT INTO platforms VALUES (2, 'Windows');
-                    INSERT INTO games VALUES (42, 1, 'Super Metroid', '1994', NULL, 0);
-                    INSERT INTO games VALUES (43, 2, 'Super Metroid', '1994', NULL, 1);
+                    INSERT INTO games VALUES (42, 1, 'Super Metroid', '1994', NULL, 1);
+                    INSERT INTO games VALUES (43, 2, 'Super Metroid', '1994', NULL, 0);
                     INSERT INTO names VALUES (1, 'supermetroid', 42, 0);
                     INSERT INTO names VALUES (2, 'supermetroid', 43, 0);
                     INSERT INTO names VALUES (1, 'supermetroidclassic', 42, 1);
@@ -154,7 +155,7 @@ namespace Scarlett.Tests
             using (var command = connection.CreateCommand())
             {
                 command.CommandText = "INSERT INTO details VALUES (0, $data), (1, $data)";
-                command.Parameters.Add("$data", SqliteType.Blob).Value = Compressed("""[{"o":"A space adventure."},{"o":"A PC port overview."}]""");
+                command.Parameters.Add("$data", SqliteType.Blob).Value = Compressed("""[{"o":"A PC port overview."},{"o":"A space adventure."}]""");
                 command.ExecuteNonQuery();
             }
         }

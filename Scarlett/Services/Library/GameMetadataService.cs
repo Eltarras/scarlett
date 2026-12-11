@@ -189,7 +189,7 @@ namespace Scarlett.Services.Library
         private static async Task<bool> ApplyAutomaticLaunchBoxAsync(StoreGame product, Game game)
         {
             if (!SettingsStore.Data.LaunchBoxMetadataEnabled) return false;
-            var match = await Task.Run(() => LaunchBoxMetadataIndex.FindExact(LaunchBoxIndexPath, game.MatchName, game.Platform));
+            var match = await Task.Run(() => LaunchBoxMetadataIndex.FindExact(LaunchBoxIndexPath, game.MatchName));
             if (match == null || await FetchAsync(GameMetadata.LaunchBoxSource, match.Id) is not { HasContent: true } details)
                 return false;
             Apply(product, details);

@@ -403,7 +403,7 @@ namespace Scarlett.Services.Library
             return raw;
         }
 
-        public static LaunchBoxMetadataResult? FindExact(string path, string title, string? platformId)
+        public static LaunchBoxMetadataResult? FindExact(string path, string title)
         {
             string key = Normalize(title);
             if (key.Length == 0 || !File.Exists(path)) return null;
@@ -423,29 +423,19 @@ namespace Scarlett.Services.Library
                 JOIN games g ON g.id = n.game
                 JOIN platforms p ON p.id = g.platform
                 WHERE n.key = $key AND n.alt = 0
-                ORDER BY g.id
+                ORDER BY g.seq
                 """;
             command.Parameters.AddWithValue("$key", key);
 
             using var reader = command.ExecuteReader();
-            var matches = new List<LaunchBoxMetadataResult>();
             while (reader.Read())
             {
                 string candidateTitle = reader.GetString(1);
                 if (!string.Equals(Normalize(candidateTitle), key, StringComparison.Ordinal)) continue;
                 string? image = reader.IsDBNull(3) ? null : ImageUrl(UnpackImageName((byte[])reader[3]));
-                matches.Add(new LaunchBoxMetadataResult(reader.GetInt64(0).ToString(), candidateTitle, reader.GetString(2), image));
+                return new LaunchBoxMetadataResult(reader.GetInt64(0).ToString(), candidateTitle, reader.GetString(2), image);
             }
-
-            var expectedPlatforms = PlatformNames(platformId);
-            if (expectedPlatforms.Length > 0)
-            {
-                var platformMatches = matches
-                    .Where(match => expectedPlatforms.Select(Normalize).Contains(Normalize(match.Platform), StringComparer.Ordinal))
-                    .ToList();
-                return platformMatches.Count == 1 ? platformMatches[0] : null;
-            }
-            return matches.Count == 1 ? matches[0] : null;
+            return null;
         }
 
         public static IReadOnlyList<LaunchBoxMetadataResult> Search(string path, string query, int limit = 20)
@@ -644,47 +634,6 @@ namespace Scarlett.Services.Library
                 if (char.IsLetterOrDigit(character)) result.Append(char.ToLowerInvariant(character));
             return result.ToString();
         }
-
-        private static string[] PlatformNames(string? platformId) => platformId?.ToLowerInvariant() switch
-        {
-            "nes" => new[] { "Nintendo Entertainment System", "Nintendo Famicom", "Famicom Disk System" },
-            "snes" => new[] { "Super Nintendo Entertainment System", "Super Famicom" },
-            "n64" => new[] { "Nintendo 64" },
-            "gb" => new[] { "Nintendo Game Boy" },
-            "gbc" => new[] { "Nintendo Game Boy Color" },
-            "gba" => new[] { "Nintendo Game Boy Advance" },
-            "nds" => new[] { "Nintendo DS" },
-            "n3ds" => new[] { "Nintendo 3DS" },
-            "gc" => new[] { "Nintendo GameCube", "Nintendo Game Cube" },
-            "wii" => new[] { "Nintendo Wii" },
-            "wiiu" => new[] { "Nintendo Wii U" },
-            "switch" => new[] { "Nintendo Switch" },
-            "psx" => new[] { "Sony Playstation", "Sony PlayStation" },
-            "ps2" => new[] { "Sony Playstation 2", "Sony PlayStation 2" },
-            "ps3" => new[] { "Sony Playstation 3", "Sony PlayStation 3" },
-            "psp" => new[] { "Sony PSP", "Sony Playstation Portable", "Sony PlayStation Portable" },
-            "genesis" => new[] { "Sega Genesis", "Sega Mega Drive" },
-            "mastersystem" => new[] { "Sega Master System" },
-            "gamegear" => new[] { "Sega Game Gear" },
-            "sega32x" => new[] { "Sega 32X" },
-            "segacd" => new[] { "Sega CD", "Sega Mega-CD" },
-            "saturn" => new[] { "Sega Saturn" },
-            "dreamcast" => new[] { "Sega Dreamcast" },
-            "xbox" => new[] { "Microsoft Xbox" },
-            "xbox360" => new[] { "Microsoft Xbox 360" },
-            "arcade" => new[] { "Arcade", "MAME" },
-            "neogeo" => new[] { "SNK Neo Geo" },
-            "pcengine" => new[] { "NEC PC Engine", "NEC TurboGrafx-16" },
-            "pcenginecd" => new[] { "NEC PC Engine CD", "NEC TurboGrafx-CD" },
-            "atari2600" => new[] { "Atari 2600" },
-            "atari7800" => new[] { "Atari 7800" },
-            "atarilynx" => new[] { "Atari Lynx" },
-            "ngp" => new[] { "SNK Neo Geo Pocket", "SNK Neo Geo Pocket Color" },
-            "wonderswan" => new[] { "Bandai WonderSwan", "Bandai WonderSwan Color" },
-            "virtualboy" => new[] { "Nintendo Virtual Boy" },
-            "3do" => new[] { "3DO Interactive Multiplayer", "The 3DO Company 3DO" },
-            _ => Array.Empty<string>(),
-        };
 
         private static string UnpackImageName(byte[] value)
         {
