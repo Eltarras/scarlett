@@ -62,6 +62,19 @@ namespace Scarlett.Pages
                 await Seg("library-open", async () => { ShowTab(_librarySurface); await Wait(1500); });
                 await Seg("library-held", async () => { await Press(PadButton.Down, 10, 95); await Press(PadButton.Right, 4, 95); await Press(PadButton.Up, 10, 95); });
                 await Seg("library-step", async () => { await Press(PadButton.Down, 6, 250); await Press(PadButton.Up, 6, 250); });
+                await Seg("library-across", async () => { await Press(PadButton.Right, 5, 250); await Press(PadButton.Left, 5, 250); });
+                await Seg("library-rail", async () =>
+                {
+                    await Press(PadButton.Left, 6, 250); // to the rail
+                    await Press(PadButton.Down, 4, 300);
+                    await Press(PadButton.Up, 4, 300);
+                    await Press(PadButton.Right, 1, 400);
+                });
+                await Seg("library-back", async () =>
+                {
+                    // Away and back: what returning to the Library costs once its tab has gone far off.
+                    for (int i = 0; i < 3; i++) { await Press(PadButton.LB, 1, 900); await Press(PadButton.RB, 1, 900); }
+                });
 
                 if (IsTabVisible(_gamePassSurface))
                 {
@@ -279,9 +292,11 @@ namespace Scarlett.Pages
             for (int i = 0; i < times; i++)
             {
                 if (_panels.Count == 0 && !_gamePage.IsOpen && b is PadButton.A) return; // never launch anything
+                FrameProbe.Mark();
                 long t = FrameProbe.Stamp();
                 OnPad(b);
                 FrameProbe.AddWorkSince("input", t);
+                if (t != 0) FrameProbe.AddPressWork(System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds);
                 await Task.Delay(gapMs);
             }
         }

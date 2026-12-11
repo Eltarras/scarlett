@@ -30,7 +30,7 @@ namespace Scarlett.Services
         private static readonly Dictionary<string, List<double>> Work = new();
         private static Microsoft.UI.Dispatching.DispatcherQueue? _queue;
         // The frames right after a marked moment (a press), by how many frames after it: what each cost and how late it came.
-        private const int After = 16;
+        private const int After = 40;
         private static readonly List<double>[] AfterBusy = new List<double>[After], AfterGap = new List<double>[After];
         private static int _after = After;
         // The same frames split in two: up to XAML having drawn the frame (layout and rendering), and from there to the UI
@@ -39,6 +39,10 @@ namespace Scarlett.Services
         private static readonly List<int>[] AfterLayouts = new List<int>[After];
         private static double _frameStart, _frameDrawn;
         private static int _frameAfter = -1, _layouts;
+        // Per press: from the press to the end of the first frame drawn after it (what the eye waits for), and all the
+        // UI-thread work it led to over the frames after it, the press's own handling included.
+        private static readonly List<double> PressLatency = new(), PressWork = new();
+        private static double _markAt, _pressWork = -1;
 
         internal static bool Enabled { get; private set; }
 
@@ -98,6 +102,7 @@ namespace Scarlett.Services
                 double end = Clock.Elapsed.TotalMilliseconds, busy = end - now;
                 Busy.Add(busy);
                 if (after < 0) return;
+                if (_pressWork >= 0) _pressWork += busy;
                 (AfterBusy[after] ??= new()).Add(busy);
                 // Only if this is still the frame OnDrawn answered for.
                 if (_frameStart == now && _frameDrawn > 0) (AfterQueued[after] ??= new()).Add(end - _frameDrawn);
@@ -107,6 +112,7 @@ namespace Scarlett.Services
         private static void OnDrawn(object? sender, RenderedEventArgs e)
         {
             _frameDrawn = Clock.Elapsed.TotalMilliseconds;
+            if (_markAt > 0 && _frameStart >= _markAt) { PressLatency.Add(_frameDrawn - _markAt); _markAt = 0; }
             if (_frameAfter < 0) return;
             (AfterDraw[_frameAfter] ??= new()).Add(_frameDrawn - _frameStart);
             (AfterLayouts[_frameAfter] ??= new()).Add(_layouts);
@@ -124,7 +130,25 @@ namespace Scarlett.Services
         /// </summary>
         internal static void Mark()
         {
-            if (Enabled) _after = 0;
+            if (!Enabled) return;
+            // A second mark from inside the same press (the walk marks, then the tab switch it leads to marks again).
+            if (_markAt > 0 && _frameStart < _markAt) return;
+            EndPress();
+            _after = 0;
+            _markAt = Clock.Elapsed.TotalMilliseconds;
+            _pressWork = 0;
+        }
+
+        /// <summary>The press's own handling, counted into its work (the walk times it around the handler).</summary>
+        internal static void AddPressWork(double ms)
+        {
+            if (Enabled && _pressWork >= 0) _pressWork += ms;
+        }
+
+        private static void EndPress()
+        {
+            if (_pressWork >= 0) PressWork.Add(_pressWork);
+            _pressWork = -1;
         }
 
         /// <summary>Times one piece of UI-thread work, reported per segment.</summary>
@@ -163,11 +187,21 @@ namespace Scarlett.Services
                 DebugLogger.Log(FormattableString.Invariant(
                     $"[Frame] {_segment} ui: busy p50={b[b.Length / 2]:F2} p95={b[Math.Min(b.Length - 1, (int)(b.Length * 0.95))]:F2} p99={b[Math.Min(b.Length - 1, (int)(b.Length * 0.99))]:F2} max={b[^1]:F1} ms{work}"));
             }
+            EndPress();
+            if (PressLatency.Count > 0)
+            {
+                static string Stat(List<double> l) { var o = l.OrderBy(x => x).ToArray(); return FormattableString.Invariant($"p50={o[o.Length / 2]:F1} p95={o[Math.Min(o.Length - 1, (int)(o.Length * 0.95))]:F1} max={o[^1]:F1}"); }
+                DebugLogger.Log($"[Frame] {_segment} per press (n={PressLatency.Count}): to first frame drawn {Stat(PressLatency)} ms; all UI work it led to {(PressWork.Count > 0 ? Stat(PressWork) : "-")} ms");
+            }
+            PressLatency.Clear();
+            PressWork.Clear();
+            _markAt = 0;
             if (AfterBusy[0] is { Count: > 0 })
             {
                 static double Mid(List<double> list) => list.OrderBy(x => x).ElementAt(list.Count / 2);
-                // Per frame after a press: typical and worst UI-thread work, and how many of them came late.
-                var parts = Enumerable.Range(0, After).Where(i => AfterBusy[i] is { Count: > 0 }).Select(i => FormattableString.Invariant(
+                // Per frame after a press: typical and worst UI-thread work, and how many of them came late. Past the
+                // first 8 frames only the ones with something in them are listed.
+                var parts = Enumerable.Range(0, After).Where(i => AfterBusy[i] is { Count: > 0 } && (i < 8 || AfterBusy[i]!.Max() > 2 || (AfterGap[i]?.Any(x => x > VsyncMs * 1.5) ?? false))).Select(i => FormattableString.Invariant(
                     $"+{i}: {Mid(AfterBusy[i]!):F1}/{AfterBusy[i]!.Max():F1} late {AfterGap[i]?.Count(x => x > VsyncMs * 1.5) ?? 0}"));
                 DebugLogger.Log($"[Frame] {_segment} after a press (busy p50/max ms, late frames of {AfterBusy[0]!.Count}): {string.Join(", ", parts)}");
             }
