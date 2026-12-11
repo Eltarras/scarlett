@@ -32,8 +32,6 @@ namespace Scarlett.Surfaces
     internal sealed class GameMenuParts
     {
         public required Grid Root;
-        public required Border Toast;
-        public required TextBlock ToastText;
         public required Grid WelcomeTour;
         /// <summary>Where the full menu's tab bar and page go over a game (Scarlett Default's <c>gamemenu.json</c>), drawn each time the menu is built.</summary>
         public required MenuArrangement MenuLayout;
@@ -132,15 +130,13 @@ namespace Scarlett.Surfaces
 
         // ShellPage.xaml's elements, by their names there.
         private Grid Root => _ui.Root;
-        private Border Toast => _ui.Toast;
-        private TextBlock ToastText => _ui.ToastText;
         private Grid WelcomeTour => _ui.WelcomeTour;
         private DispatcherQueue DispatcherQueue => GameMenuOverlay.DispatcherQueue;
 
         // What the menu asks of the shell, by the names it had there.
         private void RefreshPresentation() => _host.RefreshPresentation();
         private void CloseAllPanels() => _host.CloseAllPanels();
-        private void ShowToast(string text, bool spinner = false, int ms = 3000) => _host.ShowToast(text, ms, spinner);
+        private void ShowToast(string text, NoticeKind kind = NoticeKind.Info) => _host.ShowToast(text, kind);
         private void GoTo(string where) => _host.GoTo(where);
         private void ShowResumeTransition(Game g) => _host.ShowResumeTransition(g);
         private void HideResumeTransition(int delayMs = 0) => _host.HideResumeTransition(delayMs);
@@ -589,38 +585,9 @@ namespace Scarlett.Surfaces
             _menuInShell = true;
             RefreshPresentation();
             GameMenuOverlay.Background = Paint(Palette.Clear);
-            GameMenuOverlay.Children.Remove(Toast);
-            if (!Root.Children.Contains(Toast)) Root.Children.Add(Toast);
             int below = Root.Children.IndexOf(WelcomeTour);
             Root.Children.Insert(below >= 0 ? below : Root.Children.Count, GameMenuOverlay);
-            PlaceToast(overSidebar: true);
             GameMenuOverlay.Focus(FocusState.Programmatic);
-        }
-
-        /// <summary>Toasts from the card's rows show over the card, not in the middle of Home; elsewhere they are centred.</summary>
-        private void PlaceToast(bool overSidebar)
-        {
-            // The toast's row of spinner and text, through the toast itself: ToastText.Parent is null while the toast is
-            // out of a window's tree, which it is when Quick access places it before its own window has any content.
-            if (Toast.Child is not FrameworkElement content) return;
-            if (overSidebar)
-            {
-                Toast.HorizontalAlignment = HorizontalAlignment.Left;
-                Toast.Margin = new Thickness(SidebarLeft + SidebarInset, 0, 0, 0);
-                Toast.Width = _menuSidebarWidth - 2 * SidebarInset;
-                content.HorizontalAlignment = HorizontalAlignment.Center;
-                ToastText.TextWrapping = TextWrapping.WrapWholeWords;
-                ToastText.MaxWidth = Math.Max(120, Toast.Width - 100); // the toast's padding and its spinner
-            }
-            else
-            {
-                Toast.HorizontalAlignment = HorizontalAlignment.Center;
-                Toast.Margin = new Thickness(0);
-                Toast.Width = double.NaN;
-                content.HorizontalAlignment = HorizontalAlignment.Stretch;
-                ToastText.TextWrapping = TextWrapping.NoWrap;
-                ToastText.MaxWidth = double.PositiveInfinity;
-            }
         }
 
         /// <summary>
@@ -645,8 +612,6 @@ namespace Scarlett.Surfaces
                 else window = _menuWindow ??= new GameSurfaceWindow();
                 WireMenuKeys();
                 ClearMenuWindows(); // the other may still hold the overlay from the last time
-                Root.Children.Remove(Toast);
-                GameMenuOverlay.Children.Add(Toast);
                 // Nothing behind the menu: the game shows through wherever the menu's layers leave it.
                 GameMenuOverlay.Background = Paint(Palette.Clear);
                 window.Content = GameMenuOverlay;
@@ -932,10 +897,7 @@ namespace Scarlett.Surfaces
             _menuInShell = true;
             RefreshPresentation();
             GameMenuOverlay.Background = Paint(Palette.Background);
-            GameMenuOverlay.Children.Remove(Toast);
-            Root.Children.Remove(Toast);
             Root.Children.Add(GameMenuOverlay);
-            Root.Children.Add(Toast);
             LaunchMonitor.BringToFront(App.MainHwnd);
             if (!GameSession.IsForeground(App.MainHwnd)) App.ForceForeground();
             GameMenuOverlay.Focus(FocusState.Programmatic);
@@ -1069,8 +1031,6 @@ namespace Scarlett.Surfaces
             GameControllerMapping.MenuContextChanged();
             RefreshPresentation();
             _menuTimer?.Stop();
-            GameMenuOverlay.Children.Remove(Toast);
-            if (!Root.Children.Contains(Toast)) Root.Children.Add(Toast);
             // Last, once nothing else of the menu is left over it: its window hidden, or the sidebar taken out to leave.
             if (quick) HideQuickMenuWindow(atOnce);
             GameMenuOverlay.Children.Clear();
@@ -1087,7 +1047,6 @@ namespace Scarlett.Surfaces
             _boardPanel = null;
             _boardPanelList = null;
             _panelKeys.Clear();
-            if (home || quick) PlaceToast(overSidebar: false);
             if (home) _host.FocusShell(); // back to Home, where the menu was opened
         }
 
@@ -1220,7 +1179,7 @@ namespace Scarlett.Surfaces
             // Quick Resume lives on Home: in desktop mode, Back to Scarlett first, and the game is suspended there.
             if (BackToScarlettFirst(DesktopCardAction.Suspend, () => SuspendAfterDesktop(g))) return;
             var error = SuspendMenuGame(g);
-            if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), ms: 4500); return; }
+            if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), NoticeKind.Error); return; }
             ReturnHomeFromGameMenu();
             ShowSuspendedOnHome(g);
         }
@@ -1233,7 +1192,7 @@ namespace Scarlett.Surfaces
             _homeSurface.FocusLastQuickResume();
             ShowToast(freed > 0
                 ? L10n.Format("0Suspended1GBOfMemoryFreed", g.Name, freed / 1073741824.0)
-                : L10n.Format("0Suspended", g.Name), ms: 3500);
+                : L10n.Format("0Suspended", g.Name));
         }
 
         /// <summary>
@@ -1249,7 +1208,7 @@ namespace Scarlett.Surfaces
             if (SettingsStore.Data.AutoSuspendOnSwitch)
             {
                 var error = SuspendMenuGame(g);
-                if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), ms: 4500); return false; }
+                if (error != null) { ShowToast(L10n.Format("CantSuspend0Details1", g.Name, error), NoticeKind.Error); return false; }
             }
             else if (_menuPaused) _homeFeed.PausedKey = g.Key;
             return true;
@@ -1446,7 +1405,7 @@ namespace Scarlett.Surfaces
             AskInMenu(L10n.Format("Close0", entry.Name), L10n.Get("GameClosesRightAwayAnythingSince"), L10n.Get("CloseGame"), async () =>
             {
                 bool closed = await QuickResume.ForceCloseSuspendedAsync(entry);
-                ShowToast(closed ? L10n.Format("0WasClosed", entry.Name) : L10n.Format("WindowsDidntLetScarlettClose0", entry.Name), ms: closed ? 3000 : 4500);
+                ShowToast(closed ? L10n.Format("0WasClosed", entry.Name) : L10n.Format("WindowsDidntLetScarlettClose0", entry.Name), closed ? NoticeKind.Info : NoticeKind.Error);
                 if (_menuOpen) FillMenuBody();
             }, Palette.Danger);
 
@@ -1896,19 +1855,19 @@ namespace Scarlett.Surfaces
                 var cmd = new JsonObject { ["t"] = "display", ["w"] = w, ["h"] = h, ["hz"] = hz };
                 if (_menuHome) cmd["scope"] = "default"; // over Home a change is to the normal settings (GamePresets.Keep)
                 if (CommandCenterBridge.Run(cmd) is { } failed)
-                    ShowToast(failed);
+                    ShowToast(failed, NoticeKind.Error);
                 RefreshMenuState();
                 return;
             }
             if (CommandCenterBridge.PreviewDisplayMode(MenuDisplayWindow, w, h, hz, out var finish) is { } error)
             {
-                ShowToast(error);
+                ShowToast(error, NoticeKind.Error);
                 return;
             }
 
             void Finish(bool keep)
             {
-                if (finish?.Invoke(keep) is { } failure) ShowToast(failure);
+                if (finish?.Invoke(keep) is { } failure) ShowToast(failure, NoticeKind.Error);
                 finish = null;
                 if (_menuOpen) ResizeMenuAfterDisplayChange();
                 RefreshMenuState();
@@ -1995,7 +1954,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void MenuGfxResult(string? error, PresetPart part)
         {
-            if (error != null) ShowToast(error);
+            if (error != null) ShowToast(error, NoticeKind.Error);
             else GamePresets.Keep(part, forGame: !_menuHome);
             ApplyMenuState();
         }
@@ -2022,7 +1981,7 @@ namespace Scarlett.Surfaces
             var cmd = new JsonObject { ["t"] = "gfx", ["what"] = "frtc", ["on"] = next > 0 };
             if (next > 0) cmd["fps"] = next;
             if (_menuHome) cmd["scope"] = "default";
-            if (CommandCenterBridge.Run(cmd) != null) { ShowToast(L10n.Get("NotAvailableWithThisGraphicsDriver")); return; }
+            if (CommandCenterBridge.Run(cmd) != null) { ShowToast(L10n.Get("NotAvailableWithThisGraphicsDriver"), NoticeKind.Error); return; }
             Local(s2 =>
             {
                 var f = Sub(Sub(s2, "gfx"), "frtc");
@@ -2050,7 +2009,7 @@ namespace Scarlett.Surfaces
         {
             var st = _menuState; if (st == null) return;
             bool on = !MenuPresetOn(st);
-            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "preset", ["on"] = on }) is { } error) { ShowToast(error); return; }
+            if (CommandCenterBridge.Run(new JsonObject { ["t"] = "preset", ["on"] = on }) is { } error) { ShowToast(error, NoticeKind.Error); return; }
             Local(s2 => Sub(s2, "preset")["on"] = on);
         }
 
@@ -2135,7 +2094,7 @@ namespace Scarlett.Surfaces
             if (st == null) return;
             if (Bool(st, "scarlett") == false)
             {
-                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")), ms: 3500);
+                ShowToast(PowerService.Oem(L10n.Get("ArmouryCrateControlSwitchScarlettPerformance2")));
                 return;
             }
             if (NextQuickMode(MenuMode(st), dir) is not { } id) return;
@@ -2553,11 +2512,9 @@ namespace Scarlett.Surfaces
             SaveGameMenuLayout(layout);
             if (!OverGame || _tourMenuShowing || _menuSidebar != null || _menuRail == (layout == MenuLayout.SideRail)) return;
             int focus = _model.Cursor;
-            bool toastHere = GameMenuOverlay.Children.Contains(Toast);
             _menuBackdropReuse = _menuBackdrop?.Source;
             try { BuildGameMenu(shown: true); }
             finally { _menuBackdropReuse = null; }
-            if (toastHere && !GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
             if (focus != _model.Cursor && _model.Run(GameMenuViewModel.Select, focus)) UpdateMenuFocus();
             RefreshMenuState();
         }
@@ -2574,11 +2531,9 @@ namespace Scarlett.Surfaces
             DispatcherQueue.TryEnqueue(() =>
             {
                 if (!_menuOpen || _tourMenuShowing || _menuResuming) return; // shut, the tour's read-only preview, or on the way back to the game
-                bool toastHere = GameMenuOverlay.Children.Contains(Toast);
                 _menuBackdropReuse = _menuBackdrop?.Source; // over a game: keep the copy already blurred
                 try { BuildGameMenu(shown: true); }
                 finally { _menuBackdropReuse = null; }
-                if (toastHere && !GameMenuOverlay.Children.Contains(Toast)) GameMenuOverlay.Children.Add(Toast);
                 if (_menuSidebar != null) _menuSidebar.Translation = System.Numerics.Vector3.Zero; // on screen already: it slides in as it did at open
                 RefreshMenuState();
             });
@@ -3268,7 +3223,7 @@ namespace Scarlett.Surfaces
                 AddItem(home, 3, col, () =>
                 {
                     var error = SuspendMenuGame(g);
-                    if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), ms: 4500); return; }
+                    if (error != null) { ShowToast(L10n.Format("CantSuspend0", error), NoticeKind.Error); return; }
                     ReturnHomeFromGameMenu();
                 });
                 var shelfPanel = new StackPanel { Spacing = 10, Children = { head, new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled } } };

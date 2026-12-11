@@ -153,7 +153,7 @@ namespace Scarlett.Surfaces
             Show(g);
             var ms = await QuickResume.ResumeAsync(g.Key, Time);
             Hide(delayMs: ms == null ? 0 : 600);
-            if (ms == null) _host.ShowToast(L10n.Format("CouldntBring0Back", g.Name));
+            if (ms == null) _host.ShowToast(L10n.Format("CouldntBring0Back", g.Name), NoticeKind.Error);
         }
     }
 }

@@ -122,9 +122,9 @@ sets something Scarlett Default doesn't.
 | --- | --- | --- |
 | `background` | `#0A0A0A` | the app background behind every screen, and the fades over hero art |
 | `backgroundPlain` | `#1C1C1C` | Home's backdrop when the game has no hero art |
-| `surfaceSunken` | `#131313` | Settings' preview pane, Quick Resume's panel, the in-game menu's toast |
-| `surface` | `#1C1C1C` | side panels, Settings, cards, toasts, the welcome tour's card |
-| `surfaceRaised` | `#282828` | dialogs and controls in the in-game menu, Friends' panel, the achievement pop-up's well |
+| `surfaceSunken` | `#131313` | Settings' preview pane, Quick Resume's panel |
+| `surface` | `#1C1C1C` | side panels, Settings, cards, notifications (see-through), the welcome tour's card |
+| `surfaceRaised` | `#282828` | dialogs and controls in the in-game menu, Friends' panel, the achievement pop-up's and a notification's well |
 | `surfaceFocused` | `#3A3A3A` | the fill of a focused row in Settings and the controller editors |
 | `artPlaceholder` | `#2C2C2C` | a game tile before its art loads; an `image` node's placeholder by default |
 | `gameBarChrome` | `#25282C` | the Command Center widget's background in Game Bar |
@@ -149,8 +149,8 @@ sets something Scarlett Default doesn't.
 | `xboxGreen` | `#107C10` | Game Pass actions |
 | `buttonPrimary` | `#F2F2F2` | the Play button's fill |
 | `selection` | `#EDEDED` | the light fill of a selected tab, menu option, segment or switch knob |
-| `danger` | `#C42B1C` | destructive actions: close game, force close |
-| `dangerText` | `#FF99A4` | failure messages |
+| `danger` | `#C42B1C` | destructive actions: close game, force close; an error notification's edge and (see-through) well |
+| `dangerText` | `#FF99A4` | failure messages, an error notification's words and icon |
 | `warning` | `#FCE100` | warnings |
 | `callout` | `#FACC15` | sale and achievement chips, the performance overlay's yellow |
 
@@ -184,8 +184,8 @@ Corner radii in pixels.
 | `radiusSmall` | 6 | badges, key caps, small thumbnails |
 | `radiusMedium` | 8 | game tiles, list rows, Home's buttons; a `button` node's ring and a `list`'s gliding ring |
 | `radiusLarge` | 10 | the game page's buttons, cards, Settings |
-| `radiusXL` | 12 | toasts, prompt cards, the in-game menu's cards |
-| `radiusXXL` | 16 | the welcome tour, the in-game menu's panels |
+| `radiusXL` | 12 | prompt cards, the in-game menu's cards |
+| `radiusXXL` | 16 | the welcome tour, the in-game menu's panels, notifications |
 | `focusRingRadius` | `radiusMedium` + `ringGap` (11) | the focus ring around a tile; follows those two until a theme sets it |
 
 ### `durations`

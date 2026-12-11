@@ -260,11 +260,11 @@ namespace Scarlett.Surfaces
                     {
                         // Gave up or cancelled: return to the game page.
                         _gamePage.ShowPageAgain();
-                        if (failure != null) _host.ShowToast(failure, ms: 7000);
+                        if (failure != null) _host.ShowToast(failure, NoticeKind.Error);
                         else if (wasLaunching)
                         {
                             DebugLogger.Log($"[Launch] {g.Name}: no game window after {monitor?.Elapsed.TotalSeconds:0} s; back to the game page");
-                            _host.ShowToast(L10n.Format("Message0DidnOpenWindowCheckApp", g.Name), ms: 6000);
+                            _host.ShowToast(L10n.Format("Message0DidnOpenWindowCheckApp", g.Name), NoticeKind.Error);
                         }
                     }
                 }

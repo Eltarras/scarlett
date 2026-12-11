@@ -47,7 +47,7 @@ namespace Scarlett.Surfaces
             string name = device.Name;
             if (!await Connections.UnpairAsync(device))
             {
-                _host.ShowToast(L10n.Format("CouldntRemove0", name));
+                _host.ShowToast(L10n.Format("CouldntRemove0", name), NoticeKind.Error);
                 changed();
                 return;
             }
@@ -79,7 +79,7 @@ namespace Scarlett.Surfaces
                 changed();
             };
             _host.OpenSettingsPage(panel, name);
-            if (!watch.Start(ConnectionRules.RepairSearchTime)) Finish(L10n.Get("BluetoothScanningUnavailable"), "Windows wouldn't search");
+            if (!watch.Start(ConnectionRules.RepairSearchTime)) Finish(L10n.Get("BluetoothScanningUnavailable"), "Windows wouldn't search", NoticeKind.Error);
 
             async void Look()
             {
@@ -87,7 +87,7 @@ namespace Scarlett.Surfaces
                 var found = ConnectionRules.FindForgotten(watch.Seen(), device.Address, name);
                 if (found == null || watch.Device(found.Id) is not { } endpoint)
                 {
-                    if (!watch.Running) Finish(L10n.Format("CouldntFind0", name), "not found in time");
+                    if (!watch.Running) Finish(L10n.Format("CouldntFind0", name), "not found in time", NoticeKind.Error);
                     return;
                 }
                 pairing = true;
@@ -98,7 +98,7 @@ namespace Scarlett.Surfaces
                 switch (ConnectionRules.AfterRepairTry(paired, tries, clock.Elapsed))
                 {
                     case RepairStep.Done:
-                        Finish(L10n.Format("Paired0Again", name), "paired again");
+                        Finish(L10n.Format("Paired0Again", name), "paired again", NoticeKind.Info);
                         break;
                     case RepairStep.TryAgain when !closed:
                         status.Show(L10n.Format("Put0InPairingModeToRepair", name), searching: true);
@@ -107,19 +107,19 @@ namespace Scarlett.Surfaces
                         Look();
                         break;
                     default:
-                        Finish(L10n.Format("CouldntPair0", name), "pairing didn't work");
+                        Finish(L10n.Format("CouldntPair0", name), "pairing didn't work", NoticeKind.Error);
                         break;
                 }
             }
 
-            void Finish(string toast, string log)
+            void Finish(string toast, string log, NoticeKind kind)
             {
                 if (over) return;
                 over = true;
                 watch.Changed -= Look;
                 watch.Stop();
                 DebugLogger.Log($"[Connections] re-pair: {log} after {clock.Elapsed.TotalSeconds:0} s, {tries} tries");
-                _host.ShowToast(toast);
+                _host.ShowToast(toast, kind);
                 if (!closed) panel.Back?.Invoke();
                 changed();
             }
@@ -317,7 +317,8 @@ namespace Scarlett.Surfaces
 
             private async Task Unpair(BluetoothEntry device)
             {
-                _owner._host.ShowToast(await Connections.UnpairAsync(device) ? L10n.Format("Removed0", device.Name) : L10n.Format("CouldntRemove0", device.Name));
+                bool removed = await Connections.UnpairAsync(device);
+                _owner._host.ShowToast(removed ? L10n.Format("Removed0", device.Name) : L10n.Format("CouldntRemove0", device.Name), removed ? NoticeKind.Info : NoticeKind.Error);
                 if (_closed) return;
                 _paired = await Connections.PairedDevicesAsync();
                 Draw();
@@ -340,7 +341,7 @@ namespace Scarlett.Surfaces
                 else
                 {
                     _states.Remove(device.Id);
-                    _owner._host.ShowToast(status != null ? L10n.Format("PairingEnded0TryScanningAgain", status) : L10n.Get("BluetoothPairingFailed"));
+                    _owner._host.ShowToast(status != null ? L10n.Format("PairingEnded0TryScanningAgain", status) : L10n.Get("BluetoothPairingFailed"), NoticeKind.Error);
                 }
                 Draw();
             }

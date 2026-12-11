@@ -243,24 +243,26 @@ namespace Scarlett.Surfaces
         {
             if (PowerButtonAccessService.SetupRunning) return;
             if (GuideOpen) _guide!.SetupStarted();
-            else Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), spinner: true, ms: 120000);
+            else Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), NoticeKind.Working);
             try
             {
-                if (await PowerButtonAccessService.SetupAsync() == null && !GuideOpen) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"), ms: 3000);
+                if (await PowerButtonAccessService.SetupAsync() == null && !GuideOpen) Host.ShowToast(L10n.Get("ApproveAdminPromptEnhancedSleep"));
             }
             catch (Exception ex)
             {
                 DebugLogger.Log("[Sleep] Enhanced sleep setup crashed: " + ex.Message);
-                if (GuideOpen) _guide!.SetupFinished(PowerButtonAccessResult.Failed, PowerButtonAccessService.State);
-                else Host.ShowToast(L10n.Get("EnhancedSleepSetupFailed"), ms: 6000);
+                if (GuideOpen) { _guide!.SetupFinished(PowerButtonAccessResult.Failed, PowerButtonAccessService.State); Host.HideToast(); }
+                else Host.ShowToast(L10n.Get("EnhancedSleepSetupFailed"), NoticeKind.Error);
             }
         }
 
         /// <summary>A setup for Enhanced sleep finished (from Settings or from first-run setup's answer): say how, and rebuild the rows.</summary>
         private void OnEnhancedSleepSetupFinished(PowerButtonAccessResult result, PowerButtonAccessState state) => _dispatcher.TryEnqueue(() =>
         {
-            if (GuideOpen) _guide!.SetupFinished(result, state);
-            else Host.ShowToast(PowerButtonAccessService.Message(result, state), ms: 7000);
+            // The guide may have opened while the spinner was up: it says the result, so the spinner just goes.
+            if (GuideOpen) { _guide!.SetupFinished(result, state); Host.HideToast(); }
+            else Host.ShowToast(PowerButtonAccessService.Message(result, state),
+                result is PowerButtonAccessResult.Done or PowerButtonAccessResult.Declined ? NoticeKind.Info : NoticeKind.Error);
             Settings.Rebuild();
             Shell.RefreshGameMenuPerformance();
         });
@@ -367,10 +369,10 @@ namespace Scarlett.Surfaces
         {
             if (PanelOffSetup.Running)
             {
-                Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.AlreadyRunning), ms: 3000);
+                Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.AlreadyRunning));
                 return;
             }
-            Host.ShowToast(L10n.Get("PanelOffApprovePrompt"), spinner: true, ms: 120000);
+            Host.ShowToast(L10n.Get("PanelOffApprovePrompt"), NoticeKind.Working);
             PanelOffSetupResult result;
             try { result = await PanelOffSetup.SetUpAsync(); }
             catch (Exception ex)
@@ -379,7 +381,7 @@ namespace Scarlett.Surfaces
                 result = PanelOffSetupResult.Failed;
             }
             DebugLogger.Log($"[Sleep] screen-off set-up from Settings: {result}");
-            Host.ShowToast(PanelOffSetup.SetUpMessage(result), ms: 7000);
+            Host.ShowToast(PanelOffSetup.SetUpMessage(result), PanelOffFailed(result) ? NoticeKind.Error : NoticeKind.Info);
         }
 
         /// <summary>The removal, once confirmed: one admin prompt, how it went in a toast.</summary>
@@ -387,10 +389,10 @@ namespace Scarlett.Surfaces
         {
             if (PanelOffSetup.Running)
             {
-                Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.AlreadyRunning), ms: 3000);
+                Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.AlreadyRunning));
                 return;
             }
-            Host.ShowToast(L10n.Get("PanelOffRemoveApprovePrompt"), spinner: true, ms: 120000);
+            Host.ShowToast(L10n.Get("PanelOffRemoveApprovePrompt"), NoticeKind.Working);
             PanelOffSetupResult result;
             try { result = await PanelOffSetup.RemoveAsync(); }
             catch (Exception ex)
@@ -399,8 +401,11 @@ namespace Scarlett.Surfaces
                 result = PanelOffSetupResult.Failed;
             }
             DebugLogger.Log($"[Sleep] screen-off removal from Settings: {result}");
-            Host.ShowToast(PanelOffSetup.RemoveMessage(result), ms: 7000);
+            Host.ShowToast(PanelOffSetup.RemoveMessage(result), PanelOffFailed(result) ? NoticeKind.Error : NoticeKind.Info);
         }
+
+        /// <summary>Whether a screen-off set-up or removal failed, rather than being done, declined or already running.</summary>
+        private static bool PanelOffFailed(PanelOffSetupResult result) => result is PanelOffSetupResult.CouldNotStart or PanelOffSetupResult.Failed;
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
         private static string SleepSummary()

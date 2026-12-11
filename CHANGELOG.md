@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Notifications at the top of the screen.** Scarlett's messages ("Added to Games", "Connected to …",
+  "Couldn't …") no longer appear as a block of text in the middle of the screen. They use the card that Sleep when
+  idle shows before the device sleeps, at the top centre, over a game or Scarlett. Errors are drawn red. Messages go
+  sooner: 3 seconds for information and 5 for errors, a little longer when the text runs to a second line, and
+  work in progress (with a spinner) stays only until its result shows.
 - **Home shows the game's logo without its name first.** Home briefly showed games' names in plain text before
   their logos: above the row until the background had loaded, and on each tile until its art was drawn (with the
   square tiles, the art could also show a moment before its logo). The logo is now looked up at once, a tile's

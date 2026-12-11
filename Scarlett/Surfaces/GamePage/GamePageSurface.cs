@@ -663,7 +663,7 @@ namespace Scarlett.Surfaces
                 case CopyState.NotOwned when c.Offer?.CheckoutUri != null:
                     if (DeviceProfile.IsLivingRoom) { _host.OpenPhoneCheckout(c.Offer.CheckoutUri); break; }
                     // Buying is the one hand-off to a store: its checkout. Come back and the game shows as owned.
-                    _host.ShowToast(L10n.Format("OpeningCheckoutOn0", StoreName(c.Source)), spinner: true);
+                    _host.ShowToast(L10n.Format("OpeningCheckoutOn0", StoreName(c.Source)));
                     _host.OpenUri(c.Offer.CheckoutUri);
                     break;
             }

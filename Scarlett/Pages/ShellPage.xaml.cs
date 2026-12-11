@@ -83,7 +83,9 @@ namespace Scarlett.Pages
             PanelArrangement.Resolve(layouts);
             _settings = new SettingsSurface(this, _panels, _contributions, SettingsArrangement.Resolve(layouts));
             _textEntry = new TextEntry(this, _settings);
-            _controlSwitch = new ControlSwitchSurface(_surfaces, Root, Toast, () => Focus(FocusState.Programmatic));
+            _controlSwitch = new ControlSwitchSurface(_surfaces, Root, () => Focus(FocusState.Programmatic));
+            _notice = new ShellNotice(DispatcherQueue);
+            IdleSleepNotice.CoverChanged += _notice.SetCovered;
             _input = new ControllerInput(DispatcherQueue);
             _input.Pressed += OnPad;
             // The screens show a PlayStation pad's own buttons while one is connected (Services\PadFace.cs).
@@ -93,7 +95,7 @@ namespace Scarlett.Pages
             // Before the screens are made, so a changed setting is applied before they follow it.
             ApplyChangedSettings();
             _friendsFeed = new FriendsFeed(LoadSteamSessionAsync);
-            _homeFeed = new HomeFeed(text => ShowToast(text));
+            _homeFeed = new HomeFeed(text => ShowToast(text, NoticeKind.Error));
             _gamePassFeed = new GamePassFeed();
             _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
             // Each tab's parts and controls go where its layout puts them as soon as its model is made, before its code
@@ -216,7 +218,7 @@ namespace Scarlett.Pages
             });
             _gameMenu = new GameMenuSurface(this, _homeFeed, _homeSurface, _livingRoom, new GameMenuParts
             {
-                Root = Root, Toast = Toast, ToastText = ToastText, WelcomeTour = WelcomeTour,
+                Root = Root, WelcomeTour = WelcomeTour,
                 // The menu builds its view each time it opens: its layout is resolved once here and drawn then.
                 MenuLayout = MenuArrangement.Resolve(GameMenuLayout.Surface, layouts, GameMenuLayout.Resolve, GameMenuLayout.LastResort, DispatcherQueue),
                 CardLayout = MenuArrangement.Resolve(QuickAccessLayout.Surface, layouts, QuickAccessLayout.Resolve, QuickAccessLayout.LastResort, DispatcherQueue),
@@ -262,7 +264,7 @@ namespace Scarlett.Pages
             // transitions: an element with one doesn't give its visual out.
             _viewFades = _views.Select((view, i) => new LayerFade(view, shown: i == 0, aside: TabAside(right: true), away: () => TabFadedOut(i))).ToArray();
             _homeBackdropFade = new LayerFade(HomeBackdrop, shown: true);
-            foreach (var el in new UIElement[] { PlainBackdrop, Scrim, Toast })
+            foreach (var el in new UIElement[] { PlainBackdrop, Scrim })
                 el.OpacityTransition = new ScalarTransition { Duration = fade };
             InitAmbient();
 
@@ -324,9 +326,9 @@ namespace Scarlett.Pages
             Services.Downloads.DownloadManager.Changed += OnDownloadsChanged;
             Services.Downloads.DownloadManager.Finished += job =>
             {
-                if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title), ms: 4000);
-                else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), ms: 6000);
-                else ShowToast(L10n.Format("0CouldnTBeInstalled", job.Title), ms: 4000);
+                if (job.State == Services.Downloads.DownloadState.Done) ShowToast(L10n.Format("0IsReadyToPlay", job.Title));
+                else if (job.Failure == Services.Downloads.DownloadFailure.DiskSpace) ShowToast(L10n.Format("DownloadFailedDiskSpace", job.Title), NoticeKind.Error);
+                else ShowToast(L10n.Format("0CouldnTBeInstalled", job.Title), NoticeKind.Error);
             };
             ApplySettings();
             LibraryService.Changed += () => DispatcherQueue.TryEnqueue(Rebuild);
@@ -395,7 +397,7 @@ namespace Scarlett.Pages
             if (SettingsStore.Data.AutoUpdate && GoodMomentToUpdate())
             {
                 DebugLogger.Log($"[Update] installing {release.Version} automatically");
-                ShowToast(L10n.Format("UpdatingScarlettTo0", release.Version), spinner: true, ms: 8000);
+                ShowToast(L10n.Format("UpdatingScarlettTo0", release.Version), NoticeKind.Working);
                 InstallUpdate(release);
                 return;
             }
@@ -403,7 +405,7 @@ namespace Scarlett.Pages
             _updateAnnounced = release.Version;
             ShowToast(SettingsStore.Data.AutoUpdate
                 ? L10n.Format("UpdateAvailableInstallsOnHome", release.Version)
-                : L10n.Format("UpdateAvailableInSettings", release.Version), ms: 6000);
+                : L10n.Format("UpdateAvailableInSettings", release.Version));
         }
 
         /// <summary>Automatic updates close Scarlett: only on Home, with nothing open and no game running.</summary>
@@ -418,7 +420,7 @@ namespace Scarlett.Pages
             if (UpdateCheck.AvailableRelease is not { } release)
             {
                 _updating = true;
-                ShowToast(L10n.Get("CheckingForUpdates"), spinner: true, ms: 15000);
+                ShowToast(L10n.Get("CheckingForUpdates"), NoticeKind.Working);
                 var result = await UpdateCheck.CheckAsync(force: true);
                 _updating = false;
                 settings?.Refresh();
@@ -429,7 +431,7 @@ namespace Scarlett.Pages
                         UpdateCheck.State.UpToDate => L10n.Get("ScarlettIsUpToDate"),
                         UpdateCheck.State.MissingInstaller => L10n.Get("NoVerifiedInstallerForThisDevice"),
                         _ => L10n.Get("CouldntCheckGitHubForUpdates"),
-                    });
+                    }, result is UpdateCheck.State.UpToDate or UpdateCheck.State.MissingInstaller ? NoticeKind.Info : NoticeKind.Error);
                     return;
                 }
                 release = found;
@@ -445,16 +447,16 @@ namespace Scarlett.Pages
         {
             if (_updating) return;
             _updating = true;
-            ShowToast(L10n.Format("DownloadingScarlett0", release.Version), spinner: true, ms: 900000);
+            ShowToast(L10n.Format("DownloadingScarlett0", release.Version), NoticeKind.Working);
             try
             {
                 await UpdateCheck.InstallAsync(release);
-                ShowToast(L10n.Get("ScarlettSetupIsOpenFinishTheUpdateThere"), ms: 6000);
+                ShowToast(L10n.Get("ScarlettSetupIsOpenFinishTheUpdateThere"));
             }
             catch (Exception ex)
             {
                 DebugLogger.Log($"[Update] setup failed: {ex}");
-                ShowToast(L10n.Get("CouldnStartUpdateSelectUpdatesTry"), ms: 6000);
+                ShowToast(L10n.Get("CouldnStartUpdateSelectUpdatesTry"), NoticeKind.Error);
             }
             finally { _updating = false; }
         }
@@ -468,11 +470,11 @@ namespace Scarlett.Pages
                 UpdateCheck.Release? release = null;
                 try
                 {
-                    ShowToast(L10n.Get("CheckingForARepairInstaller"), spinner: true, ms: 15000);
+                    ShowToast(L10n.Get("CheckingForARepairInstaller"), NoticeKind.Working);
                     release = await UpdateCheck.RepairReleaseAsync();
                     if (release == null) ShowToast(L10n.Get("NoVerifiedRepairInstaller"));
                 }
-                catch (Exception ex) { DebugLogger.Log($"[Update] repair check failed: {ex.Message}"); ShowToast(L10n.Get("CouldnTCheckForARepairInstaller")); }
+                catch (Exception ex) { DebugLogger.Log($"[Update] repair check failed: {ex.Message}"); ShowToast(L10n.Get("CouldnTCheckForARepairInstaller"), NoticeKind.Error); }
                 finally { _updating = false; }
                 if (release != null) InstallUpdate(release);
             });
@@ -844,18 +846,10 @@ namespace Scarlett.Pages
 
         // ── Shared ──────────────────────────────────────────────────────
 
-        private int _toastToken;
+        private ShellNotice _notice = null!;
 
-        private async void ShowToast(string text, bool spinner = false, int ms = 3000)
-        {
-            int token = ++_toastToken;
-            ToastText.Text = text;
-            ToastSpinner.Visibility = spinner ? Visibility.Visible : Visibility.Collapsed;
-            ToastSpinner.IsActive = spinner;
-            Toast.Opacity = 1;
-            await Task.Delay(ms);
-            if (token == _toastToken) { Toast.Opacity = 0; ToastSpinner.IsActive = false; }
-        }
+        /// <summary>A notification at the top of the screen (<see cref="ShellNotice"/>); how long it stays follows its kind.</summary>
+        private void ShowToast(string text, NoticeKind kind = NoticeKind.Info) => _notice.Show(text, kind);
 
         private static async Task OpenUriAsync(string uri)
         {

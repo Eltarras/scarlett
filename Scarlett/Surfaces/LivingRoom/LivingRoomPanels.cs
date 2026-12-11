@@ -160,7 +160,7 @@ namespace Scarlett.Surfaces
             });
             _host.OpenSettingsPage(panel, L10n.Get("Checkout"));
             try { await PhoneCode.ShowAsync(code, phone); }
-            catch (Exception ex) { DebugLogger.Log($"[Store] QR code: {ex.GetType().Name}"); _host.ShowToast(L10n.Get("CouldnTCreateAPhoneLink")); }
+            catch (Exception ex) { DebugLogger.Log($"[Store] QR code: {ex.GetType().Name}"); _host.ShowToast(L10n.Get("CouldnTCreateAPhoneLink"), NoticeKind.Error); }
         }
 
         private void ShowQuickSettings()
@@ -242,7 +242,7 @@ namespace Scarlett.Surfaces
                     Invoke = () =>
                     {
                         try { AudioOutput.Select(output.Id); panel.List.RefreshValues(); }
-                        catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); _host.ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings")); }
+                        catch (Exception ex) { DebugLogger.Log($"[Audio] {ex.Message}"); _host.ShowToast(L10n.Get("CouldnTSwitchAudioTrySoundSettings"), NoticeKind.Error); }
                     },
                 }));
             }
@@ -348,7 +348,7 @@ namespace Scarlett.Surfaces
 
             async Task Join(PasswordCredential? credential)
             {
-                _host.ShowToast(L10n.Format("ConnectingTo0", network.Ssid), spinner: true);
+                _host.ShowToast(L10n.Format("ConnectingTo0", network.Ssid), NoticeKind.Working);
                 switch (await Connections.JoinAsync(adapter, network, credential))
                 {
                     case WifiJoinOutcome.Joined: _host.ShowToast(L10n.Format("ConnectedTo0", network.Ssid)); break;
@@ -357,7 +357,7 @@ namespace Scarlett.Surfaces
                         ConnectWiFi(list, adapter, network, askPassword: true);
                         break;
                     default:
-                        _host.ShowToast(credential != null ? L10n.Get("CouldnTConnectCheckPasswordOrWindowsSettings") : L10n.Get("WiFiConnectionFailed"));
+                        _host.ShowToast(credential != null ? L10n.Get("CouldnTConnectCheckPasswordOrWindowsSettings") : L10n.Get("WiFiConnectionFailed"), NoticeKind.Error);
                         break;
                 }
                 list.List.RefreshValues();
@@ -378,7 +378,7 @@ namespace Scarlett.Surfaces
         private async Task SwitchRadio(ConnectionRadio kind, Func<Task> refill)
         {
             if (!await Connections.SetAsync(kind, Connections.IsOn(kind) != true))
-                _host.ShowToast(L10n.Format("CouldntChange0", L10n.Get(kind == ConnectionRadio.WiFi ? "WiFi" : "Bluetooth")));
+                _host.ShowToast(L10n.Format("CouldntChange0", L10n.Get(kind == ConnectionRadio.WiFi ? "WiFi" : "Bluetooth")), NoticeKind.Error);
             await refill();
         }
 

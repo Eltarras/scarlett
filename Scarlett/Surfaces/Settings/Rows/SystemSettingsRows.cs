@@ -237,7 +237,7 @@ namespace Scarlett.Surfaces
         {
             if (!string.Equals(tag, AppLanguage.Override, StringComparison.OrdinalIgnoreCase) && !AppLanguage.Set(tag))
             {
-                Host.ShowToast(L10n.Get("LanguageNotChanged"));
+                Host.ShowToast(L10n.Get("LanguageNotChanged"), NoticeKind.Error);
                 return;
             }
             page.Back?.Invoke();

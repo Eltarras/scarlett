@@ -145,9 +145,14 @@ namespace Scarlett.Surfaces
         /// <summary>Asks before doing something that can't be undone; <paramref name="action"/> runs on yes.</summary>
         void Confirm(PanelSide side, string question, string yes, Action action);
 
-        void ShowToast(string text, int ms = 3000, bool spinner = false);
+        /// <summary>
+        /// A notification at the top of the screen, over a game or Scarlett (<see cref="ShellNotice"/>). How long it stays
+        /// follows its kind (<see cref="NoticeRules"/>): <see cref="NoticeKind.Working"/> stays until the next notification
+        /// or <see cref="HideToast"/>, so every caller that shows one ends it with the result or a hide.
+        /// </summary>
+        void ShowToast(string text, NoticeKind kind = NoticeKind.Info);
 
-        /// <summary>The toast goes at once (a check that showed one is over and a page follows).</summary>
+        /// <summary>The notification goes at once (a check that showed one is over and a page follows).</summary>
         void HideToast();
 
         /// <summary>Settings → Storage, biggest games first, to make room for a download.</summary>
