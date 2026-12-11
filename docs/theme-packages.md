@@ -100,6 +100,8 @@ theme written for a newer version than this Scarlett reads is shown as "needs a 
   for the widget): for each installed theme its current and previous folders and when it was imported; the selected
   theme, the previous selection, and a pending selection while the Keep theme prompt is up. An empty or missing index
   means Scarlett Default. It is separate from `scarlett-settings.json`.
+- `start.json`: the start marker (section 6), the theme a start began with and how many starts in a row did so
+  without finishing. Kept apart from the index so a start doesn't rewrite the commit point.
 
 One service (`ThemeStore`, free of XAML and tested) does every import, update, rollback and removal, one at a time.
 Importing the same archive again (same ID and hash) says it is already installed. Importing another version of an
@@ -418,3 +420,25 @@ The design above follows the code where they differ.
   header checks (step 9). Nothing in the app calls the new code, and Scarlett Default and the development package load
   exactly as before (both pass the contrast check). Verified: the app and tests compile; tests written for each crafted
   archive and a good one read from a folder and from the archive alike; not run here.
+- **Step 2, theme store** (branch `theme-store`, on `theme-archive`). New `Scarlett/Extensions/`: `ThemeIndex`
+  (`index.json` read and written by hand with `Utf8JsonWriter` and `JsonDocument`, a `format` number, entries whose ID
+  isn't a package ID or is reserved, or whose folder isn't one the store makes, left out; damaged or missing means
+  Scarlett Default), `OfficialThemes` (the official IDs in order, and a finder over the app's embedded packages that
+  never returns a `scarlett.dev.*` one) and `ThemeStore`, which takes its folder and the official finder as
+  parameters. `Check(stream)` gives an `ImportPlan` (new, the same archive, or another version with both versions and
+  whether the new one is older); `Install(plan)` unpacks into `staging\<random>\` (each file read through
+  `ZipPackageFiles`, written with `CreateNew` and flushed), validates the folder again with `ThemeImport.Validate`, moves
+  it to `themes\<id>\<version>-<hash8>\`, then writes the index to `index.json.tmp`, flushes it and moves it over
+  `index.json`; the replaced version becomes the previous one and the one before that is deleted after the write.
+  Importing the kept previous version again swaps the two without unpacking. `RollBack`, `Remove` (official themes
+  refused; the theme in use gives way to Scarlett Default in the same write), `Select`, `Propose` / `Keep` / `GoBack`
+  (the pending selection), `List` (official first, then imported by name), `Open`, `Load`. Every operation holds one
+  lock. A failure the store sees (an `IOException` or refused access while unpacking, moving or writing the index)
+  deletes what it made and leaves the index as it was; Scarlett ending half-way leaves at most a staging folder, a
+  version folder the index doesn't name or `index.json.tmp`, which `CleanUp` (for start-up) deletes; with a damaged
+  index it deletes no installed folder. `BeginStart` drops a pending selection, keeps a count of unfinished starts in
+  `start.json`, and on the third start after two unfinished ones selects the previous selection (or Scarlett Default)
+  with no previous kept, so a failing fallback goes to Scarlett Default rather than back; `ShellInteractive` clears the
+  marker. An archive that needs a newer Scarlett is not installed. Nothing in the app constructs the store yet.
+  Verified: the app and tests compile; tests written for each operation, each way one stops half-way, a damaged or
+  missing index and the official themes; not run here.
