@@ -703,7 +703,29 @@ screen two ways (choice 9, step 4, part C):
 Scarlett Default's `theme.json` writes out every token but the accent family and the highlight (the player's) and
 `focusRingRadius` (derived), with the values the Theming code compiles in; the tests read those from the code and hold
 the two equal, and hold `LayoutTokens`' table to the catalog's tokens. A package inherits Scarlett Default's values
-for the tokens it doesn't set. The command center widget and the overlay aren't given a theme's values (phase 5).
+for the tokens it doesn't set.
+
+**The overlay and the widget.** Neither takes layouts; each draws with a few tokens, as Scarlett applied them.
+
+- The frame counter overlay (`OverlayService`, in Scarlett's process) draws with `accent` (the frame rate and
+  battery), `text`, `shade` (the pill behind it, at `Opacity.Pill`), `overlayLight` (the dim labels, at
+  `Opacity.Text`), `callout` (power) and `radiusMedium` (the pill's corners). They are kept in one small object
+  (`OverlayService.Look`), made when the overlay starts (after a theme's start-up values are in place) and again on
+  `Palette.Changed`, on the UI thread, and swapped in whole; a paint reads it once and does no token work of its own.
+  The metric colours (`Palette.Hud`) are data colours and stay Scarlett's.
+- The Command Center widget (its own process, an older or newer build than Scarlett) gets a `theme` block in
+  `state.json`: `{"id", "rev", "colors": {name: "#AARRGGBB"}, "radii": {name: px}}`, for `background`, `surface`,
+  `surfaceRaised`, `surfaceFocused`, `divider`, `text`, `textSecondary`, `textDim`, `accent`, `accentMuted`,
+  `accentDim`, `focusRing` and `radiusSmall` to `radiusXXL` (`Theming/WidgetTheme.cs`, which the widget compiles too).
+  It carries only what a theme gives: the start-up values of the theme applied at launch and the accent family and
+  highlight of the theme applied now (`TokenValues.ForWidget`), so under Scarlett Default there is no block at all and
+  the file is as before. `rev` is a hash of the values, the same in every run. The block is added to the writes that
+  happen anyway (every second while the widget is open), never causing one. The widget (`ScarlettWidget/ThemeValues.cs`)
+  reads the block again only when `id` or `rev` changes, checks each value, sets its own copy of the tokens (its
+  compiled values back where the block gives none) and builds its page again; the accent family is worked out on every
+  state from the player's choice IDs, which stay in the file, with the theme's own over them where it gives them.
+  A widget older than Scarlett never reads `theme` and follows the choice IDs as before; a widget newer than Scarlett
+  finds no block and keeps its compiled values and the player's choices.
 
 ### 9. Changing the theme while Scarlett runs
 
@@ -900,7 +922,7 @@ One pull request per step, each tested on the Ally before the next, as in phase 
 
 - Importing themes, the theme picker, the Keep theme prompt, safe mode and Reset theme (phase 5).
 - The second official theme and the authoring kit (phase 5).
-- Tokens for the overlay and the Command Center widget (phase 5).
+- Tokens for the overlay and the Command Center widget (phase 5; built ahead, see "Token values").
 - Layouts for onboarding, the sleep screen and the living-room menus (later; they take tokens only).
 - Where a plugin's Home shelf shows in Scarlett Default (phase 6).
 
@@ -1091,3 +1113,24 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   the tab reaches every header button and Required action, the development theme gets Scarlett Default's, the catalog,
   and the model's change notice. Built in the VM with no errors or new warnings; the tests weren't run here, nothing
   was tried on screen or on a device.
+- **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
+  player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
+  draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than
+  converted at every paint) and `state.json` has no new field. The subset (section "Token values"): the overlay takes
+  `accent`, `text`, `shade`, `overlayLight`, `callout` and `radiusMedium`, every token it draws with apart from its
+  metric colours; `callout` and `overlayLight` were captured once, whenever the class was first touched, and could
+  miss a theme's start-up values. The widget takes the twelve colours the phase 5 plan lists and the five radii: the
+  text colours, `surfaceRaised` and the radii are what it visibly draws with (labels, the option sheet, tiles, chips);
+  the accent family and `focusRing` its marks and rings; `background`, `surface`, `surfaceFocused` and `divider` cost
+  nothing under Scarlett Default (no block is written) and let a later widget use them without a format change. The
+  widget page's own background stays `gameBarChrome`, so it still reads as one panel with Game Bar. With the
+  development theme the overlay's frame rate turns its amber on its next paint and its pill takes the rounder `radiusMedium`
+  after a restart; the widget takes the amber, the purple option sheet and the rounder chips on its next state (within
+  a second) and builds its page again. Tests (`WidgetThemeTests`): nothing goes under Scarlett Default or for a theme
+  that gives none of the subset; the start-up values go without the accent family and the live accent family over the
+  player's choice; the revision follows the values only; the block reads back the same; an old reader finds the choice
+  IDs as before with the block as one key of its own; a new reader with an old state has no theme; bad values and
+  unknown names are skipped. Scarlett and the tests built in the VM with no errors or new warnings; the widget
+  project isn't built by the VM script and wasn't built here (its changes were checked by reading them against C# 8 and
+  the widget's own helpers). Nothing was run: not the tests, not the overlay, not the widget with either an older or a
+  newer Scarlett.
