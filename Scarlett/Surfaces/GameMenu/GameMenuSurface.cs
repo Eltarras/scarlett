@@ -92,6 +92,9 @@ namespace Scarlett.Surfaces
             public string? Title, Detail;
             /// <summary>A live line under the description ("Now drawing 14.2 W"), or null for none.</summary>
             public Func<string?>? Extra;
+            /// <summary>An action row's A keycap: shown only while the row is the one lit, so the hint reads
+            /// where the cursor is and nowhere else.</summary>
+            public UIElement? Hint;
         }
 
         private readonly IShellHost _host;
@@ -1673,6 +1676,7 @@ namespace Scarlett.Surfaces
                     Canvas.SetZIndex(_menuItems[i].El, on ? 1 : 0);
                 }
                 _menuItems[i].El.BorderBrush = on ? MenuRing(_menuItems[i]) : _menuItems[i].Idle ?? Paint(Palette.Clear);
+                if (_menuItems[i].Hint is { } hint) hint.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             }
             if (_menuCloseHint != null)
             {
@@ -2169,9 +2173,10 @@ namespace Scarlett.Surfaces
         private static Border HintGlyph(string key)
         {
             if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            bool round = key.Length == 1;
             return new Border
             {
-                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(key.Length == 1 ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = new Thickness(6, 0, 6, 0),
+                MinWidth = 26, Height = 26, CornerRadius = new CornerRadius(round ? Shape.Pill(26) : Shape.RadiusSmall), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(6, 0, 6, 0),
                 BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Glyph)),
                 Child = PlayStationGlyphs.Face(key) ?? PlayStationGlyphs.Symbol(key)
                     ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
@@ -2181,9 +2186,12 @@ namespace Scarlett.Surfaces
         private static Border KeyGlyph(string key, Brush? fg = null, bool dark = false)
         {
             if (PadFace.PlayStation) key = PadFace.RemapText(key);
+            // A face or a symbol is a circle: its mark is square, so it must not take the breathing room
+            // a two-letter pill (LB, L1) does — with it, the mark's keycap comes out oblong.
+            bool round = key.Length == 1;
             return new Border
             {
-                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = new Thickness(5, 0, 5, 0),
+                MinWidth = 24, Height = 24, CornerRadius = Shape.PillCorner(24), BorderThickness = new Thickness(1.5), Padding = round ? new Thickness(0) : new Thickness(5, 0, 5, 0),
                 BorderBrush = fg ?? Paint(Palette.TextTertiary),
                 Child = PlayStationGlyphs.Face(key, dark: dark) ?? PlayStationGlyphs.Symbol(key)
                     ?? new TextBlock { Text = key, FontSize = TypeRamp.Caption, FontWeight = TypeRamp.Bold, Foreground = fg ?? Paint(Palette.TextTertiary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight },
@@ -3099,8 +3107,8 @@ namespace Scarlett.Surfaces
                     Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new Border { Width = 28, Height = 28, CornerRadius = Shape.PillCorner(28), BorderThickness = new Thickness(2), BorderBrush = dark, VerticalAlignment = VerticalAlignment.Center,
-                            Child = new TextBlock { Text = "A", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.Bold, Foreground = dark, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextLineBounds = TextLineBounds.Tight } },
+                        // A PlayStation pad's cross comes as a picture: the black one where this button's ink is dark.
+                        KeyGlyph("A", dark, dark: Palette.TextOnAccent.R + Palette.TextOnAccent.G + Palette.TextOnAccent.B < 384),
                         new TextBlock { Text = L10n.Get("Resume"), FontSize = TypeRamp.TitleSmall, FontWeight = TypeRamp.Bold, Foreground = dark, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
                     },
                 },
@@ -3682,6 +3690,7 @@ namespace Scarlett.Surfaces
                 var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
                 Border? fill = null, knob = null;
                 FrameworkElement? slider = null;
+                FrameworkElement? hint = null;
                 if (fraction != null)
                 {
                     var track = new Grid { Width = trackWidth, Height = knobSize, VerticalAlignment = VerticalAlignment.Center };
@@ -3719,7 +3728,13 @@ namespace Scarlett.Surfaces
                 else
                 {
                     right.Children.Add(val);
-                    if (activate != null) right.Children.Add(KeyGlyph("A"));
+                    if (activate != null)
+                    {
+                        // The row's A keycap says what A does here — but only while the row is the one lit.
+                        hint = KeyGlyph("A");
+                        hint.Visibility = Visibility.Collapsed;
+                        right.Children.Add(hint);
+                    }
                 }
                 Grid.SetColumn(right, 1);
                 g.Children.Add(right);
@@ -3757,6 +3772,7 @@ namespace Scarlett.Surfaces
                 rowItem.Title = label;
                 rowItem.Detail = detail;
                 rowItem.Extra = extra;
+                rowItem.Hint = hint;
                 return el;
             }
             // A row's name, full screen.
@@ -3790,6 +3806,7 @@ namespace Scarlett.Surfaces
                 UIElement bumpOn = val;
                 Action<JsonObject>? draw = null;
                 Action<bool>? held = null;
+                FrameworkElement? hint = null;
                 double height = 50;
                 switch (kind)
                 {
@@ -3830,7 +3847,10 @@ namespace Scarlett.Surfaces
                         // A short state under the name ("Custom", what Lossless Scaling last did), when there is one.
                         var sub = new TextBlock { FontSize = TypeRamp.Label, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis, Visibility = Visibility.Collapsed };
                         text.Children.Add(sub);
-                        right.Children.Add(KeyGlyph("A", Paint(MenuMuted)));
+                        // The row's A keycap says what A does here — but only while the row is the one lit.
+                        hint = KeyGlyph("A", Paint(MenuMuted));
+                        hint.Visibility = Visibility.Collapsed;
+                        right.Children.Add(hint);
                         draw = st =>
                         {
                             string v = value(st);
@@ -3932,6 +3952,7 @@ namespace Scarlett.Surfaces
                 item.Title = label;
                 item.Detail = detail;
                 item.Extra = extra;
+                item.Hint = hint;
                 return el;
             }
             // A live figure (the power draw): a big number over a small caption. It takes no focus; with
