@@ -1408,7 +1408,7 @@ One pull request per step, each tested on the Ally before the next, as in phase 
 11. **Finish.** The `tv` variants, the off-screen reachability check, `home.shelf` for the Home row and Quick
     Resume, and the first draft of the authoring reference (node types, parts and their parameters, fields). Built:
     the `tv` variant chosen per device, spatial moves, the on-screen check and `home.shelf` (the code); the authoring
-    reference is written on its own.
+    reference's first draft is [theme-authoring.md](theme-authoring.md).
 
 ## What phase 4 leaves out
 
