@@ -353,6 +353,19 @@ namespace Scarlett.Services
                         else launcherName ??= p.Name;
                     }
                 }
+                // A GOG game started through GOG Galaxy (Settings → Library → GOG): the client hands the launch to
+                // an external launcher (REDlauncher, under %LOCALAPPDATA%) through a helper that's already gone, so
+                // there's no family link and the folder doesn't know it. A launcher-shaped process that started for
+                // this launch is that launcher: kept like the title's own (its window may be shown, the launch is
+                // still going), never taken for the game itself.
+                else if (_game.Source == GameSource.Gog && !isGame && p.Launcher == null
+                    && p.Started is DateTime startedAt && startedAt >= _launchedAt && IsFolderLauncher(p.Name))
+                {
+                    folderLaunchers.Add(p.Pid);
+                    launcherName ??= p.Name;
+                    if (_loggedProcesses.Add(p.Pid))
+                        DebugLogger.Log($"[Launch] {_game.Name}: {p.Name} ({p.Path ?? "path unknown"}) started for this launch, taken for its launcher");
+                }
                 if ((isGame && !sidekick) || p.Launcher != null) result.Add(p with { IsGame = isGame });
             }
             _paths = paths;
