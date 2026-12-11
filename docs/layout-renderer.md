@@ -338,6 +338,20 @@ Down and B from the header into the grid. Nothing else moves the cursor out of a
           { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
           { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
         { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] }
+### Scarlett Default's Settings and side panels, as they are written
+
+```json
+{
+  "surface": "settings",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "columns": ["auto", "*"],
+      "focus": { "start": "rail" },
+      "children": [
+        { "type": "part", "name": "settings.rail", "id": "rail", "width": 236, "margin": [0, 0, 18, 0], "right": "page" },
+        { "type": "part", "name": "settings.page", "id": "page", "column": 1, "left": "rail", "back": ["rail", "hub"] },
+        { "type": "part", "name": "settings.hub", "id": "hub", "column": 1 }
       ]
     }
   }
@@ -463,6 +477,47 @@ search, or goes Home).
         { "type": "shelves", "id": "main", "row": 1, "items": "gamepass.shelves", "activate": "gamepass.open", "x": "gamepass.all", "up": "search" },
         { "type": "part", "name": "gamepass.results", "row": 1 },
         { "type": "part", "name": "gamepass.loading", "rowSpan": 2, "align": "center" }
+This is the package's `layouts/settings.json`: the frame around Settings' categories and their pages, below Settings'
+own head ("Settings", the hub's device and its page head with Back, the breadcrumb and LB / RB, which stay
+`SettingsView`'s, as a tab's margins stay its view's). The root `grid` is a grid of `SettingsView`'s second row. Before,
+the rail was the first of three columns of one grid, 236 wide and 18 from the next; the rows and the preview had the
+other two. The rows and the preview are one part now, the page (`settings.page`, its own grid of the same two columns
+and spacing, the preview's column still set to nothing by the code for a wide page), so a column as wide as the rail
+(236 and 18 of margin) gives the page exactly the room it had.
+
+- Settings has two layouts chosen by a setting (System → Settings layout), and a view is built for one of them: the
+  rail (`settings.rail`, the categories in a column beside the page) or the hub (`settings.hub`, the categories as
+  tiles, in the page's place and over it, shown until a category is opened). Like Quick Resume's strip and dock, each
+  shows only in its own layout, so the layout places both and needs no `when`: in the other layout Settings hands the
+  renderer an empty collapsed element for it, so the auto column is empty on the hub and the page and tiles have the
+  width, as before. Living-room PCs arrange Settings no differently. Later a layout could arrange the two layouts
+  differently with a `when` on `settings.layout` (`is` `hub`), which would need the feed's words and a part that
+  exists in both layouts, or with a variant per layout.
+- The regions are the rail, the page and the tiles (IDs `rail`, `page`, `hub`, which `SettingsLayout.Check` holds the
+  layout to, with the start on the rail). Settings isn't a tab: while it is open it has the controller, as before, and
+  owns a small graph of its own regions (`SettingsLayout.Focus`). Its moves are the ones `SettingsView` made: → and A
+  from the rail into the page, unless the category has nothing the cursor can take (the page then counts as not
+  showing); ← and B from a category's first page back to the rail, or on the hub B to the tiles (the rail isn't
+  showing there) and ← nowhere. B on the rail or the tiles names no move, so it closes Settings, as it did. A on a
+  tile opens its category, whose page then has the cursor: that is the tile's own action (`settings.category.select`),
+  not a move. Inside a region nothing changed (the rail's and the tiles' own D-pad, a page's sub-pages and values).
+- Each Settings view (one each time Settings opens, and one when the layout is switched) is drawn by the renderer from
+  the plan resolved once at start-up (`SettingsArrangement`, logged as `[Layout] settings: … ms`). The plan binds no
+  feed, so nothing subscribes and a press costs what it did.
+
+```json
+{
+  "surface": "panel",
+  "variants": {
+    "default": {
+      "type": "grid",
+      "rows": ["auto", "auto", "*", "auto"],
+      "focus": { "start": "list" },
+      "children": [
+        { "type": "part", "name": "panel.title", "margin": [16, 0, 0, 20] },
+        { "type": "part", "name": "panel.extra", "row": 1 },
+        { "type": "padList", "id": "list", "row": 2 },
+        { "type": "part", "name": "panel.hints", "row": 3, "margin": [16, 12, 0, 0] }
       ]
     }
   }
@@ -554,6 +609,27 @@ an `IFocusSurface`; step 6 has no `ScreenRegions` entry to delete, and the moves
 jumps between its areas; the screen asks its own graph (`FocusGraph.FromPlan` and the first showing target of the named
 move) rather than the focus manager, and nothing goes on to the frame. A part that is also the host of another
 surface's layout (`gamepage.launch`) must be a `Grid`, since a layout is drawn into a grid.
+This is the package's `layouts/panel.json`, with exactly the numbers `PadPanel` set: the root `grid` is the panel
+itself, in rows as tall as they need but the list's; the title (eyebrow and title, 16 in and 20 over the next row), the
+extra content some panels have above the list (a text box, a code), the list (`padList`, the panel's own `PadList`,
+placed like a part with none of its properties available) and the hints (16 in, 12 under the list). A panel's side and
+width are its own, given by whoever opens it, and so are its padding, background and slide, which follow the side; the
+layout arranges what is inside. Settings is a panel too: its view is the panel's body.
+
+- A panel has one region, its list, where the cursor starts; panels have no moves between regions.
+- Panels open many times and stack, and Settings builds one per category on every build, so the plan is resolved once,
+  when the shell is built (`PanelArrangement`, logged as `[Layout] panel: … ms`), and every panel draws itself from it
+  as it is built, with the same calls it made before: rows from lengths worked out once, and each piece's place through
+  its typed property. Nothing more is allocated per panel than before. That is why a panel isn't drawn by the
+  renderer, whose bookkeeping (the drawn layout's tables, the parts' dictionaries) would be new on every panel, and why
+  for now a panel's layout is one grid holding its four pieces directly (`PanelLayout.Check`): the panel's code puts a
+  body in the list's place (with the list's placement) and, in an embedded page whose list is hidden, gives the extra
+  content's row the room, so the two need rows of their own. A panel built before the shell (none is, today) gets the
+  last resort, which is the same arrangement.
+
+A recipe note from this step: a screen that is not a tab takes its regions as above, in a graph it owns, and a screen
+drawn many times is resolved once at start-up and drawn from the plan each time, by its own code where the renderer's
+bookkeeping would be new work on every opening.
 
 ### 3. Parts per screen
 
@@ -826,7 +902,7 @@ reference is written (step 11):
 | `coverGrid` | no | yes | `items`, `selected`, `tile`, `activate`, `x`, `y`, `menu`. For now only on the Library, as its grid: `items` `library.tiles`, `activate` `library.open`, `x` `library.sort.set`; anything else is an error |
 | `shelves` | no | yes | `items`, `tile`, `activate`, `x`, `y`, `menu`. For now only the Store's and Game Pass's own, as their shelves: on the Store `items` `store.sections`, `activate` `store.open`; on Game Pass `items` `gamepass.shelves`, `activate` `gamepass.open`, `x` `gamepass.all` |
 | `list` | no | yes | `items` (a feed of items), `selected` (a place), `itemTemplate` (a template from JSON), `orientation`, `spacing`, `cursor` (`glide` or `snap`: how the cursor travels along it; left out, the theme's `listCursor`), `previous`, `next`, `activate`, `x`, `y`, `menu`, and a `trailing` node drawn after the items and picked when `selected` equals the item count (Home's Full library place). At most `LayoutLimits.MaxListItems` (30) items are drawn; there is no virtualisation yet |
-| `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu` |
+| `padList` | no | yes | `items`, `selected`, `itemTemplate`, `previous`, `next`, `activate`, `x`, `y`, `menu`. For now only a side panel's own list (`PadList`), placed like a part: none of its properties is available yet |
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
 | `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's and the Store's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
 | `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
@@ -1417,6 +1493,21 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   without media against the old code's table, also through the model; the development theme gets Scarlett Default's
   three; the catalog's parts and `hints`; each model's change notice. Built in the VM with no errors or new warnings;
   the tests weren't run here, nothing was tried on screen or on a device.
+- **Step 9: the Settings frame and the side panels from their layouts** (branch `layout-settings`). Nothing a player sees or
+  does changes: Settings' frame and every side panel are arranged from Scarlett Default's `layouts/settings.json` and
+  `layouts/panel.json` (as written in "Scarlett Default's Settings and side panels" above) instead of by `SettingsView`'s
+  and `PadPanel`'s own code. Settings' rail, page (rows and preview, now a grid of its own with the same columns) and
+  hub tiles are parts drawn into a grid under its head, each layout handing an empty collapsed element for the other's
+  piece; its moves between the rail, the page and the tiles come from the layout through a graph Settings owns
+  (`SettingsLayout.Focus`, `Move`), and `SettingsViewModel` raises `FeedChanged`. A panel's title, extra content, list
+  and hints are placed from the plan resolved once (`PanelArrangement`), with the calls `PadPanel` made before; its
+  margins and rows moved to the layout, its side, width and padding stayed its own. The catalog gained Settings' parts,
+  the `panel` surface with its parts, and `padList` as the panels' own (`Availability`); the resolver and renderer
+  place `padList` as a supplied element. Tests: both layouts resolve to the old numbers in the old order, every piece is
+  placed once, the last resorts equal the layouts and pass the checks, the checks' errors, Settings' moves against the
+  ones written down from the old code in both layouts, the panel's rows and list place, the development theme inherits
+  both, the catalog and validator entries, and the model's change notice. Built in the VM with no errors or new
+  warnings; the tests weren't run here, nothing was tried on screen or on a device.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than

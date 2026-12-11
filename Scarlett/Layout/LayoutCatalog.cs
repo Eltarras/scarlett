@@ -324,8 +324,17 @@ namespace Scarlett.Layout
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template), W("orientation", Orientations),
                     P("spacing", PropertyKind.Number), W("cursor", Glide, Snap)),
                 Steps, Buttons),
+            // For now the pad list is only a side panel's own list (PadList), drawn by the panel's code and placed like a
+            // part: none of its properties is available yet.
             Node("padList", NodeKind.Smart, false, true,
-                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template)), Steps, Buttons),
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template)), Steps, Buttons)
+                with
+                {
+                    Availability = new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal)
+                    {
+                        ["panel"] = new Dictionary<string, string?>(StringComparer.Ordinal),
+                    },
+                },
             Node("rail", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("activate", PropertyKind.Action)), Steps)
                 with
@@ -526,9 +535,22 @@ namespace Scarlett.Layout
                     "launch.window.show", "launch.window.back"),
                 Part("launch.hint")),
 
+            // Settings' frame below its head: the categories in a column (the rail layout) or as tiles (the hub layout), each
+            // showing only in its own layout, and the page, the rows with the preview beside them. Its rows are the page's,
+            // built by Settings' code. LB / RB step the categories on the rail and on a page; the rail's and the tiles'
+            // picks open one.
             Surface("settings",
                 new[] { "settings.layout", "settings.categories", "settings.category" },
-                new[] { Required("settings.category.previous"), Required("settings.category.next"), Optional("settings.category.select") }),
+                new[] { Required("settings.category.previous"), Required("settings.category.next"), Optional("settings.category.select") },
+                Part("settings.rail", true, "settings.category.previous", "settings.category.next", "settings.category.select"),
+                Part("settings.page", true, "settings.category.previous", "settings.category.next"),
+                Part("settings.hub", true, "settings.category.select")),
+
+            // The side panels (Settings, ≡ Options, Sort and filter, confirmations, pickers…). They have no view model: the
+            // title, the extra content above the list and the hints are parts, and the list is the smart primitive
+            // "padList", the panel's own. A panel's side and width are its own, given by whoever opens it.
+            Surface("panel", Array.Empty<string>(), Array.Empty<ActionSpec>(),
+                Part("panel.title"), Part("panel.extra"), Part("panel.hints")),
 
             // The full menu over a game. Its tab bar and its page (the tab's contents with the hints along the foot) are
             // its parts; the page is its one region, since the menu's cursor moves on screen among the page's items and LB /

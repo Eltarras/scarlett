@@ -1,4 +1,5 @@
 using Scarlett.Layout;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -70,12 +71,12 @@ namespace Scarlett.Tests
             Assert.Null(root.Children[1].Orientation);
         }
 
-        [Theory]
-        [InlineData("padList")]
-        public void ANodeTypeNotDrawnYetIsAnError(string type)
+        // Every node type the catalog knows is drawn now that each screen has its layout, so no layout is refused for
+        // using one that isn't.
+        [Fact]
+        public void EveryNodeTypeIsDrawn()
         {
-            var (_, problems) = Resolve($$"""{ "type": "layer", "children": [ { "type": "spacer" }, { "type": "{{type}}" } ] }""");
-            Assert.True(problems.Exists(p => p.IsError && p.Path == "$.variants.default.children[1].type"), string.Join("\n", problems));
+            Assert.Equal(LayoutCatalog.NodeTypes.Keys.OrderBy(t => t, StringComparer.Ordinal), LayoutResolver.Drawn.OrderBy(t => t, StringComparer.Ordinal));
         }
 
         [Fact]

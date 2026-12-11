@@ -25,6 +25,7 @@ the category open and the contribution point for categories.
 | Friends | `friends` | `FriendsViewModel` | Layout |
 | Game page, its media viewer and loading screen | `game-page`, `media-viewer`, `launch` | `GamePageViewModel`, `LaunchViewModel` | Layout |
 | Settings frame | `settings` (a panel, no surface ID) | `SettingsViewModel` | Layout |
+| Side panels | `panel` (no surface ID) | none | Layout |
 | In-game menu | `game-menu` | `GameMenuViewModel` | Layout |
 | Living-room menus | `livingroom` (panels, no surface ID) | `LivingRoomViewModel` | Tokens only |
 | Welcome tour | `tour` | `WelcomeTourViewModel` | Tokens only |
@@ -230,6 +231,12 @@ Actions:
 
 Focus ID: `settings.` and the category's ID. The rows inside a category are the `padList` primitive's. A category's rows are
 its `settings.rows` groups, one after the other (below).
+
+## Side panels (`panel`)
+
+No feeds or actions: the panels (Settings, ≡ Options, Sort and filter, confirmations, pickers) have no view model. A
+layout arranges a panel's title, the extra content above its list, its list (the `padList` primitive) and its hints;
+each panel's rows and what they do are its opener's.
 
 ## In-game menu (`game-menu`)
 

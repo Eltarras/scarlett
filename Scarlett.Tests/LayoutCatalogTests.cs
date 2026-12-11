@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "launch", "library", "media-viewer", "quick-access", "shell", "store" }, Sorted(theme.Layouts.Keys));
+            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "launch", "library", "media-viewer", "panel", "quick-access", "settings", "shell", "store" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // Every token section, holding the compiled values (ThemeTokenValuesTests).
@@ -114,10 +114,12 @@ namespace Scarlett.Tests
             AssertSurface("livingroom", new LivingRoomViewModel(() => Array.Empty<Game>(), () => 0UL, _ => { }, (_, _) => { }));
             AssertSurface("tour", new WelcomeTourViewModel(() => true, _ => true));
 
-            // The shell has no view model yet: no feeds or actions, only parts.
+            // The shell has no view model yet: no feeds or actions, only parts. Nor have the side panels.
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Feeds);
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Actions);
-            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "launch", "library", "livingroom", "media-viewer", "quick-access", "settings", "shell", "store", "tour" },
+            Assert.Empty(LayoutCatalog.Surfaces["panel"].Feeds);
+            Assert.Empty(LayoutCatalog.Surfaces["panel"].Actions);
+            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "launch", "library", "livingroom", "media-viewer", "panel", "quick-access", "settings", "shell", "store", "tour" },
                 Sorted(LayoutCatalog.Surfaces.Keys));
         }
 
@@ -200,9 +202,9 @@ namespace Scarlett.Tests
             var home = LayoutCatalog.Surfaces["home"];
             Assert.All(availability["home"], kv => Assert.True(kv.Value is { } only && (home.HasFeed(only) || home.HasAction(only) || LayoutCatalog.BuiltInTemplates.Contains(only)),
                 $"{kv.Key}: {kv.Value}"));
-            // The other node types are available everywhere, except the shell's own and the Library's own (below).
+            // The other node types are available everywhere, except the shell's own, the Library's own and the panels' (below).
             Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type is not ("carousel" or "tabStrip" or "statusArea" or "clock" or "hints"
-                    or "rail" or "searchBar" or "coverGrid" or "shelves")),
+                    or "rail" or "searchBar" or "coverGrid" or "shelves" or "padList")),
                 t => Assert.Null(t.Availability));
         }
 
@@ -226,7 +228,7 @@ namespace Scarlett.Tests
             Assert.Empty(hints["game-page"]);
             Assert.Empty(hints["media-viewer"]);
             // The renderer places each as the element the surface supplies, as it places Home's row and the Library's controls.
-            Assert.Equal(new[] { "carousel", "clock", "coverGrid", "hints", "rail", "searchBar", "shelves", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
+            Assert.Equal(new[] { "carousel", "clock", "coverGrid", "hints", "padList", "rail", "searchBar", "shelves", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
             Assert.All(LayoutResolver.Supplied, type => Assert.Contains(type, LayoutResolver.Drawn));
             // Padding: the containers' and the hints'.
             Assert.Equal(new[] { "grid", "hints", "layer", "stack" },
@@ -267,6 +269,30 @@ namespace Scarlett.Tests
             // (Sort and filter) is the grid's.
             Assert.All(library.Parts.Values, p => Assert.False(p.TakesCursor || p.Later));
             Assert.All(library.Parts.Values, p => Assert.Empty(p.Carries));
+        }
+
+        [Fact]
+        public void SettingsAndThePanelsPartsAreTheOnesTheirLayoutsPlace()
+        {
+            // Settings: the rail, the page and the hub's tiles, each a region carrying the category actions its buttons run.
+            var settings = LayoutCatalog.Surfaces["settings"];
+            Assert.Equal(Sorted(SettingsLayout.Parts), Sorted(settings.Parts.Keys));
+            Assert.All(settings.Parts.Values, p => Assert.True(p.TakesCursor && !p.Later));
+            Assert.Equal(new[] { "settings.category.next", "settings.category.previous", "settings.category.select" }, Sorted(settings.Parts["settings.rail"].Carries));
+            Assert.Equal(new[] { "settings.category.next", "settings.category.previous" }, Sorted(settings.Parts["settings.page"].Carries));
+            Assert.Equal(new[] { "settings.category.select" }, settings.Parts["settings.hub"].Carries);
+
+            // The panels: the title, the extra content and the hints are only shown; the list, their own, is the one region.
+            var panel = LayoutCatalog.Surfaces["panel"];
+            Assert.Equal(new[] { "panel.extra", "panel.hints", "panel.title" }, Sorted(panel.Parts.Keys));
+            Assert.Equal(Sorted(PanelLayout.Parts), Sorted(panel.Parts.Keys));
+            Assert.All(panel.Parts.Values, p => Assert.False(p.TakesCursor || p.Later || p.Carries.Count > 0));
+            var padList = LayoutCatalog.NodeTypes["padList"];
+            Assert.True(padList.TakesCursor);
+            Assert.Equal(new[] { "panel" }, padList.Availability!.Keys);
+            Assert.Empty(padList.Availability["panel"]);
+            Assert.Contains("padList", LayoutResolver.Supplied);
+            Assert.Equal(new[] { "padList" }, PanelLayout.Smart);
         }
 
         [Fact]

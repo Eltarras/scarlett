@@ -202,7 +202,8 @@ namespace Scarlett.Layout.Rendering
                         element = node.Name != null && _binding.Parts.TryGetValue(node.Name, out var part) ? part : null;
                         if (element == null) Report(c.File, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\".");
                         break;
-                    case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints" or "rail" or "searchBar" or "coverGrid" or "shelves":
+                    case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints" or "rail" or "searchBar" or "coverGrid" or "shelves"
+                        or "padList":
                         supplied = true;
                         element = _binding.SmartFor(node.Type);
                         if (element == null)
