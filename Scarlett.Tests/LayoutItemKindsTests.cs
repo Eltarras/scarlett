@@ -346,7 +346,7 @@ namespace Scarlett.Tests
                 error.Message);
 
             // A friend's row on the Store's games, by a carousel; a store's tile on the Library's games ("price" isn't a game's).
-            Assert.Contains("reads \"name\", \"status\"",
+            Assert.Contains("the template \"friend-row\" reads \"art.avatar\", \"name\", \"status\"",
                 OnlyError(Validate(Layout("store", StoreCarousel.Replace("store-tile", "friend-row"))), At + ".tile").Message);
             Assert.Contains("the template \"store-tile\" reads \"price\", which games don't have",
                 At_(Validate(Layout("library", LibraryList.Replace("game-row", "store-tile")))).Single(p => p.IsError).Message);
