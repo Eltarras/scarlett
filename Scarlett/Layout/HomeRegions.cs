@@ -27,9 +27,7 @@ namespace Scarlett.Layout
                 {
                     case "carousel" or "list" when Main == null && node != null && HomeLayout.IsGames(node):
                         Main = id;
-                        // A list runs down unless it says otherwise; the carousel, Home's row, runs across.
-                        _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
-                            ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
+                        _axes[id] = RegionSteps.AxisOf(region.Type, node.Orientation);
                         break;
                     case "part" when region.Name == HomeLayout.Buttons:
                         Buttons ??= id;
@@ -42,8 +40,7 @@ namespace Scarlett.Layout
                     // the strip, with its own Quick Resume actions.
                     case "carousel" or "list" when Strip == null && node != null && node.Binds.GetValueOrDefault("items") == HomeViewModel.QuickResumeFeed:
                         Strip = id;
-                        _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
-                            ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
+                        _axes[id] = RegionSteps.AxisOf(region.Type, node.Orientation);
                         break;
                     case "part" when region.Name == HomeLayout.Dock:
                         Dock ??= id;
@@ -52,8 +49,7 @@ namespace Scarlett.Layout
                 }
                 // Any other list or carousel the layout draws steps along its own axis through its bound actions too.
                 if (region.Type is "list" or "carousel" && node != null && !_axes.ContainsKey(id))
-                    _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
-                        ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
+                    _axes[id] = RegionSteps.AxisOf(region.Type, node.Orientation);
             }
         }
 
@@ -79,15 +75,29 @@ namespace Scarlett.Layout
         /// direction isn't along it. The hero's buttons and a layout's buttons have none here: Home moves between Play and
         /// Options itself.
         /// </summary>
-        public string? Inside(string region, PadButton button)
+        public string? Inside(string region, PadButton button) =>
+            _axes.TryGetValue(region, out var axis) ? RegionSteps.Along(axis, button) : null;
+    }
+
+    /// <summary>
+    /// How a region that is a row of items steps along itself, for every screen: a <c>list</c> runs down unless it says
+    /// it runs across, a <c>carousel</c> (Home's row, or one drawn from its tile) runs across; Up and Left step back
+    /// (<c>previous</c>), Down and Right on (<c>next</c>), along that axis only.
+    /// </summary>
+    internal static class RegionSteps
+    {
+        public const string Previous = "previous", Next = "next";
+
+        /// <summary>The axis a list or carousel steps along.</summary>
+        public static PlanOrientation AxisOf(string type, PlanOrientation? orientation) =>
+            type == "list" && orientation != PlanOrientation.Horizontal ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
+
+        /// <summary>The step a press makes along <paramref name="axis"/>: <c>previous</c>, <c>next</c>, or null for a press across it or no direction.</summary>
+        public static string? Along(PlanOrientation axis, PadButton button) => (axis, button) switch
         {
-            if (!_axes.TryGetValue(region, out var axis)) return null;
-            return (axis, button) switch
-            {
-                (PlanOrientation.Vertical, PadButton.Up) or (PlanOrientation.Horizontal, PadButton.Left) => "previous",
-                (PlanOrientation.Vertical, PadButton.Down) or (PlanOrientation.Horizontal, PadButton.Right) => "next",
-                _ => null,
-            };
-        }
+            (PlanOrientation.Vertical, PadButton.Up) or (PlanOrientation.Horizontal, PadButton.Left) => Previous,
+            (PlanOrientation.Vertical, PadButton.Down) or (PlanOrientation.Horizontal, PadButton.Right) => Next,
+            _ => null,
+        };
     }
 }

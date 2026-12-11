@@ -113,8 +113,9 @@ namespace Scarlett.Tests
         public void ACarouselOnAnotherFeedOfGamesWithATemplateIsAccepted()
         {
             Assert.Empty(Validate(Home(Cards)));
-            // Without a pick or a spacing too.
-            Assert.Empty(Validate(Home(Cards.Replace("\"spacing\": 12, ", "").Replace("\"selected\": \"home.quick-resume.selected\",", ""))));
+            // Without a pick or a spacing too: it keeps its own pick then, and steps it without a previous or next.
+            Assert.Empty(Validate(Home(Cards.Replace("\"spacing\": 12, ", "").Replace("\"selected\": \"home.quick-resume.selected\",", "")
+                .Replace("\"previous\": \"home.quick-resume.previous\", \"next\": \"home.quick-resume.next\",", ""))));
         }
 
         [Fact]

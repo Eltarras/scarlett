@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Scarlett.Controls;
 using Scarlett.Layout;
+using Scarlett.Layout.Rendering;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -17,13 +18,18 @@ namespace Scarlett.Surfaces
     /// search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
     /// installed). The view for <see cref="GamePassViewModel"/>; the catalog comes from <see cref="GamePassFeed"/>.
     /// </summary>
-    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface
+    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface, ILayoutSurface
     {
         /// <summary>
         /// Its shelves (where the cursor stays while the search results show in their place) and its search bar above
         /// them, which always shows, as its layout names them.
         /// </summary>
         public FocusGraph Focus { get; }
+
+        /// <summary>The regions a theme's Game Pass layout draws itself (a list or carousel of its games); null under Scarlett Default.</summary>
+        private readonly DrawnRegions? _drawn;
+
+        public RenderedLayout? Drawn => _drawn?.Layout;
 
         private readonly IShellHost _host;
         private readonly GamePassFeed _feed;
@@ -41,11 +47,16 @@ namespace Scarlett.Surfaces
         /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: its header, search bar, shelves and search results.</param>
         /// <param name="store">The Store's games, which a Game Pass game joins when its page opens.</param>
         /// <param name="allGames">The header's All games button.</param>
-        /// <param name="layout">The plan the view was arranged from (Scarlett Default's <c>game-pass.json</c>, or its last resort), whose regions the cursor moves between.</param>
+        /// <param name="arrange">
+        /// Arranges the view from Game Pass's layout (the start's theme's own, or Scarlett Default's <c>game-pass.json</c>,
+        /// or its last resort) with Game Pass's model and, when the layout reads an item's field, its games' fields;
+        /// returns the drawing, whose regions the cursor moves between. Called once the model is made, before anything
+        /// else uses the view's pieces.
+        /// </param>
         public GamePassSurface(IShellHost host, GamePassFeed feed, StoreFeed store, Grid view, TextBlock count, UIElement allGames,
-            CatalogSearchBar search, ShelfView shelves, CoverGrid results, FrameworkElement loading, ProgressRing loadingSpinner, LayoutPlan layout)
+            CatalogSearchBar search, ShelfView shelves, CoverGrid results, FrameworkElement loading, ProgressRing loadingSpinner,
+            Func<SurfaceModel, Func<IItemProjection>, RenderedLayout?> arrange)
         {
-            Focus = GamePassLayout.Focus(layout);
             _host = host;
             _feed = feed;
             _store = store;
@@ -59,6 +70,10 @@ namespace Scarlett.Surfaces
             _model = new GamePassViewModel(() => feed.Catalog, () => feed.Extras, () => feed.Lists,
                 StoreCatalog.GamePassLists.Select(list => list.Title).ToArray(), () => feed.Loading, () => feed.Ready,
                 () => LibraryService.Games, UnifiedStore.Key, OpenGamePassItem, OpenGamePassGrid);
+            var drawn = arrange(_model, () => Items);
+            var layout = drawn?.Plan ?? GamePassLayout.LastResort();
+            _drawn = DrawnRegions.Of(drawn);
+            Focus = _drawn != null ? DrawnRegions.Focus(layout, _model, () => _drawn) : GamePassLayout.Focus(layout);
             feed.Changed += () =>
             {
                 _model.CatalogChanged();
@@ -114,6 +129,7 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton b)
         {
+            if (_drawn != null && _drawn.Input(_host, this, b)) return true;
             bool searching = _search.Query.Length > 0;
             switch (b)
             {
@@ -141,6 +157,7 @@ namespace Scarlett.Surfaces
             _search.Selected = _host.SearchHasCursor(this);
             _shelves.SetRingVisible(_host.CursorInContent);
             _results.SetRingVisible(_host.CursorInContent);
+            _drawn?.ShowCursor(_host, this);
         }
 
         // ── Shelves ─────────────────────────────────────────────────────

@@ -349,12 +349,15 @@ namespace Scarlett.Layout
         /// <summary>
         /// The surfaces whose generic regions (<see cref="IsGeneric"/>) have their bound actions run: those whose cursor
         /// is the launcher's and whose drawn layout the shell is handed (the shell runs A, X, Y and ≡ there, the screen
-        /// the steps along a list or carousel). Home for now; a tab joins once it is drawn from a theme's layout and hands
-        /// the shell its drawing (<c>ILayoutSurface</c>). The screens with input of their own (the game page, Settings, the
-        /// in-game menu, the panels) would each need their input code to ask their drawn layout the same way. On any other
-        /// surface a generic region's bound actions run nowhere, so the reachability walk doesn't count them.
+        /// the steps along a list or carousel): Home and the four tabs, each when it is drawn from a theme's layout
+        /// (<c>ILayoutSurface</c>). The screens with input of their own (the game page, Settings, the in-game menu, the
+        /// panels) would each need their input code to ask their drawn layout the same way. On any other surface a generic
+        /// region's bound actions run nowhere, so the reachability walk doesn't count them.
         /// </summary>
-        public static readonly IReadOnlySet<string> RunsGenericActions = new HashSet<string>(StringComparer.Ordinal) { "home" };
+        public static readonly IReadOnlySet<string> RunsGenericActions = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "home", "library", "store", "game-pass", "friends",
+        };
 
         /// <summary>Whether a region of this type on this surface really runs the actions it binds.</summary>
         public static bool RunsBoundActions(string type, string surface, string? items) =>

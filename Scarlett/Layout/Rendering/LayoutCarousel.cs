@@ -74,7 +74,10 @@ namespace Scarlett.Layout.Rendering
         public FrameworkElement Element => _root;
 
         /// <summary>Draws the row again from the items feed's value; the tiles in view are built anew.</summary>
-        public void ShowItems(object? value)
+        public void ShowItems(object? value) => ShowItems(value, _selected);
+
+        /// <summary>As <see cref="ShowItems(object?)"/>, with the tile at <paramref name="selected"/> picked (a carousel that keeps its own pick).</summary>
+        public void ShowItems(object? value, int selected)
         {
             if (_disposed) return;
             for (int i = _first; i < _end; i++) TakeDown(i);
@@ -86,6 +89,7 @@ namespace Scarlett.Layout.Rendering
                 _ => null,
             };
             _count = _items?.Count ?? 0;
+            _selected = selected;
             if (_tiles.Length < _count) _tiles = new TemplateInstance?[_count];
             Arrange(animate: false);
         }
@@ -98,9 +102,11 @@ namespace Scarlett.Layout.Rendering
         }
 
         /// <summary>Moves the pick to the selected feed's value: the row scrolls to keep it in view, and the ring slides to it.</summary>
-        public void Select(object? value)
+        public void Select(object? value) => SelectAt(value is int i ? i : -1);
+
+        /// <summary>Moves the pick to the tile at <paramref name="index"/>: the row scrolls to keep it in view, and the ring slides to it.</summary>
+        public void SelectAt(int index)
         {
-            int index = value is int i ? i : -1;
             if (_disposed || index == _selected) return;
             Mark(_selected, false);
             _selected = index;

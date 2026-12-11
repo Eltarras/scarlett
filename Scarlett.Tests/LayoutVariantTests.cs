@@ -104,13 +104,17 @@ namespace Scarlett.Tests
         [Fact]
         public void ALayoutWithoutATvVariantGivesALivingRoomPcItsDefault()
         {
-            // The development theme's Home has no tv variant; its Store is Scarlett Default's, inherited, asked the same way.
+            // The development theme's Home and Store have no tv variant; its Friends is Scarlett Default's, inherited, asked
+            // the same way.
             var home = HomeLayout.ResolveTheme(Load(DevId, LayoutDevice.LivingRoom));
             Assert.Equal(LayoutFile.DefaultVariant, home.Plan!.Variant);
             Assert.Equal("layouts/home.json", home.Plan.File);
             var store = StoreLayout.Resolve(Load(DevId, LayoutDevice.LivingRoom));
             Assert.Equal(LayoutFile.DefaultVariant, store.Plan!.Variant);
-            Assert.Equal("scarlett.default/layouts/store.json", store.Plan.File);
+            Assert.Equal("layouts/store.json", store.Plan.File);
+            var friends = FriendsLayout.Resolve(Load(DevId, LayoutDevice.LivingRoom));
+            Assert.Equal(LayoutFile.DefaultVariant, friends.Plan!.Variant);
+            Assert.Equal("scarlett.default/layouts/friends.json", friends.Plan.File);
         }
 
         [Fact]

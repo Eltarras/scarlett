@@ -191,7 +191,7 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void OnlyGenericRegionsOnHomeRunTheirBoundActionsForNow()
+        public void GenericRegionsRunTheirBoundActionsOnHomeAndTheTabs()
         {
             Assert.True(LayoutCatalog.IsGeneric("button", "friends", null));
             Assert.True(LayoutCatalog.IsGeneric("list", "home", "home.games"));
@@ -200,16 +200,44 @@ namespace Scarlett.Tests
             Assert.False(LayoutCatalog.IsGeneric("part", "home", null));
             Assert.False(LayoutCatalog.IsGeneric("searchBar", "library", null));
 
+            // Home and the four tabs hand the shell their drawing; the screens with input of their own don't.
+            Assert.Equal(new[] { "friends", "game-pass", "home", "library", "store" }, LayoutCatalog.RunsGenericActions.OrderBy(s => s, StringComparer.Ordinal));
             Assert.True(LayoutCatalog.RunsBoundActions("button", "home", null));
-            Assert.False(LayoutCatalog.RunsBoundActions("button", "friends", null));
+            Assert.True(LayoutCatalog.RunsBoundActions("button", "friends", null));
+            Assert.True(LayoutCatalog.RunsBoundActions("carousel", "store", "store.games"));
+            Assert.True(LayoutCatalog.RunsBoundActions("list", "library", "library.tiles"));
             Assert.False(LayoutCatalog.RunsBoundActions("list", "game-page", "home.games"));
+            Assert.False(LayoutCatalog.RunsBoundActions("button", "settings", null));
             Assert.True(LayoutCatalog.RunsBoundActions("coverGrid", "library", "library.tiles"));
         }
 
-        // Reachability doesn't count an action nothing can run: a button on Friends, which doesn't hand the shell its
-        // drawing, carries nothing, so the tab's Required actions are reported as out of reach.
+        // Reachability doesn't count an action nothing can run: a button on the game page, whose input is its own and
+        // doesn't ask its drawn layout, carries nothing, so the page's Required actions are reported as out of reach.
         [Fact]
         public void ReachabilityDoesNotCountAButtonsActionsWhereNothingRunsThem()
+        {
+            const string page = """
+                { "surface": "game-page", "variants": { "default": { "type": "layer", "focus": { "start": "b" }, "children": [
+                  { "type": "button", "id": "b", "activate": "gamepage.primary", "x": "gamepage.media.next", "y": "gamepage.media.previous" } ] } } }
+                """;
+            var parsed = new List<LayoutProblem>();
+            var layout = LayoutParser.ParseLayout(File, page, parsed);
+            Assert.Empty(parsed);
+            var found = LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates.ToList(), new List<string>());
+            foreach (var action in new[] { "gamepage.primary", "gamepage.media.next", "gamepage.media.previous" })
+                Assert.Contains(found, p => p.IsError && p.Message.Contains($"\"{action}\" isn't on any region"));
+
+            var problems = new List<LayoutProblem>();
+            var plan = LayoutResolver.Resolve(layout!, LayoutFile.DefaultVariant, problems)!;
+            var region = Assert.Single(plan.Regions);
+            Assert.True(region.Generic);
+            Assert.Empty(region.Carries);
+            Assert.Equal("gamepage.primary", region.Buttons["activate"]);
+        }
+
+        // On a tab a button's bound actions count now: a Friends button that plays and steps carries those actions.
+        [Fact]
+        public void ReachabilityCountsAButtonsActionsOnATab()
         {
             const string friends = """
                 { "surface": "friends", "variants": { "default": { "type": "layer", "focus": { "start": "b" }, "children": [
@@ -220,14 +248,10 @@ namespace Scarlett.Tests
             Assert.Empty(parsed);
             var found = LayoutValidator.ValidateLayout(layout!, LayoutCatalog.BuiltInTemplates.ToList(), new List<string>());
             foreach (var action in new[] { "friends.play", "friends.select.next", "friends.select.previous" })
-                Assert.Contains(found, p => p.IsError && p.Message.Contains($"\"{action}\" isn't on any region"));
+                Assert.DoesNotContain(found, p => p.Message.Contains($"\"{action}\" isn't on any region"));
 
-            var problems = new List<LayoutProblem>();
-            var plan = LayoutResolver.Resolve(layout!, LayoutFile.DefaultVariant, problems)!;
-            var region = Assert.Single(plan.Regions);
-            Assert.True(region.Generic);
-            Assert.Empty(region.Carries);
-            Assert.Equal("friends.play", region.Buttons["activate"]);
+            var plan = LayoutResolver.Resolve(layout!, LayoutFile.DefaultVariant, new List<LayoutProblem>())!;
+            Assert.Equal(new[] { "friends.play", "friends.select.next", "friends.select.previous" }, Assert.Single(plan.Regions).Carries.OrderBy(a => a, StringComparer.Ordinal));
         }
 
         [Fact]

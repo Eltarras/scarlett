@@ -24,10 +24,15 @@ namespace Scarlett.Surfaces
     /// Its three parts (the chips, the list and the panel beside it) are arranged from Scarlett Default's
     /// <c>friends.json</c> the first time the page is built, and filled again on every build after.
     /// </summary>
-    internal sealed class FriendsSurface : ISurface, IWarmSurface, IFocusSurface
+    internal sealed class FriendsSurface : ISurface, IWarmSurface, IFocusSurface, ILayoutSurface
     {
         /// <summary>The list, as the tab's layout names it: the one region, where the cursor starts.</summary>
         public FocusGraph Focus { get; }
+
+        /// <summary>The regions a theme's Friends layout draws itself (a list of friends, a button), once it is drawn; null under Scarlett Default.</summary>
+        private DrawnRegions? _drawn;
+
+        public RenderedLayout? Drawn => _drawn?.Layout;
 
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
 
@@ -53,10 +58,11 @@ namespace Scarlett.Surfaces
             _host = host;
             _feed = feed;
             _view = view;
+            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
             // Resolved now, as the cursor needs the regions before the tab is first shown; drawn when the page is first built.
             _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
-            Focus = FriendsLayout.Focus(_layout.Plan ?? FriendsLayout.LastResort());
-            _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
+            var plan = _layout.Plan ?? FriendsLayout.LastResort();
+            Focus = DrawnRegions.HasGeneric(plan) ? DrawnRegions.Focus(plan, _model, () => _drawn) : FriendsLayout.Focus(plan);
             feed.Changed += () =>
             {
                 if (_host.IsShowing(this)) Build();
@@ -86,6 +92,7 @@ namespace Scarlett.Surfaces
 
         public bool HandleInput(PadButton button)
         {
+            if (_drawn != null && _drawn.Input(_host, this, button)) return true;
             switch (button)
             {
                 case PadButton.LT: if (_model.Run(FriendsViewModel.FilterPrevious)) Filtered(); return true;
@@ -138,6 +145,7 @@ namespace Scarlett.Surfaces
                 if (scroll.ViewportHeight > 0) Follow();
                 else scroll.Loaded += (_, _) => Follow();
             }
+            _drawn?.ShowCursor(_host, this);
             if (_host.IsShowing(this)) _host.UpdateFooter();
         }
 
@@ -191,15 +199,18 @@ namespace Scarlett.Surfaces
             _filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             _list = new Grid();
             _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
-            SurfaceArrangement.Draw(FriendsLayout.Surface, _layout, FriendsLayout.LastResort, _view,
+            var drawn = SurfaceArrangement.Draw(FriendsLayout.Surface, _layout, FriendsLayout.LastResort, _view,
                 new SurfaceBinding
                 {
+                    Model = _model,
+                    Items = Items,
                     Parts = new Dictionary<string, FrameworkElement>
                     {
                         [FriendsLayout.Filters] = _filters, [FriendsLayout.List] = _list, [FriendsLayout.Spotlight] = _spotlight,
                     },
                     Dispatcher = _view.DispatcherQueue,
                 });
+            _drawn = DrawnRegions.Of(drawn);
         }
 
         private Border FriendRow(Person p)

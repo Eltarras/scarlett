@@ -195,8 +195,12 @@ namespace Scarlett.Layout.Rendering
         public ScrollViewer Element { get; }
 
         /// <summary>Draws the items again from the items feed's value.</summary>
-        public void ShowItems(object? value)
+        public void ShowItems(object? value) => ShowItems(value, _selected);
+
+        /// <summary>Draws the items again from the items feed's value, with the item at <paramref name="selected"/> picked (a list that keeps its own pick).</summary>
+        public void ShowItems(object? value, int selected)
         {
+            _selected = selected;
             foreach (var item in _items) item.Dispose();
             _items.Clear();
             _panel.Children.Clear();
@@ -222,9 +226,11 @@ namespace Scarlett.Layout.Rendering
         }
 
         /// <summary>Moves the pick to the selected feed's value (a place in the list, the item count for the trailing node).</summary>
-        public void Select(object? value)
+        public void Select(object? value) => SelectAt(value is int i ? i : -1);
+
+        /// <summary>Moves the pick to the item at <paramref name="index"/>: its states follow, it scrolls into view and the gliding ring slides to it.</summary>
+        public void SelectAt(int index)
         {
-            int index = value is int i ? i : -1;
             if (index == _selected) return;
             Mark(_selected, false);
             _selected = index;

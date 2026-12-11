@@ -1800,6 +1800,28 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   here, nothing was tried on screen or on a device. Not yet seen: the Library with its rail on the right (its rail's
   indicator, touch and the tour's ring there), the panels' hints above the list, and the on-screen check of a tab
   measured while it is warmed up off to the side.
+- **Phase 4 closing: the tabs hand over their drawing** (branch `layout-join`). Nothing a player sees or does changes
+  under Scarlett Default: its tab layouts draw no generic region, so each tab's drawing stays null, its graph is built
+  as before and a press costs one more null check; each tab's model is now made before its arrangement, which is handed
+  the model and, made only when a node first reads an item's field (`SurfaceBinding.ItemsFrom`), its items' fields (the
+  Store's and Game Pass's own projections, the Library's `GameFields.ForLibrary`, Friends' static one). The Library,
+  the Store, Game Pass and Friends implement `ILayoutSurface` and join `RunsGenericActions`, so the reachability walk
+  counts their generic regions' actions. A generic region with the cursor takes the presses along its axis and leaves
+  at its ends, across its axis and on B with a named `back` by the layout's moves (and the spatial rule where asked);
+  LT, RT, B, X and Y it doesn't bind stay the tab's (`DrawnRegions`, lifted out of `HomeSurface.LayoutInput`, which
+  uses it for every generic region but its games). A `list` or drawn `carousel` without `selected` keeps its own pick
+  (`ListPick`): it starts on the first item, steps along the axis and stops at the ends, scrolls the pick into view,
+  stays on the same item by its focus ID (`ItemKeys`) when the items change, else at the same place clamped, and hands
+  it to an action bound to A, X, Y or ≡ that takes one; a list picks among the 30 it draws. The validator's warning for
+  an item action without `selected` is gone; binding `previous` or `next` on a list without `selected` is warned of
+  instead, as they are never run. The development theme gained a Store with its games as a carousel of a JSON tile
+  (title, price, wide art) between the search bar and the shelves, A opening the picked game. Tests: the pick's
+  arithmetic, the warning, a list on `library.tiles` opening its picked tile through `library.open`, the development
+  Store loading, validating, resolving, passing the Store's check, its moves with and without the carousel and its walk
+  inside the development frame; the tabs running generic actions and a Friends button's actions counting. Built in the
+  VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on a device. Not yet
+  seen: the development Store's carousel (its motion, the ring, the footer), ≡ on a generic region that binds no `menu`
+  (the tab's own Options runs), and a Home games list without `selected` (its own pick and Home's hero would differ).
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than
