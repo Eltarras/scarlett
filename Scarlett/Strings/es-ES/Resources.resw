@@ -2541,4 +2541,5 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Pulsa el botón de encendido y espera 10 segundos. Solo esta vez, tu Legion Go entra en reposo como en Windows. Después vuelve a pulsarlo para despertarla y Scarlett terminará la configuración aquí.</value>
   </data>
+  <data name="ThemeColorChoice" xml:space="preserve"><value>Tema</value></data>
 </root>

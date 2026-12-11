@@ -8208,4 +8208,7 @@ Menu · M    Exibir · V</value>
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Pressione o botão liga/desliga e espere 10 segundos. Só desta vez, seu Legion Go suspende como no Windows. Depois pressione de novo para despertá-lo, e o Scarlett conclui a configuração aqui.</value>
   </data>
+  <data name="ThemeColorChoice" xml:space="preserve">
+    <value>Tema</value>
+  </data>
 </root>

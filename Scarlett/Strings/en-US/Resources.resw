@@ -8311,4 +8311,8 @@
     <value>Press the power button and wait 10 seconds. This once, your Legion Go sleeps the normal Windows way. Then press it again to wake it, and Scarlett finishes the set-up here.</value>
     <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
   </data>
+  <data name="ThemeColorChoice" xml:space="preserve">
+    <value>Theme</value>
+    <comment>ColorChoices.cs — Settings → System → Accent colour and Highlight colour: the choice that uses the theme's own colour</comment>
+  </data>
 </root>

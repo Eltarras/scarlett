@@ -341,7 +341,15 @@ namespace Scarlett.Layout.Rendering
         /// the widget"), which writes it with the next state it writes anyway. Under Scarlett Default there is nothing
         /// to hand over, so state.json stays as it was.
         /// </summary>
-        private static void PublishToWidget() => CommandCenterBridge.Theme = TokenValues.ForWidget(_startId, _atStart, _liveId, _live);
+        private static void PublishToWidget() => CommandCenterBridge.Theme = TokenValues.ForWidget(_startId, _atStart, _liveId,
+            // Decision 3: the theme's accent family and highlight only where the player picked the Theme entry.
+            _live.Without(ThemeColorChoice.HeldBack(Appearance.ThemeAccentShows, Appearance.ThemeHighlightShows)));
+
+        /// <summary>The player changed an accent or highlight choice: the widget is sent the theme's colours that now show, and no others.</summary>
+        public static void ChoicesChanged()
+        {
+            if (_liveId != null) PublishToWidget();
+        }
 
         /// <summary>One log line for a switch whose theme sets token values other than those in use: they apply on the next start.</summary>
         private static void LogWaiting(string themeId, TokenValues values)

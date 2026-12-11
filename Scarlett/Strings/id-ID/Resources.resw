@@ -8105,4 +8105,7 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>Tekan tombol daya dan tunggu 10 detik. Kali ini saja, Legion Go Anda tidur dengan cara normal Windows. Lalu tekan lagi untuk membangunkannya, dan Scarlett akan menyelesaikan penyiapan di sini.</value>
   </data>
+  <data name="ThemeColorChoice" xml:space="preserve">
+    <value>Tema</value>
+  </data>
 </root>

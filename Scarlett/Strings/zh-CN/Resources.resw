@@ -6946,4 +6946,7 @@
   <data name="LegionSleepPressNow" xml:space="preserve">
     <value>按下电源键并等待 10 秒。仅此一次，您的 Legion Go 会按 Windows 的常规方式进入睡眠。然后再按一次唤醒，Scarlett 会在这里完成设置。</value>
   </data>
+  <data name="ThemeColorChoice" xml:space="preserve">
+    <value>主题</value>
+  </data>
 </root>
