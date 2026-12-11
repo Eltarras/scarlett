@@ -100,6 +100,28 @@ namespace Scarlett.Services.Devices
         void SetDark(bool dark);
         /// <summary>Why the lights can't be set on this device although it has them (a resource key), or null.</summary>
         string? UnsupportedReasonKey { get; }
+        /// <summary>A note under the lighting switch (a resource key), such as it being experimental here, or null.</summary>
+        string? NoteKey { get; }
+        /// <summary>How the lights are set on the controller itself (AllyLighting does the rest), or null where Scarlett can't.</summary>
+        IControllerLights? Controller { get; }
+    }
+
+    /// <summary>
+    /// Vibration strength on a controller that takes only that (no dead zones), from the shared vibration settings
+    /// (ControllerFeel's percent steps, a default and per-game values). The Ally's is part of <see cref="IControllerConfig.Feel"/>.
+    /// </summary>
+    internal interface IVibrationStrength
+    {
+        /// <summary>A note for the vibration row (a resource key), such as it being experimental here, or null.</summary>
+        string? NoteKey { get; }
+        /// <summary>The user changed a vibration strength on this device (before it is saved): from now on the stored values are this device's to write.</summary>
+        void UserChanged();
+        /// <summary>
+        /// The strength for the context in front, in percent (null or 100: the device's own). Called on every context
+        /// change and settings save: writes, off the calling thread, only when it differs from what was last written,
+        /// and only values the user picked on this device.
+        /// </summary>
+        void Apply(int? percent);
     }
 
     /// <summary>What the built-in controller's own chip takes from Scarlett, and which of its inputs are its own.</summary>
@@ -115,6 +137,8 @@ namespace Scarlett.Services.Devices
         bool IsBackButton(GamepadInputId id);
         /// <summary>A gamepad with these USB ids is this device's own controller, not one plugged in.</summary>
         bool IsBuiltInGamepad(ushort vendorId, ushort productId);
+        /// <summary>Vibration strength alone, where the controller takes it without the dead zones of <see cref="Feel"/>; null otherwise.</summary>
+        IVibrationStrength? Vibration { get; }
     }
 
     /// <summary>The device's extra front buttons, as far as Scarlett handles them.</summary>

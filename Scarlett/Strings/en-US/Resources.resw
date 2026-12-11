@@ -7643,4 +7643,12 @@
     <value>Game Bar over a running game</value>
     <comment>ShellPreview.cs — screen reader name of the drawing beside the KeepGameBar choice</comment>
   </data>
+  <data name="AdjustVibration" xml:space="preserve">
+    <value>Adjust vibration</value>
+    <comment>Controller panel — entry below the picture, where the controller takes vibration strength only (Legion Go, Legion Go 2)</comment>
+  </data>
+  <data name="LegionControllerExperimentalNote" xml:space="preserve">
+    <value>Experimental on this device. It follows open-source projects’ documented protocols; the controller answers Scarlett’s reads, but changes aren’t confirmed on it yet.</value>
+    <comment>Settings — note under the stick lighting and vibration rows on a Legion Go, whose controller support is experimental</comment>
+  </data>
 </root>

@@ -3,9 +3,9 @@ using Scarlett.Services.Power;
 namespace Scarlett.Services.Devices
 {
     /// <summary>
-    /// A Lenovo Legion Go (<see cref="LegionModel"/>), supported as experimental. Only its extra buttons are handled
-    /// so far; power limits are PowerService's (LegionPower). Lighting, fan profiles, the charge limit, sensors and
-    /// the controller's own settings aren't there yet: those capabilities are null, so their rows stay hidden.
+    /// A Lenovo Legion Go (<see cref="LegionModel"/>), supported as experimental: its extra buttons, the stick lights
+    /// and the controller's vibration strength; power limits are PowerService's (LegionPower). Fan profiles, the charge
+    /// limit and sensors aren't there yet: those capabilities are null, so their rows stay hidden.
     /// </summary>
     internal sealed class LegionHandheld : IHandheld
     {
@@ -22,8 +22,8 @@ namespace Scarlett.Services.Devices
         public ISensorReadings? Sensors => null;
         public IControllerPower? ControllerPower => null;
         public IPowerButton? PowerButton => null;
-        public IStickLighting? Lighting => null;
-        public IControllerConfig? ControllerConfig => null;
+        public IStickLighting? Lighting { get; } = new LegionStickLighting();
+        public IControllerConfig? ControllerConfig { get; } = new LegionControllerConfig();
         public IDeviceButtons? DeviceButtons { get; } = new LegionDeviceButtons();
     }
 }

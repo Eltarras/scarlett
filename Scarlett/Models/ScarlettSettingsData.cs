@@ -114,6 +114,9 @@ namespace Scarlett.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DynamicLightingRemembered? DynamicLightingRemembered { get; set; }
+        /// <summary>A Legion's controller: where vibration was picked, and what was there before Scarlett's first write.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Scarlett.Services.Devices.LegionControllerSettings? LegionController { get; set; }
         /// <summary>
         /// Back paddles set to "Secondary function" (BackLeft / BackRight): while one is held, the other buttons perform
         /// their <see cref="SecondaryFunctions"/>. One layer for every game and outside games. A paddle in the role keeps

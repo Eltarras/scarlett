@@ -101,6 +101,14 @@ namespace Scarlett.Services
             return new ChipFeel(zones, strength, ControllerFeel.SetsTriggerMotors(AllyModel.Current?.BoardPrefix));
         }
 
+        /// <summary>The vibration strength for a map by <see cref="FeelFor"/>'s rule (null: never set, the device's own).</summary>
+        private static int? VibrationFor(Game? map)
+        {
+            var settings = SettingsStore.Data;
+            return ControllerFeel.VibrationFor(map != null && settings.GameVibration.TryGetValue(map.Key, out var v) ? v : (int?)null,
+                settings.DefaultVibration, settings.GameVibration.Count > 0);
+        }
+
         private static int _feelPreview;
 
         /// <summary>
@@ -191,6 +199,10 @@ namespace Scarlett.Services
                 : (TriggersOf(inGame ? game : null) ?? new TriggerRange()).Copy();
             // Dead zones and vibration: like the triggers, or the map being edited while its settings are on screen.
             var feel = FeelFor(_feelPreview > 0 ? ControllerMap.PadMap : inGame ? game : null);
+            // A controller that takes vibration strength alone (the Legion Go's): the same values and context, through the
+            // device's own capability, which writes only values picked on that device, and only when they change.
+            if (Devices.Handheld.Current.ControllerConfig?.Vibration is { } vibration)
+                vibration.Apply(VibrationFor(_feelPreview > 0 ? ControllerMap.PadMap : inGame ? game : null));
             // A third-party app in control (G-Helper, Handheld Companion) writes its own button mapping: only the trigger
             // ranges are Scarlett's then (PowerService.ThirdPartyHasButtons). Rewritten when that ends.
             if (!HardwareRemappingAvailable || PowerService.ThirdPartyHasButtons)

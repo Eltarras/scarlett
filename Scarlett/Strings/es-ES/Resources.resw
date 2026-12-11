@@ -1984,4 +1984,12 @@
     <value>Game Bar sobre un juego en marcha</value>
     <comment>ShellPreview.cs — screen reader name of the drawing beside the KeepGameBar choice</comment>
   </data>
+  <data name="AdjustVibration" xml:space="preserve">
+    <value>Ajustar vibración</value>
+    <comment>Controller panel — entry below the picture, where the controller takes vibration strength only (Legion Go, Legion Go 2)</comment>
+  </data>
+  <data name="LegionControllerExperimentalNote" xml:space="preserve">
+    <value>Experimental en este dispositivo. Sigue los protocolos documentados por proyectos de código abierto; el mando responde a las lecturas de Scarlett, pero los cambios aún no están confirmados en él.</value>
+    <comment>Settings — note under the stick lighting and vibration rows on a Legion Go, whose controller support is experimental</comment>
+  </data>
 </root>

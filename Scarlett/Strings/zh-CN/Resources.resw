@@ -6276,4 +6276,12 @@
   <data name="Add" xml:space="preserve">
     <value>添加</value>
   </data>
+  <data name="AdjustVibration" xml:space="preserve">
+    <value>调整振动</value>
+    <comment>Controller panel — entry below the picture, where the controller takes vibration strength only (Legion Go, Legion Go 2)</comment>
+  </data>
+  <data name="LegionControllerExperimentalNote" xml:space="preserve">
+    <value>此设备上为实验性功能。依据开源项目记录的协议实现；控制器会响应 Scarlett 的读取，但更改尚未在此设备上确认。</value>
+    <comment>Settings — note under the stick lighting and vibration rows on a Legion Go, whose controller support is experimental</comment>
+  </data>
 </root>
