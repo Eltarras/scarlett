@@ -374,6 +374,7 @@ namespace Scarlett
             ShowShell("home");
             ShellPageControl.HandPowerBackForLivingRoom();
             if (OnboardingPageControl.OpenEmulatedGames) ShellPageControl.OpenAddEmulatedGamesAfterTour();
+            if (OnboardingPageControl.GetLaunchBox) ShellPageControl.GetLaunchBoxMetadata();
         }
 
         private void FinishUpdate()

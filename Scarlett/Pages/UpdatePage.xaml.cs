@@ -130,7 +130,8 @@ namespace Scarlett.Pages
             var pending = UpdateFlow.Offered(StepIds, _preview ? UpdateFlow.SeenBy(previewFrom) : settings.SeenUpdateSteps, settings.DiscordInviteOff);
             _offered = FeatureSteps.Catalogue.Where(step => pending.Contains(step.Id) && (_preview || step.AppliesHere(_features))).ToList();
             _features.Load(settings, asksEnhancedSleep: false, preview: _preview,
-                asksSleepCompat: _offered.Any(step => step.Id == FeatureSteps.EnhancedSleepCompatId));
+                asksSleepCompat: _offered.Any(step => step.Id == FeatureSteps.EnhancedSleepCompatId),
+                asksLegionSleep: _offered.Any(step => step.Id == FeatureSteps.LegionSleepId));
             _current = "";
             var pages = PageOrder();
             if (pages.Count == 0)
@@ -170,6 +171,7 @@ namespace Scarlett.Pages
             _input?.Stop();
             StopPreviewSwap();
             _features.StopWatchingPanelOff();
+            _features.StopWatchingLegionSleep();
             // Leaving unfinished (Scarlett's setup screen taking over, or the screen failing) leaves the saved colors, not
             // ones the Colors page only previewed. Finish has saved them by now.
             _features.PutBackColors();

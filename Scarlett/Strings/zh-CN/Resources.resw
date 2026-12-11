@@ -6745,4 +6745,205 @@
     <value>使用 LaunchBox 获取游戏简介和封面图</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
   </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>强调色</value>
+  </data>
+  <data name="Colors" xml:space="preserve">
+    <value>颜色</value>
+  </data>
+  <data name="ColorsAccentDetail" xml:space="preserve">
+    <value>开关、进度条和正在运行的游戏。</value>
+  </data>
+  <data name="ColorsHint" xml:space="preserve">
+    <value>左 / 右  更改   ·   每种颜色都会立即生效。</value>
+  </data>
+  <data name="DiscordCouldntOpen" xml:space="preserve">
+    <value>无法打开浏览器。请访问 {0}。</value>
+  </data>
+  <data name="HighlightColor" xml:space="preserve">
+    <value>高亮颜色</value>
+  </data>
+  <data name="HighlightColorDescription" xml:space="preserve">
+    <value>控制器当前所在项目周围的光圈。</value>
+  </data>
+  <data name="KeepGameBar" xml:space="preserve">
+    <value>保留 Game Bar</value>
+  </data>
+  <data name="KeepGameBarDescription" xml:space="preserve">
+    <value>这些按钮会继续打开 Game Bar 和控制中心小组件。</value>
+  </data>
+  <data name="NewInThisUpdate" xml:space="preserve">
+    <value>本次更新新增</value>
+  </data>
+  <data name="SetupColorsBody" xml:space="preserve">
+    <value>选择 Scarlett 的强调色，以及控制器当前所在项目周围的高亮。两者也可以在 设置 → 系统 → 颜色 中更改。</value>
+  </data>
+  <data name="UpdateColorsBody" xml:space="preserve">
+    <value>Scarlett 现在使用与 Windows 和 Xbox 全屏体验相同的颜色。选择强调色，以及控制器当前所在项目周围的高亮。两者也可以在 设置 → 系统 → 颜色 中更改。</value>
+  </data>
+  <data name="SetupEmulatedBody" xml:space="preserve">
+    <value>Scarlett 可以查找此设备上的模拟器以及其中设置的游戏，并将这些游戏添加到您的游戏库。如果现在查找，「添加模拟器游戏」会在欢迎引导结束后在主页打开。</value>
+  </data>
+  <data name="UpdateEmulatedBody" xml:space="preserve">
+    <value>Scarlett 可以查找此设备上的模拟器以及其中设置的游戏，并将这些游戏添加到您的游戏库。如果现在查找，「添加模拟器游戏」会在您完成这里的步骤后在主页打开。</value>
+  </data>
+  <data name="SetupHoldBody" xml:space="preserve">
+    <value>按住其中一个按键一秒即可执行快捷操作，短促的振动表示已识别长按。单按操作不受影响。</value>
+  </data>
+  <data name="UpdateHoldBody" xml:space="preserve">
+    <value>按住其中一个按键一秒即可执行快捷操作，短促的振动表示已识别长按。单按操作与之前相同。</value>
+  </data>
+  <data name="SetupQuickAccessTitle" xml:space="preserve">
+    <value>Quick access 还是 Game Bar？</value>
+  </data>
+  <data name="SetupQuickAccessBody" xml:space="preserve">
+    <value>Quick access 是 Scarlett 自己的侧边栏，显示在游戏旁边，包含「游戏」「控制中心」「控制器」和「系统」。游戏会继续运行。原本会打开 Game Bar 的按键可以改为打开它。</value>
+  </data>
+  <data name="UpdateQuickAccessTitle" xml:space="preserve">
+    <value>用 Quick access 代替 Game Bar</value>
+  </data>
+  <data name="UpdateQuickAccessBody" xml:space="preserve">
+    <value>Quick access 是 Scarlett 自己的侧边栏，显示在游戏旁边，包含「游戏」「控制中心」「控制器」和「系统」。游戏会继续运行。现在，原本打开 Game Bar 的按键可以改为打开它。</value>
+  </data>
+  <data name="UpdateEmulatedHow" xml:space="preserve">
+    <value>Scarlett 会查找什么</value>
+  </data>
+  <data name="UpdateEmulatedHowDescription" xml:space="preserve">
+    <value>EmuDeck 的文件夹、RetroArch 播放列表，以及在 Dolphin、PCSX2、DuckStation、PPSSPP 等模拟器中设置的游戏文件夹。Scarlett 不会安装模拟器，也不会下载游戏。</value>
+  </data>
+  <data name="UpdateEmulatedLater" xml:space="preserve">
+    <value>您可以稍后在 游戏库 → 模拟器 或 设置 → 游戏库 → 添加模拟器游戏 中进行。</value>
+  </data>
+  <data name="UpdateEmulatedLook" xml:space="preserve">
+    <value>查找模拟器游戏</value>
+  </data>
+  <data name="UpdateEmulatedTitle" xml:space="preserve">
+    <value>模拟器游戏</value>
+  </data>
+  <data name="UpdateEmulatedWhere" xml:space="preserve">
+    <value>显示位置</value>
+  </data>
+  <data name="UpdateEmulatedWhereDescription" xml:space="preserve">
+    <value>在 游戏库 → 模拟器 中，也会像其他游戏一样出现在主页和搜索中，并显示为所属平台的卡带或光盘盒。</value>
+  </data>
+  <data name="UpdateSleepAnimationTitle" xml:space="preserve">
+    <value>选择睡眠动画</value>
+  </data>
+  <data name="UpdateSleepBody" xml:space="preserve">
+    <value>电源键可以先经过 Scarlett，而不是直接交给 Windows。</value>
+  </data>
+  <data name="UpdateSleepChanges" xml:space="preserve">
+    <value>会改变什么</value>
+  </data>
+  <data name="UpdateSleepChangesDescription" xml:space="preserve">
+    <value>Scarlett 运行期间会更改 Windows 的电源按钮设置，关闭时会恢复原样。如果 Scarlett 停止响应，电源键仍会让设备进入睡眠。</value>
+  </data>
+  <data name="UpdateSleepKeepOn" xml:space="preserve">
+    <value>保持增强睡眠开启</value>
+  </data>
+  <data name="UpdateSleepSuspend" xml:space="preserve">
+    <value>先挂起游戏</value>
+  </data>
+  <data name="UpdateSleepSuspendDescription" xml:space="preserve">
+    <value>电源键会先挂起您的游戏，显示「正在进入睡眠」，然后让设备进入睡眠。</value>
+  </data>
+  <data name="UpdateSleepTurnOff" xml:space="preserve">
+    <value>关闭增强睡眠</value>
+  </data>
+  <data name="UpdateSleepTurnOn" xml:space="preserve">
+    <value>开启增强睡眠</value>
+  </data>
+  <data name="UseQuickAccess" xml:space="preserve">
+    <value>使用 Quick access</value>
+  </data>
+  <data name="UseQuickAccessDescription" xml:space="preserve">
+    <value>设为打开 Game Bar 或控制中心小组件的按钮将改为打开 Quick access。</value>
+  </data>
+  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
+    <value>Scarlett 控制已可在 Legion Go 2 上使用：它会管理功耗，并使用 Legion L、Legion R 和背面按键。在更多人试用期间，它仍标记为实验性，因此除非您选择 Scarlett 控制，Legion Space 仍会接管。</value>
+  </data>
+  <data name="SetupLaunchBoxDetail" xml:space="preserve">
+    <value>来自 LaunchBox 游戏数据库的模拟器游戏简介、截图和图像。设置完成后会一次性下载几百 MB。</value>
+  </data>
+  <data name="SetupLaunchBoxTitle" xml:space="preserve">
+    <value>来自 LaunchBox 的详细信息</value>
+  </data>
+  <data name="SetupXboxAccountDetail" xml:space="preserve">
+    <value>查看您的 Xbox 好友和成就。此登录方式未经 Microsoft 批准，因此可能会失效。</value>
+  </data>
+  <data name="LegionControlTitle" xml:space="preserve">
+    <value>让 Scarlett 控制您的 Legion Go</value>
+  </data>
+  <data name="LegionControlBody" xml:space="preserve">
+    <value>您的 Legion Go 目前仍由 Legion Space 控制。由 Scarlett 控制后，功耗、风扇和充电上限都可以在 Scarlett 的游戏内菜单、控制中心和设置中调整。在 Legion Go 上为实验性功能。</value>
+  </data>
+  <data name="LegionControlLevelsDescription" xml:space="preserve">
+    <value>静音、性能和增强，可按游戏分别设置，在游戏内菜单中或用 LT / RT 切换。接下来选择它们的瓦数。</value>
+  </data>
+  <data name="LegionControlFan" xml:space="preserve">
+    <value>风扇、充电上限和读数</value>
+  </data>
+  <data name="LegionControlFanDescription" xml:space="preserve">
+    <value>风扇设置、充电上限，以及在叠加层和控制中心中显示的 APU 温度和风扇转速。</value>
+  </data>
+  <data name="LegionControlApproval" xml:space="preserve">
+    <value>一次管理员提示</value>
+  </data>
+  <data name="LegionControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett 会安装一个小助手并关闭 Legion Space。同一次批准也让增强睡眠能够接管电源键。您可以在设置中将控制权交回 Legion Space。</value>
+  </data>
+  <data name="LegionControlLater" xml:space="preserve">
+    <value>您可以稍后在 {0} 中更改。</value>
+  </data>
+  <data name="LegionHelperTitle" xml:space="preserve">
+    <value>更新 Scarlett 的 Legion Go 助手</value>
+  </data>
+  <data name="LegionHelperBody" xml:space="preserve">
+    <value>Scarlett 通过旧版本安装的助手控制您的 Legion Go。此版本的助手更快，功能也更多。</value>
+  </data>
+  <data name="LegionHelperFast" xml:space="preserve">
+    <value>即时生效</value>
+  </data>
+  <data name="LegionHelperFastDescription" xml:space="preserve">
+    <value>功耗上限在几毫秒内即可更改，而不是几秒钟，并且游戏运行时不会再卡在较低的上限。</value>
+  </data>
+  <data name="LegionHelperLightDescription" xml:space="preserve">
+    <value>在 设置 → 系统 中开关电源键周围的灯光。</value>
+  </data>
+  <data name="LegionHelperApprovalDescription" xml:space="preserve">
+    <value>Windows 会请求一次批准以安装新助手。其他一切不变。</value>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>立即更新</value>
+  </data>
+  <data name="LegionPowerLevelsTitle" xml:space="preserve">
+    <value>选择功耗档位</value>
+  </data>
+  <data name="LegionPowerLevelsBody" xml:space="preserve">
+    <value>静音、性能和增强在游戏内菜单、控制中心以及 LT / RT 中使用的设置。实验性功能。</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
+    <value>联想自己的安静、均衡和性能模式，与 Legion Space 中相同。</value>
+  </data>
+  <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
+    <value>13、17 和 25 W，与 ROG Ally 相同。</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
+    <value>联想固件会为每个模式控制风扇，电源键的颜色会显示当前模式，与使用 Legion Space 时相同。</value>
+  </data>
+  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
+    <value>这些档位在联想的自定义模式下按 Scarlett 的瓦数运行。电源键显示为紫色。</value>
+  </data>
+  <data name="LegionPowerLevelsLater" xml:space="preserve">
+    <value>您可以稍后在 {0} 中更改，并设置每个档位的瓦数。</value>
+  </data>
+  <data name="LegionSleepBody" xml:space="preserve">
+    <value>增强睡眠现已支持 Legion Go：按电源键会将游戏暂停到快速恢复中，并以 Scarlett 的方式进入睡眠。设置只需一分钟。</value>
+  </data>
+  <data name="LegionSleepBefore" xml:space="preserve">
+    <value>Windows 会请求一次管理员批准，除非 Scarlett 控制已经获得过批准。然后按一次电源键，让 Scarlett 识别它。</value>
+  </data>
+  <data name="LegionSleepPressNow" xml:space="preserve">
+    <value>按下电源键并等待 10 秒。仅此一次，您的 Legion Go 会按 Windows 的常规方式进入睡眠。然后再按一次唤醒，Scarlett 会在这里完成设置。</value>
+  </data>
 </root>

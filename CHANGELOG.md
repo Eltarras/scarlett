@@ -9,6 +9,21 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   **Launch via GOG** option: when it's on, GOG games start through GOG Galaxy, which syncs their cloud saves and
   checks their updates first. Games start through their own program, as before, when GOG Galaxy isn't installed;
   options set under **Game options** don't apply when a game starts through Galaxy.
+
+## 0.2.5 (2026-12-11)
+
+- **Scarlett speaks Indonesian.** The rest of the interface is now translated into Indonesian. Contributed by
+  [trubus155-bit](https://github.com/trubus155-bit).
+- **Button prompts follow a PlayStation controller everywhere.** Some prompts, such as the search bar's, stayed as
+  Xbox buttons with a DualSense in use, and some icons were missing or drawn wrong. Contributed by
+  [ibanezbass](https://github.com/ibanezbass).
+- **The update screen walks Legion Go owners through what is new.** After updating on a Legion Go, the update
+  screen offers Scarlett control (or the helper update it needs), Lenovo or ASUS power levels, and Enhanced sleep,
+  walking through its set-up up to the first power button press, then Hibernate with Adaptive suggested.
+- **First-run setup catches up.** Setup's account page can now sign in to Xbox, for your Xbox friends and
+  achievements, the same way as **Settings → Accounts**. Its emulated games page offers **Details from LaunchBox**,
+  which downloads LaunchBox's games database once setup is done. On a Legion Go 2, the device page says Scarlett control
+  is ready there. Setup's pages are now fully translated in Italian and Chinese.
 - **The frame counter counts each frame once.** Some games check before every frame whether the screen would take
   it, and the counter counted that check as a frame of its own, showing up to twice the real frame rate. It now
   skips those checks, and the overlay updates four times a second instead of once, redrawing only when what it

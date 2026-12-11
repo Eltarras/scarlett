@@ -8207,4 +8207,120 @@
     <value>Use LaunchBox for game descriptions and artwork</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
   </data>
+  <data name="SetupXboxAccountDetail" xml:space="preserve">
+    <value>See your Xbox friends and achievements. Microsoft hasn't approved this sign-in, so it may stop working.</value>
+    <comment>OnboardingPage.Accounts.cs — detail beside XboxFriends on setup's account list</comment>
+  </data>
+  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
+    <value>Scarlett control is ready on the Legion Go 2: it manages power and uses the Legion L, Legion R and back buttons. It is still marked experimental while more people try it, so Legion Space stays in charge unless you choose Scarlett control.</value>
+    <comment>OnboardingPage.xaml.cs — setup's Device page on a Legion Go 2</comment>
+  </data>
+  <data name="SetupLaunchBoxTitle" xml:space="preserve">
+    <value>Details from LaunchBox</value>
+    <comment>FeatureSteps.cs — switch on setup's emulated games page</comment>
+  </data>
+  <data name="SetupLaunchBoxDetail" xml:space="preserve">
+    <value>Descriptions, screenshots and artwork for emulated games from LaunchBox's games database. Downloads a few hundred MB once setup is done.</value>
+    <comment>FeatureSteps.cs — detail under SetupLaunchBoxTitle</comment>
+  </data>
+  <data name="LegionControlTitle" xml:space="preserve">
+    <value>Let Scarlett control your Legion Go</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlBody" xml:space="preserve">
+    <value>Legion Space still has your Legion Go. With Scarlett in control, power, the fan and the charge limit are set from Scarlett's in-game menu, Command Center and Settings. Experimental on the Legion Go.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlLevelsDescription" xml:space="preserve">
+    <value>Silent, Performance and Turbo, per game if you like, from the in-game menu or LT / RT. You choose their watts next.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlFan" xml:space="preserve">
+    <value>Fan, charge limit and readings</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlFanDescription" xml:space="preserve">
+    <value>A fan setting, a charge limit, and the APU's temperature and fan speed in the overlay and Command Center.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlApproval" xml:space="preserve">
+    <value>One administrator prompt</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett installs a small helper and closes Legion Space. The same approval lets Enhanced sleep follow the power button. You can hand control back to Legion Space in Settings.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionControlLater" xml:space="preserve">
+    <value>You can change this later in {0}.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionHelperTitle" xml:space="preserve">
+    <value>Update Scarlett's Legion Go helper</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionHelperBody" xml:space="preserve">
+    <value>Scarlett controls your Legion Go through a helper an older version installed. This version's helper is faster and does more.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionHelperFast" xml:space="preserve">
+    <value>Changes at once</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionHelperFastDescription" xml:space="preserve">
+    <value>Power limits change in milliseconds instead of a few seconds, and no longer get stuck at a low limit while a game runs.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionHelperLightDescription" xml:space="preserve">
+    <value>Turn the light around the power button off and on in Settings → System.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionHelperApprovalDescription" xml:space="preserve">
+    <value>Windows asks once to put the new helper in place. Nothing else changes.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Update now</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsTitle" xml:space="preserve">
+    <value>Choose your power levels</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsBody" xml:space="preserve">
+    <value>What Silent, Performance and Turbo use in the in-game menu, Command Center and with LT / RT. Experimental.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
+    <value>Lenovo's own Quiet, Balanced and Performance modes, as in Legion Space.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
+    <value>13, 17 and 25 W, as on the ROG Ally.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
+    <value>Lenovo's firmware runs the fan for each mode, and the power button's colour shows the mode, as with Legion Space.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
+    <value>These run in Lenovo's Custom mode at Scarlett's watts. The power button shows purple.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionPowerLevelsLater" xml:space="preserve">
+    <value>You can change this later, and set each level's watts, in {0}.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionSleepBody" xml:space="preserve">
+    <value>Enhanced sleep now works on the Legion Go: the power button pauses your game in Quick Resume and sleeps the Scarlett way. Setting it up takes a minute.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionSleepBefore" xml:space="preserve">
+    <value>Windows asks once for administrator approval, unless Scarlett control has already given it. Then you press the power button once, so Scarlett can learn it.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
+  <data name="LegionSleepPressNow" xml:space="preserve">
+    <value>Press the power button and wait 10 seconds. This once, your Legion Go sleeps the normal Windows way. Then press it again to wake it, and Scarlett finishes the set-up here.</value>
+    <comment>FeatureSteps.Legion.cs — update screen, Legion Go (0.2.5)</comment>
+  </data>
 </root>

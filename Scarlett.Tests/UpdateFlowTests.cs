@@ -92,7 +92,8 @@ namespace Scarlett.Tests
         private static readonly string[] StepIds =
         {
             FeatureStepIds.EnhancedSleep, FeatureStepIds.HoldShortcuts, FeatureStepIds.EmulatedGames, FeatureStepIds.SettingsLayout,
-            FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
+            FeatureStepIds.Colors, FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.EnhancedSleepCompat,
+            FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
             FeatureStepIds.PanelOff, FeatureStepIds.AchievementPopups, FeatureStepIds.QuickAccess, FeatureStepIds.Discord,
         };
 
@@ -103,19 +104,33 @@ namespace Scarlett.Tests
         /// <summary>0.2.0's steps that are first-run setup only from 0.2.1 on.</summary>
         private static readonly string[] SetupOnly020 = { "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout" };
 
-        /// <summary>0.2.0's sleep animation and Hibernate: on the update screen only with the compatibility page.</summary>
+        /// <summary>
+        /// 0.2.0's sleep animation and Hibernate: on the update screen only with the compatibility page (an Ally) or the
+        /// Legion Go's Enhanced sleep set-up.
+        /// </summary>
         private static readonly string[] AfterSleepCompat = { "sleep-animation", "hibernate" };
 
         /// <summary>
         /// What the update screen offers someone coming from 0.2.0 or earlier: 0.2.1's steps, 0.2.2's colors, 0.2.4's
-        /// Quick access and 0.2.5's screen-off set-up (each where it applies and is wanted: FeatureSteps; the sleep
-        /// animation and Hibernate after the compatibility page turns Enhanced sleep on), the colors first and the
-        /// invitation last.
+        /// Quick access and 0.2.5's Legion Go pages and screen-off set-up (each where it applies and is wanted:
+        /// FeatureSteps; the sleep animation and Hibernate after the compatibility page or the Legion Go's set-up turns
+        /// Enhanced sleep on), the colors first and the invitation last.
         /// </summary>
         private static readonly string[] New021 =
         {
-            FeatureStepIds.Colors, FeatureStepIds.EnhancedSleepCompat, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
+            FeatureStepIds.Colors, FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.EnhancedSleepCompat,
+            FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate,
             FeatureStepIds.PanelOff, FeatureStepIds.AchievementPopups, FeatureStepIds.QuickAccess, FeatureStepIds.Discord,
+        };
+
+        /// <summary>
+        /// 0.2.5's pages on an update from 0.2.1 to 0.2.4, in order, with the sleep animation and Hibernate that follow the
+        /// Legion Go's Enhanced sleep set-up (FeatureSteps shows them only there).
+        /// </summary>
+        private static readonly string[] Legion025 =
+        {
+            FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.LegionEnhancedSleep,
+            FeatureStepIds.SleepAnimation, FeatureStepIds.Hibernate, FeatureStepIds.PanelOff,
         };
 
         /// <summary>0.2.1's once-per-install steps.</summary>
@@ -128,7 +143,10 @@ namespace Scarlett.Tests
         private static readonly string[] Update024 = { FeatureStepIds.QuickAccess };
 
         /// <summary>0.2.5's once-per-install steps.</summary>
-        private static readonly string[] Update025 = { FeatureStepIds.PanelOff };
+        private static readonly string[] Update025 =
+        {
+            FeatureStepIds.LegionControl, FeatureStepIds.LegionPowerLevels, FeatureStepIds.LegionEnhancedSleep, FeatureStepIds.PanelOff,
+        };
 
         /// <summary>Everything a 0.2.1 install has seen: 0.2.0's steps and 0.2.1's.</summary>
         private static readonly string[] Seen021 = Seen020.Concat(Update021).ToArray();
@@ -140,8 +158,9 @@ namespace Scarlett.Tests
             Assert.Equal(
                 new[]
                 {
-                    "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "colors", "enhanced-sleep-compat",
-                    "sleep-animation", "hibernate", "panel-off", "achievement-popups", "quick-access", "discord",
+                    "enhanced-sleep", "hold-shortcuts", "emulated-games", "settings-layout", "colors", "legion-control",
+                    "legion-power-levels", "enhanced-sleep-compat", "legion-enhanced-sleep", "sleep-animation", "hibernate",
+                    "panel-off", "achievement-popups", "quick-access", "discord",
                 },
                 StepIds);
             Assert.Equal(StepIds.Length, StepIds.Distinct().Count());
@@ -213,10 +232,10 @@ namespace Scarlett.Tests
         public void TheUpdateFrom021OffersTheColorsQuickAccessAndTheInvitation()
         {
             Assert.Equal(
-                new[] { FeatureStepIds.Colors, FeatureStepIds.PanelOff, FeatureStepIds.QuickAccess, FeatureStepIds.Discord },
+                Legion025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                 UpdateFlow.Offered(StepIds, Seen021, inviteOff: false));
             Assert.Equal(
-                new[] { FeatureStepIds.Colors, FeatureStepIds.PanelOff, FeatureStepIds.QuickAccess }, UpdateFlow.Offered(StepIds, Seen021, inviteOff: true));
+                Legion025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.QuickAccess), UpdateFlow.Offered(StepIds, Seen021, inviteOff: true));
         }
 
         [Fact]
@@ -225,18 +244,18 @@ namespace Scarlett.Tests
             // 0.2.3 added no step, so its installs have what 0.2.2's have: everything but Quick access.
             var seen023 = Seen021.Concat(Update022).ToArray();
             Assert.Equal(
-                new[] { FeatureStepIds.PanelOff, FeatureStepIds.QuickAccess, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, seen023, inviteOff: false));
-            Assert.Equal(Update025.Concat(Update024), UpdateFlow.Offered(StepIds, seen023, inviteOff: true));
+                Legion025.Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen023, inviteOff: false));
+            Assert.Equal(Legion025.Concat(Update024), UpdateFlow.Offered(StepIds, seen023, inviteOff: true));
             Assert.DoesNotContain(FeatureStepIds.QuickAccess, UpdateFlow.Offered(StepIds, seen023.Concat(Update024), inviteOff: false));
         }
 
         [Fact]
-        public void TheUpdateFrom024OffersTheScreenOffPageOnceBeforeTheInvitation()
+        public void TheUpdateFrom024OffersThe025PagesOnceBeforeTheInvitation()
         {
-            // Every step but the screen-off set-up's: it comes once (where download mode is in use: FeatureSteps), then never again.
+            // Every step but 0.2.5's: the Legion Go pages and the screen-off set-up come once (where they apply: FeatureSteps), then never again.
             var seen024 = StepIds.Except(Update025).ToArray();
-            Assert.Equal(new[] { FeatureStepIds.PanelOff, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, seen024, inviteOff: false));
-            Assert.Equal(Update025, UpdateFlow.Offered(StepIds, seen024, inviteOff: true));
+            Assert.Equal(Legion025.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, seen024, inviteOff: false));
+            Assert.Equal(Legion025, UpdateFlow.Offered(StepIds, seen024, inviteOff: true));
             Assert.Empty(UpdateFlow.Offered(StepIds, seen024.Concat(Update025), inviteOff: true));
         }
 
@@ -273,17 +292,24 @@ namespace Scarlett.Tests
         }
 
         [Fact]
-        public void TheSleepAnimationAndHibernateComeOnlyRightAfterTheCompatibilityPage()
+        public void TheSleepAnimationAndHibernateComeOnlyRightAfterAnEnhancedSleepPage()
         {
-            // Whether or not 0.2.0 saved them as seen: someone that page turns Enhanced sleep on for may never have chosen.
+            // Whether or not 0.2.0 saved them as seen: someone the compatibility page (an Ally) or the Legion Go's set-up
+            // turns Enhanced sleep on for may never have chosen. Each of those pages applies on one device family only, so
+            // the two come straight after the pair.
             foreach (var seen in new string[]?[] { null, Seen020 })
             {
                 var offered = UpdateFlow.Offered(StepIds, seen, inviteOff: true).ToList();
-                int compat = offered.IndexOf(FeatureStepIds.EnhancedSleepCompat);
-                Assert.Equal(AfterSleepCompat, offered.Skip(compat + 1).Take(2));
+                int legion = offered.IndexOf(FeatureStepIds.LegionEnhancedSleep);
+                Assert.Equal(offered.IndexOf(FeatureStepIds.EnhancedSleepCompat) + 1, legion);
+                Assert.Equal(AfterSleepCompat, offered.Skip(legion + 1).Take(2));
             }
-            // Once the compatibility page has been offered, neither comes back.
-            var after = Seen020.Append(FeatureStepIds.EnhancedSleepCompat);
+            // Either page still to come brings them: the Legion Go's after an Ally's compatibility page has been offered.
+            var afterCompat = Seen020.Append(FeatureStepIds.EnhancedSleepCompat).ToList();
+            var offeredLegion = UpdateFlow.Offered(StepIds, afterCompat, inviteOff: true).ToList();
+            Assert.Equal(AfterSleepCompat, offeredLegion.Skip(offeredLegion.IndexOf(FeatureStepIds.LegionEnhancedSleep) + 1).Take(2));
+            // Once both have been offered, neither comes back.
+            var after = afterCompat.Append(FeatureStepIds.LegionEnhancedSleep);
             Assert.All(AfterSleepCompat, id => Assert.DoesNotContain(id, UpdateFlow.Offered(StepIds, after, inviteOff: false)));
         }
 
@@ -297,13 +323,13 @@ namespace Scarlett.Tests
             Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(""), inviteOff: false));
             Assert.Equal(New021, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.1.8"), inviteOff: false));
             Assert.Equal(
-                new[] { FeatureStepIds.Colors, FeatureStepIds.PanelOff, FeatureStepIds.QuickAccess, FeatureStepIds.Discord },
+                Legion025.Prepend(FeatureStepIds.Colors).Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                 UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.1"), inviteOff: false));
             foreach (string from in new[] { "0.2.2", "0.2.3" })
                 Assert.Equal(
-                    new[] { FeatureStepIds.PanelOff, FeatureStepIds.QuickAccess, FeatureStepIds.Discord },
+                    Legion025.Append(FeatureStepIds.QuickAccess).Append(FeatureStepIds.Discord),
                     UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy(from), inviteOff: false));
-            Assert.Equal(new[] { FeatureStepIds.PanelOff, FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.4"), inviteOff: false));
+            Assert.Equal(Legion025.Append(FeatureStepIds.Discord), UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.4"), inviteOff: false));
             Assert.Equal(new[] { FeatureStepIds.Discord }, UpdateFlow.Offered(StepIds, UpdateFlow.SeenBy("0.2.5"), inviteOff: false));
         }
     }

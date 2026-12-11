@@ -8018,4 +8018,91 @@
     <value>Gunakan LaunchBox untuk deskripsi dan karya seni game</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
   </data>
+  <data name="SetupXboxAccountDetail" xml:space="preserve">
+    <value>Lihat teman dan pencapaian Xbox Anda. Metode masuk ini tidak disetujui secara resmi oleh Microsoft sehingga dapat berhenti berfungsi.</value>
+  </data>
+  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
+    <value>Kontrol Scarlett sudah siap di Legion Go 2: mengelola daya serta menggunakan tombol Legion L, Legion R, dan tombol belakang. Fitur ini masih ditandai eksperimental selagi lebih banyak orang mencobanya, sehingga Legion Space tetap mengambil alih kecuali Anda memilih kontrol Scarlett.</value>
+  </data>
+  <data name="SetupLaunchBoxTitle" xml:space="preserve">
+    <value>Detail dari LaunchBox</value>
+  </data>
+  <data name="SetupLaunchBoxDetail" xml:space="preserve">
+    <value>Deskripsi, tangkapan layar, dan karya seni untuk game emulasi dari basis data game LaunchBox. Mengunduh beberapa ratus MB setelah penyiapan selesai.</value>
+  </data>
+  <data name="LegionControlTitle" xml:space="preserve">
+    <value>Biarkan Scarlett mengontrol Legion Go Anda</value>
+  </data>
+  <data name="LegionControlBody" xml:space="preserve">
+    <value>Legion Go Anda masih dikendalikan Legion Space. Dengan kontrol Scarlett, daya, kipas, dan batas pengisian daya diatur dari menu dalam game Scarlett, Command Center, dan Pengaturan. Eksperimental di Legion Go.</value>
+  </data>
+  <data name="LegionControlLevelsDescription" xml:space="preserve">
+    <value>Senyap, Performa, dan Turbo, per game jika Anda mau, dari menu dalam game atau LT / RT. Selanjutnya Anda memilih watt-nya.</value>
+  </data>
+  <data name="LegionControlFan" xml:space="preserve">
+    <value>Kipas, batas pengisian daya, dan pembacaan</value>
+  </data>
+  <data name="LegionControlFanDescription" xml:space="preserve">
+    <value>Pengaturan kipas, batas pengisian daya, serta suhu APU dan kecepatan kipas di overlay dan Command Center.</value>
+  </data>
+  <data name="LegionControlApproval" xml:space="preserve">
+    <value>Satu permintaan administrator</value>
+  </data>
+  <data name="LegionControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett memasang helper kecil dan menutup Legion Space. Persetujuan yang sama memungkinkan Tidur Lanjutan mengikuti tombol daya. Anda dapat mengembalikan kontrol ke Legion Space di Pengaturan.</value>
+  </data>
+  <data name="LegionControlLater" xml:space="preserve">
+    <value>Anda dapat mengubahnya nanti di {0}.</value>
+  </data>
+  <data name="LegionHelperTitle" xml:space="preserve">
+    <value>Perbarui helper Legion Go Scarlett</value>
+  </data>
+  <data name="LegionHelperBody" xml:space="preserve">
+    <value>Scarlett mengontrol Legion Go Anda melalui helper yang dipasang versi lama. Helper di versi ini lebih cepat dan bisa melakukan lebih banyak.</value>
+  </data>
+  <data name="LegionHelperFast" xml:space="preserve">
+    <value>Perubahan langsung</value>
+  </data>
+  <data name="LegionHelperFastDescription" xml:space="preserve">
+    <value>Batas daya berubah dalam hitungan milidetik, bukan beberapa detik, dan tidak lagi tertahan di batas rendah saat game berjalan.</value>
+  </data>
+  <data name="LegionHelperLightDescription" xml:space="preserve">
+    <value>Matikan dan nyalakan lampu di sekitar tombol daya di Pengaturan → Sistem.</value>
+  </data>
+  <data name="LegionHelperApprovalDescription" xml:space="preserve">
+    <value>Windows meminta izin satu kali untuk memasang helper baru. Tidak ada hal lain yang berubah.</value>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Perbarui sekarang</value>
+  </data>
+  <data name="LegionPowerLevelsTitle" xml:space="preserve">
+    <value>Pilih level daya Anda</value>
+  </data>
+  <data name="LegionPowerLevelsBody" xml:space="preserve">
+    <value>Yang dipakai Senyap, Performa, dan Turbo di menu dalam game, Command Center, dan dengan LT / RT. Eksperimental.</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
+    <value>Mode Quiet, Balanced, dan Performance milik Lenovo sendiri, seperti di Legion Space.</value>
+  </data>
+  <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
+    <value>13, 17, dan 25 W, seperti di ROG Ally.</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
+    <value>Firmware Lenovo mengatur kipas untuk setiap mode, dan warna tombol daya menunjukkan modenya, seperti dengan Legion Space.</value>
+  </data>
+  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
+    <value>Level ini berjalan di mode Custom Lenovo dengan watt dari Scarlett. Tombol daya menyala ungu.</value>
+  </data>
+  <data name="LegionPowerLevelsLater" xml:space="preserve">
+    <value>Anda dapat mengubahnya nanti, dan mengatur watt tiap level, di {0}.</value>
+  </data>
+  <data name="LegionSleepBody" xml:space="preserve">
+    <value>Tidur Lanjutan kini berfungsi di Legion Go: tombol daya menjeda game Anda di Quick Resume dan menidurkan perangkat dengan cara Scarlett. Penyiapannya hanya butuh satu menit.</value>
+  </data>
+  <data name="LegionSleepBefore" xml:space="preserve">
+    <value>Windows meminta persetujuan administrator satu kali, kecuali kontrol Scarlett sudah memberikannya. Lalu tekan tombol daya sekali agar Scarlett dapat mengenalinya.</value>
+  </data>
+  <data name="LegionSleepPressNow" xml:space="preserve">
+    <value>Tekan tombol daya dan tunggu 10 detik. Kali ini saja, Legion Go Anda tidur dengan cara normal Windows. Lalu tekan lagi untuk membangunkannya, dan Scarlett akan menyelesaikan penyiapan di sini.</value>
+  </data>
 </root>

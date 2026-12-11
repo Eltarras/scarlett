@@ -237,8 +237,8 @@ namespace Scarlett.Surfaces
             _hints.Children.Add(Hint("B", L10n.Get("Close"), EnhancedSleepGuideViewModel.Close));
         }
 
-        /// <summary>What the line that is current (or failed) asks of the player, or why it failed.</summary>
-        private static string Help(EnhancedSleepStepLine line, EnhancedSleepGuideView view)
+        /// <summary>What the line that is current (or failed) asks of the player, or why it failed. Shared with the update screen's Legion Go page.</summary>
+        internal static string Help(EnhancedSleepStepLine line, EnhancedSleepGuideView view)
         {
             var button = Services.Devices.Handheld.Current.PowerButton;
             return line.Step switch
@@ -261,8 +261,11 @@ namespace Scarlett.Surfaces
             _ => L10n.Get("EnhancedSleepStepReady"),
         };
 
-        /// <summary>A line as the control switch's window draws its steps: ticked, spinning, failed or a dim dot.</summary>
-        private static Grid Line(EnhancedSleepStepLine line)
+        /// <summary>
+        /// A line as the control switch's window draws its steps: ticked, spinning, failed or a dim dot. Shared with the
+        /// update screen's Legion Go page.
+        /// </summary>
+        internal static Grid Line(EnhancedSleepStepLine line)
         {
             var icon = new Grid { Width = 22, Height = 22, VerticalAlignment = VerticalAlignment.Center };
             Color accent = Palette.Accent;

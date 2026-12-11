@@ -2454,4 +2454,91 @@
     <value>Usar LaunchBox para las descripciones y carátulas de los juegos</value>
     <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
   </data>
+  <data name="SetupXboxAccountDetail" xml:space="preserve">
+    <value>Ve a tus amigos y tus logros de Xbox. Microsoft no ha aprobado este inicio de sesión, así que podría dejar de funcionar.</value>
+  </data>
+  <data name="ExperimentalLegionGo2Description" xml:space="preserve">
+    <value>El control de Scarlett está listo en la Legion Go 2: gestiona la energía y usa los botones Legion L, Legion R y los traseros. Sigue marcado como experimental mientras más gente lo prueba, así que Legion Space sigue al mando salvo que elijas el control de Scarlett.</value>
+  </data>
+  <data name="SetupLaunchBoxTitle" xml:space="preserve">
+    <value>Detalles de LaunchBox</value>
+  </data>
+  <data name="SetupLaunchBoxDetail" xml:space="preserve">
+    <value>Descripciones, capturas y carátulas de los juegos emulados desde la base de datos de juegos de LaunchBox. Descarga unos cientos de MB al terminar la configuración.</value>
+  </data>
+  <data name="LegionControlTitle" xml:space="preserve">
+    <value>Deja que Scarlett controle tu Legion Go</value>
+  </data>
+  <data name="LegionControlBody" xml:space="preserve">
+    <value>Legion Space sigue al mando de tu Legion Go. Con Scarlett al mando, la energía, el ventilador y el límite de carga se ajustan desde el menú en juego de Scarlett, Command Center y Ajustes. Experimental en la Legion Go.</value>
+  </data>
+  <data name="LegionControlLevelsDescription" xml:space="preserve">
+    <value>Silencioso, Rendimiento y Turbo, por juego si quieres, desde el menú en juego o con LT / RT. A continuación eliges sus vatios.</value>
+  </data>
+  <data name="LegionControlFan" xml:space="preserve">
+    <value>Ventilador, límite de carga y lecturas</value>
+  </data>
+  <data name="LegionControlFanDescription" xml:space="preserve">
+    <value>Un ajuste del ventilador, un límite de carga, y la temperatura del APU y la velocidad del ventilador en la superposición y en Command Center.</value>
+  </data>
+  <data name="LegionControlApproval" xml:space="preserve">
+    <value>Un aviso de administrador</value>
+  </data>
+  <data name="LegionControlApprovalDescription" xml:space="preserve">
+    <value>Scarlett instala un pequeño asistente y cierra Legion Space. La misma aprobación permite que el Reposo mejorado siga el botón de encendido. Puedes devolver el control a Legion Space en Ajustes.</value>
+  </data>
+  <data name="LegionControlLater" xml:space="preserve">
+    <value>Puedes cambiarlo más tarde en {0}.</value>
+  </data>
+  <data name="LegionHelperTitle" xml:space="preserve">
+    <value>Actualiza el asistente de Legion Go de Scarlett</value>
+  </data>
+  <data name="LegionHelperBody" xml:space="preserve">
+    <value>Scarlett controla tu Legion Go mediante un asistente que instaló una versión anterior. El asistente de esta versión es más rápido y hace más.</value>
+  </data>
+  <data name="LegionHelperFast" xml:space="preserve">
+    <value>Cambios al instante</value>
+  </data>
+  <data name="LegionHelperFastDescription" xml:space="preserve">
+    <value>Los límites de potencia cambian en milisegundos en lugar de unos segundos, y ya no se quedan atascados en un límite bajo mientras se ejecuta un juego.</value>
+  </data>
+  <data name="LegionHelperLightDescription" xml:space="preserve">
+    <value>Apaga y enciende la luz alrededor del botón de encendido en Ajustes → Sistema.</value>
+  </data>
+  <data name="LegionHelperApprovalDescription" xml:space="preserve">
+    <value>Windows pide permiso una vez para instalar el nuevo asistente. No cambia nada más.</value>
+  </data>
+  <data name="UpdateNow" xml:space="preserve">
+    <value>Actualizar ahora</value>
+  </data>
+  <data name="LegionPowerLevelsTitle" xml:space="preserve">
+    <value>Elige tus niveles de energía</value>
+  </data>
+  <data name="LegionPowerLevelsBody" xml:space="preserve">
+    <value>Qué usan Silencioso, Rendimiento y Turbo en el menú en juego, en Command Center y con LT / RT. Experimental.</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoChoice" xml:space="preserve">
+    <value>Los propios modos Silencioso, Equilibrado y Rendimiento de Lenovo, como en Legion Space.</value>
+  </data>
+  <data name="LegionPowerLevelsAsusChoice" xml:space="preserve">
+    <value>13, 17 y 25 W, como en la ROG Ally.</value>
+  </data>
+  <data name="LegionPowerLevelsLenovoPreview" xml:space="preserve">
+    <value>El firmware de Lenovo controla el ventilador en cada modo, y el color del botón de encendido muestra el modo, como con Legion Space.</value>
+  </data>
+  <data name="LegionPowerLevelsAsusPreview" xml:space="preserve">
+    <value>Funcionan en el modo Personalizado de Lenovo con los vatios de Scarlett. El botón de encendido se ilumina en morado.</value>
+  </data>
+  <data name="LegionPowerLevelsLater" xml:space="preserve">
+    <value>Puedes cambiarlo más tarde, y ajustar los vatios de cada nivel, en {0}.</value>
+  </data>
+  <data name="LegionSleepBody" xml:space="preserve">
+    <value>El Reposo mejorado ya funciona en la Legion Go: el botón de encendido pausa tu juego en Reanudación rápida y pone el dispositivo en reposo a la manera de Scarlett. Configurarlo lleva un minuto.</value>
+  </data>
+  <data name="LegionSleepBefore" xml:space="preserve">
+    <value>Windows pide aprobación de administrador una vez, salvo que el control de Scarlett ya la haya dado. Después pulsas el botón de encendido una vez para que Scarlett lo aprenda.</value>
+  </data>
+  <data name="LegionSleepPressNow" xml:space="preserve">
+    <value>Pulsa el botón de encendido y espera 10 segundos. Solo esta vez, tu Legion Go entra en reposo como en Windows. Después vuelve a pulsarlo para despertarla y Scarlett terminará la configuración aquí.</value>
+  </data>
 </root>

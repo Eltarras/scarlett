@@ -76,7 +76,7 @@ namespace Scarlett.Pages
         void PagesChanged();
     }
 
-    internal sealed class FeatureSteps
+    internal sealed partial class FeatureSteps
     {
         internal sealed record Step(
             string Id,
@@ -89,7 +89,9 @@ namespace Scarlett.Pages
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
             SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
             EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
-            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess, PanelOffId = FeatureStepIds.PanelOff;
+            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess, PanelOffId = FeatureStepIds.PanelOff,
+            LegionControlId = FeatureStepIds.LegionControl, LegionPowerLevelsId = FeatureStepIds.LegionPowerLevels,
+            LegionSleepId = FeatureStepIds.LegionEnhancedSleep;
 
         internal static readonly Step[] Catalogue =
         {
@@ -100,7 +102,11 @@ namespace Scarlett.Pages
                 steps => steps.RenderHoldShortcuts(), steps => steps.ApplyHoldShortcuts()),
             // The Library's Emulated section is on every device. Left out once the search finds no emulator and no game.
             new(EmulatedGamesId, _ => true, steps => steps.WantsEmulatedGames,
-                steps => steps.RenderEmulatedGames(), steps => steps.OpenEmulatedGames = steps._findEmulated),
+                steps => steps.RenderEmulatedGames(), steps =>
+                {
+                    steps.OpenEmulatedGames = steps._findEmulated;
+                    steps.GetLaunchBox = steps._setup && steps._launchBox;
+                }),
             // The tile layout for Settings, or the sidebar; in setup simply the choice between the two.
             new(SettingsLayoutId, _ => true, _ => true, steps => steps.RenderSettingsLayout(), steps => steps.ApplySettingsLayout()),
             // 0.2.2: the accent and highlight colors, the update screen's first page after the notes (in setup, right
@@ -108,6 +114,13 @@ namespace Scarlett.Pages
             // Shown everywhere as they are chosen, saved in Apply; PutBackColors undoes the showing if the screen goes
             // away unfinished.
             new(ColorsId, _ => true, _ => true, steps => steps.RenderColors(), steps => steps.ApplyColors()),
+            // 0.2.5, the Legion Go line-up (FeatureSteps.Legion.cs), in this order: Scarlett control, offered where Legion
+            // Space still has the device or an older Scarlett's helper is in place; then the power levels' preset, once
+            // Scarlett is in control or about to be. Update screen only: first-run setup has its Device control page.
+            new(LegionControlId, steps => steps.LegionControlCanRun(steps._host.LivingRoom), steps => steps.WantsLegionControl,
+                steps => steps.RenderLegionControl(), _ => { }),
+            new(LegionPowerLevelsId, steps => steps.LegionPowerLevelsCanRun(steps._host.LivingRoom), steps => steps.WantsLegionPowerLevels,
+                steps => steps.RenderLegionPowerLevels(), steps => steps.ApplyLegionPowerLevels()),
             // 0.2.1: the Enhanced sleep compatibility update, on the Allys without an Xbox button (the ROG Ally and Ally
             // X), whose power button 0.2.0's Enhanced sleep left doing nothing. Update screen only: setup's Enhanced sleep
             // page says the same. Shown whether Enhanced sleep is on or off (those who turned it off should hear that it
@@ -115,6 +128,11 @@ namespace Scarlett.Pages
             // It replaces the "enhanced-sleep-approval" page of 0.2.1's test builds (FeatureStepIds.EnhancedSleepApproval).
             new(EnhancedSleepCompatId, steps => steps.SleepCompatCanRun(steps._host.LivingRoom), _ => true,
                 steps => steps.RenderSleepCompat(), steps => steps.ApplySleepCompat()),
+            // 0.2.5: Enhanced sleep on the Legion Go line-up, walked through to the first press of the power button
+            // (FeatureSteps.Legion.cs). Update screen only, where it isn't on and following the button already: setup has
+            // its own Enhanced sleep page. Hibernate follows it (StepScreen.AfterSleepCompat, WantsHibernate).
+            new(LegionSleepId, steps => steps.LegionSleepCanRun(steps._host.LivingRoom), steps => steps.WantsLegionSleep,
+                steps => steps.RenderLegionSleep(), steps => steps.ApplyLegionSleep()),
             // 0.2.0's sleep animation and Hibernate pages (in setup, after Enhanced sleep: SetupFlow). On the update screen
             // only right after the compatibility page, when it turns Enhanced sleep on for someone who didn't have it on
             // (StepScreen.AfterSleepCompat, WantsSleepAnimation): the animation first, then Hibernate, where the PC can hibernate.
@@ -183,15 +201,22 @@ namespace Scarlett.Pages
 
         /// <summary>After the screen has finished: open "Add emulated games" over Home.</summary>
         internal bool OpenEmulatedGames { get; private set; }
+        /// <summary>Setup's emulated games page asked for LaunchBox's database (MainWindow turns it on after setup).</summary>
+        internal bool GetLaunchBox { get; private set; }
+        /// <summary>The LaunchBox switch on the emulated games page: off until turned on (a download of a few hundred MB).</summary>
+        private bool _launchBox;
 
         /// <summary>
         /// Start from the current settings, before the first page. <paramref name="asksEnhancedSleep"/>: the Enhanced
         /// sleep page is among the pages (see <see cref="WantsSleepAnimation"/>). <paramref name="asksSleepCompat"/>: the
-        /// update screen has the Enhanced sleep compatibility page.
+        /// update screen has the Enhanced sleep compatibility page. <paramref name="asksLegionSleep"/>: the update screen
+        /// offers the Legion Go's Enhanced sleep set-up.
         /// </summary>
-        internal void Load(ScarlettSettingsData settings, bool asksEnhancedSleep, bool preview = false, bool asksSleepCompat = false)
+        internal void Load(ScarlettSettingsData settings, bool asksEnhancedSleep, bool preview = false, bool asksSleepCompat = false,
+            bool asksLegionSleep = false)
         {
             PutBackColors();
+            LoadLegion(settings, preview, asksLegionSleep);
             _enhancedSleep = settings.EnhancedSleep;
             _sleepAnswer = null;
             _asksEnhancedSleep = asksEnhancedSleep;
@@ -215,6 +240,8 @@ namespace Scarlett.Pages
             _accent = ColorChoices.Accents[ColorChoices.IndexOf(ColorChoices.Accents, Appearance.Accent)];
             _highlight = ColorChoices.Highlights[ColorChoices.IndexOf(ColorChoices.Highlights, Appearance.Highlight)];
             OpenEmulatedGames = false;
+            GetLaunchBox = false;
+            _launchBox = false;
         }
 
         internal UIElement Render(string id) => Get(id).Render(this);
@@ -553,8 +580,11 @@ namespace Scarlett.Pages
         internal bool HibernateCanRun(bool livingRoom) =>
             SleepCanRun(livingRoom) && (PowerActions.CanHibernate || (_setup && PreviewHasSleep));
 
-        /// <summary>The Hibernate page comes and goes with Enhanced sleep's answer, like the animation page.</summary>
-        internal bool WantsHibernate => WantsSleepAnimation;
+        /// <summary>
+        /// The Hibernate page comes and goes with Enhanced sleep's answer, like the animation page; on a Legion Go it
+        /// follows the Enhanced sleep set-up page instead (without the animation page).
+        /// </summary>
+        internal bool WantsHibernate => WantsSleepAnimation || (!_setup && WantsLegionSleep && _asksLegionSleep && (_sleepAnswer ?? true));
 
         /// <summary>
         /// Off, Standard and Adaptive, with the selected one spelled out on the right as beside the setting's own
@@ -590,12 +620,14 @@ namespace Scarlett.Pages
             })
             {
                 int index = browse.Count;
+                // After the Legion Go's Enhanced sleep set-up, Adaptive is the suggestion.
+                string? badge = AdaptiveSuggested && mode == HibernatePlanner.Adaptive ? L10n.Get("Recommended") : null;
                 var button = _host.Choice(label, null, false, () =>
                 {
                     _hibernate = mode;
                     DebugLogger.Log($"{_log} Hibernate: {mode}");
                     _host.Next();
-                });
+                }, badge);
                 void Browse()
                 {
                     if (index < browse.Count && ReferenceEquals(browse[index].Button, button))
@@ -607,9 +639,10 @@ namespace Scarlett.Pages
                 list.Children.Add(button);
             }
             page.Children.Add(list);
-            int start = Math.Max(0, Array.IndexOf(HibernatePlanner.Modes, _hibernate));
+            string first = AdaptiveSuggested && _hibernate == HibernatePlanner.Off ? HibernatePlanner.Adaptive : _hibernate;
+            int start = Math.Max(0, Array.IndexOf(HibernatePlanner.Modes, first));
             _host.InitialFocus = browse[start].Button;
-            ShowPreview(_hibernate, start);
+            ShowPreview(first, start);
             _host.SetHint(L10n.Get("AConfirmBBack") + "   ·   " + L10n.Format("UpdateHibernateLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, preview);
         }
@@ -764,6 +797,16 @@ namespace Scarlett.Pages
             var page = Heading(L10n.Get("UpdateEmulatedTitle"), L10n.Get(tour ? "SetupEmulatedBody" : "UpdateEmulatedBody"));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateEmulatedWhere"), L10n.Get("UpdateEmulatedWhereDescription")));
             page.Children.Add(OnboardingPage.Benefit(L10n.Get("UpdateEmulatedHow"), L10n.Get("UpdateEmulatedHowDescription")));
+            // Descriptions and artwork for them from LaunchBox's games database: off unless turned on, as it is a large
+            // download, which starts once setup is over (MainWindow, ShellPage.GetLaunchBoxMetadata). Setup only: this
+            // page is never on the update screen, where Settings → Library → Metadata has it.
+            if (_setup && !SettingsStore.Data.LaunchBoxMetadataEnabled)
+            {
+                var launchBox = OnboardingPage.DetailRow(L10n.Get("SetupLaunchBoxTitle"), L10n.Get("SetupLaunchBoxDetail"), "\ue8f1",
+                    OnboardingPage.Switch(L10n.Get("SetupLaunchBoxTitle"), _launchBox, on => _launchBox = on));
+                launchBox.Margin = new Thickness(0, 10, 0, 0);
+                page.Children.Add(launchBox);
+            }
             bool look = _findEmulatedAnswer ?? true;
             var lookNow = _host.AddAction(L10n.Get("UpdateEmulatedLook"), () => AnswerEmulated(true), primary: look);
             var notNow = _host.AddAction(L10n.Get("NotNow"), () => AnswerEmulated(false), primary: !look);

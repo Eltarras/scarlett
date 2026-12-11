@@ -140,6 +140,7 @@ namespace Scarlett.Pages
         public void Hide()
         {
             _requestedDeviceControl = null;
+            EndXboxSignIn();
             _input?.Stop();
             StopPreviewSwap();
             // Leaving setup unfinished (Scarlett's setup screen taking over) leaves the saved colors, not ones only previewed.
@@ -257,7 +258,9 @@ namespace Scarlett.Pages
             var details = Heading(_detected.LocalizedName,
                 _detected.IsExperimental ? L10n.Get("ExperimentalDeviceSupport") : _detected.LocalizedDetail,
                 L10n.Get("RecognizedYourHandheld"));
-            details.Children.Add(Text(LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
+            // The Go 2's control has been brought up to the Ally's; the other Legions' is still untried.
+            details.Children.Add(Text(LegionModel.Current?.Id == "legion-go-2" ? L10n.Get("ExperimentalLegionGo2Description")
+                : LegionModel.Current != null ? L10n.Get("ExperimentalLegionDescription")
                 : _detected.IsExperimental ? L10n.Get("ExperimentalDeviceDescription")
                 : L10n.Get("ScarlettUsesModelShowRightControls"), TypeRamp.Subtitle, Muted));
             var buttons = new StackPanel { Spacing = 9, Margin = new Thickness(0, 14, 0, 0) };
@@ -525,7 +528,7 @@ namespace Scarlett.Pages
             return page;
         }
 
-        private static ToggleSwitch Switch(string name, bool enabled, Action<bool> update)
+        internal static ToggleSwitch Switch(string name, bool enabled, Action<bool> update)
         {
             var toggle = new ToggleSwitch
             {
@@ -656,6 +659,9 @@ namespace Scarlett.Pages
         /// <summary>After setup: open "Add emulated games" on Home once the welcome tour is over.</summary>
         internal bool OpenEmulatedGames => _features.OpenEmulatedGames;
 
+        /// <summary>After setup: turn LaunchBox metadata on and download its database (asked on the emulated games page).</summary>
+        internal bool GetLaunchBox => _features.GetLaunchBox;
+
         private void Next()
         {
             _error = null;
@@ -724,7 +730,7 @@ namespace Scarlett.Pages
                 ShowAccount(AccountPage.Epic);
                 return;
             }
-            if (IsShowingAccount(AccountPage.Steam) || IsShowingAccount(AccountPage.Epic))
+            if (IsShowingAccount(AccountPage.Steam) || IsShowingAccount(AccountPage.Epic) || IsShowingAccount(AccountPage.Xbox))
             {
                 ShowAccount(AccountPage.List);
                 return;

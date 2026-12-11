@@ -69,6 +69,12 @@ namespace Scarlett.Services.Devices
             PowerService.Reapply();
         }
 
+        public IReadOnlyList<int> PresetWatts(string preset)
+        {
+            var (min, max) = Limits;
+            return LegionPowerLevelRules.Watts(preset, null, Firmware, min, max);
+        }
+
         public void SetWatts(string level, int watts)
         {
             if (Watts(level) is not int now) return;
