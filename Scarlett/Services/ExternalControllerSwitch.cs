@@ -396,7 +396,8 @@ namespace Scarlett.Services
                     if (!ScarlettInFront()) return;
                     lock (Gate) _hinted.Add(id);
                     DebugLogger.Log($"[ExternalController] {(name.Length == 0 ? "a controller" : name)} ({id}) is a generic game controller, not a gamepad: built-in controls left on");
-                    Say(() => L10n.Format("GenericControllerConnected", string.IsNullOrWhiteSpace(name) ? L10n.Get("AnotherController") : name));
+                    // Not by name: Windows names such a controller only "HID-compliant game controller".
+                    Say(() => L10n.Get("GenericControllerConnected"));
                 }
             }
             catch (Exception ex) { DebugLogger.Log($"[ExternalController] couldn't list the game controllers: {ex.Message}"); }

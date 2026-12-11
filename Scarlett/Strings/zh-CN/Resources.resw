@@ -6714,7 +6714,7 @@
     <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
   </data>
   <data name="GenericControllerConnected" xml:space="preserve">
-    <value>{0} 以通用控制器方式连接，大多数游戏和 Scarlett 都无法使用。请改用其 USB 适配器或 Xbox 模式连接。</value>
-    <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode); {0} is its name, or AnotherController</comment>
+    <value>有控制器以通用控制器方式连接，大多数游戏和 Scarlett 都无法使用。请改用其 USB 适配器或 Xbox 模式连接。</value>
+    <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode, which Windows names only "HID-compliant game controller")</comment>
   </data>
 </root>
