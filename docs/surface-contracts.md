@@ -11,6 +11,10 @@ reachable with a controller; the validator checks them before a theme is applied
 column is empty take none. An action returns false when it had nothing to do (the first tile and Previous, an index out
 of range), so a layout can bind it to a button without checking first.
 
+A feed of items (or of one item) gives items of one kind, which a layout's templates read by field: games, store games
+or friends (docs/layout-renderer.md, "Item fields"). The kind is in each feed's row below. An action whose argument is
+an item takes it from a layout's list or carousel of that kind: its pick.
+
 Feed IDs, action IDs and contribution point IDs are separate namespaces: `settings.category` is both Settings' feed of
 the category open and the contribution point for categories.
 
@@ -23,8 +27,9 @@ the category open and the contribution point for categories.
 | Game Pass | `game-pass` | `GamePassViewModel` | Layout |
 | Store | `store` | `StoreViewModel` | Layout |
 | Friends | `friends` | `FriendsViewModel` | Layout |
-| Game page, its media viewer and loading screen | `game-page`, `media-viewer` | `GamePageViewModel`, `LaunchViewModel` | Layout |
+| Game page, its media viewer and loading screen | `game-page`, `media-viewer`, `launch` | `GamePageViewModel`, `LaunchViewModel` | Layout |
 | Settings frame | `settings` (a panel, no surface ID) | `SettingsViewModel` | Layout |
+| Side panels | `panel` (no surface ID) | none | Layout |
 | In-game menu | `game-menu` | `GameMenuViewModel` | Layout |
 | Living-room menus | `livingroom` (panels, no surface ID) | `LivingRoomViewModel` | Tokens only |
 | Welcome tour | `tour` | `WelcomeTourViewModel` | Tokens only |
@@ -39,13 +44,13 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `home.games` | The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile follows them. |
+| `home.games` | The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile follows them. Games. |
 | `home.selected` | The tile picked: its place in the row (the Full library tile is the place after the last game). |
-| `home.hero` | The game the hero shows, or none on the Full library tile. |
+| `home.hero` | The game the hero shows, or none on the Full library tile. One game. |
 | `home.on-game` | Whether the tile picked is a game (not the Full library tile). Scarlett Default's Home reads it in its moves: Up from the row and the strip reaches the hero's buttons only on a game. |
 | `home.quick-resume.in-row` | Whether Quick Resume shares the row. |
-| `home.quick-resume.placement` | Where Quick Resume goes: `Row`, `Strip` (small cards above the row) or `Dock` (a panel beside the hero). |
-| `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. |
+| `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. Games. |
+| `home.quick-resume.placement` | Where Quick Resume goes: `row`, `strip` (small cards above the row) or `dock` (a panel beside the hero), the words a `when`'s `is` compares. |
 | `home.quick-resume.selected` | The card picked there. |
 
 Actions:
@@ -73,7 +78,7 @@ Feeds:
 | `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows) and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `downloads`, `hidden` (when something is hidden). |
 | `library.section` | The ID of the entry picked. |
 | `library.counts` | How many games or apps each entry lists, by ID. |
-| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Downloads lists the downloads instead (the view's). |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Downloads lists the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title). |
 | `library.sort` | The sort: Recent, Alphabetical or Most played. |
 | `library.store` | The store the list is filtered to, or none. |
 | `library.stores` | The stores the filter offers. |
@@ -84,7 +89,7 @@ Actions:
 | --- | --- | --- | --- |
 | `library.section.previous`, `library.section.next` | | Move along the rail. | Yes |
 | `library.section.select` | place (int) | Pick an entry of the rail by its place. | No |
-| `library.open` | tile | Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game. | Yes |
+| `library.open` | tile (a `library.tiles` item, or its tag) | Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game. | Yes |
 | `library.sort.set` | sort | Sort the list. | Yes |
 | `library.store.set` | store, or none | Filter the list by store. | No |
 | `library.search` | text | Search the library. | No |
@@ -98,19 +103,20 @@ Feeds:
 | ID | Gives |
 | --- | --- |
 | `gamepass.loading` | The catalog is loading. |
-| `gamepass.front` | The featured block: what's leaving and coming. |
+| `gamepass.front` | The featured block: what's leaving and coming. Store games: the feature, then leaving, then coming. |
 | `gamepass.shelves` | The shelves: recommended from the games you play, "Because you played", the curated lists, the biggest genres, every game. |
-| `gamepass.search.results` | The games matching the search, or none while nothing is searched. |
+| `gamepass.games` | The games the shelves show, shelf by shelf, in one list. Store games. |
+| `gamepass.search.results` | The games matching the search, or none while nothing is searched. Store games. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `gamepass.open` | tile | Open a game's page, or a shelf's View all grid. | Yes |
+| `gamepass.open` | tile (a store game) | Open a game's page, or a shelf's View all grid. | Yes |
 | `gamepass.all` | | Open every game in a grid. | Yes |
 | `gamepass.search` | text | Filter the catalog. | No |
 
-Moving along and between shelves is the `carousel` primitive's own, so actions take the tile they act on.
+Moving along and between shelves is the `shelves` primitive's own, so actions take the tile they act on.
 
 ## Store (`store`)
 
@@ -119,15 +125,16 @@ Feeds:
 | ID | Gives |
 | --- | --- |
 | `store.loading` | The shelves are loading. |
-| `store.front` | The featured block, picked from the shelves. |
+| `store.front` | The featured block, picked from the shelves. Store games: the feature, the two spots, then the deals. |
 | `store.sections` | The shelves (each previewing a few games and ending with View all), with the search results above them while there are any. |
+| `store.games` | The games the shelves show (the search results' first), shelf by shelf, in one list. Store games. |
 | `store.search.status` | What the search last did: searching, found how many, or failed. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `store.open` | tile | Open a game's page, or a shelf's View all grid. | Yes |
+| `store.open` | tile, or a store game | Open a game's page, or a shelf's View all grid. | Yes |
 | `store.search` | text | Search every store now. | No |
 | `store.search.typed` | text | Search once typing pauses. | No |
 
@@ -137,11 +144,12 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `friends.people` | Everyone in the list, in order: playing, online, then offline (those with a known last game first). |
-| `friends.playing`, `friends.online`, `friends.offline` | The three groups. |
+| `friends.people` | Everyone in the list, in order: playing, online, then offline (those with a known last game first). Friends. |
+| `friends.playing`, `friends.online`, `friends.offline` | The three groups. Friends. |
 | `friends.filters` | The services the filter offers. |
 | `friends.filter` | The service the list is filtered to, or none. |
-| `friends.selected` | The friend picked. |
+| `friends.selected` | The friend picked. One friend. |
+| `friends.selected.place` | The friend picked: their place in `friends.people`. |
 
 Actions:
 
@@ -186,7 +194,10 @@ Actions:
 
 Focus IDs: `gamepage.about` for the description, `gamepage.media:` and a place for a screenshot or trailer.
 
-### Loading screen (`LaunchViewModel`, behind the game page)
+### Loading screen (`launch`, `LaunchViewModel`, inside the game page)
+
+A surface of its own since the game page was drawn from its layout: the page places it (`gamepage.launch`) and it is
+arranged inside that place from its own layout.
 
 Feeds:
 
@@ -228,6 +239,12 @@ Actions:
 Focus ID: `settings.` and the category's ID. The rows inside a category are the `padList` primitive's. A category's rows are
 its `settings.rows` groups, one after the other (below).
 
+## Side panels (`panel`)
+
+No feeds or actions: the panels (Settings, ≡ Options, Sort and filter, confirmations, pickers) have no view model. A
+layout arranges a panel's title, the extra content above its list, its list (the `padList` primitive) and its hints;
+each panel's rows and what they do are its opener's.
+
 ## In-game menu (`game-menu`)
 
 Feeds:
@@ -267,6 +284,9 @@ Actions:
 | `gamemenu.full-menu` | | Y in Quick access over a library game with the in-game menu on: close it and open the full in-game menu. | No |
 
 Focus ID: `gamemenu.` and the tab's ID, then `:` and the cursor's place (`gamemenu.performance:0`).
+
+Quick access's card is laid out as a surface of its own, `quick-access` (docs/layout-renderer.md), drawn from this
+model with the same feeds and actions, as the media viewer is drawn from the game page's.
 
 The tabs, the Game tab's buttons and the quick tiles are the menu's built-in entries (`GameMenuEntries`, in
 `GameMenuViewModel.cs`): each has the ID above, an order hint a hundred apart (tabs `game` 0, `performance` 100,
@@ -393,6 +413,7 @@ What Scarlett registers on the contribution registry at startup (`Scarlett/HostA
 | `nav.tab` | The settings | `home` (0), `library` (100), `game-pass` (200, unless Hide Game Pass), `store` (300, unless Hide Store), `friends` (400, unless Hide Friends) |
 | `settings.category` | The layout | Rail by order hint: `home` (0), `performance` (100), `inGame` (200), `overlay` (300), `quickResume` (400), `sleep` (450, hub only), `library` (500), `storage` (600), `accounts` (700), `controller` (800), `desktopControlsSettings` (900), `system` (1000), `updates` (1100). Hub by its own order: `home` (0), `quickResume` (100), `sleep` (200), `inGame` (300), `overlay` (400), `performance` (500), `controller` (600), `desktopControlsSettings` (700), `library` (800), `storage` (900), `accounts` (1000), `system` (1100), `updates` (1200). |
 | `settings.rows` | The layout | A group of rows of one category, by the category's ID, in order within it: `home.look` (0), `home.tabs` (100), `home.jumpBackIn` (200) in `home`; `performance.control` (0), `performance.graphics` (100), `performance.losslessScaling` (200), `performance.power` (300) in `performance`; `inGame` (0), `inGame.quickAccess` (100) in `inGame`; `overlay` (0), `overlay.frameCounter` (100), `overlay.whatEachStyleShows` (200) in `overlay`; `quickResume` (0), `quickResume.onHome` (100), `quickResume.clips` (200), `quickResume.sleep` (300, rail only) in `quickResume`; `sleep` (0) in `sleep`; `library.sources` (0), `library.add` (100), `library.display` (200), `library.maintenance` (300) in `library`; `storage.drives` (0), `storage.installedGames` (100) in `storage`; `accounts` (0), `accounts.apiKeys` (100) in `accounts`; `desktopControls` (0) in `desktopControlsSettings`; `system.colors` (0), `system.device` (100), `system.stickLighting` (200) in `system`; `updates` (0), `updates.about` (100) in `updates`. `controller` has none: its page is its own. |
+| `home.shelf` | Where Quick Resume goes and how many games are in it | `quickResumeDock` (0, the panel, with the panel placement), `quickResumeStrip` (100, the strip, with the strip placement), `quickResumeRow` (200, Quick Resume's group at the start of the row, with the row placement), each only with games in Quick Resume; `recent` (300, the games played last in the row, always). Each names the piece of Home's layout that draws it. No plugin can add one yet (where its shelf goes in a layout is phase 6). |
 | `library.collection` | The rail (how many games and apps are hidden) | `installed` (0), `allGames` (100), `emulated` (200), `apps` (400, its tiles shaped `icon`), `hidden` (600, while something is hidden). The fixed pages aren't contributions and go among them by their own places: `achievements` (300, while time played shows) and `downloads` (500); a collection with the same hint comes before a fixed page. |
 | `gamepage.action` | The copy picked and whether it downloads | The game page's buttons after the main one (which isn't a contribution): `gamepage.store` (100, when there's a copy and it isn't downloading), `gamepage.options` (200, unless it downloads), `gamepage.download.pause` (300) and `gamepage.download.cancel` (400, both while it downloads). The point shares its ID with the feed of the button the cursor is on; the two don't meet. |
 | `game.action` | What ≡ Options is open for | A library game: `play` (0), `power` (100), `desktopControls` (200), `artwork` (300), `details` (350), `launchOptions` (400), `rename` (500), `changeProgram` (550, added by hand), `hide` (600), `achievements` (700), `refreshArtwork` (800), `installFolder` (900), `remove` (1000), `uninstall` (1100). A store game: `playInstalled` (0), `downloadStatus` (100), `pauseDownload` (200), `cancelDownload` (300), `install` (400). The details under them aren't contributions. |

@@ -12,6 +12,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <!-- Checks the bundled themes against the generated theme schemas (ThemeSchemaTests). Tests only. -->
+    <PackageReference Include="JsonSchema.Net" Version="7.4.0" />
   </ItemGroup>
 
   <!-- Compile the launcher's platform-independent sources without loading WinUI. -->
@@ -22,6 +24,7 @@
     <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
+    <Compile Include="../Scarlett/Services/BannerFit.cs" Link="Services/BannerFit.cs" />
     <Compile Include="../Scarlett/Services/ArtToneMath.cs" Link="Services/ArtToneMath.cs" />
     <Compile Include="../Scarlett/Services/Library/IconTileMath.cs" Link="Library/IconTileMath.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
@@ -111,6 +114,8 @@
     <Compile Include="../Scarlett/Services/Sleep/SleepHistoryFile.cs" Link="Sleep/SleepHistoryFile.cs" />
     <Compile Include="../Scarlett/Services/Sleep/SleepAnimation.cs" Link="Sleep/SleepAnimation.cs" />
     <Compile Include="../Scarlett/Services/Sleep/PanelOffRules.cs" Link="Sleep/PanelOffRules.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/PanelOffSetupRules.cs" Link="Sleep/PanelOffSetupRules.cs" />
+    <Compile Include="../Scarlett/Services/Sleep/PanelOffSetupScript.cs" Link="Sleep/PanelOffSetupScript.cs" />
     <Compile Include="../Scarlett/Services/Sleep/DarkPower.cs" Link="Sleep/DarkPower.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryStatus.cs" Link="Downloads/LegendaryStatus.cs" />
     <Compile Include="../Scarlett/Services/Downloads/LegendaryOwned.cs" Link="Downloads/LegendaryOwned.cs" />
@@ -132,6 +137,7 @@
     <Compile Include="../Scarlett/Surfaces/Library/LibraryViewModel.cs" Link="Surfaces/LibraryViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/Library/LibraryCollections.cs" Link="Surfaces/LibraryCollections.cs" />
     <Compile Include="../Scarlett/Surfaces/Home/HomeViewModel.cs" Link="Surfaces/HomeViewModel.cs" />
+    <Compile Include="../Scarlett/Surfaces/Home/HomeShelves.cs" Link="Surfaces/HomeShelves.cs" />
     <Compile Include="../Scarlett/Surfaces/GamePage/GamePageViewModel.cs" Link="Surfaces/GamePageViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/LivingRoom/LivingRoomViewModel.cs" Link="Surfaces/LivingRoomViewModel.cs" />
     <Compile Include="../Scarlett/Surfaces/GameMenu/GameMenuViewModel.cs" Link="Surfaces/GameMenuViewModel.cs" />
@@ -162,16 +168,37 @@
     <Compile Include="../Scarlett/Layout/LayoutCatalog.cs" Link="Layout/LayoutCatalog.cs" />
     <Compile Include="../Scarlett/Layout/LayoutValidator.cs" Link="Layout/LayoutValidator.cs" />
     <Compile Include="../Scarlett/Layout/PackageFiles.cs" Link="Layout/PackageFiles.cs" />
+    <Compile Include="../Scarlett/Layout/PackageLimits.cs" Link="Layout/PackageLimits.cs" />
+    <Compile Include="../Scarlett/Layout/PackageArchive.cs" Link="Layout/PackageArchive.cs" />
+    <Compile Include="../Scarlett/Extensions/ThemeIndex.cs" Link="Extensions/ThemeIndex.cs" />
+    <Compile Include="../Scarlett/Extensions/ThemeStore.cs" Link="Extensions/ThemeStore.cs" />
+    <Compile Include="../Scarlett/Extensions/OfficialThemes.cs" Link="Extensions/OfficialThemes.cs" />
     <Compile Include="../Scarlett/Layout/ThemeLoader.cs" Link="Layout/ThemeLoader.cs" />
     <Compile Include="../Scarlett/Layout/LayoutResolver.cs" Link="Layout/LayoutResolver.cs" />
     <Compile Include="../Scarlett/Layout/HomeLayout.cs" Link="Layout/HomeLayout.cs" />
     <Compile Include="../Scarlett/Layout/ShellLayout.cs" Link="Layout/ShellLayout.cs" />
+    <Compile Include="../Scarlett/Layout/LibraryLayout.cs" Link="Layout/LibraryLayout.cs" />
+    <Compile Include="../Scarlett/Layout/FriendsLayout.cs" Link="Layout/FriendsLayout.cs" />
+    <Compile Include="../Scarlett/Layout/GameMenuLayout.cs" Link="Layout/GameMenuLayout.cs" />
+    <Compile Include="../Scarlett/Layout/QuickAccessLayout.cs" Link="Layout/QuickAccessLayout.cs" />
+    <Compile Include="../Scarlett/Layout/StoreLayout.cs" Link="Layout/StoreLayout.cs" />
+    <Compile Include="../Scarlett/Layout/GamePassLayout.cs" Link="Layout/GamePassLayout.cs" />
+    <Compile Include="../Scarlett/Layout/SettingsLayout.cs" Link="Layout/SettingsLayout.cs" />
+    <Compile Include="../Scarlett/Layout/PanelLayout.cs" Link="Layout/PanelLayout.cs" />
     <Compile Include="../Scarlett/Layout/ItemFields.cs" Link="Layout/ItemFields.cs" />
     <Compile Include="../Scarlett/Layout/LayoutValues.cs" Link="Layout/LayoutValues.cs" />
     <Compile Include="../Scarlett/Layout/ThemeTokens.cs" Link="Layout/ThemeTokens.cs" />
+    <Compile Include="../Scarlett/Theming/WidgetTheme.cs" Link="Theming/WidgetTheme.cs" />
     <Compile Include="../Scarlett/Layout/SurfaceLayout.cs" Link="Layout/SurfaceLayout.cs" />
     <Compile Include="../Scarlett/Layout/HomeRegions.cs" Link="Layout/HomeRegions.cs" />
     <Compile Include="../Scarlett/Layout/FocusManager.cs" Link="Layout/FocusManager.cs" />
+    <Compile Include="../Scarlett/Layout/LayoutGeometry.cs" Link="Layout/LayoutGeometry.cs" />
     <Compile Include="../Scarlett/Layout/ScreenRegions.cs" Link="Layout/ScreenRegions.cs" />
+    <Compile Include="../Scarlett/Layout/GamePageLayout.cs" Link="Layout/GamePageLayout.cs" />
+    <Compile Include="../Scarlett/Layout/MediaViewerLayout.cs" Link="Layout/MediaViewerLayout.cs" />
+    <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
+    <Compile Include="../Scarlett/Layout/CarouselWindow.cs" Link="Layout/CarouselWindow.cs" />
+    <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
+    <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
   </ItemGroup>
 </Project>

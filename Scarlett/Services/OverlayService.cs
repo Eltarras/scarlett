@@ -82,6 +82,10 @@ namespace Scarlett.Services
                 SettingsStore.Data.OverlayFpsAdded = true;
                 SettingsStore.Save();
             }
+            // The theme's values as they are now (a theme's start-up values are in place by now), and again whenever the
+            // accent family or the highlight changes: the paint only reads them.
+            _look = new Look();
+            Palette.Changed += () => _look = new Look();
             _thread = new Thread(Run) { IsBackground = true, Name = "Scarlett overlay" };
             _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
@@ -275,12 +279,24 @@ namespace Scarlett.Services
 
         // ── Content ─────────────────────────────────────────────────────
 
-        // Read at every paint: the accent is the user's choice and can change while the HUD is up (Palette.Changed is
-        // raised on Scarlett's UI thread, not this one).
-        private static Color Green => GdiPalette.From(Palette.Accent);
+        /// <summary>
+        /// The theme's values the HUD draws with (docs/layout-renderer.md, "The overlay and the widget"): the accent (the
+        /// frame rate and battery), text, the shade of the pill behind it and its corners, the dim labels (overlayLight)
+        /// and the callout (power). Made on Scarlett's UI thread when they change and swapped in whole; a paint reads the
+        /// one in place once. The metric colours (<see cref="Palette.Hud"/>) are data colours and stay Scarlett's.
+        /// </summary>
+        private sealed class Look
+        {
+            public readonly Color Accent = GdiPalette.From(Palette.Accent), Text = GdiPalette.From(Palette.Text),
+                Pill = GdiPalette.From(Palette.Shade, Opacity.Pill), Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text),
+                Callout = GdiPalette.From(Palette.Callout);
+            public readonly float Radius = (float)Shape.RadiusMedium;
+        }
+
+        private static volatile Look _look = new();
+
         private static readonly Color Blue = GdiPalette.From(Palette.Hud.Blue), Pink = GdiPalette.From(Palette.Hud.Pink),
-            Yellow = GdiPalette.From(Palette.Callout), Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate),
-            Dim = GdiPalette.From(Palette.OverlayLight, Opacity.Text);
+            Orange = GdiPalette.From(Palette.Hud.Orange), Purple = GdiPalette.From(Palette.Hud.Purple), Slate = GdiPalette.From(Palette.Hud.Slate);
 
         private static string? Num(JsonObject m, string key, string format, string unit) =>
             m[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d.ToString(format) + unit : null;
@@ -310,7 +326,7 @@ namespace Scarlett.Services
             LosslessRate(f.Fps) is string shown ? $"{f.Fps}/{shown}" : f.Fps.ToString();
 
         /// <summary>(label, value, colour) for each chosen item, in catalog order.</summary>
-        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m)
+        private static List<(string L, string V, Color C)> Items(List<string> chosen, JsonObject m, Look look)
         {
             bool temps = chosen.Contains("temp");
             string Load(string load, string temp) =>
@@ -320,13 +336,13 @@ namespace Scarlett.Services
             {
                 switch (id)
                 {
-                    case "fps": list.Add(("FPS", FpsService.Current() is { } f ? FpsText(f) : "—", Green)); break;
+                    case "fps": list.Add(("FPS", FpsService.Current() is { } f ? FpsText(f) : "—", look.Accent)); break;
                     case "cpu": list.Add(("CPU", Load("cpu", "cpuT"), Blue)); break;
                     case "gpu": list.Add(("GPU", Load("gpu", "gpuT"), Pink)); break;
-                    case "apu": list.Add(("APU", Num(m, "apu", "0.0", " W") ?? "—", Yellow)); break;
+                    case "apu": list.Add(("APU", Num(m, "apu", "0.0", " W") ?? "—", look.Callout)); break;
                     case "draw": list.Add(("TOTAL", Num(m, "draw", "0.0", " W") ?? "—", Orange)); break;
                     case "ram": list.Add(("RAM", Num(m, "ram", "0.0", " GB") ?? "—", Purple)); break;
-                    case "bat": list.Add(("BAT", Battery(m), Green)); break;
+                    case "bat": list.Add(("BAT", Battery(m), look.Accent)); break;
                     case "fan": list.Add(("FAN", Num(m, "fan", "0", "") ?? "—", Slate)); break;
                 }
             }
@@ -336,6 +352,7 @@ namespace Scarlett.Services
         private static Bitmap Render(ScarlettSettingsData d, JsonObject m)
         {
             float scale = GetDpiForSystem() / 96f * (d.OverlaySize == "S" ? 0.85f : d.OverlaySize == "L" ? 1.25f : 1f);
+            var look = _look;
             using var label = new Font(TypeRamp.GdiFamily, 9.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
             using var value = new Font(TypeRamp.GdiFamilySemibold, 12.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
             using var big = new Font(TypeRamp.GdiFamily, 26f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -354,21 +371,21 @@ namespace Scarlett.Services
                 {
                     // Just the values, in each item's colour; FPS as "60 FPS".
                     var parts = new List<(string T, Font F, Color C, float Dy)>();
-                    foreach (var (l, v, c) in Items(chosen, m))
+                    foreach (var (l, v, c) in Items(chosen, m, look))
                     {
                         if (l == "FPS")
                         {
                             if (FpsService.Current() is not { } fr) continue;
-                            parts.Add(((parts.Count > 0 ? "   " : "") + FpsText(fr), value, Green, 0));
-                            parts.Add((" FPS", label, Dim, 3.5f * scale));
+                            parts.Add(((parts.Count > 0 ? "   " : "") + FpsText(fr), value, look.Accent, 0));
+                            parts.Add((" FPS", label, look.Dim, 3.5f * scale));
                         }
                         else parts.Add(((parts.Count > 0 ? "   " : "") + v, value, c, 0));
                     }
                     if (parts.Count == 0)
                     {
                         // Only FPS chosen and nothing to count yet: show power, APU / total.
-                        parts.Add((Num(m, "apu", "0.0", "") ?? "—", value, Yellow, 0));
-                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, GdiPalette.From(Palette.Text), 0));
+                        parts.Add((Num(m, "apu", "0.0", "") ?? "—", value, look.Callout, 0));
+                        parts.Add((" / " + (Num(m, "draw", "0.0", " W") ?? "—"), value, look.Text, 0));
                     }
                     var placed = new List<(string T, Font F, Color C, float Dy, float X)>();
                     float x = pad;
@@ -379,7 +396,7 @@ namespace Scarlett.Services
                 }
                 case "row":
                 {
-                    var items = Items(chosen, m);
+                    var items = Items(chosen, m, look);
                     float x = pad;
                     var layout = new List<(string L, string V, Color C, float X, float LW)>();
                     foreach (var (l, v, c) in items)
@@ -394,14 +411,14 @@ namespace Scarlett.Services
                         foreach (var it in layout)
                         {
                             Text(g, it.L, label, it.C, it.X, pad + 3.5f * scale);
-                            Text(g, it.V, value, GdiPalette.From(Palette.Text), it.X + it.LW, pad);
+                            Text(g, it.V, value, look.Text, it.X + it.LW, pad);
                         }
                     });
                     break;
                 }
                 case "compact":
                 {
-                    var items = Items(chosen, m);
+                    var items = Items(chosen, m, look);
                     float lw = items.Count == 0 ? 0 : items.Max(i => Measure(i.L, label).Width) + 12 * scale;
                     float vw = items.Count == 0 ? 0 : items.Max(i => Measure(i.V, value).Width);
                     w = Math.Max(pad * 2 + lw + vw, 40 * scale); h = pad * 2 + Math.Max(1, items.Count) * row;
@@ -411,7 +428,7 @@ namespace Scarlett.Services
                         {
                             Text(g, items[i].L, label, items[i].C, pad, pad + i * row + 3.5f * scale);
                             float vx = pad + lw + vw - Measure(items[i].V, value).Width;
-                            Text(g, items[i].V, value, GdiPalette.From(Palette.Text), vx, pad + i * row);
+                            Text(g, items[i].V, value, look.Text, vx, pad + i * row);
                         }
                     });
                     break;
@@ -432,10 +449,10 @@ namespace Scarlett.Services
                     }
                     // Lossless Scaling's frame generation: what it puts on screen, under the game's rate in the headline.
                     string? lsShown = fps is { } fl ? LosslessRate(fl.Fps) : null;
-                    Group("LOSSLESS SCALING", Green, (lsShown != null, L10n.Get("OverlayOnScreen"), $"{lsShown} FPS · {LosslessScaling.FrameGenNow}×"));
+                    Group("LOSSLESS SCALING", look.Accent, (lsShown != null, L10n.Get("OverlayOnScreen"), $"{lsShown} FPS · {LosslessScaling.FrameGenNow}×"));
                     Group("CPU", Blue, (Has("cpu"), L10n.Get("Load"), Num(m, "cpu", "0", "%") ?? "—"), (Has("cpu") && temps, L10n.Get("Temp"), Num(m, "cpuT", "0", " °C") ?? "—"));
                     Group("GPU", Pink, (Has("gpu"), L10n.Get("Load"), Num(m, "gpu", "0", "%") ?? "—"), (Has("gpu") && temps, L10n.Get("Temp"), Num(m, "gpuT", "0", " °C") ?? "—"));
-                    Group("POWER", Yellow, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
+                    Group("POWER", look.Callout, (Has("apu"), "APU", Num(m, "apu", "0.0", " W") ?? "—"), (Has("draw"), L10n.Get("TotalDraw"), Num(m, "draw", "0.0", " W") ?? "—"), (Has("bat"), L10n.Get("BatteryLevel"), Battery(m)));
                     Group("SYSTEM", Purple, (Has("ram"), "RAM", (Num(m, "ram", "0.0", "") ?? "—") + " / " + (Num(m, "ramTotal", "0", " GB") ?? "—")), (Has("fan"), L10n.Get("Fan"), Num(m, "fan", "0", " RPM") ?? "—"));
                     w = 220 * scale;
                     var bigSize = apu == null ? SizeF.Empty : Measure(apu, big);
@@ -445,8 +462,8 @@ namespace Scarlett.Services
                     {
                         if (apu != null)
                         {
-                            Text(g, apu, big, fps != null ? Green : Yellow, pad, pad);
-                            Text(g, unit, label, Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
+                            Text(g, apu, big, fps != null ? look.Accent : look.Callout, pad, pad);
+                            Text(g, unit, label, look.Dim, pad + bigSize.Width + 4 * scale, pad + bigSize.Height - 16 * scale);
                         }
                         float y = y0;
                         foreach (var gr in groups)
@@ -455,8 +472,8 @@ namespace Scarlett.Services
                             y += row;
                             foreach (var (k, v) in gr.Rows)
                             {
-                                Text(g, k, value, Dim, pad, y);
-                                Text(g, v, value, GdiPalette.From(Palette.Text), w - pad - Measure(v, value).Width, y);
+                                Text(g, k, value, look.Dim, pad, y);
+                                Text(g, v, value, look.Text, w - pad - Measure(v, value).Width, y);
                                 y += row;
                             }
                             y += 4 * scale;
@@ -470,8 +487,8 @@ namespace Scarlett.Services
             using var gfx = Graphics.FromImage(bmp);
             gfx.SmoothingMode = SmoothingMode.AntiAlias;
             gfx.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            using (var bg = new SolidBrush(GdiPalette.From(Palette.Shade, Opacity.Pill)))
-            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), (float)Shape.RadiusMedium * scale))
+            using (var bg = new SolidBrush(look.Pill))
+            using (var path = Rounded(new RectangleF(0, 0, bmp.Width, bmp.Height), look.Radius * scale))
                 gfx.FillPath(bg, path);
             foreach (var dr in draws) dr(gfx);
             return bmp;

@@ -83,8 +83,8 @@ namespace Scarlett.Theming
         public static Color AccentMuted { get; internal set; } = WindowsAccent(UIColorType.AccentLight1, 0x73BD83);
         /// <summary>Accent on a dim screen (sleep and download progress). Windows: SystemAccentColorDark1.</summary>
         public static Color AccentDim { get; internal set; } = WindowsAccent(UIColorType.AccentDark1, 0x3C9A4A);
-        /// <summary>Xbox's brand green: Game Pass actions. Fixed, like the store colors.</summary>
-        public static Color XboxGreen { get; } = Rgb(0x107C10);
+        /// <summary>Xbox's brand green: Game Pass actions. A theme token (xboxGreen), though Scarlett Default keeps the brand's.</summary>
+        public static Color XboxGreen { get; internal set; } = Rgb(0x107C10);
         /// <summary>Play button fill.</summary>
         public static Color ButtonPrimary { get; internal set; } = Rgb(0xF2F2F2);
         /// <summary>Light fill of a selected tab, menu option, segment or switch knob.</summary>

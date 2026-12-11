@@ -19,6 +19,14 @@ draw while a PlayStation pad is connected — come from **PS5 Button Icons and C
 button discs, because Scarlett draws its own ring around each prompt; the black marks are the
 pack's own. Nothing else is altered.
 
+Download mode switches the built-in screen off with the **Virtual Display Driver**
+(<https://github.com/VirtualDrivers/Virtual-Display-Driver>), licensed **MIT**. The driver files
+(`Assets/VirtualDisplay`: `MttVDD.inf`, `MttVDD.dll`, `MttVDD.cat`) are the project's signed release
+26.12.3, signed by SignPath Foundation, unmodified. Scarlett installs the driver only when you approve
+its screen-off set-up (one administrator prompt, from the update screen or **Settings**), keeps the
+virtual display switched off except while download mode has the screen dark, and removes it again with
+**Remove the screen-off set-up** in Settings.
+
 ## Code adapted from other projects
 
 Scarlett's Legion Go helper (`Scarlett/Services/Power/LegionScripts.cs`) and the code around it

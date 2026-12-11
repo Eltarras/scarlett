@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Scarlett.Controls;
 using Scarlett.HostApi;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Power;
@@ -29,14 +30,18 @@ namespace Scarlett.Surfaces
         /// <summary>Where the next Settings opened at the top opens instead (<see cref="OpenNextAt"/>).</summary>
         private SettingsView.Position? _nextStart;
 
+        private readonly LayoutPlan _layout;
+
         /// <param name="host">The shell, which gets the keyboard focus back when a page closes.</param>
         /// <param name="panels">The panels Settings opens on.</param>
         /// <param name="contributions">The registry the Settings categories and their rows are on.</param>
-        public SettingsSurface(IShellHost host, PanelStack panels, ContributionRegistry contributions)
+        /// <param name="layout">Settings' layout, resolved once when the shell is built, which every Settings view is drawn from.</param>
+        public SettingsSurface(IShellHost host, PanelStack panels, ContributionRegistry contributions, LayoutPlan layout)
         {
             _host = host;
             _panels = panels;
             _contributions = contributions;
+            _layout = layout;
         }
 
         /// <summary>Settings' view while Settings is the top panel (with a page of its own open or not), otherwise null.</summary>
@@ -128,7 +133,7 @@ namespace Scarlett.Surfaces
         private void ShowView(PadPanel panel, SettingsView.Position? start)
         {
             bool hub = HubLayout;
-            var view = new SettingsView(panel, () => Build(hub), _model, hub, start)
+            var view = new SettingsView(panel, () => Build(hub), _model, _layout, hub, start)
             {
                 Device = Device,
             };

@@ -51,7 +51,13 @@ namespace Scarlett.Surfaces
             string? art = g.LocalHero ?? entry?.Thumb;
             if (art != null)
             {
-                try { grid.Children.Add(new Image { Source = new BitmapImage(new Uri(art)), Stretch = Stretch.UniformToFill }); } catch { }
+                try
+                {
+                    var image = new Image { Source = new BitmapImage(new Uri(art)), Stretch = Stretch.UniformToFill };
+                    if (art == g.LocalHero) grid.Children.Add(Banner(image, grid));
+                    else grid.Children.Add(image); // a frame of the game has the screen's own shape: it fills it
+                }
+                catch { }
             }
             grid.Children.Add(new Border
             {
@@ -103,6 +109,28 @@ namespace Scarlett.Surfaces
             Root.Children.Add(grid);
             _resumeTransition = grid;
             grid.Opacity = 1;
+        }
+
+        /// <summary>
+        /// The game's banner across the top of the screen as Home shows it, at the same size and with the same fade
+        /// below, instead of stretched over the whole screen (which showed only its middle, zoomed in).
+        /// </summary>
+        private Grid Banner(Image image, Grid screen)
+        {
+            image.VerticalAlignment = VerticalAlignment.Top;
+            var band = new Grid { VerticalAlignment = VerticalAlignment.Top, Children = { image } };
+            band.Children.Add(new Border
+            {
+                Background = new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
+                    GradientStops = { new GradientStop { Color = Palette.Background, Offset = 0 }, new GradientStop { Color = Palette.Alpha(Palette.Background, 0), Offset = 0.6 } },
+                },
+            });
+            void Fit(double width, double height) { if (width > 0 && height > 0) band.Height = BannerFit.Height(width, height); }
+            Fit(Root.ActualWidth, Root.ActualHeight); // the screen has no size of its own until it is laid out
+            screen.SizeChanged += (_, e) => Fit(e.NewSize.Width, e.NewSize.Height);
+            return band;
         }
 
         /// <summary>The screen fades, after <paramref name="delayMs"/>, and goes.</summary>

@@ -1,4 +1,5 @@
 using Scarlett.Services;
+using Scarlett.Surfaces;
 using System;
 using System.Collections.Generic;
 
@@ -37,11 +38,22 @@ namespace Scarlett.Layout
                         Strip ??= id;
                         _axes[id] = PlanOrientation.Horizontal;
                         break;
+                    // Quick Resume's games drawn by the layout itself, in a carousel across or a list: Home drives it as
+                    // the strip, with its own Quick Resume actions.
+                    case "carousel" or "list" when Strip == null && node != null && node.Binds.GetValueOrDefault("items") == HomeViewModel.QuickResumeFeed:
+                        Strip = id;
+                        _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
+                            ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
+                        break;
                     case "part" when region.Name == HomeLayout.Dock:
                         Dock ??= id;
                         _axes[id] = PlanOrientation.Vertical;
                         break;
                 }
+                // Any other list or carousel the layout draws steps along its own axis through its bound actions too.
+                if (region.Type is "list" or "carousel" && node != null && !_axes.ContainsKey(id))
+                    _axes[id] = region.Type == "list" && node.Orientation != PlanOrientation.Horizontal
+                        ? PlanOrientation.Vertical : PlanOrientation.Horizontal;
             }
         }
 
@@ -51,7 +63,10 @@ namespace Scarlett.Layout
         /// <summary>The hero's buttons: Play (or Resume, Return to game) at place 0, Options at 1.</summary>
         public string? Buttons { get; }
 
-        /// <summary>Quick Resume's strip above the row, and its panel at the right; Home's setting picks which shows.</summary>
+        /// <summary>
+        /// Quick Resume's strip above the row (or a carousel or list of its games the layout draws instead), and its
+        /// panel at the right; Home's setting picks which shows.
+        /// </summary>
         public string? Strip { get; }
         public string? Dock { get; }
 
@@ -60,8 +75,9 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// The step a region runs itself for a direction along its axis: <c>previous</c> or <c>next</c> (Up / Down on a
-        /// list running down and on the panel, Left / Right on the row and the strip), or null when the direction isn't
-        /// along it. The hero's buttons have none here: Home moves between Play and Options itself.
+        /// list running down and on the panel, Left / Right on the row, the strip and any carousel), or null when the
+        /// direction isn't along it. The hero's buttons and a layout's buttons have none here: Home moves between Play and
+        /// Options itself.
         /// </summary>
         public string? Inside(string region, PadButton button)
         {

@@ -373,6 +373,16 @@ namespace Scarlett.Surfaces
         Scarlett.Layout.FocusGraph Focus { get; }
     }
 
+    /// <summary>
+    /// A screen drawn from a theme's layout, which hands the shell its drawing so the regions the layout draws itself (a
+    /// button, a list, a carousel from its tile) run what they bind to A, X, Y and ≡ (<see cref="Scarlett.Layout.Rendering.RenderedLayout.Press"/>).
+    /// Null while the screen is drawn from Scarlett Default's layout, which has no such region, so a press costs what it did.
+    /// </summary>
+    internal interface ILayoutSurface
+    {
+        Scarlett.Layout.Rendering.RenderedLayout? Drawn { get; }
+    }
+
     /// <summary>A screen whose picked game ≡ Options is for (Home's hero, the tile under the cursor on the Library, Game Pass and the Store).</summary>
     internal interface IOptionsSurface
     {

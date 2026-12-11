@@ -2,6 +2,7 @@ using Microsoft.UI.Dispatching;
 using Scarlett.Models;
 using Scarlett.Services.Devices;
 using Scarlett.Services.Power;
+using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,6 +37,19 @@ namespace Scarlett.Services
         private static int? _brightness;
         private static DateTime _brightnessRead;
         private static int _brightnessSet; // counts the widget's changes, so a slow read doesn't put back the value from before one
+
+        private static volatile WidgetTheme? _theme;
+
+        /// <summary>
+        /// A theme's values for the widget (Theming/WidgetTheme.cs), or null while no theme gives any. Written into
+        /// state.json as its "theme" block by the writes that happen anyway, never causing one; null writes no block, so
+        /// the file is as it was under Scarlett Default. Set on the UI thread when a theme's values are applied.
+        /// </summary>
+        internal static WidgetTheme? Theme
+        {
+            get => _theme;
+            set => _theme = value;
+        }
 
         /// <summary>Raised by the "menu" command: acts like a Command Center button press.</summary>
         public static event Action? MenuRequested;
@@ -661,6 +675,9 @@ namespace Scarlett.Services
                         ["desk"] = DesktopState(),
                         ["err"] = _lastError,
                     };
+                    // A theme's values, already resolved against the player's choices. Older widgets don't read it and
+                    // keep following "accent" and "highlight" above.
+                    if (_theme is { } theme) state["theme"] = theme.ToJson();
                     return state;
         }
 

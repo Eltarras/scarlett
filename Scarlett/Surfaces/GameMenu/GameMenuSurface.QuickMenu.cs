@@ -774,10 +774,11 @@ namespace Scarlett.Surfaces
             hints.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(hints, 1);
             foot.Children.Add(hints);
-            // A hairline over it: the tab's rows scroll under the foot's edge, not into the clock and the hints.
+            // A hairline over it: the tab's rows scroll under the foot's edge, not into the clock and the hints. The layout
+            // sets it apart from what is above it (quickaccess.json).
             return new Border
             {
-                Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(0, 12, 0, 0), Child = foot,
+                Padding = new Thickness(0, 12, 0, 0), Child = foot,
                 BorderBrush = Paint(Palette.LightAt(Theming.Opacity.Hairline)), BorderThickness = new Thickness(0, 1, 0, 0),
             };
         }

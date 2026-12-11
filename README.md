@@ -56,8 +56,10 @@ ROG Ally to sleep with almost no battery drain.
   source pill and shows the **Jump back in** heading only when it separates games in the same row as Quick Resume.
 - **Enhanced sleep and hibernate (ROG Ally; experimental on the Legion Go).** Windows standby keeps draining the
   battery while the device sleeps. Turn on **Settings → Quick Resume → Enhanced sleep** and the power button
-  suspends your games before the device sleeps, or keeps running downloads going with the screen off and sleeps
-  when they finish.
+  suspends your games before the device sleeps, or keeps running downloads going with the screen dark and sleeps
+  when they finish. After a one-time set-up (**Turn the screen off** under **Download mode**, one administrator
+  approval), download mode switches the screen off completely; without it, it shows a black screen at the lowest
+  brightness.
   **Hibernate** (experimental) then saves everything in memory to the drive and cuts all power, so the device
   uses almost no battery however long it sleeps, with your suspended games still ready to resume.
   **Standard hibernate** cuts power about a minute after every sleep. **Adaptive hibernate** learns when and how
@@ -250,6 +252,14 @@ and choose **Check for updates** to download and install it. To have Scarlett in
 **Install updates automatically** there: it updates when you're back on Home with no game running.
 Scarlett verifies the installer from GitHub and opens setup to update the app and widget in place.
 You can also run the installer from a newer release directly.
+
+### Uninstall
+
+If download mode turns the screen off on your device, remove that set-up first: **Settings → Quick Resume →
+Remove the screen-off set-up** (**Settings → Sleep** in the tile layout). Windows can't run Scarlett's clean-up
+when the app is uninstalled, so otherwise a disabled virtual display driver, two scheduled tasks, a folder in
+Program Files and the driver signer's certificate among the trusted publishers stay behind. Then uninstall Scarlett
+from Windows Settings → **Apps → Installed apps**.
 
 ## Build from source
 

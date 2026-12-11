@@ -167,6 +167,11 @@ namespace Scarlett.Services.Devices
         string NeedsApprovalKey => "EnhancedSleepNeedsApproval";
         /// <summary>The resource key of the line under Settings' Set up Enhanced sleep row.</summary>
         string SetUpDescriptionKey => "SetUpEnhancedSleepDescription";
+        /// <summary>
+        /// Download mode's screen-off through the virtual display (Sleep.PanelOff) was proven on this device: the panel
+        /// truly off while the system stays awake. Only then is its set-up (Sleep.PanelOffSetup) offered.
+        /// </summary>
+        bool PanelOffProven => false;
     }
 
     /// <summary>The lights around the sticks, where Scarlett knows how to set them.</summary>
