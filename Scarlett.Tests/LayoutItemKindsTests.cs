@@ -82,10 +82,11 @@ namespace Scarlett.Tests
         /// <summary>The problems at the node itself or under it: the test layouts leave the screens' other Required actions out on purpose.</summary>
         private static List<LayoutProblem> At_(List<LayoutProblem> problems) => problems.Where(p => p.Path.StartsWith(At, StringComparison.Ordinal)).ToList();
 
+        /// <summary>The one error at the node or under it, at <paramref name="path"/>; warnings there (a list with no pick of its own) don't count.</summary>
         private static LayoutProblem OnlyError(List<LayoutProblem> problems, string path)
         {
-            var mine = At_(problems);
-            Assert.True(mine.Count == 1 && mine[0].IsError && mine[0].Path == path, $"Expected one error at {path}:\n{string.Join("\n", problems)}");
+            var mine = At_(problems).Where(p => p.IsError).ToList();
+            Assert.True(mine.Count == 1 && mine[0].Path == path, $"Expected one error at {path}:\n{string.Join("\n", problems)}");
             return mine[0];
         }
 
