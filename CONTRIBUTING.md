@@ -176,10 +176,25 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
   (`[AllyButtons] Legion: LegionL`). If a button does nothing, those lines say why. The Legion Go S is the
   least certain here.
 - Legion Go and Legion Go 2: what happens with one or both controllers detached, and in FPS mode?
+- The back buttons (Y1 to Y3, M1 to M3) and the wheel's click don't do anything yet, but each press should show
+  in the log as `[AllyButtons] Legion: Y1` and so on. Which line does each button give?
+- For anything that shows no line, switch on the developer button log: create an empty file named
+  `dev-button-log` (no extension) in
+  `%LOCALAPPDATA%\Packages\Scarlett_yzt3y8c8yzts0\LocalState\`, then close Scarlett fully and start it again.
+  Every change in the controller's button bytes is then logged as `[AllyButtons] raw legion …`, with what
+  Scarlett made of it. Press each button once, slowly, and send the log. Delete the file to switch it off.
+
+**5. Stick lighting and vibration**
+
+- Settings → Controller → Stick lighting: do the colour, brightness and effect change the lights, through
+  Windows (the default on the Legion Go 2) and with **Set the lights → On the controller**?
+- Adjust vibration (below the controller picture): do Off, Low, Medium and High feel different? Does going
+  back to 100% give the strength you had before?
+- The log lines start with `[Lighting]` and `[Legion]`: each command sent, and whether the controller took it.
 - With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
   of the way?
 
-**5. Anything else**
+**6. Anything else**
 
 - Anything that felt wrong, slow or risky, even if you can't explain it. Screenshots of setup on the device
   are welcome.

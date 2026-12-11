@@ -136,15 +136,22 @@ What is there, untested:
   Legion Go S) or 35 W (Legion Go 2). This needs Scarlett control, which stops Legion Space's background
   service and apps and asks for administrator approval when you switch.
 - **Legion L and Legion R**, while Scarlett is in control: Legion L opens the Library, Legion R opens
-  Scarlett's menu, over a game or in Scarlett.
+  Scarlett's menu, over a game or in Scarlett. The Legion Go 2's controller reports them differently from the
+  original Legion Go's; Scarlett reads both, but the Go 2's button positions are inferred, not seen pressed.
+- **Stick lighting**, as on the Ally. On the Legion Go 2 the controller is a Windows Dynamic Lighting device, so
+  its lights are set through Windows by default, or on the controller with Lenovo's own commands if you pick that.
+- **Vibration strength** on the Legion Go and Go 2: Off, Low, Medium or High, as a default and per game.
 - **A drawing of the device**, front and top, in setup and Controller settings.
 
 What is missing:
 
 - **Controller remapping.** Scarlett can't change what the buttons send on a Legion Go, including the back
   and side buttons (Y1 to Y3, M1 to M3). Set them up in Legion Space before switching to Scarlett control.
-  Settings → Controller only offers a keyboard key per button.
-- **Controller features**: gyro, FPS mode, the touchpad, vibration strength, stick dead zones and lighting.
+  Settings → Controller only offers a keyboard key per button. Scarlett reads the back buttons, but they don't
+  do anything in Scarlett yet.
+- **Controller features**: FPS mode, the touchpad, stick dead zones and trigger ranges, and the Legion Go S's
+  vibration. Gyro aiming uses the tablet's own gyroscope where Windows lists one (it does on the Legion Go 2),
+  not the controllers' own, so it follows the tablet even with a controller detached.
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
 - **Lenovo's thermal modes and fan control.** Quiet, Balanced and Performance in Scarlett are watt presets
