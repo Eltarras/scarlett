@@ -272,14 +272,19 @@ namespace ScarlettWidget
             _state = s;
             _stateWritten = written;
             _waiting = s == null && opening;
-            // Scarlett's color choices: the focus ring is the highlight the user picked (Settings → System → Colors).
-            // Older Scarlett versions don't send them, which counts as the defaults.
-            if (s != null) Palette.ApplyChoices(s.Str("accent"), s.Str("highlight"));
+            // A theme's values, as Scarlett applied them: only a Scarlett that has a theme in use sends them, and one
+            // without (or an older Scarlett) counts as none, the widget's own values. New ones build the page again.
+            bool restyled = s != null && ThemeValues.Use(s.Obj("theme"));
+            // Scarlett's color choices: the focus ring is the highlight the user picked (Settings → System → Colors), under
+            // a theme's accent and highlight where it gives them. Older Scarlett versions don't send them, which counts as
+            // the defaults.
+            if (s != null) ThemeValues.ShowColors(s.Str("accent"), s.Str("highlight"));
 
             string key = LayoutKey(s);
-            if (key != _layoutKey)
+            if (key != _layoutKey || restyled)
             {
                 _layoutKey = key;
+                if (restyled) ApplyPalette();
                 Build();
             }
             else if (!Palette.FocusRing.Equals(_ringColor) || !Palette.Accent.Equals(_accentColor))
