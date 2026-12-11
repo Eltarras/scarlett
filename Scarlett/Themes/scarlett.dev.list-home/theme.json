@@ -28,12 +28,14 @@
   "templates": {
     "game-list-row": "templates/game-list-row.json",
     "game-details-pane": "templates/game-details-pane.json",
-    "game-carousel-tile": "templates/game-carousel-tile.json"
+    "game-carousel-tile": "templates/game-carousel-tile.json",
+    "store-game-tile": "templates/store-game-tile.json"
   },
   "layouts": {
     "shell": "layouts/shell.json",
     "home": "layouts/home.json",
     "library": "layouts/library.json",
+    "store": "layouts/store.json",
     "panel": "layouts/panel.json"
   }
 }

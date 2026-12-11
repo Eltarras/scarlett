@@ -147,7 +147,7 @@ namespace Scarlett.Tests
             {
                 var result = sources.Resolve(surface, resolve);
                 Assert.Empty(result.Problems.Select(p => p.ToString()));
-                bool own = surface is "library" or "panel";
+                bool own = surface is "library" or "store" or "panel";
                 Assert.Equal(own ? DevId : null, result.DrawnFrom);
                 // A layout the theme inherits is taken from Scarlett Default's own load, named as Scarlett Default names it.
                 Assert.False(result.Plan!.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal), surface);

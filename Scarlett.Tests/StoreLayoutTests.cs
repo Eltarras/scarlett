@@ -144,14 +144,94 @@ namespace Scarlett.Tests
             Assert.Empty(problems.Select(p => p.ToString()));
         }
 
+        // ── The development theme's Store ─────────────────────────────────────
+
+        /// <summary>
+        /// The development theme draws the Store's games as a carousel of its own between the search bar and the shelves,
+        /// from a small JSON tile (the name, the price, the wide art), keeping its own pick, with A opening the game.
+        /// </summary>
         [Fact]
-        public void TheDevelopmentThemeGetsScarlettDefaultsStore()
+        public void TheDevelopmentStoreDrawsItsGamesAsACarouselAboveTheShelves()
         {
+            var loaded = ThemeLoader.LoadAndValidate(Find(DevId)!, Find);
+            Assert.Empty(loaded.Problems.Select(p => p.ToString()));
             var result = StoreLayout.Build(Find(DevId)!, Find);
             Assert.Empty(result.Problems.Select(p => p.ToString()));
-            Assert.Equal(DevId, result.Theme!.Id);
-            Assert.Equal("scarlett.default/layouts/store.json", result.Plan!.File);
-            LibraryLayoutTests.AssertSame(DefaultStore().Root, result.Plan.Root);
+            var plan = result.Plan!;
+            Assert.Equal("layouts/store.json", plan.File);
+
+            // The header row, the carousel's row as tall as its tiles, and the shelves; every piece once, under the IDs the
+            // shell's code reads, starting on the shelves (StoreLayout.Check, which Build ran).
+            Assert.Equal(new[] { Px(44), Auto, Star(1) }, plan.Root.Rows);
+            Assert.All(StoreLayout.Placed(plan), placed => Assert.Equal(1, placed.Value));
+            Assert.Equal(new[] { ScreenRegions.Search, "games", ScreenRegions.Main }, plan.Regions.Select(r => r.Id));
+            Assert.Equal(ScreenRegions.Main, plan.FocusStart);
+
+            var games = plan.Find("games")!;
+            Assert.Equal(("carousel", 1, "store-game-tile", 14d), (games.Type, games.Placement.Row, games.Template, games.Spacing));
+            Assert.Equal("store.games", games.Binds["items"]);
+            Assert.False(games.Binds.ContainsKey("selected")); // the Store keeps no place for it: the carousel keeps its own pick
+            Assert.Equal("store.games", games.When!.Feed);
+            var tile = plan.Templates["store-game-tile"];
+            Assert.Equal((240d, 135d), (tile.Root.Placement.Width, tile.Root.Placement.Height));
+
+            // A on the carousel opens its picked game: the shell runs store.open with it.
+            var region = plan.Regions.Single(r => r.Id == "games");
+            Assert.True(region.Generic);
+            Assert.Equal("activate", region.ButtonFor(PadButton.A));
+            Assert.Equal(new[] { "activate" }, LayoutCatalog.ItemTakers(StoreLayout.Surface, "store.games", region.Buttons));
+            Assert.Contains("store.open", region.Carries);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TheDevelopmentStoresMovesGoBetweenTheSearchBarTheCarouselAndTheShelves(bool carousel)
+        {
+            var plan = StoreLayout.Build(Find(DevId)!, Find).Plan!;
+            // The carousel shows only while the Store has games to show; without it the moves go past it.
+            var focus = FocusManagerTests.Cursor(FocusGraph.FromPlan(plan, showing: id => id != "games" || carousel));
+            var main = new FocusSpot(false, ScreenRegions.Main);
+            var games = new FocusSpot(false, "games");
+            var search = new FocusSpot(false, ScreenRegions.Search);
+
+            Assert.Equal(carousel ? "games" : ScreenRegions.Search, Go(focus, main, PadButton.Up));
+            Assert.Equal(carousel ? "games" : ScreenRegions.Main, Go(focus, search, PadButton.Down));
+            Assert.Equal(ScreenRegions.Main, Go(focus, search, PadButton.B));
+            if (carousel)
+            {
+                Assert.Equal(ScreenRegions.Search, Go(focus, games, PadButton.Up));
+                Assert.Equal(ScreenRegions.Main, Go(focus, games, PadButton.Down));
+                // Past the carousel's ends nothing is named: it stays (B is the Store's own: it clears a search or goes Home).
+                Assert.Equal("stay", Go(focus, games, PadButton.Left));
+                Assert.Equal("stay", Go(focus, games, PadButton.Right));
+            }
+            // Up from the search bar goes on to the header, as Scarlett Default's does.
+            Assert.Equal("power", Go(focus, search, PadButton.Up));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TheDevelopmentStoresRequiredActionsAndTheHeaderAreInReachInsideItsFrame(bool downloads)
+        {
+            var frame = ShellLayout.Build(Find(DevId)!, Find).Plan!;
+            var plan = StoreLayout.Build(Find(DevId)!, Find).Plan!;
+            var focus = new FocusManager(FocusGraph.FromPlan(frame, showing: id => id != "downloads" || downloads));
+            focus.Show(StoreLayout.Focus(plan));
+
+            var reached = LayoutProofTests.Walk(focus);
+            Assert.Equal(
+                (downloads ? new[] { "downloads", "power", "settings" } : new[] { "power", "settings" })
+                    .Concat(new[] { "games", ScreenRegions.Main, ScreenRegions.Search }),
+                reached.OrderBy(s => !s.InFrame).ThenBy(s => s.Region, StringComparer.Ordinal).Select(s => s.Region));
+            var regions = plan.Regions.ToDictionary(r => r.Id!);
+            var carried = reached.Where(s => !s.InFrame).SelectMany(s => regions[s.Region].Carries).ToHashSet(StringComparer.Ordinal);
+            var required = LayoutCatalog.Surfaces[StoreLayout.Surface].Actions.Where(a => a.Required).Select(a => a.Id).ToList();
+            Assert.NotEmpty(required);
+            Assert.All(required, action => Assert.True(carried.Contains(action), $"{action} is out of reach."));
+            // The carousel's own store.open counts, now that the Store runs what a region it doesn't supply binds.
+            Assert.Contains("store.open", regions["games"].Carries);
         }
 
         [Fact]
