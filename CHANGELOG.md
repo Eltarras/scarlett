@@ -5,12 +5,7 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
-- **Scarlett speaks Brazilian Portuguese.** The launcher is translated; choose it in Settings → System →
-  Language, or it is used by itself when Windows is in Portuguese (Brazil).
-- **Steam achievements in your language.** Their names and descriptions follow Scarlett's language when the game
-  has them, and stay in English when it doesn't.
-
-## 0.2.4 (2026-12-10)
+## 0.2.4 (2026-12-11)
 
 - **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center
   (or the button you set as the menu button) opens Scarlett's own card beside the game, which keeps running:
@@ -44,6 +39,12 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     opens, and puts it back when the switch goes off or Scarlett closes. With the switch off the swipe is Windows'
     and opens Game Bar as before. On handhelds whose touch screen Scarlett can read; not yet on displays that are
     turned from the panel's own orientation.
+- **Scarlett speaks Brazilian Portuguese.** The launcher is translated; choose it in Settings → System →
+  Language, or it is used by itself when Windows is in Portuguese (Brazil). Translated by
+  [hayahsc3](https://github.com/hayahsc3) in [#135](https://github.com/Eltarras/scarlett/pull/135).
+- **Steam achievements in your language.** Their names and descriptions follow Scarlett's language when the game
+  has them, and stay in English when it doesn't. By [hayahsc3](https://github.com/hayahsc3) in
+  [#135](https://github.com/Eltarras/scarlett/pull/135).
 - **A game or app closed outside Scarlett is no longer shown as open.** Scarlett checks that it is still there when
   it lists or starts it, and starting one that was gone no longer waits half a minute first.
 - **The Xbox app's icon is white on green again** in Scarlett, as its tiles used to be.
