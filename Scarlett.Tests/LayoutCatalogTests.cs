@@ -64,7 +64,7 @@ namespace Scarlett.Tests
         }
 
         private static HomeViewModel HomeModel() =>
-            new(() => new List<Game>(), () => new List<Game>(), () => 10, () => QuickResumePlacement.Row, _ => { }, _ => { }, () => { });
+            new(() => new List<Game>(), () => new List<Game>(), () => 10, () => QuickResumePlacement.Row, new ContributionRegistry(), _ => { }, _ => { }, () => { });
 
         private static LibraryViewModel LibraryModel()
         {

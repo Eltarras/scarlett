@@ -179,14 +179,16 @@ namespace Scarlett.Surfaces
         private bool _rowAway;
         private bool _dockSizeHooked;
 
-        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, HomeParts ui)
+        public HomeSurface(IShellHost host, HomeFeed feed, FriendsFeed friends, ContributionRegistry registry, HomeParts ui)
         {
             _host = host;
             _feed = feed;
             _friends = friends;
             _ui = ui;
+            // Home's own shelves (home.shelf); the model and the strip ask the registry which of them show.
+            HomeShelves.Register(registry);
             _model = new HomeViewModel(HomeFeed.QuickResumeGames, () => LibraryService.Recent, () => SettingsStore.Data.RecentCount,
-                () => HomeFeed.Placement, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
+                () => HomeFeed.Placement, registry, g => _ = PlayByStateAsync(g), CloseGameWithWarning, host.OpenLibrary);
 
             // Set here rather than with x:Bind in XAML: x:Bind applies at Loading and would undo the running game's
             // green that UpdatePlayButton may already have set by then.
@@ -1415,8 +1417,10 @@ namespace Scarlett.Surfaces
             _qrClipPlayer?.Stop();
             _qrClips.Clear();
             _qrStates.Clear();
-            bool dock = DockLayout;
-            if (games.Count == 0)
+            // The panel or the strip, whichever of Quick Resume's shelves shows for these games where they go now.
+            bool dock = _model.ShelfShows(HomeShelves.QuickResumeDock, games.Count);
+            bool strip = _model.ShelfShows(HomeShelves.QuickResumeStrip, games.Count);
+            if (!dock && !strip)
             {
                 QrStrip.Visibility = Visibility.Collapsed;
                 QrStripRow.Visibility = Visibility.Collapsed;
@@ -1428,7 +1432,7 @@ namespace Scarlett.Surfaces
                 if (StripHasCursor) _host.MoveCursor(_regions.Main);
                 return;
             }
-            QrStrip.Visibility = dock ? Visibility.Collapsed : Visibility.Visible;
+            QrStrip.Visibility = strip ? Visibility.Visible : Visibility.Collapsed;
             QrStripRow.Visibility = QrStrip.Visibility;
             QrDock.Visibility = dock ? Visibility.Visible : Visibility.Collapsed;
             DockScrim.Opacity = dock ? 1 : 0;
