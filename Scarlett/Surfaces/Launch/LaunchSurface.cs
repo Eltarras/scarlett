@@ -186,7 +186,7 @@ namespace Scarlett.Surfaces
                         ReleaseLoadingWindow();
                         DebugLogger.Log($"[Launch] {g.Name} is up; handing over");
                         NoteProgram(g, monitor.GameProgram);
-                        ReturnHomeWhenClosed(monitor, g, launchId);
+                        ReturnHomeWhenClosed(monitor, g, launchId, stage.GameWindow);
                         await Task.Delay(300);
                         break;
                     }
@@ -350,10 +350,11 @@ namespace Scarlett.Surfaces
         private int _launchId;
 
         /// <summary>When the game closes, come back to the Home screen (not the page you launched from).</summary>
-        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId)
+        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, IntPtr gameWindow)
         {
             await Task.Delay(TimeSpan.FromSeconds(10));
             int notRunning = 0;
+            bool saidWindowKeptIt = false;
             while (launchId == _launchId)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2));
@@ -362,8 +363,18 @@ namespace Scarlett.Surfaces
                 catch { running = true; }
                 // The window handed over may have been a launcher's; the game it starts is noted once it's in front.
                 if (running && launchId == _launchId) NoteProgram(g, monitor.ForegroundProgram());
+                // The game's window still up means the game is there, whatever the process list says for the moment:
+                // a game can hand its process over to a new one for a few seconds while it starts.
+                bool keptByWindow = !running && LaunchMonitor.IsAlive(gameWindow);
+                if (keptByWindow)
+                {
+                    if (!saidWindowKeptIt) DebugLogger.Log($"[Launch] {g.Name}: no game process seen, but its window is up");
+                    saidWindowKeptIt = true;
+                    running = true;
+                }
+                else saidWindowKeptIt = false;
                 notRunning = running ? 0 : notRunning + 1;
-                if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
+                if (notRunning < 5) continue; // gone for ~10 s (a game restarting into another process is not closed)
                 if (launchId != _launchId) return;
                 DebugLogger.Log($"[Launch] {g.Name} closed; returning to Home");
                 _host.GoTo("home");

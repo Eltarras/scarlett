@@ -139,6 +139,8 @@ namespace Scarlett.Services
         private DateTime? _gameGoneAt;
         /// <summary>How many <see cref="GameRunning"/> asks in a row found the game gone.</summary>
         private int _goneAsks;
+        /// <summary>Asks in a row without the game that count as it having closed (~10 s at the 2 s cadence).</summary>
+        private const int GoneAsks = 5;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
 
@@ -269,13 +271,16 @@ namespace Scarlett.Services
 
         /// <summary>
         /// True while any of the game's own processes is running. Asked every couple of seconds once the game is handed
-        /// over; gone at two asks in a row is the game ending (the shell returns to Home on the same rule): game.exited.
+        /// over; gone at <see cref="GoneAsks"/> asks in a row (~10 s) is the game ending (the shell returns to Home on
+        /// the same rule): game.exited. A game can hand its process over to a new one for a few seconds while it starts
+        /// or switches display mode (Cyberpunk 2077 through REDprelauncher does), so a short gap is not the end.
         /// </summary>
         public bool GameRunning()
         {
             bool running = Snapshot().Any(p => p.IsGame && p.Launcher == null);
             _goneAsks = running ? 0 : _goneAsks + 1;
-            if (_goneAsks == 2) HostApi.HostEvents.GameExited(_game);
+            if (_goneAsks == 1) DebugLogger.Log($"[Launch] {_game.Name}: no game process seen");
+            if (_goneAsks == GoneAsks) HostApi.HostEvents.GameExited(_game);
             return running;
         }
 
