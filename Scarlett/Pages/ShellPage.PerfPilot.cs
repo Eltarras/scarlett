@@ -39,6 +39,10 @@ namespace Scarlett.Pages
 
         private async Task RunPerfWalkAsync()
         {
+            // What Scarlett builds ahead while idle (tabs, the menu over Home, Options) is held back during a walk: wait for
+            // it first, as a user would have, so the walk measures what they get. At most 60 s.
+            for (int waited = 0; waited < 60000 && (_warmTimer is { IsRunning: true } || _warmAgain.Count > 0); waited += 500) await Wait(500);
+            await Wait(3000); // the menu's own steps run a few frames apart after the shell asked
             _perfRunning = true;
             DebugLogger.Log("[Frame] walk start");
             try
