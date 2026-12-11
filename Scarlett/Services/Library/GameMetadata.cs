@@ -24,7 +24,7 @@ namespace Scarlett.Services.Library
     /// <summary>One game in a GOG catalog search.</summary>
     public sealed record GogSearchResult(string Id, string Title, string? ImageUrl);
 
-    /// <summary>A game's description and media from one store's record; also what the disk cache keeps per page.</summary>
+    /// <summary>A game's description and media from a metadata source; also what the disk cache keeps per page.</summary>
     public sealed class GameDetails
     {
         /// <summary>"steam", "xbox" or "gog" for a fetched record; "page" for a page's cached details.</summary>
@@ -47,7 +47,7 @@ namespace Scarlett.Services.Library
     /// </summary>
     public static class GameMetadata
     {
-        public const string SteamSource = "steam", XboxSource = "xbox", GogSource = "gog", NoSource = "none";
+        public const string SteamSource = "steam", XboxSource = "xbox", GogSource = "gog", LaunchBoxSource = "launchbox", NoSource = "none";
 
         // ── Steam ───────────────────────────────────────────────────────
 

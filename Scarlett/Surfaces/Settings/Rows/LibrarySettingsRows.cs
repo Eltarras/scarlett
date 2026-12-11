@@ -3,6 +3,7 @@ using Scarlett.HostApi;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
 using Scarlett.Services.Library;
+using System;
 using System.Linq;
 
 namespace Scarlett.Surfaces
@@ -23,6 +24,7 @@ namespace Scarlett.Surfaces
             AddRows("library.sources", SettingsViewModel.LibraryId, 0, SourceRows);
             AddRows("library.add", SettingsViewModel.LibraryId, 100, AddingRows);
             AddRows("library.display", SettingsViewModel.LibraryId, 200, DisplayRows);
+            AddRows("library.metadata", SettingsViewModel.LibraryId, 250, MetadataRows);
             AddRows("library.maintenance", SettingsViewModel.LibraryId, 300, MaintenanceRows);
         }
 
@@ -77,6 +79,38 @@ namespace Scarlett.Surfaces
                     IsOn = () => !d.HideEmulatedCartridges,
                     Adjust = _ => { d.HideEmulatedCartridges = !d.HideEmulatedCartridges; Saved(nameof(d.HideEmulatedCartridges)); } },
             ];
+        }
+
+        /// <summary>Optional local metadata providers (library.metadata).</summary>
+        private PadRow[] MetadataRows()
+        {
+            var d = SettingsStore.Data;
+            return
+            [
+                PadRow.Section(L10n.Get("Metadata")),
+                new() { Label = L10n.Get("LaunchBoxMetadata"), Glyph = "",
+                    Detail = L10n.Get("UseLaunchBoxMetadataForGames"),
+                    IsOn = () => d.LaunchBoxMetadataEnabled,
+                    Adjust = _ => { d.LaunchBoxMetadataEnabled = !d.LaunchBoxMetadataEnabled; Saved(nameof(d.LaunchBoxMetadataEnabled)); } },
+                new() { Label = L10n.Get("UpdateLaunchBoxMetadata"), Glyph = "",
+                    Detail = L10n.Get("UpdateLaunchBoxMetadataDescription"),
+                    Invoke = UpdateLaunchBoxMetadata },
+            ];
+        }
+
+        private async void UpdateLaunchBoxMetadata()
+        {
+            Host.ShowToast(L10n.Get("UpdatingLaunchBoxMetadata"), spinner: true, ms: 900000);
+            try
+            {
+                long games = await GameMetadataService.UpdateLaunchBoxIndexAsync();
+                Host.ShowToast(L10n.Format("LaunchBoxMetadataUpdated0", games));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"[Metadata] LaunchBox database update failed: {ex.Message}");
+                Host.ShowToast(L10n.Get("LaunchBoxMetadataUpdateFailed"));
+            }
         }
 
         /// <summary>Scanning the sources again, the artwork, the store lists, and where Epic games are installed (library.maintenance).</summary>

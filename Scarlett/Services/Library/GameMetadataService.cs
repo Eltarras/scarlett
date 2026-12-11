@@ -12,8 +12,8 @@ using Windows.Storage;
 
 namespace Scarlett.Services.Library
 {
-    /// <summary>One game in the "Look up details" search, from Steam, Xbox or GOG.</summary>
-    internal sealed record MetadataSearchResult(string Source, string Id, string Title, string? ImageUrl);
+    /// <summary>One game in the "Look up details" search, from Steam, Xbox, GOG or LaunchBox.</summary>
+    internal sealed record MetadataSearchResult(string Source, string Id, string Title, string? ImageUrl, bool ExactTitle = false);
 
     /// <summary>
     /// Where a game page's description and media come from when Steam's record doesn't cover the game: the player's
@@ -30,16 +30,23 @@ namespace Scarlett.Services.Library
         public static MetadataCache Cache { get; } =
             new(Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "metadata"));
 
+        /// <summary>Drop the personal LaunchBox index here to enable the prototype source.</summary>
+        public static string LaunchBoxIndexPath { get; } =
+            Path.Combine(ApplicationData.Current.LocalFolder.Path, "LaunchBox", "index.sqlite");
+        private static string LaunchBoxArchivePath { get; } =
+            Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "LaunchBox", "Metadata.zip");
+
         static GameMetadataService() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("Scarlett-Launcher/1.0 (personal handheld game launcher)");
 
         private static string Language => CultureInfo.CurrentUICulture.Name.ToLowerInvariant() is { Length: > 0 } l ? l : "en-us";
 
-        /// <summary>A store's name for people, from a pick's source ("steam", "xbox", "gog").</summary>
+        /// <summary>A source's display name for a saved metadata pick.</summary>
         public static string StoreName(string source) => source switch
         {
             GameMetadata.SteamSource => UnifiedStore.StoreName(GameSource.Steam),
             GameMetadata.XboxSource => UnifiedStore.StoreName(GameSource.Xbox),
             GameMetadata.GogSource => UnifiedStore.StoreName(GameSource.Gog),
+            GameMetadata.LaunchBoxSource => "LaunchBox",
             _ => source,
         };
 
@@ -54,6 +61,7 @@ namespace Scarlett.Services.Library
         {
             try
             {
+                if (source == GameMetadata.LaunchBoxSource && !SettingsStore.Data.LaunchBoxMetadataEnabled) return null;
                 var escaped = Uri.EscapeDataString(id);
                 switch (source)
                 {
@@ -66,6 +74,8 @@ namespace Scarlett.Services.Library
                     case GameMetadata.GogSource:
                         return GameMetadata.ParseGog(await Http.GetStringAsync(
                             $"https://api.gog.com/products/{escaped}?expand=description,screenshots,videos"));
+                    case GameMetadata.LaunchBoxSource:
+                        return await Task.Run(() => LaunchBoxMetadataIndex.Fetch(LaunchBoxIndexPath, id));
                     default:
                         return null;
                 }
@@ -78,8 +88,8 @@ namespace Scarlett.Services.Library
         }
 
         /// <summary>
-        /// Steam, Xbox and GOG searched at once, each in its own order; results named exactly like the query come first.
-        /// A store that fails counts as no results.
+        /// Steam, Xbox, GOG and the local LaunchBox index are searched at once; exact title matches come first.
+        /// A source that fails counts as no results.
         /// </summary>
         public static async Task<List<MetadataSearchResult>> SearchAsync(string query)
         {
@@ -94,9 +104,15 @@ namespace Scarlett.Services.Library
                 return (GameMetadata.ParseGogSearch(json) ?? new List<GogSearchResult>())
                     .Select(r => new MetadataSearchResult(GameMetadata.GogSource, r.Id, r.Title, r.ImageUrl)).ToList();
             });
-            var all = (await steam).Concat(await xbox).Concat(await gog).ToList();
+            var launchBox = Safe("LaunchBox", () => Task.FromResult(SettingsStore.Data.LaunchBoxMetadataEnabled
+                ? LaunchBoxMetadataIndex.Search(LaunchBoxIndexPath, query)
+                    .Select(r => new MetadataSearchResult(
+                        GameMetadata.LaunchBoxSource, r.Id, $"{r.Title} ({r.Platform})", r.ImageUrl,
+                        UnifiedStore.Key(r.Title) == UnifiedStore.Key(query))).ToList()
+                : new List<MetadataSearchResult>()));
+            var all = (await steam).Concat(await xbox).Concat(await gog).Concat(await launchBox).ToList();
             var wanted = UnifiedStore.Key(query);
-            return all.OrderBy(r => UnifiedStore.Key(r.Title) == wanted ? 0 : 1).ToList(); // stable: each store keeps its order
+            return all.OrderBy(r => r.ExactTitle || UnifiedStore.Key(r.Title) == wanted ? 0 : 1).ToList(); // stable: each source keeps its order
 
             static async Task<List<MetadataSearchResult>> Safe(string store, Func<Task<List<MetadataSearchResult>>> search)
             {
@@ -108,6 +124,9 @@ namespace Scarlett.Services.Library
                 }
             }
         }
+
+        public static Task<long> UpdateLaunchBoxIndexAsync() =>
+            LaunchBoxMetadataIndex.DownloadAndBuildAsync(LaunchBoxIndexPath, LaunchBoxArchivePath);
 
         // ── Deciding a page's source ────────────────────────────────────
 
@@ -144,6 +163,10 @@ namespace Scarlett.Services.Library
                     return;
                 }
 
+                if (entry?.Primary is Game { Source: GameSource.Emulated } emulated
+                    && await ApplyAutomaticLaunchBoxAsync(product, emulated) is true)
+                    return;
+
                 if (product.SteamAppId == null && await SteamMatchAsync(product, entry) is string steam)
                 {
                     product.SteamAppId = steam;
@@ -152,11 +175,27 @@ namespace Scarlett.Services.Library
                 }
                 if (product.SteamAppId != null) return;
 
+                if (entry?.Primary is Game game
+                    && await ApplyAutomaticLaunchBoxAsync(product, game) is true)
+                    return;
+
                 // Not set OwnDetails here: if a Steam id turns up later (CheapShark), Steam's fuller record may replace it.
                 if (StoreRecord(product, entry) is { } copy && await FetchAsync(copy.Source, copy.Id) is { HasContent: true } found)
                     Apply(product, found);
             }
             catch (Exception ex) { DebugLogger.Log($"[Metadata] resolving {product.Title} failed: {ex.Message}"); }
+        }
+
+        private static async Task<bool> ApplyAutomaticLaunchBoxAsync(StoreGame product, Game game)
+        {
+            if (!SettingsStore.Data.LaunchBoxMetadataEnabled) return false;
+            var match = await Task.Run(() => LaunchBoxMetadataIndex.FindExact(LaunchBoxIndexPath, game.MatchName, game.Platform));
+            if (match == null || await FetchAsync(GameMetadata.LaunchBoxSource, match.Id) is not { HasContent: true } details)
+                return false;
+            Apply(product, details);
+            product.OwnDetails = true;
+            DebugLogger.Log($"[Metadata] {product.Title} matched LaunchBox '{match.Title}' ({match.Platform}) by exact title");
+            return true;
         }
 
         /// <summary>

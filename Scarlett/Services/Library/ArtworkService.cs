@@ -195,17 +195,57 @@ namespace Scarlett.Services.Library
             }))).Value;
         }
 
-        /// <summary>Official store and SteamGridDB choices for a game or an explicit artwork search.</summary>
+        /// <summary>Official store, SteamGridDB and local LaunchBox choices for a game or explicit artwork search.</summary>
         public static async Task<List<ArtChoice>> GetChoicesAsync(Game game, ArtKind kind, string? search = null)
         {
             var xbox = XboxChoiceAsync(game, kind, search);
             var steam = SteamChoiceAsync(game, kind, search);
+            var launchBox = LaunchBoxChoicesAsync(kind, search ?? game.MatchName);
             var community = ApiKey == null ? Task.FromResult(new List<ArtChoice>())
                 : search == null ? SgdbPickerChoicesAsync(game, kind) : SgdbSearchChoicesAsync(search, kind);
             var choices = await community;
+            choices.AddRange(await launchBox);
             if (await steam is { } steamChoice) choices.Insert(0, steamChoice);
             if (await xbox is { } xboxChoice) choices.Insert(kind == ArtKind.Landscape ? choices.Count : 0, xboxChoice);
             return choices.DistinctBy(choice => choice.Url).ToList();
+        }
+
+        private static Task<List<ArtChoice>> LaunchBoxChoicesAsync(ArtKind kind, string query)
+        {
+            if (!SettingsStore.Data.LaunchBoxMetadataEnabled) return Task.FromResult(new List<ArtChoice>());
+            int[] imageKinds = kind switch
+            {
+                ArtKind.Cover => new[] { 1, 2, 4 },
+                ArtKind.Landscape => new[] { 1, 2 },
+                ArtKind.Hero => new[] { 3 },
+                ArtKind.Logo => new[] { 6 },
+                ArtKind.Square => new[] { 4, 1, 2 },
+                _ => Array.Empty<int>(),
+            };
+            if (imageKinds.Length == 0) return Task.FromResult(new List<ArtChoice>());
+
+            return Task.Run(() =>
+            {
+                try
+                {
+                    return LaunchBoxMetadataIndex.SearchArtwork(GameMetadataService.LaunchBoxIndexPath, query, imageKinds)
+                        .Select(result =>
+                        {
+                            string region = result.Region.Length == 0 ? "" : $" · {result.Region}";
+                            return new ArtChoice(
+                                $"LaunchBox · {result.Title} ({result.Platform}){region} · {result.Kind}",
+                                result.ImageUrl,
+                                result.ImageUrl,
+                                CropToFill: kind == ArtKind.Landscape);
+                        })
+                        .ToList();
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"[Art] LaunchBox search failed: {ex.Message}");
+                    return new List<ArtChoice>();
+                }
+            });
         }
 
         private static async Task<ArtChoice?> XboxChoiceAsync(Game game, ArtKind kind, string? search)

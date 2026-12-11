@@ -169,6 +169,10 @@
     <value>Tanyakan lagi saat Scarlett dijalankan berikutnya.</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+<data name="Automatic" xml:space="preserve">
+    <value>Otomatis</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="AutomaticallySuspend" xml:space="preserve">
     <value>Tangguhkan otomatis</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -280,6 +284,10 @@
   <data name="ChooseStore" xml:space="preserve">
     <value>Pilih Toko</value>
     <comment>ShellPage.GamePage.cs</comment>
+  </data>
+  <data name="ChooseTheGame" xml:space="preserve">
+    <value>Pilih game</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ChooseTheTimeFormatInTheLauncherHeader" xml:space="preserve">
     <value>Pilih format waktu di bilah atas launcher.</value>
@@ -449,6 +457,14 @@
     <value>Detail</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
+  <data name="DetailsReset" xml:space="preserve">
+    <value>Detail diatur ulang</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="DetailsUpdated" xml:space="preserve">
+    <value>Detail diperbarui</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="Device" xml:space="preserve">
     <value>Perangkat</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -601,6 +617,14 @@
     <value>{0} akan ditutup tanpa menyimpan. Semua progres sejak penyimpanan terakhir akan hilang.</value>
     <comment>ShellPage.GameMenu.cs — restart / shut down from the menu over a game; {0} is the game</comment>
   </data>
+  <data name="GameDetails" xml:space="preserve">
+    <value>Detail game</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="GameDetailsDescription" xml:space="preserve">
+    <value>Deskripsi, tangkapan layar, dan trailer</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="GameLogos" xml:space="preserve">
     <value>Logo Game</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -677,6 +701,10 @@
     <value>Tidak ada tindakan</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldActionQuickMenu" xml:space="preserve">
+    <value>Quick access</value>
+    <comment>ShellPage.Settings.cs, ControllerMap.cs — a Windows action for a device button's hold or function: Scarlett's Quick access, a sidebar over the running game or app (it replaces Game Bar)</comment>
+  </data>
   <data name="HoldActionRecord" xml:space="preserve">
     <value>Rekam kejadian barusan</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -701,6 +729,10 @@
     <value>Tindakan yang dijalankan saat tombol Armoury Crate ditahan selama satu detik.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="HoldCommandCenterCtrlAltDel" xml:space="preserve">
+    <value>Menahan tombol Command Center akan membuka Ctrl+Alt+Del di perangkat ini, dan hal ini tidak dapat diubah. Menekannya sebentar dapat diatur untuk membuka Game Bar.</value>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.ControllerPanel.cs, FeatureSteps.cs — under the Command Center button's hold on the ROG Ally / Ally X, whose own firmware types Ctrl+Alt+Del on a long hold; the press can be set to Game Bar</comment>
+  </data>
   <data name="HoldLibrary" xml:space="preserve">
     <value>Tahan Tombol Pustaka</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -708,20 +740,6 @@
   <data name="HoldLibraryDescription" xml:space="preserve">
     <value>Tindakan yang dijalankan saat tombol Pustaka ditahan selama satu detik.</value>
     <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="UpdatesAndAbout" xml:space="preserve">
-    <value>Pembaruan dan Tentang</value>
-  </data>
-  <data name="DownloadMode" xml:space="preserve">
-    <value>Mode Unduhan</value>
-  </data>
-  <data name="UpdateHoldTitle" xml:space="preserve">
-    <value>Pintasan Tombol</value>
-    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
-  </data>
-  <data name="UpdateHoldLater" xml:space="preserve">
-    <value>Kiri / Kanan  Ubah   ·   Tindakan tekan tahan dan tekan sekali dapat diubah nanti di Pengaturan → Kontroler.</value>
-    <comment>FeatureSteps.cs</comment>
   </data>
   <data name="Home" xml:space="preserve">
     <value>Beranda</value>
@@ -943,9 +961,21 @@
     <value>Tampilan</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
+  <data name="LookUpDetails" xml:space="preserve">
+    <value>Cari detail</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="LookUpDetailsDescription" xml:space="preserve">
+    <value>Pilih game ini di Steam, Xbox, atau GOG</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="LookUpEpicAndGOGPricesInYourCurrency" xml:space="preserve">
     <value>Periksa harga Epic dan GOG dalam mata uang Anda.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LookingForGames" xml:space="preserve">
+    <value>Mencari game…</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="LookingForInstalledPrograms" xml:space="preserve">
     <value>Mencari program yang terinstal…</value>
@@ -1027,9 +1057,17 @@
     <value>Belum ada deskripsi.</value>
     <comment>ShellPage.GamePage.cs</comment>
   </data>
+  <data name="NoGamesFoundTryAnotherName" xml:space="preserve">
+    <value>Game tidak ditemukan. Coba nama lain.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="NoGamesHereYet" xml:space="preserve">
     <value>Belum ada game di sini.</value>
     <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>Tidak cocok</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="NoneYet" xml:space="preserve">
     <value>Belum ada</value>
@@ -1171,6 +1209,10 @@
     <value>Overlay</value>
     <comment>ShellPage.OverlaySettings.cs</comment>
   </data>
+  <data name="OwnDescriptionHint" xml:space="preserve">
+    <value>Jelaskan game ini dengan kata-kata Anda sendiri</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="Panel" xml:space="preserve">
     <value>Panel</value>
     <comment>OnboardingPage.xaml.cs</comment>
@@ -1295,6 +1337,10 @@
     <value>Tidak tersedia: Driver sistem ASUS tidak ditemukan. Instal ulang Armoury Crate untuk memulihkannya.</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
   </data>
+  <data name="PowerUnavailableNoLenovoInterface" xml:space="preserve">
+    <value>Tidak tersedia: Perangkat ini tidak memiliki antarmuka daya Lenovo. Memperbarui BIOS dan driver Lenovo biasanya dapat memulihkannya.</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
+  </data>
   <data name="PowerUnavailableNotAnAlly" xml:space="preserve">
     <value>Tidak tersedia: Scarlett tidak mengenali perangkat ini sebagai ROG Ally.</value>
     <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
@@ -1389,6 +1435,10 @@
   </data>
   <data name="ResetAllToDefault" xml:space="preserve">
     <value>Atur Ulang Semua ke Default</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ResetDetailsToAutomatic" xml:space="preserve">
+    <value>Atur ulang ke otomatis</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="ResetToDefault" xml:space="preserve">
@@ -1883,10 +1933,6 @@
     <value>Tur Scarlett: pelajari letak setiap fitur dan fungsi masing-masing tombol.</value>
     <comment>ShellPage.Settings.cs</comment>
   </data>
-  <data name="DiscordLater" xml:space="preserve">
-    <value>Dapat ditemukan nanti di Pengaturan → Pembaruan dan Tentang.</value>
-    <comment>FeatureSteps.cs</comment>
-  </data>
   <data name="TapTheBoxToBringUpTheTouchKeyboard" xml:space="preserve">
     <value>Ketuk kotak input untuk memunculkan keyboard sentuh</value>
     <comment>ShellPage.Panels.cs</comment>
@@ -2159,6 +2205,14 @@
     <value>Di Pengaturan Windows, buka Game → Mode Xbox, lalu pilih Scarlett di bawah "Pilih aplikasi utama". Buka kembali Scarlett setelah selesai.</value>
     <comment>SetupPage.xaml.cs</comment>
   </data>
+  <data name="WriteYourOwnDescription" xml:space="preserve">
+    <value>Tulis deskripsi sendiri</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="WriteYourOwnDescriptionDetail" xml:space="preserve">
+    <value>Ditampilkan sebagai pengganti teks dari toko</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
   <data name="XboxAndGamePass" xml:space="preserve">
     <value>Xbox dan Game Pass</value>
     <comment>OnboardingPage.Accounts.cs</comment>
@@ -2257,12 +2311,82 @@
   <data name="ExperimentalDeviceSupport" xml:space="preserve">
     <value>Dukungan Eksperimental</value>
   </data>
+  <data name="ExperimentalLegionDescription" xml:space="preserve">
+    <value>Scarlett dapat mengelola daya pada model ini serta menggunakan tombol Legion L dan Legion R. Ini adalah fitur baru dan belum diuji di semua Legion Go, sehingga Legion Space tetap mengambil alih kecuali Anda memilih kontrol Scarlett.</value>
+  </data>
+  <data name="ExperimentalPowerControlNote" xml:space="preserve">
+    <value>Kontrol Scarlett masih baru untuk model ini. Jika terjadi masalah, beralihlah kembali ke Armoury Crate di Pengaturan.</value>
+  </data>
   <data name="ExperimentalDeviceDescription" xml:space="preserve">
     <value>Gunakan kontroler standar di Scarlett. Perangkat lunak bawaan perangkat tetap menangani daya dan tombol tambahan.</value>
   </data>
   <data name="SteamLaunchOptionsUnavailable" xml:space="preserve">
     <value>Scarlett tidak dapat menemukan Steam untuk meluncurkan game ini dengan opsi yang tersimpan.</value>
     <comment>LibraryService.cs</comment>
+  </data>
+  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
+    <value>Tekan {0} saat bermain game untuk membuka menu dalam game Scarlett.</value>
+    <comment>{0} is the menu button: "View + Menu" or "the Xbox button"</comment>
+  </data>
+  <data name="InterfaceSize" xml:space="preserve">
+    <value>Ukuran Antarmuka</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeDescription" xml:space="preserve">
+    <value>Skala pembesaran antarmuka Scarlett, diterapkan di atas skala tampilan Windows.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
+    <value>Skala pembesaran antarmuka Scarlett. Pada 100%, tampilan memenuhi layar layaknya di perangkat handheld terlepas dari rasio layar, resolusi, atau skala Windows.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButton" xml:space="preserve">
+    <value>Tombol Menu</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonViewAndMenu" xml:space="preserve">
+    <value>View + Menu</value>
+    <comment>ShellPage.Settings.cs, ShellPage.LivingRoom.cs</comment>
+  </data>
+  <data name="MenuButtonXbox" xml:space="preserve">
+    <value>Tombol Xbox</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="MenuButtonDescription" xml:space="preserve">
+    <value>Cara membuka menu dalam game Scarlett dan kembali ke Beranda: tekan View dan Menu bersamaan, atau tekan tombol Xbox. Saat Scarlett berjalan, pintasan Windows pada tombol tersebut dinonaktifkan: View + Menu berfungsi sebagai tombol Guide di dalam aplikasi, sedangkan tombol Xbox terhubung ke Game Bar.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="PreviewInGameMenu" xml:space="preserve">
+    <value>Pratinjau Menu</value>
+  </data>
+  <data name="StartScarlettAtSignIn" xml:space="preserve">
+    <value>Jalankan Scarlett saat masuk Windows</value>
+  </data>
+  <data name="StartScarlettAtSignInDescription" xml:space="preserve">
+    <value>Buka launcher layar penuh secara otomatis saat masuk ke Windows.</value>
+  </data>
+  <data name="EnableScarlettInStartupApps" xml:space="preserve">
+    <value>Untuk menjalankan Scarlett saat masuk Windows, aktifkan di Pengaturan Windows → Aplikasi → Startup.</value>
+  </data>
+  <data name="ConfirmDisplayMode" xml:space="preserve">
+    <value>Pertahankan mode tampilan ini? Akan dikembalikan otomatis dalam 15 detik.</value>
+  </data>
+  <data name="KeepDisplayMode" xml:space="preserve">
+    <value>Pertahankan Mode Tampilan</value>
+  </data>
+  <data name="RevertDisplayMode" xml:space="preserve">
+    <value>Kembalikan ke Mode Sebelumnya</value>
+  </data>
+  <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
+    <value>Gunakan sebagai PC Ruang Tamu</value>
+  </data>
+  <data name="PerformanceControlLivingRoom" xml:space="preserve">
+    <value>Daya pada PC Ruang Tamu dikelola oleh Windows. Kontrol dapat dikembalikan ke Armoury Crate.</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
+    <value>Daya pada PC Ruang Tamu dikelola oleh Windows.</value>
+    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="Language" xml:space="preserve">
     <value>Bahasa</value>
@@ -2299,6 +2423,242 @@
   <data name="LanguageNotChanged" xml:space="preserve">
     <value>Tidak dapat mengubah bahasa.</value>
     <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="GoingToSleep" xml:space="preserve">
+    <value>Memasuki Mode Tidur</value>
+  </data>
+  <data name="EnteringDownloadMode" xml:space="preserve">
+    <value>Memasuki Mode Unduhan</value>
+  </data>
+  <data name="DownloadModeHeading" xml:space="preserve">
+    <value>Mode Unduhan</value>
+  </data>
+  <data name="DownloadModeScreenOffIn" xml:space="preserve">
+    <value>Layar akan mati dalam {0} detik</value>
+  </data>
+  <data name="DownloadModeExplain" xml:space="preserve">
+    <value>Unduhan tetap berlanjut setelah layar mati, dan perangkat akan tidur setelah semuanya selesai.</value>
+  </data>
+  <data name="DownloadModeSleepNowHint" xml:space="preserve">
+    <value>Tekan sekali lagi untuk menjeda unduhan dan segera tidur</value>
+  </data>
+  <data name="DownloadModeCancelWithB" xml:space="preserve">
+    <value>Batal</value>
+  </data>
+  <data name="DownloadsPaused" xml:space="preserve">
+    <value>Unduhan dijeda</value>
+  </data>
+  <data name="DownloadModeUpNext" xml:space="preserve">
+    <value>Berikutnya</value>
+  </data>
+  <data name="DownloadModeMore" xml:space="preserve">
+    <value>{0} lainnya</value>
+  </data>
+  <data name="EnhancedSleep" xml:space="preserve">
+    <value>Tidur Lanjutan</value>
+  </data>
+  <data name="DownloadMode" xml:space="preserve">
+    <value>Mode Unduhan</value>
+  </data>
+  <data name="DownloadModeDescription" xml:space="preserve">
+    <value>Saat unduhan sedang berjalan, tombol daya akan mematikan layar dan melanjutkan pengunduhan alih-alih masuk ke mode tidur.</value>
+    <comment>ShellPage.Sleep.cs — detail under Download mode</comment>
+  </data>
+  <data name="DownloadModeOn" xml:space="preserve">
+    <value>Nyala</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: always</comment>
+  </data>
+  <data name="DownloadModeOnlyOnCharger" xml:space="preserve">
+    <value>Hanya saat mengisi daya</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: only when plugged in at the moment the power button is pressed</comment>
+  </data>
+  <data name="DownloadModeOff" xml:space="preserve">
+    <value>Mati</value>
+    <comment>ShellPage.Sleep.cs — Download mode choice: never; the power button always sleeps</comment>
+  </data>
+  <data name="HibernateExperimental" xml:space="preserve">
+    <value>Hibernasi (Eksperimental)</value>
+  </data>
+  <data name="HibernateDescription" xml:space="preserve">
+    <value>Memungkinkan perangkat berhibernasi saat memasuki mode tidur: semua isi memori disimpan ke disk dan daya dimatikan sepenuhnya. Game yang ditangguhkan tetap dapat dilanjutkan saat Anda kembali, tetapi waktu menyala dari hibernasi sedikit lebih lama.</value>
+  </data>
+  <data name="HibernateUnavailable" xml:space="preserve">
+    <value>Fitur hibernasi Windows dimatikan pada perangkat ini</value>
+  </data>
+  <data name="HibernateStandard" xml:space="preserve">
+    <value>Hibernasi Standar</value>
+  </data>
+  <data name="HibernateAdaptive" xml:space="preserve">
+    <value>Hibernasi Adaptif</value>
+  </data>
+  <data name="HibernateAdaptiveNow0" xml:space="preserve">
+    <value>Saat ini: berhibernasi setelah siaga {0} menit saat menggunakan baterai</value>
+  </data>
+  <data name="HibernateOffWhat" xml:space="preserve">
+    <value>Mode tidur tetap berada dalam Modern Standby: perangkat dapat menyala seketika, tetapi baterai tetap berkurang selama tidur. Scarlett tetap mencatat kapan dan berapa lama perangkat tidur (hanya disimpan di perangkat ini), sehingga jika Anda memilih Hibernasi Adaptif nanti, sistem sudah mengenali kebiasaan Anda.</value>
+  </data>
+  <data name="HibernateStandardWhat" xml:space="preserve">
+    <value>Selalu berhibernasi secepat mungkin (berada dalam Modern Standby selama sekitar satu menit terlebih dahulu, lalu mematikan daya). Hampir tidak mengonsumsi daya baterai saat tidur.</value>
+  </data>
+  <data name="HibernateAdaptiveWhat" xml:space="preserve">
+    <value>Memprediksi apakah Anda akan segera kembali berdasarkan kapan dan berapa lama perangkat tidur. Jika kemungkinan segera kembali, perangkat bertahan lebih lama di Modern Standby; jika tidak, perangkat berhibernasi setelah lima menit. Setiap sesi tidur mengonsumsi maksimal anggaran baterai yang ditetapkan sebelum hibernasi, dihitung berdasarkan laju konsumsi daya siaga perangkat ini.</value>
+  </data>
+  <data name="HibernateBudget" xml:space="preserve">
+    <value>Anggaran Baterai Siaga</value>
+  </data>
+  <data name="HibernateBudgetDescription" xml:space="preserve">
+    <value>Hibernasi Adaptif: batas maksimum daya baterai yang boleh digunakan saat siaga sebelum perangkat berhibernasi di setiap sesi tidur. Scarlett mengonversinya menjadi durasi siaga berdasarkan laju konsumsi daya siaga perangkat ini, sehingga anggaran yang lebih besar memberi waktu bangun seketika lebih lama, tetapi mengonsumsi lebih banyak baterai tiap sesi tidur. Scarlett tidak dapat memantau baterai saat perangkat tidur, jadi durasi siaga dihitung sebelum setiap sesi tidur dimulai.</value>
+  </data>
+  <data name="UsedWith0" xml:space="preserve">
+    <value>Digunakan saat memilih {0}</value>
+  </data>
+  <data name="EnhancedSleepDescription" xml:space="preserve">
+    <value>Menangguhkan game Anda terlebih dahulu sebelum masuk ke mode tidur saat tombol daya ditekan, dan melanjutkan unduhan dengan layar mati. Scarlett mengubah pengaturan tombol daya Windows saat berjalan, dan mengembalikannya seperti semula saat ditutup.</value>
+  </data>
+  <data name="SleepAnimation" xml:space="preserve">
+    <value>Animasi Tidur</value>
+  </data>
+  <data name="SleepAnimationDescription" xml:space="preserve">
+    <value>Animasi yang diputar saat menekan tombol daya untuk masuk ke mode tidur atau Mode Unduhan. Memerlukan Tidur Lanjutan.</value>
+  </data>
+  <data name="SleepAnimationLightsOut" xml:space="preserve">
+    <value>Padam</value>
+  </data>
+  <data name="SleepAnimationBreathe" xml:space="preserve">
+    <value>Bernapas</value>
+  </data>
+  <data name="SleepAnimationSundown" xml:space="preserve">
+    <value>Senja</value>
+  </data>
+  <data name="SleepAnimationButton" xml:space="preserve">
+    <value>Menyebar dari Tombol Daya</value>
+  </data>
+  <data name="SleepAnimationMoon" xml:space="preserve">
+    <value>Bulan</value>
+  </data>
+  <data name="PowerButtonFeaturesOff" xml:space="preserve">
+    <value>Fitur tombol daya Scarlett telah dimatikan. Tombol daya dikembalikan ke mode tidur normal Windows.</value>
+  </data>
+  <data name="DownloadFailedDiskSpace" xml:space="preserve">
+    <value>Ruang disk tidak cukup untuk memasang {0}</value>
+  </data>
+  <data name="Emulated" xml:space="preserve">
+    <value>Emulasi</value>
+    <comment>ShellPage.Library.cs</comment>
+  </data>
+  <data name="AddEmulatedGames" xml:space="preserve">
+    <value>Tambah game emulasi</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddEmulatedGames2" xml:space="preserve">
+    <value>Tambah game emulasi…</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="AddEmulatedGames2Description" xml:space="preserve">
+    <value>Game yang ditemukan di perangkat ini untuk EmuDeck, RetroArch, Dolphin, dan emulator lainnya</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="ChooseAPlatform" xml:space="preserve">
+    <value>Pilih platform</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="LookingForEmulatedGames" xml:space="preserve">
+    <value>Mencari emulator dan game di dalamnya…</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedSearchFailed" xml:space="preserve">
+    <value>Tidak dapat menyelesaikan pencarian. Cari lagi</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatorsFound" xml:space="preserve">
+    <value>Emulator tidak ditemukan</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatedGamesFound" xml:space="preserve">
+    <value>Tidak ada game yang ditemukan untuk emulator Anda</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedSearchPlaces" xml:space="preserve">
+    <value>Scarlett mencari di folder ROM EmuDeck, daftar putar RetroArch, serta folder game yang diatur di Dolphin, PCSX2, DuckStation, PPSSPP, Cemu, RPCS3, Ryujinx, dan xemu.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAllEmulatedGames" xml:space="preserve">
+    <value>Tambahkan semua {0} game</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAllEmulatedGamesDescription" xml:space="preserve">
+    <value>Setiap game yang ditemukan dan memiliki emulator untuk menjalankannya</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Platforms" xml:space="preserve">
+    <value>Platform</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="StartsWithEmulator" xml:space="preserve">
+    <value>dijalankan dengan {0}</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoEmulatorFor" xml:space="preserve">
+    <value>emulator tidak ditemukan (memerlukan {0})</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedFoundCount" xml:space="preserve">
+    <value>{0} ditemukan, {1} di pustaka Anda</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Emulators" xml:space="preserve">
+    <value>Emulator</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="SearchAgain" xml:space="preserve">
+    <value>Cari lagi</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FoundEmulators" xml:space="preserve">
+    <value>Ditemukan: {0}</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToLibrary" xml:space="preserve">
+    <value>Tambah</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatedGamesFound" xml:space="preserve">
+    <value>Game ditemukan ({0})</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AlreadyInYourLibrary" xml:space="preserve">
+    <value>Sudah ada di pustaka Anda</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="AddedToEmulated" xml:space="preserve">
+    <value>{0} ditambahkan ke Emulasi</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddedCountToEmulated" xml:space="preserve">
+    <value>{0} game ditambahkan ke Emulasi</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="Platform" xml:space="preserve">
+    <value>Platform</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="Emulator" xml:space="preserve">
+    <value>Emulator</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="EmulatorMissing" xml:space="preserve">
+    <value>{0} tidak berada di lokasi sebelumnya. Buka Tambah game emulasi dan cari lagi.</value>
+    <comment>EmulatedLibrary.cs</comment>
+  </data>
+  <data name="RomMissing" xml:space="preserve">
+    <value>File game hilang: {0}</value>
+    <comment>EmulatedLibrary.cs</comment>
+  </data>
+  <data name="EmulatedCartridges" xml:space="preserve">
+    <value>Cartridges and cases</value>
+  </data>
+  <data name="EmulatedCartridgesDescription" xml:space="preserve">
+    <value>Tampilkan game emulasi dalam bentuk cartridges atau kotak disk platformnya. Jika dimatikan, game akan menampilkan sampul biasa seperti game lainnya.</value>
   </data>
   <data name="SETUP0OF1DeviceTitle" xml:space="preserve">
     <value>Perangkat apa ini?</value>
@@ -2791,80 +3151,6 @@
   <data name="OpenEpicSignInInBrowser" xml:space="preserve">
     <value>Buka Halaman Masuk Epic di Browser</value>
     <comment>OnboardingPage.Accounts.cs</comment>
-  </data>
-  <data name="PreviewInGameMenu" xml:space="preserve">
-    <value>Pratinjau Menu</value>
-  </data>
-  <data name="SetupPageLivingRoomButton.Content" xml:space="preserve">
-    <value>Gunakan sebagai PC Ruang Tamu</value>
-  </data>
-  <data name="PowerUnavailableNoLenovoInterface" xml:space="preserve">
-    <value>Tidak tersedia: Perangkat ini tidak memiliki antarmuka daya Lenovo. Memperbarui BIOS dan driver Lenovo biasanya dapat memulihkannya.</value>
-    <comment>ShellPage.Settings.cs, ShellPage.Panels.cs</comment>
-  </data>
-  <data name="ExperimentalLegionDescription" xml:space="preserve">
-    <value>Scarlett dapat mengelola daya pada model ini serta menggunakan tombol Legion L dan Legion R. Ini adalah fitur baru dan belum diuji di semua Legion Go, sehingga Legion Space tetap mengambil alih kecuali Anda memilih kontrol Scarlett.</value>
-  </data>
-  <data name="ExperimentalPowerControlNote" xml:space="preserve">
-    <value>Kontrol Scarlett masih baru untuk model ini. Jika terjadi masalah, beralihlah kembali ke Armoury Crate di Pengaturan.</value>
-  </data>
-  <data name="LivingRoomGameMenuShortcut" xml:space="preserve">
-    <value>Tekan {0} saat bermain game untuk membuka menu dalam game Scarlett.</value>
-    <comment>{0} is the menu button: "View + Menu" or "the Xbox button"</comment>
-  </data>
-  <data name="InterfaceSize" xml:space="preserve">
-    <value>Ukuran Antarmuka</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InterfaceSizeDescription" xml:space="preserve">
-    <value>Skala pembesaran antarmuka Scarlett, diterapkan di atas skala tampilan Windows.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="InterfaceSizeLivingRoomDescription" xml:space="preserve">
-    <value>Skala pembesaran antarmuka Scarlett. Pada 100%, tampilan memenuhi layar layaknya di perangkat handheld terlepas dari rasio layar, resolusi, atau skala Windows.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="MenuButton" xml:space="preserve">
-    <value>Tombol Menu</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="MenuButtonViewAndMenu" xml:space="preserve">
-    <value>View + Menu</value>
-    <comment>ShellPage.Settings.cs, ShellPage.LivingRoom.cs</comment>
-  </data>
-  <data name="MenuButtonXbox" xml:space="preserve">
-    <value>Tombol Xbox</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="MenuButtonDescription" xml:space="preserve">
-    <value>Cara membuka menu dalam game Scarlett dan kembali ke Beranda: tekan View dan Menu bersamaan, atau tekan tombol Xbox. Saat Scarlett berjalan, pintasan Windows pada tombol tersebut dinonaktifkan: View + Menu berfungsi sebagai tombol Guide di dalam aplikasi, sedangkan tombol Xbox terhubung ke Game Bar.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="StartScarlettAtSignIn" xml:space="preserve">
-    <value>Jalankan Scarlett saat masuk Windows</value>
-  </data>
-  <data name="StartScarlettAtSignInDescription" xml:space="preserve">
-    <value>Buka launcher layar penuh secara otomatis saat masuk ke Windows.</value>
-  </data>
-  <data name="EnableScarlettInStartupApps" xml:space="preserve">
-    <value>Untuk menjalankan Scarlett saat masuk Windows, aktifkan di Pengaturan Windows → Aplikasi → Startup.</value>
-  </data>
-  <data name="ConfirmDisplayMode" xml:space="preserve">
-    <value>Pertahankan mode tampilan ini? Akan dikembalikan otomatis dalam 15 detik.</value>
-  </data>
-  <data name="KeepDisplayMode" xml:space="preserve">
-    <value>Pertahankan Mode Tampilan</value>
-  </data>
-  <data name="RevertDisplayMode" xml:space="preserve">
-    <value>Kembalikan ke Mode Sebelumnya</value>
-  </data>
-  <data name="PerformanceControlLivingRoom" xml:space="preserve">
-    <value>Daya pada PC Ruang Tamu dikelola oleh Windows. Kontrol dapat dikembalikan ke Armoury Crate.</value>
-    <comment>ShellPage.Settings.cs</comment>
-  </data>
-  <data name="LivingRoomPowerManagedByWindows" xml:space="preserve">
-    <value>Daya pada PC Ruang Tamu dikelola oleh Windows.</value>
-    <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="Game" xml:space="preserve">
     <value>Game</value>
@@ -3390,114 +3676,6 @@
     <value>Seberapa dalam trigger ditarik hingga dianggap ditekan penuh. Tarik trigger untuk melihat di mana penanda berhenti; pengaturan ini berlaku saat Anda kembali ke game.</value>
     <comment>ShellPage.GameMenu.cs</comment>
   </data>
-  <data name="GyroAiming" xml:space="preserve">
-    <value>Bidik Giroskop</value>
-    <comment>Controller panel — Gyro aiming's page title: device motion moves the view in games (the entry and the switch use GyroAimingExperimental)</comment>
-  </data>
-  <data name="GyroAimingExperimental" xml:space="preserve">
-    <value>Bidik Giroskop (Eksperimental)</value>
-    <comment>Controller panel — Gyro aiming's entry beside Adjust triggers and its switch, marked as experimental like ExperimentalDeviceName</comment>
-  </data>
-  <data name="GyroAimingDescription" xml:space="preserve">
-    <value>Gerakkan perangkat untuk membidik. Scarlett mengubah gerakan menjadi pergerakan mouse, sehingga berfungsi pada game yang mendukung mouse dan kontroler secara bersamaan. Sebagian game akan mengganti ikon tombol saat membidik.</value>
-    <comment>Controller panel — Gyro aiming page description</comment>
-  </data>
-  <data name="GyroAimingSwitchDetail" xml:space="preserve">
-    <value>Berfungsi pada game yang mendukung mouse dan kontroler secara bersamaan. Pada beberapa handheld (termasuk ROG Ally), opsi trigger dan stik kanan hanya berfungsi sebagian.</value>
-    <comment>Controller panel — Gyro aiming switch</comment>
-  </data>
-  <data name="GyroWhen" xml:space="preserve">
-    <value>Kapan Aktif</value>
-    <comment>Controller panel — Gyro aiming: always, or only while a button is held</comment>
-  </data>
-  <data name="GyroWhenDetail" xml:space="preserve">
-    <value>Hanya menggerakkan kamera saat tombol ditahan, dan tetap diam di waktu lainnya. Di sebagian besar game tembak-menembak, LT adalah tombol membidik. Pada beberapa handheld (termasuk ROG Ally), menekan trigger lain saat menahan satu trigger akan menghentikan giroskop.</value>
-    <comment>Controller panel — Gyro aiming, When</comment>
-  </data>
-  <data name="GyroAlways" xml:space="preserve">
-    <value>Selalu aktif di dalam game</value>
-    <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
-  </data>
-  <data name="GyroWithStick" xml:space="preserve">
-    <value>Saat Stik Kanan Digerakkan</value>
-    <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
-  </data>
-  <data name="GyroWithStickDetail" xml:space="preserve">
-    <value>Banyak game berpindah antara mode kontroler dan mouse pada setiap input, sehingga menggunakan keduanya bersamaan dapat membuat kamera tersentak. Memilih Jeda membuat stik mengambil alih kamera, dan giroskop aktif kembali sesaat setelah stik dilepas. Pada beberapa handheld (termasuk ROG Ally), Jeda tidak berfungsi sehingga giroskop dan stik menggerakkan kamera bersamaan.</value>
-    <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
-  </data>
-  <data name="GyroStickPause" xml:space="preserve">
-    <value>Jeda giroskop</value>
-    <comment>Controller panel — Gyro aiming, While the right stick moves: gyro stops until the stick is let go</comment>
-  </data>
-  <data name="GyroStickBoth" xml:space="preserve">
-    <value>Gunakan bersamaan</value>
-    <comment>Controller panel — Gyro aiming, While the right stick moves: stick and gyro move the view together</comment>
-  </data>
-  <data name="GyroWhileHolding0" xml:space="preserve">
-    <value>Saat menahan {0}</value>
-    <comment>Controller panel — Gyro aiming, When, {0} = LT, RT, LB or RB</comment>
-  </data>
-  <data name="GyroSensitivity" xml:space="preserve">
-    <value>Sensitivitas</value>
-    <comment>Controller panel — Gyro aiming</comment>
-  </data>
-  <data name="GyroSensitivityDetail" xml:space="preserve">
-    <value>Seberapa jauh kamera berputar saat perangkat digerakkan.</value>
-    <comment>Controller panel — Gyro aiming, Sensitivity</comment>
-  </data>
-  <data name="GyroVerticalSpeed" xml:space="preserve">
-    <value>Kecepatan Vertikal</value>
-    <comment>Controller panel — Gyro aiming: up and down, compared with left and right</comment>
-  </data>
-  <data name="GyroVerticalSpeedDetail" xml:space="preserve">
-    <value>Kecepatan gerakan atas dan bawah dibandingkan dengan kiri dan kanan.</value>
-    <comment>Controller panel — Gyro aiming, Vertical speed</comment>
-  </data>
-  <data name="GyroPercent0" xml:space="preserve">
-    <value>{0}%</value>
-    <comment>Controller panel — Gyro aiming, a sensitivity or speed, e.g. 125%</comment>
-  </data>
-  <data name="GyroTurnWith" xml:space="preserve">
-    <value>Cara Menoleh Kiri dan Kanan</value>
-    <comment>Controller panel — Gyro aiming: which motion of the device turns the view</comment>
-  </data>
-  <data name="GyroTurnYaw" xml:space="preserve">
-    <value>Memutar perangkat</value>
-    <comment>Controller panel — Gyro aiming, Turn left and right by: yaw</comment>
-  </data>
-  <data name="GyroTurnRoll" xml:space="preserve">
-    <value>Memiringkan seperti setir</value>
-    <comment>Controller panel — Gyro aiming, Turn left and right by: roll, like a steering wheel</comment>
-  </data>
-  <data name="GyroTurnDetail" xml:space="preserve">
-    <value>Pilih gerakan yang paling sesuai dengan cara Anda memegang perangkat.</value>
-    <comment>Controller panel — Gyro aiming, Turn left and right by</comment>
-  </data>
-  <data name="GyroInvertHorizontal" xml:space="preserve">
-    <value>Balikkan Kiri dan Kanan</value>
-    <comment>Controller panel — Gyro aiming</comment>
-  </data>
-  <data name="GyroInvertVertical" xml:space="preserve">
-    <value>Balikkan Atas dan Bawah</value>
-    <comment>Controller panel — Gyro aiming</comment>
-  </data>
-  <data name="GyroUseDefault" xml:space="preserve">
-    <value>Gunakan Pengaturan Giroskop Default</value>
-    <comment>Controller panel — Gyro aiming, a game with its own settings</comment>
-  </data>
-  <data name="GyroUseDefaultDescription" xml:space="preserve">
-    <value>Game ini akan kembali menggunakan pengaturan giroskop default.</value>
-    <comment>Controller panel — Gyro aiming, Use the default gyro settings</comment>
-  </data>
-  <data name="GyroFollowsDefault" xml:space="preserve">
-    <value>Mengikuti pengaturan default.</value>
-    <comment>Controller panel — Gyro aiming switch, a game without its own settings</comment>
-  </data>
-  <data name="GyroOffWhile0HasController" xml:space="preserve">
-    <value>Nonaktif saat {0} mengambil alih kontroler.</value>
-    <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
-  </data>
   <data name="InUse" xml:space="preserve">
     <value>Digunakan</value>
     <comment>ShellPage.GameMenu.cs</comment>
@@ -3946,186 +4124,6 @@
     <value>Klik Stik Kanan</value>
     <comment>GameControllerMapping.cs</comment>
   </data>
-  <data name="StickLighting" xml:space="preserve">
-    <value>Lampu Stik</value>
-    <comment>Settings → System — section and switch for the light rings around the Ally's sticks</comment>
-  </data>
-  <data name="StickLightingDescription" xml:space="preserve">
-    <value>Cincin lampu di sekitar stik.</value>
-    <comment>Settings → System — under the Stick lighting switch</comment>
-  </data>
-  <data name="StickLightingNotSetYet" xml:space="preserve">
-    <value>Tetap seperti semula hingga Anda mengubah pengaturannya di sini</value>
-    <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
-  </data>
-  <data name="StickLightingNeedsControl0" xml:space="preserve">
-    <value>Diatur oleh {0}. Memerlukan kendali performa Scarlett</value>
-    <comment>Settings → System — why the lighting rows can't be changed; {0} is the app in control, e.g. Armoury Crate</comment>
-  </data>
-  <data name="StickLightingAppRunning0" xml:space="preserve">
-    <value>Diatur oleh {0} yang berjalan bersamaan dengan Scarlett</value>
-    <comment>Settings → System — why the lighting rows can't be changed; {0} is a control app, e.g. G-Helper</comment>
-  </data>
-  <data name="StickLightingBrightness" xml:space="preserve">
-    <value>Kecerahan</value>
-    <comment>Settings → System — stick lighting brightness</comment>
-  </data>
-  <data name="StickLightingLow" xml:space="preserve">
-    <value>Rendah</value>
-    <comment>Settings → System — stick lighting brightness level</comment>
-  </data>
-  <data name="StickLightingMedium" xml:space="preserve">
-    <value>Sedang</value>
-    <comment>Settings → System — stick lighting brightness level</comment>
-  </data>
-  <data name="StickLightingHigh" xml:space="preserve">
-    <value>Tinggi</value>
-    <comment>Settings → System — stick lighting brightness level</comment>
-  </data>
-  <data name="StickLightingColour" xml:space="preserve">
-    <value>Warna</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickLightingColourNotUsed" xml:space="preserve">
-    <value>Siklus Warna dan Pelangi memilih warnanya sendiri</value>
-    <comment>Settings → System — note under Colour while an effect that ignores it is chosen</comment>
-  </data>
-  <data name="StickLightingBrightnessByController" xml:space="preserve">
-    <value>Siklus Warna dan Pelangi diredupkan langsung oleh kontroler, dan mungkin tidak didukung pada beberapa model Ally</value>
-    <comment>Settings → System — note under stick lighting Brightness while Colour cycle or Rainbow is chosen</comment>
-  </data>
-  <data name="StickLightingDynamicLighting" xml:space="preserve">
-    <value>Pencahayaan Dinamis Windows</value>
-    <comment>Settings → System → Stick lighting — row on Allys whose stick lights Windows Dynamic Lighting runs; opens Windows' Dynamic Lighting settings</comment>
-  </data>
-  <data name="StickLightingDynamicLightingDescription" xml:space="preserve">
-    <value>Windows hanya memberikan kendali lampu ini ke satu aplikasi dalam satu waktu. Scarlett mengendalikannya saat berada di layar; untuk mempertahankan lampu Scarlett di dalam game, pindahkan Scarlett ke posisi teratas di “Kontrol lampu latar belakang”.</value>
-    <comment>Settings → System → Stick lighting — under Windows Dynamic Lighting. 'Background light control' is the section name in Windows Settings → Personalization → Dynamic Lighting</comment>
-  </data>
-  <data name="StickLampsNotAsked" xml:space="preserve">
-    <value>Belum digunakan</value>
-    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row before Scarlett has asked Windows for the lights</comment>
-  </data>
-  <data name="StickLampsOtherDuringGames" xml:space="preserve">
-    <value>Aplikasi lain saat bermain game</value>
-    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gave the lights to another app while Scarlett was in the background</comment>
-  </data>
-  <data name="StickLampsOtherApp" xml:space="preserve">
-    <value>Aplikasi lain</value>
-    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gives the lights to another app even with Scarlett on screen</comment>
-  </data>
-  <data name="StickLampsOtherDuringGamesNote" xml:space="preserve">
-    <value>Windows memberikan kendali lampu ke aplikasi lain saat game terakhir dimainkan. Pilih ini untuk membuka Pencahayaan Dinamis, lalu pindahkan Scarlett ke posisi teratas di “Kontrol lampu latar belakang”</value>
-    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row</comment>
-  </data>
-  <data name="StickLampsOtherAppNote" xml:space="preserve">
-    <value>Windows tidak memberikan kendali lampu ke Scarlett, jadi Scarlett mengirim perintah langsung ke kontroler; ini hanya berfungsi jika Pencahayaan Dinamis untuk kontroler dimatikan</value>
-    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when Windows doesn't give Scarlett the lights even in front</comment>
-  </data>
-  <data name="StickLightingWay" xml:space="preserve">
-    <value>Cara Mengatur Lampu</value>
-    <comment>Settings → System → Stick lighting — picker on Allys whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them</comment>
-  </data>
-  <data name="StickLightingWayDescription" xml:space="preserve">
-    <value>Lampu ini dikendalikan oleh Pencahayaan Dinamis Windows kecuali fitur tersebut dimatikan.</value>
-    <comment>Settings → System → Stick lighting — under Set the lights</comment>
-  </data>
-  <data name="StickLightingWayController" xml:space="preserve">
-    <value>Di Kontroler</value>
-    <comment>Settings → System → Stick lighting — Set the lights option (the default): Scarlett sends the lights to the controller directly</comment>
-  </data>
-  <data name="StickLightingWayWindows" xml:space="preserve">
-    <value>Melalui Pencahayaan Dinamis Windows</value>
-    <comment>Settings → System → Stick lighting — Set the lights option: Scarlett sets the lights through Windows Dynamic Lighting</comment>
-  </data>
-  <data name="StickLightingWayControllerNote" xml:space="preserve">
-    <value>Scarlett akan mematikan Pencahayaan Dinamis Windows dan mengatur lampu kontroler secara langsung. Lampu tidak akan berubah di dalam game</value>
-    <comment>Settings → System → Stick lighting — note under Set the lights while On the controller is chosen</comment>
-  </data>
-  <data name="StickLightingWayWindowsNote" xml:space="preserve">
-    <value>Windows hanya memberikan lampu ke satu aplikasi dalam satu waktu, dan game dapat mengambil alih kendalinya. Pencahayaan Dinamis tetap aktif</value>
-    <comment>Settings → System → Stick lighting — note under Set the lights while Through Windows Dynamic Lighting is chosen</comment>
-  </data>
-  <data name="StickLightingSwitchDescription" xml:space="preserve">
-    <value>Scarlett mematikan Pencahayaan Dinamis (termasuk kontroler ini dan perangkat lain yang menggunakannya) saat mengatur lampu di kontroler, dan menyalakannya kembali saat berhenti. Pilih untuk membuka pengaturan Pencahayaan Dinamis.</value>
-    <comment>Settings → System → Stick lighting — under the Windows Dynamic Lighting row while the lights are set on the controller</comment>
-  </data>
-  <data name="StickLightingSwitchOffForController" xml:space="preserve">
-    <value>Dimatikan untuk kontroler</value>
-    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Dynamic Lighting is off for the Ally's controller only</comment>
-  </data>
-  <data name="StickLightingSwitchUnknown" xml:space="preserve">
-    <value>Tidak ditemukan</value>
-    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row when Windows' Dynamic Lighting settings weren't found</comment>
-  </data>
-  <data name="StickLightingSwitchNotSetYet" xml:space="preserve">
-    <value>Scarlett akan mematikannya saat pertama kali mengatur lampu</value>
-    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row before the lights were ever set</comment>
-  </data>
-  <data name="StickLightingSwitchTurnedOff" xml:space="preserve">
-    <value>Scarlett telah mematikannya dan akan menyalakannya kembali saat berhenti mengatur lampu</value>
-    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row after Scarlett turned it off</comment>
-  </data>
-  <data name="StickLightingSwitchStillOn" xml:space="preserve">
-    <value>Scarlett tidak dapat mematikannya, sehingga lampu mungkin berubah di dalam game. Pilih untuk mematikannya di Windows</value>
-    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when it is still on although Scarlett sets the lights on the controller</comment>
-  </data>
-  <data name="StickLightingEffect" xml:space="preserve">
-    <value>Efek</value>
-    <comment>Settings → System — stick lighting effect</comment>
-  </data>
-  <data name="StickEffectStatic" xml:space="preserve">
-    <value>Statis</value>
-    <comment>Settings → System — stick lighting effect: one steady colour</comment>
-  </data>
-  <data name="StickEffectBreathing" xml:space="preserve">
-    <value>Bernapas</value>
-    <comment>Settings → System — stick lighting effect: the colour fades in and out</comment>
-  </data>
-  <data name="StickEffectColourCycle" xml:space="preserve">
-    <value>Siklus Warna</value>
-    <comment>Settings → System — stick lighting effect: both rings change colour together</comment>
-  </data>
-  <data name="StickEffectRainbow" xml:space="preserve">
-    <value>Pelangi</value>
-    <comment>Settings → System — stick lighting effect: colours run round the rings</comment>
-  </data>
-  <data name="StickColourRed" xml:space="preserve">
-    <value>Merah</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourOrange" xml:space="preserve">
-    <value>Oranye</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourYellow" xml:space="preserve">
-    <value>Kuning</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourGreen" xml:space="preserve">
-    <value>Hijau</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourCyan" xml:space="preserve">
-    <value>Sian</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourBlue" xml:space="preserve">
-    <value>Biru</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourPurple" xml:space="preserve">
-    <value>Ungu</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourPink" xml:space="preserve">
-    <value>Merah Muda</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
-  <data name="StickColourWhite" xml:space="preserve">
-    <value>Putih</value>
-    <comment>Settings → System — stick lighting colour</comment>
-  </data>
   <data name="DPadUp" xml:space="preserve">
     <value>D-Pad Atas</value>
     <comment>GameControllerMapping.cs</comment>
@@ -4196,10 +4194,6 @@
   </data>
   <data name="ChooseAProgram" xml:space="preserve">
     <value>Pilih Program</value>
-    <comment>ShellPage.Panels.cs</comment>
-  </data>
-  <data name="AlreadyInYourLibrary" xml:space="preserve">
-    <value>Sudah ada di pustaka Anda</value>
     <comment>ShellPage.Panels.cs</comment>
   </data>
   <data name="SteamShortcutStartsWithSteamInput" xml:space="preserve">
@@ -5374,110 +5368,164 @@
     <value>{0} sedang memproses  ·  Tekan Y untuk melihat</value>
     <comment>LaunchMonitor.cs — {0} is a launcher’s name</comment>
   </data>
-  <data name="GoingToSleep" xml:space="preserve">
-    <value>Memasuki Mode Tidur</value>
+  <data name="WaitingToStart" xml:space="preserve">
+    <value>Menunggu untuk dimulai</value>
+    <comment>ShellPage.GamePage.cs</comment>
   </data>
-  <data name="EnteringDownloadMode" xml:space="preserve">
-    <value>Memasuki Mode Unduhan</value>
+  <data name="QueuedInSteam" xml:space="preserve">
+    <value>Dalam antrean di Steam</value>
+    <comment>SteamInstaller.cs</comment>
   </data>
-  <data name="DownloadModeHeading" xml:space="preserve">
-    <value>Mode Unduhan</value>
+  <data name="DiskSpaceForAWindowsComponent" xml:space="preserve">
+    <value>Ruang disk tidak cukup untuk komponen Windows yang diperlukan ({0})</value>
+    <comment>XboxInstaller.cs — {0} is the component’s package name</comment>
   </data>
-  <data name="DownloadModeScreenOffIn" xml:space="preserve">
-    <value>Layar akan mati dalam {0} detik</value>
+  <data name="NotEnoughDiskSpace" xml:space="preserve">
+    <value>Ruang disk tidak cukup</value>
+    <comment>XboxInstaller.cs</comment>
   </data>
-  <data name="DownloadModeExplain" xml:space="preserve">
-    <value>Unduhan tetap berlanjut setelah layar mati, dan perangkat akan tidur setelah semuanya selesai.</value>
+  <data name="AskingSteamToStartTheDownload" xml:space="preserve">
+    <value>Meminta Steam memulai unduhan…</value>
+    <comment>SteamInstaller.cs</comment>
   </data>
-  <data name="DownloadModeSleepNowHint" xml:space="preserve">
-    <value>Tekan sekali lagi untuk menjeda unduhan dan segera tidur</value>
+  <data name="SteamAcceptedTheDownloadButDidnTStartIt" xml:space="preserve">
+    <value>Steam menerima permintaan unduhan tetapi tidak memulainya</value>
+    <comment>SteamInstaller.cs</comment>
   </data>
-  <data name="DownloadModeCancelWithB" xml:space="preserve">
-    <value>Batal</value>
+  <data name="TurnOn" xml:space="preserve">
+    <value>Nyalakan</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a switch that is off</comment>
   </data>
-  <data name="DownloadsPaused" xml:space="preserve">
-    <value>Unduhan dijeda</value>
+  <data name="TurnOff" xml:space="preserve">
+    <value>Matikan</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a switch that is on</comment>
   </data>
-  <data name="DownloadModeUpNext" xml:space="preserve">
-    <value>Berikutnya</value>
+  <data name="Change" xml:space="preserve">
+    <value>Ubah</value>
+    <comment>Controls/SettingsView.cs — button hint for A on a two-option setting (flips it)</comment>
   </data>
-  <data name="DownloadModeMore" xml:space="preserve">
-    <value>{0} lainnya</value>
+  <data name="UsedWhen0IsOn" xml:space="preserve">
+    <value>Digunakan saat {0} menyala</value>
+    <comment>ShellPage.Settings.cs, ShellPage.Sleep.cs — note under a setting that depends on another; {0} is that setting’s name</comment>
   </data>
-  <data name="EnhancedSleep" xml:space="preserve">
-    <value>Tidur Lanjutan</value>
+  <data name="UsedWhenTheOverlayIsOn" xml:space="preserve">
+    <value>Digunakan saat overlay menyala</value>
+    <comment>ShellPage.OverlaySettings.cs — note under Position and Size while Style is Off</comment>
   </data>
-  <data name="HibernateExperimental" xml:space="preserve">
-    <value>Hibernasi (Eksperimental)</value>
+  <data name="Needs0" xml:space="preserve">
+    <value>Memerlukan {0}</value>
+    <comment>ShellPage.OverlaySettings.cs — why a setting can’t be changed now; {0} is the setting it needs</comment>
   </data>
-  <data name="HibernateDescription" xml:space="preserve">
-    <value>Memungkinkan perangkat berhibernasi saat memasuki mode tidur: semua isi memori disimpan ke disk dan daya dimatikan sepenuhnya. Game yang ditangguhkan tetap dapat dilanjutkan saat Anda kembali, tetapi waktu menyala dari hibernasi sedikit lebih lama.</value>
+  <data name="NotAvailableWithThisGraphicsDriver" xml:space="preserve">
+    <value>Tidak tersedia dengan driver grafis ini</value>
+    <comment>ShellPage.OverlaySettings.cs — why an AMD Radeon setting can’t be changed</comment>
   </data>
-  <data name="HibernateUnavailable" xml:space="preserve">
-    <value>Fitur hibernasi Windows dimatikan pada perangkat ini</value>
+  <data name="Tabs" xml:space="preserve">
+    <value>Tab</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Home section heading over the Game Pass, Store and Friends page switches</comment>
   </data>
-  <data name="HibernateStandard" xml:space="preserve">
-    <value>Hibernasi Standar</value>
+  <data name="OnHome" xml:space="preserve">
+    <value>Di Beranda</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Position and Background</comment>
   </data>
-  <data name="HibernateAdaptive" xml:space="preserve">
-    <value>Hibernasi Adaptif</value>
+  <data name="Clips" xml:space="preserve">
+    <value>Klip</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume section heading over Gameplay clips</comment>
   </data>
-  <data name="HibernateAdaptiveNow0" xml:space="preserve">
-    <value>Saat ini: berhibernasi setelah siaga {0} menit saat menggunakan baterai</value>
+  <data name="Add" xml:space="preserve">
+    <value>Tambah</value>
   </data>
-  <data name="HibernateOffWhat" xml:space="preserve">
-    <value>Mode tidur tetap berada dalam Modern Standby: perangkat dapat menyala seketika, tetapi baterai tetap berkurang selama tidur. Scarlett tetap mencatat kapan dan berapa lama perangkat tidur (hanya disimpan di perangkat ini), sehingga jika Anda memilih Hibernasi Adaptif nanti, sistem sudah mengenali kebiasaan Anda.</value>
+  
+  <data name="Maintenance" xml:space="preserve">
+    <value>Pemeliharaan</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library section heading over the refresh and re-download actions</comment>
   </data>
-  <data name="HibernateStandardWhat" xml:space="preserve">
-    <value>Selalu berhibernasi secepat mungkin (berada dalam Modern Standby selama sekitar satu menit terlebih dahulu, lalu mematikan daya). Hampir tidak mengonsumsi daya baterai saat tidur.</value>
+  <data name="UpdatesAndAbout" xml:space="preserve">
+    <value>Pembaruan dan Tentang</value>
   </data>
-  <data name="HibernateAdaptiveWhat" xml:space="preserve">
-    <value>Memprediksi apakah Anda akan segera kembali berdasarkan kapan dan berapa lama perangkat tidur. Jika kemungkinan segera kembali, perangkat bertahan lebih lama di Modern Standby; jika tidak, perangkat berhibernasi setelah lima menit. Setiap sesi tidur mengonsumsi maksimal anggaran baterai yang ditetapkan sebelum hibernasi, dihitung berdasarkan laju konsumsi daya siaga perangkat ini.</value>
+  <data name="NeedsScarlettPerformanceControl" xml:space="preserve">
+    <value>Memerlukan kendali performa Scarlett</value>
+    <comment>ControllerMap.DeviceButtons.cs, ShellPage.PerformanceControls.cs — why a device button or a performance setting can't be changed while Armoury Crate controls performance</comment>
   </data>
-  <data name="HibernateBudget" xml:space="preserve">
-    <value>Anggaran Baterai Siaga</value>
+  <data name="RsrOn" xml:space="preserve">
+    <value>RSR nyala</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
   </data>
-  <data name="HibernateBudgetDescription" xml:space="preserve">
-    <value>Hibernasi Adaptif: batas maksimum daya baterai yang boleh digunakan saat siaga sebelum perangkat berhibernasi di setiap sesi tidur. Scarlett mengonversinya menjadi durasi siaga berdasarkan laju konsumsi daya siaga perangkat ini, sehingga anggaran yang lebih besar memberi waktu bangun seketika lebih lama, tetapi mengonsumsi lebih banyak baterai tiap sesi tidur. Scarlett tidak dapat memantau baterai saat perangkat tidur, jadi durasi siaga dihitung sebelum setiap sesi tidur dimulai.</value>
+  <data name="RsrOff" xml:space="preserve">
+    <value>RSR mati</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Performance summary line part</comment>
   </data>
-  <data name="UsedWith0" xml:space="preserve">
-    <value>Digunakan saat memilih {0}</value>
+  <data name="MenuOn" xml:space="preserve">
+    <value>Menu nyala</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is on</comment>
   </data>
-  <data name="EnhancedSleepDescription" xml:space="preserve">
-    <value>Menangguhkan game Anda terlebih dahulu sebelum masuk ke mode tidur saat tombol daya ditekan, dan melanjutkan unduhan dengan layar mati. Scarlett mengubah pengaturan tombol daya Windows saat berjalan, dan mengembalikannya seperti semula saat ditutup.</value>
+  <data name="MenuOff" xml:space="preserve">
+    <value>Menu mati</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → In game summary line part: the in-game menu is off</comment>
   </data>
-  <data name="SleepAnimation" xml:space="preserve">
-    <value>Animasi Tidur</value>
+  <data name="Clips0" xml:space="preserve">
+    <value>Klip: {0}</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Quick Resume summary line part; {0} is where gameplay clips show, e.g. Home and menu</comment>
   </data>
-  <data name="SleepAnimationDescription" xml:space="preserve">
-    <value>Animasi yang diputar saat menekan tombol daya untuk masuk ke mode tidur atau Mode Unduhan. Memerlukan Tidur Lanjutan.</value>
+  <data name="AllSources" xml:space="preserve">
+    <value>Semua sumber</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is on</comment>
   </data>
-  <data name="SleepAnimationLightsOut" xml:space="preserve">
-    <value>Padam</value>
+  <data name="NoSources" xml:space="preserve">
+    <value>Tidak ada sumber</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Library summary line: every game source is off</comment>
   </data>
-  <data name="SleepAnimationBreathe" xml:space="preserve">
-    <value>Bernapas</value>
+  <data name="NoStoresConnected" xml:space="preserve">
+    <value>Tidak ada toko terhubung</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
   </data>
-  <data name="SleepAnimationSundown" xml:space="preserve">
-    <value>Senja</value>
+  <data name="OneStoreConnected" xml:space="preserve">
+    <value>1 toko terhubung</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part</comment>
   </data>
-  <data name="SleepAnimationButton" xml:space="preserve">
-    <value>Menyebar dari Tombol Daya</value>
+  <data name="StoresConnected0" xml:space="preserve">
+    <value>{0} toko terhubung</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Accounts summary line part; {0} is 2 or more</comment>
   </data>
-  <data name="SleepAnimationMoon" xml:space="preserve">
-    <value>Bulan</value>
+  <data name="EnhancedSleepOn0" xml:space="preserve">
+    <value>Tidur lanjutan nyala · {0}</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep summary line; {0} is the sleep animation's name</comment>
   </data>
-  <data name="UpdateSleepDownloads" xml:space="preserve">
-    <value>Unduhan Dapat Dilanjutkan</value>
-    <comment>FeatureSteps.cs</comment>
+  <data name="EnhancedSleepOff" xml:space="preserve">
+    <value>Tidur lanjutan mati</value>
+    <comment>ShellPage.Sleep.cs — Settings → Sleep summary line</comment>
   </data>
-  <data name="UpdateSleepDownloadsDescription" xml:space="preserve">
-    <value>Saat ada unduhan berlangsung, antrean unduhan akan ditampilkan selama beberapa detik, lalu layar dimatikan untuk melanjutkan pengunduhan dengan daya rendah hingga selesai sebelum perangkat masuk ke mode tidur. Anda dapat membatasinya hanya saat mengisi daya atau mematikannya di bagian “Mode Unduhan” pada {0}.</value>
-    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  <data name="ShowSleep" xml:space="preserve">
+    <value>Tampilkan tidur</value>
+    <comment>ShellPage.Sleep.cs — button (Y) that switches the animation preview to the going-to-sleep screen</comment>
   </data>
-  <data name="UpdateSleepLater" xml:space="preserve">
-    <value>Anda dapat mengubahnya nanti di {0} → Tidur Lanjutan.</value>
-    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  <data name="ShowDownloadMode" xml:space="preserve">
+    <value>Tampilkan mode unduhan</value>
+    <comment>ShellPage.Sleep.cs — button (Y) that switches the animation preview to the download-mode screen</comment>
+  </data>
+  <data name="PreviewGoingToSleep" xml:space="preserve">
+    <value>Pratinjau: memasuki mode tidur</value>
+    <comment>ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>
+  <data name="PreviewDownloadMode" xml:space="preserve">
+    <value>Pratinjau: mode unduhan</value>
+    <comment>ShellPage.Sleep.cs — line above the animation preview saying which screen it shows</comment>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Versi</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Updates and about: the installed Scarlett version</comment>
+  </data>
+  <data name="ScarlettOnDiscord" xml:space="preserve">
+    <value>Scarlett di Discord</value>
+    <comment>ShellPage.SettingsRows.cs — Settings → Updates and about → About row that opens the Discord invite</comment>
+  </data>
+  <data name="ScarlettOnDiscordDescription" xml:space="preserve">
+    <value>Pertanyaan, bantuan pengaturan, dan berita tentang versi baru.</value>
+    <comment>ShellPage.SettingsRows.cs — description of Scarlett on Discord</comment>
+  </data>
+  <data name="ScanWithYourPhone" xml:space="preserve">
+    <value>Pindai dengan ponsel Anda</value>
+    <comment>ShellPage.SettingsRows.cs — under the QR code of the Discord invite in the preview pane</comment>
   </data>
   <data name="SettingsLayout" xml:space="preserve">
     <value>Tata Letak Pengaturan</value>
@@ -5523,19 +5571,533 @@
     <value>Anda dapat mengubahnya nanti di {0}.</value>
     <comment>FeatureSteps.cs. {0} = where the row is, "Settings → System → Settings layout"</comment>
   </data>
-  <data name="UpdateSleepAnimationLater" xml:space="preserve">
-    <value>Anda dapat mengubahnya nanti di {0} → Animasi Tidur.</value>
-    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  <data name="AllSettings" xml:space="preserve">
+    <value>Semua pengaturan</value>
+    <comment>Controls/SettingsView.cs — hint for B on a category page of the tile layout (goes back to the tiles)</comment>
   </data>
-  <data name="UpdateHibernateLater" xml:space="preserve">
-    <value>Anda dapat mengubahnya nanti di {0} → Hibernasi (Eksperimental).</value>
-    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  <data name="DeviceProfile0" xml:space="preserve">
+    <value>Profil {0}</value>
+    <comment>ShellPage.Settings.cs — Settings tile layout header, after the detected device when the chosen Device profile differs, e.g. "Living-room PC profile"</comment>
   </data>
-  <data name="PowerButtonFeaturesOff" xml:space="preserve">
-    <value>Fitur tombol daya Scarlett telah dimatikan. Tombol daya dikembalikan ke mode tidur normal Windows.</value>
+  <data name="CategoryNOfM" xml:space="preserve">
+    <value>{0} dari {1}</value>
+    <comment>Controls/SettingsView.cs — category page head between the LB / RB neighbours: which tile this page is, e.g. "3 of 11"</comment>
   </data>
-  <data name="DownloadFailedDiskSpace" xml:space="preserve">
-    <value>Ruang disk tidak cukup untuk memasang {0}</value>
+  <data name="HoldKey0" xml:space="preserve">
+    <value>Tahan {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is not held yet; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="ReleaseKey0" xml:space="preserve">
+    <value>Lepas {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A on a modifier key that is held; {0} = Ctrl, Shift, Alt or Win</comment>
+  </data>
+  <data name="SaveKey0" xml:space="preserve">
+    <value>Simpan {0}</value>
+    <comment>Controls/KeyPicker.cs — key picker hint for A or X while modifiers are held; {0} = the key or combination that is saved, e.g. Ctrl + Shift + I</comment>
+  </data>
+  <data name="ForACombinationPickAModifierFirst" xml:space="preserve">
+    <value>Untuk kombinasi, pilih Ctrl, Shift, Alt, atau Win terlebih dahulu, lalu tombolnya.</value>
+    <comment>ShellPage.ControllerPanel.cs — key picker subtitle, after the map sentence</comment>
+  </data>
+  <data name="KeyboardTab" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>Controls/KeyPicker.cs — tab of the on-screen keyboard (the other tab is More keys)</comment>
+  </data>
+  <data name="ModifierCtrl" xml:space="preserve">
+    <value>Ctrl</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination, e.g. Ctrl + Shift + S</comment>
+  </data>
+  <data name="ModifierShift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>
+  <data name="ModifierAlt" xml:space="preserve">
+    <value>Alt</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination</comment>
+  </data>
+  <data name="ModifierWin" xml:space="preserve">
+    <value>Win</value>
+    <comment>Services/ControllerMap.cs — modifier key in a combination (the Windows key)</comment>
+  </data>
+  <data name="FunctionDefault0" xml:space="preserve">
+    <value>{0} (default)</value>
+    <comment>Services/ControllerMap.cs — an untouched button's primary function, e.g. "A (default)"</comment>
+  </data>
+  <data name="SecondaryFunction" xml:space="preserve">
+    <value>Fungsi sekunder</value>
+    <comment>Services/ControllerMap.cs — a back paddle's role: held, the other buttons perform their secondary function</comment>
+  </data>
+  <data name="ButtonNotOnThisDevice" xml:space="preserve">
+    <value>Perangkat ini tidak memiliki tombol ini.</value>
+    <comment>Services/ControllerMap.cs — why a slot can't be edited</comment>
+  </data>
+  <data name="SecondaryNeedsChipRemapping" xml:space="preserve">
+    <value>Fungsi sekunder memerlukan kontroler yang dapat dipetakan ulang oleh Scarlett: ROG Ally, ROG Ally X, ROG Xbox Ally, atau ROG Xbox Ally X.</value>
+    <comment>Services/ControllerMap.cs — why the secondary layer isn't available</comment>
+  </data>
+  <data name="PaddlesHaveNoSecondary" xml:space="preserve">
+    <value>Tombol dayung belakang tidak memiliki fungsi sekunder. Atur salah satunya menjadi Fungsi sekunder untuk mengalihkan tombol lain saat Anda menahannya.</value>
+    <comment>Services/ControllerMap.cs — why a back paddle has no secondary slot</comment>
+  </data>
+  <data name="SecondaryAppInControl" xml:space="preserve">
+    <value>Aplikasi yang mengendalikan perangkat ini memegang kendali tombol dayung belakang, sehingga fungsi sekunder tidak berfungsi selama aplikasi tersebut berjalan.</value>
+    <comment>Pages/ShellPage.ControllerPanel.cs — under the buttons, while a third-party app (G-Helper, Handheld Companion) has the controller</comment>
+  </data>
+  <data name="SecondaryInactive" xml:space="preserve">
+    <value>Atur tombol dayung belakang menjadi Fungsi sekunder untuk menggunakan ini.</value>
+    <comment>Services/ControllerMap.cs — secondary slots, greyed while no paddle has the role</comment>
+  </data>
+  <data name="SecondaryOwnPressStillReachesGame" xml:space="preserve">
+    <value>Saat tombol dayung ditahan, tekanan asli tombol tersebut tetap diteruskan ke game atau aplikasi. Hanya tombol keyboard-nya yang diganti.</value>
+    <comment>Services/ControllerMap.cs — the known limit of the secondary layer</comment>
+  </data>
+  <data name="SecondaryNeedsAPress" xml:space="preserve">
+    <value>Tombol ini tidak mengirim input apa pun di sini sehingga Scarlett tidak dapat mendeteksi saat ditekan: fungsi sekundernya hanya bekerja jika tombol mengirim input tombol kontroler.</value>
+    <comment>Services/ControllerMap.cs — secondary of a button whose primary is Nothing</comment>
+  </data>
+  <data name="SecondaryControllerButtonUnavailable" xml:space="preserve">
+    <value>Belum tersedia: Scarlett belum dapat mengirim tombol kontroler lain sebagai fungsi sekunder.</value>
+    <comment>Services/ControllerMap.cs — Controller button as a secondary</comment>
+  </data>
+  <data name="SecondaryFunctionIsForPaddles" xml:space="preserve">
+    <value>Hanya tombol dayung belakang yang dapat diatur menjadi Fungsi sekunder.</value>
+    <comment>Services/ControllerMap.cs — Secondary function offered for another button</comment>
+  </data>
+  <data name="SecondaryIsGlobal" xml:space="preserve">
+    <value>Fungsi sekunder berlaku sama di semua game.</value>
+    <comment>Services/ControllerMap.cs — why a secondary has no Use default</comment>
+  </data>
+  <data name="NeedsChipRemapping" xml:space="preserve">
+    <value>Scarlett tidak dapat memetakan ulang kontroler perangkat ini. Tombol keyboard tetap berfungsi dan diketikkan di dalam game.</value>
+    <comment>Services/ControllerMap.cs — why Controller button / Nothing aren't available</comment>
+  </data>
+  <data name="WindowsActionsAreSecondaryOnly" xml:space="preserve">
+    <value>Tindakan Windows hanya dapat dijadikan fungsi sekunder.</value>
+    <comment>Services/ControllerMap.cs — why a primary can't be a Windows action</comment>
+  </data>
+  <data name="UseDefaultIsForGameMaps" xml:space="preserve">
+    <value>Hanya pemetaan game yang dapat mengikuti pemetaan default.</value>
+    <comment>Services/ControllerMap.cs — Use default in the default map</comment>
+  </data>
+  <data name="PaddleKeyNote" xml:space="preserve">
+    <value>Tombol dayung hanya mengirim tombol ini, baik di dalam game maupun di mana saja. Kontroler mengetikkan tombol tunggal secara langsung; untuk kombinasi, kontroler mengetikkan F13 atau F14 dan Scarlett yang mengirim kombinasinya.</value>
+    <comment>Services/ControllerMap.cs — a back paddle's keyboard key, default map</comment>
+  </data>
+  <data name="PaddleKeyNoteEveryGameRole" xml:space="preserve">
+    <value>Selama game ini berada di layar depan, tombol dayung hanya mengirim tombol ini. Jika dipilih sebagai Fungsi sekunder, pengaturannya berlaku untuk semua game.</value>
+    <comment>Services/ControllerMap.cs — a back paddle's primary in a game's map</comment>
+  </data>
+  <data name="ButtonKeyNote" xml:space="preserve">
+    <value>Diketikan di dalam game saat tombol ditahan. Tekanan asli tombol tetap diteruskan ke game.</value>
+    <comment>Services/ControllerMap.cs — a front button's keyboard key</comment>
+  </data>
+  <data name="PrimaryFunction" xml:space="preserve">
+    <value>Fungsi utama</value>
+    <comment>Controller panel — a button's own function</comment>
+  </data>
+  <data name="0PrimaryFunction" xml:space="preserve">
+    <value>{0} · Fungsi utama</value>
+    <comment>Controller panel — assign page title, {0} = button</comment>
+  </data>
+  <data name="0SecondaryFunction" xml:space="preserve">
+    <value>{0} · Fungsi sekunder</value>
+    <comment>Controller panel — assign page title, {0} = button</comment>
+  </data>
+  <data name="SecondaryFunctionEveryGame" xml:space="preserve">
+    <value>Fungsi sekunder · semua game</value>
+    <comment>Controller panel — section above a button's secondary function</comment>
+  </data>
+  <data name="SetABackPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Atur tombol dayung belakang menjadi Fungsi sekunder untuk menggunakannya</value>
+    <comment>Controller panel header — the secondary layer is off</comment>
+  </data>
+  <data name="SecondaryFunctionHold0" xml:space="preserve">
+    <value>Fungsi sekunder: tahan {0}</value>
+    <comment>Controller panel header — {0} = the back button set to Secondary function</comment>
+  </data>
+  <data name="SecondaryFunctionHoldEither" xml:space="preserve">
+    <value>Fungsi sekunder: tahan M1 atau M2</value>
+    <comment>Controller panel header — both back buttons are set to Secondary function</comment>
+  </data>
+  <data name="SetInYourDeviceSoftware" xml:space="preserve">
+    <value>Atur di perangkat lunak perangkat Anda</value>
+    <comment>Controller panel — a back button Scarlett can't change on this device</comment>
+  </data>
+  <data name="Button0Does1" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Controller panel — a group label's one change, e.g. A: B</comment>
+  </data>
+  <data name="TriggersAndReset" xml:space="preserve">
+    <value>Atur trigger</value>
+    <comment>Controller panel — entry below the picture</comment>
+  </data>
+  <data name="TriggersSummary" xml:space="preserve">
+    <value>LT {0} · RT {1}</value>
+    <comment>Controller panel — trigger actuation points, e.g. LT 35% · RT Full press</comment>
+  </data>
+  <data name="StickLighting" xml:space="preserve">
+    <value>Lampu Stik</value>
+    <comment>Settings → System — section and switch for the light rings around the Ally's sticks</comment>
+  </data>
+  <data name="StickLightingDescription" xml:space="preserve">
+    <value>Cincin lampu di sekitar stik.</value>
+    <comment>Settings → System — under the Stick lighting switch</comment>
+  </data>
+  <data name="StickLightingNotSetYet" xml:space="preserve">
+    <value>Tetap seperti semula hingga Anda mengubah pengaturannya di sini</value>
+    <comment>Settings → System — note under Stick lighting before Scarlett has ever set the lights</comment>
+  </data>
+  <data name="StickLightingNeedsControl0" xml:space="preserve">
+    <value>Diatur oleh {0}. Memerlukan kendali performa Scarlett</value>
+    <comment>Settings → System — why the lighting rows can't be changed; {0} is the app in control, e.g. Armoury Crate</comment>
+  </data>
+  <data name="StickLightingAppRunning0" xml:space="preserve">
+    <value>Diatur oleh {0} yang berjalan bersamaan dengan Scarlett</value>
+    <comment>Settings → System — why the lighting rows can't be changed; {0} is a control app, e.g. G-Helper</comment>
+  </data>
+  <data name="StickLightingBrightness" xml:space="preserve">
+    <value>Kecerahan</value>
+    <comment>Settings → System — stick lighting brightness</comment>
+  </data>
+  <data name="StickLightingLow" xml:space="preserve">
+    <value>Rendah</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingMedium" xml:space="preserve">
+    <value>Sedang</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingHigh" xml:space="preserve">
+    <value>Tinggi</value>
+    <comment>Settings → System — stick lighting brightness level</comment>
+  </data>
+  <data name="StickLightingColour" xml:space="preserve">
+    <value>Warna</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickLightingColourNotUsed" xml:space="preserve">
+    <value>Siklus Warna dan Pelangi memilih warnanya sendiri</value>
+    <comment>Settings → System — note under Colour while an effect that ignores it is chosen</comment>
+  </data>
+  <data name="StickLightingBrightnessByController" xml:space="preserve">
+    <value>Siklus Warna dan Pelangi diredupkan langsung oleh kontroler, dan mungkin tidak didukung pada beberapa model Ally</value>
+    <comment>Settings → System — note under stick lighting Brightness while Colour cycle or Rainbow is chosen</comment>
+  </data>
+  <data name="StickLightingDynamicLighting" xml:space="preserve">
+    <value>Pencahayaan Dinamis Windows</value>
+    <comment>Settings → System → Stick lighting — row on Allys whose stick lights Windows Dynamic Lighting runs; opens Windows' Dynamic Lighting settings</comment>
+  </data>
+  <data name="StickLightingDynamicLightingDescription" xml:space="preserve">
+    <value>Windows hanya memberikan kendali lampu ini ke satu aplikasi dalam satu waktu. Scarlett mengendalikannya saat berada di layar; untuk mempertahankan lampu Scarlett di dalam game, pindahkan Scarlett ke posisi teratas di “Kontrol lampu latar belakang”.</value>
+    <comment>Settings → System → Stick lighting — under Windows Dynamic Lighting. 'Background light control' is the section name in Windows Settings → Personalization → Dynamic Lighting</comment>
+  </data>
+  <data name="StickLampsNotAsked" xml:space="preserve">
+    <value>Belum digunakan</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row before Scarlett has asked Windows for the lights</comment>
+  </data>
+  <data name="StickLampsOtherDuringGames" xml:space="preserve">
+    <value>Aplikasi lain saat bermain game</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gave the lights to another app while Scarlett was in the background</comment>
+  </data>
+  <data name="StickLampsOtherApp" xml:space="preserve">
+    <value>Aplikasi lain</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Windows gives the lights to another app even with Scarlett on screen</comment>
+  </data>
+  <data name="StickLampsOtherDuringGamesNote" xml:space="preserve">
+    <value>Windows memberikan kendali lampu ke aplikasi lain saat game terakhir dimainkan. Pilih ini untuk membuka Pencahayaan Dinamis, lalu pindahkan Scarlett ke posisi teratas di “Kontrol lampu latar belakang”</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row</comment>
+  </data>
+  <data name="StickLampsOtherAppNote" xml:space="preserve">
+    <value>Windows tidak memberikan kendali lampu ke Scarlett, jadi Scarlett mengirim perintah langsung ke kontroler; ini hanya berfungsi jika Pencahayaan Dinamis untuk kontroler dimatikan</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when Windows doesn't give Scarlett the lights even in front</comment>
+  </data>
+  <data name="StickLightingWay" xml:space="preserve">
+    <value>Cara Mengatur Lampu</value>
+    <comment>Settings → System → Stick lighting — picker on Allys whose stick lights are a Windows Dynamic Lighting device: how Scarlett sets them</comment>
+  </data>
+  <data name="StickLightingWayDescription" xml:space="preserve">
+    <value>Lampu ini dikendalikan oleh Pencahayaan Dinamis Windows kecuali fitur tersebut dimatikan.</value>
+    <comment>Settings → System → Stick lighting — under Set the lights</comment>
+  </data>
+  <data name="StickLightingWayController" xml:space="preserve">
+    <value>Di Kontroler</value>
+    <comment>Settings → System → Stick lighting — Set the lights option (the default): Scarlett sends the lights to the controller directly</comment>
+  </data>
+  <data name="StickLightingWayWindows" xml:space="preserve">
+    <value>Melalui Pencahayaan Dinamis Windows</value>
+    <comment>Settings → System → Stick lighting — Set the lights option: Scarlett sets the lights through Windows Dynamic Lighting</comment>
+  </data>
+  <data name="StickLightingWayControllerNote" xml:space="preserve">
+    <value>Scarlett akan mematikan Pencahayaan Dinamis Windows dan mengatur lampu kontroler secara langsung. Lampu tidak akan berubah di dalam game</value>
+    <comment>Settings → System → Stick lighting — note under Set the lights while On the controller is chosen</comment>
+  </data>
+  <data name="StickLightingWayWindowsNote" xml:space="preserve">
+    <value>Windows hanya memberikan lampu ke satu aplikasi dalam satu waktu, dan game dapat mengambil alih kendalinya. Pencahayaan Dinamis tetap aktif</value>
+    <comment>Settings → System → Stick lighting — note under Set the lights while Through Windows Dynamic Lighting is chosen</comment>
+  </data>
+  <data name="StickLightingSwitchDescription" xml:space="preserve">
+    <value>Scarlett mematikan Pencahayaan Dinamis (termasuk kontroler ini dan perangkat lain yang menggunakannya) saat mengatur lampu di kontroler, dan menyalakannya kembali saat berhenti. Pilih untuk membuka pengaturan Pencahayaan Dinamis.</value>
+    <comment>Settings → System → Stick lighting — under the Windows Dynamic Lighting row while the lights are set on the controller</comment>
+  </data>
+  <data name="StickLightingSwitchOffForController" xml:space="preserve">
+    <value>Dimatikan untuk kontroler</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row: Dynamic Lighting is off for the Ally's controller only</comment>
+  </data>
+  <data name="StickLightingSwitchUnknown" xml:space="preserve">
+    <value>Tidak ditemukan</value>
+    <comment>Settings → System → Stick lighting — value of the Windows Dynamic Lighting row when Windows' Dynamic Lighting settings weren't found</comment>
+  </data>
+  <data name="StickLightingSwitchNotSetYet" xml:space="preserve">
+    <value>Scarlett akan mematikannya saat pertama kali mengatur lampu</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row before the lights were ever set</comment>
+  </data>
+  <data name="StickLightingSwitchTurnedOff" xml:space="preserve">
+    <value>Scarlett telah mematikannya dan akan menyalakannya kembali saat berhenti mengatur lampu</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row after Scarlett turned it off</comment>
+  </data>
+  <data name="StickLightingSwitchStillOn" xml:space="preserve">
+    <value>Scarlett tidak dapat mematikannya, sehingga lampu mungkin berubah di dalam game. Pilih untuk mematikannya di Windows</value>
+    <comment>Settings → System → Stick lighting — note under the Windows Dynamic Lighting row when it is still on although Scarlett sets the lights on the controller</comment>
+  </data>
+  <data name="StickLightingEffect" xml:space="preserve">
+    <value>Efek</value>
+    <comment>Settings → System — stick lighting effect</comment>
+  </data>
+  <data name="StickEffectStatic" xml:space="preserve">
+    <value>Statis</value>
+    <comment>Settings → System — stick lighting effect: one steady colour</comment>
+  </data>
+  <data name="StickEffectBreathing" xml:space="preserve">
+    <value>Bernapas</value>
+    <comment>Settings → System — stick lighting effect: the colour fades in and out</comment>
+  </data>
+  <data name="StickEffectColourCycle" xml:space="preserve">
+    <value>Siklus Warna</value>
+    <comment>Settings → System — stick lighting effect: both rings change colour together</comment>
+  </data>
+  <data name="StickEffectRainbow" xml:space="preserve">
+    <value>Pelangi</value>
+    <comment>Settings → System — stick lighting effect: colours run round the rings</comment>
+  </data>
+  <data name="StickColourRed" xml:space="preserve">
+    <value>Merah</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourOrange" xml:space="preserve">
+    <value>Oranye</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourYellow" xml:space="preserve">
+    <value>Kuning</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourGreen" xml:space="preserve">
+    <value>Hijau</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCyan" xml:space="preserve">
+    <value>Sian</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourBlue" xml:space="preserve">
+    <value>Biru</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourPurple" xml:space="preserve">
+    <value>Ungu</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourPink" xml:space="preserve">
+    <value>Merah Muda</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourWhite" xml:space="preserve">
+    <value>Putih</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCustom" xml:space="preserve">
+    <value>Kustom</value>
+    <comment>Settings → System — stick lighting colour</comment>
+  </data>
+  <data name="StickColourCustomDescription" xml:space="preserve">
+    <value>Atur warna yang tepat untuk lampu stik menggunakan penggeser saluran warna.</value>
+    <comment>Settings → System — the custom colour page</comment>
+  </data>
+  <data name="ChangeMap" xml:space="preserve">
+    <value>Ganti pemetaan</value>
+    <comment>Controller panel — hint for Y</comment>
+  </data>
+  <data name="Reset0" xml:space="preserve">
+    <value>Atur ulang {0}?</value>
+    <comment>Controller panel — confirm resetting a group of buttons, {0} = A B X Y or D-pad</comment>
+  </data>
+  <data name="ResetThisButton" xml:space="preserve">
+    <value>Atur ulang tombol ini</value>
+    <comment>Controller panel — label menu</comment>
+  </data>
+  <data name="ResetThisButtonDescription" xml:space="preserve">
+    <value>Kembali ke fungsi default-nya. Fungsi sekundernya juga akan dihapus.</value>
+    <comment>Controller panel — label menu, default map</comment>
+  </data>
+  <data name="ResetThisButtonInGameDescription" xml:space="preserve">
+    <value>Game ini akan kembali mengikuti pemetaan Di dalam game untuk tombol ini. Fungsi sekunder berlaku sama di semua game dan tetap dipertahankan.</value>
+    <comment>Controller panel — label menu, a game's map</comment>
+  </data>
+  <data name="ResetTheseButtons" xml:space="preserve">
+    <value>Atur ulang tombol-tombol ini</value>
+    <comment>Controller panel — group menu</comment>
+  </data>
+  <data name="PausedFunction0" xml:space="preserve">
+    <value>Disimpan untuk nanti: {0}</value>
+    <comment>Controller panel — a back button set to Secondary function keeps its own function, {0}</comment>
+  </data>
+  <data name="SetLeftPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Atur M2 menjadi Fungsi sekunder</value>
+    <comment>Controller panel — fix for greyed secondary functions</comment>
+  </data>
+  <data name="SetRightPaddleToSecondaryFunction" xml:space="preserve">
+    <value>Atur M1 menjadi Fungsi sekunder</value>
+    <comment>Controller panel — fix for greyed secondary functions</comment>
+  </data>
+  <data name="GroupMenuDescription" xml:space="preserve">
+    <value>Fungsi utama dan sekunder masing-masing tombol. ←→ berpindah di antara keduanya.</value>
+    <comment>Controller panel — group menu (A B X Y, D-pad)</comment>
+  </data>
+  <data name="GroupMenuDescriptionPrimary" xml:space="preserve">
+    <value>Fungsi setiap tombol.</value>
+    <comment>Controller panel — group menu on a device without secondary functions</comment>
+  </data>
+  <data name="UseDefaultDescription" xml:space="preserve">
+    <value>Game ini mengikuti pemetaan default untuk tombol ini.</value>
+    <comment>Controller panel — assign page, a game's map</comment>
+  </data>
+  <data name="SecondaryFunctionPaddleDescription" xml:space="preserve">
+    <value>Saat Anda menahan tombol dayung ini, tombol lain akan menjalankan fungsi sekundernya. Berlaku untuk semua game.</value>
+    <comment>Controller panel — assign page, a back button's primary</comment>
+  </data>
+  <data name="GyroAiming" xml:space="preserve">
+    <value>Bidik Giroskop</value>
+    <comment>Controller panel — Gyro aiming's page title: device motion moves the view in games (the entry and the switch use GyroAimingExperimental)</comment>
+  </data>
+  <data name="GyroAimingExperimental" xml:space="preserve">
+    <value>Bidik Giroskop (Eksperimental)</value>
+    <comment>Controller panel — Gyro aiming's entry beside Adjust triggers and its switch, marked as experimental like ExperimentalDeviceName</comment>
+  </data>
+  <data name="GyroAimingDescription" xml:space="preserve">
+    <value>Gerakkan perangkat untuk membidik. Scarlett mengubah gerakan menjadi pergerakan mouse, sehingga berfungsi pada game yang mendukung mouse dan kontroler secara bersamaan. Sebagian game akan mengganti ikon tombol saat membidik.</value>
+    <comment>Controller panel — Gyro aiming page description</comment>
+  </data>
+  <data name="GyroAimingSwitchDetail" xml:space="preserve">
+    <value>Berfungsi pada game yang mendukung mouse dan kontroler secara bersamaan. Pada beberapa handheld (termasuk ROG Ally), opsi trigger dan stik kanan hanya berfungsi sebagian.</value>
+    <comment>Controller panel — Gyro aiming switch</comment>
+  </data>
+  <data name="GyroWhen" xml:space="preserve">
+    <value>Kapan Aktif</value>
+    <comment>Controller panel — Gyro aiming: always, or only while a button is held</comment>
+  </data>
+  <data name="GyroWhenDetail" xml:space="preserve">
+    <value>Hanya menggerakkan kamera saat tombol ditahan, dan tetap diam di waktu lainnya. Di sebagian besar game tembak-menembak, LT adalah tombol membidik. Pada beberapa handheld (termasuk ROG Ally), menekan trigger lain saat menahan satu trigger akan menghentikan giroskop.</value>
+    <comment>Controller panel — Gyro aiming, When</comment>
+  </data>
+  <data name="GyroAlways" xml:space="preserve">
+    <value>Selalu aktif di dalam game</value>
+    <comment>Controller panel — Gyro aiming, When: motion always moves the view while the game is in front</comment>
+  </data>
+  <data name="GyroWithStick" xml:space="preserve">
+    <value>Saat Stik Kanan Digerakkan</value>
+    <comment>Controller panel — Gyro aiming: what gyro does while the right stick is also turning the view</comment>
+  </data>
+  <data name="GyroWithStickDetail" xml:space="preserve">
+    <value>Banyak game berpindah antara mode kontroler dan mouse pada setiap input, sehingga menggunakan keduanya bersamaan dapat membuat kamera tersentak. Memilih Jeda membuat stik mengambil alih kamera, dan giroskop aktif kembali sesaat setelah stik dilepas. Pada beberapa handheld (termasuk ROG Ally), Jeda tidak berfungsi sehingga giroskop dan stik menggerakkan kamera bersamaan.</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves</comment>
+  </data>
+  <data name="GyroStickPause" xml:space="preserve">
+    <value>Jeda giroskop</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves: gyro stops until the stick is let go</comment>
+  </data>
+  <data name="GyroStickBoth" xml:space="preserve">
+    <value>Gunakan bersamaan</value>
+    <comment>Controller panel — Gyro aiming, While the right stick moves: stick and gyro move the view together</comment>
+  </data>
+  <data name="GyroWhileHolding0" xml:space="preserve">
+    <value>Saat menahan {0}</value>
+    <comment>Controller panel — Gyro aiming, When, {0} = LT, RT, LB or RB</comment>
+  </data>
+  <data name="GyroSensitivity" xml:space="preserve">
+    <value>Sensitivitas</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroSensitivityDetail" xml:space="preserve">
+    <value>Seberapa jauh kamera berputar saat perangkat digerakkan.</value>
+    <comment>Controller panel — Gyro aiming, Sensitivity</comment>
+  </data>
+  <data name="GyroVerticalSpeed" xml:space="preserve">
+    <value>Kecepatan Vertikal</value>
+    <comment>Controller panel — Gyro aiming: up and down, compared with left and right</comment>
+  </data>
+  <data name="GyroVerticalSpeedDetail" xml:space="preserve">
+    <value>Kecepatan gerakan atas dan bawah dibandingkan dengan kiri dan kanan.</value>
+    <comment>Controller panel — Gyro aiming, Vertical speed</comment>
+  </data>
+  <data name="GyroPercent0" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>Controller panel — Gyro aiming, a sensitivity or speed, e.g. 125%</comment>
+  </data>
+  <data name="GyroTurnWith" xml:space="preserve">
+    <value>Cara Menoleh Kiri dan Kanan</value>
+    <comment>Controller panel — Gyro aiming: which motion of the device turns the view</comment>
+  </data>
+  <data name="GyroTurnYaw" xml:space="preserve">
+    <value>Memutar perangkat</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by: yaw</comment>
+  </data>
+  <data name="GyroTurnRoll" xml:space="preserve">
+    <value>Memiringkan seperti setir</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by: roll, like a steering wheel</comment>
+  </data>
+  <data name="GyroTurnDetail" xml:space="preserve">
+    <value>Pilih gerakan yang paling sesuai dengan cara Anda memegang perangkat.</value>
+    <comment>Controller panel — Gyro aiming, Turn left and right by</comment>
+  </data>
+  <data name="GyroInvertHorizontal" xml:space="preserve">
+    <value>Balikkan Kiri dan Kanan</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroInvertVertical" xml:space="preserve">
+    <value>Balikkan Atas dan Bawah</value>
+    <comment>Controller panel — Gyro aiming</comment>
+  </data>
+  <data name="GyroUseDefault" xml:space="preserve">
+    <value>Gunakan Pengaturan Giroskop Default</value>
+    <comment>Controller panel — Gyro aiming, a game with its own settings</comment>
+  </data>
+  <data name="GyroUseDefaultDescription" xml:space="preserve">
+    <value>Game ini akan kembali menggunakan pengaturan giroskop default.</value>
+    <comment>Controller panel — Gyro aiming, Use the default gyro settings</comment>
+  </data>
+  <data name="GyroFollowsDefault" xml:space="preserve">
+    <value>Mengikuti pengaturan default.</value>
+    <comment>Controller panel — Gyro aiming switch, a game without its own settings</comment>
+  </data>
+  <data name="GyroOffWhile0HasController" xml:space="preserve">
+    <value>Nonaktif saat {0} mengambil alih kontroler.</value>
+    <comment>Controller panel — Gyro aiming switch, {0} = an app such as Armoury Crate or Handheld Companion</comment>
+  </data>
+  <data name="ChooseByKind" xml:space="preserve">
+    <value>Berdasarkan jenis</value>
+    <comment>Controller panel — assign page section above Controller button / Keyboard / Windows action</comment>
+  </data>
+  <data name="ControllerButtonDescription" xml:space="preserve">
+    <value>Kirim tombol kontroler lain sebagai gantinya.</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
+  <data name="KeyboardKeyOrCombination" xml:space="preserve">
+    <value>Tombol atau kombinasi keyboard</value>
+    <comment>Controller panel — assign page</comment>
+  </data>
+  <data name="WindowsAction" xml:space="preserve">
+    <value>Tindakan Windows</value>
+    <comment>Controller panel — assign page</comment>
   </data>
   <data name="CloseAppToSwitchDeviceControl" xml:space="preserve">
     <value>Harap tutup {0} terlebih dahulu sebelum beralih. Scarlett tidak dapat menutupnya secara otomatis.</value>
@@ -5716,6 +6278,768 @@
   <data name="ChooseAgainToTurnOff0" xml:space="preserve">
     <value>Pilih lagi untuk mematikan {0}.</value>
     <comment>ShellPage.SettingsRows.cs. Performance control. Preview of the option in control. {0} = a list of app names</comment>
+  </data>
+  <data name="UpdateProgress" xml:space="preserve">
+    <value>PEMBARUAN · {0} DARI {1}</value>
+    <comment>UpdatePage.xaml.cs — {0} is the page number, {1} the number of pages. Keep the numbered placeholders when translating.</comment>
+  </data>
+  <data name="ScarlettUpdated" xml:space="preserve">
+    <value>Scarlett diperbarui</value>
+    <comment>UpdatePage.xaml.cs — above the title of the what’s-new page</comment>
+  </data>
+  <data name="WhatsNewIn0" xml:space="preserve">
+    <value>Yang baru di {0}</value>
+    <comment>UpdatePage.xaml.cs — {0} is the version just installed, such as 0.1.10</comment>
+  </data>
+  <data name="UpdatedFrom0" xml:space="preserve">
+    <value>Diperbarui dari {0}.</value>
+    <comment>UpdatePage.xaml.cs — {0} is the version Scarlett had before the update</comment>
+  </data>
+  <data name="UpdatedFromEarlier" xml:space="preserve">
+    <value>Berikut perubahan sejak versi yang Anda miliki sebelumnya.</value>
+    <comment>UpdatePage.xaml.cs — under the what’s-new title when the earlier version isn’t known</comment>
+  </data>
+  <data name="ScarlettVersion0" xml:space="preserve">
+    <value>Scarlett {0}</value>
+    <comment>UpdatePage.xaml.cs — a label over one release’s notes when several were skipped; {0} is the version</comment>
+  </data>
+  <data name="UpdateNotesUnreleased" xml:space="preserve">
+    <value>Belum dirilis</value>
+    <comment>UpdatePage.xaml.cs — label over notes for changes that aren’t in a release yet (development preview only)</comment>
+  </data>
+  <data name="FixesAndImprovements" xml:space="preserve">
+    <value>Perbaikan dan peningkatan</value>
+    <comment>UpdatePage.xaml.cs — label over the smaller changes in a release</comment>
+  </data>
+  <data name="UpdateNotesHint" xml:space="preserve">
+    <value>Atas / Bawah  Gulir   ·   A  Lanjutkan</value>
+    <comment>UpdatePage.xaml.cs — controller hint on the what’s-new page</comment>
+  </data>
+  <data name="NewInThisUpdate" xml:space="preserve">
+    <value>Baru di pembaruan ini</value>
+    <comment>FeatureSteps.cs — above the title of each setup step after an update</comment>
+  </data>
+  <data name="UpdateSleepBody" xml:space="preserve">
+    <value>Tombol daya dapat melewati Scarlett alih-alih langsung ke Windows.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepSuspend" xml:space="preserve">
+    <value>Game ditangguhkan terlebih dahulu</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepSuspendDescription" xml:space="preserve">
+    <value>Tombol daya akan menangguhkan game Anda, menampilkan “Memasuki Mode Tidur”, lalu menidurkan perangkat.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepDownloads" xml:space="preserve">
+    <value>Unduhan Dapat Dilanjutkan</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepDownloadsDescription" xml:space="preserve">
+    <value>Saat ada unduhan berlangsung, antrean unduhan akan ditampilkan selama beberapa detik, lalu layar dimatikan untuk melanjutkan pengunduhan dengan daya rendah hingga selesai sebelum perangkat masuk ke mode tidur. Anda dapat membatasinya hanya saat mengisi daya atau mematikannya di bagian “Mode Unduhan” pada {0}.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateSleepChanges" xml:space="preserve">
+    <value>Apa yang diubah</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepChangesDescription" xml:space="preserve">
+    <value>Scarlett mengubah pengaturan tombol daya Windows saat berjalan dan mengembalikannya saat ditutup. Jika Scarlett berhenti merespons, tombol tetap akan menidurkan perangkat.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepTurnOn" xml:space="preserve">
+    <value>Nyalakan Tidur Lanjutan</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="UpdateSleepKeepOn" xml:space="preserve">
+    <value>Tetap nyalakan Tidur Lanjutan</value>
+    <comment>FeatureSteps.cs — button, when it is already on</comment>
+  </data>
+  <data name="UpdateSleepTurnOff" xml:space="preserve">
+    <value>Matikan Tidur Lanjutan</value>
+    <comment>FeatureSteps.cs — button, when it is already on</comment>
+  </data>
+  <data name="UpdateSleepLater" xml:space="preserve">
+    <value>Anda dapat mengubahnya nanti di {0} → Tidur Lanjutan.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateSleepAnimationTitle" xml:space="preserve">
+    <value>Pilih animasi tidur</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateSleepAnimationLater" xml:space="preserve">
+    <value>Anda dapat mengubahnya nanti di {0} → Animasi Tidur.</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateHibernateLater" xml:space="preserve">
+    <value>Anda dapat mengubahnya nanti di {0} → Hibernasi (Eksperimental).</value>
+    <comment>FeatureSteps.cs. {0} = where the Sleep settings are in Settings, e.g. "Settings → Quick Resume"</comment>
+  </data>
+  <data name="UpdateHoldTitle" xml:space="preserve">
+    <value>Pintasan Tombol</value>
+    <comment>FeatureSteps.cs. As the section in Settings → In game</comment>
+  </data>
+  <data name="UpdateHoldBody" xml:space="preserve">
+    <value>Menahan salah satu tombol ini selama satu detik akan menjalankan pintasan, dan getaran singkat memberi tahu Anda bahwa tahanan telah terdaftar. Tekanan singkat berfungsi seperti biasa.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="SetupHoldBody" xml:space="preserve">
+    <value>Menahan salah satu tombol ini selama satu detik akan menjalankan pintasan, dan getaran singkat memberi tahu Anda bahwa tahanan telah terdaftar. Tekanan singkat tidak terpengaruh.</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateHoldBody</comment>
+  </data>
+  <data name="UpdateHoldLater" xml:space="preserve">
+    <value>Kiri / Kanan  Ubah   ·   Tindakan tekan tahan dan tekan sekali dapat diubah nanti di Pengaturan → Kontroler.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedTitle" xml:space="preserve">
+    <value>Game emulasi</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedBody" xml:space="preserve">
+    <value>Scarlett dapat mencari emulator di perangkat ini serta game yang diatur di dalamnya, lalu menambahkannya ke pustaka Anda. Jika Anda mencarinya sekarang, Tambah game emulasi akan terbuka di Beranda setelah Anda selesai di sini.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="SetupEmulatedBody" xml:space="preserve">
+    <value>Scarlett dapat mencari emulator di perangkat ini serta game yang diatur di dalamnya, lalu menambahkannya ke pustaka Anda. Jika Anda mencarinya sekarang, Tambah game emulasi akan terbuka di Beranda setelah tur penyambutan.</value>
+    <comment>FeatureSteps.cs — first-run setup's version of UpdateEmulatedBody, when the welcome tour follows setup</comment>
+  </data>
+  <data name="UpdateEmulatedWhere" xml:space="preserve">
+    <value>Di mana game ditampilkan</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedWhereDescription" xml:space="preserve">
+    <value>Di Pustaka → Emulasi, serta di Beranda dan pencarian seperti game lainnya, ditampilkan sebagai kartrid atau kotak cakram platformnya.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedHow" xml:space="preserve">
+    <value>Apa yang dicari Scarlett</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedHowDescription" xml:space="preserve">
+    <value>Folder EmuDeck, daftar putar RetroArch, serta folder game yang diatur di Dolphin, PCSX2, DuckStation, PPSSPP, dan lainnya. Scarlett tidak memasang emulator maupun mengunduh game.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="UpdateEmulatedLook" xml:space="preserve">
+    <value>Cari game emulasi</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="UpdateEmulatedLater" xml:space="preserve">
+    <value>Anda dapat melakukannya nanti di Pustaka → Emulasi atau Pengaturan → Pustaka → Tambah game emulasi.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="DiscordTitle" xml:space="preserve">
+    <value>Bergabunglah dengan Discord kami untuk membantu kami terus menyempurnakan Scarlett</value>
+    <comment>DiscordInvite.cs — page heading</comment>
+  </data>
+  <data name="DiscordBody" xml:space="preserve">
+    <value>Pindai kode dengan ponsel Anda, atau buka undangan di perangkat ini.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordFeedback" xml:space="preserve">
+    <value>Masalah dan ide</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordFeedbackDescription" xml:space="preserve">
+    <value>Beri tahu kami kendala yang terjadi di perangkat Anda dan fitur apa yang sebaiknya dihadirkan Scarlett berikutnya.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordHelp" xml:space="preserve">
+    <value>Bantuan pengaturan</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordHelpDescription" xml:space="preserve">
+    <value>Tanyakan apa pun yang tidak berfungsi sesuai harapan Anda.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordReleases" xml:space="preserve">
+    <value>Rilisan baru</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordReleasesDescription" xml:space="preserve">
+    <value>Catatan rilis dipublikasikan di sana setiap kali versi baru keluar.</value>
+    <comment>DiscordInvite.cs</comment>
+  </data>
+  <data name="DiscordScan" xml:space="preserve">
+    <value>Pindai dengan kamera ponsel Anda</value>
+    <comment>DiscordInvite.cs — under the QR code</comment>
+  </data>
+  <data name="DiscordLater" xml:space="preserve">
+    <value>Dapat ditemukan nanti di Pengaturan → Pembaruan dan Tentang.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="DiscordCouldntOpen" xml:space="preserve">
+    <value>Tidak dapat membuka browser. Kunjungi {0}.</value>
+    <comment>DiscordInvite.cs — {0} is the link, e.g. discord.gg/abc</comment>
+  </data>
+  <data name="JoinTheDiscord" xml:space="preserve">
+    <value>Gabung Discord</value>
+    <comment>ShellPage.Settings.cs — About row</comment>
+  </data>
+  <data name="JoinTheDiscordDescription" xml:space="preserve">
+    <value>Bantu kami terus menyempurnakan Scarlett: laporkan masalah, bagikan ide, dan dapatkan bantuan pengaturan.</value>
+    <comment>ShellPage.Settings.cs — About row</comment>
+  </data>
+  <data name="StoreFrontSubtitle" xml:space="preserve">
+    <value>Setiap game dicantumkan satu kali, pada harga terendahnya</value>
+  </data>
+  <data name="FrontTopSeller" xml:space="preserve">
+    <value>Terlaris</value>
+  </data>
+  <data name="FrontNewRelease" xml:space="preserve">
+    <value>Rilisan baru</value>
+  </data>
+  <data name="PercentOff" xml:space="preserve">
+    <value>Diskon {0}%</value>
+  </data>
+  <data name="Included" xml:space="preserve">
+    <value>Termasuk</value>
+  </data>
+  <data name="GamePassCountInstalled" xml:space="preserve">
+    <value>{0} game · {1} terpasang</value>
+  </data>
+  <data name="AddAnotherEmulator" xml:space="preserve">
+    <value>Tambah emulator lain</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAnotherEmulatorDescription" xml:space="preserve">
+    <value>Pilih program dari emulator yang belum dikenali Scarlett. Setelah itu Anda dapat menambahkan game-nya sendiri.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="ChooseAnEmulatorProgram" xml:space="preserve">
+    <value>Pilih program emulator</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddAGameWith0" xml:space="preserve">
+    <value>Pilih file game. Dijalankan dengan {0}.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="EmulatorLaunchOptionsDescription" xml:space="preserve">
+    <value>Argumen saat emulator dijalankan. {rom} mewakili file game. Jika emulator memiliki opsi layar penuh, tambahkan di sini.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RemoveEmulator" xml:space="preserve">
+    <value>Hapus emulator</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RemoveEmulatorDescription" xml:space="preserve">
+    <value>Game yang ditambahkan dengannya tetap berada di pustaka Anda dan dijalankan dengan cara yang sama.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="PlatformForArtDescription" xml:space="preserve">
+    <value>Menentukan bentuk kartrid atau kotak tempat game ditampilkan, serta lokasi pencarian sampul kotaknya.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RetroArchCore" xml:space="preserve">
+    <value>Core RetroArch</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="RetroArchCoreDescription" xml:space="preserve">
+    <value>Core yang digunakan RetroArch untuk menjalankan game ini.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="NoRetroArchCores" xml:space="preserve">
+    <value>Tidak ada core terpasang</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToEmulated" xml:space="preserve">
+    <value>Tambahkan ke Emulasi</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="AddToEmulatedDescription" xml:space="preserve">
+    <value>Menambahkannya ke Pustaka → Emulasi. Dijalankan dengan {0}.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="CustomEmulatorMissing" xml:space="preserve">
+    <value>{0} tidak berada di lokasi sebelumnya. Buka Tambah game emulasi, tambahkan ulang emulatornya, lalu tambahkan game ini dengannya.</value>
+    <comment>ShellPage.Emulation.cs</comment>
+  </data>
+  <data name="FrameCounter" xml:space="preserve">
+    <value>Penghitung frame</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounter" xml:space="preserve">
+    <value>Siapkan penghitung frame</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpFrameCounterOnceDescription" xml:space="preserve">
+    <value>Memungkinkan overlay menampilkan frame per detik. Windows meminta persetujuan administrator satu kali.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FinishFrameCounterSetupDescription" xml:space="preserve">
+    <value>Sudah disiapkan, tetapi baru menghitung mulai sesi masuk berikutnya. Setujui sekali lagi untuk menyalakannya sekarang.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupStatus" xml:space="preserve">
+    <value>Pengaturan</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSignOutNeeded" xml:space="preserve">
+    <value>Keluar untuk menyelesaikan</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetUpSignOutOrRestart" xml:space="preserve">
+    <value>Penghitung frame telah disiapkan. Keluar dan masuk kembali, atau mulai ulang perangkat, untuk menyalakannya.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptFrameCounter" xml:space="preserve">
+    <value>Setujui jendela administrator untuk menyiapkan penghitung frame…</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterOn" xml:space="preserve">
+    <value>Penghitung frame menyala.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupDeclined" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: izin administrator ditolak.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="FrameCounterSetupNoAccess" xml:space="preserve">
+    <value>Penghitung frame tidak disiapkan: Windows tidak memberi akun Anda akses ke peristiwa grafis.</value>
+    <comment>ShellPage.OverlaySettings.cs</comment>
+  </data>
+  <data name="SetUpEnhancedSleep" xml:space="preserve">
+    <value>Siapkan Tidur Lanjutan</value>
+    <comment>ShellPage.Sleep.cs — action row under Enhanced sleep on the ROG Ally / Ally X while its one-time setup is needed</comment>
+  </data>
+  <data name="SetUpEnhancedSleepDescription" xml:space="preserve">
+    <value>Di ROG Ally ini, Scarlett baru dapat mengikuti tombol daya setelah Windows meminta persetujuan administrator satu kali. Sebelum itu, tombol daya bekerja dengan cara normal Windows. Persetujuan yang sama juga menyiapkan penghitung frame.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButton" xml:space="preserve">
+    <value>Tombol daya</value>
+    <comment>ShellPage.Sleep.cs — label of the read-only status row under Enhanced sleep</comment>
+  </data>
+  <data name="EnhancedSleepSignOutNeeded" xml:space="preserve">
+    <value>Keluar untuk menyelesaikan</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="EnhancedSleepSetUpSignOut" xml:space="preserve">
+    <value>Tidur Lanjutan telah disiapkan. Keluar dan masuk kembali, atau mulai ulang perangkat, untuk menyelesaikan. Sebelum itu, tombol daya bekerja dengan cara normal Windows.</value>
+    <comment>ShellPage.Sleep.cs, PowerButtonAccessService.cs — status row detail and the toast after the setup</comment>
+  </data>
+  <data name="PowerButtonWaitingForFirstPress" xml:space="preserve">
+    <value>Menunggu penekanan pertama</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonListeningDescription" xml:space="preserve">
+    <value>Penekanan tombol daya Anda berikutnya masih akan menidurkan perangkat dengan cara normal Windows. Setelah tidur atau bangun tersebut, Tidur Lanjutan akan mengambil alih tombol daya.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="PowerButtonWindowsHandlesIt" xml:space="preserve">
+    <value>Ditangani oleh Windows</value>
+    <comment>ShellPage.Sleep.cs — value of the Power button status row</comment>
+  </data>
+  <data name="PowerButtonFailedDescription" xml:space="preserve">
+    <value>Scarlett tidak dapat mengikuti tombol daya di perangkat ini, sehingga Windows menanganinya dengan cara normal.</value>
+    <comment>ShellPage.Sleep.cs</comment>
+  </data>
+  <data name="ApproveAdminPromptEnhancedSleep" xml:space="preserve">
+    <value>Setujui jendela administrator untuk menyiapkan Tidur Lanjutan…</value>
+    <comment>ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetUpReady" xml:space="preserve">
+    <value>Tidur Lanjutan telah disiapkan. Penekanan tombol daya Anda berikutnya masih akan menidurkan perangkat dengan cara normal Windows; setelah itu, Tidur Lanjutan akan mengambil alih.</value>
+    <comment>PowerButtonAccessService.cs — after the setup, when no sign-out is needed</comment>
+  </data>
+  <data name="EnhancedSleepSetupDeclined" xml:space="preserve">
+    <value>Tidur Lanjutan tidak disiapkan: izin administrator ditolak. Tombol daya bekerja dengan cara normal Windows.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupMembershipFailed" xml:space="preserve">
+    <value>Tidur Lanjutan tidak disiapkan: Windows tidak menambahkan akun Anda ke Performance Log Users.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupGrantFailed" xml:space="preserve">
+    <value>Tidur Lanjutan tidak disiapkan: Windows tidak mengizinkan Performance Log Users membaca peristiwa dayanya.</value>
+    <comment>PowerButtonAccessService.cs</comment>
+  </data>
+  <data name="EnhancedSleepSetupFailed" xml:space="preserve">
+    <value>Tidur Lanjutan tidak disiapkan: pengaturan tidak dapat dijalankan.</value>
+    <comment>PowerButtonAccessService.cs, ShellPage.Sleep.cs, FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepNeedsApproval" xml:space="preserve">
+    <value>Di ROG Ally ini, menyalakannya akan meminta persetujuan administrator Windows satu kali agar Scarlett dapat mengikuti tombol daya. Sebelum itu, tombol daya bekerja dengan cara normal Windows.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep page of setup and the update screen, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepApprovalLater" xml:space="preserve">
+    <value>Anda juga dapat menyiapkannya nanti di {0} → Tidur Lanjutan.</value>
+    <comment>FeatureSteps.cs — {0} is where the Sleep settings are, e.g. Settings → Quick Resume</comment>
+  </data>
+  <data name="SetUpNow" xml:space="preserve">
+    <value>Siapkan sekarang</value>
+    <comment>FeatureSteps.cs — button</comment>
+  </data>
+  <data name="EnhancedSleepCompatTitle" xml:space="preserve">
+    <value>Pembaruan kompatibilitas Tidur Lanjutan</value>
+    <comment>FeatureSteps.cs — title of the Enhanced sleep compatibility page after the update, on the ROG Ally / Ally X</comment>
+  </data>
+  <data name="EnhancedSleepCompatBody" xml:space="preserve">
+    <value>Di versi 0.2.0, Tidur Lanjutan tidak berfungsi dengan tombol daya ROG Ally ini sehingga tombol tidak melakukan apa pun. Pembaruan ini menambahkan versi yang dibuat khusus untuk perangkat ini.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhat" xml:space="preserve">
+    <value>Fungsi Tidur Lanjutan</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatWhatDescription" xml:space="preserve">
+    <value>Tombol daya akan menangguhkan game Anda, menampilkan “Memasuki Mode Tidur”, lalu menidurkan perangkat. Jika ada unduhan yang berjalan, unduhan dapat dilanjutkan dengan daya rendah terlebih dahulu.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApproval" xml:space="preserve">
+    <value>Satu kali persetujuan</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatApprovalDescription" xml:space="preserve">
+    <value>Scarlett mengikuti tombol daya melalui peristiwa daya Windows, yang memerlukan persetujuan administrator satu kali. Persetujuan yang sama juga menyiapkan penghitung frame.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatFinish" xml:space="preserve">
+    <value>Setelah menyetujui, keluar dan masuk kembali, atau mulai ulang perangkat, untuk menyelesaikan. Sebelum itu, tombol daya menidurkan perangkat dengan cara normal Windows.</value>
+    <comment>FeatureSteps.cs</comment>
+  </data>
+  <data name="EnhancedSleepCompatAlreadySetUp" xml:space="preserve">
+    <value>Persetujuan yang diperlukan sudah selesai dilakukan di ROG Ally ini.</value>
+    <comment>FeatureSteps.cs — on the Enhanced sleep compatibility page when the approval is already done</comment>
+  </data>
+  <data name="EnhancedSleepCompatTurnOnAndSetUp" xml:space="preserve">
+    <value>Nyalakan dan siapkan</value>
+    <comment>FeatureSteps.cs — button: turns Enhanced sleep on and asks for the administrator approval right away</comment>
+  </data>
+  <data name="UpdateAchievementPopupsBody" xml:space="preserve">
+    <value>Pencapaian Steam dan Epic Anda kini ada di Pustaka → Pencapaian, dan Scarlett mendeteksi pencapaian yang terbuka secara langsung. Pilih apakah sembulan ditampilkan di atas game, serta tampilannya.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page after the update</comment>
+  </data>
+  <data name="SetupAchievementPopupsBody" xml:space="preserve">
+    <value>Scarlett menampilkan pencapaian Steam, Epic, dan Xbox Anda di Pustaka → Pencapaian serta mendeteksi pencapaian yang terbuka secara langsung. Pilih apakah sembulan ditampilkan di atas game, serta tampilannya.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page in first-run setup</comment>
+  </data>
+  <data name="ShowAchievementPopups" xml:space="preserve">
+    <value>Tampilkan sembulan</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page: row whose value is Off / When the store doesn’t show one / Always</comment>
+  </data>
+  <data name="ShowAchievementPopupsDetail" xml:space="preserve">
+    <value>Steam dan peluncur Epic menampilkan sembulan mereka sendiri di atas game yang mereka jalankan, sedangkan Xbox Game Bar menampilkannya di atas game Xbox.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Show pop-ups</comment>
+  </data>
+  <data name="AchievementPopupStyleDetail" xml:space="preserve">
+    <value>Tampilan sembulan.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up style</comment>
+  </data>
+  <data name="AchievementPopupPositionDetail" xml:space="preserve">
+    <value>Posisi kemunculannya di atas game.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page, under Pop-up position</comment>
+  </data>
+  <data name="AchievementPopupsOffNote" xml:space="preserve">
+    <value>Sembulan dimatikan. Pencapaian yang terbuka tetap ditampilkan di Pustaka → Pencapaian.</value>
+    <comment>FeatureSteps.cs — Achievement pop-ups page when Show pop-ups is Off</comment>
+  </data>
+  <data name="AchievementSampleName" xml:space="preserve">
+    <value>Keluar dari Jalur Utama</value>
+    <comment>FeatureSteps.cs — a made-up achievement for the sample pop-up in the preview (the game is called Trailbound)</comment>
+  </data>
+  <data name="AchievementPopupsLater" xml:space="preserve">
+    <value>Kiri / Kanan  Ubah   ·   Anda dapat mengubahnya nanti di {0}.</value>
+    <comment>Keep the numbered placeholders when translating.  FeatureSteps.cs — hint; {0} is Settings → Home → Achievement pop-ups</comment>
+  </data>
+  <data name="DiscordDontAskAgain" xml:space="preserve">
+    <value>Jangan tanya lagi</value>
+    <comment>FeatureSteps.cs — button on the Discord invitation: it stops showing after updates</comment>
+  </data>
+  <data name="DesktopControls" xml:space="preserve">
+    <value>Kontrol desktop</value>
+    <comment>DesktopControls</comment>
+  </data>
+  <data name="HoldActionDesktopControls" xml:space="preserve">
+    <value>Nyalakan atau matikan kontrol desktop</value>
+    <comment>ShellPage.Settings.cs</comment>
+  </data>
+  <data name="DesktopButtonView" xml:space="preserve">
+    <value>View</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopButtonMenu" xml:space="preserve">
+    <value>Menu</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseLeftClick" xml:space="preserve">
+    <value>Klik kiri</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseRightClick" xml:space="preserve">
+    <value>Klik kanan</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseMiddleClick" xml:space="preserve">
+    <value>Klik tengah</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopMouseSlowPointer" xml:space="preserve">
+    <value>Perlambat penunjuk saat ditahan</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickPointer" xml:space="preserve">
+    <value>Penunjuk</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickScroll" xml:space="preserve">
+    <value>Gulir</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopStickArrows" xml:space="preserve">
+    <value>Tombol panah</value>
+    <comment>DesktopMapNames.cs</comment>
+  </data>
+  <data name="DesktopPillOn" xml:space="preserve">
+    <value>Stik kanan menggerakkan penunjuk · tahan Menu untuk tata letak</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOnNoPointer" xml:space="preserve">
+    <value>Tahan Menu untuk tata letak</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOffIn0" xml:space="preserve">
+    <value>Mati di {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOnIn0" xml:space="preserve">
+    <value>Nyala di {0}</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopPillOff" xml:space="preserve">
+    <value>Kontrol desktop mati</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardLeftStick" xml:space="preserve">
+    <value>Stik Kiri</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardRightStick" xml:space="preserve">
+    <value>Stik Kanan</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardDPad" xml:space="preserve">
+    <value>D-pad</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardPaddles" xml:space="preserve">
+    <value>Dayung</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardHoldMenu" xml:space="preserve">
+    <value>tahan: kartu ini</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardChange" xml:space="preserve">
+    <value>Ubah tata letak</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardOffHere" xml:space="preserve">
+    <value>Matikan di aplikasi ini</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopCardClose" xml:space="preserve">
+    <value>Tutup</value>
+    <comment>DesktopControlsOverlay.cs</comment>
+  </data>
+  <data name="DesktopMap" xml:space="preserve">
+    <value>Pemetaan desktop</value>
+    <comment>ControllerMap.cs</comment>
+  </data>
+  <data name="DesktopMapDescription" xml:space="preserve">
+    <value>Digunakan di aplikasi selain game: penunjuk, gulir, dan tombol.</value>
+    <comment>ShellPage.ControllerPanel.cs</comment>
+  </data>
+  <data name="OutsideGames" xml:space="preserve">
+    <value>Di luar game</value>
+    <comment>ShellPage.ControllerPanel.cs — map chooser section above the Desktop map</comment>
+  </data>
+  <data name="PointerAndSticks" xml:space="preserve">
+    <value>Penunjuk dan stik</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopSpeedSummary" xml:space="preserve">
+    <value>Penunjuk {0}%  ·  Gulir {1}%</value>
+    <comment>ShellPage.DesktopControls.cs — {0} and {1} are percentages</comment>
+  </data>
+  <data name="DesktopButton0" xml:space="preserve">
+    <value>{0} · Pemetaan desktop</value>
+    <comment>ShellPage.DesktopControls.cs — {0} is a button such as A or View</comment>
+  </data>
+  <data name="DesktopMouse" xml:space="preserve">
+    <value>Mouse</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopKeyboard" xml:space="preserve">
+    <value>Keyboard</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopControlsDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard di aplikasi selain game. Fitur ini mati secara otomatis di dalam game (kecuali dinyalakan untuk game tertentu di opsinya), di Scarlett, serta di aplikasi yang mengambil alih kontroler sendiri.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopPointerSpeed" xml:space="preserve">
+    <value>Kecepatan penunjuk</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopScrollSpeed" xml:space="preserve">
+    <value>Kecepatan gulir</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopLeftStick" xml:space="preserve">
+    <value>Stik kiri</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopRightStick" xml:space="preserve">
+    <value>Stik kanan</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopEditMap" xml:space="preserve">
+    <value>Edit Pemetaan desktop</value>
+    <comment>ShellPage.DesktopControls.cs: Settings → Desktop controls, the row that opens the controller picture on the Desktop map</comment>
+  </data>
+  <data name="DesktopViewAndMenu" xml:space="preserve">
+    <value>View dan Menu</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffApps" xml:space="preserve">
+    <value>Mati di aplikasi ini</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffAppsEmpty" xml:space="preserve">
+    <value>Tahan Menu di dalam aplikasi lalu tekan Y untuk mematikan kontrol desktop di sana.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnApps" xml:space="preserve">
+    <value>Nyala di aplikasi ini</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOffAppDetail" xml:space="preserve">
+    <value>Kontrol desktop tetap mati selama aplikasi ini berada di layar depan. Hapus dari daftar agar dapat menyala kembali di sana.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopOnAppDetail" xml:space="preserve">
+    <value>Kontrol desktop tetap menyala di aplikasi ini meskipun terlihat seperti game. Hapus dari daftar agar kembali mati secara otomatis di sana.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopInGame" xml:space="preserve">
+    <value>Kontrol desktop di game ini</value>
+  </data>
+  <data name="DesktopInGameDetail" xml:space="preserve">
+    <value>Kontroler berfungsi sebagai mouse dan keyboard saat game ini di depan, menggantikan kontrolnya sendiri. Untuk browser atau aplikasi lain yang ditambahkan ke tab Game.</value>
+  </data>
+  <data name="DesktopOnGameDetail" xml:space="preserve">
+    <value>Kontrol desktop aktif di game ini menggantikan kontrolnya sendiri. Hapus agar game ini memakai kontrolnya sendiri lagi.</value>
+  </data>
+  <data name="DesktopCardOffInGame" xml:space="preserve">
+    <value>Mati di game ini</value>
+  </data>
+  <data name="ClearDesktopMapDescription" xml:space="preserve">
+    <value>Mengembalikan setiap tombol di Pemetaan desktop ke tata letak default. Kecepatan, pengaturan stik, dan daftar aplikasi tetap tidak berubah.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopAimAssist" xml:space="preserve">
+    <value>Bantuan bidik (eksperimental)</value>
+    <comment>ShellPage.DesktopControls.cs — marked as experimental like GyroAimingExperimental</comment>
+  </data>
+  <data name="DesktopAimAssistDetail" xml:space="preserve">
+    <value>Penunjuk melambat saat berada di atas elemen yang dapat diklik dan sedikit mengarah ke sana. Penunjuk tidak pernah bergerak sendiri secara otomatis.</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="DesktopAimAssistOutline" xml:space="preserve">
+    <value>Beri garis tepi pada target</value>
+    <comment>ShellPage.DesktopControls.cs</comment>
+  </data>
+  <data name="Storage" xml:space="preserve">
+    <value>Penyimpanan</value>
+    <comment>ShellPage.Storage.cs — Settings category</comment>
+  </data>
+  <data name="StorageFree0" xml:space="preserve">
+    <value>{0} kosong</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 212 GB</comment>
+  </data>
+  <data name="StorageMicroSdFree0" xml:space="preserve">
+    <value>microSD {0} kosong</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — Settings summary; {0} is a size such as 98 GB</comment>
+  </data>
+  <data name="StorageDrives" xml:space="preserve">
+    <value>Drive</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>
+  <data name="StorageFreeOf01" xml:space="preserve">
+    <value>{0} kosong dari {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the free space, {1} the drive's size</comment>
+  </data>
+  <data name="StorageGamesSize0" xml:space="preserve">
+    <value>Game: {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — how much of a drive the listed games take; {0} is a size</comment>
+  </data>
+  <data name="StorageInternalSsd" xml:space="preserve">
+    <value>SSD Internal</value>
+    <comment>ShellPage.Storage.cs — drive name on a handheld</comment>
+  </data>
+  <data name="StorageSystemDrive" xml:space="preserve">
+    <value>Drive sistem</value>
+    <comment>ShellPage.Storage.cs — drive name on a living-room PC</comment>
+  </data>
+  <data name="StorageMicroSd" xml:space="preserve">
+    <value>Kartu microSD</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>
+  <data name="StorageRemovableDrive" xml:space="preserve">
+    <value>Drive lepas-pasang</value>
+    <comment>ShellPage.Storage.cs — drive name</comment>
+  </data>
+  <data name="Drive" xml:space="preserve">
+    <value>Drive</value>
+    <comment>ShellPage.Storage.cs — a drive without a name, and the drive filter</comment>
+  </data>
+  <data name="StorageDriveName01" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the drive's name, {1} its letter, e.g. Internal SSD (C:)</comment>
+  </data>
+  <data name="StorageInstalledGames" xml:space="preserve">
+    <value>Game terpasang</value>
+    <comment>ShellPage.Storage.cs — section heading</comment>
+  </data>
+  <data name="SortByName" xml:space="preserve">
+    <value>Nama</value>
+    <comment>ShellPage.Storage.cs — Sort by option</comment>
+  </data>
+  <data name="StorageAllDrives" xml:space="preserve">
+    <value>Semua</value>
+    <comment>ShellPage.Storage.cs — drive filter option</comment>
+  </data>
+  <data name="StorageMeasuring" xml:space="preserve">
+    <value>Mengukur…</value>
+    <comment>ShellPage.Storage.cs — a game's size while it is measured</comment>
+  </data>
+  <data name="StorageUnknownSize" xml:space="preserve">
+    <value>Ukuran tidak diketahui</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="Played0" xml:space="preserve">
+    <value>Dimainkan {0}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is how long ago, e.g. 3 weeks ago</comment>
+  </data>
+  <data name="NeverPlayed" xml:space="preserve">
+    <value>Belum pernah dimainkan</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="UninstallFrees01" xml:space="preserve">
+    <value>Copot pemasangan {0}? Mengosongkan {1}</value>
+    <comment>Keep the numbered placeholders when translating.  ShellPage.Storage.cs — {0} is the game, {1} its size</comment>
+  </data>
+  <data name="StorageNoGames" xml:space="preserve">
+    <value>Tidak ada game toko yang terpasang</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="StorageNoGamesDescription" xml:space="preserve">
+    <value>Game yang dipasang dari Steam, Xbox, Epic, dan GOG ditampilkan di sini.</value>
+    <comment>ShellPage.Storage.cs</comment>
+  </data>
+  <data name="FreeUpSpace" xml:space="preserve">
+    <value>Kosongkan ruang</value>
+    <comment>ShellPage.Library.cs — opens Settings → Storage from a download that ran out of disk space</comment>
   </data>
   <data name="DeviceButtonArmouryCrate" xml:space="preserve">
     <value>Armoury Crate</value>
@@ -6019,17 +7343,121 @@
   <data name="IdleSleepNoticeHint" xml:space="preserve">
     <value>Tekan tombol apa saja untuk tetap terjaga</value>
   </data>
-  <data name="DesktopInGame" xml:space="preserve">
-    <value>Kontrol desktop di game ini</value>
+  <data name="Colors" xml:space="preserve">
+    <value>Warna</value>
+    <comment>ShellPage.SettingsRows.cs: the group at the top of Settings → System with the accent and highlight colors</comment>
   </data>
-  <data name="DesktopInGameDetail" xml:space="preserve">
-    <value>Kontroler berfungsi sebagai mouse dan keyboard saat game ini di depan, menggantikan kontrolnya sendiri. Untuk browser atau aplikasi lain yang ditambahkan ke tab Game.</value>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Warna aksen</value>
+    <comment>ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of what's on, running or chosen</comment>
   </data>
-  <data name="DesktopOnGameDetail" xml:space="preserve">
-    <value>Kontrol desktop aktif di game ini menggantikan kontrolnya sendiri. Hapus agar game ini memakai kontrolnya sendiri lagi.</value>
+  <data name="AccentColorDescription" xml:space="preserve">
+    <value>Warna tombol alih yang menyala, bilah progres, game yang sedang berjalan, serta elemen lain yang aktif atau dipilih. Aksen Windows mengikuti warna yang dipilih di Windows (Personalisasi → Warna).</value>
+    <comment>ShellPage.SettingsRows.cs: under Accent color</comment>
   </data>
-  <data name="DesktopCardOffInGame" xml:space="preserve">
-    <value>Mati di game ini</value>
+  <data name="HighlightColor" xml:space="preserve">
+    <value>Warna sorotan</value>
+    <comment>ShellPage.SettingsRows.cs and FeatureSteps.cs: the color of the ring around whatever the controller is on</comment>
+  </data>
+  <data name="HighlightColorDescription" xml:space="preserve">
+    <value>Cincin di sekeliling elemen yang sedang dipilih oleh kontroler.</value>
+    <comment>ShellPage.SettingsRows.cs: under Highlight color</comment>
+  </data>
+  <data name="WindowsAccent" xml:space="preserve">
+    <value>Aksen Windows</value>
+    <comment>An accent color choice: follow the accent color picked in Windows</comment>
+  </data>
+  <data name="HighlightWhite" xml:space="preserve">
+    <value>Putih</value>
+    <comment>A highlight color choice: a white ring, like Windows and Xbox</comment>
+  </data>
+  <data name="SameAsAccent" xml:space="preserve">
+    <value>Sama seperti aksen</value>
+    <comment>A highlight color choice: the ring takes the accent color</comment>
+  </data>
+  <data name="SwatchScarlettGreen" xml:space="preserve">
+    <value>Hijau Scarlett</value>
+    <comment>A color choice: the green Scarlett used before</comment>
+  </data>
+  <data name="SwatchXboxGreen" xml:space="preserve">
+    <value>Hijau Xbox</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchBlue" xml:space="preserve">
+    <value>Biru</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchTeal" xml:space="preserve">
+    <value>Hijau kebiruan</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchPurple" xml:space="preserve">
+    <value>Ungu</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchPink" xml:space="preserve">
+    <value>Merah muda</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchRed" xml:space="preserve">
+    <value>Merah</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="SwatchOrange" xml:space="preserve">
+    <value>Oranye</value>
+    <comment>A color choice</comment>
+  </data>
+  <data name="UpdateColorsBody" xml:space="preserve">
+    <value>Scarlett kini menggunakan warna yang sama dengan Windows dan pengalaman layar penuh Xbox. Pilih warna aksen, serta sorotan di sekeliling elemen yang dipilih kontroler. Keduanya juga tersedia di Pengaturan → Sistem → Warna.</value>
+    <comment>FeatureSteps.cs — Colors page after the update</comment>
+  </data>
+  <data name="SetupColorsBody" xml:space="preserve">
+    <value>Pilih warna aksen Scarlett, serta sorotan di sekeliling elemen yang dipilih kontroler. Keduanya juga tersedia di Pengaturan → Sistem → Warna.</value>
+    <comment>FeatureSteps.cs — Colors page in first-run setup</comment>
+  </data>
+  <data name="ColorsAccentDetail" xml:space="preserve">
+    <value>Tombol alih, bilah progres, dan game yang sedang berjalan.</value>
+    <comment>FeatureSteps.cs — Colors page of the update screen and setup: under Accent color</comment>
+  </data>
+  <data name="ColorsHint" xml:space="preserve">
+    <value>Kiri / Kanan  Ubah   ·   Setiap warna langsung ditampilkan.</value>
+    <comment>FeatureSteps.cs — Colors page of the update screen and setup: the hint beside the buttons</comment>
+  </data>
+  <data name="ChangeProgram" xml:space="preserve">
+    <value>Ubah program</value>
+    <comment>ShellPage.Panels.cs — Options of a game or app added by hand: pick another program for it to start</comment>
+  </data>
+  <data name="ChangeProgramDescription" xml:space="preserve">
+    <value>Pilih program lain untuk menjalankannya. Nama, karya seni, dan waktu bermainnya tetap dipertahankan.</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="ChangeProgramBrowse" xml:space="preserve">
+    <value>Ubah program · telusuri</value>
+    <comment>ShellPage.Panels.cs</comment>
+  </data>
+  <data name="UseThisProgram" xml:space="preserve">
+    <value>Gunakan program ini</value>
+    <comment>ShellPage.Panels.cs — the file picker's button when changing a program</comment>
+  </data>
+  <data name="OpenUse" xml:space="preserve">
+    <value>Buka / gunakan</value>
+    <comment>ShellPage.Panels.cs — hint in the folder browser when changing a program</comment>
+  </data>
+  <data name="Program0NowStartsWith1" xml:space="preserve">
+    <value>{0} kini dijalankan dengan {1}</value>
+    <comment>ShellPage.Panels.cs — {0}: the game or app, {1}: the program picked for it</comment>
+  </data>
+  <data name="QuickMenuFullMenu" xml:space="preserve">
+    <value>Menu lengkap</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickMenu.cs — Quick access's bottom row (Y): closes the sidebar and opens Scarlett's full in-game menu over the game, which pauses it</comment>
+  </data>
+  <data name="CommandCenter" xml:space="preserve">
+    <value>Command Center</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.cs — the name of Quick access's tab with the Power tile and the quick tiles, after the Command Center widget in Game Bar that the sidebar replaces (a product name: keep it in English unless the device's own name for the button differs)</comment>
+  </data>
+  <data name="QuickAccessNoGame" xml:space="preserve">
+    <value>Bukan game di pustaka Anda</value>
+    <comment>Surfaces/GameMenu/GameMenuSurface.QuickGameTab.cs — the heading of Quick access's Game tab when what is in front (an app, or a game Scarlett doesn't know) isn't in the library</comment>
   </data>
   <data name="QuickAccessRecent" xml:space="preserve">
     <value>Terbaru</value>
@@ -6082,7 +7510,76 @@
   <data name="CommandCenterResetDescription" xml:space="preserve">
     <value>Ubinnya kembali seperti semula, dengan urutan dan ukurannya.</value>
   </data>
-  <data name="Add" xml:space="preserve">
-    <value>Tambah</value>
+  <data name="UpdateQuickAccessTitle" xml:space="preserve">
+    <value>Quick access sebagai pengganti Game Bar</value>
+    <comment>FeatureSteps.cs — the Quick access page after an update: its title. Quick access is Scarlett's sidebar over a game (HoldActionQuickMenu); Game Bar is Windows' own overlay</comment>
+  </data>
+  <data name="UpdateQuickAccessBody" xml:space="preserve">
+    <value>Quick access adalah bilah samping milik Scarlett di samping game, berisi Game, Command Center, Kontroler, dan Sistem. Game tetap berjalan. Fitur ini kini dapat terbuka di tempat tombol Anda membuka Game Bar.</value>
+    <comment>FeatureSteps.cs — the Quick access page after an update: under the title. Game, Command Center, Controller and System are the sidebar's four tabs</comment>
+  </data>
+  <data name="SetupQuickAccessTitle" xml:space="preserve">
+    <value>Quick access atau Game Bar?</value>
+    <comment>FeatureSteps.cs — the Quick access page in first-run setup: its title</comment>
+  </data>
+  <data name="SetupQuickAccessBody" xml:space="preserve">
+    <value>Quick access adalah bilah samping milik Scarlett di samping game, berisi Game, Command Center, Kontroler, dan Sistem. Game tetap berjalan. Fitur ini dapat terbuka di tempat tombol Anda membuka Game Bar.</value>
+    <comment>FeatureSteps.cs — the Quick access page in first-run setup: under the title</comment>
+  </data>
+  <data name="UseQuickAccess" xml:space="preserve">
+    <value>Gunakan Quick access</value>
+    <comment>FeatureSteps.cs — Quick access page: the first choice, shown with the Recommended badge</comment>
+  </data>
+  <data name="UseQuickAccessDescription" xml:space="preserve">
+    <value>Tombol yang diatur untuk membuka Game Bar atau widget Command Center akan membuka Quick access sebagai gantinya.</value>
+    <comment>FeatureSteps.cs — under UseQuickAccess</comment>
+  </data>
+  <data name="KeepGameBar" xml:space="preserve">
+    <value>Tetap gunakan Game Bar</value>
+    <comment>FeatureSteps.cs — Quick access page: the second choice</comment>
+  </data>
+  <data name="KeepGameBarDescription" xml:space="preserve">
+    <value>Tombol tersebut tetap membuka Game Bar dan widget Command Center.</value>
+    <comment>FeatureSteps.cs — under KeepGameBar</comment>
+  </data>
+  <data name="QuickAccessPreviewBesideARunningGame" xml:space="preserve">
+    <value>Quick access di samping game yang sedang berjalan</value>
+    <comment>ShellPreview.cs — screen reader name of the drawing beside the UseQuickAccess choice</comment>
+  </data>
+  <data name="GameBarPreviewOverARunningGame" xml:space="preserve">
+    <value>Game Bar di atas game yang sedang berjalan</value>
+    <comment>ShellPreview.cs — screen reader name of the drawing beside the KeepGameBar choice</comment>
+  </data>
+  <data name="Metadata" xml:space="preserve">
+    <value>Metadata</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library section for optional game metadata sources</comment>
+  </data>
+  <data name="LaunchBoxMetadata" xml:space="preserve">
+    <value>LaunchBox metadata</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library toggle to use LaunchBox game metadata</comment>
+  </data>
+  <data name="UseLaunchBoxMetadataForGames" xml:space="preserve">
+    <value>Use LaunchBox for game descriptions and artwork</value>
+    <comment>LibrarySettingsRows.cs — detail under LaunchBoxMetadata</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadata" xml:space="preserve">
+    <value>Update LaunchBox database</value>
+    <comment>LibrarySettingsRows.cs — Settings → Library action to download and index Metadata.zip</comment>
+  </data>
+  <data name="UpdateLaunchBoxMetadataDescription" xml:space="preserve">
+    <value>Download the latest game metadata and rebuild the local index</value>
+    <comment>LibrarySettingsRows.cs — detail under UpdateLaunchBoxMetadata</comment>
+  </data>
+  <data name="UpdatingLaunchBoxMetadata" xml:space="preserve">
+    <value>Updating LaunchBox metadata…</value>
+    <comment>LibrarySettingsRows.cs — progress toast while downloading and indexing LaunchBox metadata</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdated0" xml:space="preserve">
+    <value>LaunchBox metadata updated · {0} games</value>
+    <comment>LibrarySettingsRows.cs — success toast; {0} is the number of indexed games</comment>
+  </data>
+  <data name="LaunchBoxMetadataUpdateFailed" xml:space="preserve">
+    <value>Couldn't update LaunchBox metadata</value>
+    <comment>LibrarySettingsRows.cs — error toast when the metadata download or index build fails</comment>
   </data>
 </root>
