@@ -227,10 +227,14 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Where Enhanced sleep can work (PowerButtonService.CanRun), for a device that may not be saved yet. Setup
-        /// also shows it in a dev preview of an Ally, to be looked at in a VM; the service does nothing there.
+        /// also shows it in a dev preview of a handheld it runs on, to be looked at in a VM; the service does nothing there.
         /// </summary>
         internal bool SleepCanRun(bool livingRoom) =>
-            PowerButtonService.CanRunAs(livingRoom) || (_setup && !livingRoom && AllyModel.PreviewBoard != null);
+            PowerButtonService.CanRunAs(livingRoom) || (_setup && !livingRoom && PreviewHasSleep);
+
+        /// <summary>A dev preview of an Ally or a Legion Go (DevPreview), whose handheld has Enhanced sleep's power button.</summary>
+        private static bool PreviewHasSleep =>
+            (AllyModel.PreviewBoard != null || LegionModel.PreviewProduct != null) && Handheld.Current.PowerButton?.CanRun == true;
 
         /// <summary>
         /// Where the Sleep rows are in the Settings layout the user has (or has just chosen on the Settings layout page),
@@ -254,8 +258,11 @@ namespace Scarlett.Pages
             var turnOff = _host.AddAction(wasOn ? L10n.Get("UpdateSleepTurnOff") : L10n.Get("NotNow"), () => AnswerSleep(false), primary: !on);
             _host.InitialFocus = on ? turnOn : turnOff;
             _host.AddBack();
-            // On the Allys whose power button only Windows' power events show, it needs one approval first: said up front.
-            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get("EnhancedSleepNeedsApproval"), TypeRamp.Body, OnboardingPage.Muted));
+            // Where the power button only Windows' power events show, it needs one approval first: said up front.
+            var button = Handheld.Current.PowerButton;
+            if (ApprovalNeeded) page.Children.Add(OnboardingPage.Text(L10n.Get(button?.NeedsApprovalKey ?? "EnhancedSleepNeedsApproval"), TypeRamp.Body, OnboardingPage.Muted));
+            // Where it is experimental (the Legion Go line-up), said too.
+            if (button?.NoteKey is string note) page.Children.Add(OnboardingPage.Text(L10n.Get(note), TypeRamp.Body, OnboardingPage.Muted));
             _host.SetHint(L10n.Format("UpdateSleepLater", SleepSettingsPlace()));
             return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation)));
         }
@@ -321,11 +328,12 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Where the compatibility page belongs: Enhanced sleep can run here, and this is a model whose power button only
-        /// Windows' power events show (the ROG Ally and Ally X), whether the approval is done or not.
+        /// Windows' power events show (the ROG Ally and Ally X), whether the approval is done or not. Only an Ally: the
+        /// page is about what 0.2.0 did on one, and Enhanced sleep on any other handheld came later.
         /// </summary>
         internal bool SleepCompatCanRun(bool livingRoom)
         {
-            try { return PowerButtonService.CanRunAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
+            try { return Handheld.Current.Family == HandheldFamily.Ally && PowerButtonService.CanRunAs(livingRoom) && PowerButtonAccessService.NeedsTrace; }
             catch (Exception ex)
             {
                 DebugLogger.Log($"{_log} couldn't tell whether this device needs Enhanced sleep's power events: {ex.Message}");
@@ -540,10 +548,10 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Where the Hibernate setting can be used: Enhanced sleep can run and Windows can hibernate this PC. Setup's
-        /// dev preview of an Ally shows it too (a VM usually can't hibernate).
+        /// dev preview of a handheld it runs on shows it too (a VM usually can't hibernate).
         /// </summary>
         internal bool HibernateCanRun(bool livingRoom) =>
-            SleepCanRun(livingRoom) && (PowerActions.CanHibernate || (_setup && AllyModel.PreviewBoard != null));
+            SleepCanRun(livingRoom) && (PowerActions.CanHibernate || (_setup && PreviewHasSleep));
 
         /// <summary>The Hibernate page comes and goes with Enhanced sleep's answer, like the animation page.</summary>
         internal bool WantsHibernate => WantsSleepAnimation;
@@ -738,8 +746,8 @@ namespace Scarlett.Pages
         }
 
         /// <summary>
-        /// A hold changed here applies everywhere, so it goes into both base maps of the device buttons (In games and
-        /// Outside games); a game's own map keeps its own. Replaces the saved maps, never changes them in place.
+        /// A hold changed here applies everywhere, so it goes into the device buttons' Global map and the In games map
+        /// follows it; a game's own map keeps its own. Replaces the saved maps, never changes them in place.
         /// </summary>
         private void ApplyHoldShortcuts() =>
             SettingsStore.Data.DeviceButtons = DeviceButtons.WithSetupHolds(SettingsStore.Data.DeviceButtons, _holdsBefore, _holds);

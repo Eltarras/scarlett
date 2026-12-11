@@ -43,6 +43,9 @@ namespace Scarlett.Services
         private static volatile bool _mappingInput;
         // Sleep when idle: whether the controller is in use while another window is in front (UserActivity).
         private static volatile bool _idleInput;
+        // Scarlett's own screens, in front: read next to Windows.Gaming.Input, to notice (and get past) the times it
+        // lists the controller and reads nothing from it (ControllerInput).
+        private static volatile bool _frontInput;
         /// <summary>Set when a report shows the controller in use (or just let go): desktop controls' thread waits on it.</summary>
         private static readonly AutoResetEvent Arrived = new(false);
         private static int _chordSeen;
@@ -85,6 +88,17 @@ namespace Scarlett.Services
         internal static void SetActive(bool active)
         {
             _menuInput = active;
+            UpdateActive();
+        }
+
+        /// <summary>
+        /// Scarlett's own screens read the controller while Scarlett is in front (<see cref="ControllerInput"/>): its raw
+        /// reports are decoded then too, sticks and triggers included.
+        /// </summary>
+        internal static void SetFrontWatch(bool active)
+        {
+            if (_frontInput == active) return;
+            _frontInput = active;
             UpdateActive();
         }
 
@@ -143,7 +157,7 @@ namespace Scarlett.Services
 
         private static void UpdateActive()
         {
-            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _probeInput || _xboxInput;
+            bool active = _menuInput || _shortcutInput || _gyroInput || _desktopInput || _mappingInput || _idleInput || _frontInput || _probeInput || _xboxInput;
             if (_active == active) return;
             _active = active;
             if (!active)
@@ -262,7 +276,7 @@ namespace Scarlett.Services
                 }
                 // The latest report is the last one in the batch.
                 Marshal.Copy(buffer + (int)header + 8 + sizeHid * (count - 1), report, 0, sizeHid);
-                var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput || _idleInput);
+                var reading = device.Decode(report, _menuInput || _gyroInput || _desktopInput || _idleInput || _frontInput);
                 if (_xboxInput && device.HasXboxButton)
                 {
                     bool xbox = device.Pressed(report, XboxButtonUsage);

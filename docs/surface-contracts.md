@@ -335,8 +335,9 @@ another program, that program's name), its actions (the Resume bar, then a tile 
 (with an optional "X  …" hint), the Resume list (what is open now, with the memory the suspended games hold) and the
 Recent list (games only), both made of one row part (Recent's compact), the Apps row (apps used lately on tiles side by
 side, scrolling sideways, each a picture and a name with no "Last played" line), the empty line (over Home, while every
-list is empty), the tile board (Command Center: each tile a part by its ID, Normal or Wide, the Add tile and the Edit,
-Done and Reset rows), the Full menu row (`quick` only) and the foot (clock, battery and hints).
+list is empty), the tile board (Command Center: each tile a part by its ID, Normal or Wide), the edit panel beside the
+card while the board is edited (the tiles to add under their headings, and the Reset to default row), the Full menu row
+(`quick` only) and the foot (clock, battery and hints).
 Rows, tiles and the header share one picture part. Beside a game the Game tab's cursor starts on Resume and Down goes
 through the action tiles, the Resume list's rows, Recent's rows, the Apps row (Left / Right along it), then the Full menu
 row; over Home it starts on the first row of the first list that has one. X on a Resume list row closes it after a question (a
@@ -351,18 +352,27 @@ the others flow up; it keeps its place on the board. A Wide slider tile (`bright
 value over a track with a thumb; A holds it and Left / Right change it, as a Normal one (its value over a thin bar). The
 Wide Power tile has the mode (LT / RT step it, with its marks) over the power limit's watts and slider: held, Left /
 Right change the watts a watt at a time and switch the mode to Manual, as the Manual power limit row does; Normal, it is
-the mode alone, Left / Right stepping it. The tiles that can be added are `res` (resolution, its list), `sharp` (RSR's
-sharpness), `draw` (the power drawn now, a readout), `boost` (CPU boost), `fan` (fan mode, A to the next), `charge` (the
-charge limit, A to the next) and `ovpos` (the overlay's position, its list), each where the device has it. LT / RT step
+the mode alone, Left / Right stepping it. The tiles only ever added (not on the board as it comes) are `res` (resolution, its
+list), `sharp` (RSR's sharpness), `draw` (the power drawn now, a readout), `boost` (CPU boost), `fan` (fan mode, A to
+the next), `charge` (the charge limit, A to the next) and `ovpos` (the overlay's position, its list), each where the
+device has it. LT / RT step
 the power mode on this tab only while `power` is on the board, and not while it is edited.
 
-The Edit row under the board edits it: the D-pad moves the cursor over the tiles, A picks one up and the D-pad then moves
-it (Left / Right a place, Up / Down a row), A drops it; Y makes the tile Wide or Normal, X removes it, B drops what is
-held and is done. Meanwhile tiles don't change their settings, an Add tile at the board's end lists every tile not on it
-that the device has (those shown only beside a game or app too) and adds the one picked at the end, Reset to default asks
-first, and the foot's hints say A Move, Y Size, X Remove, B Done. A tap on a tile picks it up or drops it. The tab isn't
+Menu on the tab edits the board (the foot's hints say so: A Select, Menu Edit, B Close): the D-pad moves the cursor over
+the tiles, A picks one up and the D-pad then moves it (Left / Right a place, Up / Down a row), A drops it; Y makes the
+tile Wide or Normal, X removes it, Menu or B drops what is held and is done. Meanwhile tiles don't change their
+settings, and a second panel opens beside the card, as wide and as tall, a card's margin to its right (Quick access's
+window widens for it and narrows again after): every tile not on the board that shows where the card is
+(`CommandCenterBoard.PanelGroups`, the catalogue's own visibility), each drawn as on the board with its live value at
+the size it takes when added, grouped under Performance, Display, Graphics, Overlay, Connections and System (`TileCategory`, in the
+catalogue; a heading with nothing under it is left out, a line says so when nothing is left), then Reset to default,
+which asks first. Up and Down stay on the side the cursor is on; Right off the board's right-hand column goes into the
+panel, Left off the panel's left-hand column back. A (or a tap) on a panel tile adds it at the board's end, and the
+cursor goes to the panel's next tile (`CommandCenterBoard.NextInPanel`), or to the board when none is left; a tile
+removed from the board is back in the panel under its heading. The foot's hints say A Move, Y Size, X Remove, Menu / B
+Done on the board, A Add, Menu / B Done in the panel. A tap on a board tile picks it up or drops it. The tab isn't
 built again from Command Center's state while the board is edited or a tile is held. The board is saved when the edit
-ends (Done, B, another tab, the menu closing) in `ScarlettSettingsData.CommandCenterTiles`: an ordered list of
+ends (Menu, B, another tab, the menu closing) in `ScarlettSettingsData.CommandCenterTiles`: an ordered list of
 `{ Id, Wide }`, every placed tile (also those hidden where the card is), one list for the device; none (null) is the
 default board, and the default is saved as none. IDs a later Scarlett doesn't know are skipped as it loads; tiles added
 to the catalogue later stay off a saved board until the player adds them. The Controller and System tabs are the menu's settings

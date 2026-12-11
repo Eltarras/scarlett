@@ -120,5 +120,35 @@ namespace Scarlett.Tests
             Assert.Equal(12, QuickMenu.OverlayX(12, 0, 12, 0));
             Assert.Equal(712, QuickMenu.OverlayX(112, 100, 12, 600));
         }
+
+        [Fact]
+        public void ClosingWithAButtonDownWaitsToGiveTheFocusBack()
+        {
+            // B (or A on Resume, or the menu button) still held as it closes: the game gets the focus once it is let go.
+            Assert.Equal(QuickFocusBack.Wait, QuickMenu.FocusBack(giveBack: true, buttonDown: true, hiddenAtOnce: false));
+            Assert.Equal(QuickFocusBack.Now, QuickMenu.FocusBack(giveBack: true, buttonDown: false, hiddenAtOnce: false));
+        }
+
+        [Fact]
+        public void AWindowHiddenAtOnceCannotKeepTheFocusMeanwhile() =>
+            Assert.Equal(QuickFocusBack.Now, QuickMenu.FocusBack(giveBack: true, buttonDown: true, hiddenAtOnce: true));
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AFocusThatGoesElsewhereIsNotGivenBack(bool buttonDown) =>
+            Assert.Equal(QuickFocusBack.None, QuickMenu.FocusBack(giveBack: false, buttonDown, hiddenAtOnce: false));
+
+        [Fact]
+        public void AWaitingHandBackGoesOnceTheButtonsAreLetGoOrItHasWaitedLongEnough()
+        {
+            Assert.False(QuickMenu.HandBackNow(buttonDown: true, waitedMs: 0));
+            Assert.False(QuickMenu.HandBackNow(buttonDown: true, waitedMs: QuickMenu.HandBackGiveUpMs - 1));
+            Assert.True(QuickMenu.HandBackNow(buttonDown: false, waitedMs: 30));
+            Assert.True(QuickMenu.HandBackNow(buttonDown: true, waitedMs: QuickMenu.HandBackGiveUpMs));
+            // It looks often enough to follow a quick tap, and gives up within about a second.
+            Assert.InRange(QuickMenu.HandBackPollMs, 1, 50);
+            Assert.InRange(QuickMenu.HandBackGiveUpMs, 500, 2000);
+        }
     }
 }

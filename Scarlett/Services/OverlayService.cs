@@ -118,6 +118,23 @@ namespace Scarlett.Services
             Changed();
         }
 
+        // Where Quick access's status strip is on screen (physical pixels), while it is up; null otherwise. One object,
+        // swapped whole, so the overlay's thread never reads half of an old place.
+        private sealed record StripPlace(int X, int Y, int Width, int Height);
+        private static volatile StripPlace? _statusStrip;
+
+        /// <summary>
+        /// Quick access's status strip is at this place on screen (physical pixels; a zero size: it has gone). The overlay
+        /// stays up beside it: one that would sit under it (in the top right corner) moves just below it until it goes.
+        /// </summary>
+        public static void SetStatusStrip(int x, int y, int width, int height)
+        {
+            var place = width > 0 && height > 0 ? new StripPlace(x, y, width, height) : null;
+            if (place == _statusStrip) return;
+            _statusStrip = place;
+            Changed();
+        }
+
         /// <summary>Settings changed: redraw now instead of on the next tick.</summary>
         public static void Changed()
         {
@@ -221,7 +238,9 @@ namespace Scarlett.Services
                 var d = SettingsStore.Data;
                 bool on = d.OverlayStyle is "minimal" or "row" or "compact" or "full";
                 FpsService.Ensure(on && ItemsFor(d.OverlayStyle).Contains("fps"));
-                bool want = on && !_hiddenForMenu && !ScarlettInFront();
+                // Not over a sleep screen: a click or touch on it takes Scarlett out of the foreground, and the overlay then
+                // lit up download mode's dark screen (a Legion Go 2, where the dark screen is all that turns the panel off).
+                bool want = on && !_hiddenForMenu && !ScarlettInFront() && !Sleep.SleepCoordinator.Active;
                 if (!want)
                 {
                     if (_shown) { ShowWindow(_hwnd, 0 /*SW_HIDE*/); _shown = false; }
@@ -508,6 +527,8 @@ namespace Scarlett.Services
             };
             x = QuickMenu.OverlayX(x, work.Left, margin, _sidebarWidth);
             int y = pos.StartsWith("bottom") ? work.Bottom - bmp.Height - margin : work.Top + margin;
+            if (_statusStrip is { } strip)
+                y = QuickStatus.OverlayY(x, y, bmp.Width, bmp.Height, strip.X, strip.Y, strip.Width, strip.Height, margin);
 
             IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen);
             IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0)), old = SelectObject(mem, hbmp); // tokens: local (GetHbitmap background key, not a drawn color)
