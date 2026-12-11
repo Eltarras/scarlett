@@ -64,6 +64,7 @@
     <Compile Include="../Scarlett/Services/Power/LegionModel.cs" Link="Power/LegionModel.cs" />
     <Compile Include="../Scarlett/Services/Devices/Handheld.Family.cs" Link="Devices/Handheld.Family.cs" />
     <Compile Include="../Scarlett/Services/LegionButtons.cs" Link="Services/LegionButtons.cs" />
+    <Compile Include="../Scarlett/Services/Devices/Legion/LegionControllerReports.cs" Link="Devices/Legion/LegionControllerReports.cs" />
     <Compile Include="../Scarlett/Services/Power/LegionScripts.cs" Link="Power/LegionScripts.cs" />
     <Compile Include="../Scarlett/Services/Devices/Legion/LegionHelperProtocol.cs" Link="Devices/LegionHelperProtocol.cs" />
     <Compile Include="../Scarlett/Services/Power/ControlSoftware.cs" Link="Power/ControlSoftware.cs" />

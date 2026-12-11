@@ -15,7 +15,8 @@ namespace Scarlett.Services
     /// never RIDEV_NOLEGACY, so typing is unaffected), acts only on keys from the ASUS controller, and drops every other
     /// keyboard's keys unread. What the older Allys' chip types for a hold is not yet known.
     /// On a Legion Go it listens to Lenovo's controller instead (<see cref="LegionButtons"/>) and reports Legion L
-    /// as the Library button and Legion R as the Command Center button, so the rest of Scarlett treats them alike.
+    /// as the Library button and Legion R as the Command Center button, so the rest of Scarlett treats them alike
+    /// (the raw log there: AllyButtonsLegionRawLog).
     /// </summary>
     public static partial class AllyButtons
     {
@@ -116,6 +117,8 @@ namespace Scarlett.Services
         // Which Legion controller each HID device is (null: some other device with the same usage). The controller
         // comes back as a new device when it changes mode, so devices are looked up as their reports arrive.
         private static readonly System.Collections.Generic.Dictionary<IntPtr, Power.LegionControllerKind?> _legionDevices = new();
+        // With the raw log on: a Legion controller's other collections on the same usage, logged but never decoded.
+        private static readonly System.Collections.Generic.HashSet<IntPtr> _legionRawOnly = new();
 
         private static void RunLegion()
         {
@@ -132,6 +135,7 @@ namespace Scarlett.Services
                 return;
             }
             DebugLogger.Log($"[AllyButtons] Legion: listening (usage page 0x{LegionButtons.UsagePage:X4}, usage 0x{LegionButtons.Usage:X4})");
+            if (_rawLog) StartLegionRawLog(hwnd);
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {
                 TranslateMessage(ref msg);
@@ -146,6 +150,23 @@ namespace Scarlett.Services
                 // The controller reports continuously (sticks, motion), so nothing is allocated per report.
                 uint size = LegionBufferSize;
                 uint header = (uint)Marshal.SizeOf<RAWINPUTHEADER>();
+                // Keyboards are registered only for the raw log: a key is read only from the controller's own keyboard,
+                // decided on its header alone.
+                if (_rawLog)
+                {
+                    uint headerSize = header;
+                    if (GetRawInputData(lParam, 0x10000005 /* RID_HEADER */, _legionBuffer, ref headerSize, header) != uint.MaxValue
+                        && Marshal.ReadInt32(_legionBuffer) == 1 /* RIM_TYPEKEYBOARD */)
+                    {
+                        IntPtr keyboard = Marshal.ReadIntPtr(_legionBuffer, 8);
+                        if (IsLegionControllerKeyboard(keyboard))
+                        {
+                            uint got = GetRawInputData(lParam, 0x10000003 /* RID_INPUT */, _legionBuffer, ref size, header);
+                            if (got != uint.MaxValue) LogRawKey(keyboard, _legionBuffer, (int)header, got);
+                        }
+                        return DefWindowProc(hwnd, msg, wParam, lParam);
+                    }
+                }
                 uint read = GetRawInputData(lParam, 0x10000003 /* RID_INPUT */, _legionBuffer, ref size, header);
                 if (read != uint.MaxValue && read >= header + 8 && Marshal.ReadInt32(_legionBuffer) == 2 /* RIM_TYPEHID */)
                 {
@@ -155,21 +176,29 @@ namespace Scarlett.Services
                         string name = DeviceName(device);
                         _legionDevices[device] = kind = LegionButtons.Match(name);
                         DebugLogger.Log($"[AllyButtons] Legion: device {name} -> {kind?.ToString() ?? "ignored"}");
+                        if (_rawLog && kind == null && LegionButtons.IsControllerPath(name)) _legionRawOnly.Add(device);
                     }
                     // RAWHID: DWORD dwSizeHid, DWORD dwCount, BYTE bRawData[]
                     int reportSize = Marshal.ReadInt32(_legionBuffer, (int)header), count = Marshal.ReadInt32(_legionBuffer, (int)header + 4);
-                    if (kind is { } controller && reportSize > 0 && header + 8 + (long)reportSize * count <= read)
+                    bool logged = _rawLog && (kind != null || _legionRawOnly.Contains(device));
+                    if ((kind != null || logged) && reportSize > 0 && header + 8 + (long)reportSize * count <= read)
                     {
                         unsafe
                         {
                             for (int i = 0; i < count; i++)
                             {
                                 var report = new ReadOnlySpan<byte>((byte*)_legionBuffer + header + 8 + i * reportSize, reportSize);
-                                if (LegionButtons.Decode(controller, report) is { } held) LegionChanged(held);
+                                if (logged) LogLegionRaw(device, report);
+                                if (kind is { } controller && LegionButtons.Decode(controller, report) is { } held) LegionChanged(held);
                             }
                         }
                     }
                 }
+            }
+            else if (msg == 0x0113 /* WM_TIMER */ && wParam == RawLogTimer)
+            {
+                FlushStaleRepeats();
+                return IntPtr.Zero;
             }
             return DefWindowProc(hwnd, msg, wParam, lParam);
         }
@@ -181,6 +210,7 @@ namespace Scarlett.Services
             if (held != 0) UserActivity.Note(); // Sleep when idle: a device button is input
             if (pressed == 0) return;
             DebugLogger.Log($"[AllyButtons] Legion: {pressed}");
+            // Only Legion L and R act; the back buttons and the wheel's click are logged and drive nothing yet.
             if (pressed.HasFlag(LegionButtons.Buttons.LegionL)) Pressed?.Invoke(LibraryPress);
             if (pressed.HasFlag(LegionButtons.Buttons.LegionR)) Pressed?.Invoke(CommandCenterPress);
         }

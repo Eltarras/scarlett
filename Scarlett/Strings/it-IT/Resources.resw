@@ -3339,4 +3339,12 @@ Menu · M    View · V</value>
     <value>L’helper di Scarlett su questo dispositivo è di una versione precedente. Scegli di nuovo Scarlett per aggiornarlo (una richiesta di amministratore).</value>
     <comment>PerformanceSettingsRows.cs — note under Performance control when the Legion helper is from an older Scarlett</comment>
   </data>
+  <data name="AdjustVibration" xml:space="preserve">
+    <value>Regola la vibrazione</value>
+    <comment>Controller panel — entry below the picture, where the controller takes vibration strength only (Legion Go, Legion Go 2)</comment>
+  </data>
+  <data name="LegionControllerExperimentalNote" xml:space="preserve">
+    <value>Sperimentale su questo dispositivo. Segue i protocolli documentati da progetti open source; il controller risponde alle letture di Scarlett, ma le modifiche non sono ancora state verificate su di esso.</value>
+    <comment>Settings — note under the stick lighting and vibration rows on a Legion Go, whose controller support is experimental</comment>
+  </data>
 </root>

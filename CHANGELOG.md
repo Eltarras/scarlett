@@ -25,6 +25,20 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
     (LegionSettingMenu), which kept running, is now closed with the rest.
 
   Based on [GoPilot](https://github.com/dlavia/GoPilot) by [dlavia](https://github.com/dlavia).
+- **Legion Go controller (experimental).** Settings → Controller and the Command Center lighting tiles now work on
+  the Legion Go, Go 2 and Go S where the controller's protocol is known. None of it is confirmed on a device yet:
+  a Legion Go 2 answered Scarlett's read-only checks, but nothing was changed on it.
+  - **Stick lighting**, with the same rows as on the Ally. The Legion Go 2's controller is a Windows Dynamic
+    Lighting device, so by default its lights are set through Windows; **Set the lights → On the controller**
+    turns Dynamic Lighting off and sends Lenovo's own lighting commands instead.
+  - **Vibration strength** (Off, Low, Medium, High) on the Legion Go and Go 2, as a default and per game, under
+    **Adjust vibration** below the controller picture. Scarlett writes nothing until you change it, and puts the
+    controller's own strength back when you return to 100%.
+  - **Legion L and Legion R on the Legion Go 2.** Its controller sends a different report from the original Legion
+    Go's, which Scarlett didn't read, so the two buttons did nothing. Scarlett now reads both layouts. The back
+    buttons (Y1 to Y3, M1 to M3) and the wheel's click are read too, and shown in the developer button log, but
+    don't do anything yet.
+  - The developer button log (`dev-button-log`) now works on a Legion Go.
 
 ## 0.2.4 (2026-12-11)
 
