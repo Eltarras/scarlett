@@ -159,5 +159,6 @@
     <Compile Include="../Scarlett/Layout/HomeRegions.cs" Link="Layout/HomeRegions.cs" />
     <Compile Include="../Scarlett/Layout/FocusManager.cs" Link="Layout/FocusManager.cs" />
     <Compile Include="../Scarlett/Layout/ScreenRegions.cs" Link="Layout/ScreenRegions.cs" />
+    <Compile Include="../Scarlett/Layout/GamePageLayout.cs" Link="Layout/GamePageLayout.cs" />
   </ItemGroup>
 </Project>

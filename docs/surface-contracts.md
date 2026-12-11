@@ -23,7 +23,7 @@ the category open and the contribution point for categories.
 | Game Pass | `game-pass` | `GamePassViewModel` | Layout |
 | Store | `store` | `StoreViewModel` | Layout |
 | Friends | `friends` | `FriendsViewModel` | Layout |
-| Game page, its media viewer and loading screen | `game-page`, `media-viewer` | `GamePageViewModel`, `LaunchViewModel` | Layout |
+| Game page, its media viewer and loading screen | `game-page`, `media-viewer`, `launch` | `GamePageViewModel`, `LaunchViewModel` | Layout |
 | Settings frame | `settings` (a panel, no surface ID) | `SettingsViewModel` | Layout |
 | In-game menu | `game-menu` | `GameMenuViewModel` | Layout |
 | Living-room menus | `livingroom` (panels, no surface ID) | `LivingRoomViewModel` | Tokens only |
@@ -186,7 +186,10 @@ Actions:
 
 Focus IDs: `gamepage.about` for the description, `gamepage.media:` and a place for a screenshot or trailer.
 
-### Loading screen (`LaunchViewModel`, behind the game page)
+### Loading screen (`launch`, `LaunchViewModel`, inside the game page)
+
+A surface of its own since the game page was drawn from its layout: the page places it (`gamepage.launch`) and it is
+arranged inside that place from its own layout.
 
 Feeds:
 

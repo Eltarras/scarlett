@@ -345,29 +345,36 @@
         </Grid>
 
         <!-- ── Game page: one page for every game (play / install / buy / download / loading, Surfaces/GamePage/GamePageSurface.cs) ── -->
+        <!-- Its parts, each with its own look. Where each goes (Back at the top left, the title block, the buttons and the
+             download below it, the loading screen at the bottom left, the description and the media along the bottom, the
+             hints at the bottom right) is Scarlett Default's layouts/game-page.json, drawn into GamePageOverlay when the
+             shell is built (Layout/GamePageLayout.cs). -->
         <Grid x:Name="GamePageOverlay" Background="{x:Bind t:Palette.Paint(t:Palette.Background)}" Opacity="0" IsHitTestVisible="False" RequestedTheme="Dark">
-            <Image x:Name="GpArt" Stretch="UniformToFill"/>
-            <Rectangle>
-                <Rectangle.Fill>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 240)}" Offset="0"/>
-                        <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 179)}" Offset="0.42"/>
-                        <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 38)}" Offset="1"/>
-                    </LinearGradientBrush>
-                </Rectangle.Fill>
-            </Rectangle>
-            <Rectangle>
-                <Rectangle.Fill>
-                    <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                        <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 247)}" Offset="0"/>
-                        <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="0.5"/>
-                    </LinearGradientBrush>
-                </Rectangle.Fill>
-            </Rectangle>
+            <!-- The art and its two scrims, one part -->
+            <Grid x:Name="GpArtLayer">
+                <Image x:Name="GpArt" Stretch="UniformToFill"/>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 240)}" Offset="0"/>
+                            <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 179)}" Offset="0.42"/>
+                            <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 38)}" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                            <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 247)}" Offset="0"/>
+                            <GradientStop Color="{x:Bind t:Palette.Alpha(t:Palette.Background, 0)}" Offset="0.5"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
 
             <!-- Back -->
-            <Border x:Name="GpBack" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Shade, 140)}" Margin="56,26,0,0"
-                    HorizontalAlignment="Left" VerticalAlignment="Top" BorderThickness="2" BorderBrush="Transparent">
+            <Border x:Name="GpBack" Height="36" Padding="12,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Shade, 140)}"
+                    BorderThickness="2" BorderBrush="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Border x:Name="GpBackGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpBackGlyph" Text="B" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Name="GpBackText" FontSize="{x:Bind t:TypeRamp.BodySmall}" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
@@ -375,7 +382,7 @@
             </Border>
 
             <!-- Title block -->
-            <StackPanel x:Name="GpTitleBlock" Margin="72,100,0,0" Width="680" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="12">
+            <StackPanel x:Name="GpTitleBlock" Spacing="12">
                 <StackPanel x:Name="GpChips" Orientation="Horizontal" Spacing="8"/>
                 <Grid MinHeight="64">
                     <Image x:Name="GpLogo" MaxWidth="460" MaxHeight="130" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"/>
@@ -385,7 +392,7 @@
             </StackPanel>
 
             <!-- Main actions: one main button, the store picker, more -->
-            <StackPanel x:Name="GpActions" Orientation="Horizontal" Spacing="12" Margin="72,352,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel x:Name="GpActions" Orientation="Horizontal" Spacing="12">
                 <Border x:Name="GpPrimary" Height="54" Padding="24,0" CornerRadius="{x:Bind t:Shape.CornerLarge}" BorderThickness="{x:Bind t:Shape.FocusRingThicknessLarge}" BorderBrush="Transparent">
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <Border x:Name="GpPrimaryGlyph" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="GpPrimaryGlyphText" Text="A" Style="{StaticResource GlyphText}"/></Border>
@@ -405,7 +412,7 @@
             </StackPanel>
 
             <!-- Downloading: progress replaces the main button -->
-            <StackPanel x:Name="GpDownload" Margin="72,340,0,0" Width="580" HorizontalAlignment="Left" VerticalAlignment="Top" Spacing="12" Visibility="Collapsed">
+            <StackPanel x:Name="GpDownload" Spacing="12" Visibility="Collapsed">
                 <Grid>
                     <TextBlock x:Name="GpDlTitle" FontSize="{x:Bind t:TypeRamp.BodyLarge}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
                     <TextBlock x:Name="GpDlDetail" FontSize="{x:Bind t:TypeRamp.BodyLarge}" Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
@@ -428,7 +435,7 @@
             </StackPanel>
 
             <!-- Launching: the page becomes the loading screen -->
-            <StackPanel x:Name="GpLaunch" Margin="72,0,72,76" Width="660" HorizontalAlignment="Left" VerticalAlignment="Bottom" Spacing="12" Visibility="Collapsed">
+            <StackPanel x:Name="GpLaunch" Spacing="12" Visibility="Collapsed">
                 <TextBlock x:Name="GpStageText" FontSize="{x:Bind t:TypeRamp.TitleSmall}" FontWeight="{x:Bind t:TypeRamp.Bold}"/>
                 <ProgressBar x:Name="GpStageBar" Height="6" Minimum="0" Maximum="1" Foreground="{x:Bind t:Palette.Paint(t:Palette.OverlayLight)}" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.OverlayLight, 51)}"/>
                 <Border x:Name="GpPromptCard" Visibility="Collapsed" Margin="0,8,0,0" Background="{x:Bind t:Palette.PaintAlpha(t:Palette.Surface, 242)}" CornerRadius="{x:Bind t:Shape.CornerXL}" Padding="22,18"
@@ -443,30 +450,26 @@
                 <TextBlock x:Name="GpHint" FontSize="{x:Bind t:TypeRamp.BodySmall}" Foreground="{StaticResource Muted}" Visibility="Collapsed" TextWrapping="WrapWholeWords"/>
             </StackPanel>
 
-            <!-- About + media -->
-            <Grid x:Name="GpDetails" Margin="72,0,56,56" VerticalAlignment="Bottom" ColumnSpacing="40">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="460"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Spacing="8">
-                    <TextBlock x:Uid="ShellPageABOUT" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
-                    <Border x:Name="GpDescFrame" Height="118" CornerRadius="{x:Bind t:Shape.CornerMedium}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent" Padding="8,4">
-                        <ScrollViewer x:Name="GpDescScroll" VerticalScrollBarVisibility="Hidden">
-                            <TextBlock x:Name="GpDesc" FontSize="{x:Bind t:TypeRamp.Body}" TextWrapping="WrapWholeWords" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextBody)}" LineHeight="21"/>
-                        </ScrollViewer>
-                    </Border>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Bottom">
-                    <TextBlock x:Name="GpMediaLabel" x:Uid="ShellPageGpMediaLabel" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
-                    <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
-                        <StackPanel x:Name="GpMedia" Orientation="Horizontal" Spacing="10" Padding="2,4"/>
+            <!-- About -->
+            <StackPanel x:Name="GpAbout" Spacing="8">
+                <TextBlock x:Uid="ShellPageABOUT" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                <Border x:Name="GpDescFrame" Height="118" CornerRadius="{x:Bind t:Shape.CornerMedium}" BorderThickness="{x:Bind t:Shape.FocusRingThickness}" BorderBrush="Transparent" Padding="8,4">
+                    <ScrollViewer x:Name="GpDescScroll" VerticalScrollBarVisibility="Hidden">
+                        <TextBlock x:Name="GpDesc" FontSize="{x:Bind t:TypeRamp.Body}" TextWrapping="WrapWholeWords" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextBody)}" LineHeight="21"/>
                     </ScrollViewer>
-                </StackPanel>
-            </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Screenshots and trailers -->
+            <StackPanel x:Name="GpMediaBlock" Spacing="8">
+                <TextBlock x:Name="GpMediaLabel" x:Uid="ShellPageGpMediaLabel" FontSize="{x:Bind t:TypeRamp.Label}" FontWeight="{x:Bind t:TypeRamp.SemiBold}" CharacterSpacing="{x:Bind t:TypeRamp.OverlineSpacing}" Foreground="{x:Bind t:Palette.Paint(t:Palette.TextTertiary)}"/>
+                <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
+                    <StackPanel x:Name="GpMedia" Orientation="Horizontal" Spacing="10" Padding="2,4"/>
+                </ScrollViewer>
+            </StackPanel>
 
             <!-- Footer hints -->
-            <StackPanel x:Name="GpHints" Orientation="Horizontal" Spacing="20" Margin="0,0,56,16" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+            <StackPanel x:Name="GpHints" Orientation="Horizontal" Spacing="20"/>
         </Grid>
 
         <!-- Full-screen screenshot / trailer viewer (Surfaces/GamePage/MediaViewerSurface.cs) -->
