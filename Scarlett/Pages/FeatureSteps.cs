@@ -89,7 +89,7 @@ namespace Scarlett.Pages
             HoldShortcutsId = FeatureStepIds.HoldShortcuts, EmulatedGamesId = FeatureStepIds.EmulatedGames,
             SettingsLayoutId = FeatureStepIds.SettingsLayout, DiscordId = FeatureStepIds.Discord, HibernateId = FeatureStepIds.Hibernate,
             EnhancedSleepCompatId = FeatureStepIds.EnhancedSleepCompat, AchievementPopupsId = FeatureStepIds.AchievementPopups,
-            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess;
+            ColorsId = FeatureStepIds.Colors, QuickAccessId = FeatureStepIds.QuickAccess, PanelOffId = FeatureStepIds.PanelOff;
 
         internal static readonly Step[] Catalogue =
         {
@@ -122,6 +122,13 @@ namespace Scarlett.Pages
                 steps => steps.RenderSleepAnimation(), steps => steps.ApplySleepAnimation()),
             new(HibernateId, steps => steps.HibernateCanRun(steps._host.LivingRoom), steps => steps.WantsHibernate,
                 steps => steps.RenderHibernate(), steps => steps.ApplyHibernate()),
+            // 0.2.5: download mode can switch the screen off, after a one-time set-up with an admin prompt. Update screen
+            // only, for people who already use download mode where the set-up is missing or out of date
+            // (PanelOffSetupRules.AskOnUpdate); in setup it rides along with Enhanced sleep's own prompt. The state is
+            // read in the background, so the page comes or goes once it is known (WatchPanelOff). The set-up runs on
+            // A, not in Apply.
+            new(PanelOffId, steps => steps.SleepCanRun(steps._host.LivingRoom), steps => steps.WantsPanelOff,
+                steps => steps.RenderPanelOff(), _ => { }),
             // Achievements are new: whether pop-ups show over games, their style and position. Every device.
             new(AchievementPopupsId, _ => true, _ => true, steps => steps.RenderAchievementPopups(), steps => steps.ApplyAchievementPopups()),
             // 0.2.4: Quick access in place of Game Bar, recommended. On a handheld with buttons that open Game Bar (the
@@ -428,6 +435,105 @@ namespace Scarlett.Pages
                 if (_host.IsOnScreen(EnhancedSleepCompatId)) _host.SetHint(L10n.Get("EnhancedSleepSetupFailed"));
             }
             finally { _approvalRunning = false; }
+        }
+
+        // ── Download mode turns the screen off (0.2.5) ──────────────────
+
+        private bool _panelOffRunning;
+        private Action? _panelOffChanged;
+
+        /// <summary>
+        /// The page belongs in the update screen: Enhanced sleep on (the answer so far, so the compatibility page counts)
+        /// with download mode in use, and the screen-off set-up missing or out of date. Always in the dev preview.
+        /// </summary>
+        internal bool WantsPanelOff =>
+            _preview || PanelOffSetupRules.AskOnUpdate(PanelOffState(), _enhancedSleep, SettingsStore.Data.DownloadMode);
+
+        private PanelOffSetupState PanelOffState()
+        {
+            try { return PanelOffSetup.State; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} couldn't tell where the screen-off set-up stands: {ex.Message}");
+                return PanelOffSetupState.NotOffered;
+            }
+        }
+
+        /// <summary>
+        /// Reads the screen-off set-up's state again and counts the pages again each time it changes, so the page comes
+        /// or goes once the state is known. Call on the UI thread when the screen opens; <see cref="StopWatchingPanelOff"/>
+        /// when it goes away.
+        /// </summary>
+        internal void WatchPanelOff()
+        {
+            StopWatchingPanelOff();
+            var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            // Raised on any thread.
+            _panelOffChanged = () => ui?.TryEnqueue(() => _host.PagesChanged());
+            PanelOffSetup.Changed += _panelOffChanged;
+            try { PanelOffSetup.Refresh(); }
+            catch (Exception ex) { DebugLogger.Log($"{_log} couldn't read the screen-off set-up again: {ex.Message}"); }
+        }
+
+        internal void StopWatchingPanelOff()
+        {
+            if (_panelOffChanged == null) return;
+            PanelOffSetup.Changed -= _panelOffChanged;
+            _panelOffChanged = null;
+        }
+
+        /// <summary>
+        /// What changes (the screen switched off completely rather than a black screen at the lowest brightness), what
+        /// gets installed and the one approval, and that the screen may flicker once. Set up now runs the set-up here
+        /// (its admin prompt); done goes on to the next page, anything else stays and says why. Not now leaves download
+        /// mode as it is.
+        /// </summary>
+        private UIElement RenderPanelOff()
+        {
+            var page = Heading(L10n.Get("PanelOffTitle"), L10n.Get("PanelOffBody"));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffWhat"), L10n.Get("PanelOffWhatDescription")));
+            page.Children.Add(OnboardingPage.Benefit(L10n.Get("PanelOffApproval"), L10n.Get("PanelOffApprovalDescription")));
+            page.Children.Add(OnboardingPage.Text(L10n.Get("PanelOffFlicker"), TypeRamp.Body, OnboardingPage.Muted));
+
+            var setUp = _host.AddAction(L10n.Get("SetUpNow"), () => _ = SetUpPanelOffAsync(), primary: true);
+            _host.AddAction(L10n.Get("NotNow"), () =>
+            {
+                DebugLogger.Log($"{_log} screen-off set-up: not now");
+                _host.Next();
+            });
+            _host.InitialFocus = setUp;
+            _host.AddBack();
+            _host.SetHint(_panelOffRunning ? L10n.Get("PanelOffApprovePrompt") : L10n.Format("PanelOffLater", SleepSettingsPlace()));
+            return OnboardingPage.Split(page, ShellPreview.Device(SleepScreen.Preview(_sleepAnimation, downloadMode: true)));
+        }
+
+        private async Task SetUpPanelOffAsync()
+        {
+            if (_panelOffRunning) return;
+            _panelOffRunning = true;
+            try
+            {
+                if (_preview)
+                {
+                    // Only ever seen by a developer: never an admin prompt or a driver install from a preview.
+                    DebugLogger.Log($"{_log} dev preview: would ask for admin to set up the screen-off set-up");
+                    _host.Next();
+                    return;
+                }
+                _host.SetHint(L10n.Get("PanelOffApprovePrompt"));
+                DebugLogger.Log($"{_log} screen-off set-up: asking for admin");
+                var result = await PanelOffSetup.SetUpAsync();
+                DebugLogger.Log($"{_log} screen-off set-up: {result}");
+                if (!_host.IsOnScreen(PanelOffId)) return;
+                if (result == PanelOffSetupResult.Done) _host.Next();
+                else _host.SetHint(PanelOffSetup.SetUpMessage(result));
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"{_log} screen-off set-up crashed: {ex.Message}");
+                if (_host.IsOnScreen(PanelOffId)) _host.SetHint(L10n.Get("PanelOffSetupFailed"));
+            }
+            finally { _panelOffRunning = false; }
         }
 
         // ── Hibernate ───────────────────────────────────────────────────

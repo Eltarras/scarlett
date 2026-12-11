@@ -1128,7 +1128,7 @@ namespace Scarlett
         /// <summary>A finger swiped back to the left (TouchScreenInput): the open quick menu closes, as B closes it.</summary>
         private void OnSwipeBack()
         {
-            if (_shuttingDown) return;
+            if (_shuttingDown || Services.Sleep.SleepCoordinator.Active) return;
             if (ShellPageControl.QuickMenuOpen) ShellPageControl.CloseQuickMenu("swipe back", giveBack: true);
             else if (ShellPageControl.HomeMenuOpen) ShellPageControl.ResumeFromMenu();
         }

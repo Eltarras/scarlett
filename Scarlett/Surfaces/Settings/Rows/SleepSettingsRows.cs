@@ -38,10 +38,21 @@ namespace Scarlett.Surfaces
             AddRows("quickResume.sleep", SettingsViewModel.QuickResumeId, 300, () => SleepRows(), visible: hub => !hub);
             // A setup from Settings or from first-run setup's answer; the rows live as long as the app.
             PowerButtonAccessService.Finished += OnEnhancedSleepSetupFinished;
+            // The screen-off set-up's rows follow its state (read in the background, set up or removed from here, from
+            // the update screen or along with Enhanced sleep's setup).
+            PanelOffSetup.Changed += OnPanelOffChanged;
         }
 
-        /// <summary>Settings opened: the animation previews start on "Going to sleep" again.</summary>
-        public void SettingsOpened() => _sleepPreviewDownload = false;
+        /// <summary>
+        /// Settings opened: the animation previews start on "Going to sleep" again, and the screen-off set-up's state is
+        /// read again (its rows follow when it changes: <see cref="OnPanelOffChanged"/>).
+        /// </summary>
+        public void SettingsOpened()
+        {
+            _sleepPreviewDownload = false;
+            try { PanelOffSetup.Refresh(); }
+            catch (Exception ex) { DebugLogger.Log("[Sleep] couldn't read the screen-off set-up again: " + ex.Message); }
+        }
 
         /// <summary>The Sleep rows, only where Scarlett can take over the power button (a ROG Ally as a handheld).</summary>
         /// <param name="header">Start with a "Sleep" section heading (not wanted where Sleep is a category of its own).</param>
@@ -63,7 +74,8 @@ namespace Scarlett.Surfaces
                     Blocked = () => d.EnhancedSleep ? null : L10n.Format("UsedWhen0IsOn", L10n.Get("EnhancedSleep")),
                     Options = new[] { L10n.Get("DownloadModeOn"), L10n.Get("DownloadModeOnlyOnCharger"), L10n.Get("DownloadModeOff") },
                     Selected = () => Array.IndexOf(SleepModeDecision.DownloadModes, SleepModeDecision.DownloadModeFor(d.DownloadMode)),
-                    Choose = i => { d.DownloadMode = SleepModeDecision.DownloadModes[i]; SettingsStore.Save(); } },
+                    Choose = i => { d.DownloadMode = SleepModeDecision.DownloadModes[i]; SettingsStore.Save(); DownloadModeChosen(); } },
+                .. PanelOffRows(),
                 IdleSleepRow(battery: true),
                 IdleSleepRow(battery: false),
                 new() { Label = L10n.Get("HibernateExperimental"), Glyph = "\uE708", Indent = true,
@@ -220,6 +232,122 @@ namespace Scarlett.Surfaces
             Settings.Rebuild();
             Shell.RefreshGameMenuPerformance();
         });
+
+        // ── Download mode turns the screen off ──────────────────────────
+
+        /// <summary>The screen-off set-up's state the rows were last built with, so only a change builds them again.</summary>
+        private PanelOffSetupState? _panelOffShown;
+
+        private static PanelOffSetupState PanelOffState()
+        {
+            try { return PanelOffSetup.State; }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[Sleep] couldn't tell where the screen-off set-up stands: " + ex.Message);
+                return PanelOffSetupState.NotOffered;
+            }
+        }
+
+        /// <summary>
+        /// Under Download mode, while Enhanced sleep is on, download mode is in use and the screen-off set-up is offered
+        /// here (PanelOffSetupState.NotOffered: no panel to switch off, or someone else's virtual display): whether
+        /// download mode switches the screen off, which sets it up (or brings it up to date) on A or Y, and once it is
+        /// in place, its removal. Built with the page: Settings rebuilds when the state changes.
+        /// </summary>
+        private IEnumerable<PadRow> PanelOffRows()
+        {
+            var d = SettingsStore.Data;
+            var state = PanelOffState();
+            _panelOffShown = state;
+            if (!d.EnhancedSleep || SleepModeDecision.DownloadModeFor(d.DownloadMode) == SleepModeDecision.DownloadModeOff
+                || state == PanelOffSetupState.NotOffered) yield break;
+
+            // Set up, or brought up to date, on A or Y (with the action's name on Y); a fact once it is in place.
+            bool wanted = PanelOffSetupRules.Wanted(state);
+            string? action = !wanted ? null : L10n.Get(state == PanelOffSetupState.NeedsUpdate ? "PanelOffUpdate" : "PanelOffSetUp");
+            yield return new()
+            {
+                Label = L10n.Get("PanelOffRow"), Glyph = "\uE7F4", Indent = true, Fact = !wanted,
+                Value = () => L10n.Get(state switch
+                {
+                    PanelOffSetupState.SetUp => "PanelOffStateSetUp",
+                    PanelOffSetupState.NeedsUpdate => "PanelOffStateUpdate",
+                    _ => "PanelOffStateNotSetUp",
+                }),
+                Detail = L10n.Get(state switch
+                {
+                    PanelOffSetupState.SetUp => "PanelOffRowSetUpDescription",
+                    PanelOffSetupState.NeedsUpdate => "PanelOffRowUpdateDescription",
+                    _ => "PanelOffRowNotSetUpDescription",
+                }),
+                Invoke = wanted ? new Action(RunPanelOffSetup) : null,
+                ExtraLabel = () => action,
+                ExtraAction = wanted ? new Action(RunPanelOffSetup) : null,
+            };
+            if (PanelOffSetupRules.Usable(state))
+                yield return new()
+                {
+                    Label = L10n.Get("PanelOffRemove"), Glyph = "\uE74D", Indent = true,
+                    Detail = L10n.Get("PanelOffRemoveDescription"),
+                    Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("PanelOffRemoveQuestion"), L10n.Get("Remove"), RunPanelOffRemoval),
+                };
+        }
+
+        /// <summary>Download mode was chosen: the screen-off rows come or go with it (only where they are offered).</summary>
+        private void DownloadModeChosen()
+        {
+            if (PanelOffState() != PanelOffSetupState.NotOffered) _dispatcher.TryEnqueue(() => Settings.Rebuild());
+        }
+
+        /// <summary>
+        /// The screen-off set-up's state changed (raised on any thread): Settings is built again when it shows something
+        /// else now. Rows that weren't built since the last change are left alone.
+        /// </summary>
+        private void OnPanelOffChanged() => _dispatcher.TryEnqueue(() =>
+        {
+            if (_panelOffShown is not { } shown || shown == PanelOffState()) return;
+            Settings.Rebuild();
+        });
+
+        /// <summary>The set-up (or its update), one admin prompt; how it went in a toast, as Enhanced sleep's setup says it.</summary>
+        private async void RunPanelOffSetup()
+        {
+            if (PanelOffSetup.Running)
+            {
+                Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.AlreadyRunning), ms: 3000);
+                return;
+            }
+            Host.ShowToast(L10n.Get("PanelOffApprovePrompt"), spinner: true, ms: 120000);
+            PanelOffSetupResult result;
+            try { result = await PanelOffSetup.SetUpAsync(); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[Sleep] screen-off set-up crashed: " + ex.Message);
+                result = PanelOffSetupResult.Failed;
+            }
+            DebugLogger.Log($"[Sleep] screen-off set-up from Settings: {result}");
+            Host.ShowToast(PanelOffSetup.SetUpMessage(result), ms: 7000);
+        }
+
+        /// <summary>The removal, once confirmed: one admin prompt, how it went in a toast.</summary>
+        private async void RunPanelOffRemoval()
+        {
+            if (PanelOffSetup.Running)
+            {
+                Host.ShowToast(PanelOffSetup.SetUpMessage(PanelOffSetupResult.AlreadyRunning), ms: 3000);
+                return;
+            }
+            Host.ShowToast(L10n.Get("PanelOffRemoveApprovePrompt"), spinner: true, ms: 120000);
+            PanelOffSetupResult result;
+            try { result = await PanelOffSetup.RemoveAsync(); }
+            catch (Exception ex)
+            {
+                DebugLogger.Log("[Sleep] screen-off removal crashed: " + ex.Message);
+                result = PanelOffSetupResult.Failed;
+            }
+            DebugLogger.Log($"[Sleep] screen-off removal from Settings: {result}");
+            Host.ShowToast(PanelOffSetup.RemoveMessage(result), ms: 7000);
+        }
 
         /// <summary>Settings → Sleep summary: "Enhanced sleep off", or "Enhanced sleep on · Lights out".</summary>
         private static string SleepSummary()
