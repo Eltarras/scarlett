@@ -257,7 +257,8 @@ namespace Scarlett.Layout.Rendering
     /// other token gets the theme's value (<see cref="ApplyAtStart"/>), into the same static properties the compiled
     /// values are in, so the shell, the XAML resources and every screen are built with them. Applying Scarlett Default
     /// (whose theme.json holds the compiled values and leaves the accent family and the highlight to the player) changes
-    /// nothing. UI thread only.
+    /// nothing. The values the frame counter overlay draws with follow the same statics; the Command Center widget, a
+    /// process of its own, is handed its share (<see cref="WidgetTheme"/>). UI thread only.
     /// </summary>
     internal static class PackageTokens
     {
@@ -287,6 +288,9 @@ namespace Scarlett.Layout.Rendering
             foreach (var (name, number) in values.Numbers)
                 if (LayoutTokens.SetNumber(name, number)) changed++;
             DebugLogger.Log($"[Layout] tokens: {themeId}'s values applied at start, {changed} changed, in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms");
+            _startId = themeId;
+            _atStart = values;
+            PublishToWidget();
         }
 
         /// <summary>
@@ -297,6 +301,9 @@ namespace Scarlett.Layout.Rendering
         {
             var values = TokenValues.From(theme.Tokens);
             Appearance.UseThemeColors(ColorOf(values, "accent"), ColorOf(values, "accentMuted"), ColorOf(values, "accentDim"), ColorOf(values, "focusRing"));
+            _liveId = theme.Id;
+            _live = values;
+            PublishToWidget();
             LogWaiting(theme.Id, values);
         }
 
@@ -308,8 +315,23 @@ namespace Scarlett.Layout.Rendering
         public static void RestoreDefault(LoadedTheme? scarlettDefault = null)
         {
             Appearance.UseThemeColors(null, null, null, null);
+            _liveId = null;
+            _live = TokenValues.None;
+            PublishToWidget();
             if (scarlettDefault != null) LogWaiting(scarlettDefault.Id, TokenValues.From(scarlettDefault.Tokens));
         }
+
+        // The theme applied at launch and its values, and the theme applied now and its values (its accent family and
+        // highlight are the ones shown): what the Command Center widget is sent.
+        private static string? _startId, _liveId;
+        private static TokenValues _atStart = TokenValues.None, _live = TokenValues.None;
+
+        /// <summary>
+        /// Hands the widget's share of the values in use to the widget's link (docs/layout-renderer.md, "The overlay and
+        /// the widget"), which writes it with the next state it writes anyway. Under Scarlett Default there is nothing
+        /// to hand over, so state.json stays as it was.
+        /// </summary>
+        private static void PublishToWidget() => CommandCenterBridge.Theme = TokenValues.ForWidget(_startId, _atStart, _liveId, _live);
 
         /// <summary>One log line for a switch whose theme sets token values other than those in use: they apply on the next start.</summary>
         private static void LogWaiting(string themeId, TokenValues values)
