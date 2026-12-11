@@ -471,6 +471,24 @@ namespace Scarlett.Surfaces
                 .ToList();
         }
 
+        /// <summary>
+        /// Of <paramref name="library"/> (in its order), the first entry for each of <paramref name="ids"/> by
+        /// <paramref name="keyOf"/>, read in one pass that stops once every one is found: what the card's rows need of the
+        /// library, without a dictionary of the whole of it built each time the card opens. An ID with no entry is left out.
+        /// </summary>
+        public static Dictionary<string, T> EntriesFor<T>(IEnumerable<T> library, Func<T, string> keyOf, IEnumerable<string> ids)
+        {
+            var wanted = new HashSet<string>(ids);
+            var found = new Dictionary<string, T>(wanted.Count);
+            if (wanted.Count == 0) return found;
+            foreach (var entry in library)
+            {
+                string key = keyOf(entry);
+                if (wanted.Contains(key) && found.TryAdd(key, entry) && found.Count == wanted.Count) break;
+            }
+            return found;
+        }
+
         private void Open(string context, MenuTab tab, string gameKey)
         {
             OverHome = context == OverHomeContext;

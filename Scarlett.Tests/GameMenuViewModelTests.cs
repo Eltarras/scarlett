@@ -841,5 +841,32 @@ namespace Scarlett.Tests
             Assert.False(h.Model.Run(GameMenuViewModel.StartRecent));
             Assert.Equal(new[] { ("gamemenu.open-now.running.select", (object?)"steam:b"), ("gamemenu.recent.start", (object?)"app:c") }, h.Pressed);
         }
+
+        [Fact]
+        public void TheRowsEntriesAreTheFirstOfEachKeyAndNoOthers()
+        {
+            // Games before apps, as the card reads them: a key in both is the game's, as the dictionary of all of them had it.
+            var library = new[] { ("steam:a", "game a"), ("steam:b", "game b"), ("app:c", "app c"), ("steam:a", "app with a game's key"), ("app:d", "app d") };
+            var found = GameMenuViewModel.EntriesFor(library, e => e.Item1, new[] { "steam:a", "app:c", "steam:missing", "steam:a" });
+            Assert.Equal(2, found.Count);
+            Assert.Equal("game a", found["steam:a"].Item2);
+            Assert.Equal("app c", found["app:c"].Item2);
+            Assert.False(found.ContainsKey("steam:b"));
+            Assert.False(found.ContainsKey("steam:missing"));
+        }
+
+        [Fact]
+        public void TheRowsEntriesStopReadingOnceEveryOneIsFound()
+        {
+            int read = 0;
+            IEnumerable<string> Library()
+            {
+                foreach (var key in new[] { "steam:a", "steam:b", "steam:c", "steam:d" }) { read++; yield return key; }
+            }
+            var found = GameMenuViewModel.EntriesFor(Library(), k => k, new[] { "steam:b", "steam:a" });
+            Assert.Equal(2, found.Count);
+            Assert.Equal(2, read);
+            Assert.Empty(GameMenuViewModel.EntriesFor(Library(), k => k, Array.Empty<string>()));
+        }
     }
 }

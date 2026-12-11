@@ -121,9 +121,18 @@ namespace Scarlett.Surfaces
             SettingsStore.Changed += DropQuickGameBuild;
             LibraryService.Changed += DropQuickGameBuild;
             QuickResume.Changed += DropQuickGameBuild;
+            // The card's frame over Home as last built (HomeCard) goes the same way when its look may change; an app's
+            // icon file as last found (AppIconFiles) when the library changes.
+            Palette.Changed += DropHomeCard;
+            PadFace.Changed += DropHomeCard;
+            SettingsStore.Changed += DropHomeCard;
+            LibraryService.Changed += ForgetAppIcons;
             // The menu draws its own prompts: they follow the pad last touched like every other one
             // (Services\PadFace.cs), so it builds itself again when the faces flip while it is open.
             PadFace.Changed += OnPadFaceChanged;
+            // The card over Home is built ahead while Scarlett is idle after start (Warm), so the first opening
+            // only has to show it.
+            _host.WarmSoon(this);
         }
 
         // ShellPage.xaml's elements, by their names there.
@@ -203,14 +212,14 @@ namespace Scarlett.Surfaces
 
         private static string MenuTabName(MenuTab tab) => tab switch
         {
-            MenuTab.Game => L10n.Get("Game"),
-            MenuTab.Performance => L10n.Get("Performance"),
-            MenuTab.System => L10n.Get("System"),
-            _ => L10n.Get("Controller"),
+            MenuTab.Game => MenuText("Game"),
+            MenuTab.Performance => MenuText("Performance"),
+            MenuTab.System => MenuText("System"),
+            _ => MenuText("Controller"),
         };
 
         /// <summary>A tab's name in the menu open now: the card (Quick access) names its Performance tab Command Center, after the widget it replaces.</summary>
-        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? L10n.Get("CommandCenter") : MenuTabName(tab);
+        private string TabName(MenuTab tab) => _menuCard && tab == MenuTab.Performance ? MenuText("CommandCenter") : MenuTabName(tab);
         private static readonly (string Id, string Key)[] MenuOverlayStyles = { ("off", "Off"), ("minimal", "Minimal"), ("row", "OverlayRow"), ("compact", "Compact"), ("full", "Full") };
         private static readonly (string Id, string Key)[] MenuOverlayPos = { ("top-left", "TopLeft"), ("top", "Top"), ("top-right", "TopRight"), ("bottom-left", "BottomLeft"), ("bottom-right", "BottomRight") };
 
@@ -545,7 +554,15 @@ namespace Scarlett.Surfaces
             _menuPressedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             _menuOpen = true;
             _host.OpenOverPanels(this);
-            GameControllerMapping.MenuContextChanged();
+            // The controller's context follows a moment later, once the card is up: over Home it changes nothing in the
+            // press itself (Scarlett is in front either way, and no game is), and it can read the window and process in
+            // front. Closed by then, the close has refreshed it already and this does the same again.
+            _dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                long context = FrameProbe.Stamp();
+                GameControllerMapping.MenuContextChanged();
+                FrameProbe.AddWorkSince("menu:context", context);
+            });
             if (under.Length > 0) DebugLogger.Log($"[QuickMenu] opened over {under}; it stays open under the card");
             lap = MenuLap("menu:prep", lap);
             try
@@ -1010,6 +1027,7 @@ namespace Scarlett.Surfaces
             _tabDotCanvas = null;
             _tabDotEdges = null;
             _menuRail = false;
+            WarmHomeCardSoon(); // held back while the preview was up
         }
 
         private DispatcherQueueTimer CreateMenuTimer()
@@ -1100,6 +1118,8 @@ namespace Scarlett.Surfaces
             _menuSidebar = null;
             if (home || quick) PlaceToast(overSidebar: false);
             if (home) _host.FocusShell(); // back to Home, where the menu was opened
+            // What was given up while it was open (or never built) is built ahead again once Scarlett is idle.
+            if (_homeCard == null || _quickGameBuild == null) WarmHomeCardSoon();
             FrameProbe.AddWorkSince("menu:hide", hide);
         }
 
@@ -2268,8 +2288,10 @@ namespace Scarlett.Surfaces
             // Rebuilt in place (another layout chosen from the menu), it shows at once: the old one is gone already.
             var visuals = new Grid { Opacity = shown ? 1 : 0, OpacityTransition = new ScalarTransition { Duration = MenuFade } };
             _menuVisuals = visuals;
+            _menuBuilds++; // a card being built ahead gives way (Warm)
             if (_menuInQuickWindow && previewHost == null) BuildQuickSidebar(visuals);
-            else if (_menuHome && previewHost == null) BuildHomeSidebar(visuals);
+            // Over Home the card's frame as last built (or built ahead) is put back when it would come out the same.
+            else if (_menuHome && previewHost == null) { if (shown || !PutBackHomeCard(visuals)) BuildHomeCard(visuals); }
             else BuildFullScreenMenu(visuals, previewHost);
 
             if (previewHost == null) GameMenuOverlay.Children.Add(visuals);
@@ -2820,7 +2842,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         private FrameworkElement SidebarHints()
         {
-            _cardHintsNormal = CardHintsLine(new[] { ("A", L10n.Get("Select")), ("B", L10n.Get("Close")) });
+            _cardHintsNormal = CardHintsLine(new[] { ("A", MenuText("Select")), ("B", MenuText("Close")) });
             // The edit hints are made the first time the board is edited (ShowCardHints): most openings never show them.
             _cardHintsEdit = null;
             // The foot sets its margin and alignment (QuickSidebarFoot).
@@ -3053,7 +3075,7 @@ namespace Scarlett.Surfaces
         private MenuItem AddItem(Border el, int row, int col, Action? activate = null, Action<int>? adjust = null, Action<JsonObject>? update = null)
         {
             el.BorderThickness = Shape.FocusRingThicknessLarge;
-            el.BorderBrush = Paint(Palette.Clear);
+            el.BorderBrush = _menuNoEdge; // the shared clear edge UpdateMenuFocus gives it anyway, not a new brush per item
             var item = new MenuItem { El = el, Row = row, Col = col };
             _menuItems.Add(item);
             if (_tourMenuShowing) return item;
