@@ -96,47 +96,53 @@ namespace Scarlett.Pages
             _homeFeed = new HomeFeed(text => ShowToast(text));
             _gamePassFeed = new GamePassFeed();
             _storeFeed = new StoreFeed(_gamePassFeed.CatalogAsync, GamePassFeed.InstalledIds);
-            // Game Pass's parts and controls go where its layout puts them, before its code uses any of them.
-            var gamePass = SurfaceArrangement.Arrange(GamePassLayout.Surface, layouts, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
-                new SurfaceBinding
-                {
-                    Parts = new Dictionary<string, FrameworkElement>
-                    {
-                        [GamePassLayout.Title] = GpTitleText, [GamePassLayout.Count] = GpCountText, [GamePassLayout.AllGames] = GpAllGames,
-                        [GamePassLayout.Results] = GpSearchResults, [GamePassLayout.Loading] = GpLoading,
-                    },
-                    Smart = new Dictionary<string, FrameworkElement> { [GamePassLayout.Search] = GamePassSearch, [GamePassLayout.Shelves] = GpShelves },
-                    Dispatcher = DispatcherQueue,
-                });
+            // Each tab's parts and controls go where its layout puts them as soon as its model is made, before its code
+            // uses any of them; a theme's own layout can bind the model's feeds and actions and its items' fields, which
+            // are made only when the layout reads one.
             _gamePassSurface = new GamePassSurface(this, _gamePassFeed, _storeFeed, GamePassView, GpCountText, GpAllGames, GamePassSearch,
-                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner, gamePass?.Plan ?? GamePassLayout.LastResort());
-            // The Store's parts and controls go where its layout puts them, before its code uses any of them.
-            var store = SurfaceArrangement.Arrange(StoreLayout.Surface, layouts, StoreLayout.Resolve, StoreLayout.LastResort, StoreView,
-                new SurfaceBinding
-                {
-                    Parts = new Dictionary<string, FrameworkElement> { [StoreLayout.Title] = StoreHeaderTitle, [StoreLayout.Status] = StoreInfoText },
-                    Smart = new Dictionary<string, FrameworkElement> { [StoreLayout.Search] = StoreSearchFrame, [StoreLayout.Shelves] = StoreShelves },
-                    Dispatcher = DispatcherQueue,
-                });
+                GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner, (model, items) =>
+                    SurfaceArrangement.Arrange(GamePassLayout.Surface, layouts, GamePassLayout.Resolve, GamePassLayout.LastResort, GamePassView,
+                        new SurfaceBinding
+                        {
+                            Model = model,
+                            ItemsFrom = items,
+                            Parts = new Dictionary<string, FrameworkElement>
+                            {
+                                [GamePassLayout.Title] = GpTitleText, [GamePassLayout.Count] = GpCountText, [GamePassLayout.AllGames] = GpAllGames,
+                                [GamePassLayout.Results] = GpSearchResults, [GamePassLayout.Loading] = GpLoading,
+                            },
+                            Smart = new Dictionary<string, FrameworkElement> { [GamePassLayout.Search] = GamePassSearch, [GamePassLayout.Shelves] = GpShelves },
+                            Dispatcher = DispatcherQueue,
+                        }));
             _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves,
-                store?.Plan ?? StoreLayout.LastResort());
+                (model, items) => SurfaceArrangement.Arrange(StoreLayout.Surface, layouts, StoreLayout.Resolve, StoreLayout.LastResort, StoreView,
+                    new SurfaceBinding
+                    {
+                        Model = model,
+                        ItemsFrom = items,
+                        Parts = new Dictionary<string, FrameworkElement> { [StoreLayout.Title] = StoreHeaderTitle, [StoreLayout.Status] = StoreInfoText },
+                        Smart = new Dictionary<string, FrameworkElement> { [StoreLayout.Search] = StoreSearchFrame, [StoreLayout.Shelves] = StoreShelves },
+                        Dispatcher = DispatcherQueue,
+                    }));
             _libraryFeed = new LibraryFeed();
-            // The Library's parts and controls go where its layout puts them, before its code uses any of them.
-            var library = SurfaceArrangement.Arrange(LibraryLayout.Surface, layouts, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
-                new SurfaceBinding
-                {
-                    Parts = new Dictionary<string, FrameworkElement>
-                    {
-                        [LibraryLayout.Count] = LibCountText, [LibraryLayout.Sort] = SortHint, [LibraryLayout.Downloads] = DownloadsScroll,
-                    },
-                    Smart = new Dictionary<string, FrameworkElement>
-                    {
-                        [LibraryLayout.Rail] = LibRailPanel, [LibraryLayout.Search] = LibrarySearch, [LibraryLayout.Grid] = LibGrid,
-                    },
-                    Dispatcher = DispatcherQueue,
-                });
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
-                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, library?.Plan ?? LibraryLayout.LastResort());
+                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, model =>
+                    SurfaceArrangement.Arrange(LibraryLayout.Surface, layouts, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
+                        new SurfaceBinding
+                        {
+                            Model = model,
+                            // The tiles' games in Home's own words, with the game Scarlett paused before going Home.
+                            ItemsFrom = () => GameFields.ForLibrary(() => _homeFeed.PausedKey),
+                            Parts = new Dictionary<string, FrameworkElement>
+                            {
+                                [LibraryLayout.Count] = LibCountText, [LibraryLayout.Sort] = SortHint, [LibraryLayout.Downloads] = DownloadsScroll,
+                            },
+                            Smart = new Dictionary<string, FrameworkElement>
+                            {
+                                [LibraryLayout.Rail] = LibRailPanel, [LibraryLayout.Search] = LibrarySearch, [LibraryLayout.Grid] = LibGrid,
+                            },
+                            Dispatcher = DispatcherQueue,
+                        }));
             // The game page's parts go where its layout puts them, before its code uses any of them.
             var gamePage = SurfaceArrangement.Arrange(GamePageLayout.Surface, layouts, GamePageLayout.Resolve, GamePageLayout.LastResort,
                 GamePageOverlay, new SurfaceBinding
