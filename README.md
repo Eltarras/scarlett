@@ -138,6 +138,17 @@ What is there, untested:
 - **Legion L and Legion R**, while Scarlett is in control: Legion L opens the Library, Legion R opens
   Scarlett's menu, over a game or in Scarlett.
 - **A drawing of the device**, front and top, in setup and Controller settings.
+- **Fan mode**, while Scarlett is in control: Automatic (the firmware decides) or Full speed on every model, and
+  on the Legion Go S also Quiet, Balanced and Performance fan curves. Curves aren't offered on the Legion Go and
+  Legion Go 2 yet: how their firmware reads a fan table is unknown.
+- **Charge limit**, 80% or 100% (Lenovo's battery care), while Scarlett is in control.
+- **Readings**: the APU's temperature on every model, and fan speed on the Legion Go S and Legion Go 2.
+- **Lenovo's mode button and sleep** don't undo Scarlett's limit and fan setting: they are put back at once.
+
+Scarlett control installs a small helper in `C:\Program Files\Scarlett` that Windows starts elevated when
+Scarlett needs it, because Lenovo's firmware only answers administrators. It answers only your account, takes a
+fixed list of requests, checks every value against your model's range, and ends a minute after Scarlett closes.
+Switching back to Legion Space removes it. The design follows [GoPilot](https://github.com/dlavia/GoPilot).
 
 What is missing:
 
@@ -147,12 +158,12 @@ What is missing:
 - **Controller features**: gyro, FPS mode, the touchpad, vibration strength, stick dead zones and lighting.
 - **Detached controllers** on the Legion Go and Legion Go 2. Nothing is known yet about how Legion L and
   Legion R behave when the controllers are off the tablet.
-- **Lenovo's thermal modes and fan control.** Quiet, Balanced and Performance in Scarlett are watt presets
-  (8, 15 and 25 W; Performance is 20 W on the original Legion Go), not Lenovo's own modes, and there is no fan
-  curve or fan speed setting.
+- **Lenovo's thermal modes.** Quiet, Balanced and Performance in Scarlett are watt presets, not Lenovo's own
+  modes: the watts the firmware states for each mode where it can be read (7, 15 and 20 W on the Legion Go 2),
+  otherwise 8, 15 and 25 W (20 W on the original Legion Go).
+- **Fan curves on the Legion Go and Legion Go 2**, and a fan speed reading on the original Legion Go.
 - **The Legion Go S's higher limits.** It is capped at 30 W until its real ceiling is confirmed.
-- **Charge limit**, and fan speed and temperature readings.
-- **The Command Center widget in Game Bar** still shows the Ally's mode names and may show empty readings.
+- **The Command Center widget in Game Bar** still shows the Ally's power mode names.
 - **Tour pointers.** The welcome tour doesn't point at where the buttons are on the device.
 - **While Legion Space is in charge**, Scarlett leaves Legion L and Legion R to it and sets no power limits.
 

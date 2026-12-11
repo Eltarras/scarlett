@@ -120,7 +120,9 @@ Start with the first three. The rest are optional, and each is useful on its own
 
 Legion Go, Legion Go 2 and Legion Go S support was written without a device, from what
 [Handheld Companion](https://github.com/Valkirie/HandheldCompanion) and
-[Handheld Daemon](https://github.com/hhd-dev/hhd) do on them. The README lists
+[Handheld Daemon](https://github.com/hhd-dev/hhd) do on them; the helper, the fan curves and the charge limit
+follow [GoPilot](https://github.com/dlavia/GoPilot), which runs on the Legion Go S. The Legion Go 2's firmware
+has been read (not written) by Scarlett's developers. The README lists
 [what is there and what is missing](README.md#experimental-support). Before any of it can lose the
 "experimental" label, someone with the device has to try it. You don't need to write code: an issue with the
 answers below and your log is enough.
@@ -157,18 +159,32 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 **3. Power limits**
 
 - The log says how Scarlett reaches the firmware. `[Lenovo] firmware interface reachable …` means directly;
-  `[Lenovo] firmware interface not reachable from Scarlett (…)` means through its helper task. Which one do
-  you get, and what follows it?
+  `[Lenovo] firmware reached through: Scarlett's helper (protocol 2)` means through its helper, and
+  `[Lenovo] helper connected` follows once it runs. Which one do you get, and what follows it?
+- If you switched to Scarlett control with an older version, does choosing Scarlett again under
+  **Performance control** (one administrator prompt) update the helper? The log then says `protocol 2`.
 - Set a low limit (10 W), a middle one (20 W) and the maximum, in a game that loads the device. Does the power
   draw follow each one? Scarlett's overlay shows the draw; a second tool's reading is even better.
 - Does a limit still hold after a few minutes, after sleep and wake, and after plugging in or unplugging?
-- The log line `[Lenovo] <n> W written, sustained limit reads <n>` should show the value you set.
+- The log line `[Lenovo] <n> W: mode was <m>, reads <n>/<n>/<n> W` should show the value you set.
+- Press Legion L + Y to change Lenovo's mode while a game runs: the log should say
+  `the firmware switched to mode <n> by itself: back to Custom`, and the draw should return to your limit.
 - The firmware's own range, which decides each model's ceiling (the Legion Go S is capped at 30 W until this
   is known). In an administrator PowerShell:
   `Get-CimInstance -Namespace root\WMI -ClassName LENOVO_CAPABILITY_DATA_01 | Where-Object IDs -in 16973568,16908032,17039104,17235712 | Format-Table IDs,MinValue,MaxValue,Step,DefaultValue`
   Run it on battery and again plugged in.
 
-**4. Legion L and Legion R**
+**4. Fan, charge limit and readings**
+
+- Full speed: does the fan go to full speed at once, and back to normal on Automatic?
+- Legion Go S only: do Quiet, Balanced and Performance change how loud the fan gets under load? Does Automatic
+  bring back the fan you had before?
+- After sleep and wake, and after Legion L + Y, is the fan setting still in force?
+- Charge limit 80%: does charging stop at 80% when plugged in? Does 100% charge fully again?
+- Do the overlay and Command Center show a temperature and, on a Go S or Go 2, a fan speed that make sense?
+- Switching back to Legion Space: does Legion Space's own fan setting work again?
+
+**5. Legion L and Legion R**
 
 - With Scarlett in control, does Legion L open the Library and Legion R the in-game menu, from the launcher
   and from inside a game?
@@ -179,7 +195,7 @@ Run it once on battery and once plugged in, and attach both files. Add `-NoCaptu
 - With Legion Space in control, do both buttons still open Legion Space as usual, with Scarlett staying out
   of the way?
 
-**5. Anything else**
+**6. Anything else**
 
 - Anything that felt wrong, slow or risky, even if you can't explain it. Screenshots of setup on the device
   are welcome.

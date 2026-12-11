@@ -5,6 +5,27 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Legion Go: fan, charge limit and readings, experimental.** With Scarlett in control of performance, the Legion
+  Go line-up gets a fan setting (Automatic or Full speed; the Legion Go S also gets Quiet, Balanced and Performance
+  fan curves), a charge limit (80% or 100%), and the APU's temperature and fan speed in the overlay and Command
+  Center. None of it has been tried on a device with Scarlett making the changes yet.
+  - **A helper that stays running.** Scarlett talks to Lenovo's firmware through a small helper that the switch to
+    Scarlett control installs in Program Files and Windows starts elevated. It now stays running while Scarlett
+    does and answers on a pipe only you can open, so a change takes milliseconds instead of a few seconds. It
+    takes a fixed list of requests and checks every value against your model's range. If your Legion Go was
+    switched to Scarlett control by an older version, power limits keep working the old, slower way, and
+    **Settings → Performance → Performance control** offers to choose Scarlett again, which updates the helper
+    (one administrator prompt).
+  - **Power limits follow the firmware's own tables**: Quiet, Balanced and Performance use the watts Lenovo's
+    firmware states for its modes where it can be read (7, 15 and 20 W on the Legion Go 2), and limits are
+    written in an order that never puts a lower limit above a higher one, then read back.
+  - **Lenovo's mode button and sleep no longer undo your limit.** Changing the mode with Legion L + Y, or waking
+    from sleep, puts Scarlett's limit and fan setting back at once instead of up to 15 seconds later.
+  - Handing control back to Legion Space turns Full speed off, and Legion Space's settings menu
+    (LegionSettingMenu), which kept running, is now closed with the rest.
+
+  Based on [GoPilot](https://github.com/dlavia/GoPilot) by [dlavia](https://github.com/dlavia).
+
 ## 0.2.4 (2026-12-11)
 
 - **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center
