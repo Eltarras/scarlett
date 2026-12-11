@@ -43,7 +43,7 @@ namespace Scarlett.Layout
             var problems = new List<LayoutProblem>(built.Problems);
             if (built.Plan == null) return new HomeLayoutResult(null, problems);
             Check(built.Plan, problems);
-            return new HomeLayoutResult(problems.Any(p => p.IsError) ? null : built.Plan, problems);
+            return new HomeLayoutResult(SurfaceLayout.HasError(problems, built.Problems.Count) ? null : built.Plan, problems);
         }
 
         /// <summary>What Home's code needs beyond what the validator checks: the hero's stack and exactly one row.</summary>
@@ -75,8 +75,7 @@ namespace Scarlett.Layout
             var problems = new List<LayoutProblem>(built.Problems);
             if (IsScarlettDefaults(built.Plan, built.Theme!)) Check(built.Plan, problems);
             else CheckOther(built.Plan, problems);
-            var result = built with { Problems = problems };
-            return result.HasErrors ? result with { Plan = null } : result;
+            return built with { Plan = SurfaceLayout.HasError(problems, built.Problems.Count) ? null : built.Plan, Problems = problems };
         }
 
         /// <summary>Whether a theme's Home layout is Scarlett Default's: the theme is Scarlett Default, or it inherits Home's layout from it.</summary>

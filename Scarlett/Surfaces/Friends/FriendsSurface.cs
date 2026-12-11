@@ -35,7 +35,6 @@ namespace Scarlett.Surfaces
         private readonly FriendsFeed _feed;
         private readonly Grid _view;
         private readonly FriendsViewModel _model;
-        private readonly ThemeLoadResult _scarlettDefault;
         private readonly SurfaceLayoutResult _layout;
 
         private readonly List<Border> _rows = new();
@@ -48,15 +47,14 @@ namespace Scarlett.Surfaces
         private string? _builtKey;
 
         /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout when the page is first built.</param>
-        /// <param name="scarlettDefault">Scarlett Default as the shell loaded it at start-up, which the tab's layout is resolved from.</param>
-        public FriendsSurface(IShellHost host, FriendsFeed feed, Grid view, ThemeLoadResult scarlettDefault)
+        /// <param name="layouts">Where the shell's screens take their layouts from at start-up (the start's theme and Scarlett Default), which the tab's layout is resolved from.</param>
+        public FriendsSurface(IShellHost host, FriendsFeed feed, Grid view, LayoutSources layouts)
         {
             _host = host;
             _feed = feed;
             _view = view;
-            _scarlettDefault = scarlettDefault;
             // Resolved now, as the cursor needs the regions before the tab is first shown; drawn when the page is first built.
-            _layout = FriendsLayout.Resolve(scarlettDefault);
+            _layout = layouts.Resolve(FriendsLayout.Surface, FriendsLayout.Resolve);
             Focus = FriendsLayout.Focus(_layout.Plan ?? FriendsLayout.LastResort());
             _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
             feed.Changed += () =>
@@ -193,7 +191,7 @@ namespace Scarlett.Surfaces
             _filters = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             _list = new Grid();
             _spotlight = new Grid { CornerRadius = Theming.Shape.CornerXXL, Background = new SolidColorBrush(Palette.Surface) };
-            SurfaceArrangement.Arrange(FriendsLayout.Surface, _scarlettDefault, (_, _) => _layout, FriendsLayout.LastResort, _view,
+            SurfaceArrangement.Draw(FriendsLayout.Surface, _layout, FriendsLayout.LastResort, _view,
                 new SurfaceBinding
                 {
                     Parts = new Dictionary<string, FrameworkElement>

@@ -8,8 +8,9 @@ using System.Diagnostics;
 namespace Scarlett.Layout.Rendering
 {
     /// <summary>
-    /// The side panels' arrangement (<see cref="PanelLayout"/>), from Scarlett Default's <c>layouts/panel.json</c>. It is
-    /// resolved once, when the shell is built, from the package the shell loaded, and logged as "[Layout] panel: … ms
+    /// The side panels' arrangement (<see cref="PanelLayout"/>), from the active theme's own <c>layouts/panel.json</c> when
+    /// it has a usable one, otherwise Scarlett Default's. It is resolved once, when the shell is built
+    /// (<see cref="LayoutSources.Resolve"/>), and logged as "[Layout] panel: … ms
     /// (…)"; until then, and when the layout can't be used, it is <see cref="PanelLayout.LastResort"/>, the same
     /// arrangement. Every panel is then drawn from it as it is built (<see cref="Arrange"/>), with exactly the calls a
     /// panel made before: the grid's rows as lengths worked out once, and each piece's place set through its own typed
@@ -49,16 +50,15 @@ namespace Scarlett.Layout.Rendering
         /// <summary>What panels are drawn from now.</summary>
         public static Drawing Current { get; private set; } = new(PanelLayout.LastResort());
 
-        /// <summary>Resolves Scarlett Default's panel layout from the package the shell loaded; panels built from now on are drawn from it.</summary>
-        public static void Resolve(ThemeLoadResult scarlettDefault)
+        /// <summary>Resolves the panels' layout from <paramref name="sources"/>; panels built from now on are drawn from it.</summary>
+        public static void Resolve(LayoutSources sources)
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
-            var result = PanelLayout.Resolve(scarlettDefault, timings);
-            // The load's problems come first; the shell logged them when it loaded the package.
-            for (int i = scarlettDefault.Problems.Count; i < result.Problems.Count; i++) DebugLogger.Log("[Layout] " + result.Problems[i]);
+            var result = sources.Resolve(PanelLayout.Surface, PanelLayout.Resolve, timings);
+            foreach (var problem in result.Problems) DebugLogger.Log("[Layout] " + problem);
             if (result.Plan != null) Current = new Drawing(result.Plan);
-            DebugLogger.Log($"[Layout] panel: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(result.Plan == null ? " (layout not used: last-resort arrangement)" : "")}");
+            DebugLogger.Log($"[Layout] panel{SurfaceArrangement.From(result)}: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(result.Plan == null ? " (layout not used: last-resort arrangement)" : "")}");
         }
 
         /// <summary>

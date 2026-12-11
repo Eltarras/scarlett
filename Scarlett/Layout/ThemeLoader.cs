@@ -5,10 +5,32 @@ using System.Linq;
 
 namespace Scarlett.Layout
 {
-    /// <summary>A theme as loaded, or null when it couldn't be, and every problem found on the way.</summary>
+    /// <summary>
+    /// A theme as loaded, or null when it couldn't be, and every problem found on the way. An error costs only what it is
+    /// in (docs/layout-renderer.md, section 8): one in a layout file costs that surface (<see cref="LayoutFails"/>), one in
+    /// a template file the surfaces that draw it (<see cref="TemplateFails"/>), and a token value that can't be used is
+    /// left out, so the value the theme builds on stays; any other error (in a manifest, in theme.json, in the chain of
+    /// bases) rejects the whole package (<see cref="Rejected"/>).
+    /// </summary>
     internal sealed record ThemeLoadResult(LoadedTheme? Theme, IReadOnlyList<LayoutProblem> Problems)
     {
         public bool HasErrors => Problems.Any(p => p.IsError);
+
+        /// <summary>Whether the package can't be used at all: it didn't load, or it has an error that isn't one surface's, template's or token's.</summary>
+        public bool Rejected => Theme == null || Fails(ProblemScope.Package, null);
+
+        /// <summary>Whether the layout file for <paramref name="surface"/> (the package's own or a base's), or theme.json's entry naming it, has an error.</summary>
+        public bool LayoutFails(string surface) => Fails(ProblemScope.Layout, surface);
+
+        /// <summary>Whether the template <paramref name="name"/>'s file, or theme.json's entry naming it, has an error.</summary>
+        public bool TemplateFails(string name) => Fails(ProblemScope.Template, name);
+
+        private bool Fails(ProblemScope scope, string? name)
+        {
+            foreach (var problem in Problems)
+                if (problem.IsError && ThemeLoader.ScopeOf(problem, Theme, out string? of) == scope && (name == null || of == name)) return true;
+            return false;
+        }
 
         /// <summary>
         /// The device the theme's layouts are arranged for, which picks each layout's variant
@@ -17,6 +39,9 @@ namespace Scarlett.Layout
         /// </summary>
         public LayoutDevice Device { get; init; }
     }
+
+    /// <summary>What a load's error costs: the whole package, one surface's layout, one template, or one token's value.</summary>
+    internal enum ProblemScope { Package, Layout, Template, Token }
 
     /// <summary>
     /// Loads a theme package: its manifest, its theme.json and the layout and template files theme.json names, then its
@@ -102,7 +127,9 @@ namespace Scarlett.Layout
                 foreach (var (section, values) in loaded.Definition.Tokens)
                 {
                     if (!tokens.TryGetValue(section, out var merged)) tokens[section] = merged = new Dictionary<string, LayoutValue>(StringComparer.Ordinal);
-                    foreach (var (name, value) in values) merged[name] = value;
+                    // A value that can't be used for its token is left out, so the base's stays (it is an error, logged with the load).
+                    foreach (var (name, value) in values)
+                        if (TokenValues.Fits(section, name, value)) merged[name] = value;
                 }
             }
 
@@ -128,6 +155,51 @@ namespace Scarlett.Layout
             problems.AddRange(LayoutValidator.Validate(result.Theme));
             timings?.AddValidate(start);
             return result with { Problems = problems };
+        }
+
+        /// <summary>
+        /// What an error of a load costs (<paramref name="name"/> is the surface, template or token it is about): an error
+        /// in a layout file, or at theme.json's <c>layouts</c> entry naming it, is that surface's; in a template file, or
+        /// at its <c>templates</c> entry, that template's; at a token's value in theme.json, that token's. Anything else (a
+        /// manifest, the rest of theme.json, a base that is missing or goes round in a circle, a package that didn't load)
+        /// is the package's.
+        /// </summary>
+        internal static ProblemScope ScopeOf(LayoutProblem problem, LoadedTheme? theme, out string? name)
+        {
+            name = null;
+            if (theme == null) return ProblemScope.Package;
+            foreach (var package in theme.Packages)
+            {
+                var definition = package.Definition;
+                if (problem.File == definition.File)
+                {
+                    if (Under(problem.Path, "$.layouts.", out name)) return ProblemScope.Layout;
+                    if (Under(problem.Path, "$.templates.", out name)) return ProblemScope.Template;
+                    foreach (var section in LayoutCatalog.TokenSections.Keys)
+                        if (Under(problem.Path, "$." + section + ".", out name)) return ProblemScope.Token;
+                    return ProblemScope.Package;
+                }
+                foreach (var (surface, path) in definition.Layouts)
+                    if (problem.File == Name(package.Label, path))
+                    {
+                        name = surface;
+                        return ProblemScope.Layout;
+                    }
+                foreach (var (template, path) in definition.Templates)
+                    if (path != ThemeDefinition.BuiltIn && problem.File == Name(package.Label, path))
+                    {
+                        name = template;
+                        return ProblemScope.Template;
+                    }
+            }
+            return ProblemScope.Package;
+        }
+
+        /// <summary>Whether <paramref name="path"/> is below <paramref name="prefix"/>, giving the rest as <paramref name="rest"/>.</summary>
+        private static bool Under(string path, string prefix, out string? rest)
+        {
+            rest = path.Length > prefix.Length && path.StartsWith(prefix, StringComparison.Ordinal) ? path[prefix.Length..] : null;
+            return rest != null;
         }
 
         /// <summary>One package's manifest, theme.json and the files it names; null when the package can't be used at all.</summary>

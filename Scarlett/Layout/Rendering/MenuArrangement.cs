@@ -10,7 +10,8 @@ namespace Scarlett.Layout.Rendering
 {
     /// <summary>
     /// The arrangement of a menu that builds its view each time it opens (the in-game menu, Quick access's card): its
-    /// layout is resolved once, from Scarlett Default as the shell loaded it, when the shell is built, and drawn with the
+    /// layout is resolved once when the shell is built (<see cref="LayoutSources.Resolve"/>: the active theme's own, or
+    /// Scarlett Default's, until the next start), and drawn with the
     /// menu's freshly built parts each time the menu builds its view, at the moment its code made those containers
     /// itself before. Resolving logs its problems and "[Layout] game-menu: … ms (…)" once; drawing logs only a failure,
     /// after which the last-resort plan is drawn, then and on every later opening. Nothing binds a feed, so nothing is
@@ -33,23 +34,21 @@ namespace Scarlett.Layout.Rendering
             _plan = plan ?? lastResort();
         }
 
-        /// <summary>The plan the menu is drawn from: Scarlett Default's layout, or the last resort.</summary>
+        /// <summary>The plan the menu is drawn from: the theme's or Scarlett Default's layout, or the last resort.</summary>
         public LayoutPlan Plan => _plan;
 
         /// <summary>
-        /// Resolves <paramref name="surface"/>'s layout from the package the shell loaded (<see cref="ArrangedShell.ScarlettDefault"/>)
-        /// with <paramref name="resolve"/>, falling back to <paramref name="lastResort"/>'s plan, and logs each problem
-        /// the shell didn't log already and the time it took.
+        /// Resolves <paramref name="surface"/>'s layout from <paramref name="sources"/> with <paramref name="resolve"/>,
+        /// falling back to <paramref name="lastResort"/>'s plan, and logs each of the screen's problems and the time it took.
         /// </summary>
-        public static MenuArrangement Resolve(string surface, ThemeLoadResult scarlettDefault,
-            Func<ThemeLoadResult, LayoutTimings, SurfaceLayoutResult> resolve, Func<LayoutPlan> lastResort, DispatcherQueue dispatcher)
+        public static MenuArrangement Resolve(string surface, LayoutSources sources,
+            Func<ThemeLoadResult, LayoutTimings?, SurfaceLayoutResult> resolve, Func<LayoutPlan> lastResort, DispatcherQueue dispatcher)
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
-            var result = resolve(scarlettDefault, timings);
-            // The load's problems come first; the shell logged them when it loaded the package.
-            for (int i = scarlettDefault.Problems.Count; i < result.Problems.Count; i++) DebugLogger.Log("[Layout] " + result.Problems[i]);
-            DebugLogger.Log($"[Layout] {surface}: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(result.Plan == null ? " (layout not used: last-resort arrangement)" : "")}");
+            var result = sources.Resolve(surface, resolve, timings);
+            foreach (var problem in result.Problems) DebugLogger.Log("[Layout] " + problem);
+            DebugLogger.Log($"[Layout] {surface}{SurfaceArrangement.From(result)}: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(result.Plan == null ? " (layout not used: last-resort arrangement)" : "")}");
             return new MenuArrangement(surface, result.Plan, lastResort, dispatcher);
         }
 

@@ -7,8 +7,9 @@ using System.Diagnostics;
 namespace Scarlett.Layout.Rendering
 {
     /// <summary>
-    /// Arranges Settings from Scarlett Default's <c>layouts/settings.json</c>. The layout is resolved once, when the shell
-    /// is built, from the package the shell loaded (<see cref="ArrangedShell.ScarlettDefault"/>), and logged as
+    /// Arranges Settings from its layout: the active theme's own <c>layouts/settings.json</c> when it has a usable one,
+    /// otherwise Scarlett Default's. The layout is resolved once, when the shell is built (<see cref="LayoutSources.Resolve"/>),
+    /// and logged as
     /// "[Layout] settings: … ms (…)"; each Settings view (one each time Settings opens, and one when its layout is
     /// switched) is then drawn from that plan with its own rail, page and tiles. When the layout can't be resolved or
     /// drawn, Settings is arranged by <see cref="SettingsLayout.LastResort"/>, which gives the same arrangement, and each
@@ -16,15 +17,14 @@ namespace Scarlett.Layout.Rendering
     /// </summary>
     internal static class SettingsArrangement
     {
-        /// <summary>The plan every Settings view is drawn from: Scarlett Default's layout, or the last resort when it can't be used.</summary>
-        public static LayoutPlan Resolve(ThemeLoadResult scarlettDefault)
+        /// <summary>The plan every Settings view is drawn from: the theme's or Scarlett Default's layout, or the last resort when neither can be used.</summary>
+        public static LayoutPlan Resolve(LayoutSources sources)
         {
             long started = Stopwatch.GetTimestamp();
             var timings = new LayoutTimings();
-            var result = SettingsLayout.Resolve(scarlettDefault, timings);
-            // The load's problems come first; the shell logged them when it loaded the package.
-            for (int i = scarlettDefault.Problems.Count; i < result.Problems.Count; i++) DebugLogger.Log("[Layout] " + result.Problems[i]);
-            DebugLogger.Log($"[Layout] settings: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(result.Plan == null ? " (layout not used: last-resort arrangement)" : "")}");
+            var result = sources.Resolve(SettingsLayout.Surface, SettingsLayout.Resolve, timings);
+            foreach (var problem in result.Problems) DebugLogger.Log("[Layout] " + problem);
+            DebugLogger.Log($"[Layout] settings{SurfaceArrangement.From(result)}: {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0.0} ms ({timings}){(result.Plan == null ? " (layout not used: last-resort arrangement)" : "")}");
             return result.Plan ?? SettingsLayout.LastResort();
         }
 

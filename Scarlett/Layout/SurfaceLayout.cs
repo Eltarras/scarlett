@@ -40,6 +40,12 @@ namespace Scarlett.Layout
     /// <summary>A surface's layout as resolved for drawing (null when it can't be used), the theme it came from and every problem found on the way.</summary>
     internal sealed record SurfaceLayoutResult(LayoutPlan? Plan, LoadedTheme? Theme, IReadOnlyList<LayoutProblem> Problems)
     {
+        /// <summary>
+        /// The theme whose own layout the plan is, when <see cref="LayoutSources.Resolve"/> chose it over Scarlett
+        /// Default's; null for Scarlett Default's, inherited or as a fallback.
+        /// </summary>
+        public string? DrawnFrom { get; init; }
+
         public bool HasErrors
         {
             get
@@ -79,22 +85,43 @@ namespace Scarlett.Layout
         /// surfaces is read once: the shell's and Home's come from one load at start-up. The variant is the one the load's
         /// device gets (<see cref="VariantFor"/>). The result's problems start with the load's.
         /// </summary>
+        /// <remarks>
+        /// Only the errors that cost this surface stop it (<see cref="ThemeLoadResult"/>): the package's own, this
+        /// surface's layout file's, and those of a template the layout draws. Another surface's broken layout or a token
+        /// value that can't be used doesn't.
+        /// </remarks>
         public static SurfaceLayoutResult Resolve(ThemeLoadResult loaded, string surface, LayoutTimings? timings = null)
         {
             var problems = new List<LayoutProblem>(loaded.Problems);
-            if (loaded.Theme == null || loaded.HasErrors) return new SurfaceLayoutResult(null, loaded.Theme, problems);
+            if (loaded.Theme == null || loaded.Rejected || loaded.LayoutFails(surface)) return new SurfaceLayoutResult(null, loaded.Theme, problems);
             if (!loaded.Theme.Layouts.TryGetValue(surface, out var layout))
             {
                 problems.Add(LayoutProblem.Error("theme.json", "$.layouts", $"The theme has no layout for {surface}, and neither has any theme it builds on."));
                 return new SurfaceLayoutResult(null, loaded.Theme, problems);
             }
             long start = Stopwatch.GetTimestamp();
+            int before = problems.Count;
             var plan = LayoutResolver.Resolve(layout, VariantFor(layout, loaded.Device), problems, loaded.Theme.Templates, loaded.Theme.ListCursor,
                 () => loaded.Theme.Values);
             timings?.AddResolve(start);
-            var result = new SurfaceLayoutResult(plan, loaded.Theme, problems);
-            return result.HasErrors ? result with { Plan = null } : result;
+            if (plan != null)
+                foreach (var name in plan.Templates.Keys)
+                    if (loaded.TemplateFails(name))
+                        problems.Add(LayoutProblem.Error(layout.File, "$", $"The layout draws the template \"{name}\", which has errors, so it can't be used."));
+            // The load's own problems are counted above; only what resolving found stops the plan here.
+            return new SurfaceLayoutResult(HasError(problems, before) ? null : plan, loaded.Theme, problems);
         }
+
+        /// <summary>Whether any of <paramref name="problems"/> from <paramref name="from"/> on is an error.</summary>
+        public static bool HasError(IReadOnlyList<LayoutProblem> problems, int from)
+        {
+            for (int i = from; i < problems.Count; i++)
+                if (problems[i].IsError) return true;
+            return false;
+        }
+
+        /// <summary>Whether a layout is Scarlett Default's: its file is named under Scarlett Default's ID, as a layout a theme inherits from it is.</summary>
+        public static bool IsScarlettDefaults(LayoutFile layout) => layout.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal);
 
         /// <summary>
         /// As <see cref="Resolve"/>, then <paramref name="check"/> adds what the screen's own code needs of the plan; the
@@ -107,8 +134,7 @@ namespace Scarlett.Layout
             if (built.Plan == null) return built;
             var problems = new List<LayoutProblem>(built.Problems);
             check(built.Plan, problems);
-            var result = built with { Problems = problems };
-            return result.HasErrors ? result with { Plan = null } : result;
+            return built with { Plan = HasError(problems, built.Problems.Count) ? null : built.Plan, Problems = problems };
         }
 
         /// <summary>
@@ -152,6 +178,45 @@ namespace Scarlett.Layout
             foreach (var n in names)
                 if (n == name) return true;
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Where the screens' layouts come from at start-up: Scarlett Default as the shell loaded it, and the active theme
+    /// (the package the frame and Home are drawn from at start; null under Scarlett Default), loaded once and with no error
+    /// that rejects it. Each screen asks <see cref="Resolve"/>, the one path for the choice: the theme's own layout for the
+    /// screen when it has one that loads, validates, resolves and passes the screen's own check; otherwise Scarlett
+    /// Default's; and when that can't be used either, the caller draws the screen's last resort.
+    /// </summary>
+    internal sealed record LayoutSources(ThemeLoadResult ScarlettDefault, ThemeLoadResult? Theme = null)
+    {
+        /// <summary>
+        /// Resolves <paramref name="surface"/>'s layout with <paramref name="resolve"/> (the screen's own, which adds its
+        /// check), from the theme when it has a layout of its own for the screen, otherwise, or when that can't be used,
+        /// from Scarlett Default. The result's problems are the screen's only, as each load's own were logged when it was
+        /// loaded; a fallback adds a warning naming the theme's file. Without a theme this is
+        /// <paramref name="resolve"/> on Scarlett Default and nothing else.
+        /// </summary>
+        public SurfaceLayoutResult Resolve(string surface, Func<ThemeLoadResult, LayoutTimings?, SurfaceLayoutResult> resolve, LayoutTimings? timings = null)
+        {
+            var problems = new List<LayoutProblem>();
+            if (Theme?.Theme is { } theme && theme.Layouts.TryGetValue(surface, out var layout) && !SurfaceLayout.IsScarlettDefaults(layout))
+            {
+                var own = resolve(Theme, timings);
+                AddOwn(own, Theme, problems);
+                if (own.Plan != null) return own with { Problems = problems, DrawnFrom = theme.Id };
+                problems.Add(LayoutProblem.Warning(layout.File, "$",
+                    $"{theme.Id}'s layout for {surface} can't be used (its errors are logged with it or with the package), so Scarlett Default's is used."));
+            }
+            var built = resolve(ScarlettDefault, timings);
+            AddOwn(built, ScarlettDefault, problems);
+            return built with { Problems = problems };
+        }
+
+        /// <summary>The result's problems after its load's, which come first.</summary>
+        private static void AddOwn(SurfaceLayoutResult result, ThemeLoadResult loaded, List<LayoutProblem> problems)
+        {
+            for (int i = loaded.Problems.Count; i < result.Problems.Count; i++) problems.Add(result.Problems[i]);
         }
     }
 
