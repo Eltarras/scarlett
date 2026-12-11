@@ -22,6 +22,7 @@
     <Compile Include="../Scarlett/Services/PadFace.cs" Link="Services/PadFace.cs" />
     <Compile Include="../Scarlett/Services/WindowsControllerShortcuts.cs" Link="Services/WindowsControllerShortcuts.cs" />
     <Compile Include="../Scarlett/Services/InterfaceScale.cs" Link="Services/InterfaceScale.cs" />
+    <Compile Include="../Scarlett/Services/BannerFit.cs" Link="Services/BannerFit.cs" />
     <Compile Include="../Scarlett/Services/ArtToneMath.cs" Link="Services/ArtToneMath.cs" />
     <Compile Include="../Scarlett/Services/Library/IconTileMath.cs" Link="Library/IconTileMath.cs" />
     <Compile Include="../Scarlett/Services/Library/AppIconCorrections.cs" Link="Library/AppIconCorrections.cs" />
