@@ -77,6 +77,11 @@ namespace Scarlett.Surfaces
         private readonly List<Border> _promptButtons = new();
         private IntPtr _surfaced;
         private DateTime _surfacedAt;
+        /// <summary>
+        /// The shown window the player has been back from (Y to the loading screen, or Scarlett came to the front): not
+        /// surfaced by itself again — they may want to cancel instead. Reset with each launch.
+        /// </summary>
+        private IntPtr _leftSurfaced;
         /// <summary>The shown window's program has had the foreground since it was shown (see <see cref="KeepSurfacedInFront"/>).</summary>
         private bool _surfacedInFront;
         private LaunchPrompt? _pendingWindow;   // a launcher window the player can choose to show (Y)
@@ -118,6 +123,7 @@ namespace Scarlett.Surfaces
             _launching = true;
             _relayed = null;
             _surfaced = IntPtr.Zero;
+            _leftSurfaced = IntPtr.Zero;
             _pendingWindow = null;
             _gamePage.ShowLoadingScreen();
             GpPromptCard.Visibility = Visibility.Collapsed;
@@ -209,6 +215,13 @@ namespace Scarlett.Surfaces
                         if (_surfaced != IntPtr.Zero) KeepSurfacedInFront(g, hwnd);
 
                         HandlePrompt(stage.Prompt);
+
+                        // The game's own launcher in its folder (REDprelauncher, and its like) waits for the player's
+                        // Play: bring it to the front by itself, instead of keeping it behind the loading screen. Not
+                        // one the player has already been back from — they may want to cancel instead.
+                        if (_pendingWindow is { FolderLauncher: true } pending && _surfaced == IntPtr.Zero
+                            && pending.Hwnd != _leftSurfaced && LaunchMonitor.IsAlive(pending.Hwnd))
+                            ShowPendingWindow();
                     }
                     finally { _model.Tell(prompting); }
 
@@ -410,7 +423,7 @@ namespace Scarlett.Surfaces
             _surfacedInFront = LaunchMonitor.Surface(w.Hwnd);
             GpHint.Text = L10n.Format("Message0UseTouchControllerYReturns", w.Owner);
             GpHint.Visibility = Visibility.Visible;
-            DebugLogger.Log($"[Launch] player asked to see {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
+            DebugLogger.Log($"[Launch] showing {w.Owner} window \"{w.Title}\" (in front: {_surfacedInFront})");
         }
 
         /// <summary>
@@ -554,6 +567,7 @@ namespace Scarlett.Surfaces
         {
             if (_surfaced == IntPtr.Zero) return;
             LaunchMonitor.Unsurface(_surfaced);
+            _leftSurfaced = _surfaced;
             _surfaced = IntPtr.Zero;
             _surfacedInFront = false;
             GpHint.Visibility = Visibility.Collapsed;
