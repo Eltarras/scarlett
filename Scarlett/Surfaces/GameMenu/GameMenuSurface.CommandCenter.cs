@@ -27,6 +27,8 @@ namespace Scarlett.Surfaces
     {
         // The card's foot: its usual hints, and those while the board is edited (SidebarHints, ShowCardHints).
         private FrameworkElement? _cardHintsNormal, _cardHintsEdit;
+        // Where both lines of hints sit, one over the other (SidebarHints); the edit line goes in when it is first needed.
+        private Grid? _cardHintsHost;
         // The board's tiles as last drawn (what shows where the card is), and what each item on the tab is: a tile's ID,
         // the Add tile (CommandCenterBoard.AddSlot), or the Edit / Done and Reset rows.
         private IReadOnlyList<BoardTile> _boardShown = Array.Empty<BoardTile>();
@@ -575,6 +577,11 @@ namespace Scarlett.Surfaces
         private void ShowCardHints()
         {
             bool editing = _model.Editing && CardTilesShown;
+            if (editing && _cardHintsEdit == null && _cardHintsHost != null)
+            {
+                _cardHintsEdit = CardHintsLine(BoardEditHints());
+                _cardHintsHost.Children.Add(_cardHintsEdit);
+            }
             if (_cardHintsNormal != null) _cardHintsNormal.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
             if (_cardHintsEdit != null) _cardHintsEdit.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
             if (_menuSidebar != null && _menuStatus != null) _menuStatus.Visibility = editing ? Visibility.Collapsed : Visibility.Visible;

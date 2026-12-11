@@ -413,6 +413,7 @@ namespace Scarlett.Surfaces
             _menuPauseLabel = null;
             _menuHintsNormal = _menuHintsGrab = null;
             _cardHintsNormal = _cardHintsEdit = null;
+            _cardHintsHost = null;
             _menuGrabbed = null;
             _menuTabMarks.Clear();
             _menuReadouts.Clear();

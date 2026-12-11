@@ -10,6 +10,8 @@ using Scarlett.Theming;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Scarlett.Surfaces
@@ -76,12 +78,8 @@ namespace Scarlett.Surfaces
         /// </summary>
         private void BuildQuickGameTab()
         {
-            var column = new StackPanel
-            {
-                Spacing = BoardCardGap, Width = MenuListWidth, HorizontalAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(0, SettingsTopPad, 0, SidebarInset),
-            };
-            _menuList = column; // follows the sidebar's width (FitMenuList)
+            long lap = FrameProbe.Stamp();
+            int epoch = Volatile.Read(ref _quickGameEpoch);
             _menuCloseHintLabel = null;
             // Each row's game or app, by key, looked up once for the tab.
             var library = new Dictionary<string, Game>();
@@ -89,11 +87,198 @@ namespace Scarlett.Surfaces
             // The lists, read once for the tab (each asks which library games and apps run), after what ended outside
             // Scarlett since it last looked is dropped (no timer: checked here, as the tab is built).
             HomeFeed.ConfirmOpen();
-            var lists = new QuickLists(_model.OpenNowRows());
-            lists = lists with { Recent = _model.RecentRows(lists.Open), Apps = _model.AppRows(lists.Open) };
-            foreach (var section in _model.SectionsWith(lists.Empty))
-                if (QuickGameSection(section, lists, library) is { } part) column.Children.Add(part);
-            _menuBody!.Children.Add(new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            var (open, recent, apps) = _model.Lists();
+            var lists = new QuickLists(open) { Recent = recent, Apps = apps };
+            var sections = _model.SectionsWith(lists.Empty);
+            // Over Home the parts last built are put back when they would come out the same (QuickGameBuild).
+            bool keep = _menuHome && !_menuInQuickWindow && !_tourMenuShowing
+                && !sections.Contains(GameMenuViewModel.HeaderSection) && !sections.Contains(GameMenuViewModel.ActionsSection);
+            var refs = new List<object?>();
+            var lines = new Dictionary<string, string>();
+            string key = keep ? QuickGameKey(sections, lists, library, refs, lines) : "";
+            lap = MenuLap("menu:data", lap);
+            if (keep && _quickGameBuild is { } last && last.Key == key && last.Refs.SequenceEqual(refs, ReferenceEqualityComparer.Instance)
+                && last.Pending.All(arrived => arrived()))
+            {
+                ReuseQuickGameTab(last);
+                MenuLap("menu:game-reused", lap);
+                return;
+            }
+            if (keep) _quickGameBuild = null; // built again below (beside a game the one over Home stays as it is)
+
+            var column = new StackPanel
+            {
+                Spacing = BoardCardGap, Width = MenuListWidth, HorizontalAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(0, SettingsTopPad, 0, SidebarInset),
+            };
+            _menuList = column; // follows the sidebar's width (FitMenuList)
+            int first = _menuItems.Count;
+            _quickPending = keep ? new List<Func<bool>>() : null;
+            _quickLines = keep ? lines : null; // the rows' lines as the key has them, read once
+            _quickAppsPart = null;
+            _quickAppsStrip = null;
+            _quickAppsScroller = null;
+            List<Func<bool>>? pending;
+            try
+            {
+                foreach (var section in sections)
+                    if (QuickGameSection(section, lists, library) is { } part) column.Children.Add(part);
+            }
+            finally
+            {
+                pending = _quickPending;
+                _quickPending = null;
+                _quickLines = null;
+            }
+            var scroller = new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            _menuBody!.Children.Add(scroller);
+            // Kept unless something it shows changed while it was being built (DropQuickGameBuild).
+            if (keep && pending != null && epoch == Volatile.Read(ref _quickGameEpoch))
+                _quickGameBuild = new QuickGameBuild(key, refs, column, _menuItems.GetRange(first, _menuItems.Count - first), pending)
+                {
+                    Scroller = scroller, CloseHint = _menuCloseHint, CloseHintLabel = _menuCloseHintLabel,
+                    AppsPart = _quickAppsPart, AppsStrip = _quickAppsStrip, AppsScroller = _quickAppsScroller,
+                };
+            _quickAppsPart = null;
+            _quickAppsStrip = null;
+            _quickAppsScroller = null;
+            MenuLap("menu:game-built", lap);
+        }
+
+        // ── The Game tab over Home, kept between builds ─────────────────
+
+        /// <summary>
+        /// The Game tab over Home as last built: its column of parts, the items in it (in the cursor's order), the Resume
+        /// heading's close hint, the Apps row's parts, and what it was built from. Building the tab is most of what opening
+        /// the card costs (well over a hundred elements, each made and laid out anew), and the lists seldom change between
+        /// two openings: when they would come out the same, the same parts are put back (ReuseQuickGameTab). Over Home only
+        /// (beside a game the card is in another window, whose elements these can't be) and not in the tour.
+        /// It is put back only when its <see cref="Key"/> (the palette, the sizes and the pad's faces it was drawn with;
+        /// the sections; each row's name, state, line, art and order) and its <see cref="Refs"/> (the library's games and
+        /// apps and Quick Resume's entries the rows' presses hold, by reference) are what they are now, and every picture
+        /// it was waiting for (<see cref="Pending"/>) has arrived, as a new build would show it. Dropped outright
+        /// (DropQuickGameBuild) when the accent, the pad's faces, the settings, the library or Quick Resume change.
+        /// </summary>
+        private sealed class QuickGameBuild
+        {
+            public QuickGameBuild(string key, List<object?> refs, StackPanel column, List<MenuItem> items, List<Func<bool>> pending)
+            {
+                Key = key;
+                Refs = refs;
+                Column = column;
+                Items = items;
+                Pending = pending;
+            }
+
+            public string Key { get; }
+            public List<object?> Refs { get; }
+            public StackPanel Column { get; }
+            public List<MenuItem> Items { get; }
+            /// <summary>For each picture fetched as it was built (art, an app's icon): true once it is there.</summary>
+            public List<Func<bool>> Pending { get; }
+            /// <summary>The scroller it was last shown in (each build has its own: a new one starts at the top).</summary>
+            public ScrollViewer? Scroller { get; set; }
+            public FrameworkElement? CloseHint { get; init; }
+            public TextBlock? CloseHintLabel { get; init; }
+            public StackPanel? AppsPart { get; init; }
+            public StackPanel? AppsStrip { get; init; }
+            public ScrollViewer? AppsScroller { get; set; }
+        }
+
+        private QuickGameBuild? _quickGameBuild;
+        // Counts the drops, so a build that something changed under isn't kept (the events can come from any thread).
+        private int _quickGameEpoch;
+        // While the Game tab is built to be kept: the pictures it waits for, and the Apps row's parts (QuickAppsRow).
+        private List<Func<bool>>? _quickPending;
+        private Dictionary<string, string>? _quickLines;
+        private StackPanel? _quickAppsPart, _quickAppsStrip;
+        private ScrollViewer? _quickAppsScroller;
+
+        /// <summary>The Game tab over Home is built anew next time (something it shows may look different now). Any thread.</summary>
+        private void DropQuickGameBuild()
+        {
+            Interlocked.Increment(ref _quickGameEpoch);
+            _quickGameBuild = null;
+        }
+
+        /// <summary>
+        /// What the Game tab over Home would be built from now, as text (<see cref="QuickGameBuild.Key"/>), with the objects its
+        /// rows' presses would hold added to <paramref name="refs"/> and each shown row's line (by its ID) to
+        /// <paramref name="lines"/>: read as the parts read it (QuickOpenNowList, QuickRecentList, QuickAppsRow, QuickListRow,
+        /// QuickRowPicture).
+        /// </summary>
+        private static string QuickGameKey(IReadOnlyList<string> sections, QuickLists lists, IReadOnlyDictionary<string, Game> library, List<object?> refs,
+            Dictionary<string, string> lines)
+        {
+            static uint Argb(Windows.UI.Color c) => (uint)c.A << 24 | (uint)c.R << 16 | (uint)c.G << 8 | c.B;
+            var key = new StringBuilder();
+            // What every part is drawn with.
+            key.Append(Argb(Palette.Surface)).Append(',').Append(Argb(Palette.TextSecondary)).Append(',').Append(Argb(Palette.OverlayLight))
+                .Append(',').Append(Argb(Palette.Text)).Append(',').Append(Argb(Palette.Shade)).Append(',').Append(Argb(Palette.Accent))
+                .Append('|').Append(TypeRamp.Body).Append(',').Append(TypeRamp.Title).Append(',').Append(Shape.CornerXL.TopLeft)
+                .Append(',').Append(Metrics.GameMenu.ResumeHeight).Append(',').Append(Metrics.GameMenu.QuickRecentThumbHeight)
+                .Append(',').Append(Metrics.GameMenu.QuickAppIconSize).Append(',').Append(Metrics.GameMenu.QuickAppTileWidth)
+                .Append(',').Append(Metrics.GameMenu.QuickTileGap).Append('|').Append(PadFace.PlayStation);
+            foreach (var section in sections) key.Append('\u001e').Append(section);
+
+            // A list's rows; with their lines (the Apps row has none) and art, which the build then takes from here.
+            void Rows(string list, List<QuickRow> rows, bool shown, bool frozen)
+            {
+                key.Append('\u001e').Append(list);
+                foreach (var row in rows)
+                {
+                    library.TryGetValue(row.Id, out var game);
+                    refs.Add(game);
+                    key.Append('\u001f').Append(row.Id).Append('\u001d').Append(row.Name).Append('\u001d').Append(row.State);
+                    if (shown)
+                    {
+                        string line = QuickRowLine(row);
+                        lines[row.Id] = line;
+                        key.Append('\u001d').Append(line);
+                        if (game is { IsApp: false }) key.Append('\u001d').Append(game.LocalLandscape ?? game.LocalHero ?? game.LocalCover);
+                    }
+                    if (frozen && row.State == QuickRowState.Suspended) refs.Add(QuickResume.Games.FirstOrDefault(x => x.Key == row.Id));
+                }
+            }
+            Rows("open", lists.Open, shown: true, frozen: true);
+            Rows("recent", lists.Recent, shown: true, frozen: false);
+            Rows("apps", lists.Apps, shown: false, frozen: false);
+            // The memory the suspended games hold, under the Resume list.
+            key.Append('\u001e').Append(QuickResume.Games.Sum(x => x.CommitBytes));
+            return key.ToString();
+        }
+
+        /// <summary>
+        /// The Game tab's parts as last built (<see cref="QuickGameBuild"/>), put back: in a new scroller at the top, its items
+        /// in the cursor's order, the Apps row at its start. The cursor's rings and the close hint are drawn after it, as
+        /// after a build (FillMenuRows: UpdateMenuFocus).
+        /// </summary>
+        private void ReuseQuickGameTab(QuickGameBuild last)
+        {
+            // Out of the scroller it was last shown in, which went with that card or that tab.
+            if (last.Scroller != null) last.Scroller.Content = null;
+            last.Column.Width = MenuListWidth;
+            // The Apps row was scrolled sideways: a new scroller for it, at its start as in a new build.
+            if (last.AppsPart != null && last.AppsStrip != null && last.AppsScroller is { } old && old.HorizontalOffset != 0)
+            {
+                int at = last.AppsPart.Children.IndexOf(old);
+                old.Content = null;
+                var fresh = QuickAppsScroller(last.AppsStrip);
+                if (at >= 0)
+                {
+                    last.AppsPart.Children.RemoveAt(at);
+                    last.AppsPart.Children.Insert(at, fresh);
+                }
+                else last.AppsPart.Children.Add(fresh);
+                last.AppsScroller = fresh;
+            }
+            _menuList = last.Column;
+            _menuCloseHint = last.CloseHint;
+            _menuCloseHintLabel = last.CloseHintLabel;
+            _menuItems.AddRange(last.Items);
+            var scroller = new ScrollViewer { Content = last.Column, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            last.Scroller = scroller;
+            _menuBody!.Children.Add(scroller);
         }
 
         /// <summary>The Game tab's lists as the model gives them, read once for one build of the tab.</summary>
@@ -353,13 +538,24 @@ namespace Scarlett.Surfaces
                 // No outline at rest: the icon stands on its own; the focus ring still comes with the cursor.
                 AddItem(el, _menuItems.Count, 0, () => _model.Run(GameMenuViewModel.StartRecent, key));
             }
-            var scroller = new ScrollViewer
+            var scroller = QuickAppsScroller(strip);
+            var part = new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("Apps"), closeHint: false), scroller } };
+            if (_quickPending != null)
             {
-                Content = strip, HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
-                VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            };
-            return new StackPanel { Spacing = QuickTileGap, Children = { QuickListHeading(L10n.Get("Apps"), closeHint: false), scroller } };
+                // Kept with the tab (QuickGameBuild), so a row scrolled sideways can be given a new scroller.
+                _quickAppsPart = part;
+                _quickAppsStrip = strip;
+                _quickAppsScroller = scroller;
+            }
+            return part;
         }
+
+        /// <summary>The Apps row's scroller: sideways only, with no bar.</summary>
+        private static ScrollViewer QuickAppsScroller(StackPanel strip) => new()
+        {
+            Content = strip, HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
 
         /// <summary>
         /// A tile of the Apps row: the app's bare icon (QuickAppIcon) with its name under it on one line, on no fill of its
@@ -386,11 +582,16 @@ namespace Scarlett.Surfaces
         /// the icon is there, read from Scarlett's copy (ArtworkService, ArtKind.Icon) without holding up the card, or for
         /// good when the app has none. No plate behind either.
         /// </summary>
-        private static Grid QuickAppIcon(Game? app, double size, double markSize)
+        private Grid QuickAppIcon(Game? app, double size, double markSize)
         {
             var mark = new FontIcon { Glyph = "\uECAA" /* AppIconDefault */, FontSize = markSize, Foreground = Paint(MenuMuted) };
             var picture = new Border { Width = size, Height = size };
-            if (app != null) _ = FillAppIconAsync(picture, mark, app);
+            if (app != null)
+            {
+                _ = FillAppIconAsync(picture, mark, app);
+                // The tab is kept only once the icon is there (FillAppIconAsync puts the mark away then).
+                _quickPending?.Add(() => mark.Visibility == Visibility.Collapsed);
+            }
             return new Grid { Width = size, Height = size, Children = { mark, picture } };
         }
 
@@ -433,7 +634,12 @@ namespace Scarlett.Surfaces
                 Height = height, Width = QuickPictureWidth(height), CornerRadius = corners,
                 Background = art != null ? ClipSheet.ArtBrush(art) : null,
             };
-            if (art == null && game != null) _ = FillCardArtAsync(thumb, game);
+            if (art == null && game != null)
+            {
+                _ = FillCardArtAsync(thumb, game);
+                // The tab is kept only once the art is there.
+                _quickPending?.Add(() => thumb.Background != null);
+            }
             return new Grid
             {
                 Children =
@@ -460,12 +666,7 @@ namespace Scarlett.Surfaces
             var picture = QuickRowPicture(game, compact ? Metrics.GameMenu.QuickRecentThumbHeight : ResumeHeight,
                 compact ? Shape.CornerMedium : Shape.CornerLarge, compact ? TypeRamp.Body : TypeRamp.Title);
 
-            string line = row.State switch
-            {
-                QuickRowState.Running => L10n.Get("Running"),
-                QuickRowState.Suspended => L10n.Format("Suspended0Ago", Duration(DateTime.Now - (row.At ?? DateTime.Now))),
-                _ => row.At is DateTime at ? L10n.Get("LastPlayed2") + RelativeTime.Ago(new DateTimeOffset(at).ToUnixTimeSeconds()) : "",
-            };
+            string line = _quickLines != null && _quickLines.TryGetValue(row.Id, out var known) ? known : QuickRowLine(row);
             var words = new StackPanel
             {
                 Spacing = compact ? 0 : Shape.RingGap, VerticalAlignment = VerticalAlignment.Center,
@@ -503,6 +704,14 @@ namespace Scarlett.Surfaces
                 CornerRadius = Shape.CornerXL, Padding = new Thickness(compact ? Shape.RadiusSmall : Shape.RadiusMedium), Background = TileFill, Child = g,
             };
         }
+
+        /// <summary>The line under a row's name: "Running", "Suspended 5 min ago", "Last played …".</summary>
+        private static string QuickRowLine(QuickRow row) => row.State switch
+        {
+            QuickRowState.Running => L10n.Get("Running"),
+            QuickRowState.Suspended => L10n.Format("Suspended0Ago", Duration(DateTime.Now - (row.At ?? DateTime.Now))),
+            _ => row.At is DateTime at ? L10n.Get("LastPlayed2") + RelativeTime.Ago(new DateTimeOffset(at).ToUnixTimeSeconds()) : "",
+        };
 
         /// <summary>
         /// X on a running row of the Resume list: Close game's question (Close &lt;name&gt;?, it closes at once and unsaved work is

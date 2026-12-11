@@ -423,6 +423,21 @@ namespace Scarlett.Surfaces
             Recent(_played().Where(r => r.Kind == QuickRowKind.App), _hidden, open.Select(r => r.Id), _gameKey, AppsCap);
 
         /// <summary>
+        /// The card's three lists at once, the same as <see cref="OpenNowRows"/>, <see cref="RecentRows(IReadOnlyList{QuickRow})"/>
+        /// and <see cref="AppRows(IReadOnlyList{QuickRow})"/> give them, with the library's played games and apps read once
+        /// for both of the last two (reading them goes through the whole library, and the card is built as it opens).
+        /// </summary>
+        public (List<QuickRow> Open, List<QuickRow> Recent, List<QuickRow> Apps) Lists()
+        {
+            var open = OpenNowRows();
+            var played = _played().ToList();
+            var openKeys = open.Select(r => r.Id).ToList();
+            return (open,
+                Recent(played.Where(r => r.Kind == QuickRowKind.Game), _hidden, openKeys, _gameKey),
+                Recent(played.Where(r => r.Kind == QuickRowKind.App), _hidden, openKeys, _gameKey, AppsCap));
+        }
+
+        /// <summary>
         /// What is open now, for Quick access's Resume list: the <paramref name="running"/> games and apps (by name),
         /// then the <paramref name="suspended"/> games (latest suspended first), each once, without <paramref name="front"/>
         /// (what Quick access is over: it is the header). A game both running and suspended is the suspended one.
