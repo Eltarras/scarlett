@@ -93,7 +93,7 @@ namespace Scarlett.Tests
             }
 
             // The Library's grid past its bottom edge reaches the header too; Up from its search bar goes nowhere now.
-            var library = Cursor(DevShell(), ScreenRegions.Library(() => true), downloads);
+            var library = Cursor(DevShell(), FocusManagerTests.LibraryGraph(searchShowing: true), downloads);
             Assert.Equal("power", Go(library, main, PadButton.Down));
             Assert.Equal("search", Go(library, main, PadButton.Up));
             Assert.Equal("stay", Go(library, OnScreen(ScreenRegions.Search), PadButton.Up));

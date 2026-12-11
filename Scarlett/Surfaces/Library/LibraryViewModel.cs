@@ -60,7 +60,8 @@ namespace Scarlett.Surfaces
     /// what the picked entry lists. The rail is the collections registered on <c>library.collection</c> that show for it
     /// (Hidden only when something is hidden), with two fixed pages among them by their order: Achievements (only while
     /// time played shows), which lists the games with unlocks, and Downloads, whose list is the downloads' own (the view
-    /// keeps it).
+    /// keeps it). After every action and <see cref="LayOut"/> it announces each feed that changed
+    /// (<see cref="SurfaceModel.FeedChanged"/>), as Home's model does; with nothing listening nothing is noted.
     /// </summary>
     internal sealed class LibraryViewModel : SurfaceModel
     {
@@ -148,7 +149,7 @@ namespace Scarlett.Surfaces
 
             AddFeed(SectionsFeed, () => Sections);
             AddFeed(SectionFeed, () => Section);
-            AddFeed(CountsFeed, () => Sections.ToDictionary(id => id, id => Count(id)));
+            AddFeed(CountsFeed, () => Counts());
             AddFeed(TilesFeed, () => List());
             AddFeed(SortFeed, () => Sort);
             AddFeed(StoreFeed, () => StoreFilter);
@@ -157,7 +158,9 @@ namespace Scarlett.Surfaces
             AddAction(SelectSection, arg =>
             {
                 if (arg is not int index || index < 0 || index >= Sections.Count) return false;
+                var before = Note();
                 Index = index;
+                Tell(before);
                 return true;
             });
             AddAction(PreviousSection, _ => Step(-1));
@@ -165,18 +168,24 @@ namespace Scarlett.Surfaces
             AddAction(SortBy, arg =>
             {
                 if (arg is not LibrarySort sort) return false;
+                var before = Note();
                 Sort = sort;
+                Tell(before);
                 return true;
             });
             AddAction(FilterStore, arg =>
             {
+                var before = Note();
                 StoreFilter = arg as GameSource?;
+                Tell(before);
                 return true;
             });
             AddAction(Search, arg =>
             {
                 if (arg is not string query) return false;
+                var before = Note();
                 Query = query;
+                Tell(before);
                 return true;
             });
             AddAction(Open, OpenTile);
@@ -222,6 +231,7 @@ namespace Scarlett.Surfaces
         /// </summary>
         public void LayOut()
         {
+            var before = Note();
             // Achievements go with time played: hidden together (Settings → Home → Time played and achievements).
             _achievementGames = _achievements();
             _achievementCount = _achievementGames?.Count ?? 0;
@@ -246,6 +256,7 @@ namespace Scarlett.Surfaces
                 _pending = null;
             }
             Index = Math.Clamp(Index, 0, sections.Count - 1);
+            Tell(before);
         }
 
         /// <summary>
@@ -266,6 +277,14 @@ namespace Scarlett.Surfaces
                 DebugLogger.Log($"[Library] {collection.Owner}'s collection {collection.Id} couldn't count: {ex.Message}");
                 return 0;
             }
+        }
+
+        /// <summary>How many games or apps each entry lists, by its ID, in the rail's order.</summary>
+        public Dictionary<string, int> Counts()
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var id in Sections) counts[id] = Count(id);
+            return counts;
         }
 
         /// <summary>The stores Sort and filter offers: every store (null) first, then each one a title in the library is from.</summary>
@@ -317,7 +336,47 @@ namespace Scarlett.Surfaces
         private bool Step(int delta)
         {
             if (Sections.Count == 0) return false;
+            var before = Note();
             Index = (Index + delta + Sections.Count) % Sections.Count;
+            Tell(before);
+            return true;
+        }
+
+        // ── Change notice ───────────────────────────────────────────────
+
+        /// <summary>The feeds' values before a change, to compare with after it; null when nothing listens, so nothing is noted.</summary>
+        private sealed record Values(IReadOnlyList<string> Sections, string? Section, Dictionary<string, int> Counts, LibraryListing Tiles, LibrarySort Sort,
+            GameSource? Store, List<GameSource?> Stores);
+
+        private Values? Note() => HasFeedListeners ? new Values(Sections, Section, Counts(), List(), Sort, StoreFilter, Stores()) : null;
+
+        /// <summary>
+        /// Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent.
+        /// The counts, the tiles and the stores read the library as it is, so they are compared by value: the tiles count
+        /// as changed when they list other tiles (by <see cref="TileKey"/>), other progress, or in another shape.
+        /// </summary>
+        private void Tell(Values? before)
+        {
+            if (before == null) return;
+            if (!before.Sections.SequenceEqual(Sections)) Announce(SectionsFeed);
+            if (before.Section != Section) Announce(SectionFeed);
+            if (!SameCounts(before.Counts, Counts())) Announce(CountsFeed);
+            if (!SameTiles(before.Tiles, List())) Announce(TilesFeed);
+            if (before.Sort != Sort) Announce(SortFeed);
+            if (before.Store != StoreFilter) Announce(StoreFeed);
+            if (!before.Stores.SequenceEqual(Stores())) Announce(StoresFeed);
+        }
+
+        /// <summary>The same entries in the same order, with the same counts.</summary>
+        public static bool SameCounts(IReadOnlyDictionary<string, int> a, IReadOnlyDictionary<string, int> b) =>
+            a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out int count) && count == kv.Value) && a.Keys.SequenceEqual(b.Keys);
+
+        /// <summary>The same tiles (by key, with the same progress) in the same order and shape, and the same count.</summary>
+        public static bool SameTiles(LibraryListing a, LibraryListing b)
+        {
+            if (a.Shape != b.Shape || a.Count != b.Count || a.Tiles.Count != b.Tiles.Count) return false;
+            for (int i = 0; i < a.Tiles.Count; i++)
+                if (TileKey(a.Tiles[i].Tag) != TileKey(b.Tiles[i].Tag) || a.Tiles[i].Achievements != b.Tiles[i].Achievements) return false;
             return true;
         }
 

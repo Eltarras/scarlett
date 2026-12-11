@@ -219,6 +219,17 @@ namespace Scarlett.Layout
             return new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal) { ["shell"] = values };
         }
 
+        /// <summary>
+        /// For a smart primitive that is for now only the Library's own control, drawn by the Library's code: the
+        /// properties it takes there, each with the only value it can have.
+        /// </summary>
+        private static Dictionary<string, IReadOnlyDictionary<string, string?>> LibraryOnly(params (string Property, string Only)[] values)
+        {
+            var only = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var (property, value) in values) only[property] = value;
+            return new Dictionary<string, IReadOnlyDictionary<string, string?>>(StringComparer.Ordinal) { ["library"] = only };
+        }
+
         /// <summary>Every node type by its name.</summary>
         public static readonly IReadOnlyDictionary<string, NodeTypeSpec> NodeTypes = new[]
         {
@@ -269,8 +280,12 @@ namespace Scarlett.Layout
                     },
                 },
             },
+            // For now the cover grid, the rail and the search bar are only the Library's own controls (its CoverGrid, its rail
+            // of sections and its CatalogSearchBar), drawn by its own code with its own feeds and actions: binding them to
+            // any feed comes with the screens that share them.
             Node("coverGrid", NodeKind.Smart, false, true,
-                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons)
+                with { Availability = LibraryOnly(("items", "library.tiles"), ("activate", "library.open"), ("x", "library.sort.set")) },
             Node("shelves", NodeKind.Smart, false, true, Props(P("items", PropertyKind.Feed), P("tile", PropertyKind.Template)), Buttons),
             // A list of items drawn with a template each, and an optional "trailing" node after them that is picked when
             // "selected" equals the number of items (Home's Full library place). "cursor" says how the cursor travels
@@ -282,8 +297,14 @@ namespace Scarlett.Layout
             Node("padList", NodeKind.Smart, false, true,
                 Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("itemTemplate", PropertyKind.Template)), Steps, Buttons),
             Node("rail", NodeKind.Smart, false, true,
-                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("activate", PropertyKind.Action)), Steps),
-            Node("searchBar", NodeKind.Smart, false, true, Props(P("search", PropertyKind.Action), P("typed", PropertyKind.Action), P("placeholder", PropertyKind.Text))),
+                Props(P("items", PropertyKind.Feed), P("selected", PropertyKind.Feed), P("activate", PropertyKind.Action)), Steps)
+                with
+                {
+                    Availability = LibraryOnly(("items", "library.sections"), ("selected", "library.section"),
+                        ("previous", "library.section.previous"), ("next", "library.section.next")),
+                },
+            Node("searchBar", NodeKind.Smart, false, true, Props(P("search", PropertyKind.Action), P("typed", PropertyKind.Action), P("placeholder", PropertyKind.Text)))
+                with { Availability = LibraryOnly(("typed", "library.search")) },
             // The tabs: LB / RB switch them wherever the cursor is, so the strip isn't a region of its own. For now the
             // tab strip, the clock, the status area and the hints are only the shell's own elements (LB, the tabs' icons
             // with their dot and RB; the clock; the battery; the footer's hints), drawn by the shell's code and placed by
@@ -351,7 +372,7 @@ namespace Scarlett.Layout
         };
 
         /// <summary>
-        /// Every surface by its ID. The parts are filled for Home and the shell (docs/layout-renderer.md, "Parts per
+        /// Every surface by its ID. The parts are filled for Home, the shell and the Library (docs/layout-renderer.md, "Parts per
         /// screen"); the other surfaces' parts are added as each surface is converted to its layout, so a layout for
         /// one of them can use smart and basic primitives only until then.
         /// </summary>
@@ -392,13 +413,17 @@ namespace Scarlett.Layout
                 Part(QuickResumeStrip, true, QuickResumeActions),
                 Part("home.jumpLabel"), Part("home.empty")),
 
+            // The Library's rail, search bar and grid are the smart primitives "rail", "searchBar" and "coverGrid", its own
+            // controls for now. Its parts: the count above the grid, X Sort and filter beside the search bar, and Downloads'
+            // list, which shows in the grid's place while Downloads is picked (the cursor is then on the grid's region).
             Surface("library",
                 new[] { "library.sections", "library.section", "library.counts", "library.tiles", "library.sort", "library.store", "library.stores" },
                 new[]
                 {
                     Required("library.section.previous"), Required("library.section.next"), Optional("library.section.select"),
                     Required("library.open"), Required("library.sort.set"), Optional("library.store.set"), Optional("library.search"),
-                }),
+                },
+                Part("library.count"), Part("library.sort"), Part("library.downloads")),
 
             Surface("game-pass",
                 new[] { "gamepass.loading", "gamepass.front", "gamepass.shelves", "gamepass.search.results" },

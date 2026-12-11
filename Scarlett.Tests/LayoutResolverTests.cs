@@ -71,10 +71,8 @@ namespace Scarlett.Tests
         }
 
         [Theory]
-        [InlineData("coverGrid")]
         [InlineData("shelves")]
         [InlineData("padList")]
-        [InlineData("rail")]
         public void ANodeTypeNotDrawnYetIsAnError(string type)
         {
             var (_, problems) = Resolve($$"""{ "type": "layer", "children": [ { "type": "spacer" }, { "type": "{{type}}" } ] }""");

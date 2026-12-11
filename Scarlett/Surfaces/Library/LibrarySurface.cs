@@ -27,7 +27,7 @@ namespace Scarlett.Surfaces
     /// </summary>
     internal sealed class LibrarySurface : ISurface, ISearchable, IArtSurface, IRailSurface, IOptionsSurface, IWarmSurface, IFocusSurface
     {
-        /// <summary>Its grid, the search bar above it (hidden in Downloads) and the rail of sections on its left.</summary>
+        /// <summary>Its grid, the search bar above it (hidden in Downloads) and the rail of sections on its left, as its layout names them.</summary>
         public FocusGraph Focus { get; }
 
         private static readonly SolidColorBrush NoRing = new(Colors.Transparent);
@@ -59,14 +59,15 @@ namespace Scarlett.Surfaces
         private enum GridCells { Covers, Squares, Icons }
 
         /// <param name="registry">Where the built-in collections are registered (library.collection) and the rail is read from.</param>
-        /// <param name="view">The tab's page (ShellPage.xaml), with the rail on the left and the grid or Downloads on the right.</param>
+        /// <param name="view">The tab's page (ShellPage.xaml), arranged from its layout: the rail on the left and the grid or Downloads on the right.</param>
         /// <param name="rail">The rail's rows; <paramref name="railIndicator"/> glides to the picked one.</param>
         /// <param name="count">The line above the grid: how many games, and the store they're narrowed to.</param>
         /// <param name="sortHint">X Sort and filter, with <paramref name="sortText"/> saying how the games are sorted.</param>
         /// <param name="downloadsScroll">Downloads' list, shown in the grid's place, with its rows in <paramref name="downloadsList"/>.</param>
+        /// <param name="layout">The plan the view was arranged from (Scarlett Default's <c>library.json</c>, or its last resort), whose regions the cursor moves between.</param>
         public LibrarySurface(IShellHost host, LibraryFeed feed, ContributionRegistry registry, Grid view, StackPanel rail, Border railIndicator, TextBlock count,
             CatalogSearchBar search, FrameworkElement sortHint, TextBlock sortText, CoverGrid grid, FrameworkElement downloadsScroll,
-            StackPanel downloadsList)
+            StackPanel downloadsList, LayoutPlan layout)
         {
             _host = host;
             _feed = feed;
@@ -75,7 +76,7 @@ namespace Scarlett.Surfaces
             _railIndicator = railIndicator;
             _count = count;
             _search = search;
-            Focus = ScreenRegions.Library(() => _search.Visibility == Visibility.Visible);
+            Focus = LibraryLayout.Focus(layout, () => _search.Visibility == Visibility.Visible);
             _sortHint = sortHint;
             _sortText = sortText;
             _grid = grid;

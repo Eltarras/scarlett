@@ -93,8 +93,22 @@ namespace Scarlett.Pages
                 GpShelves, GpSearchResults, GpLoading, GpLoadingSpinner);
             _storeSurface = new StoreSurface(this, _storeFeed, StoreView, StoreHeaderTitle, StoreInfoText, StoreSearchFrame, StoreSearchBox, StoreShelves);
             _libraryFeed = new LibraryFeed();
+            // The Library's parts and controls go where Scarlett Default's layout puts them, before its code uses any of them.
+            var library = SurfaceArrangement.Arrange(LibraryLayout.Surface, shell.ScarlettDefault, LibraryLayout.Resolve, LibraryLayout.LastResort, LibraryView,
+                new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [LibraryLayout.Count] = LibCountText, [LibraryLayout.Sort] = SortHint, [LibraryLayout.Downloads] = DownloadsScroll,
+                    },
+                    Smart = new Dictionary<string, FrameworkElement>
+                    {
+                        [LibraryLayout.Rail] = LibRailPanel, [LibraryLayout.Search] = LibrarySearch, [LibraryLayout.Grid] = LibGrid,
+                    },
+                    Dispatcher = DispatcherQueue,
+                });
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
-                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList);
+                SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, library?.Plan ?? LibraryLayout.LastResort());
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,

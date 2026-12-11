@@ -11,9 +11,9 @@ namespace Scarlett.Layout.Rendering
     /// <summary>
     /// Builds a resolved layout (<see cref="LayoutPlan"/>) out of XAML elements, once, when a surface is built. Layers
     /// and grids become <see cref="Grid"/>s, stacks <see cref="StackPanel"/>s and spacers empty <see cref="Border"/>s;
-    /// a part is the surface's own element, moved out of wherever the XAML declared it; a carousel (Home's row) and the
-    /// shell's tab strip, status area, clock and hints are the elements the surface supplies for them, placed the same
-    /// way. The generic nodes (text, image, shape, scroll, button, template, list) are built here, read their token
+    /// a part is the surface's own element, moved out of wherever the XAML declared it; a carousel (Home's row), the
+    /// shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid are the
+    /// elements the surface supplies for them, placed the same way. The generic nodes (text, image, shape, scroll, button, template, list) are built here, read their token
     /// values as they are built, and bind their feeds and actions once: afterwards they redraw only
     /// when the model announces a feed they show changed. Only the properties a node names are set, so everything else
     /// keeps WinUI's defaults (or the part's own XAML). Nothing here runs per frame.
@@ -202,7 +202,7 @@ namespace Scarlett.Layout.Rendering
                         element = node.Name != null && _binding.Parts.TryGetValue(node.Name, out var part) ? part : null;
                         if (element == null) Report(c.File, node.Path + ".name", $"This surface has no element for the part \"{node.Name}\".");
                         break;
-                    case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints":
+                    case "carousel" or "tabStrip" or "statusArea" or "clock" or "hints" or "rail" or "searchBar" or "coverGrid":
                         supplied = true;
                         element = _binding.SmartFor(node.Type);
                         if (element == null)

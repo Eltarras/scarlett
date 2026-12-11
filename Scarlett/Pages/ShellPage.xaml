@@ -193,12 +193,13 @@
                 </Grid>
 
                 <!-- ── Library ─────────────────────────────────────────────── -->
-                <Grid x:Name="LibraryView" Margin="48,80,48,52" ColumnSpacing="32">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="190"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Spacing="6">
+                <!-- The Library's parts and controls. Where each one goes (its container, cell, margin, alignment and size there)
+                     comes from Scarlett Default's layout, Themes/scarlett.default/layouts/library.json: at start-up the shell moves
+                     them out of here into the tree built from it (Layout/Rendering/SurfaceArrangement.cs). Each keeps its own look
+                     here; the view keeps its margins. -->
+                <Grid x:Name="LibraryView" Margin="48,80,48,52">
+                    <!-- rail: LT RT Section, then the sections with the indicator that glides to the picked one -->
+                    <StackPanel x:Name="LibRailPanel" Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
                             <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="RailLt" Text="LT" Style="{StaticResource GlyphText}"/></Border>
                             <Border Style="{StaticResource PillGlyph}"><TextBlock x:Name="RailRt" Text="RT" Style="{StaticResource GlyphText}"/></Border>
@@ -211,30 +212,21 @@
                             <StackPanel x:Name="LibRail"/>
                         </Grid>
                     </StackPanel>
-                    <Grid Grid.Column="1" RowSpacing="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <Grid Padding="6,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="2*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="LibCountText" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis"/>
-                            <controls:CatalogSearchBar x:Name="LibrarySearch" Grid.Column="1" MaxWidth="420" Margin="12,0" Placeholder="Search library"/>
-                            <StackPanel x:Name="SortHint" Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Background="Transparent">
-                                <Border x:Name="SortGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="SortGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
-                                <TextBlock x:Name="SortText" Style="{StaticResource HintText}"/>
-                            </StackPanel>
-                        </Grid>
-                        <controls:CoverGrid x:Name="LibGrid" Grid.Row="1"/>
-                        <!-- Downloads: the active download as a large card, then the queue -->
-                        <ScrollViewer x:Name="DownloadsScroll" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
-                            <StackPanel x:Name="DownloadsList" Spacing="10" Padding="6,4,6,24"/>
-                        </ScrollViewer>
-                    </Grid>
+                    <!-- library.count -->
+                    <TextBlock x:Name="LibCountText" Style="{StaticResource HintText}" TextTrimming="CharacterEllipsis"/>
+                    <!-- searchBar -->
+                    <controls:CatalogSearchBar x:Name="LibrarySearch" Placeholder="Search library"/>
+                    <!-- library.sort: X Sort and filter -->
+                    <StackPanel x:Name="SortHint" Orientation="Horizontal" Spacing="8" Background="Transparent">
+                        <Border x:Name="SortGlyphHost" Style="{StaticResource RoundGlyph}"><TextBlock x:Name="SortGlyph" Text="X" Style="{StaticResource GlyphText}"/></Border>
+                        <TextBlock x:Name="SortText" Style="{StaticResource HintText}"/>
+                    </StackPanel>
+                    <!-- coverGrid -->
+                    <controls:CoverGrid x:Name="LibGrid"/>
+                    <!-- library.downloads: the active download as a large card, then the queue, in the grid's place -->
+                    <ScrollViewer x:Name="DownloadsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
+                        <StackPanel x:Name="DownloadsList" Spacing="10" Padding="6,4,6,24"/>
+                    </ScrollViewer>
                 </Grid>
 
                 <!-- ── Game Pass ───────────────────────────────────────────── -->

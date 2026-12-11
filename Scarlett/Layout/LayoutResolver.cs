@@ -188,15 +188,15 @@ namespace Scarlett.Layout
         /// <summary>The node types the renderer draws so far.</summary>
         public static readonly IReadOnlyList<string> Drawn = new[]
         {
-            "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "text", "image", "shape", "scroll",
-            "button", "template", "list",
+            "layer", "stack", "grid", "spacer", "part", "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid",
+            "text", "image", "shape", "scroll", "button", "template", "list",
         };
 
         /// <summary>
         /// The smart primitives a surface supplies its own element for, which the renderer places like a part: Home's row,
-        /// and the shell's tab strip, status area, clock and hints.
+        /// the shell's tab strip, status area, clock and hints, and the Library's rail, search bar and cover grid.
         /// </summary>
-        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints" };
+        public static readonly IReadOnlyList<string> Supplied = new[] { "carousel", "tabStrip", "statusArea", "clock", "hints", "rail", "searchBar", "coverGrid" };
 
         private static readonly HashSet<string> DrawnTypes = new(Drawn, StringComparer.Ordinal);
 

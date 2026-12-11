@@ -12,9 +12,9 @@ using System.Collections.Generic;
 namespace Scarlett.Pages
 {
     // The one cursor (docs/layout-renderer.md, section 7). The focus manager holds the frame's regions (the header's
-    // buttons, from shell.json) and the showing tab's (Home's from its layout, the other tabs' from ScreenRegions), and
-    // answers where a move goes. Here the shell puts the cursor where it answers, with the ring, the footer and the
-    // sound, and handles the presses on the header and the Library's rail. Inside a tab's own regions the tab handles
+    // buttons, from shell.json) and the showing tab's (Home's and the Library's from their layouts, the other tabs' from
+    // ScreenRegions), and answers where a move goes. Here the shell puts the cursor where it answers, with the ring, the
+    // footer and the sound, and handles the presses on the header and the Library's rail. Inside a tab's own regions the tab handles
     // the presses and asks for a move (IShellHost.Leave) when it can't use one.
     // LB/RB still switch tabs; the tab names themselves are never focused.
     public sealed partial class ShellPage
