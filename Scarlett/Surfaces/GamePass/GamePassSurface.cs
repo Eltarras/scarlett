@@ -17,7 +17,7 @@ namespace Scarlett.Surfaces
     /// search bar that filters the catalog as you type. A game opens its page (install with Game Pass, or play if
     /// installed). The view for <see cref="GamePassViewModel"/>; the catalog comes from <see cref="GamePassFeed"/>.
     /// </summary>
-    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface
+    internal sealed class GamePassSurface : ISurface, ISearchable, IShelfSurface, IOptionsSurface, IFocusSurface, IWarmSurface
     {
         /// <summary>Its content and its search bar above it, which always shows.</summary>
         public FocusGraph Focus { get; } = ScreenRegions.Searchable();
@@ -34,6 +34,10 @@ namespace Scarlett.Surfaces
         private readonly FrameworkElement _loading;
         private readonly ProgressRing _loadingSpinner;
         private readonly FrontBlock _front = new();
+        // What the featured block was last filled from (RefreshFront): its picks, the installed games' IDs (one set per list
+        // of games, GamePassFeed.InstalledIds) and the day. A visit with all three the same has nothing to change in it:
+        // downloads update it as they happen (BadgesChanged), and new picks come with a new build (ShowGamePass).
+        private (object? Picks, HashSet<string>? Installed, DateOnly Day) _frontFrom;
 
         /// <param name="view">The tab's page (ShellPage.xaml), with its header, search bar, shelves and search results.</param>
         /// <param name="store">The Store's games, which a Game Pass game joins when its page opens.</param>
@@ -99,8 +103,26 @@ namespace Scarlett.Surfaces
 
         public void Activate()
         {
-            // Revisiting keeps the laid-out shelves; only the featured block's picks may have changed (installs, downloads).
-            if (_feed.Requested && _feed.Ready && _search.Query.Length == 0) RefreshFront();
+            // Revisiting keeps the laid-out shelves; only the featured block's details may have changed (installs, the day).
+            if (_feed.Requested && _feed.Ready && _search.Query.Length == 0)
+            {
+                var installed = GamePassFeed.InstalledIds();
+                if (!ReferenceEquals(_frontFrom.Picks, _model.Front) || !ReferenceEquals(_frontFrom.Installed, installed)
+                    || _frontFrom.Day != DateOnly.FromDateTime(DateTime.Today))
+                    RefreshFront(installed);
+            }
+            _feed.Load();
+        }
+
+        /// <summary>
+        /// Before the tab is first opened, while Scarlett is idle: the catalog read from the device and the shelves and the
+        /// featured block built behind Home, rather than all of it in the frames of the first switch to the tab. Only when
+        /// the catalog is on the device and fresh (GamePassFeed.CachedOnDevice): the network is asked when the tab is opened,
+        /// as before. Their art is decoded when the tab shows, as on any visit (Present).
+        /// </summary>
+        public void Warm()
+        {
+            if (_feed.Requested || _host.IsShowing(this) || !GamePassFeed.CachedOnDevice()) return;
             _feed.Load();
         }
 
@@ -159,6 +181,7 @@ namespace Scarlett.Surfaces
         private void ShowGamePass()
         {
             if (_search.Query.Length > 0) { ShowGamePassResults(); return; }
+            long t = FrameProbe.Stamp();
             _results.Visibility = Visibility.Collapsed;
             _shelves.Visibility = Visibility.Visible;
             _host.RefreshPresentation();
@@ -177,6 +200,7 @@ namespace Scarlett.Surfaces
                 view.Add(new Shelf(Label(shelf), tiles, RankedCovers: shelf.Ranked));
             }
             _shelves.SetShelves(view, L10n.Get("CouldntLoadTheGamePassCatalog"), item => Badge(item, installed));
+            FrameProbe.AddWorkSince("gp:show", t);
         }
 
         private static StoreItem ViewAllTile(int index, int count) =>
@@ -214,6 +238,7 @@ namespace Scarlett.Surfaces
                 coming = Panel(_model.ComingIndex, picks.Coming, true);
             }
             _front.Update(new(feature, Middle: leaving, Right: coming));
+            _frontFrom = (_model.Front, installed, today);
             if (_search.Query.Length == 0 && _feed.Ready)
             {
                 var catalog = _feed.Catalog;

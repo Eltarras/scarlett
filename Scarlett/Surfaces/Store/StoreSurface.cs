@@ -222,6 +222,7 @@ namespace Scarlett.Surfaces
 
         private void ShowStore()
         {
+            long t = FrameProbe.Stamp();
             _shelves.ShowHeader(_model.ShowsFront);
             var shelves = _model.Sections().Select(section =>
             {
@@ -230,6 +231,7 @@ namespace Scarlett.Surfaces
                 return new Shelf(section.IsResults ? L10n.Format("ResultsFor0", section.Title) : UnifiedStore.ShelfLabel(section.Title), tiles);
             }).ToList();
             _shelves.SetShelves(shelves, _feed.Loaded ? L10n.Get("CouldnTLoadTheStoreCheckConnection") : L10n.Get("Loading"), Badge);
+            FrameProbe.AddWorkSince("store:show", t);
         }
 
         private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };

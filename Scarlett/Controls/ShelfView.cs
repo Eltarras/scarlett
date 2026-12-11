@@ -1,4 +1,5 @@
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -51,7 +52,18 @@ namespace Scarlett.Controls
         private readonly StackPanel _rows = new() { Spacing = 8, Padding = new Thickness(0, 0, 0, 24) };
         private readonly TextBlock _empty = new() { FontSize = TypeRamp.Subtitle, Opacity = 0.75, TextWrapping = TextWrapping.WrapWholeWords, Margin = new Thickness(6, 30, 6, 0), Visibility = Visibility.Collapsed };
         private readonly List<Row> _data = new();
-        private HashSet<Tile> _visible = new();
+        // The tiles whose art is shown: those in view and those next to the view (ShelfWindow).
+        private readonly HashSet<Tile> _visible = new();
+        // Tiles next to the view still waiting for their art, nearest first, and whether the header is next to it (the top
+        // row is in view): started a few at a time once the UI thread is idle (RealizeAhead), so that a press finds the
+        // art it brings into view already decoded. Worked out again by every UpdateArtwork; emptied when the art is released.
+        private readonly Queue<Tile> _ahead = new();
+        private bool _headerAhead, _aheadQueued;
+        // How many tiles' art one idle turn starts: each is a decode and, once that lands, a new picture to draw. Turns are
+        // at least a frame apart, so the pictures they start don't all land in the same frame.
+        private const int AheadPerTurn = 3;
+        private static readonly TimeSpan AheadGap = TimeSpan.FromMilliseconds(16);
+        private DispatcherQueueTimer? _aheadTimer;
         private bool _active = true, _artworkQueued;
         private int _row, _col;
         private bool _ringVisible = true, _hasHeader, _inHeader;
@@ -143,6 +155,7 @@ namespace Scarlett.Controls
             _rows.Children.Clear();
             _data.Clear();
             _ringed = null;
+            var brushes = new TileBrushes();
             foreach (var shelf in shelves)
             {
                 if (shelf.Items.Count == 0) continue;
@@ -166,7 +179,7 @@ namespace Scarlett.Controls
                 {
                     var item = shelf.Items[i];
                     int? rank = ranked && !item.Id.StartsWith("gpall:", StringComparison.Ordinal) ? i + 1 : null;
-                    var tile = MakeTile(item, badge(item), ranked, rank);
+                    var tile = MakeTile(item, badge(item), ranked, rank, brushes);
                     int c = i;
                     tile.Artwork.Resolved += () =>
                     {
@@ -225,6 +238,8 @@ namespace Scarlett.Controls
         {
             foreach (var tile in _visible) tile.Artwork.Hide();
             _visible.Clear();
+            _ahead.Clear();
+            _headerAhead = false;
         }
 
         private void QueueArtwork()
@@ -237,36 +252,126 @@ namespace Scarlett.Controls
             });
         }
 
+        /// <summary>
+        /// Shows the art of the tiles in view at once, and queues the art of the row above and below them and of the tile
+        /// either side along each row (ShelfWindow) for when the UI thread is idle. Art further away is released. Moving
+        /// one row or one tile then brings in art that was decoded ahead, instead of decoding a row's worth of pictures
+        /// (and drawing them) in the frames right after the press; and stepping back and forth doesn't decode it again.
+        /// </summary>
         private void UpdateArtwork()
         {
             double height = _scroll.ViewportHeight;
             if (height <= 0) return;
+            long t = FrameProbe.Stamp();
+            var spans = new (double Top, double Height)[_data.Count];
+            for (int r = 0; r < _data.Count; r++)
+            {
+                var scroll = _data[r].Scroll;
+                if (scroll.ViewportWidth > 0 && scroll.ActualHeight > 0)
+                    spans[r] = (scroll.TransformToVisual(_scroll).TransformPoint(new Point()).Y, scroll.ActualHeight);
+            }
+            var rows = ShelfWindow.RowsInView(spans, height);
             if (_header != null && _hasHeader)
             {
                 double top = _header.TransformToVisual(_scroll).TransformPoint(new Point()).Y;
-                _header.SetActive(top < height && top + _header.ActualHeight > 0);
+                bool seen = top < height && top + _header.ActualHeight > 0;
+                // The header is the row above the top row: next to the view while the top row is in it.
+                _headerAhead = !seen && rows is (0, _);
+                if (!_headerAhead) _header.SetActive(seen);
             }
-            var visible = new HashSet<Tile>();
-            foreach (var row in _data)
+            else _headerAhead = false;
+
+            var now = new List<Tile>();
+            var ahead = new List<Tile>();
+            if (rows is (int first, int last))
             {
-                double width = row.Scroll.ViewportWidth;
-                if (width <= 0 || row.Scroll.ActualHeight <= 0) continue;
-                double top = row.Scroll.TransformToVisual(_scroll).TransformPoint(new Point()).Y;
-                if (top >= height || top + row.Scroll.ActualHeight <= 0) continue;
-                double pitch = row.Pitch, start = row.Scroll.HorizontalOffset - RowInset;
-                int first = Math.Max(0, (int)Math.Floor(start / pitch));
-                int end = Math.Min(row.Tiles.Count, (int)Math.Ceiling((start + width) / pitch));
-                for (int i = first; i < end; i++) visible.Add(row.Tiles[i]);
-            }
-            foreach (var tile in _visible)
-                if (!visible.Contains(tile)) tile.Artwork.Hide();
-            foreach (var tile in visible)
-                if (!_visible.Contains(tile))
+                for (int r = first; r <= last; r++)
                 {
-                    tile.Artwork.Show();
-                    tile.Glow.SetArt(tile.Artwork.Path);   // already resolved earlier: Show doesn't look it up again
+                    if (spans[r].Height <= 0) continue;
+                    var row = _data[r];
+                    var shown = ShelfWindow.TilesInView(row.Scroll.HorizontalOffset, row.Scroll.ViewportWidth, RowInset, row.Pitch, row.Tiles.Count);
+                    var near = ShelfWindow.Widen(shown, 1, row.Tiles.Count);
+                    for (int i = near.Start; i < near.End; i++)
+                        (i >= shown.Start && i < shown.End ? now : ahead).Add(row.Tiles[i]);
                 }
-            _visible = visible;
+                // Down is the likelier next step, so the row below comes before the row above.
+                foreach (int r in new[] { last + 1, first - 1 })
+                {
+                    if (r < 0 || r >= _data.Count || spans[r].Height <= 0) continue;
+                    var row = _data[r];
+                    var near = ShelfWindow.Widen(ShelfWindow.TilesInView(row.Scroll.HorizontalOffset, row.Scroll.ViewportWidth, RowInset, row.Pitch, row.Tiles.Count), 1, row.Tiles.Count);
+                    for (int i = near.Start; i < near.End; i++) ahead.Add(row.Tiles[i]);
+                }
+            }
+
+            var keep = new HashSet<Tile>(now);
+            keep.UnionWith(ahead);
+            _visible.RemoveWhere(tile =>
+            {
+                if (keep.Contains(tile)) return false;
+                tile.Artwork.Hide();
+                return true;
+            });
+            foreach (var tile in now)
+                if (_visible.Add(tile)) ShowArt(tile);
+            _ahead.Clear();
+            foreach (var tile in ahead)
+                if (!_visible.Contains(tile)) _ahead.Enqueue(tile);
+            if (_ahead.Count > 0 || _headerAhead) QueueAhead();
+            FrameProbe.AddWorkSince("shelf:realize", t);
+        }
+
+        private static void ShowArt(Tile tile)
+        {
+            tile.Artwork.Show();
+            tile.Glow.SetArt(tile.Artwork.Path);   // already resolved earlier: Show doesn't look it up again
+        }
+
+        /// <param name="afterGap">A turn has just run: the next waits <see cref="AheadGap"/> first.</param>
+        private void QueueAhead(bool afterGap = false)
+        {
+            if (_aheadQueued) return;
+            if (!afterGap)
+            {
+                _aheadQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, RealizeAhead);
+                return;
+            }
+            if (_aheadTimer == null)
+            {
+                _aheadTimer = DispatcherQueue.CreateTimer();
+                _aheadTimer.Interval = AheadGap;
+                _aheadTimer.IsRepeating = false;
+                _aheadTimer.Tick += (_, _) =>
+                {
+                    _aheadQueued = false;
+                    QueueAhead();
+                };
+            }
+            _aheadQueued = true;
+            _aheadTimer.Start();
+        }
+
+        /// <summary>Starts the art next to the view (UpdateArtwork), a few tiles per idle turn.</summary>
+        private void RealizeAhead()
+        {
+            _aheadQueued = false;
+            // Inactive: the next UpdateArtwork, when the shelves are back, works out again what is next to the view.
+            if (!_active || !IsLoaded) return;
+            long t = FrameProbe.Stamp();
+            if (_headerAhead)
+            {
+                _headerAhead = false;
+                if (_hasHeader) _header?.SetActive(true);
+            }
+            int started = 0;
+            while (started < AheadPerTurn && _ahead.TryDequeue(out var tile))
+                if (_visible.Add(tile))
+                {
+                    ShowArt(tile);
+                    started++;
+                }
+            if (_ahead.Count > 0) QueueAhead(afterGap: true);
+            FrameProbe.AddWorkSince("shelf:realize", t);
         }
 
         /// <summary>Refresh price / download badges in place.</summary>
@@ -282,34 +387,42 @@ namespace Scarlett.Controls
                 }
         }
 
-        private Tile MakeTile(StoreItem item, string? badge, bool ranked, int? rank)
+        /// <summary>
+        /// The brushes all the tiles of one SetShelves share: the same colours, made once per build rather than three or
+        /// four times per tile (a hundred-odd tiles on Game Pass). Taken from the palette as it is when the shelves are
+        /// built, as each tile's own brushes were.
+        /// </summary>
+        private sealed class TileBrushes
+        {
+            internal readonly Brush Shade = new LinearGradientBrush
+            {
+                StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
+                GradientStops = { new GradientStop { Color = Palette.ShadeAt(0xE0), Offset = 0 }, new GradientStop { Color = Palette.ShadeAt(0), Offset = 1 } },
+            };
+            internal readonly Brush Placeholder = new SolidColorBrush(Palette.ArtPlaceholder);
+            internal readonly Brush Badge = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Badge));
+        }
+
+        private Tile MakeTile(StoreItem item, string? badge, bool ranked, int? rank, TileBrushes brushes)
         {
             var art = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var title = new TextBlock { Text = item.Title, FontSize = TypeRamp.Body, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 0, 10, 8), VerticalAlignment = VerticalAlignment.Bottom };
             var badgeText = new TextBlock { Text = badge ?? "", FontSize = TypeRamp.BodySmall, FontWeight = TypeRamp.SemiBold };
-            var badgeBox = BadgeBox(badgeText, ranked ? VerticalAlignment.Bottom : VerticalAlignment.Top);
+            var badgeBox = BadgeBox(badgeText, ranked ? VerticalAlignment.Bottom : VerticalAlignment.Top, brushes.Badge);
             if (ranked)
             {
                 title.HorizontalAlignment = HorizontalAlignment.Right;
                 title.Margin = new Thickness(8, 0, 8, 36);
             }
-            var shade = new Border
-            {
-                Height = 56, VerticalAlignment = VerticalAlignment.Bottom,
-                Background = new LinearGradientBrush
-                {
-                    StartPoint = new Windows.Foundation.Point(0, 1), EndPoint = new Windows.Foundation.Point(0, 0),
-                    GradientStops = { new GradientStop { Color = Palette.ShadeAt(0xE0), Offset = 0 }, new GradientStop { Color = Palette.ShadeAt(0), Offset = 1 } },
-                },
-            };
+            var shade = new Border { Height = 56, VerticalAlignment = VerticalAlignment.Bottom, Background = brushes.Shade };
             var inner = new Grid
             {
                 CornerRadius = Shape.CornerMedium,
-                Background = new SolidColorBrush(Palette.ArtPlaceholder),
+                Background = brushes.Placeholder,
                 Children = { art, shade, title, badgeBox },
             };
             if (rank is int number)
-                inner.Children.Add(BadgeBox(new TextBlock { Text = number.ToString(), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold }, VerticalAlignment.Top));
+                inner.Children.Add(BadgeBox(new TextBlock { Text = number.ToString(), FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.Bold }, VerticalAlignment.Top, brushes.Badge));
             double width = ranked ? CoverW : TileW;
             var tile = new Border
             {
@@ -338,9 +451,9 @@ namespace Scarlett.Controls
             return new Tile(tile, item, badgeText, artwork, glow);
         }
 
-        private static Border BadgeBox(TextBlock text, VerticalAlignment alignment) => new()
+        private static Border BadgeBox(TextBlock text, VerticalAlignment alignment, Brush background) => new()
         {
-            Child = text, Background = new SolidColorBrush(Palette.ShadeAt(Theming.Opacity.Badge)), CornerRadius = Shape.CornerSmall,
+            Child = text, Background = background, CornerRadius = Shape.CornerSmall,
             Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = alignment, Visibility = text.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible,
         };
@@ -410,6 +523,13 @@ namespace Scarlett.Controls
 
         /// <summary>Returns false when focus should leave the shelves (left edge / top).</summary>
         public bool Handle(PadButton b)
+        {
+            long t = FrameProbe.Stamp();
+            try { return Step(b); }
+            finally { FrameProbe.AddWorkSince("shelf:step", t); }
+        }
+
+        private bool Step(PadButton b)
         {
             if (_inHeader && _header != null)
             {
