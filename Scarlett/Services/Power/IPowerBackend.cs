@@ -59,5 +59,11 @@ namespace Scarlett.Services.Power
         /// Scarlett's handoff leaves it, whatever the setting says. False when unsure. Needs no admin rights, never throws.
         /// </summary>
         bool OemSoftwareSwitchedOff();
+
+        /// <summary>
+        /// Scarlett controls the device, but the elevated helper the handoff installs is an older version (or gone):
+        /// choosing Scarlett again runs the handoff again, which renews it. Only the Legion Go has such a helper.
+        /// </summary>
+        bool HelperOutdated => false;
     }
 }

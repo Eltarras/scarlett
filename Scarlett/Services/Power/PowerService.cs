@@ -319,9 +319,11 @@ namespace Scarlett.Services.Power
             if (scarlett && DeviceProfile.IsLivingRoom) return (null, false, null);
             var apps = await ControlApps.RefreshAsync();
             var owner = ControlSoftware.Owner(apps, SettingsStore.Data.DeviceControlApp, Kept);
-            // Already there: nothing to do, unless it was chosen again to turn off what runs beside it.
+            // Already there: nothing to do, unless it was chosen again to turn off what runs beside it, or to renew the
+            // helper the handoff installs (HelperNeedsRenewal).
             bool othersToTurnOff = again && !scarlett && apps.Any(app => app.Id != target && app.Running && app.Scripted && !ControlSoftware.IsKept(app, Kept));
-            if (!force && scarlett == ScarlettControl && (scarlett || owner.Id == target) && !othersToTurnOff) return (null, true, null);
+            bool renew = scarlett && HelperNeedsRenewal;
+            if (!force && scarlett == ScarlettControl && (scarlett || owner.Id == target) && !othersToTurnOff && !renew) return (null, true, null);
             // Taking over would switch the other software off with nothing in its place. Handing back is always allowed.
             if (scarlett && !Supported) return (null, false, $"[Power] not taking control: {UnavailableReason}");
             ControlAppState into = default;
@@ -450,6 +452,12 @@ namespace Scarlett.Services.Power
             return Backend?.TakenBackReason()
                 ?? (ControlSoftware.RunningThirdParty(apps, Kept) is { } app ? $"{app.Name} is running" : null);
         }
+
+        /// <summary>
+        /// Scarlett controls the device but the helper its handoff installed is an older one or gone (a Legion Go updated
+        /// from Scarlett 0.2.4): choosing Scarlett again under Performance control runs the handoff again to renew it.
+        /// </summary>
+        internal static bool HelperNeedsRenewal => Supported && ScarlettControl && Backend?.HelperOutdated == true;
 
         /// <summary>Retaking control only makes sense while Scarlett has it, on a device it can control.</summary>
         private static bool CanRetake => Supported && ScarlettControl;

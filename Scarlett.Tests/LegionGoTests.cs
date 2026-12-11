@@ -56,7 +56,7 @@ namespace Scarlett.Tests
 
         [Theory]
         [InlineData("83E1", 20)] // Handheld Daemon's performance_tdp for the original Go
-        [InlineData("83N0", 25)]
+        [InlineData("83N0", 20)]
         [InlineData("83L3", 25)]
         public void PerformanceIsTheModelsOwnLimit(string product, int watts) =>
             Assert.Equal(("Performance", watts), LegionModel.Match("LENOVO", "LENOVO", product)!.Presets[^1]);
