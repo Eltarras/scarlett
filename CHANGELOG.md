@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **A game's background looks the same on its page as on Home.** The game page, the loading screen and the Quick
+  Resume screen stretched the background over the whole screen, which showed only its middle, zoomed in. It now sits
+  across the top at the size Home shows it. On a 16:10 screen (Legion Go) Home's background also reaches as far down
+  the screen as it does on 16:9, instead of ending higher up. Reported by ElOso on Discord.
+
 ## 0.2.4 (2026-12-11)
 
 - **Quick access, in place of Game Bar.** Over other apps, and over games with the in-game menu off, Command Center

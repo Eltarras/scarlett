@@ -16,9 +16,18 @@ namespace Scarlett.Layout
     {
         public bool IsError => Severity == ProblemSeverity.Error;
 
+        /// <summary>
+        /// Whether the package is written for a newer Scarlett than this one, so it is shown as "needs a newer Scarlett"
+        /// rather than as broken. Always an error.
+        /// </summary>
+        public bool NeedsNewerScarlett { get; init; }
+
         public override string ToString() => $"{Severity}: {File} {Path}: {Message}";
 
         public static LayoutProblem Error(string file, string path, string message) => new(ProblemSeverity.Error, file, path, message);
+
+        public static LayoutProblem NeedsNewer(string file, string path, string message) =>
+            new(ProblemSeverity.Error, file, path, message) { NeedsNewerScarlett = true };
 
         public static LayoutProblem Warning(string file, string path, string message) => new(ProblemSeverity.Warning, file, path, message);
     }
