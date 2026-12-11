@@ -237,6 +237,18 @@ namespace Scarlett.Surfaces
 
         private static StoreItem ViewAllTile(int shelf, int count) => new() { Id = StoreViewModel.ViewAllId(shelf), Title = L10n.Format("ViewAll0", count), OpensList = true };
 
+        private StoreProjection? _items;
+
+        /// <summary>
+        /// The fields of the Store's games (<c>store.front</c>, <c>store.games</c>) for a layout's templates, in the shelves'
+        /// own words: the price as the game's page shows its cheapest copy, the badge as its tile shows it, and whether a
+        /// copy is installed. Made when first asked for; each field is worked out only when a template reads it.
+        /// </summary>
+        public IItemProjection Items => _items ??= new StoreProjection(
+            price: item => item is StoreGame g ? OfferPrice(g.Cheapest) : "",
+            badge: item => item is StoreGame g ? Badge(Tile(g)) : null,
+            installed: item => item is StoreGame g && _host.EntryForTitle(g.Title)?.Installed == true);
+
         /// <summary>Price (lowest across stores) or your status for a game tile.</summary>
         private string? Badge(StoreItem tile)
         {

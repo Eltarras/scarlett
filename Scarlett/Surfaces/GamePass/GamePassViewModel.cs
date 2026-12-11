@@ -36,7 +36,7 @@ namespace Scarlett.Surfaces
     {
         // Data feeds
         public const string LoadingFeed = "gamepass.loading", FrontFeed = "gamepass.front", ShelvesFeed = "gamepass.shelves",
-            ResultsFeed = "gamepass.search.results";
+            GamesFeed = "gamepass.games", ResultsFeed = "gamepass.search.results";
 
         // Actions
         public const string Open = "gamepass.open", OpenAll = "gamepass.all", Search = "gamepass.search";
@@ -80,6 +80,7 @@ namespace Scarlett.Surfaces
             AddFeed(LoadingFeed, () => _loading());
             AddFeed(FrontFeed, () => Front);
             AddFeed(ShelvesFeed, () => Shelves);
+            AddFeed(GamesFeed, () => Games(Shelves));
             AddFeed(ResultsFeed, () => Query.Length > 0 ? Matches(Query) : null);
 
             AddAction(Open, arg => arg is StoreItem tile && OpenTile(tile));
@@ -103,6 +104,17 @@ namespace Scarlett.Surfaces
         /// <summary>The Leaving soon and Coming soon rows' places among <see cref="Shelves"/>; -1 without them.</summary>
         public int LeavingIndex { get; private set; } = -1;
         public int ComingIndex { get; private set; } = -1;
+
+        /// <summary>
+        /// The games the rows show, row by row (<c>gamepass.games</c>): one flat list for a layout's list or carousel, since
+        /// a feed can't be one per shelf. Read from the rows as they are read, so nothing more is kept.
+        /// </summary>
+        public static List<StoreItem> Games(IReadOnlyList<GamePassShelf> shelves)
+        {
+            var games = new List<StoreItem>();
+            foreach (var shelf in shelves) games.AddRange(shelf.Shown);
+            return games;
+        }
 
         /// <summary>What the search box holds; empty shows the shelves.</summary>
         public string Query { get; private set; } = "";
@@ -215,6 +227,7 @@ namespace Scarlett.Surfaces
             if (before == null || before.Loading != now.Loading) Announce(LoadingFeed);
             if (before == null || !SameFront(before.Front, now.Front)) Announce(FrontFeed);
             if (before == null || !SameShelves(before.Shelves, now.Shelves)) Announce(ShelvesFeed);
+            if (before == null || !SameGames(Games(before.Shelves), Games(now.Shelves))) Announce(GamesFeed);
             if (before == null || !SameGames(before.Results, now.Results)) Announce(ResultsFeed);
         }
 

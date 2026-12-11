@@ -54,7 +54,7 @@ namespace Scarlett.Tests
             // A theme's layout binds to these (phase 4): a renamed ID would break every theme that uses it.
             var model = new Harness().Model;
             Assert.Equal(
-                new[] { "store.front", "store.loading", "store.search.status", "store.sections" },
+                new[] { "store.front", "store.games", "store.loading", "store.search.status", "store.sections" },
                 model.FeedIds.OrderBy(id => id, StringComparer.Ordinal));
             Assert.Equal(
                 new[] { "store.open", "store.search", "store.search.typed" },
@@ -243,6 +243,7 @@ namespace Scarlett.Tests
             (IReadOnlyList<StoreSection> x, IReadOnlyList<StoreSection> y) =>
                 x.Select(r => (r.Title, r.Index, r.ViewAll, r.Games.Count, string.Join(",", r.Shown.Select(g => g.Key))))
                     .SequenceEqual(y.Select(r => (r.Title, r.Index, r.ViewAll, r.Games.Count, string.Join(",", r.Shown.Select(g => g.Key))))),
+            (List<StoreGame> x, List<StoreGame> y) => x.Select(g => g.Key).SequenceEqual(y.Select(g => g.Key)),
             _ => Equals(a, b),
         };
 
@@ -283,13 +284,13 @@ namespace Scarlett.Tests
             h.Search = _ => new() { Game("Hades") };
             told.Clear();
             await h.Model.SearchAsync("hades", 0);
-            Assert.Equal(new[] { StoreViewModel.SearchStatusFeed, StoreViewModel.SectionsFeed, StoreViewModel.SearchStatusFeed }, told);
+            Assert.Equal(new[] { StoreViewModel.SearchStatusFeed, StoreViewModel.SectionsFeed, StoreViewModel.GamesFeed, StoreViewModel.SearchStatusFeed }, told);
             told.Clear();
             await h.Model.SearchAsync("hades", 0); // already showing
             Assert.Empty(told);
             told.Clear();
             await h.Model.SearchAsync("", 0);
-            Assert.Equal(new[] { StoreViewModel.SearchStatusFeed, StoreViewModel.SectionsFeed }, told);
+            Assert.Equal(new[] { StoreViewModel.SearchStatusFeed, StoreViewModel.SectionsFeed, StoreViewModel.GamesFeed }, told);
             told.Clear();
             await h.Model.SearchAsync("", 0); // already empty
             Assert.Empty(told);

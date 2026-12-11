@@ -40,7 +40,7 @@ namespace Scarlett.Surfaces
     {
         // Data feeds
         public const string LoadingFeed = "store.loading", FrontFeed = "store.front", SectionsFeed = "store.sections",
-            SearchStatusFeed = "store.search.status";
+            GamesFeed = "store.games", SearchStatusFeed = "store.search.status";
 
         // Actions
         public const string Open = "store.open", Search = "store.search", SearchTyped = "store.search.typed";
@@ -82,9 +82,16 @@ namespace Scarlett.Surfaces
             AddFeed(LoadingFeed, () => _loading());
             AddFeed(FrontFeed, () => Front);
             AddFeed(SectionsFeed, () => Sections());
+            AddFeed(GamesFeed, () => Games(Sections()));
             AddFeed(SearchStatusFeed, () => SearchState);
 
-            AddAction(Open, arg => arg is StoreTile tile && OpenTile(tile));
+            // A tile of the shelves, or a game of a layout's list or carousel (store.front, store.games).
+            AddAction(Open, arg => arg switch
+            {
+                StoreTile tile => OpenTile(tile),
+                StoreGame game => OpenGame(game),
+                _ => false,
+            });
             // The search runs on after the action returns: the results and the status line follow it through the events.
             AddAction(Search, arg => StartSearch(arg, 0));
             AddAction(SearchTyped, arg => StartSearch(arg, TypingPauseMs));
@@ -141,6 +148,17 @@ namespace Scarlett.Surfaces
             return sections;
         }
 
+        /// <summary>
+        /// The games the rows show, row by row (<c>store.games</c>): one flat list for a layout's list or carousel, since a
+        /// feed can't be one per shelf. Read from the rows as they are read, so nothing more is kept.
+        /// </summary>
+        public static List<StoreGame> Games(IReadOnlyList<StoreSection> sections)
+        {
+            var games = new List<StoreGame>();
+            foreach (var section in sections) games.AddRange(section.Shown);
+            return games;
+        }
+
         /// <summary>The featured block's games and each shelf's preview under it: the games whose prices are fetched first.</summary>
         public IEnumerable<StoreGame> Previewed(IEnumerable<(string Title, List<StoreGame> Games)> shelves) =>
             (Front?.Games ?? Enumerable.Empty<StoreGame>()).Concat(shelves.SelectMany(shelf => Preview(shelf.Games)));
@@ -190,6 +208,12 @@ namespace Scarlett.Surfaces
 
         private IEnumerable<StoreGame> Preview(IEnumerable<StoreGame> games) =>
             games.Where(game => !_frontKeys.Contains(game.Key)).Take(ShelfPreview);
+
+        private bool OpenGame(StoreGame game)
+        {
+            _openGame(game);
+            return true;
+        }
 
         private bool OpenTile(StoreTile tile)
         {
@@ -257,6 +281,7 @@ namespace Scarlett.Surfaces
             if (before == null || before.Loading != now.Loading) Announce(LoadingFeed);
             if (before == null || !SameFront(before.Front, now.Front)) Announce(FrontFeed);
             if (before == null || !SameSections(before.Sections, now.Sections)) Announce(SectionsFeed);
+            if (before == null || !SameShown(before.Sections, now.Sections)) Announce(GamesFeed);
             if (before == null || before.Status != now.Status) Announce(SearchStatusFeed);
         }
 
@@ -269,6 +294,10 @@ namespace Scarlett.Surfaces
             return SamePick(a.Feature, b.Feature) && SamePick(a.TopSpot, b.TopSpot) && SamePick(a.BottomSpot, b.BottomSpot)
                 && a.Deals.Select(game => game.Key).SequenceEqual(b.Deals.Select(game => game.Key));
         }
+
+        /// <summary>The same games shown by the rows, in the same order, whatever rows they are in (<c>store.games</c>).</summary>
+        public static bool SameShown(IReadOnlyList<StoreSection> a, IReadOnlyList<StoreSection> b) =>
+            a.SelectMany(section => section.Shown).Select(game => game.Key).SequenceEqual(b.SelectMany(section => section.Shown).Select(game => game.Key));
 
         /// <summary>The same rows in the same order, each with the same title, games shown, count and View all.</summary>
         public static bool SameSections(IReadOnlyList<StoreSection> a, IReadOnlyList<StoreSection> b)

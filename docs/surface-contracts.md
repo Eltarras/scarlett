@@ -11,6 +11,10 @@ reachable with a controller; the validator checks them before a theme is applied
 column is empty take none. An action returns false when it had nothing to do (the first tile and Previous, an index out
 of range), so a layout can bind it to a button without checking first.
 
+A feed of items (or of one item) gives items of one kind, which a layout's templates read by field: games, store games
+or friends (docs/layout-renderer.md, "Item fields"). The kind is in each feed's row below. An action whose argument is
+an item takes it from a layout's list or carousel of that kind: its pick.
+
 Feed IDs, action IDs and contribution point IDs are separate namespaces: `settings.category` is both Settings' feed of
 the category open and the contribution point for categories.
 
@@ -40,13 +44,13 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `home.games` | The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile follows them. |
+| `home.games` | The row: the games in Quick Resume first when they share the row, then the games played last. The Full library tile follows them. Games. |
 | `home.selected` | The tile picked: its place in the row (the Full library tile is the place after the last game). |
-| `home.hero` | The game the hero shows, or none on the Full library tile. |
+| `home.hero` | The game the hero shows, or none on the Full library tile. One game. |
 | `home.on-game` | Whether the tile picked is a game (not the Full library tile). Scarlett Default's Home reads it in its moves: Up from the row and the strip reaches the hero's buttons only on a game. |
 | `home.quick-resume.in-row` | Whether Quick Resume shares the row. |
 | `home.quick-resume.placement` | Where Quick Resume goes: `Row`, `Strip` (small cards above the row) or `Dock` (a panel beside the hero). |
-| `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. |
+| `home.quick-resume` | The games in Quick Resume, when they're in the strip or the panel. Games. |
 | `home.quick-resume.selected` | The card picked there. |
 
 Actions:
@@ -74,7 +78,7 @@ Feeds:
 | `library.sections` | The rail's entries' IDs in order: the `library.collection` collections that show, with the fixed pages `achievements` (while time played shows) and `downloads` among them by their order. Built in: `installed`, `allGames`, `emulated`, `achievements`, `apps`, `downloads`, `hidden` (when something is hidden). |
 | `library.section` | The ID of the entry picked. |
 | `library.counts` | How many games or apps each entry lists, by ID. |
-| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Downloads lists the downloads instead (the view's). |
+| `library.tiles` | What the picked section lists, in order, with the Recent unlocks and Add tiles where they go, and the shape its tiles are drawn in: `cover` (art in a cover's shape; the game lists, Hidden, Achievements) or `icon` (each one's own icon alone with its name under it; Apps). The shape is the collection's (`library.collection`, covers unless it says icons). Downloads lists the downloads instead (the view's). Games: each tile is a game, app or title (Recent unlocks and the Add tiles have only a title). |
 | `library.sort` | The sort: Recent, Alphabetical or Most played. |
 | `library.store` | The store the list is filtered to, or none. |
 | `library.stores` | The stores the filter offers. |
@@ -85,7 +89,7 @@ Actions:
 | --- | --- | --- | --- |
 | `library.section.previous`, `library.section.next` | | Move along the rail. | Yes |
 | `library.section.select` | place (int) | Pick an entry of the rail by its place. | No |
-| `library.open` | tile | Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game. | Yes |
+| `library.open` | tile (a `library.tiles` item, or its tag) | Open a tile: the game's page, its achievements, Recent unlocks, or adding a game, app or emulated game. | Yes |
 | `library.sort.set` | sort | Sort the list. | Yes |
 | `library.store.set` | store, or none | Filter the list by store. | No |
 | `library.search` | text | Search the library. | No |
@@ -99,15 +103,16 @@ Feeds:
 | ID | Gives |
 | --- | --- |
 | `gamepass.loading` | The catalog is loading. |
-| `gamepass.front` | The featured block: what's leaving and coming. |
+| `gamepass.front` | The featured block: what's leaving and coming. Store games: the feature, then leaving, then coming. |
 | `gamepass.shelves` | The shelves: recommended from the games you play, "Because you played", the curated lists, the biggest genres, every game. |
-| `gamepass.search.results` | The games matching the search, or none while nothing is searched. |
+| `gamepass.games` | The games the shelves show, shelf by shelf, in one list. Store games. |
+| `gamepass.search.results` | The games matching the search, or none while nothing is searched. Store games. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `gamepass.open` | tile | Open a game's page, or a shelf's View all grid. | Yes |
+| `gamepass.open` | tile (a store game) | Open a game's page, or a shelf's View all grid. | Yes |
 | `gamepass.all` | | Open every game in a grid. | Yes |
 | `gamepass.search` | text | Filter the catalog. | No |
 
@@ -120,15 +125,16 @@ Feeds:
 | ID | Gives |
 | --- | --- |
 | `store.loading` | The shelves are loading. |
-| `store.front` | The featured block, picked from the shelves. |
+| `store.front` | The featured block, picked from the shelves. Store games: the feature, the two spots, then the deals. |
 | `store.sections` | The shelves (each previewing a few games and ending with View all), with the search results above them while there are any. |
+| `store.games` | The games the shelves show (the search results' first), shelf by shelf, in one list. Store games. |
 | `store.search.status` | What the search last did: searching, found how many, or failed. |
 
 Actions:
 
 | ID | Argument | Does | Required |
 | --- | --- | --- | --- |
-| `store.open` | tile | Open a game's page, or a shelf's View all grid. | Yes |
+| `store.open` | tile, or a store game | Open a game's page, or a shelf's View all grid. | Yes |
 | `store.search` | text | Search every store now. | No |
 | `store.search.typed` | text | Search once typing pauses. | No |
 
@@ -138,11 +144,12 @@ Feeds:
 
 | ID | Gives |
 | --- | --- |
-| `friends.people` | Everyone in the list, in order: playing, online, then offline (those with a known last game first). |
-| `friends.playing`, `friends.online`, `friends.offline` | The three groups. |
+| `friends.people` | Everyone in the list, in order: playing, online, then offline (those with a known last game first). Friends. |
+| `friends.playing`, `friends.online`, `friends.offline` | The three groups. Friends. |
 | `friends.filters` | The services the filter offers. |
 | `friends.filter` | The service the list is filtered to, or none. |
-| `friends.selected` | The friend picked. |
+| `friends.selected` | The friend picked. One friend. |
+| `friends.selected.place` | The friend picked: their place in `friends.people`. |
 
 Actions:
 

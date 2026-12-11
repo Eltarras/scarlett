@@ -293,7 +293,7 @@ namespace Scarlett.Tests
         public void AGamesFieldsAreAClosedListOfKnownKinds()
         {
             Assert.Equal(
-                new[] { "art.cover", "art.logo", "art.square", "art.wide", "badge", "installed", "lastPlayed", "playTime", "store", "subtitle", "title" },
+                new[] { "art.cover", "art.icon", "art.logo", "art.square", "art.wide", "badge", "installed", "lastPlayed", "playTime", "store", "subtitle", "title" },
                 GameProjection.Fields.OrderBy(f => f, StringComparer.Ordinal));
 
             var game = new Game
@@ -323,7 +323,8 @@ namespace Scarlett.Tests
             }
             Assert.Equal("Alpha", projection.Text(game, "title"));
             Assert.Equal("", projection.Text(game, "badge"));
-            Assert.Equal(ItemArt.Wide, projection.Art(game, "art.wide"));
+            Assert.Equal(new ArtSource(ItemArt.Wide, game), projection.Art(game, "art.wide"));
+            Assert.Equal(new ArtSource(ItemArt.Icon, game), projection.Art(game, "art.icon"));
             // Not a game, or not a field: nothing.
             Assert.Equal("", projection.Text("not a game", "title"));
             Assert.Equal("", projection.Text(game, "launchTarget"));

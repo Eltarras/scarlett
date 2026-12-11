@@ -244,8 +244,22 @@ namespace Scarlett.Layout.Rendering
             }
         }
 
-        /// <summary>Runs the action bound to a button on the surface's model; false when none is bound or it had nothing to do.</summary>
-        public bool Run(string button) => Buttons.TryGetValue(button, out var action) && _layout.Model?.Run(action) == true;
+        /// <summary>A list's or a carousel's buttons whose action takes its picked item; null when none does.</summary>
+        internal IReadOnlySet<string>? ItemButtons { get; set; }
+
+        /// <summary>The list's or carousel's picked item, read when a button in <see cref="ItemButtons"/> is pressed.</summary>
+        internal Func<object?>? Picked { get; set; }
+
+        /// <summary>
+        /// Runs the action bound to a button on the surface's model, with the picked item when the action takes it (a list
+        /// of the Library's tiles opens its pick with <c>library.open</c>); false when none is bound or it had nothing to do.
+        /// </summary>
+        public bool Run(string button)
+        {
+            if (!Buttons.TryGetValue(button, out var action) || _layout.Model is not { } model) return false;
+            object? item = ItemButtons != null && ItemButtons.Contains(button) ? Picked?.Invoke() : null;
+            return model.Run(action, item);
+        }
     }
 
     /// <summary>One redraw bound to a feed, live while the piece of the tree it belongs to is.</summary>
