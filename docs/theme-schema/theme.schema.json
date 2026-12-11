@@ -161,13 +161,28 @@
           "type": "string",
           "minLength": 1
         },
+        "launch": {
+          "description": "The file that lays out launch. Relative, with forward slashes.",
+          "type": "string",
+          "minLength": 1
+        },
         "settings": {
           "description": "The file that lays out settings. Relative, with forward slashes.",
           "type": "string",
           "minLength": 1
         },
+        "panel": {
+          "description": "The file that lays out panel. Relative, with forward slashes.",
+          "type": "string",
+          "minLength": 1
+        },
         "game-menu": {
           "description": "The file that lays out game-menu. Relative, with forward slashes.",
+          "type": "string",
+          "minLength": 1
+        },
+        "quick-access": {
+          "description": "The file that lays out quick-access. Relative, with forward slashes.",
           "type": "string",
           "minLength": 1
         },
