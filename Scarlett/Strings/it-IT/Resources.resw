@@ -4178,4 +4178,19 @@ Menu · M    View · V</value>
   <data name="RecoveryBodyDefault" xml:space="preserve">
     <value>È in uso Scarlett Default, quindi non c’è nessun tema da ripristinare.</value>
   </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Selezionato, non in uso</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>Non si è avviato correttamente due volte di seguito</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Riavvia in modalità provvisoria</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Avvia con Scarlett Default, per ripristinare o rimuovere un tema</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>Riavviare Scarlett in modalità provvisoria?</value>
+  </data>
 </root>

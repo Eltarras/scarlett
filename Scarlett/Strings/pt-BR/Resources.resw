@@ -8433,4 +8433,19 @@ Menu · M    Exibir · V</value>
   <data name="RecoveryBodyDefault" xml:space="preserve">
     <value>Scarlett Default está em uso, então não há tema para redefinir.</value>
   </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Selecionado, sem uso</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>Não iniciou corretamente duas vezes seguidas</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Reiniciar no modo de segurança</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Iniciar com o Scarlett Default, para redefinir ou remover um tema</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>Reiniciar o Scarlett no modo de segurança?</value>
+  </data>
 </root>

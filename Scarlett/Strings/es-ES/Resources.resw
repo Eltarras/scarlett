@@ -2662,4 +2662,19 @@
   <data name="RecoveryBodyDefault" xml:space="preserve">
     <value>Se está usando Scarlett Default, así que no hay ningún tema que restablecer.</value>
   </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Seleccionado, sin usar</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>No se inició bien dos veces seguidas</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Reiniciar en modo seguro</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Iniciar con Scarlett Default, para restablecer o quitar un tema</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>¿Reiniciar Scarlett en modo seguro?</value>
+  </data>
 </root>

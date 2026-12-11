@@ -85,9 +85,9 @@ namespace Scarlett.Surfaces
                 rows.Add(new PadRow
                 {
                     Label = entry.Name, Glyph = GlyphTheme, OpensPage = true,
-                    Value = () => entry.InUse ? L10n.Get("InUse") : entry.Listing.Version ?? "",
+                    Value = () => entry.InUse ? L10n.Get(NotDrawn(entry) ? "ThemeSelectedNotInUse" : "InUse") : entry.Listing.Version ?? "",
                     Detail = Byline(entry),
-                    Note = () => HealthText(entry),
+                    Note = () => HealthText(entry) ?? StartText(entry),
                     Invoke = () => OpenThemePage(id),
                 });
             }
@@ -102,8 +102,26 @@ namespace Scarlett.Surfaces
                     Label = L10n.Get("ResetTheme"), Glyph = GlyphReset, Detail = L10n.Format("ResetThemeDescription0", scarlettDefault.Name),
                     Invoke = () => AskToApply(scarlettDefault),
                 });
+            // Safe mode starts with Scarlett Default without changing the selection (step 6), to fix or remove a theme.
+            rows.Add(new PadRow
+            {
+                Label = L10n.Get("RestartInSafeMode"), Glyph = GlyphReset, Detail = L10n.Get("RestartInSafeModeDetail"),
+                Invoke = () => Host.Confirm(PanelSide.Full, L10n.Get("RestartInSafeModeQuestion"), L10n.Get("RestartNow"), ActiveTheme.RestartInSafeMode),
+            });
             return rows.ToArray();
         }
+
+        /// <summary>
+        /// The selected theme isn't the one this start draws (it can't be used, or needs a newer Scarlett): Scarlett Default
+        /// is on screen in its place (ActiveTheme.NotUsedAtStart), so the row doesn't say "In use".
+        /// </summary>
+        private static bool NotDrawn(ThemeEntry entry) =>
+            ActiveTheme.NotUsedAtStart is { } notUsed && notUsed.Id == entry.Id && notUsed.Why != ThemeStartNote.FellBack;
+
+        /// <summary>Why this start left the theme out when its files are fine: it didn't start properly twice in a row.</summary>
+        private static string? StartText(ThemeEntry entry) =>
+            ActiveTheme.NotUsedAtStart is { } notUsed && notUsed.Id == entry.Id && notUsed.Why == ThemeStartNote.FellBack
+                ? L10n.Get("ThemeDidntStartTwice") : null;
 
         /// <summary>"By Ada · Publisher not verified", or "Official".</summary>
         private static string Byline(ThemeEntry entry)
@@ -270,6 +288,12 @@ namespace Scarlett.Surfaces
 
         // ── Import ───────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// A <c>.scarlett-theme</c> file opened from outside Scarlett (ActiveTheme.ImportRequested, through the shell): the
+        /// same check and import page as one chosen in the file browser, with no browser to close afterwards.
+        /// </summary>
+        internal void ImportFile(string path) => CheckFile(path, browser: null);
+
         /// <summary>The file browser, filtered to theme files and opening in Downloads.</summary>
         private void Import()
         {
@@ -280,7 +304,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Checks the archive away from the UI thread (nothing is written), then shows what it found.</summary>
-        private async void CheckFile(string path, PadPanel browser)
+        private async void CheckFile(string path, PadPanel? browser)
         {
             if (_busy) return;
             _busy = true;
@@ -319,7 +343,7 @@ namespace Scarlett.Surfaces
         /// same, another or an older version), what it changes, Install when it can be installed, and its problems (the
         /// first <see cref="ThemePage.MaxProblemsShown"/>, with a count of the rest).
         /// </summary>
-        private void OpenImportPage(ImportPlan plan, string fileName, PadPanel browser)
+        private void OpenImportPage(ImportPlan plan, string fileName, PadPanel? browser)
         {
             var outcome = ThemePage.OutcomeOf(plan);
             string name = PackageManifest.DisplayText(plan.Name) ?? fileName;
@@ -370,7 +394,7 @@ namespace Scarlett.Surfaces
         }
 
         /// <summary>Installs a checked archive away from the UI thread, then offers to apply the theme.</summary>
-        private async void Install(ImportPlan plan, string name, PadPanel page, PadPanel browser)
+        private async void Install(ImportPlan plan, string name, PadPanel page, PadPanel? browser)
         {
             if (_busy) return;
             _busy = true;
@@ -433,7 +457,7 @@ namespace Scarlett.Surfaces
                     Invoke = () =>
                     {
                         page.Back?.Invoke();
-                        browser.Back?.Invoke();
+                        browser?.Back?.Invoke();
                     },
                 },
             };

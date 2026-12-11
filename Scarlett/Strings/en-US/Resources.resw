@@ -8611,4 +8611,24 @@
     <value>Scarlett Default is in use, so there’s no theme to reset.</value>
     <comment>ShellPage.Recovery.cs — recovery panel, when Scarlett Default is in use and selected</comment>
   </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Selected, not in use</value>
+    <comment>ExtensionsSettingsRows.cs — theme row value: selected, but Scarlett Default drawn this start</comment>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>Didn’t start properly twice in a row</value>
+    <comment>ExtensionsSettingsRows.cs — theme row note after start-up fell back</comment>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Restart in safe mode</value>
+    <comment>ExtensionsSettingsRows.cs — row on the Themes page</comment>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Start with Scarlett Default, to reset or remove a theme</value>
+    <comment>ExtensionsSettingsRows.cs — detail under RestartInSafeMode</comment>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>Restart Scarlett in safe mode?</value>
+    <comment>ExtensionsSettingsRows.cs — confirmation for RestartInSafeMode</comment>
+  </data>
 </root>

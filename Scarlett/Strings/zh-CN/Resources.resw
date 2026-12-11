@@ -7171,4 +7171,19 @@
   <data name="RecoveryBodyDefault" xml:space="preserve">
     <value>正在使用 Scarlett Default，没有需要重置的主题。</value>
   </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>已选择，未使用</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>连续两次未能正常启动</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>以安全模式重新启动</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>使用 Scarlett Default 启动，以重置或移除主题</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>以安全模式重新启动 Scarlett？</value>
+  </data>
 </root>

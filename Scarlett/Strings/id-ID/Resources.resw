@@ -8330,4 +8330,19 @@
   <data name="RecoveryBodyDefault" xml:space="preserve">
     <value>Scarlett Default sedang digunakan, jadi tidak ada tema yang perlu diatur ulang.</value>
   </data>
+  <data name="ThemeSelectedNotInUse" xml:space="preserve">
+    <value>Dipilih, tidak digunakan</value>
+  </data>
+  <data name="ThemeDidntStartTwice" xml:space="preserve">
+    <value>Gagal dimulai dengan benar dua kali berturut-turut</value>
+  </data>
+  <data name="RestartInSafeMode" xml:space="preserve">
+    <value>Mulai ulang dalam mode aman</value>
+  </data>
+  <data name="RestartInSafeModeDetail" xml:space="preserve">
+    <value>Mulai dengan Scarlett Default, untuk mengatur ulang atau menghapus tema</value>
+  </data>
+  <data name="RestartInSafeModeQuestion" xml:space="preserve">
+    <value>Mulai ulang Scarlett dalam mode aman?</value>
+  </data>
 </root>
