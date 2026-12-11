@@ -5,6 +5,11 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
 
 ## Unreleased
 
+- **Home shows the game's logo without its name first.** Home briefly showed games' names in plain text before
+  their logos: above the row until the background had loaded, and on each tile until its art was drawn (with the
+  square tiles, the art could also show a moment before its logo). The logo is now looked up at once, a tile's
+  background and logo appear together, and a name only shows when there is no art or logo, or while it is still
+  being downloaded. Reported by Callum on Discord.
 - **Descriptions, screenshots and artwork from LaunchBox's games database.** Turn on **LaunchBox metadata** under
   **Settings → Library → Metadata**, then **Update LaunchBox database** to download it (a few hundred MB, once, then
   kept on the device as a compact index). Games no store describes, emulated games above all, then get LaunchBox's
