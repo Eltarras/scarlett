@@ -280,8 +280,10 @@ namespace Scarlett.Surfaces
 
         private void RefreshPrices()
         {
+            long t = FrameProbe.Stamp();
             UpdateFront();
             _shelves.UpdateBadges(Badge);
+            FrameProbe.AddWorkSince("store:prices", t);
         }
 
         private void OpenViewAll(StoreSection section)

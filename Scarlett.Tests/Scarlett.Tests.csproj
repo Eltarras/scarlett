@@ -35,6 +35,7 @@
     <Compile Include="../Scarlett/Controls/ListEdits.cs" Link="Controls/ListEdits.cs" />
     <Compile Include="../Scarlett/Controls/HintPool.cs" Link="Controls/HintPool.cs" />
     <Compile Include="../Scarlett/Controls/ShelfWindow.cs" Link="Controls/ShelfWindow.cs" />
+    <Compile Include="../Scarlett/Controls/ArtDecode.cs" Link="Controls/ArtDecode.cs" />
     <Compile Include="../Scarlett/Services/Library/LibraryCatalog.cs" Link="Library/LibraryCatalog.cs" />
     <Compile Include="../Scarlett/Services/Library/StorageCatalog.cs" Link="Library/StorageCatalog.cs" />
     <Compile Include="../Scarlett/Services/LaunchIdentity.cs" Link="Services/LaunchIdentity.cs" />

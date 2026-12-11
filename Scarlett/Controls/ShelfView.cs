@@ -59,9 +59,16 @@ namespace Scarlett.Controls
         // art it brings into view already decoded. Worked out again by every UpdateArtwork; emptied when the art is released.
         private readonly Queue<Tile> _ahead = new();
         private bool _headerAhead, _aheadQueued;
-        // How many tiles' art one idle turn starts: each is a decode and, once that lands, a new picture to draw. Turns are
-        // at least a frame apart, so the pictures they start don't all land in the same frame.
-        private const int AheadPerTurn = 3;
+        // The header has been made active (its art shown) since the shelves last went inactive. It then keeps its art
+        // while focus goes down the shelves, until the shelves go inactive (HideArtwork, SetActive) or it goes (ShowHeader):
+        // its feature picture is the biggest on the page (1280 wide), and releasing it as it scrolled out made every move
+        // back up to the top decode it and its cards again, all landing in the frames right after that press.
+        private bool _headerShown;
+        // How many tiles' art one idle turn starts: each is a decode and, once that lands, a new picture to upload and draw,
+        // and the pictures one turn starts tend to land in the same frame (the frames +2 to +4 after a press, where the
+        // walk saw 10-20 ms draws with no layout). Turns are at least a frame apart, so two per turn keeps that frame's
+        // uploads small; a row's worth still comes in well within the time between two presses.
+        private const int AheadPerTurn = 2;
         private static readonly TimeSpan AheadGap = TimeSpan.FromMilliseconds(16);
         private DispatcherQueueTimer? _aheadTimer;
         private bool _active = true, _artworkQueued;
@@ -130,7 +137,7 @@ namespace Scarlett.Controls
             _hasHeader = _inHeader = available;
             _header.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
             if (available) ScrollToHeader();
-            else _header.SetActive(false);
+            else ActivateHeader(false);
             UpdateRing(false, scroll: false);
             QueueArtwork();
         }
@@ -225,13 +232,28 @@ namespace Scarlett.Controls
             _active = active;
             if (active) QueueArtwork();
             else if (!keepArtwork) HideArtwork();
-            else _header?.SetActive(false, keepArtwork: true);
+            else
+            {
+                // Its art stays decoded; it is made active again (art it doesn't have yet started) once it is in or next to the view.
+                _header?.SetActive(false, keepArtwork: true);
+                _headerShown = false;
+            }
         }
 
         private void HideArtwork()
         {
-            _header?.SetActive(false);
+            ActivateHeader(false);
             HideShelfArtwork();
+        }
+
+        /// <summary>Shows or releases the header's art, and notes which (<see cref="_headerShown"/>).</summary>
+        private void ActivateHeader(bool active)
+        {
+            if (_header == null) return;
+            long t = FrameProbe.Stamp();
+            _header.SetActive(active);
+            _headerShown = active;
+            FrameProbe.AddWorkSince(active ? "shelf:header-on" : "shelf:header-off", t);
         }
 
         private void HideShelfArtwork()
@@ -261,7 +283,12 @@ namespace Scarlett.Controls
         private void UpdateArtwork()
         {
             double height = _scroll.ViewportHeight;
-            if (height <= 0) return;
+            if (height <= 0)
+            {
+                // Counted so a walk shows it: not laid out yet, so no art is shown or released.
+                FrameProbe.AddWork("shelf:realize-unsized", 0);
+                return;
+            }
             long t = FrameProbe.Stamp();
             var spans = new (double Top, double Height)[_data.Count];
             for (int r = 0; r < _data.Count; r++)
@@ -275,9 +302,10 @@ namespace Scarlett.Controls
             {
                 double top = _header.TransformToVisual(_scroll).TransformPoint(new Point()).Y;
                 bool seen = top < height && top + _header.ActualHeight > 0;
-                // The header is the row above the top row: next to the view while the top row is in it.
-                _headerAhead = !seen && rows is (0, _);
-                if (!_headerAhead) _header.SetActive(seen);
+                // The header is the row above the top row: next to the view while the top row is in it. Once shown it
+                // keeps its art (see _headerShown), so it is only ever started here, never released.
+                _headerAhead = !seen && !_headerShown && rows is (0, _);
+                if (seen && !_headerShown) ActivateHeader(true);
             }
             else _headerAhead = false;
 
@@ -312,8 +340,16 @@ namespace Scarlett.Controls
                 tile.Artwork.Hide();
                 return true;
             });
+            int started = 0;
             foreach (var tile in now)
-                if (_visible.Add(tile)) ShowArt(tile);
+                if (_visible.Add(tile))
+                {
+                    ShowArt(tile);
+                    started++;
+                }
+            // How many pictures in view had to be started here rather than ahead (a count, not ms): each lands a frame
+            // or two later as a picture to upload.
+            if (started > 0) FrameProbe.AddWork("shelf:art-in-view#", started);
             _ahead.Clear();
             foreach (var tile in ahead)
                 if (!_visible.Contains(tile)) _ahead.Enqueue(tile);
@@ -361,7 +397,7 @@ namespace Scarlett.Controls
             if (_headerAhead)
             {
                 _headerAhead = false;
-                if (_hasHeader) _header?.SetActive(true);
+                if (_hasHeader && !_headerShown) ActivateHeader(true);
             }
             int started = 0;
             while (started < AheadPerTurn && _ahead.TryDequeue(out var tile))
@@ -440,7 +476,9 @@ namespace Scarlett.Controls
             var artwork = new CardArtwork(
                 () => item.OpensList || (ranked && rank == null) ? System.Threading.Tasks.Task.FromResult<string?>(null)
                     : ArtworkService.StoreArtAsync(url, item.Title, ranked ? ArtKind.Cover : ArtKind.Landscape, cacheKey, useFallback),
-                (int)width * 2, image => art.Source = image);
+                (int)width * 2, image => art.Source = image,
+                // The art fills the card inside its ring: decoded at the size it is drawn at, not at twice the card's width.
+                fill: () => CardArtwork.Slot(inner));
             // Some store files download successfully but WinUI cannot decode them.
             art.ImageFailed += (_, _) =>
             {
@@ -466,6 +504,9 @@ namespace Scarlett.Controls
 
         private void UpdateRing(bool animate, bool scroll = true)
         {
+            // Laps (frame probe): moving the ring and glow, telling the page the focused art changed (the ambient
+            // backdrop), and scrolling the focused tile into view. Each press's shelf:step is mostly these.
+            long t = FrameProbe.Stamp();
             _header?.SetRingVisible(_ringVisible && _inHeader);
             // Only the tile that had the ring and the one getting it change: re-brushing every tile on every move made
             // the whole page re-render.
@@ -484,9 +525,13 @@ namespace Scarlett.Controls
                 }
                 _ringed = ringed;
             }
+            FrameProbe.AddWorkSince("shelf:ring", t);
+            t = FrameProbe.Stamp();
             NotifyArt();
+            FrameProbe.AddWorkSince("shelf:notify", t);
             if (scroll && !_inHeader && _row < _data.Count && _col < _data[_row].Tiles.Count)
             {
+                t = FrameProbe.Stamp();
                 var tile = _data[_row].Tiles[_col].Border;
                 // Only scroll sideways when the tile is cut off, so landing on a row never shifts it.
                 // The row reaches past the page margin on both sides; "visible" still means inside the margins.
@@ -507,6 +552,7 @@ namespace Scarlett.Controls
                     AnimationDesired = animate, VerticalAlignmentRatio = 0.3,
                     HorizontalAlignmentRatio = fullyVisible ? double.NaN : ratio,
                 });
+                FrameProbe.AddWorkSince("shelf:bring", t);
             }
         }
 
@@ -533,7 +579,9 @@ namespace Scarlett.Controls
         {
             if (_inHeader && _header != null)
             {
+                long h = FrameProbe.Stamp();
                 var exit = _header.Handle(b);
+                FrameProbe.AddWorkSince("shelf:header-step", h);
                 if (exit == FrontExit.Search) return false;
                 if (exit == FrontExit.Shelves && _data.Count > 0)
                 {
@@ -547,7 +595,11 @@ namespace Scarlett.Controls
             }
             if (_data.Count == 0) return b is not (PadButton.Left or PadButton.Up);
             // Scrolled away with touch or the mouse? The highlight jumps to what's on screen first.
-            if (b is PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down && !IsOnScreen(_row, _col) && FindOnScreen() is (int vr, int vc))
+            long find = FrameProbe.Stamp();
+            bool away = b is PadButton.Left or PadButton.Right or PadButton.Up or PadButton.Down && !IsOnScreen(_row, _col);
+            var onScreen = away ? FindOnScreen() : null;
+            FrameProbe.AddWorkSince(away ? "shelf:find" : "shelf:onscreen", find);
+            if (onScreen is (int vr, int vc))
             {
                 _row = vr; _col = vc;
                 UiSound.Play(ElementSoundKind.Focus);
@@ -568,7 +620,7 @@ namespace Scarlett.Controls
                     {
                         // The header is about to slide in: its art shows from the glide's first frame, as it did when each frame checked.
                         _glidingToHeader = true;
-                        _header?.SetActive(true);
+                        if (!_headerShown) ActivateHeader(true);
                     }
                     ScrollToHeader(animate: true);
                     break;
@@ -577,7 +629,9 @@ namespace Scarlett.Controls
                 case PadButton.A when Current != null: Activated?.Invoke(Current); return true;
                 default: return true;
             }
+            long sound = FrameProbe.Stamp();
             UiSound.Play(ElementSoundKind.Focus);
+            FrameProbe.AddWorkSince("shelf:sound", sound);
             UpdateRing(true);
             return true;
         }
