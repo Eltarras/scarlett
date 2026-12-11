@@ -139,8 +139,6 @@ namespace Scarlett.Services
         private DateTime? _gameGoneAt;
         /// <summary>How many <see cref="GameRunning"/> asks in a row found the game gone.</summary>
         private int _goneAsks;
-        /// <summary>Asks in a row without the game that count as it having closed (~10 s at the 2 s cadence).</summary>
-        private const int GoneAsks = 5;
         /// <summary>How long the game may be gone (with nothing else starting it) before the launch counts as failed.</summary>
         private static readonly TimeSpan GoneFor = TimeSpan.FromSeconds(12);
 
@@ -271,16 +269,14 @@ namespace Scarlett.Services
 
         /// <summary>
         /// True while any of the game's own processes is running. Asked every couple of seconds once the game is handed
-        /// over; gone at <see cref="GoneAsks"/> asks in a row (~10 s) is the game ending (the shell returns to Home on
-        /// the same rule): game.exited. A game can hand its process over to a new one for a few seconds while it starts
-        /// or switches display mode (Cyberpunk 2077 through REDprelauncher does), so a short gap is not the end.
+        /// over; gone at two asks in a row is the game ending (the shell returns to Home on the same rule): game.exited.
         /// </summary>
         public bool GameRunning()
         {
             bool running = Snapshot().Any(p => p.IsGame && p.Launcher == null);
             _goneAsks = running ? 0 : _goneAsks + 1;
             if (_goneAsks == 1) DebugLogger.Log($"[Launch] {_game.Name}: no game process seen");
-            if (_goneAsks == GoneAsks) HostApi.HostEvents.GameExited(_game);
+            if (_goneAsks == 2) HostApi.HostEvents.GameExited(_game);
             return running;
         }
 
@@ -441,14 +437,25 @@ namespace Scarlett.Services
             DateTime launcherWindowSeen = default;
             _progressDialog = null;
             _xboxScreen = false;
+            _minimizedGameWindow = IntPtr.Zero;
             var now = DateTime.UtcNow;
             var visible = new HashSet<IntPtr>();
             var others = new List<IntPtr>();
 
             EnumWindows((hwnd, _) =>
             {
-                if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
                 GetWindowThreadProcessId(hwnd, out uint pid);
+                if (IsIconic(hwnd))
+                {
+                    // The game's own window minimized while the launch was still going (a game can minimize itself
+                    // switching to full screen; Cyberpunk 2077 does): an iconic window is invisible to everything
+                    // below, so it is noted here and the loading screen brings it back — waiting for a hand-over to
+                    // a window nobody can see would never end.
+                    if (gamePids.Contains(pid) || (HostedAppProcess(hwnd) is uint hostedMin && gamePids.Contains(hostedMin)))
+                        _minimizedGameWindow = hwnd;
+                    return true;
+                }
+                if (!IsWindowVisible(hwnd)) return true;
                 if (!gamePids.Contains(pid) && HostedAppProcess(hwnd) is uint hosted) pid = hosted;
                 bool fromGame = gamePids.Contains(pid);
                 bool fromLauncher = launcherPids.TryGetValue(pid, out var launcherName);
@@ -595,6 +602,11 @@ namespace Scarlett.Services
 
         /// <summary>Launcher / splash windows seen in the last poll (everything that isn't the game's own window).</summary>
         public IReadOnlyList<IntPtr> OtherWindows { get; private set; } = Array.Empty<IntPtr>();
+
+        private IntPtr _minimizedGameWindow;
+
+        /// <summary>The game's own window, minimized while the launch was going (seen in the last poll), if any.</summary>
+        public IntPtr MinimizedGameWindow => _minimizedGameWindow;
 
         /// <summary>Keep detected launchers below the loading surface without changing focus.</summary>
         public static void PushBehind(IEnumerable<IntPtr> windows)

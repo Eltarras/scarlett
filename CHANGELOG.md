@@ -9,10 +9,9 @@ release tags are `v<version>` (for example `v0.1.0`), which the in-app update ch
   **Launch via GOG** option: when it's on, GOG games start through GOG Galaxy, which syncs their cloud saves and
   checks their updates first. Games start through their own program, as before, when GOG Galaxy isn't installed;
   options set under **Game options** don't apply when a game starts through Galaxy.
-- **A game that restarts while it starts is no longer mistaken for closed.** Some games hand their process over to a
-  new one for a few seconds while they start (Cyberpunk 2077 through GOG Galaxy does). Scarlett waited only about
-  four seconds for the old one to come back, then decided the game had closed and came to the front over it. It now
-  waits about ten seconds, and counts the game's window still being up as the game running.
+- **A game that minimizes itself while it starts comes back to the front.** Cyberpunk 2077 can minimize its own
+  window while it switches to full screen; the loading screen then waited for a window it could never see, and the
+  game sat in the background. Scarlett now brings the window back.
 
 ## 0.2.5 (2026-12-11)
 

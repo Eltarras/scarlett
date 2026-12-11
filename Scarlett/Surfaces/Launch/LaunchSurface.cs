@@ -141,6 +141,7 @@ namespace Scarlett.Surfaces
             string? failure = null;
             string lastStep = "";
             var coveredBy = new HashSet<IntPtr>();
+            bool saidMinimized = false;
             LaunchMonitor? monitor = null;
             // Apps have no launchers or anti-cheat to hide, so their loading screen never holds the front: it steps aside
             // for whatever the player (or the app) brings up, and gives up soon if nothing shows.
@@ -186,7 +187,7 @@ namespace Scarlett.Surfaces
                         ReleaseLoadingWindow();
                         DebugLogger.Log($"[Launch] {g.Name} is up; handing over");
                         NoteProgram(g, monitor.GameProgram);
-                        ReturnHomeWhenClosed(monitor, g, launchId, stage.GameWindow);
+                        ReturnHomeWhenClosed(monitor, g, launchId);
                         await Task.Delay(300);
                         break;
                     }
@@ -228,6 +229,19 @@ namespace Scarlett.Surfaces
                     if (_surfaced == IntPtr.Zero)
                     {
                         LaunchMonitor.PushBehind(monitor.OtherWindows);
+                        // The game's own window minimized while the launch was going (Cyberpunk 2077 minimizes itself
+                        // switching to full screen): nothing below can see an iconic window, so the hand-over would
+                        // never come and the game would sit in the background. Bring it back.
+                        var minimized = monitor.MinimizedGameWindow;
+                        if (minimized != IntPtr.Zero)
+                        {
+                            if (!saidMinimized)
+                            {
+                                DebugLogger.Log($"[Launch] {g.Name}: its window is minimized while starting; restoring it");
+                                saidMinimized = true;
+                            }
+                            LaunchMonitor.BringToFront(minimized);
+                        }
                         if (_loadingPageIndex >= 0)
                         {
                             if (_loadingSurface?.IsOnScreen == true)
@@ -350,11 +364,10 @@ namespace Scarlett.Surfaces
         private int _launchId;
 
         /// <summary>When the game closes, come back to the Home screen (not the page you launched from).</summary>
-        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId, IntPtr gameWindow)
+        private async void ReturnHomeWhenClosed(LaunchMonitor monitor, Game g, int launchId)
         {
             await Task.Delay(TimeSpan.FromSeconds(10));
             int notRunning = 0;
-            bool saidWindowKeptIt = false;
             while (launchId == _launchId)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2));
@@ -363,18 +376,8 @@ namespace Scarlett.Surfaces
                 catch { running = true; }
                 // The window handed over may have been a launcher's; the game it starts is noted once it's in front.
                 if (running && launchId == _launchId) NoteProgram(g, monitor.ForegroundProgram());
-                // The game's window still up means the game is there, whatever the process list says for the moment:
-                // a game can hand its process over to a new one for a few seconds while it starts.
-                bool keptByWindow = !running && LaunchMonitor.IsAlive(gameWindow);
-                if (keptByWindow)
-                {
-                    if (!saidWindowKeptIt) DebugLogger.Log($"[Launch] {g.Name}: no game process seen, but its window is up");
-                    saidWindowKeptIt = true;
-                    running = true;
-                }
-                else saidWindowKeptIt = false;
                 notRunning = running ? 0 : notRunning + 1;
-                if (notRunning < 5) continue; // gone for ~10 s (a game restarting into another process is not closed)
+                if (notRunning < 2) continue; // gone for ~4 s (not just restarting into another process)
                 if (launchId != _launchId) return;
                 DebugLogger.Log($"[Launch] {g.Name} closed; returning to Home");
                 _host.GoTo("home");
