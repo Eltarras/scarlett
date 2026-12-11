@@ -564,20 +564,34 @@ namespace Scarlett.Tests
             Check("search for the same", () => h.Model.Run(LibraryViewModel.Search, "al"));
             Check("clear the search", () => h.Model.Run(LibraryViewModel.Search, ""));
             Check("open a tile", () => h.Model.Run(LibraryViewModel.Open, h.Model.List().Tiles[0].Tag));
-            h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 4)));
-            Check("lay out with a game's unlocks", () => h.Model.LayOut());
+            // The library changes outside the model first and the lay-out follows, as in the app: the model compares with
+            // what it last told, since the feeds read the library live (and the Achievements tiles read this very list).
+            Check("lay out with a game's unlocks", () =>
+            {
+                h.Achievements!.Add((h.Games[0], Summary(h.Games[0], 1, 4)));
+                h.Model.LayOut();
+            });
             h.Show(LibraryViewModel.Achievements);
             Check("Achievements' progress moves on", () =>
             {
                 h.Achievements![0] = (h.Achievements[0].Game, Summary(h.Achievements[0].Game, 5, 10));
                 h.Model.LayOut();
             });
-            h.Downloads = 2;
-            Check("lay out with downloads", () => h.Model.LayOut());
-            h.Games.Add(Game("Echo", GameSource.Gog, lastPlayed: 40));
-            Check("lay out with a new game", () => h.Model.LayOut());
-            h.Hidden.Clear();
-            Check("lay out with nothing hidden", () => h.Model.LayOut());
+            Check("lay out with downloads", () =>
+            {
+                h.Downloads = 2;
+                h.Model.LayOut();
+            });
+            Check("lay out with a new game", () =>
+            {
+                h.Games.Add(Game("Echo", GameSource.Gog, lastPlayed: 40));
+                h.Model.LayOut();
+            });
+            Check("lay out with nothing hidden", () =>
+            {
+                h.Hidden.Clear();
+                h.Model.LayOut();
+            });
             h.Model.ShowNext(LibraryViewModel.Apps);
             Check("lay out on the entry asked for", () => h.Model.LayOut());
         }

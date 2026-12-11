@@ -318,7 +318,9 @@ split into smaller ones later without breaking layouts that use the large one.
   gives the placement shown since the last `Refresh` (what Home draws), not the setting as it is now. The Library's
   model raises it the same way (step 5), for every action and `LayOut`; its counts, tiles and stores read the library
   as it is, so they are compared by value (the tiles by their keys, progress and shape) and announced when an action
-  or a lay-out finds them changed.
+  or a lay-out finds them changed. Since the library has already changed when `LayOut` is called, the comparison is
+  with the values as last told, kept only while something listens (the rail, its counts, the picked entry's listing
+  and the stores), not with the library as it is at the call.
 - **Item fields.** A template is drawn for one item of a feed (a game, a title, a store game, a friend). It binds to
   named fields of that item: `title`, `subtitle`, `art.cover`, `art.wide`, `art.square`, `art.logo`, `art.icon` (an
   app's own icon alone on a clear square; none for a game), `badge`, `installed`, `store`, `playTime`, `lastPlayed`. One projection per item type gives the fields; the names are the same
@@ -803,9 +805,11 @@ warm-up and its focus code, and the tests that hold its moves.
    on from the frame's content (Up reaches Power), so name only what the old code did. The tests that held the old
    entry read the layout's graph instead (`FocusManagerTests.LibraryGraph`, in `DevelopmentShellTests` too), with every
    assertion kept.
-7. **`FeedChanged`.** In the screen's model, note the feeds' values before each action and each outside call that
-   changes it (`LayOut`, `Refresh`), only while something listens (`HasFeedListeners`), and announce each feed that
-   differs once, after the model is consistent again. A feed read live from the library is compared by value.
+7. **`FeedChanged`.** In the screen's model, compare the feeds' values after each action and each outside call that
+   changes it (`LayOut`, `Refresh`) with the values as last told, kept only while something listens
+   (`HasFeedListeners`), and announce each feed that differs once, after the model is consistent again. A feed read
+   live from the library is compared by value, and with what was told rather than what is read at the call: the
+   library has changed by then.
 8. **Tests.** The layout loads, validates and resolves with no problems and to the XAML's former numbers, in its order;
    every part and smart primitive is placed once; the last resort equals the layout, regions, moves, actions and start
    included, and passes the check; the check rejects a piece left out, placed twice, or a region under another ID; the

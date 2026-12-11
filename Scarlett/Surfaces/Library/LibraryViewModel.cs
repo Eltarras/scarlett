@@ -344,27 +344,46 @@ namespace Scarlett.Surfaces
 
         // ── Change notice ───────────────────────────────────────────────
 
-        /// <summary>The feeds' values before a change, to compare with after it; null when nothing listens, so nothing is noted.</summary>
+        /// <summary>The feeds' values as a listener was last told them, to compare a change with.</summary>
         private sealed record Values(IReadOnlyList<string> Sections, string? Section, Dictionary<string, int> Counts, LibraryListing Tiles, LibrarySort Sort,
             GameSource? Store, List<GameSource?> Stores);
 
-        private Values? Note() => HasFeedListeners ? new Values(Sections, Section, Counts(), List(), Sort, StoreFilter, Stores()) : null;
+        /// <summary>
+        /// The values as last told, kept only while something listens: the rail's IDs, one count per entry, the picked
+        /// entry's listing (the tiles the grid was last told of, not the library) and the stores. Forgotten as soon as a
+        /// change finds nobody listening.
+        /// </summary>
+        private Values? _told;
+
+        private Values Now() => new(Sections, Section, Counts(), List(), Sort, StoreFilter, Stores());
 
         /// <summary>
-        /// Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent.
-        /// The counts, the tiles and the stores read the library as it is, so they are compared by value: the tiles count
-        /// as changed when they list other tiles (by <see cref="TileKey"/>), other progress, or in another shape.
+        /// What a change is compared with: the values as last told, since the counts, the tiles and the stores read the
+        /// library live and it may have changed outside the model before the change (a lay-out is called after it has),
+        /// or the values now when nothing was told yet. Null when nothing listens, so nothing is noted or kept.
+        /// </summary>
+        private Values? Note()
+        {
+            if (!HasFeedListeners) return _told = null;
+            return _told ??= Now();
+        }
+
+        /// <summary>
+        /// Announces each feed whose value differs from <paramref name="before"/>, once, now that the model is consistent,
+        /// and keeps the values as told. The counts, the tiles and the stores are compared by value: the tiles count as
+        /// changed when they list other tiles (by <see cref="TileKey"/>), other progress, or in another shape.
         /// </summary>
         private void Tell(Values? before)
         {
             if (before == null) return;
-            if (!before.Sections.SequenceEqual(Sections)) Announce(SectionsFeed);
-            if (before.Section != Section) Announce(SectionFeed);
-            if (!SameCounts(before.Counts, Counts())) Announce(CountsFeed);
-            if (!SameTiles(before.Tiles, List())) Announce(TilesFeed);
-            if (before.Sort != Sort) Announce(SortFeed);
-            if (before.Store != StoreFilter) Announce(StoreFeed);
-            if (!before.Stores.SequenceEqual(Stores())) Announce(StoresFeed);
+            var now = _told = Now();
+            if (!before.Sections.SequenceEqual(now.Sections)) Announce(SectionsFeed);
+            if (before.Section != now.Section) Announce(SectionFeed);
+            if (!SameCounts(before.Counts, now.Counts)) Announce(CountsFeed);
+            if (!SameTiles(before.Tiles, now.Tiles)) Announce(TilesFeed);
+            if (before.Sort != now.Sort) Announce(SortFeed);
+            if (before.Store != now.Store) Announce(StoreFeed);
+            if (!before.Stores.SequenceEqual(now.Stores)) Announce(StoresFeed);
         }
 
         /// <summary>The same entries in the same order, with the same counts.</summary>
