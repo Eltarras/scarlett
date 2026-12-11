@@ -549,9 +549,12 @@ namespace Scarlett.Pages
         /// <summary>A view has faded out: it goes out of reach of touches, and the shield comes down with the last one.</summary>
         private void TabFadedOut(int view)
         {
+            // The handler only; what the move costs XAML (a grid dropping its tiles) comes in the layout after it.
+            long t = FrameProbe.Stamp();
             _viewShifts[view].X = TabFar;
             // A view asked for again before it had gone doesn't report: the one that went out for it does.
             if (!_viewFades.Any(fade => fade.FadingOut)) TabShield.IsHitTestVisible = false;
+            FrameProbe.AddWorkSince("tab:away", t);
         }
 
         // A tab whose icon is its name in two lines (NavTab.Words): the letters' size.
@@ -623,9 +626,25 @@ namespace Scarlett.Pages
             _tabDot?.Move(button, animate);
         }
 
-        private string? _footerKey;
+        /// <summary>The hints the footer shows now, as asked for (glyph and words): it is touched only when they change.</summary>
+        private readonly List<(string Glyph, string Label)> _footerShown = new();
+        /// <summary>FooterHints' children, in order, as the hints that are in them.</summary>
+        private readonly List<FooterHint> _footerViews = new();
+        /// <summary>Every hint built, shown or not: cleared with the theme's colours (below) and the pad's faces (OnPadFaceChanged).</summary>
+        private readonly HintPool<FooterHint> _footerHints = new(BuildFooterHint, (hint, label) => hint.Label.Text = label);
+        private (Windows.UI.Color, Windows.UI.Color) _footerInk;
+
+        /// <summary>One footer hint's elements: the panel in FooterHints, and its words.</summary>
+        private sealed record FooterHint(StackPanel View, TextBlock Label);
 
         private void UpdateFooter()
+        {
+            long t = FrameProbe.Stamp();
+            UpdateFooterHints();
+            FrameProbe.AddWorkSince("footer", t);
+        }
+
+        private void UpdateFooterHints()
         {
             var hints = new List<(string, string)>();
             if (InContent && CursorOnSearch)
@@ -637,49 +656,37 @@ namespace Scarlett.Pages
             hints.Add(("≡", L10n.Get("Options")));
             hints.Add(("⧉", L10n.Get("System")));
             // Called on every move: touch the footer only when its hints change, and then only the hints that did.
-            // Moving between a game that can be closed and one that can't changes one hint and a label; building
-            // every hint again for that cost a frame.
-            var key = string.Join("\u0001", hints.Select(h => h.Item1 + "\u0002" + h.Item2));
-            if (key == _footerKey) return;
-            _footerKey = key;
+            if (_footerShown.SequenceEqual(hints)) return;
+            _footerShown.Clear();
+            _footerShown.AddRange(hints);
             // Hints drawn in a theme's colours don't outlive it.
             var ink = (Palette.TextSecondary, Palette.LightAt(Theming.Opacity.Glyph));
             if (ink != _footerInk)
             {
                 _footerInk = ink;
-                FooterHints.Children.Clear();
-                _footerSlots.Clear();
+                ForgetFooterHints();
             }
-            for (int i = 0; i < hints.Count; i++)
-            {
-                var (glyph, label) = hints[i];
-                // A hint that went away: what follows it moves up.
-                if (i + 1 < _footerSlots.Count && _footerSlots[i].Glyph != glyph && _footerSlots[i + 1].Glyph == glyph) RemoveFooterSlot(i);
-                if (i < _footerSlots.Count && _footerSlots[i].Glyph == glyph)
-                {
-                    if (_footerSlots[i].Label.Text != label) _footerSlots[i].Label.Text = label;
-                    continue;
-                }
-                var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
-                var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                hint.Children.Add(PadPanel.Glyph(glyph));
-                hint.Children.Add(text);
-                // A new hint goes in before the one that is still there; otherwise it takes the place of the one that isn't.
-                bool insert = i < _footerSlots.Count && i + 1 < hints.Count && hints[i + 1].Item1 == _footerSlots[i].Glyph;
-                if (i < _footerSlots.Count && !insert) RemoveFooterSlot(i);
-                FooterHints.Children.Insert(i, hint);
-                _footerSlots.Insert(i, (glyph, text));
-            }
-            while (_footerSlots.Count > hints.Count) RemoveFooterSlot(_footerSlots.Count - 1);
+            // Each tab switch brings another set of hints: they come back as they were built (HintPool), and only
+            // the ones that differ from what is showing are taken out of the footer or put in.
+            PanelOrder.Match(_footerViews, _footerHints.Take(hints),
+                i => FooterHints.Children.RemoveAt(i), (i, hint) => FooterHints.Children.Insert(i, hint.View));
         }
 
-        private readonly List<(string Glyph, TextBlock Label)> _footerSlots = new();
-        private (Windows.UI.Color, Windows.UI.Color) _footerInk;
-
-        private void RemoveFooterSlot(int index)
+        private static FooterHint BuildFooterHint(string glyph, string label)
         {
-            FooterHints.Children.RemoveAt(index);
-            _footerSlots.RemoveAt(index);
+            var text = new TextBlock { Text = label, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), VerticalAlignment = VerticalAlignment.Center };
+            var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            hint.Children.Add(PadPanel.Glyph(glyph));
+            hint.Children.Add(text);
+            return new FooterHint(hint, text);
+        }
+
+        /// <summary>Empty the footer and drop every hint built: the next update builds them again.</summary>
+        private void ForgetFooterHints()
+        {
+            FooterHints.Children.Clear();
+            _footerViews.Clear();
+            _footerHints.Clear();
         }
 
         // ── PlayStation faces ───────────────────────────────────────────
@@ -714,11 +721,10 @@ namespace Scarlett.Pages
             DispatcherQueue.TryEnqueue(() =>
             {
                 ApplyButtonFaces();
-                // The footer caches its hint glyphs by key, and a PlayStation "A" and an Xbox "A"
+                // The footer keeps its hints by glyph and words, and a PlayStation "A" and an Xbox "A"
                 // spell the same: rebuild it rather than compare again.
-                FooterHints.Children.Clear();
-                _footerSlots.Clear();
-                _footerKey = null;
+                ForgetFooterHints();
+                _footerShown.Clear();
                 UpdateFooter();
             });
         }

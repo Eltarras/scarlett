@@ -30,9 +30,21 @@ namespace Scarlett.Surfaces
         private readonly FriendsViewModel _model;
 
         private readonly List<Border> _rows = new();
+        /// <summary>Each row's status line ("Hades · 3 h ago") and the words it shows, so a time can change in place.</summary>
+        private readonly List<(TextBlock View, string Text)> _statuses = new();
         private ScrollViewer? _scroll;
         private Grid? _spotlight;
+        /// <summary>The spotlight's line under the friend's name, and the words it shows.</summary>
+        private TextBlock? _spotlightStatus;
+        private string? _spotlightStatusText;
         private string? _builtKey;
+
+        // The selected row's look, set on the rows that change rather than on every row each time.
+        private int _ringRow = -1, _fillRow = -1;
+        private SolidColorBrush? _fill;
+        private Windows.UI.Color _fillColor;
+        /// <summary>The list that already follows the selection once it has a size (one Loaded handler per list).</summary>
+        private ScrollViewer? _followOnLoad;
 
         public FriendsSurface(IShellHost host, FriendsFeed feed, Grid view)
         {
@@ -42,7 +54,7 @@ namespace Scarlett.Surfaces
             _model = new FriendsViewModel(() => feed.People, host.OpenTitle, host.OpenUri);
             feed.Changed += () =>
             {
-                if (_host.IsShowing(this)) Build();
+                if (_host.IsShowing(this)) Show();
                 else _host.WarmSoon(this);
             };
         }
@@ -53,18 +65,63 @@ namespace Scarlett.Surfaces
 
         public void Activate()
         {
+            long t = FrameProbe.Stamp();
             if (!_feed.Loaded) _feed.RefreshSoon();
-            // Rebuilding the page (rows, avatars) on every visit cost 100+ ms at low power: only when what it shows changed.
-            if (_builtKey != _model.ContentKey(RelativeTime.AgoLower) || _view.Children.Count == 0) Build();
+            Show();
             _ = _feed.RefreshAsync();
+            FrameProbe.AddWorkSince("friends:activate", t);
         }
 
         public void Deactivate() { }
 
         // With the friends Scarlett already has: the lists themselves are only asked for when the tab is opened.
+        // Times are left for Show, as they are out of date again by the time the tab is opened.
         public void Warm()
         {
-            if (_builtKey != _model.ContentKey(RelativeTime.AgoLower) || _view.Children.Count == 0) Build();
+            if (!IsBuilt()) Build();
+        }
+
+        /// <summary>
+        /// The page up to date for showing. Rebuilding it (rows, avatars) cost 100+ ms at low power, so only when what it
+        /// shows changed; times alone ("5 minutes ago" becoming "7 minutes ago", which made nearly every visit rebuild)
+        /// change only the words of the lines that have them.
+        /// </summary>
+        private void Show()
+        {
+            if (!IsBuilt()) { Build(); return; }
+            _model.Refresh(); // the same friends in the same order (the key says so), with their latest times
+            UpdateTimes();
+        }
+
+        /// <summary>Built, and from the friends as they are now (all but their times).</summary>
+        private bool IsBuilt() => _builtKey == BuiltKey() && _view.Children.Count > 0;
+
+        /// <summary>
+        /// What the page is built from: the friends and their order (FriendsViewModel.ContentKey, without times), and
+        /// whether the friends have been asked for and any service answered (the spotlight's message when there are none).
+        /// </summary>
+        private string BuiltKey() => $"{_feed.Loaded}|{_feed.AnyLinked}|{_model.ContentKey()}";
+
+        /// <summary>Set the words of the time-bearing lines that read differently now, on the page as built.</summary>
+        private void UpdateTimes()
+        {
+            var people = _model.List;
+            for (int i = 0; i < _statuses.Count && i < people.Count; i++)
+            {
+                string text = StatusLine(people[i]);
+                if (text == _statuses[i].Text) continue;
+                _statuses[i].View.Text = text;
+                _statuses[i] = (_statuses[i].View, text);
+            }
+            if (_spotlightStatus is { } line && _model.Selected is Person p)
+            {
+                string text = SpotlightLine(p);
+                if (text != _spotlightStatusText)
+                {
+                    line.Text = text;
+                    _spotlightStatusText = text;
+                }
+            }
         }
 
         public bool HandleInput(PadButton button)
@@ -99,29 +156,58 @@ namespace Scarlett.Surfaces
             hints.Add(("B", L10n.Get("Home")));
         }
 
+        /// <summary>
+        /// The selected row's ring (while the cursor is in the list) and fill, and the list following it. Called on every
+        /// tab switch and cursor move, for every tab: the rows' look is set only on the rows whose look changes (one
+        /// shared fill brush, new only with the theme's colour), and the list follows only while Friends is showing
+        /// (showing it calls this again).
+        /// </summary>
         public void RefreshFocus()
         {
-            bool content = _host.HasFocus(this);
-            for (int i = 0; i < _rows.Count; i++)
+            long t = FrameProbe.Stamp();
+            bool showing = _host.IsShowing(this);
+            int index = _model.Index;
+            int ring = _host.HasFocus(this) ? index : -1;
+            var fillColor = Palette.LightAt(Theming.Opacity.Fill);
+            bool newFill = _fill == null || fillColor != _fillColor;
+            if (newFill)
             {
-                bool selected = i == _model.Index;
-                _rows[i].BorderBrush = selected && content ? Palette.FocusRingBrush : NoRing;
-                _rows[i].Background = selected ? new SolidColorBrush(Palette.LightAt(Theming.Opacity.Fill)) : null;
+                _fill = new SolidColorBrush(fillColor);
+                _fillColor = fillColor;
             }
-            if (_model.Index < _rows.Count && _scroll is { } scroll)
+            if (ring != _ringRow)
             {
-                var row = _rows[_model.Index];
-                void Follow()
+                if (Row(_ringRow) is { } was) was.BorderBrush = NoRing;
+                if (Row(ring) is { } now) now.BorderBrush = Palette.FocusRingBrush;
+                _ringRow = ring;
+            }
+            if (index != _fillRow || newFill)
+            {
+                if (index != _fillRow && Row(_fillRow) is { } was) was.Background = null;
+                if (Row(index) is { } now) now.Background = _fill;
+                _fillRow = index;
+            }
+            if (showing && index < _rows.Count && _scroll is { } scroll)
+            {
+                if (scroll.ViewportHeight > 0) Follow(scroll);
+                else if (_followOnLoad != scroll)
                 {
-                    if (scroll.Content is not UIElement list || scroll.ViewportHeight <= 0) return;
-                    double y = row.TransformToVisual(list).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-                    // Keep the selected friend about a third of the way down the list.
-                    scroll.ChangeView(null, Math.Max(0, y - scroll.ViewportHeight * 0.35), null, false);
+                    _followOnLoad = scroll;
+                    scroll.Loaded += (_, _) => Follow(scroll);
                 }
-                if (scroll.ViewportHeight > 0) Follow();
-                else scroll.Loaded += (_, _) => Follow();
             }
-            if (_host.IsShowing(this)) _host.UpdateFooter();
+            if (showing) _host.UpdateFooter();
+            FrameProbe.AddWorkSince("friends:focus", t);
+        }
+
+        private Border? Row(int index) => index >= 0 && index < _rows.Count ? _rows[index] : null;
+
+        /// <summary>Keep the selected friend about a third of the way down the list.</summary>
+        private void Follow(ScrollViewer scroll)
+        {
+            if (scroll != _scroll || _model.Index >= _rows.Count || scroll.Content is not UIElement list || scroll.ViewportHeight <= 0) return;
+            double y = _rows[_model.Index].TransformToVisual(list).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+            scroll.ChangeView(null, Math.Max(0, y - scroll.ViewportHeight * 0.35), null, false);
         }
 
         private void Filtered()
@@ -146,6 +232,8 @@ namespace Scarlett.Surfaces
             if (_feed.People.Count > 0) left.Children.Add(FilterChips());
 
             _rows.Clear();
+            _statuses.Clear();
+            _ringRow = _fillRow = -1; // the new rows have neither
             var list = new StackPanel { Spacing = 2, Padding = new Thickness(0, 0, 8, 8) };
             void Section(string title, IReadOnlyList<Person> group, bool green = false)
             {
@@ -174,7 +262,7 @@ namespace Scarlett.Surfaces
 
             ShowSpotlight();
             RefreshFocus();
-            _builtKey = _model.ContentKey(RelativeTime.AgoLower);
+            _builtKey = BuiltKey();
         }
 
         private Border FriendRow(Person p)
@@ -188,7 +276,10 @@ namespace Scarlett.Surfaces
             row.Children.Add(face);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.BodyLarge, FontWeight = TypeRamp.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            text.Children.Add(new TextBlock { Text = StatusLine(p), FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis });
+            string statusText = StatusLine(p);
+            var status = new TextBlock { Text = statusText, FontSize = TypeRamp.BodySmall, Foreground = new SolidColorBrush(Palette.TextSecondary), TextTrimming = TextTrimming.CharacterEllipsis };
+            text.Children.Add(status);
+            _statuses.Add((status, statusText));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
             var badge = new Border
@@ -223,6 +314,8 @@ namespace Scarlett.Surfaces
         {
             if (_spotlight is not { } host) return;
             host.Children.Clear();
+            _spotlightStatus = null;
+            _spotlightStatusText = null;
             if (_model.Selected is not Person p)
             {
                 string message = !_feed.Loaded ? L10n.Get("CheckingYourFriends")
@@ -302,13 +395,17 @@ namespace Scarlett.Surfaces
             });
             var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
             name.Children.Add(new TextBlock { Text = p.Name, FontSize = TypeRamp.Headline, FontWeight = TypeRamp.Bold, TextTrimming = TextTrimming.CharacterEllipsis });
-            name.Children.Add(new TextBlock { Text = p.ServiceName + " · " + SpotlightStatus(p), FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap });
+            _spotlightStatusText = SpotlightLine(p);
+            _spotlightStatus = new TextBlock { Text = _spotlightStatusText, FontSize = TypeRamp.BodyLarge, Foreground = new SolidColorBrush(Palette.TextSecondary), TextWrapping = TextWrapping.Wrap };
+            name.Children.Add(_spotlightStatus);
             who.Children.Add(name);
             Grid.SetRow(who, 1);
             layout.Children.Add(who);
             host.Children.Add(layout);
             _host.UpdateFooter();
         }
+
+        private static string SpotlightLine(Person p) => p.ServiceName + " · " + SpotlightStatus(p);
 
         private static string SpotlightStatus(Person p)
         {
