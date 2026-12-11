@@ -15,7 +15,8 @@ namespace Scarlett.Services
     /// <summary>
     /// The performance overlay: a click-through, always-on-top layered window drawn over games.
     /// Styles: minimal, row, compact, full (set from the Command Center widget). Hidden while Scarlett itself is in front.
-    /// Runs on its own thread with a Win32 message loop; redraws once a second.
+    /// Runs on its own thread with a Win32 message loop; checks four times a second, and repaints only when what the
+    /// pill shows has changed — a layered window keeps its surface, so an unchanged tick costs nothing on screen.
     /// </summary>
     public static class OverlayService
     {
@@ -167,7 +168,8 @@ namespace Scarlett.Services
             {
                 _proc = (h, msg, w, l) =>
                 {
-                    if (msg == WM_TIMER || msg == WM_APP_REDRAW) { Tick(); return IntPtr.Zero; }
+                    if (msg == WM_TIMER) { Tick(); return IntPtr.Zero; }
+                    if (msg == WM_APP_REDRAW) { Tick(force: true); return IntPtr.Zero; }
                     if (msg == WM_APP_DISPLAY)
                     {
                         // Registering again makes Windows say the current state straight away.
@@ -216,7 +218,7 @@ namespace Scarlett.Services
                 const uint EX = 0x00080000 /*LAYERED*/ | 0x00000020 /*TRANSPARENT*/ | 0x00000008 /*TOPMOST*/ | 0x00000080 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/;
                 _hwnd = CreateWindowEx(EX, "ScarlettOverlay", "Scarlett overlay", WS_POPUP, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
                 if (_hwnd == IntPtr.Zero) { DebugLogger.Log("[Overlay] window creation failed: " + Marshal.GetLastWin32Error()); return; }
-                SetTimer(_hwnd, (IntPtr)1, 1000, IntPtr.Zero);
+                SetTimer(_hwnd, (IntPtr)1, 250 /*four times a second; unchanged ticks skip the repaint*/, IntPtr.Zero);
                 RegisterForDisplayNotices();
                 DebugLogger.Log("[Overlay] ready");
                 while (GetMessage(out var m, IntPtr.Zero, 0, 0) > 0)
@@ -231,7 +233,10 @@ namespace Scarlett.Services
             }
         }
 
-        private static void Tick()
+        // What the pill was last drawn from (see ContentKey); null until the first draw.
+        private static string? _lastKey;
+
+        private static void Tick(bool force = false)
         {
             try
             {
@@ -247,9 +252,17 @@ namespace Scarlett.Services
                     return;
                 }
                 var m = CommandCenterBridge.Metrics.Latest();
-                using var bmp = Render(d, m);
-                Present(bmp, d.OverlayPos);
-                if (!_shown) { ShowWindow(_hwnd, 4 /*SW_SHOWNOACTIVATE*/); _shown = true; }
+                // The pill changes only when what it says does. A tick with nothing new in it leaves the last bitmap up:
+                // a layered window keeps its surface until the next UpdateLayeredWindow, so skipping the draw is free.
+                // Forced after a setting (or the sidebar, or the strip) moves — see Changed.
+                string key = ContentKey(d, m);
+                if (force || !_shown || key != _lastKey)
+                {
+                    _lastKey = key;
+                    using var bmp = Render(d, m);
+                    Present(bmp, d.OverlayPos);
+                    if (!_shown) { ShowWindow(_hwnd, 4 /*SW_SHOWNOACTIVATE*/); _shown = true; }
+                }
                 // Lossless Scaling captures the screen over the game and draws it again, scaled, on top: keep the overlay
                 // out of that capture while it runs (it stays above Lossless Scaling's output, so it is still seen).
                 bool hide = LosslessScaling.Installed && LosslessScaling.Running;
@@ -275,6 +288,29 @@ namespace Scarlett.Services
             if (fg == IntPtr.Zero) return false;
             GetWindowThreadProcessId(fg, out uint pid);
             return pid == (uint)Environment.ProcessId;
+        }
+
+        // ── What the pill says ──────────────────────────────────────────
+
+        /// <summary>
+        /// Everything the pill is drawn from, as one string: style, size and place, which items are shown, the theme's
+        /// colours, the DPI, the metrics, and the frame rate (with Lossless Scaling's rate and multiplier). A tick
+        /// whose key equals the last one's has nothing new to say and skips the repaint (see <see cref="Tick"/>);
+        /// it reads the same sources <see cref="Render"/> does, so nothing drawn can drift out of it.
+        /// </summary>
+        private static string ContentKey(ScarlettSettingsData d, JsonObject m)
+        {
+            var look = _look;
+            var f = FpsService.Current();
+            return string.Join(';',
+                d.OverlayStyle, d.OverlaySize, d.OverlayPos,
+                string.Join(",", ItemsFor(d.OverlayStyle)),
+                GetDpiForSystem().ToString(),
+                look.Accent.ToArgb().ToString(), look.Text.ToArgb().ToString(), look.Pill.ToArgb().ToString(),
+                look.Dim.ToArgb().ToString(), look.Callout.ToArgb().ToString(),
+                LosslessScaling.FrameGenNow.ToString(),
+                m.ToJsonString(),
+                f is { } x ? FpsText(x) + "/" + x.Low + "/" + x.FrameMs.ToString("0.0") + "/" + x.App : "-");
         }
 
         // ── Content ─────────────────────────────────────────────────────
