@@ -330,6 +330,58 @@ panel. In it, the chips in a row as tall as they need, centred down it, 12 over 
   keeps them; a piece that its code made again on every build (here the list's scroll) goes inside a part that is
   kept, so the layout is drawn once and nothing about the piece changes.
 
+### Scarlett Default's in-game menu and Quick access, as they are written
+
+The menu builds its view each time it opens (over a game, beside one as Quick access, or over Home), so these layouts
+are resolved once, when the shell is built, and drawn each time the menu builds its view, at the moment its code made
+the same containers before, never while it is shown (`MenuArrangement`; `[Layout] game-menu: … ms` and
+`[Layout] quick-access: … ms` are logged once). Neither binds a feed, so nothing is subscribed while the menu is open.
+Quick access's card is a surface of its own, `quick-access`, drawn from the in-game menu's model as the media viewer is
+from the game page's, because it is arranged differently and a part belongs to one surface only; its parts are named
+`quickaccess.*`.
+
+```json
+{ "surface": "game-menu", "variants": { "default": {
+  "type": "grid", "rows": ["auto", "*"], "focus": { "start": "page" },
+  "children": [
+    { "type": "part", "name": "gamemenu.tabs" },
+    { "type": "part", "name": "gamemenu.page", "id": "page", "row": 1 } ] } } }
+```
+
+```json
+{ "surface": "quick-access", "variants": { "default": {
+  "type": "grid", "rows": ["auto", "*", "auto", "auto"], "focus": { "start": "page" },
+  "children": [
+    { "type": "part", "name": "quickaccess.tabs", "margin": [0, 0, 0, 10] },
+    { "type": "part", "name": "quickaccess.page", "id": "page", "row": 1 },
+    { "type": "part", "name": "quickaccess.fullMenu", "row": 2 },
+    { "type": "part", "name": "quickaccess.foot", "row": 3, "margin": [0, 12, 0, 0] } ] } } }
+```
+
+- **The full menu** (`layouts/gamemenu.json`) is the top bar (layout A, the default of Settings → System → Menu
+  layout). `gamemenu.tabs` is the whole bar: the band, the pause chip, LB, the tabs' icons with their dot, RB, and the
+  battery and time; `gamemenu.page` is the tab's contents with the hints in a footer row under them. The bar keeps the
+  `gameMenu.topBarHeight` token as its own height and the page the `gameMenu.footerHeight` row, so the layout's rows are
+  `auto` and `*` and the tokens go on working: a layout can't name a token where a place goes yet. The side rail (layout
+  C) is still arranged by the menu's code; with variants by setting (or a `when` on a word feed for the menu layout) it
+  could be a second arrangement of the same two parts, the bar in a column as wide as the rail instead of a row.
+- **The card** (`layouts/quickaccess.json`) is the inside of Quick access's panel, beside a game or app and over Home
+  alike: the tab strip 10 over the page (the tab's rows), the Full menu row (beside a game or app when it is offered,
+  an empty place otherwise) and the foot (the clock and battery beside the hints, under its hairline) 12 under what is
+  above it. The panel itself (its width from the screen, its corners, its slide), its padding (the
+  `gameMenu.sidebarInset` token) and the dim part over Home (`quickaccess.homeDim`) stay the card's code.
+- **Regions.** The menu's cursor moves on screen among the page's items (Up, Down, Left and Right to the nearest one),
+  and LB / RB, B, Y, LT / RT and View are the menu's own buttons wherever it is, so each layout has one region, the page
+  (`page`), where the cursor starts, carrying every action. There is no move between regions to name, and the check
+  (`GameMenuLayout.Check`, `QuickAccessLayout.Check`) refuses any other node that takes the cursor, since the menu's
+  code would never give it one.
+- **What stays in code.** Everything inside the page is built per tab, as the tab is shown: the Game tab's sections in
+  the model's order (`GameMenuEntries.Sections`), Command Center's board, the settings tabs. The pieces the design names
+  inside it (`gamemenu.tileGrid`; the card's header, actions, list headings, lists, rows, apps row and tiles, pictures,
+  empty line, board, tiles and edit row) are in the catalog as `Later`: several are drawn once per item, which a part
+  can't be, and placing the sections from a layout would draw it on every tab switch and repeat the order the model's
+  entries already give.
+
 ### 3. Parts per screen
 
 Named from what is on screen today. Each row is one part or smart primitive a layout can place.
@@ -346,7 +398,8 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Media viewer | `mediaviewer.stage` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
 | Side panels | `panel` (title, `padList`, hints) with its side and width as parameters |
-| In-game menu | `gamemenu.tabs`, `gamemenu.page`; Quick access, the card (the `quick` context beside a game or app, and the `home` context over Home, drawn alike), is built from `gamemenu.tabs`, `gamemenu.game.header`, `gamemenu.game.actions`, `gamemenu.listHeading`, `gamemenu.openNow`, `gamemenu.recent`, `gamemenu.listRow` (both lists' rows, Recent's compact), `gamemenu.appsRow`, `gamemenu.appTile`, `gamemenu.rowPicture` (rows' and tiles' pictures), `gamemenu.listsEmpty` (over Home, while every list is empty), `gamemenu.tileGrid` (the full menu's Game tab), `gamemenu.tileBoard` (Command Center: `gamemenu.quickTile` by ID at Normal or Wide, `gamemenu.sliderTile` and `gamemenu.powerSliderTile` for Wide sliders and Power, `gamemenu.addTile`, `gamemenu.editRow` for Edit, Done and Reset to default), `gamemenu.fullMenu` (`quick` only), `gamemenu.homeDim` (`home` only) and `gamemenu.foot`, not yet named to layouts |
+| In-game menu | `gamemenu.tabs` (the top bar), `gamemenu.page` (the tab's contents and the hints); `gamemenu.tileGrid` (the full menu's Game tab) named for later |
+| Quick access | the card (`quick-access`: the `quick` context beside a game or app and the `home` context over Home, drawn alike): `quickaccess.tabs`, `quickaccess.page` (the tab's rows), `quickaccess.fullMenu` (`quick` only), `quickaccess.foot`; named for later: `quickaccess.homeDim` (`home` only), `quickaccess.game.header`, `quickaccess.game.actions`, `quickaccess.listHeading`, `quickaccess.openNow`, `quickaccess.recent`, `quickaccess.listRow` (both lists' rows, Recent's compact), `quickaccess.appsRow`, `quickaccess.appTile`, `quickaccess.rowPicture` (rows' and tiles' pictures), `quickaccess.listsEmpty` (over Home, while every list is empty), `quickaccess.tileBoard` (Command Center: `quickaccess.quickTile` by ID at Normal or Wide, `quickaccess.sliderTile` and `quickaccess.powerSliderTile` for Wide sliders and Power, `quickaccess.addTile`, `quickaccess.editRow` for Edit, Done and Reset to default) |
 
 The in-game menu and Settings start with these few large parts. Their insides are the most hand-built code in
 Scarlett (the menu's view is 3,900 lines), and cutting them finer can wait until an author asks for it: a part can be
@@ -893,6 +946,14 @@ warm-up and its focus code, and the tests that hold its moves.
    code keeps driving what shows there. Nothing is subscribed while no generic node binds a feed, so Scarlett Default's
    screens add no work to a press.
 
+10. **A screen built each time it opens** (the in-game menu and Quick access). Its view isn't in ShellPage.xaml and
+    is made anew on every opening, so its parts are the elements its code builds, handed to the arrangement right where
+    the code made the containers that placed them (`MenuArrangement.Draw`), and the layout is resolved once when the
+    shell is built (`MenuArrangement.Resolve`), not on the opening path. Every part must be handed over on every drawing,
+    even where it shows nothing (the card's Full menu row over Home is an empty grid), or the drawing fails. A size or
+    padding that is a token today stays on the part or the host (a layout can't name a token in a place yet), so the
+    layout gives `auto` there and the token keeps working.
+
 ## Order of work
 
 One pull request per step, each tested on the Ally before the next, as in phase 2.
@@ -1113,6 +1174,23 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   the tab reaches every header button and Required action, the development theme gets Scarlett Default's, the catalog,
   and the model's change notice. Built in the VM with no errors or new warnings; the tests weren't run here, nothing
   was tried on screen or on a device.
+- **Step 10: the in-game menu and Quick access from their layouts** (branch `layout-gamemenu`). Nothing a player sees or
+  does changes: the full menu's top bar and Quick access's card are arranged from Scarlett Default's
+  `layouts/gamemenu.json` and `layouts/quickaccess.json` (as written in "Scarlett Default's in-game menu and Quick
+  access" above) instead of by the menu's code. The menu still builds its whole view on every opening, at the same
+  moment and in the same order; the layouts are resolved once when the shell is built and drawn there
+  (`MenuArrangement`), where the code made the same containers before, so nothing is created, measured, shown or
+  focused at another time, and the focus hand-offs (`HoldQuickFocus`, `RetakeQuickFocus`, the focus checks), the
+  see-through presentation and the card's slide are untouched. The tree gains two grids on the top bar (the bar and the
+  page each in one) and an empty grid in the card's Full menu row over Home; sizes are the same. The catalog gained the
+  menu's parts and a `quick-access` surface with the same feeds and actions as `game-menu` (its own because a part
+  belongs to one surface); each layout has one region, the page. Left in code: the side rail (a setting), the panel
+  and the dim part around the card, and everything built per tab or per item inside the page (`Later` in the catalog).
+  The menu's model doesn't raise `FeedChanged` yet: no layout of the menu binds a feed. Tests: both layouts load,
+  validate and resolve with no problems to the code's former arrangement, every part placed once, the page the one
+  region carrying every Required action, the last resorts equal the layouts and pass the checks, the checks' errors,
+  the development theme inherits both, and the catalog's entries. Built in the VM with no errors or new warnings; the
+  tests weren't run here, nothing was tried on screen or on a device.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than

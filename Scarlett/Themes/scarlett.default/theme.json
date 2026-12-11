@@ -149,6 +149,8 @@
     "shell": "layouts/shell.json",
     "home": "layouts/home.json",
     "library": "layouts/library.json",
-    "friends": "layouts/friends.json"
+    "friends": "layouts/friends.json",
+    "game-menu": "layouts/gamemenu.json",
+    "quick-access": "layouts/quickaccess.json"
   }
 }

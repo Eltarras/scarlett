@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "friends", "home", "library", "shell" }, Sorted(theme.Layouts.Keys));
+            Assert.Equal(new[] { "friends", "game-menu", "home", "library", "quick-access", "shell" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // Every token section, holding the compiled values (ThemeTokenValuesTests).
@@ -108,13 +108,15 @@ namespace Scarlett.Tests
             AssertSurface("media-viewer", GamePageModel());
             AssertSurface("settings", new SettingsViewModel());
             AssertSurface("game-menu", new GameMenuViewModel(() => new List<SuspendedGame>(), () => (JsonObject?)null, () => true, (_, _) => { }));
+            // Quick access's card is drawn from the in-game menu's model.
+            AssertSurface("quick-access", new GameMenuViewModel(() => new List<SuspendedGame>(), () => (JsonObject?)null, () => true, (_, _) => { }));
             AssertSurface("livingroom", new LivingRoomViewModel(() => Array.Empty<Game>(), () => 0UL, _ => { }, (_, _) => { }));
             AssertSurface("tour", new WelcomeTourViewModel(() => true, _ => true));
 
             // The shell has no view model yet: no feeds or actions, only parts.
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Feeds);
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Actions);
-            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "library", "livingroom", "media-viewer", "settings", "shell", "store", "tour" },
+            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "library", "livingroom", "media-viewer", "quick-access", "settings", "shell", "store", "tour" },
                 Sorted(LayoutCatalog.Surfaces.Keys));
         }
 
@@ -135,8 +137,9 @@ namespace Scarlett.Tests
             }
             Assert.NotEmpty(required);
 
-            // The media viewer is the game page's model with only stepping required, so it is left out here.
-            var actions = LayoutCatalog.Surfaces.Values.Where(s => s.Id != "media-viewer").SelectMany(s => s.Actions).ToList();
+            // The media viewer is the game page's model with only stepping required, so it is left out here, and Quick
+            // access's card has the in-game menu's actions, so it is left out too.
+            var actions = LayoutCatalog.Surfaces.Values.Where(s => s.Id is not ("media-viewer" or "quick-access")).SelectMany(s => s.Actions).ToList();
             Assert.Equal(Sorted(required), Sorted(actions.Where(a => a.Required).Select(a => a.Id)));
             foreach (var id in optional)
                 Assert.Contains(actions, a => a.Id == id && !a.Required);
