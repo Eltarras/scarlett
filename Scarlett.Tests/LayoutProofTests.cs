@@ -180,11 +180,19 @@ namespace Scarlett.Tests
         [InlineData(false)]
         public void TheLibrarysRegionsAndTheHeaderAreInTheCursorsReach(bool downloads)
         {
-            var reached = Walk(FocusManagerTests.Cursor(ScreenRegions.Library(() => true), downloads));
+            var plan = FocusManagerTests.DefaultLibrary();
+            var reached = Walk(FocusManagerTests.Cursor(LibraryLayout.Focus(plan, () => true), downloads));
             Assert.Equal(
                 (downloads ? new[] { "downloads", "power", "settings" } : new[] { "power", "settings" })
                     .Concat(new[] { ScreenRegions.Main, ScreenRegions.Rail, ScreenRegions.Search }),
                 reached.OrderBy(s => !s.InFrame).ThenBy(s => s.Region, StringComparer.Ordinal).Select(s => s.Region));
+
+            // Every Required action of the Library is on a region the walk reaches, through the frame and the Library together.
+            var regions = plan.Regions.ToDictionary(r => r.Id!);
+            var carried = reached.Where(s => !s.InFrame).SelectMany(s => regions[s.Region].Carries).ToHashSet(StringComparer.Ordinal);
+            var required = LayoutCatalog.Surfaces["library"].Actions.Where(a => a.Required).Select(a => a.Id).ToList();
+            Assert.Equal(4, required.Count);
+            Assert.All(required, action => Assert.True(carried.Contains(action), $"{action} is out of reach."));
         }
 
         // ── The walk ─────────────────────────────────────────────────────────

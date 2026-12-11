@@ -8,8 +8,8 @@ namespace Scarlett.Layout.Rendering
 {
     /// <summary>
     /// The frame as drawn (null only when not even the last resort could be drawn; its header buttons and the content
-    /// are its regions) and Scarlett Default as loaded at start-up, which Home is arranged from next without reading the
-    /// package again. <see cref="Kept"/> says why Scarlett Default's frame was drawn when another package's was asked
+    /// are its regions) and Scarlett Default as loaded at start-up, which Home and the Library are arranged from next
+    /// without reading the package again. <see cref="Kept"/> says why Scarlett Default's frame was drawn when another package's was asked
     /// for (null when the package's own was drawn, or Scarlett Default's was asked for).
     /// </summary>
     internal sealed record ArrangedShell(RenderedLayout? Layout, ThemeLoadResult ScarlettDefault)
@@ -24,7 +24,7 @@ namespace Scarlett.Layout.Rendering
     /// be used, each problem is logged once under [Layout] and the frame is arranged by
     /// <see cref="ShellLayout.LastResort"/>, which gives the same arrangement. The time it took is logged as
     /// "[Layout] shell: … ms", with the time spent reading, parsing and validating the whole package, which is done here
-    /// once for the shell and Home. The frame binds no feed, so nothing here runs again after start-up, except in a
+    /// once for the shell, Home and the Library. The frame binds no feed, so nothing here runs again after start-up, except in a
     /// Debug build when a development theme is applied (<see cref="ArrangeTheme"/>).
     /// </summary>
     internal static class ShellArrangement

@@ -518,7 +518,8 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Checks a node type that is only available on some surfaces for now (the carousel, which is Home's row; the
-        /// tab strip, clock, status area and hints, which are the shell's) is used where it is, with the only values its
+        /// tab strip, clock, status area and hints, which are the shell's; the rail, search bar and cover grid, which are
+        /// the Library's) is used where it is, with the only values its
         /// properties can have there.
         /// </summary>
         private static void CheckAvailability(LayoutNode node, NodeTypeSpec spec, Context context)

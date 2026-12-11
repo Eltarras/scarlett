@@ -147,6 +147,7 @@
   },
   "layouts": {
     "shell": "layouts/shell.json",
-    "home": "layouts/home.json"
+    "home": "layouts/home.json",
+    "library": "layouts/library.json"
   }
 }

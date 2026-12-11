@@ -46,9 +46,9 @@ namespace Scarlett.Layout
     }
 
     /// <summary>
-    /// Loads a theme, validates it and resolves one surface's layout from it, with the templates the layout draws. Free
-    /// of XAML: Home's arrangement uses it for Scarlett Default, and a surface drawn from another theme's layout uses it
-    /// the same way.
+    /// Loads a theme, validates it and resolves one surface's layout from it, with the templates the layout draws, and
+    /// the checks every screen arranged from a layout shares. Free of XAML: the shell's, Home's and the Library's
+    /// arrangements use it for Scarlett Default, and a surface drawn from another theme's layout uses it the same way.
     /// </summary>
     internal static class SurfaceLayout
     {
@@ -82,5 +82,94 @@ namespace Scarlett.Layout
             var result = new SurfaceLayoutResult(plan, loaded.Theme, problems);
             return result.HasErrors ? result with { Plan = null } : result;
         }
+
+        /// <summary>
+        /// As <see cref="Resolve"/> for the default variant, then <paramref name="check"/> adds what
+        /// the screen's own code needs of the plan; the plan is null when that finds an error too.
+        /// </summary>
+        public static SurfaceLayoutResult ResolveChecked(ThemeLoadResult loaded, string surface, Action<LayoutPlan, List<LayoutProblem>> check,
+            LayoutTimings? timings = null)
+        {
+            var built = Resolve(loaded, surface, LayoutFile.DefaultVariant, timings);
+            if (built.Plan == null) return built;
+            var problems = new List<LayoutProblem>(built.Problems);
+            check(built.Plan, problems);
+            var result = built with { Problems = problems };
+            return result.HasErrors ? result with { Plan = null } : result;
+        }
+
+        /// <summary>
+        /// How many times each of a screen's parts (by name) and the smart primitives it supplies its own elements for (by
+        /// node type) is placed in a plan.
+        /// </summary>
+        public static Dictionary<string, int> Placed(LayoutPlan plan, IReadOnlyList<string> parts, IReadOnlyList<string> smart)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var name in parts) counts[name] = 0;
+            foreach (var type in smart) counts[type] = 0;
+            foreach (var node in plan.Root.DescendantsAndSelf())
+            {
+                string? key = node.Type == "part" ? node.Name : node.Type;
+                if (key != null && counts.TryGetValue(key, out int count)) counts[key] = count + 1;
+            }
+            return counts;
+        }
+
+        /// <summary>
+        /// A screen whose pieces are all its own elements needs each placed exactly once: one left out would be missing from
+        /// the screen. The resolver reports a part placed twice already; this reports a smart primitive placed twice, and
+        /// any piece left out. <paramref name="whose"/> starts each message ("The shell's").
+        /// </summary>
+        public static void CheckPlacedOnce(LayoutPlan plan, IReadOnlyList<string> parts, IReadOnlyList<string> smart, string whose,
+            List<LayoutProblem> problems)
+        {
+            foreach (var (name, count) in Placed(plan, parts, smart))
+            {
+                if (count == 0)
+                    problems.Add(LayoutProblem.Error(plan.File, $"$.variants.{plan.Variant}",
+                        $"{whose} layout places \"{name}\": without it that piece wouldn't be on the screen."));
+                else if (count > 1 && Contains(smart, name))
+                    problems.Add(LayoutProblem.Error(plan.File, $"$.variants.{plan.Variant}",
+                        $"{whose} layout places the \"{name}\" {count} times. It is one element, so it can be placed once."));
+            }
+        }
+
+        private static bool Contains(IReadOnlyList<string> names, string name)
+        {
+            foreach (var n in names)
+                if (n == name) return true;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The pieces a screen's last-resort plan is written with, in code: the arrangement used when its layout can't be,
+    /// which the tests hold to the layout. Every node is at "(built in)", and each region gets a path of its own, since
+    /// the renderer finds a node's region by its path.
+    /// </summary>
+    internal static class LastResortPlan
+    {
+        public const string At = "(built in)";
+
+        /// <summary>A part, by its name.</summary>
+        public static PlanNode Part(string name, PlanPlacement? placement = null) => new("part", At) { Name = name, Placement = placement ?? PlanPlacement.None };
+
+        /// <summary>A smart primitive the screen supplies its own element for, by its node type.</summary>
+        public static PlanNode Supplied(string type, PlanPlacement? placement = null) => new(type, At) { Placement = placement ?? PlanPlacement.None };
+
+        /// <summary><paramref name="node"/> as a region with the ID <paramref name="id"/> and these moves, each to one target.</summary>
+        public static PlanNode Region(PlanNode node, string id, params (string Move, string To)[] moves)
+        {
+            var named = new Dictionary<string, IReadOnlyList<MoveTarget>>(StringComparer.Ordinal);
+            foreach (var (move, to) in moves) named[move] = new[] { new MoveTarget(to) };
+            return node with { Id = id, Path = $"{At} {id}", TakesCursor = true, Moves = named };
+        }
+
+        /// <summary>The plan for <paramref name="surface"/>'s default variant with this tree, its regions and where the cursor starts.</summary>
+        public static LayoutPlan Plan(string surface, PlanNode root, string start) => new(At, surface, LayoutFile.DefaultVariant, root)
+        {
+            FocusStart = start,
+            Regions = LayoutResolver.RegionsOf(root, LayoutCatalog.Surfaces[surface]),
+        };
     }
 }

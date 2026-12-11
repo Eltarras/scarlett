@@ -4,11 +4,13 @@ using System.Collections.Generic;
 namespace Scarlett.Layout
 {
     /// <summary>
-    /// The regions of the screens that have no layout yet (the Library, Game Pass, the Store, Friends and every other
-    /// tab), written here so they join the one cursor (<see cref="FocusManager"/>) as Home does from its layout. This is
-    /// scaffolding: each screen's regions and moves move into its own layout when that screen gets one, and this file goes.
-    /// The moves are the ones the shell's own code made before (docs/layout-renderer.md, section 7). A move a screen
-    /// doesn't name goes on from the frame's content, so Up from the top of a screen reaches the header that way.
+    /// The regions of the screens that have no layout yet (Game Pass, the Store, Friends and every other tab), written
+    /// here so they join the one cursor (<see cref="FocusManager"/>) as Home and the Library do from their layouts. This
+    /// is scaffolding: each screen's regions and moves move into its own layout when that screen gets one. The moves are
+    /// the ones the shell's own code made before (docs/layout-renderer.md, section 7). A move a screen doesn't name goes
+    /// on from the frame's content, so Up from the top of a screen reaches the header that way. The region IDs below are
+    /// also the ones the shell's code reads, so a screen's layout gives its content, search bar and rail these IDs (the
+    /// Library's does, <see cref="LibraryLayout.Regions"/>).
     /// </summary>
     internal static class ScreenRegions
     {
@@ -18,7 +20,7 @@ namespace Scarlett.Layout
         /// <summary>The search bar above the content (the Library, Game Pass and the Store).</summary>
         public const string Search = "search";
 
-        /// <summary>The Library's rail of sections, left of its grid.</summary>
+        /// <summary>The Library's rail of sections, left of its grid (the shell steps along it, ShellPage.Focus.cs).</summary>
         public const string Rail = "rail";
 
         /// <summary>A screen that is all content: Friends, and every tab not named here. One graph serves them all.</summary>
@@ -35,18 +37,6 @@ namespace Scarlett.Layout
                 Region(Main, ("up", Search)),
                 Region(Search, ("down", Main), ("back", Main)),
             }, Main, showing: searchShowing == null ? null : id => id != Search || searchShowing());
-
-        /// <summary>
-        /// The Library: as <see cref="Searchable"/>, with its rail of sections on the left. Left from the content goes onto
-        /// the rail; Right (and A, which the shell sends the same way) and B come back. The bar hides in Downloads.
-        /// </summary>
-        public static FocusGraph Library(Func<bool> searchShowing) =>
-            new(new[]
-            {
-                Region(Main, ("up", Search), ("left", Rail)),
-                Region(Search, ("down", Main), ("back", Main)),
-                Region(Rail, ("right", Main), ("back", Main)),
-            }, Main, showing: id => id != Search || searchShowing());
 
         private static FocusRegion Region(string id, params (string Move, string To)[] moves)
         {

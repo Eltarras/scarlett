@@ -9,8 +9,8 @@ using Xunit;
 namespace Scarlett.Tests
 {
     /// <summary>
-    /// The one cursor (docs/layout-renderer.md, section 7) fed Scarlett Default's frame and Home, and the code-defined
-    /// regions of the other tabs, makes the moves the shell's own code made before the focus manager. The expected moves
+    /// The one cursor (docs/layout-renderer.md, section 7) fed Scarlett Default's frame, Home and the Library, and the
+    /// code-defined regions of the other tabs, makes the moves the shell's own code made before the focus manager. The expected moves
     /// here were written down from that code (ShellPage.Focus.cs's zones, ShellPage.Search.cs, HomeSurface's HomeInput,
     /// HeroInput and StripInput, and the Library's, Game Pass's, the Store's and Friends' input) before it was removed:
     /// for each press a region can't use itself, where the cursor went, in every state that changes the answer.
@@ -33,6 +33,20 @@ namespace Scarlett.Tests
             Assert.Empty(result.Problems.Select(p => p.ToString()));
             return result.Plan!;
         }
+
+        internal static LayoutPlan DefaultLibrary()
+        {
+            var package = new FolderPackageFiles(LayoutCatalogTests.DefaultPackageFolder());
+            var result = LibraryLayout.Build(package, id => id == ThemeLoader.DefaultId ? package : null);
+            Assert.Empty(result.Problems.Select(p => p.ToString()));
+            return result.Plan!;
+        }
+
+        /// <summary>
+        /// The Library's regions as LibrarySurface gives them to the cursor, from Scarlett Default's <c>library.json</c>:
+        /// the search bar counts as showing only while <paramref name="searchShowing"/> (it hides in Downloads).
+        /// </summary>
+        internal static FocusGraph LibraryGraph(bool searchShowing) => LibraryLayout.Focus(DefaultLibrary(), () => searchShowing);
 
         /// <summary>
         /// What Home's moves depend on: where Quick Resume goes, whether it has games, whether the row's pick is a game
@@ -218,7 +232,7 @@ namespace Scarlett.Tests
         public void TheLibraryMakesTodaysMoves(bool searchShowing)
         {
             // searchShowing is false in Downloads, where the search bar is collapsed.
-            var focus = Cursor(ScreenRegions.Library(() => searchShowing));
+            var focus = Cursor(LibraryGraph(searchShowing));
             var main = OnScreen(ScreenRegions.Main);
             Assert.Equal(main, focus.Cursor);
 
@@ -239,7 +253,11 @@ namespace Scarlett.Tests
             Assert.Equal("stay", Go(focus, rail, PadButton.Left));
 
             // Up from the rail lands on the header's last button whether Downloads shows or not.
-            Assert.Equal("power", Go(Cursor(ScreenRegions.Library(() => searchShowing), downloads: true), rail, PadButton.Up));
+            Assert.Equal("power", Go(Cursor(LibraryGraph(searchShowing), downloads: true), rail, PadButton.Up));
+
+            // From the header, Down and B go into the Library where it starts: the grid (or Downloads' list).
+            Assert.Equal("main", Go(focus, OnHeader("settings"), PadButton.Down));
+            Assert.Equal("main", Go(focus, OnHeader("power"), PadButton.B));
         }
 
         // ── The search bars ──────────────────────────────────────────────────
@@ -247,7 +265,7 @@ namespace Scarlett.Tests
         public static IEnumerable<object[]> SearchScreens() => new[] { new object[] { "library" }, new object[] { "gamepass" }, new object[] { "store" } };
 
         private static FocusGraph SearchScreen(string screen) =>
-            screen == "library" ? ScreenRegions.Library(() => true) : ScreenRegions.Searchable();
+            screen == "library" ? LibraryGraph(searchShowing: true) : ScreenRegions.Searchable();
 
         [Theory]
         [MemberData(nameof(SearchScreens))]
@@ -286,7 +304,7 @@ namespace Scarlett.Tests
         public void ShowingATabPutsTheCursorWhereItStartsButKeepsTheSameTabsSearchBar()
         {
             var home = HomeGraph(DefaultHome(), State("Strip", true, true, false));
-            var library = ScreenRegions.Library(() => true);
+            var library = LibraryGraph(searchShowing: true);
             var gamePass = ScreenRegions.Searchable();
             var focus = Cursor(home);
             Assert.Equal(OnScreen("row"), focus.Cursor);

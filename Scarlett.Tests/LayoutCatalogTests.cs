@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "home", "shell" }, Sorted(theme.Layouts.Keys));
+            Assert.Equal(new[] { "home", "library", "shell" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // Every token section, holding the compiled values (ThemeTokenValuesTests).
@@ -196,8 +196,9 @@ namespace Scarlett.Tests
             var home = LayoutCatalog.Surfaces["home"];
             Assert.All(availability["home"], kv => Assert.True(kv.Value is { } only && (home.HasFeed(only) || home.HasAction(only) || LayoutCatalog.BuiltInTemplates.Contains(only)),
                 $"{kv.Key}: {kv.Value}"));
-            // The other node types are available everywhere, except the shell's own (below).
-            Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type is not ("carousel" or "tabStrip" or "statusArea" or "clock" or "hints")),
+            // The other node types are available everywhere, except the shell's own and the Library's own (below).
+            Assert.All(LayoutCatalog.NodeTypes.Values.Where(t => t.Type is not ("carousel" or "tabStrip" or "statusArea" or "clock" or "hints"
+                    or "rail" or "searchBar" or "coverGrid")),
                 t => Assert.Null(t.Availability));
         }
 
@@ -217,12 +218,47 @@ namespace Scarlett.Tests
             Assert.Equal(new[] { "shell" }, hints.Keys);
             Assert.Equal(new[] { "padding" }, hints["shell"].Keys);
             Assert.Null(hints["shell"]["padding"]);
-            // The renderer places each as the element the surface supplies, as it places Home's row.
-            Assert.Equal(new[] { "carousel", "clock", "hints", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
+            // The renderer places each as the element the surface supplies, as it places Home's row and the Library's controls.
+            Assert.Equal(new[] { "carousel", "clock", "coverGrid", "hints", "rail", "searchBar", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
             Assert.All(LayoutResolver.Supplied, type => Assert.Contains(type, LayoutResolver.Drawn));
             // Padding: the containers' and the hints'.
             Assert.Equal(new[] { "grid", "hints", "layer", "stack" },
                 Sorted(LayoutCatalog.NodeTypes.Values.Where(t => t.Properties.ContainsKey("padding")).Select(t => t.Type)));
+        }
+
+        [Fact]
+        public void TheRailSearchBarAndCoverGridAreOnlyTheLibrarysOwnForNow()
+        {
+            // Each is the Library's own control, drawn by its code, with its own feeds and actions as the only values.
+            var library = LayoutCatalog.Surfaces["library"];
+            var expected = new Dictionary<string, string[]>
+            {
+                ["rail"] = new[] { "items=library.sections", "next=library.section.next", "previous=library.section.previous", "selected=library.section" },
+                ["searchBar"] = new[] { "typed=library.search" },
+                ["coverGrid"] = new[] { "activate=library.open", "items=library.tiles", "x=library.sort.set" },
+            };
+            foreach (var (type, values) in expected)
+            {
+                var spec = LayoutCatalog.NodeTypes[type];
+                Assert.True(spec.TakesCursor);
+                Assert.Equal(new[] { "library" }, spec.Availability!.Keys);
+                Assert.Equal(values, Sorted(spec.Availability["library"].Select(kv => $"{kv.Key}={kv.Value}")));
+                Assert.All(spec.Availability["library"].Values, only => Assert.True(library.HasFeed(only!) || library.HasAction(only!), only));
+                Assert.Contains(type, LayoutResolver.Supplied);
+                Assert.Equal(1, LibraryLayout.Smart.Count(t => t == type));
+            }
+        }
+
+        [Fact]
+        public void TheLibrarysPartsAreTheOnesItsLayoutPlaces()
+        {
+            var library = LayoutCatalog.Surfaces["library"];
+            Assert.Equal(new[] { "library.count", "library.downloads", "library.sort" }, Sorted(library.Parts.Keys));
+            Assert.Equal(Sorted(LibraryLayout.Parts), Sorted(library.Parts.Keys));
+            // None takes the cursor or carries an action: the grid's region is the cursor's while Downloads shows, and X
+            // (Sort and filter) is the grid's.
+            Assert.All(library.Parts.Values, p => Assert.False(p.TakesCursor || p.Later));
+            Assert.All(library.Parts.Values, p => Assert.Empty(p.Carries));
         }
 
         [Fact]
