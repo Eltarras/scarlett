@@ -174,10 +174,8 @@ namespace Scarlett.Tests
         [Fact]
         public void AListOfTheLibrarysTilesValidatesResolvesAndReadsEachTile()
         {
-            // Opening its pick needs a pick: without a selected feed, which the Library hasn't got, that is said.
-            var problems = At_(Validate(Layout("library", LibraryList)));
-            Assert.Equal(At + ".x", Assert.Single(problems, p => !p.IsError).Path);
-            Assert.DoesNotContain(problems, p => p.IsError);
+            // The Library keeps no place for a list's pick, so the list keeps its own and opens it: nothing to say.
+            Assert.Empty(At_(Validate(Layout("library", LibraryList))));
             var plan = Resolve(Layout("library", LibraryList));
             Assert.Equal("game-row", plan.Find("main")!.Template);
 

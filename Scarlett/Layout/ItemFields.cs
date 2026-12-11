@@ -18,6 +18,24 @@ namespace Scarlett.Layout
     internal sealed record ArtSource(ItemArt Kind, Game? Game = null, string? Url = null, string? CacheKey = null, string? Title = null);
 
     /// <summary>
+    /// The focus ID of an item a list draws: the ID the screens already keep a pick by (a game's key, a Library tile's
+    /// key, a store game's key or ID, a friend's key), so a list that keeps its own pick finds the same item again after
+    /// its items change. Null for an item without one.
+    /// </summary>
+    internal static class ItemKeys
+    {
+        public static string? Of(object? item) => item switch
+        {
+            Game game => game.Key,
+            LibraryTile tile => LibraryViewModel.TileKey(tile.Tag),
+            StoreGame game => game.Key,
+            StoreItem store => store.Id,
+            Person person => person.Key,
+            _ => null,
+        };
+    }
+
+    /// <summary>
     /// The fields of one kind of item, as a template binds them (docs/layout-renderer.md, "Item fields"). A projection
     /// only ever gives text, a yes or no, or where the art comes from: never a file path, a launch target or an account
     /// ID to the layout. Each field is read from the item the model already holds, when a template asks for it.

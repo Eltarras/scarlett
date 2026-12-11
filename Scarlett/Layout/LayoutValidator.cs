@@ -421,24 +421,30 @@ namespace Scarlett.Layout
         /// <summary>
         /// Checks the actions a list or a drawn carousel runs suit it. Its buttons run their action with nothing (the
         /// action acts on what the model has picked, as Home's do) or with its picked item, so each must take nothing or an
-        /// item of the kind the list draws; its <c>previous</c> and <c>next</c> must take nothing. An action that takes the
-        /// item needs the list's <c>selected</c> feed to know which one, or it is run with none (a warning).
+        /// item of the kind the list draws; its <c>previous</c> and <c>next</c> must take nothing. Without a
+        /// <c>selected</c> feed the list keeps its own pick, steps it itself and hands it to an action that takes the item,
+        /// so a <c>previous</c> or <c>next</c> it binds then is never run (a warning).
         /// </summary>
         private static void CheckItemActions(LayoutNode node, string items, Context context)
         {
             if (context.Surface == null || LayoutCatalog.ItemsOf(items) is not ItemKind kind) return;
+            bool ownPick = node.Text("selected") == null;
             foreach (var button in ItemButtons)
             {
-                if (node.Text(button) is not string id || context.Surface.Action(id) is not { } action || action.Takes == ActionArgument.None) continue;
+                if (node.Text(button) is not string id || context.Surface.Action(id) is not { } action) continue;
                 bool step = button is "previous" or "next";
+                if (step && ownPick)
+                {
+                    context.Warning(node.Path + "." + button,
+                        $"The {node.Type} has no \"selected\" feed, so it keeps its own pick and steps it itself: \"{id}\" is never run. Bind \"selected\" to follow the screen's pick, or leave \"{button}\" out.");
+                    continue;
+                }
+                if (action.Takes == ActionArgument.None) continue;
                 bool fits = !step && action.Takes == ActionArgument.Item && action.Item == kind;
                 if (!fits)
                     context.Error(node.Path + "." + button, step
                         ? $"\"{id}\" takes {Takes(action)}, and a {node.Type} steps with an action that takes nothing. Bind one that moves the pick itself, or leave \"{button}\" out."
                         : $"\"{id}\" takes {Takes(action)}, and a {node.Type} runs its buttons with nothing (the action acts on what the screen has picked) or with its picked item, one of the {LayoutCatalog.Describe(kind)} of \"{items}\". Bind an action that takes one of those.");
-                else if (node.Text("selected") == null)
-                    context.Warning(node.Path + "." + button,
-                        $"\"{id}\" acts on the {node.Type}'s picked item, and the {node.Type} has no \"selected\" feed to say which, so it runs with none and does nothing.");
             }
         }
 

@@ -263,6 +263,24 @@ namespace Scarlett.Layout.Rendering
         /// <summary>The list's or carousel's picked item, read when a button in <see cref="ItemButtons"/> is pressed.</summary>
         internal Func<object?>? Picked { get; set; }
 
+        /// <summary>The axis a list or a drawn carousel steps along (<see cref="RegionSteps"/>); null for any other region.</summary>
+        internal PlanOrientation? Axis { get; set; }
+
+        /// <summary>
+        /// For a list or a drawn carousel that keeps its own pick (it binds no <c>selected</c> feed): moves it one item back
+        /// (-1) or on (1), scrolling it into view, and says whether it moved. Null when the screen keeps the pick.
+        /// </summary>
+        internal Func<int, bool>? OwnStep { get; set; }
+
+        /// <summary>The step a press makes along the region (<c>previous</c> or <c>next</c>), or null for a press across it or a region that isn't a row of items.</summary>
+        public string? StepFor(Scarlett.Services.PadButton press) => Axis is PlanOrientation axis ? RegionSteps.Along(axis, press) : null;
+
+        /// <summary>
+        /// Steps along the region: a list or carousel that keeps its own pick moves it; any other runs its bound
+        /// <c>previous</c> or <c>next</c> on the surface's model. False at an end, or when nothing is bound.
+        /// </summary>
+        public bool Step(string step) => OwnStep != null ? OwnStep(step == RegionSteps.Next ? 1 : -1) : Run(step);
+
         /// <summary>
         /// Runs the action bound to a button on the surface's model, with the picked item when the action takes it (a list
         /// of the Library's tiles opens its pick with <c>library.open</c>); false when none is bound or it had nothing to do.
