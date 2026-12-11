@@ -130,6 +130,27 @@ namespace Scarlett.Pages
                 });
             _librarySurface = new LibrarySurface(this, _libraryFeed, _contributions, LibraryView, LibRail, LibRailIndicator, LibCountText, LibrarySearch,
                 SortHint, SortText, LibGrid, DownloadsScroll, DownloadsList, library?.Plan ?? LibraryLayout.LastResort());
+            // The game page's parts go where Scarlett Default's layout puts them, before its code uses any of them.
+            var gamePage = SurfaceArrangement.Arrange(GamePageLayout.Surface, shell.ScarlettDefault, GamePageLayout.Resolve, GamePageLayout.LastResort,
+                GamePageOverlay, new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [GamePageLayout.Art] = GpArtLayer, [GamePageLayout.Back] = GpBack, [GamePageLayout.Title] = GpTitleBlock,
+                        [GamePageLayout.Buttons] = GpActions, [GamePageLayout.Download] = GpDownload, [GamePageLayout.Launch] = GpLaunch,
+                        [GamePageLayout.Description] = GpAbout, [GamePageLayout.Media] = GpMediaBlock,
+                    },
+                    Smart = new Dictionary<string, FrameworkElement> { [GamePageLayout.Hints] = GpHints },
+                    Dispatcher = DispatcherQueue,
+                });
+            // And the media viewer's, which the game page makes.
+            SurfaceArrangement.Arrange(MediaViewerLayout.Surface, shell.ScarlettDefault, MediaViewerLayout.Resolve, MediaViewerLayout.LastResort,
+                MediaViewer, new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement> { [MediaViewerLayout.Stage] = MediaStage },
+                    Smart = new Dictionary<string, FrameworkElement> { [MediaViewerLayout.Hints] = MediaHints },
+                    Dispatcher = DispatcherQueue,
+                });
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArtHost = GpArtHost, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
@@ -137,10 +158,21 @@ namespace Scarlett.Pages
                 GpPrimaryGlyph = GpPrimaryGlyph, GpPrimaryGlyphText = GpPrimaryGlyphText, GpPrimaryText = GpPrimaryText,
                 GpStore = GpStore, GpStoreIcon = GpStoreIcon, GpStoreText = GpStoreText, GpMore = GpMore, GpDownload = GpDownload,
                 GpDlTitle = GpDlTitle, GpDlDetail = GpDlDetail, GpDlBar = GpDlBar, GpDlPause = GpDlPause, GpDlPauseText = GpDlPauseText,
-                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpDetails = GpDetails, GpDescFrame = GpDescFrame,
+                GpDlCancel = GpDlCancel, GpLaunch = GpLaunch, GpAbout = GpAbout, GpMediaBlock = GpMediaBlock, GpDescFrame = GpDescFrame,
                 GpDescScroll = GpDescScroll, GpDesc = GpDesc, GpMediaLabel = GpMediaLabel, GpMedia = GpMedia, GpHints = GpHints,
                 MediaViewer = MediaViewer, MediaImage = MediaImage, MediaVideoHost = MediaVideoHost,
-            });
+            }, gamePage?.Plan ?? GamePageLayout.LastResort());
+            // The loading screen's parts go where Scarlett Default's layout puts them, inside the game page's place for it.
+            SurfaceArrangement.Arrange(LaunchLayout.Surface, shell.ScarlettDefault, LaunchLayout.Resolve, LaunchLayout.LastResort, GpLaunch,
+                new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement>
+                    {
+                        [LaunchLayout.Stage] = GpStageText, [LaunchLayout.Progress] = GpStageBar, [LaunchLayout.Prompt] = GpPromptCard,
+                        [LaunchLayout.Hint] = GpHint,
+                    },
+                    Dispatcher = DispatcherQueue,
+                });
             _launch = new LaunchSurface(this, _gamePage, _homeFeed, new LaunchParts
             {
                 Root = Root, GamePageOverlay = GamePageOverlay, GpStageText = GpStageText, GpStageBar = GpStageBar,

@@ -168,6 +168,9 @@
     <Compile Include="../Scarlett/Layout/HomeRegions.cs" Link="Layout/HomeRegions.cs" />
     <Compile Include="../Scarlett/Layout/FocusManager.cs" Link="Layout/FocusManager.cs" />
     <Compile Include="../Scarlett/Layout/ScreenRegions.cs" Link="Layout/ScreenRegions.cs" />
+    <Compile Include="../Scarlett/Layout/GamePageLayout.cs" Link="Layout/GamePageLayout.cs" />
+    <Compile Include="../Scarlett/Layout/MediaViewerLayout.cs" Link="Layout/MediaViewerLayout.cs" />
+    <Compile Include="../Scarlett/Layout/LaunchLayout.cs" Link="Layout/LaunchLayout.cs" />
     <Compile Include="../tools/theme-check/ThemeSchemas.cs" Link="ThemeCheck/ThemeSchemas.cs" />
     <Compile Include="../tools/theme-check/ThemeCheck.cs" Link="ThemeCheck/ThemeCheck.cs" />
   </ItemGroup>

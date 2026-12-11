@@ -45,7 +45,7 @@ namespace Scarlett.Tests
             Assert.Equal(ThemeLoader.DefaultId, theme.Id);
             Assert.Equal("Scarlett Default", theme.Packages[0].Manifest.Name);
             Assert.Single(theme.Packages);
-            Assert.Equal(new[] { "friends", "game-menu", "game-pass", "home", "library", "quick-access", "shell", "store" }, Sorted(theme.Layouts.Keys));
+            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "launch", "library", "media-viewer", "quick-access", "shell", "store" }, Sorted(theme.Layouts.Keys));
             Assert.Equal(LayoutCatalog.BuiltInTemplates.OrderBy(n => n), theme.BuiltInTemplates.OrderBy(n => n));
             Assert.Empty(theme.Templates);
             // Every token section, holding the compiled values (ThemeTokenValuesTests).
@@ -86,7 +86,7 @@ namespace Scarlett.Tests
             GamePageViewModel.AddBuiltInButtons(registry, point, Button(GamePageViewModel.ChooseStore), Button(GamePageViewModel.Options),
                 Button(GamePageViewModel.PauseDownload), Button(GamePageViewModel.CancelDownload));
             return new GamePageViewModel(() => new List<LibraryEntry>(), _ => false, _ => false, () => false, () => { },
-                GamePageViewModel.Buttons(registry, point));
+                GamePageViewModel.Buttons(registry, point), GamePageLayout.LastResort());
         }
 
         private static LaunchViewModel LaunchModel() => new(() => null, () => false, () => false, _ => true);
@@ -102,8 +102,9 @@ namespace Scarlett.Tests
             AssertSurface("store", new StoreViewModel(() => new List<(string Title, List<StoreGame> Games)>(), () => false,
                 new Dictionary<string, StoreGame>(), _ => Task.FromResult(new List<StoreGame>()), _ => { }, _ => { }));
             AssertSurface("friends", new FriendsViewModel(() => new List<Person>(), _ => { }, _ => { }));
-            // The game page shows its loading screen behind it, so its layout has both models' IDs.
-            AssertSurface("game-page", GamePageModel(), LaunchModel());
+            AssertSurface("game-page", GamePageModel());
+            // The loading screen is drawn inside the game page, from a layout of its own.
+            AssertSurface("launch", LaunchModel());
             // The media viewer is drawn from the game page's model.
             AssertSurface("media-viewer", GamePageModel());
             AssertSurface("settings", new SettingsViewModel());
@@ -116,7 +117,7 @@ namespace Scarlett.Tests
             // The shell has no view model yet: no feeds or actions, only parts.
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Feeds);
             Assert.Empty(LayoutCatalog.Surfaces["shell"].Actions);
-            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "library", "livingroom", "media-viewer", "quick-access", "settings", "shell", "store", "tour" },
+            Assert.Equal(new[] { "friends", "game-menu", "game-page", "game-pass", "home", "launch", "library", "livingroom", "media-viewer", "quick-access", "settings", "shell", "store", "tour" },
                 Sorted(LayoutCatalog.Surfaces.Keys));
         }
 
@@ -218,9 +219,12 @@ namespace Scarlett.Tests
                 Assert.False(LayoutCatalog.NodeTypes[type].TakesCursor);
             }
             var hints = LayoutCatalog.NodeTypes["hints"].Availability!;
-            Assert.Equal(new[] { "shell" }, hints.Keys);
+            Assert.Equal(new[] { "game-page", "media-viewer", "shell" }, Sorted(hints.Keys));
             Assert.Equal(new[] { "padding" }, hints["shell"].Keys);
             Assert.Null(hints["shell"]["padding"]);
+            // The game page's and the media viewer's own hint bars are "hints" too, only placed there.
+            Assert.Empty(hints["game-page"]);
+            Assert.Empty(hints["media-viewer"]);
             // The renderer places each as the element the surface supplies, as it places Home's row and the Library's controls.
             Assert.Equal(new[] { "carousel", "clock", "coverGrid", "hints", "rail", "searchBar", "shelves", "statusArea", "tabStrip" }, Sorted(LayoutResolver.Supplied));
             Assert.All(LayoutResolver.Supplied, type => Assert.Contains(type, LayoutResolver.Drawn));

@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Scarlett.Controls;
 using Scarlett.HostApi;
+using Scarlett.Layout;
 using Scarlett.Models;
 using Scarlett.Services;
 using Scarlett.Services.Downloads;
@@ -21,7 +22,7 @@ using System.Threading.Tasks;
 namespace Scarlett.Surfaces
 {
     /// <summary>
-    /// The game page's elements in ShellPage.xaml (<see cref="GamePageOverlay"/> and what's in it), and the media viewer's
+    /// The game page's elements in ShellPage.xaml (<see cref="GamePageOverlay"/> and what's in it, arranged from its layout), and the media viewer's
     /// (<see cref="MediaViewer"/>). The loading screen's stages and prompts, inside <see cref="GpLaunch"/>, are <see cref="LaunchSurface"/>'s.
     /// </summary>
     internal sealed class GamePageParts
@@ -43,8 +44,8 @@ namespace Scarlett.Surfaces
         public required Border GpDlPause;
         public required TextBlock GpDlPauseText;
         public required Border GpDlCancel;
-        public required StackPanel GpLaunch;
-        public required Grid GpDetails;
+        public required Grid GpLaunch;
+        public required StackPanel GpAbout, GpMediaBlock;
         public required Border GpDescFrame;
         public required ScrollViewer GpDescScroll;
         public required TextBlock GpDesc, GpMediaLabel;
@@ -83,7 +84,8 @@ namespace Scarlett.Surfaces
         private readonly List<Border> _mediaFrames = new();
 
         /// <param name="registry">Where the page's buttons after the main one are registered; the built-ins are added here.</param>
-        public GamePageSurface(IShellHost host, ContributionRegistry registry, LibraryFeed library, StoreFeed store, GamePageParts ui)
+        /// <param name="layout">The plan the page was arranged from (Scarlett Default's <c>game-page.json</c>, or its last resort), whose regions the cursor moves between.</param>
+        public GamePageSurface(IShellHost host, ContributionRegistry registry, LibraryFeed library, StoreFeed store, GamePageParts ui, LayoutPlan layout)
         {
             _host = host;
             _registry = registry;
@@ -97,7 +99,7 @@ namespace Scarlett.Surfaces
                 new GamePageAction<Border>(ui.GpDlCancel, () => { if (CurrentJob is DownloadJob j) CancelPageDownload(j); }));
             _model = new GamePageViewModel(() => library.Entries, g => QuickResume.IsSuspended(g.Key),
                 item => DownloadManager.Find(item) is { Active: true }, () => host.Launching, PagePrimary,
-                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions));
+                GamePageViewModel.Buttons(registry, ShellContributions.GamePageActions), layout);
             Viewer = new MediaViewerSurface(host, _model, ui);
 
             GamePageOverlay.OpacityTransition = new ScalarTransition { Duration = Motion.Normal };
@@ -153,8 +155,9 @@ namespace Scarlett.Surfaces
         private Border GpDlPause => _ui.GpDlPause;
         private TextBlock GpDlPauseText => _ui.GpDlPauseText;
         private Border GpDlCancel => _ui.GpDlCancel;
-        private StackPanel GpLaunch => _ui.GpLaunch;
-        private Grid GpDetails => _ui.GpDetails;
+        private Grid GpLaunch => _ui.GpLaunch;
+        private StackPanel GpAbout => _ui.GpAbout;
+        private StackPanel GpMediaBlock => _ui.GpMediaBlock;
         private Border GpDescFrame => _ui.GpDescFrame;
         private ScrollViewer GpDescScroll => _ui.GpDescScroll;
         private TextBlock GpDesc => _ui.GpDesc;
@@ -248,7 +251,7 @@ namespace Scarlett.Surfaces
             GpDescScroll.ChangeView(null, 0, null, true);
             GpBackText.Text = _host.BackLabel;
             GpActions.Visibility = Visibility.Visible;
-            GpDetails.Visibility = Visibility.Visible;
+            ShowDetails(true);
             GpLaunch.Visibility = Visibility.Collapsed;
             BuildMedia();
             Refresh();
@@ -698,7 +701,7 @@ namespace Scarlett.Surfaces
         {
             GpActions.Visibility = Visibility.Collapsed;
             GpDownload.Visibility = Visibility.Collapsed;
-            GpDetails.Visibility = Visibility.Collapsed;
+            ShowDetails(false);
             GpLaunch.Visibility = Visibility.Visible;
             GpStatus.Text = "";
         }
@@ -707,8 +710,16 @@ namespace Scarlett.Surfaces
         public void ShowPageAgain()
         {
             GpLaunch.Visibility = Visibility.Collapsed;
-            GpDetails.Visibility = Visibility.Visible;
+            ShowDetails(true);
             Refresh();
+        }
+
+        /// <summary>The description and the media show on the page, and step aside for the loading screen.</summary>
+        private void ShowDetails(bool show)
+        {
+            var visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            GpAbout.Visibility = visibility;
+            GpMediaBlock.Visibility = visibility;
         }
 
         // ── Closing ─────────────────────────────────────────────────────

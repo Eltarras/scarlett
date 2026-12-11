@@ -317,6 +317,27 @@ Down and B from the header into the grid. Nothing else moves the cursor out of a
           { "type": "searchBar", "id": "search", "column": 1, "width": 360, "search": "store.search", "typed": "store.search.typed",
             "down": "main", "back": "main" } ] },
         { "type": "shelves", "id": "main", "row": 1, "items": "store.sections", "activate": "store.open", "up": "search" }
+### Scarlett Default's game page, media viewer and loading screen, as written
+
+```json
+{
+  "surface": "game-page",
+  "variants": {
+    "default": {
+      "type": "layer",
+      "focus": { "start": "buttons" },
+      "children": [
+        { "type": "part", "name": "gamepage.art" },
+        { "type": "part", "name": "gamepage.back", "align": "topLeft", "margin": [56, 26, 0, 0] },
+        { "type": "part", "name": "gamepage.title", "align": "topLeft", "margin": [72, 100, 0, 0], "width": 680 },
+        { "type": "part", "name": "gamepage.buttons", "id": "buttons", "align": "topLeft", "margin": [72, 352, 0, 0],
+          "down": ["media", "about"] },
+        { "type": "part", "name": "gamepage.download", "align": "topLeft", "margin": [72, 340, 0, 0], "width": 580 },
+        { "type": "part", "name": "gamepage.launch", "align": "bottomLeft", "margin": [72, 0, 72, 76], "width": 660 },
+        { "type": "grid", "alignY": "bottom", "margin": [72, 0, 56, 56], "columns": [460, "*"], "columnSpacing": 40, "children": [
+          { "type": "part", "name": "gamepage.description", "id": "about", "up": ["media", "buttons"] },
+          { "type": "part", "name": "gamepage.media", "id": "media", "column": 1, "alignY": "bottom", "up": "buttons", "down": "about" } ] },
+        { "type": "hints", "align": "bottomRight", "margin": [0, 0, 56, 16] }
       ]
     }
   }
@@ -485,6 +506,54 @@ What the Store and Game Pass add to "Converting a screen" below:
   changes the model makes itself).
 - **A smart primitive shared by two screens** keeps one entry per surface in `Availability`, each with that screen's own
   values (`LayoutCatalog.OwnControl`); each screen supplies its own control.
+This is the package's `layouts/game-page.json`, with exactly the numbers ShellPage.xaml had. The root `layer` is
+`GamePageOverlay` itself, so its fade, its hit testing and its trip into a window of its own over a starting game
+(`LaunchSurface`) work on the same element. Back to front: the art with its two scrims (one part, `GpArtLayer`, as the
+shell's backdrop is: the art's own code and sizing are untouched), Back, the title block (the chips, the logo or the
+name, the status line: one part with its own spacing), the buttons, the download in their place, the loading screen's
+place, the description and the media in the old `GpDetails` grid (a layout grid now), and the page's hint bar. The
+buttons are one part whatever registers on `gamepage.action`; while the copy downloads its Pause and Cancel live in
+`gamepage.download`, and the cursor is still on the buttons' region, as it was. The page's code shows and hides each
+part as before; where it hid `GpDetails` for the loading screen it now hides the description and the media themselves,
+which draws the same.
+
+The game page isn't a tab: while it is open it has the controller, and the launcher's one cursor isn't asked. Its rows
+are the layout's regions all the same (`GamePageLayout.Focus`, a small graph the page's model owns), and its model's
+`gamepage.up` and `gamepage.down` go where the layout's named moves say (`GamePageLayout.Next`), in place of the old
+hand-written jumps. The media's row counts as showing only while the game has media. Written down from the old code and
+held by the tests:
+
+| From | Up | Down |
+| --- | --- | --- |
+| The buttons | nothing | the media, or the description without media |
+| The media | the buttons | the description |
+| The description | the media, or the buttons without media | nothing (it scrolls) |
+
+Inside a row nothing changed: Left and Right along the buttons and the media, Up and Down scrolling the description, B
+closing the page, ≡, X and Y as before. No move names Back or B: closing is the page's. The parts that take the cursor
+carry what their buttons run (`gamepage.buttons` the page's buttons and their stepping, `gamepage.media` the media's).
+
+The media viewer (`layouts/media-viewer.json`) is a `layer` that is `MediaViewer`: its stage (`mediaviewer.stage`, the
+picture and the trailer's host, one region `stage` carrying the stepping through the media) filling it, and its hint
+bar at the bottom right, 40 in at each side and 24 up, placed as `hints`. The loading screen (`layouts/launch.json`) is a
+surface of its own, `launch`, drawn inside the game page's `gamepage.launch` (`GpLaunch`, a grid now): a `stack` 12
+apart of `launch.stage` (the stage line), `launch.progress` (its bar), `launch.prompt` (a relayed prompt with its
+buttons, 8 further down) and `launch.hint` (the line about a launcher's window). It has the controller as a whole, so
+its one region is the prompt, which carries all six of its actions (B cancels and Y shows a launcher's window whether a
+prompt shows or not; the model decides each press, as before). Its feeds and actions were the game page's in the catalog
+before; they are `launch`'s now (surface-contracts.md).
+
+`hints` is available on the game page and the media viewer as each one's own hint bar, only placed (no property). The
+last resorts (`GamePageLayout.LastResort`, `MediaViewerLayout.LastResort`, `LaunchLayout.LastResort`) are the layouts'
+arrangements exactly, as the Library's is. All three are arranged in the shell's constructor, before the game page is
+made (`SurfaceArrangement.Arrange`), and log `[Layout] game-page`, `media-viewer` and `launch` lines; a development
+switch leaves them on Scarlett Default's.
+
+For the recipe below, a screen that isn't a tab: step 5 hands the plan to the screen's model or view instead of making
+an `IFocusSurface`; step 6 has no `ScreenRegions` entry to delete, and the moves to write down are the screen's own
+jumps between its areas; the screen asks its own graph (`FocusGraph.FromPlan` and the first showing target of the named
+move) rather than the focus manager, and nothing goes on to the frame. A part that is also the host of another
+surface's layout (`gamepage.launch`) must be a `Grid`, since a layout is drawn into a grid.
 
 ### 3. Parts per screen
 
@@ -501,8 +570,9 @@ Named from what is on screen today. Each row is one part or smart primitive a la
 | Game Pass | `gamepass.title`, `gamepass.count`, `gamepass.allGames`, `searchBar`, `shelves`, `gamepass.results` (the search results in the shelves' place: a part, not a `coverGrid`, see "Scarlett Default's Game Pass"), `gamepass.loading` |
 | Store | `store.title`, `store.status`, `searchBar`, `shelves` (the XAML's rail was never shown, so it isn't a piece: see "Scarlett Default's Store") |
 | Friends | `friends.list`, `friends.empty` |
-| Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (loading stage and prompt), `gamepage.media`, `gamepage.description`, `hints` |
-| Media viewer | `mediaviewer.stage` |
+| Game page | `gamepage.art`, `gamepage.back`, `gamepage.title` (chips, logo or name, status), `gamepage.buttons`, `gamepage.download`, `gamepage.launch` (where the loading screen goes), `gamepage.media`, `gamepage.description`, `hints` |
+| Media viewer | `mediaviewer.stage`, `hints` |
+| Loading screen | `launch.stage`, `launch.progress`, `launch.prompt` (a relayed prompt and its buttons), `launch.hint` |
 | Settings | `settings.rail` or `settings.hub`, `settings.page` (rows and preview) |
 | Side panels | `panel` (title, `padList`, hints) with its side and width as parameters |
 | In-game menu | `gamemenu.tabs` (the top bar), `gamemenu.page` (the tab's contents and the hints); `gamemenu.tileGrid` (the full menu's Game tab) named for later |
@@ -760,7 +830,7 @@ reference is written (step 11):
 | `rail` | no | yes | `items`, `selected`, `previous`, `next`, `activate`. For now only on the Library, as its rail: `items` `library.sections`, `selected` `library.section`, `previous` `library.section.previous`, `next` `library.section.next` |
 | `searchBar` | no | yes | `search`, `typed` (actions taking the text), `placeholder`. For now only the Library's and the Store's own, as their search bars: on the Library `typed` `library.search` (the grid follows every keystroke); on the Store `search` `store.search` (Enter) and `typed` `store.search.typed` (once typing pauses); on Game Pass `typed` `gamepass.search` |
 | `tabStrip` | no | no (LB / RB are global) | `items`. For now only the shell's own (LB, the tabs' icons with their dot, and RB), placed like a part: `items` isn't available yet |
-| `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is |
+| `clock`, `statusArea`, `hints` | no | no | `size`, `color`; `hints` also `padding`. For now only the shell's own (the clock, the battery, the footer's hints), placed like a part: `size` and `color` aren't available yet, the hints' `padding` is. `hints` is also the game page's and the media viewer's own hint bar there, only placed |
 | `part` | no | per part | the part's parameters (none yet); the part is its `name` |
 
 Parts are filled for Home, the shell and the Library. Of the shell's, the header's Downloads, Settings and Power take
@@ -1331,6 +1401,22 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   development theme gets Scarlett Default's two layouts, the catalog and validator entries, and both models' change
   notice. Built in the VM with no errors or new warnings; the tests weren't run here, nothing was tried on screen or on
   a device.
+- **Step 8: the game page, the media viewer and the loading screen from their layouts** (branch `layout-gamepage`).
+  Nothing a player sees or does changes: each is arranged at start-up from Scarlett Default's `game-page.json`,
+  `media-viewer.json` and `launch.json` (as written in "Scarlett Default's game page, media viewer and loading screen"
+  above) instead of being fixed in ShellPage.xaml. Their pieces stay named elements, direct children of
+  `GamePageOverlay`, `MediaViewer` and `GpLaunch` with their own look; three new grouping elements hold what is one part
+  (`GpArtLayer`, the art and its scrims; `MediaStage`, the picture and the trailer's host; `GpLaunch` became a grid),
+  `GpDetails` is the layout's grid, and its two columns are the parts `GpAbout` and `GpMediaBlock`. The catalog gained
+  the three screens' parts, a `launch` surface (the loading screen's feeds and actions, moved from `game-page`) and
+  `hints` on the game page and the media viewer. The page's rows are its layout's regions and its model moves between
+  them by the layout's moves (`GamePageLayout.Focus`, `Next`); the game page's and the loading screen's models raise
+  `FeedChanged`, the loading screen's view bracketing its own changes to the prompt and the window (`Note`, `Tell`).
+  No shared plumbing changed. Tests: each layout resolves to the XAML's former numbers, places each piece once, equals
+  its last resort and is refused when a piece is left out, a row renamed or the start moved; the rows' moves with and
+  without media against the old code's table, also through the model; the development theme gets Scarlett Default's
+  three; the catalog's parts and `hints`; each model's change notice. Built in the VM with no errors or new warnings;
+  the tests weren't run here, nothing was tried on screen or on a device.
 - **Phase 5 step 4: tokens for the overlay and the widget** (branch `theme-hud-tokens`, on `shell-tokens`). Nothing a
   player sees or does changes under Scarlett Default, and nothing more is written: without a theme in use the overlay
   draws the same values (now read from `OverlayService.Look`, made once at start and on `Palette.Changed` rather than

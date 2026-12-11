@@ -242,6 +242,17 @@ namespace Scarlett.Layout
             return availability;
         }
 
+        /// <summary>
+        /// <paramref name="availability"/>, and on each of <paramref name="surfaces"/> the same element only placed, with
+        /// none of its properties: the game page's and the media viewer's own hint bars are "hints" too.
+        /// </summary>
+        private static Dictionary<string, IReadOnlyDictionary<string, string?>> AlsoPlacedOn(
+            Dictionary<string, IReadOnlyDictionary<string, string?>> availability, params string[] surfaces)
+        {
+            foreach (var surface in surfaces) availability[surface] = new Dictionary<string, string?>(StringComparer.Ordinal);
+            return availability;
+        }
+
         /// <summary>Every node type by its name.</summary>
         public static readonly IReadOnlyDictionary<string, NodeTypeSpec> NodeTypes = new[]
         {
@@ -339,7 +350,7 @@ namespace Scarlett.Layout
             Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color), Padding))
-                with { Availability = ShellOnly("padding") },
+                with { Availability = AlsoPlacedOn(ShellOnly("padding"), "game-page", "media-viewer") },
 
             // A part of a surface, by its "name"; its parameters are the part's own (PartSpec.Parameters).
             Node("part", NodeKind.Part, false, false),
@@ -481,18 +492,39 @@ namespace Scarlett.Layout
                     "friends.filter.previous", "friends.filter.next"),
                 Part("friends.spotlight")),
 
-            // The game page with its loading screen, which shows behind it (LaunchViewModel).
-            Surface("game-page",
-                GamePageFeeds.Concat(new[] { "launch.stage", "launch.progress", "launch.prompt", "launch.prompt.button", "launch.window" }).ToArray(),
-                GamePageActions(viewer: false).Concat(new[]
+            // The game page. Its rows take the cursor: the buttons (Play and the gamepage.action buttons, or Pause and
+            // Cancel while the download shows in their place), the screenshots and trailers, and the description. The
+            // loading screen is a surface of its own ("launch"), drawn inside the page's gamepage.launch.
+            Surface("game-page", GamePageFeeds, GamePageActions(viewer: false),
+                Part("gamepage.art"), Part("gamepage.back"), Part("gamepage.title"),
+                Part("gamepage.buttons", true, "gamepage.primary", "gamepage.store", "gamepage.options", "gamepage.download.pause",
+                    "gamepage.download.cancel", "gamepage.activate", "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down"),
+                Part("gamepage.download"), Part("gamepage.launch"),
+                Part("gamepage.media", true, "gamepage.previous", "gamepage.next", "gamepage.up", "gamepage.down", "gamepage.media.select",
+                    "gamepage.media.previous", "gamepage.media.next"),
+                Part("gamepage.description", true, "gamepage.up", "gamepage.down")),
+
+            // The media viewer is drawn from the game page's model; there only stepping through the media is Required.
+            // Its stage (the picture, or the trailer's player) has the controller; its hint bar is "hints".
+            Surface("media-viewer", GamePageFeeds, GamePageActions(viewer: true),
+                Part("mediaviewer.stage", true, "gamepage.media.previous", "gamepage.media.next")),
+
+            // The loading screen a game shows while it starts (LaunchViewModel), inside the game page: the stage, its bar,
+            // a launcher's prompt relayed with its buttons, and the hint under it. It has the controller as a whole: its
+            // one region is the prompt, whose buttons are the only ones on it, and B (cancel) and Y (show a launcher's
+            // window, and come back from it) are carried there too.
+            Surface("launch",
+                new[] { "launch.stage", "launch.progress", "launch.prompt", "launch.prompt.button", "launch.window" },
+                new[]
                 {
                     // "With a prompt", "when offered" and "while it shows" depend on the launch, not on the layout.
                     Required("launch.cancel"), Required("launch.prompt.previous"), Required("launch.prompt.next"),
                     Required("launch.prompt.answer"), Required("launch.window.show"), Required("launch.window.back"),
-                }).ToArray()),
-
-            // The media viewer is drawn from the game page's model; there only stepping through the media is Required.
-            Surface("media-viewer", GamePageFeeds, GamePageActions(viewer: true)),
+                },
+                Part("launch.stage"), Part("launch.progress"),
+                Part("launch.prompt", true, "launch.prompt.previous", "launch.prompt.next", "launch.prompt.answer", "launch.cancel",
+                    "launch.window.show", "launch.window.back"),
+                Part("launch.hint")),
 
             Surface("settings",
                 new[] { "settings.layout", "settings.categories", "settings.category" },
