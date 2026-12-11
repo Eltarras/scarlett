@@ -154,6 +154,7 @@
     "quick-access": "layouts/quickaccess.json",
     "store": "layouts/store.json",
     "game-pass": "layouts/game-pass.json",
-    "game-page": "layouts/game-page.json"
+    "game-page": "layouts/game-page.json",
+    "media-viewer": "layouts/media-viewer.json"
   }
 }

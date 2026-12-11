@@ -472,12 +472,15 @@
             <StackPanel x:Name="GpHints" Orientation="Horizontal" Spacing="20"/>
         </Grid>
 
-        <!-- Full-screen screenshot / trailer viewer (Surfaces/GamePage/MediaViewerSurface.cs) -->
+        <!-- Full-screen screenshot / trailer viewer (Surfaces/GamePage/MediaViewerSurface.cs). Where its stage and its hints
+             go is Scarlett Default's layouts/media-viewer.json (Layout/MediaViewerLayout.cs). -->
         <Grid x:Name="MediaViewer" Background="{x:Bind t:Palette.Paint(t:Palette.Black)}" Opacity="0" IsHitTestVisible="False">
-            <Image x:Name="MediaImage" Stretch="Uniform"/>
-            <!-- The video player is created on demand (see MediaViewerSurface.ShowMediaItem) -->
-            <Grid x:Name="MediaVideoHost"/>
-            <StackPanel Orientation="Horizontal" Spacing="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="40,0,40,24">
+            <Grid x:Name="MediaStage">
+                <Image x:Name="MediaImage" Stretch="Uniform"/>
+                <!-- The video player is created on demand (see MediaViewerSurface.ShowMediaItem) -->
+                <Grid x:Name="MediaVideoHost"/>
+            </Grid>
+            <StackPanel x:Name="MediaHints" Orientation="Horizontal" Spacing="18">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Border Style="{StaticResource PillGlyph}"><TextBlock Text="◂ ▸" Style="{StaticResource GlyphText}"/></Border>
                     <TextBlock x:Uid="ShellPagePreviousNext" Style="{StaticResource HintText}"/>

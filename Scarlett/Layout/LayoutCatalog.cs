@@ -350,7 +350,7 @@ namespace Scarlett.Layout
             Node("clock", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("statusArea", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color))) with { Availability = ShellOnly() },
             Node("hints", NodeKind.Smart, false, false, Props(P("size", PropertyKind.TypeSize), P("color", PropertyKind.Color), Padding))
-                with { Availability = AlsoPlacedOn(ShellOnly("padding"), "game-page") },
+                with { Availability = AlsoPlacedOn(ShellOnly("padding"), "game-page", "media-viewer") },
 
             // A part of a surface, by its "name"; its parameters are the part's own (PartSpec.Parameters).
             Node("part", NodeKind.Part, false, false),
@@ -505,7 +505,9 @@ namespace Scarlett.Layout
                 Part("gamepage.description", true, "gamepage.up", "gamepage.down")),
 
             // The media viewer is drawn from the game page's model; there only stepping through the media is Required.
-            Surface("media-viewer", GamePageFeeds, GamePageActions(viewer: true)),
+            // Its stage (the picture, or the trailer's player) has the controller; its hint bar is "hints".
+            Surface("media-viewer", GamePageFeeds, GamePageActions(viewer: true),
+                Part("mediaviewer.stage", true, "gamepage.media.previous", "gamepage.media.next")),
 
             // The loading screen a game shows while it starts (LaunchViewModel), inside the game page.
             Surface("launch",

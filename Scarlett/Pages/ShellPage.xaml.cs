@@ -143,6 +143,14 @@ namespace Scarlett.Pages
                     Smart = new Dictionary<string, FrameworkElement> { [GamePageLayout.Hints] = GpHints },
                     Dispatcher = DispatcherQueue,
                 });
+            // And the media viewer's, which the game page makes.
+            SurfaceArrangement.Arrange(MediaViewerLayout.Surface, shell.ScarlettDefault, MediaViewerLayout.Resolve, MediaViewerLayout.LastResort,
+                MediaViewer, new SurfaceBinding
+                {
+                    Parts = new Dictionary<string, FrameworkElement> { [MediaViewerLayout.Stage] = MediaStage },
+                    Smart = new Dictionary<string, FrameworkElement> { [MediaViewerLayout.Hints] = MediaHints },
+                    Dispatcher = DispatcherQueue,
+                });
             _gamePage = new GamePageSurface(this, _contributions, _libraryFeed, _storeFeed, new GamePageParts
             {
                 GamePageOverlay = GamePageOverlay, GpArt = GpArt, GpLogo = GpLogo, GpBack = GpBack, GpBackText = GpBackText,
