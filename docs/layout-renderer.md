@@ -851,16 +851,18 @@ As built in step 4, part B (`Scarlett/Layout/FocusManager.cs`, free of XAML and 
   surface's file; the tests walk the frame and the tab together. Scarlett Default's shell and Home, and the development
   theme's Home, pass with no problems.
 - **The on-screen check** (step 11, `LayoutGeometry`, rectangles in and problems out, tested). Once a theme's layout is
-  first drawn, the host is laid out once (`UpdateLayout`) and measured (`LayoutBounds.Check`): every showing region that
+  drawn and laid out, it is measured (`LayoutBounds.Check`): every showing region that
   carries an action the contract marks Required must have a rectangle that isn't empty and lies inside the host
   (half a pixel allowed), and in a spatial variant the walk from the start and every entry, by every named move's
   showing targets and the spatial rule over the measured rectangles, must reach each of them. A failure is an error at
-  the region's path and is handled as any drawing failure of that surface: the frame keeps Scarlett Default's
-  (`ShellArrangement.ArrangeTheme`, the log saying its shell.json couldn't be used) and Home draws Scarlett Default's
-  (`HomeArrangement.ArrangeTheme`'s fallback), with the problems logged. It runs once per arrangement, never per frame
-  or on a feed change, and never for Scarlett Default's own layouts, which the tests hold, so start-up pays nothing.
-  Since the check needs the screen, a development theme named at start is applied once the frame first has a size, not
-  in the shell's constructor.
+  the region's path, logged, and the package is drawn again with Scarlett Default's layout for that surface, as a
+  switch to a package whose layout can't be used is: the frame keeps Scarlett Default's (`ShellArrangement.ArrangeTheme`,
+  the log saying its shell.json failed the on-screen check) and Home draws Scarlett Default's
+  (`HomeArrangement.ArrangeTheme`'s fallback). A theme is still drawn when it is applied, a development theme named at
+  start in the shell's constructor, before the first frame; the check follows, once per arrangement, on the dispatcher:
+  the frame's once the frame has a size, Home's once Home has come on screen and set its regions for the layout, so
+  what Home's code shows and hides is measured as the player sees it. It never runs per frame or on a feed change, and
+  never for Scarlett Default's own layouts, which the tests hold, so start-up without a theme pays nothing.
 
 ### 8. Loading and validating a package
 
@@ -1586,9 +1588,9 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   format gained `focus.spatial` (section 7): a spatial variant sends a move a region doesn't name to the nearest
   showing region on screen that way (`SpatialMove`, `FocusGraph.Nearest`), the frame and Home giving their regions'
   rectangles only when such a move is made; no Scarlett Default layout sets it. The validator checks a spatial variant
-  only for what it names, and a theme's frame and Home are checked on screen once drawn (`LayoutGeometry`,
-  `LayoutBounds.Check`), falling back to Scarlett Default's on a failure; a development theme named at start is now
-  applied once the frame has a size. `home.shelf` has Home's four built-in shelves (`HomeShelves`), which Home's model
+  only for what it names, and a theme's frame and Home are checked on screen once laid out (`LayoutGeometry`,
+  `LayoutBounds.Check`), the frame once it has a size and Home once it is on screen with its regions set, falling back
+  to Scarlett Default's on a failure; a development theme named at start is still drawn in the shell's constructor. `home.shelf` has Home's four built-in shelves (`HomeShelves`), which Home's model
   and surface ask instead of deciding inline (modular-architecture.md, surface-contracts.md). Tests: the variant per
   device and layout, Scarlett Default arranged alike on both devices with its last resorts, the development frame's
   `tv` variant, both variants validated; the spatial rule on rectangles, through the focus manager (named first, hidden
@@ -1596,5 +1598,4 @@ One pull request per step, each tested on the Ally before the next, as in phase 
   header, and no Scarlett Default layout spatial; the on-screen check's errors, walks and entries, and the development
   Home at 1280 by 720; the shelves' IDs, order, owner and visibility. Built in the VM with no errors or new warnings;
   the tests weren't run here, nothing was tried on screen or on a device. Not yet seen: the on-screen check on a real
-  screen (it measures before Home's code has set its regions' visibility for the new layout), the development theme
-  applied after the first layout pass at start, and the spatial header on a living-room PC.
+  screen, its fallback redrawing a surface after the first frame, and the spatial header on a living-room PC.
