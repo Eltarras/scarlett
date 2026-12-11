@@ -234,6 +234,16 @@ namespace Scarlett.Services.Library
                     Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + game.LaunchTarget) { UseShellExecute = true });
                     break;
                 case LaunchKind.Exe:
+                    // GOG games can start through GOG Galaxy instead, which syncs their cloud saves (Settings →
+                    // Library → GOG), when the player turned that on.
+                    string? galaxy = SettingsStore.Data.LaunchGogViaGalaxy ? GogGalaxy.ClientPath() : null;
+                    if (GogGalaxy.Launches(game, galaxy) && string.IsNullOrEmpty(options))
+                    {
+                        DebugLogger.Log($"[Library] launch {game.Key} via GOG Galaxy: {game.LaunchTarget}");
+                        Process.Start(new ProcessStartInfo(galaxy!, GogGalaxy.RunGameArguments(game.SourceId, game.InstallDir))
+                            { UseShellExecute = true })?.Dispose();
+                        break;
+                    }
                     using (var process = Process.Start(GameLaunchOptions.Executable(game, options)))
                     {
                         try { started = process?.Id; }

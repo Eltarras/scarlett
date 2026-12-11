@@ -677,6 +677,10 @@
     <value>Go to Library</value>
     <comment>ShellPage.Onboarding.cs</comment>
   </data>
+  <data name="GogGalaxyNotInstalled" xml:space="preserve">
+    <value>GOG Galaxy isn't installed on this PC.</value>
+    <comment>LibrarySettingsRows.cs</comment>
+  </data>
   <data name="Graphics" xml:space="preserve">
     <value>Graphics</value>
     <comment>ShellPage.Settings.cs</comment>
@@ -2292,6 +2296,14 @@
   <data name="LaunchOptionsUnavailable" xml:space="preserve">
     <value>The current launcher cannot pass these options. Clear them in Game options to use its default launch.</value>
     <comment>GameLaunchOptions.cs, LibraryService.cs</comment>
+  </data>
+  <data name="LaunchViaGOG" xml:space="preserve">
+    <value>Launch via GOG</value>
+    <comment>LibrarySettingsRows.cs — an option under the GOG source switch</comment>
+  </data>
+  <data name="LaunchViaGOGDescription" xml:space="preserve">
+    <value>Start GOG games through GOG Galaxy, so its cloud saves sync and its updates are checked first. Games start through their own program when Galaxy isn't installed.</value>
+    <comment>LibrarySettingsRows.cs</comment>
   </data>
   <data name="LegendaryLaunchOptionsFailed" xml:space="preserve">
     <value>Legendary could not launch this game with its saved options.</value>
