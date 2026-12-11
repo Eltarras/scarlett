@@ -110,6 +110,12 @@ namespace Scarlett.Layout
         /// <summary>A list's node after its items.</summary>
         public PlanNode? Trailing { get; init; }
 
+        /// <summary>
+        /// A list's cursor is one ring that slides between its items (<c>glide</c>); false, each item lights up in its
+        /// template's <c>focused</c> state (<c>snap</c>). False for every other node.
+        /// </summary>
+        public bool Glides { get; init; }
+
         /// <summary>The node is a region the cursor can be on.</summary>
         public bool TakesCursor { get; init; }
 
@@ -199,10 +205,12 @@ namespace Scarlett.Layout
 
         /// <summary>
         /// Resolves one variant; null when the file has no such variant. <paramref name="templates"/> are the theme's
-        /// templates from JSON, which <c>template</c> and <c>list</c> nodes draw. Problems are added to <paramref name="problems"/>.
+        /// templates from JSON, which <c>template</c> and <c>list</c> nodes draw; <paramref name="listCursor"/> is how the
+        /// cursor travels inside a list that doesn't say (the theme's <c>listCursor</c>). Problems are added to
+        /// <paramref name="problems"/>.
         /// </summary>
         public static LayoutPlan? Resolve(LayoutFile layout, string variant, List<LayoutProblem> problems,
-            IReadOnlyDictionary<string, TemplateFile>? templates = null)
+            IReadOnlyDictionary<string, TemplateFile>? templates = null, string listCursor = LayoutCatalog.Glide)
         {
             if (!layout.Variants.TryGetValue(variant, out var root))
             {
@@ -210,7 +218,7 @@ namespace Scarlett.Layout
                 return null;
             }
             LayoutCatalog.Surfaces.TryGetValue(layout.Surface, out var surface);
-            var resolution = new Resolution(surface, templates, problems);
+            var resolution = new Resolution(surface, templates, problems, listCursor);
             var tree = resolution.Node(root, null, inTemplate: false);
             return new LayoutPlan(layout.File, layout.Surface, variant, tree)
             {
@@ -229,14 +237,16 @@ namespace Scarlett.Layout
             private readonly List<LayoutProblem> _problems;
             private readonly Dictionary<string, string> _parts = new(StringComparer.Ordinal);
             private readonly HashSet<string> _resolving = new(StringComparer.Ordinal);
+            private readonly string _listCursor;
 
             public readonly Dictionary<string, TemplatePlan> Plans = new(StringComparer.Ordinal);
 
-            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, List<LayoutProblem> problems)
+            public Resolution(SurfaceSpec? surface, IReadOnlyDictionary<string, TemplateFile>? templates, List<LayoutProblem> problems, string listCursor)
             {
                 _surface = surface;
                 _templates = templates;
                 _problems = problems;
+                _listCursor = listCursor;
             }
 
             public PlanNode Node(LayoutNode node, string? parentType, bool inTemplate)
@@ -315,6 +325,7 @@ namespace Scarlett.Layout
                             Spacing = Number(node, "spacing", Error),
                             Template = itemTemplate,
                             Trailing = node.Trailing != null ? Node(node.Trailing, node.Type, inTemplate) : null,
+                            Glides = (node.Text("cursor") ?? _listCursor) == LayoutCatalog.Glide,
                         };
                         break;
                 }

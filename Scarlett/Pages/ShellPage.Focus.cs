@@ -32,15 +32,18 @@ namespace Scarlett.Pages
 
         /// <summary>
         /// Makes the cursor: the frame's regions are the arranged layout's (or the last resort's), each showing while its
-        /// element is visible. Called once, as soon as the frame is arranged.
+        /// element is visible. Called as soon as the frame is arranged, and again when a development theme draws it from
+        /// another layout, which keeps the cursor (<see cref="FocusManager.Reframe"/>).
         /// </summary>
-        private void MakeFocus(LayoutPlan? framePlan, IReadOnlyDictionary<string, FrameworkElement> frameParts)
+        private void MakeFocus(LayoutPlan? framePlan)
         {
             var plan = framePlan ?? ShellLayout.LastResort();
+            _frameParts.Clear();
             foreach (var region in plan.Regions)
-                if (region.Id != null && region.Name != null && frameParts.TryGetValue(region.Name, out var element)) _frameParts[region.Id] = element;
-            _focus = new FocusManager(FocusGraph.FromPlan(plan,
-                showing: id => !_frameParts.TryGetValue(id, out var element) || element.Visibility == Visibility.Visible));
+                if (region.Id != null && region.Name != null && _shellParts.TryGetValue(region.Name, out var element)) _frameParts[region.Id] = element;
+            var frame = FocusGraph.FromPlan(plan, showing: id => !_frameParts.TryGetValue(id, out var element) || element.Visibility == Visibility.Visible);
+            if (_focus == null) _focus = new FocusManager(frame);
+            else _focus.Reframe(frame);
         }
 
         /// <summary>A tab's regions: its own when it has more than its content, otherwise the one region every plain tab has.</summary>

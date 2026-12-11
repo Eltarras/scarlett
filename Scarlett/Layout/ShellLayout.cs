@@ -43,6 +43,15 @@ namespace Scarlett.Layout
         }
 
         /// <summary>
+        /// Whether a theme's frame is Scarlett Default's: the theme is Scarlett Default, or no package in its chain before
+        /// Scarlett Default has a <c>shell.json</c>, so it inherits Scarlett Default's.
+        /// </summary>
+        public static bool IsScarlettDefaults(LoadedTheme theme) =>
+            theme.Id == ThemeLoader.DefaultId
+            || !theme.Layouts.TryGetValue(Surface, out var layout)
+            || layout.File.StartsWith(ThemeLoader.DefaultId + "/", StringComparison.Ordinal);
+
+        /// <summary>
         /// What the shell's code needs beyond what the validator checks: every part and smart primitive of the frame
         /// placed exactly once, since one left out would leave that piece off the screen. (The resolver reports a part
         /// placed twice already; this reports a smart primitive placed twice too.)

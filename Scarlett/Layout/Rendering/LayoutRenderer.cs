@@ -452,7 +452,7 @@ namespace Scarlett.Layout.Rendering
                 }
                 var trailingHosts = new List<TemplateHost>();
                 var trailing = node.Trailing != null ? Build(node.Trailing, c with { Hosts = trailingHosts }) : null;
-                var list = new LayoutList(node.Orientation, node.Spacing, item => Instance(template, item), trailing, trailingHosts, node.Path);
+                var list = new LayoutList(node.Orientation, node.Spacing, node.Glides, item => Instance(template, item), trailing, trailingHosts, node.Path);
                 c.Scope.Own(list);
                 focus = list.ShowCursor;
                 if (!node.Binds.TryGetValue("items", out var items) || !HasModel(node, c)) return list.Element;

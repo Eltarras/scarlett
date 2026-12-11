@@ -11,6 +11,7 @@
     "game-details-pane": "templates/game-details-pane.json"
   },
   "layouts": {
+    "shell": "layouts/shell.json",
     "home": "layouts/home.json"
   }
 }
