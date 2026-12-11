@@ -80,6 +80,11 @@ namespace Scarlett.Surfaces
         /// it on or off) and Windows Settings (A opens the app).
         /// </summary>
         public const string WifiTile = "wifi", BluetoothTile = "bt", AirplaneModeTile = "plane", WindowsSettingsTile = "winset";
+        /// <summary>
+        /// The built-in controls on or off while another controller is connected (A turns them the other way for that
+        /// connection: ExternalControllerSwitch). Offered to add, and shown, only while one is connected.
+        /// </summary>
+        public const string BuiltInControlsTile = "builtin";
 
         private readonly Func<IEnumerable<SuspendedGame>> _suspended;
         private readonly Func<JsonObject?> _state;
@@ -533,9 +538,10 @@ namespace Scarlett.Surfaces
     /// <param name="LibraryGame">A library game is in front (what Lossless Scaling's tile acts on).</param>
     /// <param name="Wifi">The device has a Wi-Fi radio (or its radios haven't been read yet).</param>
     /// <param name="Bluetooth">The device has a Bluetooth radio (or its radios haven't been read yet).</param>
+    /// <param name="OtherController">Another controller is connected, and the device has built-in controls Scarlett can switch off for it.</param>
     internal sealed record GameMenuDevice(bool Power, bool LivingRoom, bool Brightness, bool Rsr, bool Fsr4, bool FrameGen,
         bool FrameLimit = false, bool GamePreset = false, bool DesktopControls = false, bool CpuBoost = false, bool FanMode = false,
-        bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false);
+        bool Lossless = false, bool LibraryGame = false, bool Wifi = false, bool Bluetooth = false, bool OtherController = false);
 
     /// <summary>
     /// Where the menu is open (<see cref="GameMenuViewModel.Context"/>), whether over a library game, whether over a
@@ -680,6 +686,8 @@ namespace Scarlett.Surfaces
             Tile(GameMenuViewModel.BluetoothTile, TileCategory.Connections, 1900, c => c.Card && c.Device.Bluetooth),
             Tile(GameMenuViewModel.AirplaneModeTile, TileCategory.Connections, 2000, c => c.Card && (c.Device.Wifi || c.Device.Bluetooth)),
             Tile(GameMenuViewModel.WindowsSettingsTile, TileCategory.Connections, 2100, c => c.Card),
+            // On the card only, while another controller is connected and the device has built-in controls to switch.
+            Tile(GameMenuViewModel.BuiltInControlsTile, TileCategory.System, 2200, c => c.Card && c.Device.OtherController),
         };
 
         private static GameMenuEntry<GameMenuTile, GameMenuTileContext> Tile(string id, TileCategory category, int order, Func<GameMenuTileContext, bool>? visible = null,

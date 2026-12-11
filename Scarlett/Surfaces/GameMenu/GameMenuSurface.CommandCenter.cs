@@ -215,6 +215,9 @@ namespace Scarlett.Surfaces
                 GameMenuViewModel.LosslessTile => LosslessTileSpec(),
                 GameMenuViewModel.WifiTile or GameMenuViewModel.BluetoothTile or GameMenuViewModel.AirplaneModeTile
                     or GameMenuViewModel.WindowsSettingsTile => ConnectionTileSpec(id),
+                // The built-in controls as they are now (held off for another controller or not); A turns them the other way for this connection.
+                GameMenuViewModel.BuiltInControlsTile => new("\uE7FC", L10n.Get("BuiltInControls"), _ => OnOff(!ExternalControllerSwitch.BuiltInOff), (OnOff(false), null),
+                    Toggle: ExternalControllerSwitch.Toggle),
                 _ => null,
             };
         }

@@ -2390,6 +2390,42 @@
     <value>¿Quitar la configuración para apagar la pantalla? El modo descarga vuelve a mostrar una pantalla negra con el brillo al mínimo.</value>
     <comment>SleepSettingsRows.cs — confirmation before removing</comment>
   </data>
+  <data name="OtherControllers" xml:space="preserve">
+    <value>Otros mandos</value>
+    <comment>ControllerPages.OtherControllers.cs — section heading on the Adjust page</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherController" xml:space="preserve">
+    <value>Desactivar los controles integrados mientras haya otro mando conectado</value>
+    <comment>ControllerPages.OtherControllers.cs — switch label</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerDescription" xml:space="preserve">
+    <value>Cuando se conecta un mando compatible con Xbox, Scarlett desactiva los controles integrados y los vuelve a activar cuando se desconecta o se queda sin batería. El icono Controles integrados de Command Center lo cambia para una conexión.</value>
+    <comment>ControllerPages.OtherControllers.cs — what the switch does</comment>
+  </data>
+  <data name="BuiltInControlsOffForOtherControllerNote" xml:space="preserve">
+    <value>Los juegos que solo escuchan al jugador 1 oirán entonces al otro mando. Los controles integrados vuelven cuando se desconecta.</value>
+    <comment>ControllerPages.OtherControllers.cs — quiet line under the switch</comment>
+  </data>
+  <data name="BuiltInControls" xml:space="preserve">
+    <value>Controles integrados</value>
+    <comment>GameMenuSurface.CommandCenter.cs — Command Center tile name, shown while another controller is connected</comment>
+  </data>
+  <data name="BuiltInControlsOffWhile0IsConnected" xml:space="preserve">
+    <value>Controles integrados desactivados mientras {0} esté conectado</value>
+    <comment>ExternalControllerSwitch.cs — toast; {0} is the other controller's name, or AnotherController</comment>
+  </data>
+  <data name="BuiltInControlsBackOn" xml:space="preserve">
+    <value>Controles integrados activados de nuevo</value>
+    <comment>ExternalControllerSwitch.cs — toast after the other controller disconnected</comment>
+  </data>
+  <data name="AnotherController" xml:space="preserve">
+    <value>otro mando</value>
+    <comment>ExternalControllerSwitch.cs — stands in for a controller's name in BuiltInControlsOffWhile0IsConnected</comment>
+  </data>
+  <data name="GenericControllerConnected" xml:space="preserve">
+    <value>Hay un mando conectado como mando genérico, que la mayoría de los juegos y Scarlett no pueden usar. Conéctalo con su adaptador USB o en su modo Xbox.</value>
+    <comment>ExternalControllerSwitch.cs — toast, once a run per controller, for a controller Windows lists only as a generic game controller (an 8BitDo pad over Bluetooth in plain HID mode, which Windows names only "HID-compliant game controller")</comment>
+  </data>
   <data name="LaunchBoxMetadata" xml:space="preserve">
     <value>Metadatos de LaunchBox</value>
     <comment>LibrarySettingsRows.cs — Settings → Library toggle to use LaunchBox game metadata</comment>

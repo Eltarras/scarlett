@@ -8,11 +8,13 @@ namespace Scarlett.Services.Devices
     /// The handheld Scarlett runs on, from the one place that detects it: <see cref="AllyModel"/> and
     /// <see cref="LegionModel"/>, with no detection of its own. Built the first time it is asked, from models that are
     /// themselves detected on first use, so a development preview set at startup (DevPreview) counts as before. Never
-    /// null: a PC that isn't a handheld Scarlett knows is a generic one, with no capabilities.
+    /// null: a PC that isn't a handheld Scarlett knows is a generic one, with no capabilities. Its controller switch goes
+    /// through <see cref="ControllerPowerHold"/>, so nothing switches the built-in controller on while it is held off for
+    /// another controller.
     /// </summary>
     internal static partial class Handheld
     {
-        private static readonly Lazy<IHandheld> Detected = new(() => For(AllyModel.Current ?? AllyModel.Unrecognized, LegionModel.Current));
+        private static readonly Lazy<IHandheld> Detected = new(() => ControllerPowerHold.Guard(For(AllyModel.Current ?? AllyModel.Unrecognized, LegionModel.Current)));
 
         /// <summary>This device.</summary>
         internal static IHandheld Current => Detected.Value;

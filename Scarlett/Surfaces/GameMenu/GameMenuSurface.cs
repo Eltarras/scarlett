@@ -2083,7 +2083,8 @@ namespace Scarlett.Surfaces
         /// <summary>
         /// <paramref name="device"/> with what the state says (none yet: what is likely, as the Performance tab assumes):
         /// the screen's brightness, the frame rate limit, a game whose power profile Scarlett keeps, and an app or game
-        /// desktop controls can be turned on for; and the radios Connections has found (all of them until it has read them).
+        /// desktop controls can be turned on for; the radios Connections has found (all of them until it has read them); and
+        /// another controller connected, for the built-in controls' tile.
         /// </summary>
         private GameMenuDevice StateTileDevice(GameMenuDevice device, JsonObject? st) => device with
         {
@@ -2095,6 +2096,7 @@ namespace Scarlett.Surfaces
             LibraryGame = _menuGame != null,
             Wifi = Connections.MayHave(ConnectionRadio.WiFi),
             Bluetooth = Connections.MayHave(ConnectionRadio.Bluetooth),
+            OtherController = ExternalControllerSwitch.Offered,
         };
 
         /// <summary>
